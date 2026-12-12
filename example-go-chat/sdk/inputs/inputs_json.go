@@ -150,10 +150,10 @@ func (v AiModelWhereInput) MarshalJSON() ([]byte, error) {
 		HasEmbeddingsNeq         *bool                  `json:"hasEmbeddingsNEQ,omitempty"`
 		HasEmbeddingsIsNil       *bool                  `json:"hasEmbeddingsIsNil,omitempty"`
 		HasEmbeddingsNotNil      *bool                  `json:"hasEmbeddingsNotNil,omitempty"`
-		IsAcme                 *bool                  `json:"isAcme,omitempty"`
-		IsAcmeNeq              *bool                  `json:"isAcmeNEQ,omitempty"`
-		IsAcmeIsNil            *bool                  `json:"isAcmeIsNil,omitempty"`
-		IsAcmeNotNil           *bool                  `json:"isAcmeNotNil,omitempty"`
+		IsAcme                   *bool                  `json:"isAcme,omitempty"`
+		IsAcmeNeq                *bool                  `json:"isAcmeNEQ,omitempty"`
+		IsAcmeIsNil              *bool                  `json:"isAcmeIsNil,omitempty"`
+		IsAcmeNotNil             *bool                  `json:"isAcmeNotNil,omitempty"`
 		MaxDims                  *int                   `json:"maxDims,omitempty"`
 		MaxDimsNeq               *int                   `json:"maxDimsNEQ,omitempty"`
 		MaxDimsIn                []int                  `json:"maxDimsIn,omitzero"`

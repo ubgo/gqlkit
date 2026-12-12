@@ -24,7 +24,7 @@ type AiModel struct {
 	WorkspaceID     *string           `json:"workspaceID,omitempty"`
 	HasChat         *bool             `json:"hasChat,omitempty"`
 	HasEmbeddings   *bool             `json:"hasEmbeddings,omitempty"`
-	IsAcme        *bool             `json:"isAcme,omitempty"`
+	IsAcme          *bool             `json:"isAcme,omitempty"`
 	IntProviderName *string           `json:"intProviderName,omitempty"`
 	IntBaseURL      *string           `json:"intBaseURL,omitempty"`
 	IntApikey       *scalars.Password `json:"intAPIKey,omitempty"`
