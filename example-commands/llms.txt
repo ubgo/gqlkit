@@ -1,0 +1,177 @@
+# acme
+
+> Todos and users of the mock API.
+
+Sign in without a terminal: set ACME_TOKEN, or pipe the token to `acme login --token-stdin`.
+Every command prints JSON when piped; errors are one JSON line on stderr; exit codes are listed at the end.
+Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+
+## Global flags
+
+- `--profile`: use a named profile
+- `--host`: server URL (also ACME_HOST)
+- `--token-stdin`: read the token from stdin (there is no --token flag)
+- `-o, --output`: output format
+- `--json`: compact JSON (same as -o json)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: stop after N items
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request, send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--timeout`: whole-request timeout
+- `--verbose`: log method, URL, status and timing to stderr
+- `--trace`: also log the document and variables (secrets redacted)
+- `--no-color`: no colour
+- `--no-input`: never prompt (also ACME_NO_INPUT=1)
+- `--no-headers`: tables without a header row
+
+## Commands
+
+### `acme echo`
+
+- `--message-stdin` string, required, secret: read from stdin: the message, read from stdin
+
+### `acme fail`
+
+Always fails: resolves to null and adds a GraphQL error carrying
+
+Always fails: resolves to null and adds a GraphQL error carrying
+extensions.code. Batch it beside a good field to see partial data.
+Defaults: message "fail called", code "MOCK_FAILURE".
+
+- `--message` string
+- `--code` string
+
+### `acme ping`
+
+### `acme request-header NAME`
+
+Echoes the named HTTP request header (case-insensitive), or null when the
+
+Echoes the named HTTP request header (case-insensitive), or null when the
+request did not send it. requestHeader(name: "Authorization") shows the
+auth header a client sent.
+
+- `NAME` (position 1) string, required
+
+### `acme search TERM`
+
+- `TERM` (position 1) string, required
+
+### `acme server-info`
+
+### `acme sum A B`
+
+- `A` (position 1) int, required
+- `B` (position 2) int, required
+
+### `acme todo complete-all`
+
+Asks before running; pass --yes without a terminal (else exit 10).
+
+### `acme todo create`
+
+- `--input-text` string, required
+- `--input-user-id` string, required
+- `--input-priority` int
+- `--input-tags` list of string
+- `--input-json` object: The whole NewTodo as JSON, a file path or - for stdin; field flags override its fields
+
+### `acme todo delete ID`
+
+- `ID` (position 1) string, required
+
+Asks before running; pass --yes without a terminal (else exit 10).
+
+### `acme todo get ID`
+
+- `ID` (position 1) string, required
+
+### `acme todo list`
+
+- `--filter-text-contains` string
+- `--filter-done` bool
+- `--filter-min-priority` int
+- `--filter-has-tag` string
+- `--filter-json` object: The whole TodoFilter as JSON, a file path or - for stdin; field flags override its fields
+- `--pagination-limit` int
+- `--pagination-offset` int
+- `--pagination-json` object: The whole PaginationInput as JSON, a file path or - for stdin; field flags override its fields
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `acme todo page`
+
+- `--filter-text-contains` string
+- `--filter-done` bool
+- `--filter-min-priority` int
+- `--filter-has-tag` string
+- `--filter-json` object: The whole TodoFilter as JSON, a file path or - for stdin; field flags override its fields
+- `--pagination-limit` int
+- `--pagination-offset` int
+- `--pagination-json` object: The whole PaginationInput as JSON, a file path or - for stdin; field flags override its fields
+
+### `acme todo stats`
+
+Count open and done todos
+
+Reads every todo (all pages) and prints how many are open and done, per user.
+
+- `--by-user` (bool): count per user
+
+```
+acme todo stats
+```
+
+```
+acme todo stats --by-user -o yaml
+```
+
+### `acme todo update ID`
+
+- `ID` (position 1) string, required
+- `--input-text` string
+- `--input-done` bool
+- `--input-priority` int
+- `--input-tags` list of string
+- `--input-json` object: The whole UpdateTodoInput as JSON, a file path or - for stdin; field flags override its fields
+
+### `acme user get ID`
+
+- `ID` (position 1) string, required
+
+### `acme user list`
+
+### `acme user upsert`
+
+- `--id` string
+- `--name` string, required
+- `--email` string
+- `--role` enum, one of ADMIN|USER|GUEST
+
+## Output
+
+- Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line.
+- -o FORMAT: json, table, yaml.
+- --jq EXPR filters the JSON answer; --select FIELDS replaces the selection.
+- Secret fields are masked (••••••) unless --show-secrets is given.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial
+- 130: interrupted

@@ -188,6 +188,48 @@ tasks:
     cmds:
       - go test -count=1 ./...
 
+  # gqlkit-commands: the runner module and its example app
+  gqlkit-commands:test:
+    desc: Run the gqlkit-commands runner tests (fake server, no network)
+    cmds:
+      - "{{.TESTLOCK}} task gqlkit-commands:test:run"
+
+  # Hidden twin for testlock, as example-go-mockapi:test:run.
+  gqlkit-commands:test:run:
+    dir: ./gqlkit-commands
+    cmds:
+      - GOWORK=off go test -count=1 -race ./...
+
+  example-commands:generate:
+    desc: Regenerate example-commands/commands.gen.json and llms.txt from the mockapi schema
+    dir: ./gqlkit
+    cmds:
+      - GOWORK=off go run ./cmd/gqlkit generate-commands -c ../example-commands/commands.config.jsonc -o ../example-commands
+
+  example-commands:build:
+    desc: Build the acme example command line into bin/acme
+    dir: ./example-commands
+    cmds:
+      - mkdir -p ../bin
+      - GOWORK=off go build -o ../bin/acme .
+
+  example-commands:test:
+    desc: End-to-end test of the acme example (builds the binary; mockapi runs in-process, no live server needed)
+    cmds:
+      - "{{.TESTLOCK}} task example-commands:test:run"
+
+  # Hidden twin for testlock, as example-go-mockapi:test:run.
+  example-commands:test:run:
+    dir: ./example-commands
+    cmds:
+      - GOWORK=off go test -count=1 ./...
+
+  example-commands:run:
+    desc: Run the acme example against a running mockapi, e.g. task example-commands:run -- todo list (requires mockapi running)
+    dir: ./example-commands
+    cmds:
+      - GOWORK=off go run . {{.CLI_ARGS}}
+
   mockapi:require:
     desc: Fail unless mockapi answers at http://localhost:8081/query
     cmds:
@@ -281,6 +323,8 @@ tasks:
       - cd gqlkit && GOWORK=off go test ./... -race -cover
       - cd gqlkit-sdl && GOWORK=off go test ./... -race -cover
       - cd mockapi && go test ./... -race
+      - cd gqlkit-commands && GOWORK=off go test ./... -race -cover
+      - cd example-commands && GOWORK=off go test -count=1 ./...
       - cd gqlkit-ts && npm run typecheck && npm test
       - task: docs:check
       - task: examples:test:run

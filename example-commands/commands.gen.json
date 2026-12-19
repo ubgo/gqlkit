@@ -1,0 +1,854 @@
+{
+  "format": 1,
+  "generator": "dev",
+  "schemaHash": "ec173ff515a2e93bb2ff2ecc0e14c2cbef8972b6c5a779e90755936d62b3df50",
+  "configHash": "351e6a0ac00e3f5855fc6b32eaea139da27498f368bade01a01116c8c6fa3cf7",
+  "app": {
+    "name": "acme",
+    "summary": "Todos and users of the mock API",
+    "version": "dev",
+    "envPrefix": "ACME",
+    "builtins": [
+      "login",
+      "logout",
+      "whoami",
+      "profile",
+      "describe",
+      "version",
+      "completion",
+      "api"
+    ]
+  },
+  "server": {
+    "host": "http://localhost:8081",
+    "path": "/query",
+    "timeout": "30s",
+    "connectTimeout": "10s",
+    "retries": {
+      "max": 2,
+      "backoff": "500ms",
+      "maxBackoff": "10s",
+      "maxWait": "1m0s",
+      "on": [
+        "network",
+        "429",
+        "502",
+        "503",
+        "504"
+      ],
+      "mutations": "unsent"
+    },
+    "insecureHosts": [
+      "localhost",
+      "127.0.0.1",
+      "::1"
+    ]
+  },
+  "auth": {
+    "sources": [
+      "stdin",
+      "env",
+      "profile",
+      "saved"
+    ],
+    "env": "ACME_TOKEN",
+    "header": "Authorization",
+    "scheme": "Bearer",
+    "store": "auto",
+    "keychainService": "acme",
+    "login": {
+      "mode": "paste",
+      "hostPrompt": false
+    },
+    "device": {
+      "clientId": "acme",
+      "openBrowser": true
+    },
+    "logout": {}
+  },
+  "profiles": {
+    "default": "default",
+    "env": "ACME_PROFILE"
+  },
+  "projectFile": {
+    "walkUp": true,
+    "stopAt": "home",
+    "denyKeys": [
+      "token",
+      "secret",
+      "password",
+      "apiKey",
+      "key"
+    ]
+  },
+  "values": {},
+  "arguments": {},
+  "flags": {
+    "case": "kebab",
+    "short": {
+      "help": "h",
+      "output": "o",
+      "profile": "",
+      "yes": "y"
+    },
+    "inputObjects": {
+      "flatten": 1,
+      "prefix": "arg",
+      "wholeFlag": "<arg>-json"
+    },
+    "lists": {
+      "repeat": true,
+      "comma": "enums"
+    },
+    "enums": {
+      "caseInsensitive": true
+    },
+    "time": {
+      "relative": true
+    },
+    "fileRef": "@",
+    "global": {
+      "all": true,
+      "dry-run": true,
+      "host": true,
+      "jq": true,
+      "json": true,
+      "limit": true,
+      "no-color": true,
+      "no-headers": true,
+      "no-input": true,
+      "output": true,
+      "profile": true,
+      "select": true,
+      "show-secrets": true,
+      "timeout": true,
+      "token-stdin": true,
+      "trace": true,
+      "verbose": true,
+      "yes": true
+    }
+  },
+  "output": {
+    "default": {
+      "pipe": "json"
+    },
+    "pretty": "tty",
+    "unwrap": true,
+    "listStream": true,
+    "select": {
+      "depth": 2
+    },
+    "table": {
+      "columns": "scalars",
+      "maxColumns": 8,
+      "time": "relative"
+    },
+    "yaml": true
+  },
+  "secrets": {
+    "fields": [],
+    "args": [
+      "*.password",
+      "*.secret",
+      "*.token"
+    ],
+    "mask": "••••••",
+    "showFlag": "show-secrets"
+  },
+  "paging": {
+    "styles": [
+      "relay",
+      "cursor",
+      "offset"
+    ],
+    "relay": {
+      "first": "first",
+      "after": "after",
+      "pageInfo": "pageInfo",
+      "hasNext": "hasNextPage",
+      "end": "endCursor",
+      "items": [
+        "nodes",
+        "edges.node"
+      ]
+    },
+    "cursor": {
+      "limit": [
+        "limit",
+        "first"
+      ],
+      "cursor": [
+        "after",
+        "before",
+        "cursor"
+      ],
+      "next": [
+        "next",
+        "nextCursor"
+      ]
+    },
+    "offset": {
+      "limit": [
+        "limit"
+      ],
+      "offset": [
+        "offset",
+        "skip"
+      ]
+    },
+    "pageSize": 100,
+    "maxItems": 10000
+  },
+  "errors": {
+    "codePath": ".extensions.code",
+    "exact": {
+      "MOCK_FAILURE": 1
+    },
+    "segment": {
+      "NOT_FOUND": 5
+    },
+    "http": {
+      "401": 3,
+      "403": 4,
+      "404": 5,
+      "409": 6,
+      "429": 7,
+      "5xx": 8
+    }
+  },
+  "hooks": {
+    "before": [
+      {
+        "hook": "client-tag",
+        "commands": [
+          "*"
+        ]
+      }
+    ],
+    "after": []
+  },
+  "agents": {
+    "describe": true,
+    "llmsTxt": "llms.txt",
+    "dryRun": true,
+    "rawApi": true
+  },
+  "commands": [
+    {
+      "name": "echo",
+      "aliases": [],
+      "kind": "query",
+      "field": "echo",
+      "returns": "String!",
+      "document": "query($message: String!) { echo(message: $message) }",
+      "args": [
+        {
+          "name": "message",
+          "var": "message",
+          "type": "String!",
+          "kind": "string",
+          "required": true,
+          "flag": "message",
+          "secret": true,
+          "doc": "the message, read from stdin"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "fail",
+      "aliases": [],
+      "kind": "query",
+      "field": "fail",
+      "summary": "Always fails: resolves to null and adds a GraphQL error carrying",
+      "doc": "Always fails: resolves to null and adds a GraphQL error carrying\nextensions.code. Batch it beside a good field to see partial data.\nDefaults: message \"fail called\", code \"MOCK_FAILURE\".",
+      "returns": "String",
+      "document": "query($message: String, $code: String) { fail(message: $message, code: $code) }",
+      "args": [
+        {
+          "name": "message",
+          "var": "message",
+          "type": "String",
+          "kind": "string",
+          "flag": "message"
+        },
+        {
+          "name": "code",
+          "var": "code",
+          "type": "String",
+          "kind": "string",
+          "flag": "code"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "ping",
+      "aliases": [],
+      "kind": "query",
+      "field": "ping",
+      "returns": "String!",
+      "document": "query { ping }",
+      "args": [],
+      "secrets": "mask"
+    },
+    {
+      "name": "request-header",
+      "aliases": [],
+      "kind": "query",
+      "field": "requestHeader",
+      "summary": "Echoes the named HTTP request header (case-insensitive), or null when the",
+      "doc": "Echoes the named HTTP request header (case-insensitive), or null when the\nrequest did not send it. requestHeader(name: \"Authorization\") shows the\nauth header a client sent.",
+      "returns": "String",
+      "document": "query($name: String!) { requestHeader(name: $name) }",
+      "args": [
+        {
+          "name": "name",
+          "var": "name",
+          "type": "String!",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "search",
+      "aliases": [],
+      "kind": "query",
+      "field": "search",
+      "returns": "[SearchResult!]!",
+      "list": true,
+      "document": "query($term: String!) { search(term: $term) { __typename ... on Todo { id text done priority tags createdAt metadata } ... on User { id name email role } } }",
+      "selectPlaceholder": "__typename ... on Todo { id text done priority tags createdAt metadata } ... on User { id name email role }",
+      "args": [
+        {
+          "name": "term",
+          "var": "term",
+          "type": "String!",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "server-info",
+      "aliases": [],
+      "kind": "query",
+      "field": "serverInfo",
+      "returns": "JSON!",
+      "document": "query { serverInfo }",
+      "args": [],
+      "secrets": "mask"
+    },
+    {
+      "name": "sum",
+      "aliases": [],
+      "kind": "query",
+      "field": "sum",
+      "returns": "Int!",
+      "document": "query($a: Int!, $b: Int!) { sum(a: $a, b: $b) }",
+      "args": [
+        {
+          "name": "a",
+          "var": "a",
+          "type": "Int!",
+          "kind": "int",
+          "required": true,
+          "positional": 1
+        },
+        {
+          "name": "b",
+          "var": "b",
+          "type": "Int!",
+          "kind": "int",
+          "required": true,
+          "positional": 2
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "todo complete-all",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "completeAllTodos",
+      "returns": "Int!",
+      "document": "mutation { completeAllTodos }",
+      "args": [],
+      "confirm": {
+        "message": "Mark every todo done?"
+      },
+      "secrets": "mask"
+    },
+    {
+      "name": "todo create",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "createTodo",
+      "returns": "Todo!",
+      "document": "mutation($input: NewTodo!) { createTodo(input: $input) { id text done priority tags user { id name email role } createdAt metadata } }",
+      "selectPlaceholder": "id text done priority tags user { id name email role } createdAt metadata",
+      "args": [
+        {
+          "name": "input.text",
+          "var": "input",
+          "field": "text",
+          "type": "String!",
+          "kind": "string",
+          "required": true,
+          "flag": "input-text"
+        },
+        {
+          "name": "input.userId",
+          "var": "input",
+          "field": "userId",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "flag": "input-user-id"
+        },
+        {
+          "name": "input.priority",
+          "var": "input",
+          "field": "priority",
+          "type": "Int",
+          "kind": "int",
+          "flag": "input-priority"
+        },
+        {
+          "name": "input.tags",
+          "var": "input",
+          "field": "tags",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true,
+          "flag": "input-tags"
+        },
+        {
+          "name": "input",
+          "var": "input",
+          "type": "NewTodo!",
+          "kind": "object",
+          "flag": "input-json",
+          "doc": "The whole NewTodo as JSON, a file path or - for stdin; field flags override its fields"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "todo delete",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "deleteTodo",
+      "returns": "Boolean!",
+      "document": "mutation($id: ID!) { deleteTodo(id: $id) }",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
+      "confirm": {
+        "message": "Delete todo {id}?"
+      },
+      "secrets": "mask"
+    },
+    {
+      "name": "todo get",
+      "aliases": [],
+      "kind": "query",
+      "field": "todo",
+      "returns": "Todo",
+      "document": "query($id: ID!) { todo(id: $id) { id text done priority tags user { id name email role } createdAt metadata } }",
+      "selectPlaceholder": "id text done priority tags user { id name email role } createdAt metadata",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "todo list",
+      "aliases": [],
+      "kind": "query",
+      "field": "todos",
+      "returns": "[Todo!]!",
+      "list": true,
+      "document": "query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }",
+      "selectPlaceholder": "id text done priority tags user { id name email role } createdAt metadata",
+      "args": [
+        {
+          "name": "filter.textContains",
+          "var": "filter",
+          "field": "textContains",
+          "type": "String",
+          "kind": "string",
+          "flag": "filter-text-contains"
+        },
+        {
+          "name": "filter.done",
+          "var": "filter",
+          "field": "done",
+          "type": "Boolean",
+          "kind": "bool",
+          "flag": "filter-done"
+        },
+        {
+          "name": "filter.minPriority",
+          "var": "filter",
+          "field": "minPriority",
+          "type": "Int",
+          "kind": "int",
+          "flag": "filter-min-priority"
+        },
+        {
+          "name": "filter.hasTag",
+          "var": "filter",
+          "field": "hasTag",
+          "type": "String",
+          "kind": "string",
+          "flag": "filter-has-tag"
+        },
+        {
+          "name": "filter",
+          "var": "filter",
+          "type": "TodoFilter",
+          "kind": "object",
+          "flag": "filter-json",
+          "doc": "The whole TodoFilter as JSON, a file path or - for stdin; field flags override its fields"
+        },
+        {
+          "name": "pagination.limit",
+          "var": "pagination",
+          "field": "limit",
+          "type": "Int!",
+          "kind": "int",
+          "default": 10,
+          "flag": "pagination-limit"
+        },
+        {
+          "name": "pagination.offset",
+          "var": "pagination",
+          "field": "offset",
+          "type": "Int!",
+          "kind": "int",
+          "default": 0,
+          "flag": "pagination-offset"
+        },
+        {
+          "name": "pagination",
+          "var": "pagination",
+          "type": "PaginationInput",
+          "kind": "object",
+          "flag": "pagination-json",
+          "doc": "The whole PaginationInput as JSON, a file path or - for stdin; field flags override its fields"
+        }
+      ],
+      "output": {
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TEXT",
+            "path": ".text"
+          },
+          {
+            "title": "DONE",
+            "path": ".done"
+          },
+          {
+            "title": "PRIORITY",
+            "path": ".priority"
+          },
+          {
+            "title": "USER",
+            "path": ".user.name"
+          }
+        ]
+      },
+      "secrets": "mask",
+      "paging": {
+        "style": "offset",
+        "limit": "pagination.limit",
+        "offset": "pagination.offset",
+        "items": "."
+      }
+    },
+    {
+      "name": "todo page",
+      "aliases": [],
+      "kind": "query",
+      "field": "todosConnection",
+      "returns": "TodoConnection!",
+      "document": "query($filter: TodoFilter, $pagination: PaginationInput) { todosConnection(filter: $filter, pagination: $pagination) { edges { cursor node { id text done priority tags createdAt metadata } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } totalCount } }",
+      "selectPlaceholder": "edges { cursor node { id text done priority tags createdAt metadata } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } totalCount",
+      "args": [
+        {
+          "name": "filter.textContains",
+          "var": "filter",
+          "field": "textContains",
+          "type": "String",
+          "kind": "string",
+          "flag": "filter-text-contains"
+        },
+        {
+          "name": "filter.done",
+          "var": "filter",
+          "field": "done",
+          "type": "Boolean",
+          "kind": "bool",
+          "flag": "filter-done"
+        },
+        {
+          "name": "filter.minPriority",
+          "var": "filter",
+          "field": "minPriority",
+          "type": "Int",
+          "kind": "int",
+          "flag": "filter-min-priority"
+        },
+        {
+          "name": "filter.hasTag",
+          "var": "filter",
+          "field": "hasTag",
+          "type": "String",
+          "kind": "string",
+          "flag": "filter-has-tag"
+        },
+        {
+          "name": "filter",
+          "var": "filter",
+          "type": "TodoFilter",
+          "kind": "object",
+          "flag": "filter-json",
+          "doc": "The whole TodoFilter as JSON, a file path or - for stdin; field flags override its fields"
+        },
+        {
+          "name": "pagination.limit",
+          "var": "pagination",
+          "field": "limit",
+          "type": "Int!",
+          "kind": "int",
+          "default": 10,
+          "flag": "pagination-limit"
+        },
+        {
+          "name": "pagination.offset",
+          "var": "pagination",
+          "field": "offset",
+          "type": "Int!",
+          "kind": "int",
+          "default": 0,
+          "flag": "pagination-offset"
+        },
+        {
+          "name": "pagination",
+          "var": "pagination",
+          "type": "PaginationInput",
+          "kind": "object",
+          "flag": "pagination-json",
+          "doc": "The whole PaginationInput as JSON, a file path or - for stdin; field flags override its fields"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "todo stats",
+      "aliases": [],
+      "kind": "custom",
+      "custom": {
+        "mode": "add",
+        "flags": {
+          "by-user": {
+            "type": "bool",
+            "doc": "count per user"
+          }
+        }
+      },
+      "summary": "Count open and done todos",
+      "doc": "Reads every todo (all pages) and prints how many are open and done, per user.",
+      "examples": [
+        "acme todo stats",
+        "acme todo stats --by-user -o yaml"
+      ],
+      "args": [],
+      "secrets": "mask"
+    },
+    {
+      "name": "todo update",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "updateTodo",
+      "returns": "Todo",
+      "document": "mutation($id: ID!, $input: UpdateTodoInput!) { updateTodo(id: $id, input: $input) { id text done priority tags user { id name email role } createdAt metadata } }",
+      "selectPlaceholder": "id text done priority tags user { id name email role } createdAt metadata",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        },
+        {
+          "name": "input.text",
+          "var": "input",
+          "field": "text",
+          "type": "String",
+          "kind": "string",
+          "flag": "input-text"
+        },
+        {
+          "name": "input.done",
+          "var": "input",
+          "field": "done",
+          "type": "Boolean",
+          "kind": "bool",
+          "flag": "input-done"
+        },
+        {
+          "name": "input.priority",
+          "var": "input",
+          "field": "priority",
+          "type": "Int",
+          "kind": "int",
+          "flag": "input-priority"
+        },
+        {
+          "name": "input.tags",
+          "var": "input",
+          "field": "tags",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true,
+          "flag": "input-tags"
+        },
+        {
+          "name": "input",
+          "var": "input",
+          "type": "UpdateTodoInput!",
+          "kind": "object",
+          "flag": "input-json",
+          "doc": "The whole UpdateTodoInput as JSON, a file path or - for stdin; field flags override its fields"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "user get",
+      "aliases": [],
+      "kind": "query",
+      "field": "user",
+      "returns": "User",
+      "document": "query($id: ID!) { user(id: $id) { id name email role } }",
+      "selectPlaceholder": "id name email role",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "user list",
+      "aliases": [],
+      "kind": "query",
+      "field": "users",
+      "returns": "[User!]!",
+      "list": true,
+      "document": "query { users { id name email role } }",
+      "selectPlaceholder": "id name email role",
+      "args": [],
+      "output": {
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          },
+          {
+            "title": "ROLE",
+            "path": ".role"
+          }
+        ]
+      },
+      "secrets": "mask"
+    },
+    {
+      "name": "user upsert",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "upsertUser",
+      "returns": "User!",
+      "document": "mutation($id: ID, $name: String!, $email: String, $role: Role = USER) { upsertUser(id: $id, name: $name, email: $email, role: $role) { id name email role } }",
+      "selectPlaceholder": "id name email role",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID",
+          "kind": "string",
+          "flag": "id"
+        },
+        {
+          "name": "name",
+          "var": "name",
+          "type": "String!",
+          "kind": "string",
+          "required": true,
+          "flag": "name"
+        },
+        {
+          "name": "email",
+          "var": "email",
+          "type": "String",
+          "kind": "string",
+          "flag": "email"
+        },
+        {
+          "name": "role",
+          "var": "role",
+          "type": "Role",
+          "kind": "enum",
+          "default": "USER",
+          "choices": [
+            "ADMIN",
+            "USER",
+            "GUEST"
+          ],
+          "flag": "role"
+        }
+      ],
+      "secrets": "mask"
+    }
+  ]
+}

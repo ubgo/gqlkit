@@ -1,0 +1,41 @@
+// The acme example app: the mockapi test server as a command line.
+// Regenerate with `task example-commands:generate` after editing.
+{
+  "schema": {
+    "files": ["../mockapi/graph/schema.graphqls"],
+    "scalars": { "DateTime": "time", "Metadata": "json", "Cursor": "string" }
+  },
+  "app": { "name": "acme", "summary": "Todos and users of the mock API", "envPrefix": "ACME" },
+  "server": { "host": "http://localhost:8081", "path": "/query" },
+  "operations": { "exclude": ["node"] },
+  "commands": {
+    "todo": { "positional": ["id"] },
+    "todos": { "output": { "columns": ["id", "text", "done", "priority", { "title": "USER", "path": ".user.name" }] } },
+    "todosConnection": { "name": "todo page", "paging": false },
+    "user": { "positional": ["id"] },
+    "ping": { "name": "ping" },
+    "fail": { "name": "fail" },
+    "search": { "name": "search", "positional": ["term"] },
+    "echo": { "name": "echo", "args": { "message": { "secret": true, "doc": "the message, read from stdin" } } },
+    "sum": { "name": "sum", "positional": ["a", "b"] },
+    "serverInfo": { "name": "server-info" },
+    "requestHeader": { "name": "request-header", "positional": ["name"] },
+    "updateTodo": { "positional": ["id"] },
+    "deleteTodo": { "positional": ["id"], "confirm": { "message": "Delete todo {id}?" } },
+    "upsertUser": { "name": "user upsert" },
+    "completeAllTodos": { "name": "todo complete-all", "confirm": { "message": "Mark every todo done?" } }
+  },
+  "custom": {
+    "todo stats": {
+      "mode": "add",
+      "summary": "Count open and done todos",
+      "doc": "Reads every todo (all pages) and prints how many are open and done, per user.",
+      "examples": ["acme todo stats", "acme todo stats --by-user -o yaml"],
+      "args": { "flags": { "by-user": { "type": "bool", "doc": "count per user" } } }
+    }
+  },
+  "hooks": {
+    "before": [{ "hook": "client-tag", "commands": ["*"] }]
+  },
+  "errors": { "exact": { "MOCK_FAILURE": 1 }, "segment": { "NOT_FOUND": 5 } }
+}
