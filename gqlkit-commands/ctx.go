@@ -250,6 +250,14 @@ func (c *Ctx) Confirm(msg string) error {
 	return c.inv.askYes(msg, c.Name()+" changes data; pass --yes to run it without a terminal.")
 }
 
+// SignedIn reports whether a token source (stdin, env, a profile's or the
+// saved login) gives a token, without sending a request. A command that
+// works offline but checks its input when it can uses it.
+func (c *Ctx) SignedIn() bool {
+	tok, err := c.inv.resolveToken()
+	return err == nil && tok != ""
+}
+
 // Profile is the current profile's name and fields (never the token).
 func (c *Ctx) Profile() Profile {
 	f, _ := c.inv.profileFields()

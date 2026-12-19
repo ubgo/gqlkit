@@ -58,6 +58,9 @@ func register(a *App) {
 		if len(c.Args) != 1 {
 			return fmt.Errorf("usage: var rotate KEY")
 		}
+		if !c.SignedIn() {
+			return Exit(commandspec.ExitUnauthenticated, "unauthenticated", "not signed in")
+		}
 		v, err := c.ReadSecret("New value:", "value-stdin")
 		if err != nil {
 			return err
@@ -170,6 +173,12 @@ func TestCustomSecretAndConfirm(t *testing.T) {
 	reqs := e.fake.requests()
 	if v := reqs[len(reqs)-1].Variables; v["value"] != "s3cr3t-value" || v["environmentId"] != "env_11" || v["workspaceId"] != "ws_7" {
 		t.Fatalf("vars %v", v)
+	}
+	// SignedIn: without a login the command stops before reading anything.
+	e2 := newEnv(t, genList(t, shopSDL, customConfig))
+	e2.setup = register
+	if r = e2.run("x\n", "var", "rotate", "DB", "--value-stdin"); r.code != commandspec.ExitUnauthenticated || len(e2.fake.requests()) != 0 {
+		t.Fatalf("signed out: exit %d %s", r.code, r.stderr)
 	}
 	// Values a custom command uses get their flags.
 	if r = e.run("", "var", "rotate", "DB", "--value-stdin", "--yes", "-p", "other", "--dry-run"); r.code != 0 {
