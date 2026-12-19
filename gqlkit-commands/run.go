@@ -171,6 +171,14 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 		return nil, nil, usage("%s takes %d argument(s), got %d", c.Name, len(positional), len(args))
 	}
 
+	// S1: a secret given in argv is refused before anything else runs
+	// (resolver lookups included), so a refused call sends nothing.
+	for _, a := range c.Args {
+		if _, ok := preset[a.Name]; !ok && a.Secret && a.Positional == 0 && fs.changed(a.Flag) {
+			return nil, nil, usage("--%s is secret and cannot be given on the command line; use --%s-stdin or run on a terminal to be asked.", a.Flag, a.Flag)
+		}
+	}
+
 	// Whole-object flags first, so field flags override their fields.
 	ordered := slices.Clone(c.Args)
 	slices.SortStableFunc(ordered, func(x, y *commandspec.Arg) int {
