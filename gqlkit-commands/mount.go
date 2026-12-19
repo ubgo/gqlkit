@@ -47,11 +47,14 @@ const NeedsSecrets HookOption = 1
 // (unavailable). A GraphQL error belongs in Response.Errors, not in err.
 type Sender func(ctx context.Context, cmd *cobra.Command, req Request) (*Response, error)
 
-// ValueFunc gives a named value (List.Values: a workspace
-// id, a project slug) from the app's own settings: its config file, env
-// vars, a project file. ok is false when the app has none. It is asked
-// after the value's flag and before its default and fallback lookup.
-type ValueFunc func(ctx context.Context, cmd *cobra.Command, name string) (value string, ok bool)
+// ValueFunc gives a named value (List.Values: a workspace id, a project
+// slug, an id looked up from them) from the app: its own flags, config
+// file, env vars, a project file, or a lookup it makes with Query. ok is
+// false when the app has none. It is asked after the value's flag and
+// before its default and fallback. A returned error stops the command (a
+// *Error keeps its exit code); return Query's ErrDryRun as it is, so a dry
+// run lists the lookup instead of sending it.
+type ValueFunc func(ctx context.Context, cmd *cobra.Command, name string) (value string, ok bool, err error)
 
 // FlagName renames, shortens or turns off one translation flag.
 type FlagName = commandgen.FlagName

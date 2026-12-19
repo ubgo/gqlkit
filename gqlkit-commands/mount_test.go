@@ -127,7 +127,7 @@ func TestSendErrors(t *testing.T) {
 	list := genList(t, shopSDL, shop...)
 	run := func(send Sender) (int, Error) {
 		var out, errOut strings.Builder
-		a := MustMount(appRoot(), decodeList(t, list), Options{Send: send, Stdout: &out, Stderr: &errOut, Terminal: &Terminal{}, Value: func(context.Context, *cobra.Command, string) (string, bool) { return "x", true }})
+		a := MustMount(appRoot(), decodeList(t, list), Options{Send: send, Stdout: &out, Stderr: &errOut, Terminal: &Terminal{}, Value: func(context.Context, *cobra.Command, string) (string, bool, error) { return "x", true, nil }})
 		code := a.Run([]string{"order", "get", "o_1"})
 		return code, result{stderr: errOut.String()}.errLine(t)
 	}

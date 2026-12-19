@@ -132,8 +132,9 @@ type env struct {
 	fake *fakeServer
 	// token is what the test app's Send puts in Authorization ("" none).
 	token string
-	// appValues answer Options.Value.
+	// appValues answer Options.Value; value, when set, answers instead.
 	appValues map[string]string
+	value     ValueFunc
 	tty       [3]bool
 	// flags are Options.Flags.
 	flags map[string]FlagName
@@ -185,9 +186,12 @@ func (e *env) run(stdin string, args ...string) result {
 			}
 			return http(ctx, cmd, req)
 		},
-		Value: func(_ context.Context, _ *cobra.Command, name string) (string, bool) {
+		Value: func(ctx context.Context, cmd *cobra.Command, name string) (string, bool, error) {
+			if e.value != nil {
+				return e.value(ctx, cmd, name)
+			}
 			v, ok := e.appValues[name]
-			return v, ok
+			return v, ok, nil
 		},
 		Flags:    e.flags,
 		Version:  "v1.2.3",

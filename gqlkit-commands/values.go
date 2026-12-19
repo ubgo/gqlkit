@@ -1,7 +1,9 @@
 package commands
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -71,7 +73,14 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 	}
 	if inv.app.opts.Value != nil {
 		tried = append(tried, "the app's settings")
-		if s, ok := inv.app.opts.Value(inv.ctx, inv.cmd, name); ok && s != "" {
+		s, ok, err := inv.app.opts.Value(context.WithValue(inv.ctx, queryKey{}, &queryScope{inv: inv, value: name}), inv.cmd, name)
+		switch {
+		case errors.Is(err, ErrDryRun):
+			// The app looked it up with Query: listed, not sent.
+			return set("$lookup:"+name, ValueFromApp)
+		case err != nil:
+			return resolvedValue{}, err
+		case ok && s != "":
 			return set(s, ValueFromApp)
 		}
 	}
@@ -257,4 +266,40 @@ func fill(msg string, vars map[string]any) string {
 		}
 		return m
 	})
+}
+
+// ErrDryRun is what Query returns in a dry run: the lookup is listed under
+// "lookups" and not sent. Options.Value returns it as it is.
+var ErrDryRun = errors.New("gqlkit-commands: dry run: the lookup is listed, not sent")
+
+// queryKey carries the run into the context Options.Value gets.
+type queryKey struct{}
+
+// queryScope is the run and the value being asked for.
+type queryScope struct {
+	inv   *invocation
+	value string
+}
+
+// Query sends a lookup from inside Options.Value through the runner: the
+// app's Send (with the running command), the before and after hooks, the
+// error mapping (a GraphQL error comes back as a *Error with its mapped
+// exit code) and one request per document and variables per run, shared
+// with the list's own fallbacks. It returns the answer's data object. In
+// a dry run it sends nothing and returns ErrDryRun. ctx must be the one
+// the runner handed to Value.
+func Query(ctx context.Context, document string, vars map[string]any) (json.RawMessage, error) {
+	q, _ := ctx.Value(queryKey{}).(*queryScope)
+	if q == nil {
+		return nil, errors.New("gqlkit-commands: Query needs the context the runner gives Options.Value")
+	}
+	if q.inv.g.dryRun {
+		q.inv.lookups = append(q.inv.lookups, map[string]any{"value": q.value, "document": document, "variables": nonNil(vars)})
+		return nil, ErrDryRun
+	}
+	data, err := q.inv.lookup(document, nonNil(vars))
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(data)
 }
