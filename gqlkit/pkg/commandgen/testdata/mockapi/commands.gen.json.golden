@@ -2,7 +2,7 @@
   "format": 1,
   "generator": "test",
   "schemaHash": "ec173ff515a2e93bb2ff2ecc0e14c2cbef8972b6c5a779e90755936d62b3df50",
-  "configHash": "c144bea4130582ee2a50e4ea645f07be7c4a1b8fa74ffe61c68785108325ce23",
+  "configHash": "8b81a00ba923c72d8697c9ba94861082362afb650ad8fdad445aa9747d955425",
   "app": {
     "name": "acme",
     "summary": "Todos and users of the mock API"
@@ -47,19 +47,11 @@
   },
   "secrets": {
     "fields": [],
-    "args": [
-      "*.password",
-      "*.secret",
-      "*.token"
-    ],
+    "args": [],
     "mask": "••••••"
   },
   "paging": {
-    "styles": [
-      "relay",
-      "cursor",
-      "offset"
-    ],
+    "styles": [],
     "relay": {
       "first": "first",
       "after": "after",
@@ -435,7 +427,7 @@
           "type": "Int!",
           "kind": "int",
           "default": 10,
-          "flag": "pagination-limit"
+          "global": "limit"
         },
         {
           "name": "pagination.offset",
@@ -548,7 +540,7 @@
           "type": "Int!",
           "kind": "int",
           "default": 10,
-          "flag": "pagination-limit"
+          "flag": "limit"
         },
         {
           "name": "pagination.offset",

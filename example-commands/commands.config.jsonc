@@ -9,8 +9,9 @@
   "operations": { "exclude": ["node"] },
   "commands": {
     "todo": { "positional": ["id"] },
-    "todos": { "output": { "columns": ["id", "text", "done", "priority", { "title": "USER", "path": ".user.name" }] } },
-    "todosConnection": { "name": "todo page", "paging": false },
+    // Nothing is paged unless the config says so: todos takes offset pages.
+    "todos": { "paging": { "style": "offset" }, "output": { "columns": ["id", "text", "done", "priority", { "title": "USER", "path": ".user.name" }] } },
+    "todosConnection": { "name": "todo page", "paging": false, "output": { "from": "[.edges[].node]", "columns": ["id", "text", "done", "priority", "createdAt", "metadata"] } },
     "user": { "positional": ["id"] },
     "ping": { "name": "ping" },
     "fail": { "name": "fail" },

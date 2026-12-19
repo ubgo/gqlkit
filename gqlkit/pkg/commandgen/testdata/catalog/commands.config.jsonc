@@ -1,0 +1,25 @@
+// catalog with its paging stated: nothing is paged or confirmed unless
+// this file says so.
+{
+  "app": { "name": "catalog", "summary": "A synthetic shop with every paging shape" },
+  "paging": { "pageSize": 500, "maxItems": 2000 },
+  "commands": {
+    // A Relay API like many e-commerce platforms: the parts are found by
+    // the relay names; the server takes at most 250 a page.
+    "products": { "paging": { "style": "relay", "max": 250 } },
+    "customers": { "paging": { "style": "cursor" } },
+    "orders": { "paging": { "style": "offset" } },
+    // Odd names, stated in full.
+    "reports": { "name": "report list", "paging": { "style": "page", "page": "pageNo", "limit": "pageSize", "totalPages": ".totalPages", "items": ".rows" } },
+    "logs": { "name": "log list", "paging": { "style": "page", "page": "page", "limit": "perPage", "hasNext": ".hasMore", "items": ".entries" } },
+    "events": { "name": "event list", "paging": { "style": "cursor", "limit": "maxResults", "cursor": "nextToken", "next": ".nextToken", "items": ".items" } },
+    // The relay shape, but not paged in practice.
+    "featuredProducts": { "paging": false },
+    "searchProducts": { "name": "product search" },
+    "rateLimit": { "name": "quota get" },
+    "exportProducts": { "name": "product export" },
+    "renderDocument": { "name": "document render" },
+    "deleteProduct": { "positional": ["id"], "confirm": {} },
+    "approveRefund": { "name": "refund approve", "positional": ["id"], "confirm": { "message": "Approve refund {id}?" } }
+  }
+}

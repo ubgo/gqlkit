@@ -50,9 +50,9 @@ The config describes only the translation: which operations become commands, how
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `schema.files` | string[] (globs) | none | SDL files to read, relative to the config file. The `-s` flag replaces this list (its globs are relative to the current folder). One of the two is required. |
-| `schema.scalars` | object | built-ins | Flag kind per custom scalar: `string`, `int`, `float`, `bool`, `time`, `duration` or `json`. |
+| `schema.scalars` | object | `{}` | Flag kind per custom scalar: `string`, `int`, `float`, `bool`, `time`, `duration` or `json`. |
 
-Built-in kinds: `String` and `ID` are `string`; `Int`, `Int32`, `Int64` are `int`; `Float`, `Float32`, `Float64` are `float`; `Boolean` is `bool`; `Time` and `DateTime` are `time`; `JSON` is `json`. Any other scalar is `string` unless `schema.scalars` names it.
+Built-in kinds: GraphQL's own `String` and `ID` are `string`, `Int` is `int`, `Float` is `float`, `Boolean` is `bool`. Every custom scalar (`DateTime`, `JSON`, `Int64`, `Upload`...) is `string` unless `schema.scalars` names its kind: nothing is read from a scalar's name, and the summary hints at each one an argument uses.
 
 ```jsonc
 "schema": {
@@ -160,9 +160,9 @@ A field that cannot be split, or two fields that give the same name, fail genera
 | `args.<arg>.value`, `resolve`, `flagOverride` | | | As in [`arguments`](#values-arguments), for this operation only. |
 | `args.<arg>.doc` | string | schema description | Flag help. |
 | `select` | string | generated | Default selection set, without braces. |
-| `confirm` | object | `{}` for mutations named `delete*`, `remove*`, `revoke*`; none otherwise | Ask before running: `{ "message": "Delete todo {id}?", "when": "<jq over the variables>" }`. Without `message` the question is `Run <command>?`. |
+| `confirm` | object | none (the summary hints at mutations named `delete*`, `remove*`, `revoke*`) | Ask before running: `{ "message": "Delete todo {id}?", "when": "<jq over the variables>" }`. Without `message` the question is `Run <command>?`. |
 | `output` | object | from `output` | `default` (format), `formatFlag` (an extra flag name that sets `-o`), `formatShort` (a one-letter alias of `formatFlag`; needs `formatFlag`), `formats` (allowed names; others exit 2), `define` (formats for this command only, see [per-command formats](#per-command-formats)), `columns`, `from` (jq to the list to show in a table). |
-| `paging` | object or `false` | detected | See [paging](#paging). `false` turns paging off. |
+| `paging` | object or `false` | none (not paged) | See [paging](#paging) and the [Paging guide](paging.md). `false` turns paging off (also against `paging.styles`). |
 | `secrets` | string | `"mask"` | `mask` or `show` for this command's secret answer fields. |
 | `sensitive` | bool | `false` | The answer holds secrets: the request reaches `Send` with `Request.Sensitive` set, so the app's sender knows not to log the answer. |
 
@@ -178,7 +178,7 @@ A confirmation on a terminal asks `[y/N]`; `--yes` (`-y`) skips it. **Without a 
 |---|---|---|---|
 | `flags.case` | string | `"kebab"` | `kebab` (`--user-id`) or `camel` (`--userId`). |
 | `flags.inputObjects.flatten` | int | `1` | Depth an input object is flattened into field flags (`--text`; a field whose name clashes keeps the argument as a prefix, `--filter-limit`, and generate-commands prints a note). `0` turns flattening off. |
-| `flags.inputObjects.prefix` | string | `"none"` | `none`: `--<field>`; a field whose flag would clash with another flag, a value's flag or a translation flag keeps its argument as a prefix (`--filter-limit`), and generate-commands prints a note naming the clash. `arg`: every field flag is `--<arg>-<field>`. |
+| `flags.inputObjects.prefix` | string | `"none"` | `none`: `--<field>`; a field whose flag would clash with another flag or a value's flag keeps its argument as a prefix (`--filter-limit`), and generate-commands prints a note naming the clash. A field named like a translation flag keeps the name, as any API argument does (the runner's flag is `--cli-<name>` there). `arg`: every field flag is `--<arg>-<field>`. |
 | `flags.inputObjects.wholeFlag` | string | `"<arg>-json"` | Flag that takes the whole object as JSON, `@file` or `-`. Field flags override its fields. |
 | `flags.lists.repeat` | bool | `true` | List flags repeat: `--tag a --tag b`. |
 | `flags.lists.comma` | string | `"enums"` | Comma-splitting of list values: `enums` (enum lists only), `all` or `none`. |
@@ -186,7 +186,7 @@ A confirmation on a terminal asks `[y/N]`; `--yes` (`-y`) skips it. **Without a 
 | `flags.time.relative` | bool | `true` | Time arguments also take ages (`24h`, `7d`) as "now minus". |
 | `flags.fileRef` | string | `"@"` | `--text @notes.txt` reads a file for a flag marked `file`. `""` turns the prefix off. |
 
-An argument whose flag would be `--limit` (it clashes with the translation flag) takes its value from `--limit`. Translation flags are renamed, shortened or turned off by the app in Go, not here: see [Translation flags](#translation-flags).
+An argument whose flag would be `--limit` keeps it (the API's argument always wins its name), except on a paged command where it is the page-size argument: then `--limit` fills it. Two arguments whose flags would be one name (`user_id` and `userId` both give `--user-id`) never fail generation: the later one takes its own name (`--userId`), else a number, with a note. An argument named `help` is `--arg-help`. Translation flags are renamed, shortened or turned off by the app in Go, not here: see [Translation flags](#translation-flags).
 
 ## output
 
@@ -285,7 +285,7 @@ Data goes to stdout only; notes, warnings and errors go to stderr. `--jq` runs b
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `secrets.fields` | string[] | `[]` | `Type.field` names whose values are secret in answers (`RevealedValue.value`). |
-| `secrets.args` | string[] | `["*.password","*.secret","*.token"]` | `field.arg` globs for secret arguments, beside `commands.<f>.args.<a>.secret`. |
+| `secrets.args` | string[] | `[]` | `field.arg` globs for secret arguments, beside `commands.<f>.args.<a>.secret`. Nothing is secret unless named here or there; the summary hints at arguments named like `password`, `secret`, `token`. |
 | `secrets.mask` | string | `"••••••"` | What replaces a secret value in `json`, `yaml` and `table`. |
 
 A secret argument has no value flag: it comes from `--<flag>-stdin` or a no-echo prompt. `--<flag> VALUE` is refused with exit 2, and the value is not echoed. A secret answer field is masked in `json`, `yaml` and `table` unless `--show-secrets` is given (renamed through `Options.Flags` like any translation flag) or the command has `"secrets": "show"`. `keyvalue`, `lines`, `template` and `go` formats exist to hand values to other programs, so they always get real values.
@@ -294,14 +294,16 @@ A secret argument has no value flag: it comes from `--<flag>-stdin` or a no-echo
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `paging.styles` | string[] | `["relay","cursor","offset"]` | Shapes detected on a list query, in this order. |
+| `paging.styles` | string[] | `[]` | Styles switched on for every query whose whole shape matches (`relay`, `cursor`, `offset`). Off by default: nothing is paged unless the config says so. |
 | `paging.relay` | object | `{ "first": "first", "after": "after", "pageInfo": "pageInfo", "hasNext": "hasNextPage", "end": "endCursor", "items": ["nodes","edges.node"] }` | Names in a Relay connection. |
-| `paging.cursor` | object | `{ "limit": ["limit","first"], "cursor": ["after","before","cursor"], "next": ["next","nextCursor"] }` | A page object with a list and a next cursor. `items` defaults to the first list field. |
+| `paging.cursor` | object | `{ "limit": ["limit","first"], "cursor": ["after","before","cursor"], "next": ["next","nextCursor"] }` | A page object with a list and a scalar next cursor. `items` defaults to the first list field. |
 | `paging.offset` | object | `{ "limit": ["limit"], "offset": ["offset","skip"] }` | Offset pages; stops on a short page. |
-| `paging.pageSize` | int | `100` | Page size `--all` asks for. |
+| `paging.pageSize` | int | `100` | Page size `--all` asks for (capped by a command's `max`). |
 | `paging.maxItems` | int | `10000` | Safety stop for `--all`. Reaching it prints a note on stderr and exits 0. |
 
-`commands.<field>.paging` overrides one command: `{ "style": "cursor", "limit": "limit", "cursor": "before", "offset": "...", "next": ".next", "items": ".signIns", "max": 100 }` (`max` caps the page size), or `false` for no paging. Paging names may be dotted input fields (`pagination.limit`). Without `--all` one page is fetched with the server's defaults; `--all` follows every page; `--limit N` stops after N items, with or without `--all`.
+The names are used to recognise shapes (for the summary's hints, for `paging.styles` and for a per-command style given alone); a name alone never makes a command paged: each style needs its arguments and its answer shape together.
+
+`commands.<field>.paging` pages one command. `{ "style": "relay", "max": 250 }` finds the parts by the names above (and fails, naming what is missing, when the field lacks that shape); naming any part states them all: `{ "style": "cursor", "limit": "maxResults", "cursor": "nextToken", "next": ".nextToken", "items": ".items", "max": 100 }`, `{ "style": "page", "page": "pageNo", "limit": "pageSize", "totalPages": ".totalPages", "items": ".rows", "start": 1 }` (or `"hasNext": ".hasMore"`), `{ "style": "offset", "limit": "limit", "offset": "offset" }`, `{ "style": "relay", "limit": "first", "cursor": "after", "next": ".pageInfo.endCursor", "hasNext": ".pageInfo.hasNextPage", "items": ".nodes" }`. `false` turns paging off. Argument names may be dotted input fields (`pagination.limit`); `next`, `hasNext`, `totalPages` and `items` are jq paths. Without `--all` one page is fetched with the server's defaults; `--all` follows every page; `--limit N` stops after N items. The whole story, with examples: [Paging](paging.md).
 
 ## errors
 
@@ -382,13 +384,17 @@ The runner adds these flags to each generated command (and to a bare group that 
 | `-o, --output FORMAT` | every command | Output format: `json`, `table`, `yaml` and the config's named formats. |
 | `--json` | every command | Compact JSON (same as `-o json`). |
 | `--jq EXPR` | every command | jq expression over the answer. |
-| `--select FIELDS` | generated commands | GraphQL selection that replaces the default. |
+| `--select FIELDS` | generated commands whose answer has fields (not a scalar) | GraphQL selection that replaces the default. |
 | `--dry-run` | every command | Print the request; send nothing. |
 | `--all` | paged commands | Follow every page. |
-| `--limit N` | paged and list commands | Stop after N items. |
+| `--limit N` | paged commands | Stop after N items (and the page size). |
 | `-y, --yes` | commands that confirm, custom commands | Answer yes to confirmations. |
 | `--show-secrets` | commands with secret fields, custom commands | Print secret fields unmasked. |
-| `--no-headers` | every command | Tables without a header row. |
+| `--no-headers` | commands that can print a table (an object or a list of objects, or a configured `output.from`/`columns`, with a table format), custom commands | Tables without a header row. |
+
+Each one appears only where it fits, so `ping` (a scalar answer) has no `--no-headers` or `--select`, and a plain list has no `--limit`. Nothing makes a command paged, confirmed or secret except the config ([paging](paging.md#the-rule-no-assumptions)).
+
+**The API's own arguments keep their names.** On a command whose own argument already takes one of these names (`searchProducts(limit: Int)` as a price cap, `exportProducts(all: Boolean)`, `renderDocument(output: String)`, `approveRefund(yes: Boolean)`), the argument keeps the flag and its value is sent as given; the runner adds its own flag there as `--cli-<name>` (no short form) only where it needs one (`--cli-output`, `--cli-yes` on a command that confirms), and `generate-commands` prints a note naming the command and the flag. A paged command whose page-size argument's flag is literally `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix. See [paging: arguments named like the runner's flags](paging.md#arguments-named-like-the-runners-flags).
 
 The app renames, shortens or turns off any of them with `Options.Flags`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagShowSecrets`, `FlagNoHeaders`):
 
@@ -403,7 +409,7 @@ app := commands.MustMount(root, list, commands.Options{
 })
 ```
 
-A translation flag that clashes with a flag of the app (its root's persistent flags) or of the command fails at `Mount` and names it (`todo list: translation flag -o clashes with a flag of the app or the command; rename or turn it off with Options.Flags["output"]`), and so does a generated command or group that clashes with one of the app's commands. A key of `Options.Flags` that is not a translation flag fails too. `describe --json` (key `flags`) and `describe --llms` show the names the app chose; the `llms.txt` the generator writes shows the defaults.
+A translation flag that clashes with a flag of the app (its root's persistent flags) fails at `Mount` and names it (`todo list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]`); a clash with the command's own argument takes the `cli-` prefix (above), and fails only when that name is taken too, and so does a generated command or group that clashes with one of the app's commands. A key of `Options.Flags` that is not a translation flag fails too. `describe --json` (key `flags`) and `describe --llms` show the names the app chose; the `llms.txt` the generator writes shows the defaults.
 
 ## Precedence
 

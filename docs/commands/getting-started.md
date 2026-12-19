@@ -47,8 +47,9 @@ Write `commands.config.jsonc`. Comments and trailing commas are allowed:
   "operations": { "include": ["todo", "todos", "users", "createTodo", "updateTodo", "deleteTodo", "requestHeader"] },
   "commands": {
     "todo": { "positional": ["id"] },
+    "todos": { "paging": { "style": "offset" } },
     "updateTodo": { "positional": ["id"] },
-    "deleteTodo": { "positional": ["id"] },
+    "deleteTodo": { "positional": ["id"], "confirm": {} },
     "requestHeader": { "name": "request-header", "positional": ["name"] }
   }
 }
@@ -60,6 +61,8 @@ What each part does:
 - `app.name` and `app.summary`: the name and one line that `describe` and `llms.txt` show. The binary's own root command, its flags and its env vars are written in Go (step 4), not here.
 - `operations.include`: which root fields become commands. Leave it out and every field does.
 - `commands.<field>.positional`: take `id` by position (`acme todo get 1`) instead of as `--id 1`.
+- `commands.todos.paging`: `todos` takes offset pages (`pagination: { limit, offset }`), so `todo list` gets `--all` and `--limit`. The generator never pages a command by itself; see [Paging](paging.md).
+- `commands.deleteTodo.confirm`: ask before deleting (exit 10 without `--yes` and a terminal). Nothing asks unless the config says so.
 - `commands.requestHeader.name`: `requestHeader` has no verb in its name, so it gets one. mockapi's `requestHeader` field echoes a request header, which step 6 uses to show the token arriving.
 
 There is no server address, token or sign-in in the config: the generator and the runner only translate between the command line and GraphQL. Where requests go and what they carry is the app's own code.
@@ -70,12 +73,15 @@ Every key, with its default, is in the [config reference](config-reference.md).
 
 ```
 $ gqlkit generate-commands -o gen
-note: command todo list: --limit (pagination.limit) clashes with the global --limit; named --pagination-limit
+paged:
+  todo list (todos): offset, from commands.<field>.paging
+not paged (fetched once, as the server answers):
+  user list (users)
 wrote gen/commands.gen.json
 wrote gen/llms.txt
 ```
 
-The `note:` line says one input field kept its argument as a prefix: input objects are flattened into one flag per field (`--offset`), but `pagination.limit` would clash with the `--limit` flag every list command has, so it is `--pagination-limit`.
+The summary says which commands are paged and in which style, and which lists are fetched once as the server answers them; a forgotten list shows here. Input objects are flattened into one flag per field (`--offset`); `pagination.limit` is the page size of a paged command, so `--limit` fills it.
 
 `-c` defaults to `commands.config.jsonc` and `-s` to `schema.files`, so no other flag is needed. Two files land in `gen/`:
 

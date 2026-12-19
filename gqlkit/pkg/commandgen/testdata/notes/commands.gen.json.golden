@@ -2,7 +2,7 @@
   "format": 1,
   "generator": "test",
   "schemaHash": "70cfa6197680f32cce0969a31125583512b6f2f07b35be1c69c8ababa9c40a27",
-  "configHash": "4255a2f247b689c2cbb7c7989b3521b42021f0e14ea4a81b9cca5501eac70404",
+  "configHash": "be0f313ad2697aec5ee9cd0aeb72cdc1755904033ce84ef44ebfdbf7b05fd7f7",
   "app": {
     "name": "notes"
   },
@@ -46,19 +46,11 @@
   },
   "secrets": {
     "fields": [],
-    "args": [
-      "*.password",
-      "*.secret",
-      "*.token"
-    ],
+    "args": [],
     "mask": "••••••"
   },
   "paging": {
-    "styles": [
-      "relay",
-      "cursor",
-      "offset"
-    ],
+    "styles": [],
     "relay": {
       "first": "first",
       "after": "after",
@@ -205,7 +197,7 @@
           "var": "limit",
           "type": "Int",
           "kind": "int",
-          "global": "limit"
+          "flag": "limit"
         }
       ],
       "output": {

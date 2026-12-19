@@ -70,6 +70,10 @@ type Options struct {
 	// FlagSelect, FlagDryRun, FlagAll, FlagLimit, FlagYes,
 	// FlagShowSecrets, FlagNoHeaders).
 	Flags map[string]FlagName
+	// ClashPrefix is put before a translation flag's name on a command
+	// whose own API argument takes that name (the argument keeps it):
+	// "cli-" by default, so the runner's --output there is --cli-output.
+	ClashPrefix string
 	// Version is shown by describe.
 	Version string
 	// Stdin, Stdout and Stderr default to the process's.
@@ -92,6 +96,8 @@ type App struct {
 	out    io.Writer
 	errOut io.Writer
 	now    func() time.Time
+	// clashPrefix is Options.ClashPrefix or its default.
+	clashPrefix string
 
 	handlers  map[string]Handler
 	wrappers  map[string]Wrapper
@@ -145,6 +151,10 @@ func Mount(root *cobra.Command, list []byte, opts Options) (*App, error) {
 	}
 	if a.now == nil {
 		a.now = time.Now
+	}
+	a.clashPrefix = opts.ClashPrefix
+	if a.clashPrefix == "" {
+		a.clashPrefix = commandspec.ClashPrefix
 	}
 	a.inv = newInvocation(a, context.Background())
 	if err := a.inv.mount(root); err != nil {

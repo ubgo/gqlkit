@@ -283,15 +283,33 @@ func ColumnFromPath(s string) Column {
 
 // PagingOverride is commands.<field>.paging: an object, or false to turn
 // paging off for the command.
+//
+// With a style alone (and max) the parts are found by that style's names
+// in the paging section; naming any part (limit, cursor, offset, page,
+// next, hasNext, totalPages, items) states them all instead.
 type PagingOverride struct {
 	Off    bool   `json:"-"`
 	Style  string `json:"style,omitempty"`
 	Limit  string `json:"limit,omitempty"`
 	Cursor string `json:"cursor,omitempty"`
 	Offset string `json:"offset,omitempty"`
-	Next   string `json:"next,omitempty"`
-	Items  string `json:"items,omitempty"`
-	Max    int    `json:"max,omitempty"`
+	// Page is the argument that takes the page number (style page).
+	Page string `json:"page,omitempty"`
+	Next string `json:"next,omitempty"`
+	// HasNext is a jq path to a boolean that says another page follows.
+	HasNext string `json:"hasNext,omitempty"`
+	// TotalPages is a jq path to the number of pages (style page).
+	TotalPages string `json:"totalPages,omitempty"`
+	// Start is the number of the first page (style page; default 1).
+	Start *int   `json:"start,omitempty"`
+	Items string `json:"items,omitempty"`
+	Max   int    `json:"max,omitempty"`
+}
+
+// NamesParts reports whether the override names any part of the paging
+// (else the parts are found by the style's names).
+func (p *PagingOverride) NamesParts() bool {
+	return p.Limit != "" || p.Cursor != "" || p.Offset != "" || p.Page != "" || p.Next != "" || p.HasNext != "" || p.TotalPages != "" || p.Items != ""
 }
 
 // MarshalJSON writes false for Off.

@@ -2,7 +2,9 @@ package commandgen
 
 import (
 	"bytes"
+	"encoding/json"
 	"flag"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,6 +25,8 @@ var goldenCases = []struct {
 	{"notes", "testdata/notes/schema.graphql"},
 	{"mockapi", "../../../mockapi/graph/schema.graphqls"},
 	{"shapes", "testdata/shapes/schema.graphql"},
+	{"catalog", "testdata/catalog/schema.graphql"},
+	{"catalog-bare", "testdata/catalog/schema.graphql"},
 }
 
 func TestGolden(t *testing.T) {
@@ -32,7 +36,13 @@ func TestGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for name, got := range out.Files {
+			summary, err := json.MarshalIndent(out.Summary, "", "  ")
+			if err != nil {
+				t.Fatal(err)
+			}
+			files := maps.Clone(out.Files)
+			files["summary.json"] = append(summary, '\n')
+			for name, got := range files {
 				golden := filepath.Join("testdata", tc.name, name+".golden")
 				if *update {
 					if err := os.WriteFile(golden, got, 0o644); err != nil {
@@ -79,13 +89,14 @@ func TestGenerateErrors(t *testing.T) {
 	for _, tc := range []struct {
 		name, config, want string
 	}{
-		{"unsplittable", `{"app":{"name":"a"}}`, `cannot split "frobnicate"`},
-		{"collision", `{"app":{"name":"a"},"commands":{"frobnicate":{"name":"x y"}}}`, `"thing create" is given by both`},
+		{"collision of config names", `{"app":{"name":"a"},"commands":{"createThing":{"name":"x y"},"thingCreate":{"name":"x y"}}}`, `"x y" is given by both`},
+		{"paging style alone, wrong shape", `{"app":{"name":"a"},"commands":{"things":{"paging":{"style":"relay"}}}}`, `does not have the relay shape`},
+		{"paging without style", `{"app":{"name":"a"},"commands":{"things":{"paging":{"limit":"x"}}}}`, `needs a style`},
+		{"page style without an end", `{"app":{"name":"a"},"commands":{"thing":{"paging":{"style":"page","page":"id"}}}}`, `needs hasNext, totalPages or limit`},
 		{"unknown key", `{"app":{"name":"a"},"comands":{}}`, `unknown key "comands"`},
 		{"unknown field", `{"app":{"name":"a"},"commands":{"nope":{}}}`, `nope is not a Query or Mutation field`},
 		{"bad select", `{"app":{"name":"a"},"operations":{"include":["things"]},"commands":{"things":{"select":"nope"}}}`, `invalid document`},
 		{"secret positional", `{"app":{"name":"a"},"operations":{"include":["thing"]},"commands":{"thing":{"positional":["id"],"args":{"id":{"secret":true}}}}}`, `cannot be positional`},
-		{"flag clash", `{"app":{"name":"a"},"operations":{"include":["thing"]},"commands":{"thing":{"args":{"id":{"flag":"output"}}}}}`, `clashes with a global flag`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

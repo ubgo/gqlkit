@@ -1,0 +1,17 @@
+Approve a refund; yes is the API's own acknowledgement flag.
+
+Usage:
+  acme refund approve ID [flags]
+
+Flags:
+      --cli-yes         answer yes to confirmations
+      --dry-run         print the request and send nothing
+  -h, --help            help for approve
+      --jq string       jq expression over the answer
+      --json            compact JSON (same as -o json)
+  -o, --output string   output format: json, table, yaml
+      --yes             Acknowledge the refund policy.
+
+Global Flags:
+      --host string      server URL (the app's own flag)
+      --profile string   profile (the app's own flag)

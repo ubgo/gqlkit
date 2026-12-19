@@ -207,6 +207,7 @@ Usage:
 Examples:
   gqlkit generate-commands -s 'schema/*.graphql' -c commands.config.jsonc -o gen
   gqlkit generate-commands --check   # exit 1 when the committed files are stale
+  gqlkit generate-commands --summary # paged and unpaged commands and hints, as JSON
 
 Flags:
       --check            Write nothing; exit 1 when the files would change
@@ -215,6 +216,7 @@ Flags:
   -o, --output string    Output folder (default "gen")
       --print            Print the command list to stdout instead of writing files
   -s, --schema strings   SDL file globs (default: schema.files in the config)
+      --summary          Print the summary (paged commands and their style, unpaged list commands, hints) as JSON to stdout instead of writing files
 ```
 
 | Flag | Default | Meaning |
@@ -224,11 +226,18 @@ Flags:
 | `-o, --output` | `gen` | Output folder; created when missing. |
 | `--check` | off | Write nothing; exit 1 when a file would change. For CI and staleness tests. |
 | `--print` | off | Print `commands.gen.json` to stdout; write nothing. |
+| `--summary` | off | Print the summary as JSON to stdout (`paged`, `unpaged`, `hints`, `notes`); write nothing. See [Paging: the summary](./commands/paging.md#the-summary). |
+
+Every run prints, on stderr, notes (a renamed flag or command, an API argument that keeps a runner flag's name, a skipped subscription) and the summary: the paged commands and their style, the list commands left unpaged, and hints for what the config could switch on (nothing is paged, confirmed or secret unless the config says so).
 
 A run, with the schema path taken from `schema.files`:
 
 ```
 $ gqlkit generate-commands -o gen
+paged:
+  todo list (todos): offset, from commands.<field>.paging
+not paged (fetched once, as the server answers):
+  user list (users)
 wrote gen/commands.gen.json
 wrote gen/llms.txt
 ```

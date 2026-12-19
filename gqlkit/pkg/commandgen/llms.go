@@ -154,13 +154,40 @@ func LlmsWith(l *commandspec.List, set map[string]FlagName) string {
 		if len(flags) > 0 {
 			w("\n")
 		}
+		// A translation flag whose name an API argument of this command
+		// takes is --cli-<name> here (the runner's clash rule).
+		own := map[string]bool{}
+		for _, a := range c.Args {
+			if a.Flag != "" {
+				own[a.Flag] = true
+			}
+		}
+		runnerFlag := func(flag string) string {
+			n, _, _ := FlagFor(set, flag)
+			if own[n] {
+				return commandspec.ClashPrefix + n
+			}
+			return n
+		}
+		var renamed []string
+		for _, f := range commandspec.GlobalFlagValues {
+			n, _, on := FlagFor(set, f)
+			switch {
+			case !on || !own[n]:
+			case RunnerAdds(c, f):
+				renamed = append(renamed, fmt.Sprintf("`--%s` is the API's argument; the runner's is `--%s%s` here", n, commandspec.ClashPrefix, n))
+			default:
+				renamed = append(renamed, fmt.Sprintf("`--%s` is the API's argument", n))
+			}
+		}
+		if len(renamed) > 0 {
+			w("%s.\n\n", strings.Join(renamed, "; "))
+		}
 		if c.Confirm != nil {
-			w("Asks before running; pass --yes without a terminal (else exit 10).\n\n")
+			w("Asks before running; pass --%s without a terminal (else exit 10).\n\n", runnerFlag(commandspec.FlagYes))
 		}
 		if c.Paging != nil {
-			all, _, _ := FlagFor(set, commandspec.FlagAll)
-			limit, _, _ := FlagFor(set, commandspec.FlagLimit)
-			w("Paged: --%s follows every page, --%s N stops after N items.\n\n", all, limit)
+			w("Paged: --%s follows every page, --%s N stops after N items.\n\n", runnerFlag(commandspec.FlagAll), runnerFlag(commandspec.FlagLimit))
 		}
 		for _, ex := range c.Examples {
 			w("```\n%s\n```\n\n", ex)
@@ -255,21 +282,46 @@ func ExitCodes(l *commandspec.List) [][2]string {
 	return out
 }
 
-// TranslationFlags describes the flags the runner adds to every generated
-// command, named as set gives them, as [flag, doc] pairs; the runner's
-// describe uses the same list.
+// RunnerAdds reports whether the runner adds a translation flag to a
+// command: --all and --limit on paged commands, --yes where it confirms,
+// --show-secrets where the answer has secret fields, --select and
+// --no-headers where the answer has fields (custom commands get all but
+// --select), the rest everywhere.
+func RunnerAdds(c *commandspec.Command, flag string) bool {
+	custom := c.Kind == commandspec.KindCustom
+	fields := c.SelectPlaceholder != ""
+	switch flag {
+	case commandspec.FlagAll, commandspec.FlagLimit:
+		return c.Paging != nil
+	case commandspec.FlagYes:
+		return c.Confirm != nil || custom
+	case commandspec.FlagShowSecrets:
+		return len(c.SecretPaths) > 0 || custom
+	case commandspec.FlagSelect:
+		return c.Field != "" && fields
+	case commandspec.FlagNoHeaders:
+		return custom || fields || (c.Output != nil && (c.Output.From != "" || len(c.Output.Columns) > 0))
+	}
+	return true
+}
+
+// TranslationFlags describes the flags the runner adds to generated
+// commands, named as set gives them, as [flag, doc] pairs, each saying
+// where it appears; the runner's describe uses the same list. On a command
+// whose own API argument takes one of these names, the argument keeps it
+// and the runner's flag is --cli-<name> there.
 func TranslationFlags(set map[string]FlagName) [][2]string {
 	docs := map[string]string{
 		commandspec.FlagOutput:      "output format",
 		commandspec.FlagJSON:        "compact JSON (same as -o json)",
 		commandspec.FlagJQ:          "jq expression over the answer",
-		commandspec.FlagSelect:      "GraphQL selection that replaces the default",
-		commandspec.FlagAll:         "follow every page",
-		commandspec.FlagLimit:       "stop after N items",
-		commandspec.FlagYes:         "answer yes to confirmations",
+		commandspec.FlagSelect:      "GraphQL selection that replaces the default (commands whose answer has fields)",
+		commandspec.FlagAll:         "follow every page (paged commands)",
+		commandspec.FlagLimit:       "stop after N items (paged commands)",
+		commandspec.FlagYes:         "answer yes to confirmations (commands that confirm)",
 		commandspec.FlagDryRun:      "print the request, send nothing",
-		commandspec.FlagShowSecrets: "print secret fields unmasked",
-		commandspec.FlagNoHeaders:   "tables without a header row",
+		commandspec.FlagShowSecrets: "print secret fields unmasked (commands with secret fields)",
+		commandspec.FlagNoHeaders:   "tables without a header row (commands with tables)",
 	}
 	var out [][2]string
 	for _, f := range commandspec.GlobalFlagValues {

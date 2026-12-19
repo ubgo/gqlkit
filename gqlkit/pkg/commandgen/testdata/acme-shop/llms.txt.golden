@@ -11,13 +11,13 @@ Nothing ever prompts when stdin is not a terminal: pass --yes for commands that 
 - `-o, --output`: output format
 - `--json`: compact JSON (same as -o json)
 - `--jq`: jq expression over the answer
-- `--select`: GraphQL selection that replaces the default
-- `--all`: follow every page
-- `--limit`: stop after N items
-- `-y, --yes`: answer yes to confirmations
+- `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+- `--all`: follow every page (paged commands)
+- `--limit`: stop after N items (paged commands)
+- `-y, --yes`: answer yes to confirmations (commands that confirm)
 - `--dry-run`: print the request, send nothing
-- `--show-secrets`: print secret fields unmasked
-- `--no-headers`: tables without a header row
+- `--show-secrets`: print secret fields unmasked (commands with secret fields)
+- `--no-headers`: tables without a header row (commands with tables)
 
 ## Commands
 

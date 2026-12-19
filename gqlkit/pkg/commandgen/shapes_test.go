@@ -47,7 +47,7 @@ func TestFlattenedFlagsHaveNoPrefix(t *testing.T) {
 	for name, want := range map[string][]string{
 		"widget create": {"name", "count", "visibility", "tags", "meta", "input-json"},
 		"widget list":   {"first", "after", "name", "visibility", "tags", "filter-after", "filter-json"},
-		"widget page":   {"page-limit", "offset", "page-json"},
+		"widget page":   {"limit", "offset", "page-json"},
 		"widget clash":  {"filter-limit", "filter-name", "filter-json", "other-limit", "other-name", "other-json"},
 	} {
 		if got := flags(command(t, out, name)); !slices.Equal(got, want) {
@@ -55,12 +55,12 @@ func TestFlattenedFlagsHaveNoPrefix(t *testing.T) {
 		}
 	}
 	want := []string{
-		"command widget clash: --limit (filter.limit) clashes with argument other.limit and the global --limit; named --filter-limit",
-		"command widget clash: --limit (other.limit) clashes with argument filter.limit and the global --limit; named --other-limit",
+		"command widget clash: --limit (filter.limit) clashes with argument other.limit; named --filter-limit",
+		"command widget clash: --limit (other.limit) clashes with argument filter.limit; named --other-limit",
 		"command widget clash: --name (filter.name) clashes with argument other.name; named --filter-name",
 		"command widget clash: --name (other.name) clashes with argument filter.name; named --other-name",
 		"command widget list: --after (filter.after) clashes with argument after; named --filter-after",
-		"command widget page: --limit (page.limit) clashes with the global --limit; named --page-limit",
+		"command widget page: --limit is the API's argument page.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
 	}
 	if !slices.Equal(out.Notes, want) {
 		t.Fatalf("notes:\n%s", strings.Join(out.Notes, "\n"))
@@ -114,8 +114,9 @@ func TestEveryCommandHasASummary(t *testing.T) {
 
 // TestShapes pins what each GraphQL shape becomes beyond the goldens:
 // deprecated fields leave default selections, unions and interfaces select
-// __typename with a fragment per type, a connection with no paging still
-// tables its nodes, and a cursor override wraps the items.
+// __typename with a fragment per type, a cursor override wraps the items,
+// and a recognised paging shape or connection the config has not switched
+// on changes nothing but is named in the summary's hints.
 func TestShapes(t *testing.T) {
 	out := shapes(t)
 	for _, c := range out.List.Commands {
@@ -129,15 +130,32 @@ func TestShapes(t *testing.T) {
 	if d := command(t, out, "gadget pages").Document; !strings.Contains(d, "gadgetPage(limit: $limit, cursor: $cursor) { items { id name battery } nextCursor }") {
 		t.Errorf("cursor override: %s", d)
 	}
-	if p := command(t, out, "widget list").Paging; p == nil || p.Style != commandspec.PagingRelay || p.Items != "[.edges[].node]" {
-		t.Errorf("relay paging: %+v", p)
+	if c := command(t, out, "widget list"); c.Paging != nil || c.Output != nil {
+		t.Errorf("relay shape paged or tabled with no config: %+v %+v", c.Paging, c.Output)
+	}
+	if !hasHint(out, HintPaging, "widget list", `widgets looks like relay paging; add "commands": { "widgets": { "paging": { "style": "relay" } } } to page it`) {
+		t.Errorf("relay hint missing: %+v", out.Summary.Hints)
 	}
 	o, err := gen(t, `type N { id: ID! name: String } type E { node: N! cursor: String! } type C { edges: [E!]! totalCount: Int! }
 		type Query { ns(offset: Int): C }`, `{"app":{"name":"x"},"commands":{"ns":{"name":"n list"}}}`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c := command(t, o, "n list"); c.Output == nil || c.Output.From != "[.edges[].node]" || len(c.Output.Columns) != 2 {
-		t.Fatalf("unpaged connection table: %+v", c.Output)
+	if c := command(t, o, "n list"); c.Output != nil {
+		t.Fatalf("unpaged connection tabled with no config: %+v", c.Output)
 	}
+	if !hasHint(o, HintTable, "n list", `ns returns a connection; add "commands": { "ns": { "output": { "from": "[.edges[].node]" } } } to table its items`) {
+		t.Fatalf("table hint missing: %+v", o.Summary.Hints)
+	}
+}
+
+// hasHint reports whether the summary has a hint of kind for the command
+// whose text ends with text.
+func hasHint(out *Output, kind, command, text string) bool {
+	for _, h := range out.Summary.Hints {
+		if h.Kind == kind && h.Command == command && strings.HasSuffix(h.Text, text) {
+			return true
+		}
+	}
+	return false
 }

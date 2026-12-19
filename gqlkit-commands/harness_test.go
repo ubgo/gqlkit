@@ -76,8 +76,10 @@ const shopConfig = `{
   },
   "commands": {
     "$groups": { "var": ["vars"] },
-    "orders": { "name": "order list", "output": { "columns": ["number", "status", { "title": "CUSTOMER", "path": ".customer.email" }] } },
+    "orders": { "name": "order list", "paging": { "style": "relay" }, "output": { "columns": ["number", "status", { "title": "CUSTOMER", "path": ".customer.email" }] } },
     "order": { "positional": ["id"] },
+    "customers": { "paging": { "style": "cursor" } },
+    "products": { "paging": { "style": "offset" } },
     "cancelOrder": { "name": "order cancel", "positional": ["id"], "confirm": { "message": "Cancel order {id}?" } },
     "variables": { "name": "var list" },
     "setVariable": { "name": "var set", "positional": ["key"], "args": { "value": { "secret": true } } },

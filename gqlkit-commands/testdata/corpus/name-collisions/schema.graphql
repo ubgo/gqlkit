@@ -1,0 +1,17 @@
+# Operations whose names collide after splitting, and names the runner or
+# cobra already use.
+type Todo { id: ID! text: String! }
+type Query {
+  todos: [Todo!]!
+  listTodos: [Todo!]!
+  todoList: [Todo!]!
+  todo(id: ID!): Todo
+  getTodo(id: ID!): Todo
+  help: String
+  api: String
+  describe: String
+  completion: String
+  commands: [String!]!
+  _: Boolean
+}
+type Mutation { createTodo(text: String!): Todo! todoCreate(text: String!): Todo! todo: Todo help: Boolean }

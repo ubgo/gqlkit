@@ -133,32 +133,48 @@ func childNamed(parent *cobra.Command, name string) *cobra.Command {
 	return nil
 }
 
-// translationFlags adds the translation flags to one command, under the
-// names the app chose, and fails on a clash with the command's own flags
-// or the app's persistent ones.
+// translationFlags adds the translation flags a command needs, under the
+// names the app chose. Each is added only where it fits: --all and --limit
+// on paged commands, --yes on commands that confirm, --show-secrets where
+// the answer has secret fields, --no-headers where a table is possible
+// (custom commands get every one, as their code decides). The API's own
+// arguments always keep their flag names: a translation flag whose name a
+// command's argument already takes is added as --cli-<name> (no short
+// form) on that command. --select is added only where the answer has a
+// selection. A clash with the app's persistent flags fails.
 func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.Command) error {
 	g := &inv.g
 	fs := cc.Flags()
-	taken := func(name, short string) string {
-		for _, set := range []*pflag.FlagSet{fs, root.PersistentFlags()} {
-			if set.Lookup(name) != nil {
-				return "--" + name
-			}
-			if short != "" && set.ShorthandLookup(short) != nil {
-				return "-" + short
-			}
+	inApp := func(name, short string) string {
+		if root.PersistentFlags().Lookup(name) != nil {
+			return "--" + name
+		}
+		if short != "" && root.PersistentFlags().ShorthandLookup(short) != nil {
+			return "-" + short
 		}
 		return ""
 	}
+	custom := c.Kind == commandspec.KindCustom
 	var errs []string
 	add := func(flag string, define func(name, short string)) {
 		name, short, on := inv.flag(flag)
 		if !on {
 			return
 		}
-		if t := taken(name, short); t != "" {
-			errs = append(errs, fmt.Sprintf("%s: translation flag %s clashes with a flag of the app or the command; rename or turn it off with Options.Flags[%q]", c.Name, t, flag))
+		if t := inApp(name, short); t != "" {
+			errs = append(errs, fmt.Sprintf("%s: translation flag %s clashes with a flag of the app; rename or turn it off with Options.Flags[%q]", c.Name, t, flag))
 			return
+		}
+		if fs.Lookup(name) != nil {
+			// The command's own (API) argument keeps the name.
+			name, short = inv.app.clashPrefix+name, ""
+			if fs.Lookup(name) != nil || inApp(name, "") != "" {
+				errs = append(errs, fmt.Sprintf("%s: translation flag --%s and its clash name --%s are both taken; rename it with Options.Flags[%q]", c.Name, strings.TrimPrefix(name, inv.app.clashPrefix), name, flag))
+				return
+			}
+		}
+		if short != "" && fs.ShorthandLookup(short) != nil {
+			short = ""
 		}
 		define(name, short)
 	}
@@ -167,36 +183,54 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 	})
 	add(commandspec.FlagJSON, func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (same as -o json)") })
 	add(commandspec.FlagJQ, func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") })
-	if c.Kind != commandspec.KindCustom || c.Field != "" {
+	// Where each fitting flag goes is commandgen.RunnerAdds (llms.txt
+	// says the same); --no-headers also needs a table format.
+	fits := func(flag string) bool { return commandgen.RunnerAdds(c, flag) }
+	if fits(commandspec.FlagSelect) {
 		add(commandspec.FlagSelect, func(n, s string) {
 			fs.StringVarP(&g.selectSet, n, s, "", "GraphQL selection that replaces the default")
 		})
 	}
-	if c.Paging != nil {
+	if fits(commandspec.FlagAll) {
 		add(commandspec.FlagAll, func(n, s string) { fs.BoolVarP(&g.all, n, s, false, "follow every page") })
 	}
-	if c.Paging != nil || c.List || argUsesGlobalLimit(c) {
+	if fits(commandspec.FlagLimit) {
 		add(commandspec.FlagLimit, func(n, s string) { fs.IntVarP(&g.limit, n, s, 0, "stop after N items") })
 	}
-	if c.Confirm != nil || c.Kind == commandspec.KindCustom {
+	if fits(commandspec.FlagYes) {
 		add(commandspec.FlagYes, func(n, s string) { fs.BoolVarP(&g.yes, n, s, false, "answer yes to confirmations") })
 	}
 	add(commandspec.FlagDryRun, func(n, s string) { fs.BoolVarP(&g.dryRun, n, s, false, "print the request and send nothing") })
-	if len(c.SecretPaths) > 0 || c.Kind == commandspec.KindCustom {
+	if fits(commandspec.FlagShowSecrets) {
 		add(commandspec.FlagShowSecrets, func(n, s string) { fs.BoolVarP(&g.showSecrets, n, s, false, "print secret fields unmasked") })
 	}
-	add(commandspec.FlagNoHeaders, func(n, s string) { fs.BoolVarP(&g.noHeaders, n, s, false, "tables without a header row") })
+	if fits(commandspec.FlagNoHeaders) && (custom || inv.tableable(c)) {
+		add(commandspec.FlagNoHeaders, func(n, s string) { fs.BoolVarP(&g.noHeaders, n, s, false, "tables without a header row") })
+	}
 	if len(errs) > 0 {
 		return errors.New(strings.Join(errs, "; "))
 	}
 	return nil
 }
 
-// argUsesGlobalLimit reports whether an argument takes its value from the
-// --limit translation flag.
-func argUsesGlobalLimit(c *commandspec.Command) bool {
-	for _, a := range c.Args {
-		if a.Global == commandspec.FlagLimit {
+// tableable reports whether a command can print a table: its answer has
+// rows (an object, a list of objects, or a configured table source) and
+// one of its formats is a table.
+func (inv *invocation) tableable(c *commandspec.Command) bool {
+	rows := c.SelectPlaceholder != "" || (c.Output != nil && (c.Output.From != "" || len(c.Output.Columns) > 0))
+	if !rows {
+		return false
+	}
+	for _, name := range inv.formatNames(c) {
+		kind := ""
+		if c.Output != nil && c.Output.Define[name] != nil {
+			kind = c.Output.Define[name].Kind
+		} else if f := inv.list.Output.Formats[name]; f != nil {
+			kind = f.Kind
+		} else if f, ok := inv.builtinFormats()[name]; ok {
+			kind = f.Kind
+		}
+		if kind == commandspec.FormatTable {
 			return true
 		}
 	}

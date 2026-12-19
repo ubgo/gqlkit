@@ -3,13 +3,17 @@
 {
   "app": { "name": "acme-shop", "summary": "Orders and products of an Acme shop" },
   "commands": {
+    // Nothing is paged or confirmed unless the config says so.
+    "customers": { "paging": { "style": "cursor" } },
+    "products": { "paging": { "style": "offset" } },
     "orders": {
       "name": "order list",
+      "paging": { "style": "relay" },
       "output": { "columns": ["number", "status", "total", { "title": "CUSTOMER", "path": ".customer.email" }, "createdAt"] }
     },
     "cancelOrder": { "name": "order cancel", "positional": ["id"], "confirm": { "message": "Cancel order {id}?" } },
     "order": { "positional": ["id"] },
-    "deleteProduct": { "positional": ["id"] },
+    "deleteProduct": { "positional": ["id"], "confirm": {} },
     "revealApiKey": { "name": "api-key reveal", "positional": ["id"] },
     "createApiKey": { "name": "api-key create", "args": { "seed": { "secret": true, "doc": "Extra entropy for the key, read from stdin" } } }
   },

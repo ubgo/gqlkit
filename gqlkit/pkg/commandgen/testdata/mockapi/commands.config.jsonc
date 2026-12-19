@@ -5,7 +5,9 @@
   "operations": { "exclude": ["node"] },
   "commands": {
     "todo": { "positional": ["id"] },
-    "todosConnection": { "name": "todo page", "paging": false },
+    // Nothing is paged unless the config says so: todos takes offset pages.
+    "todos": { "paging": { "style": "offset" } },
+    "todosConnection": { "name": "todo page", "paging": false, "output": { "from": "[.edges[].node]", "columns": ["id", "text", "done", "priority", "createdAt", "metadata"] } },
     "user": { "positional": ["id"] },
     "search": { "name": "search", "positional": ["term"] },
     "echo": { "name": "echo", "positional": ["message"] },
@@ -15,7 +17,7 @@
     "fail": { "name": "fail" },
     "requestHeader": { "name": "request-header", "positional": ["name"] },
     "updateTodo": { "positional": ["id"] },
-    "deleteTodo": { "positional": ["id"] },
+    "deleteTodo": { "positional": ["id"], "confirm": {} },
     "upsertUser": { "name": "user upsert" },
     "completeAllTodos": { "name": "todo complete-all", "confirm": { "message": "Mark every todo done?" } }
   },

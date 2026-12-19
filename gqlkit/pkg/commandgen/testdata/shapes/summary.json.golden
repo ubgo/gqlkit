@@ -1,0 +1,80 @@
+{
+  "paged": [
+    {
+      "command": "gadget pages",
+      "field": "gadgetPage",
+      "style": "cursor",
+      "from": "commands.\u003cfield\u003e.paging"
+    }
+  ],
+  "unpaged": [
+    {
+      "command": "gadget list",
+      "field": "gadgets"
+    },
+    {
+      "command": "named list",
+      "field": "named"
+    },
+    {
+      "command": "old-widget list",
+      "field": "oldWidgets"
+    },
+    {
+      "command": "thing list",
+      "field": "things"
+    },
+    {
+      "command": "widget clash",
+      "field": "clash"
+    },
+    {
+      "command": "widget list",
+      "field": "widgets"
+    },
+    {
+      "command": "widget page",
+      "field": "widgetsByOffset"
+    }
+  ],
+  "hints": [
+    {
+      "kind": "paging",
+      "command": "gadget list",
+      "field": "gadgets",
+      "text": "gadget list: gadgets looks like relay paging; add \"commands\": { \"gadgets\": { \"paging\": { \"style\": \"relay\" } } } to page it"
+    },
+    {
+      "kind": "secret",
+      "command": "owner set-token",
+      "field": "setOwnerToken",
+      "text": "owner set-token: argument token may be secret; add \"commands\": { \"setOwnerToken\": { \"args\": { \"token\": { \"secret\": true } } } } to read it only from stdin or a prompt"
+    },
+    {
+      "kind": "confirm",
+      "command": "widget delete",
+      "field": "deleteWidget",
+      "text": "widget delete: deleteWidget looks destructive; add \"commands\": { \"deleteWidget\": { \"confirm\": {} } } to ask before it runs"
+    },
+    {
+      "kind": "paging",
+      "command": "widget list",
+      "field": "widgets",
+      "text": "widget list: widgets looks like relay paging; add \"commands\": { \"widgets\": { \"paging\": { \"style\": \"relay\" } } } to page it"
+    },
+    {
+      "kind": "paging",
+      "command": "widget page",
+      "field": "widgetsByOffset",
+      "text": "widget page: widgetsByOffset looks like offset paging; add \"commands\": { \"widgetsByOffset\": { \"paging\": { \"style\": \"offset\" } } } to page it"
+    }
+  ],
+  "notes": [
+    "command widget clash: --limit (filter.limit) clashes with argument other.limit; named --filter-limit",
+    "command widget clash: --limit (other.limit) clashes with argument filter.limit; named --other-limit",
+    "command widget clash: --name (filter.name) clashes with argument other.name; named --filter-name",
+    "command widget clash: --name (other.name) clashes with argument filter.name; named --other-name",
+    "command widget list: --after (filter.after) clashes with argument after; named --filter-after",
+    "command widget page: --limit is the API's argument page.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)"
+  ]
+}

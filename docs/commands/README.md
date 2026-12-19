@@ -31,7 +31,7 @@ main.go:  //go:embed commands.gen.json
           + custom commands + hooks                       ─► your binary
 ```
 
-1. **Config.** `commands.config.jsonc` names the app and adjusts what the defaults do not get right: command names, positional arguments, secret arguments, confirmations, table columns, error codes. An empty config with only `app.name` already works.
+1. **Config.** `commands.config.jsonc` names the app and adjusts what the defaults do not get right: command names, positional arguments, secret arguments, confirmations, paging, table columns, error codes. An empty config with only `app.name` already works, and assumes nothing: no command is paged, confirmed or secret until the config says so. Each run prints a summary of what is paged and hints for what the config could switch on.
 2. **Generate.** `gqlkit generate-commands` reads the schema and the config and writes `commands.gen.json` (every command, flag and GraphQL document, with every default filled in) and `llms.txt` (a page for AI agents). Both are committed, so a schema change shows as a reviewable diff.
 3. **Mount.** The app builds its own cobra root command, embeds the list and calls `commands.Mount(root, list, commands.Options{Send: send})`, which adds every generated command under the root. `Send` sends each request (`commands.HTTPSender` is a small default: one POST, with a function that adds headers such as `Authorization`). `app.Run(os.Args[1:])` returns the exit code. Commands written in Go (`app.Add`, `Replace`, `Wrap`), hooks and Go output formats sit next to the generated ones.
 
@@ -42,10 +42,11 @@ The schema is read at build time, not at run time: the binary does not introspec
 - A command per operation (`todos` gives `todo list`, `createTodo` gives `todo create`), each with a summary (from the schema, else "Create a todo", "List todos"), a flag per argument and input objects flattened into field flags (`--text`, `--user-id`).
 - Shared values (a project, an environment) from a flag or the app's own settings (`Options.Value`), and arguments resolved from them by a lookup query.
 - Output as JSON, YAML, tables, key-value lines (dotenv, shell), plain lines, Go templates or Go renderers, globally or per command; `--jq` and `--select` built in; secret fields masked.
-- `--all` paging over Relay, cursor and offset lists, streamed as NDJSON.
+- `--all` and `--limit` on the commands the config pages (Relay, cursor, offset and page-number styles, or any API's own names), streamed as NDJSON; see [Paging](paging.md).
 - One JSON error line on stderr and fixed exit codes, from GraphQL error codes and HTTP statuses.
 - Confirmations for destructive commands (`--yes`, exit 10 without a terminal), and `--dry-run`, which prints the GraphQL request with secrets redacted and sends nothing.
-- Translation flags the app can rename or turn off (`Options.Flags`); a clash with the app's own flags or commands fails at `Mount`.
+- Translation flags only where they fit, which the app can rename or turn off (`Options.Flags`); an API argument with the same name keeps it (the runner's becomes `--cli-<name>`); a clash with the app's own flags or commands fails at `Mount`.
+- Whatever the schema (huge enums, recursive inputs, unions, colliding names, arguments named `help` or `limit`), the generator with no config never produces a broken command line: a corpus and a fuzz test check every command's help and dry run.
 - `describe --json`, `describe --llms` and `api graphql` for agents and for calls the list does not cover.
 
 The app adds what it needs around them: `--host` or `--profile` flags, a `login` command, a token from an env var or a keychain, retries, logging, `version`, completion.
@@ -55,6 +56,7 @@ The app adds what it needs around them: `--host` or `--profile` flags, a `login`
 | Page | Covers |
 |---|---|
 | [Getting started](getting-started.md) | From zero to a working CLI against the mock API: config, generate, a short `main.go` with a token from an env var, commands, output formats, `--dry-run`. |
+| [Paging](paging.md) | Nothing paged unless the config says so; the generator's summary and hints; relay, cursor, offset and page styles; APIs with their own names; arguments named like the runner's flags; the safety stops. |
 | [Config reference](config-reference.md) | Every config key with its type and default, the translation flags, the precedence table and exit codes. |
 | [Agents and scripts](agents.md) | What a script or an AI agent can rely on: no prompts, stable JSON, the error line, exit codes, `describe`, `--dry-run`, `llms.txt`, secrets. |
 | [Custom commands, hooks and formats](custom-commands.md) | `Mount` and its options, `Send` and `HTTPSender`, `Add`, `Replace`, `Wrap`, `Hook`, `Format`, every `Ctx` method, the start-up check and the staleness test. |

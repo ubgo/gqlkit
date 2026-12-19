@@ -10,22 +10,19 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-// builtinScalarKinds maps the built-in and common scalars to flag kinds.
-// Any other scalar is a string unless schema.scalars says otherwise.
+// builtinScalarKinds maps GraphQL's built-in scalars to flag kinds. Any
+// other scalar is a string unless schema.scalars gives its kind: nothing
+// is read from a scalar's name (the summary hints at each one).
 var builtinScalarKinds = map[string]string{
-	"String":   commandspec.ArgString,
-	"ID":       commandspec.ArgString,
-	"Int":      commandspec.ArgInt,
-	"Int32":    commandspec.ArgInt,
-	"Int64":    commandspec.ArgInt,
-	"Float":    commandspec.ArgFloat,
-	"Float32":  commandspec.ArgFloat,
-	"Float64":  commandspec.ArgFloat,
-	"Boolean":  commandspec.ArgBool,
-	"Time":     commandspec.ArgTime,
-	"DateTime": commandspec.ArgTime,
-	"JSON":     commandspec.ArgJSON,
+	"String":  commandspec.ArgString,
+	"ID":      commandspec.ArgString,
+	"Int":     commandspec.ArgInt,
+	"Float":   commandspec.ArgFloat,
+	"Boolean": commandspec.ArgBool,
 }
+
+// builtinScalars are GraphQL's built-in scalar names.
+var builtinScalars = []string{"String", "ID", "Int", "Float", "Boolean"}
 
 // wholeArgPlaceholder is replaced by the argument's flag name in
 // flags.inputObjects.wholeFlag.
@@ -40,6 +37,7 @@ func (g *generator) kindOf(typeName string) string {
 		return k
 	}
 	if d := g.schema.Types[typeName]; d != nil {
+		g.customScalar(d)
 		switch d.Kind {
 		case ast.Enum:
 			return commandspec.ArgEnum
@@ -120,12 +118,7 @@ func (g *generator) buildArgs(cmd *commandspec.Command, f *ast.FieldDefinition) 
 		return err
 	}
 	g.applyPrefixNone(cmd, f.Name)
-	for _, a := range cmd.Args {
-		if a.Flag == commandspec.FlagLimit && a.Kind == commandspec.ArgInt && !a.List {
-			a.Flag, a.Short, a.Global = "", "", commandspec.FlagLimit
-		}
-	}
-	return g.checkFlags(cmd)
+	return nil
 }
 
 // scalarArg builds one argument: a direct argument (field "") or a field of
@@ -159,6 +152,11 @@ func (g *generator) scalarArg(opField, name, varName, field string, t *ast.Type,
 		flagBase = path.Ext("." + name)[1:]
 	}
 	arg.Flag = flagName(flagBase, g.cfg.Flags.Case)
+	if strings.Trim(arg.Flag, "-") == "" {
+		// A name of underscores only ("_") has no words: the flag is the
+		// name itself, so the argument can still be given.
+		arg.Flag = strings.ReplaceAll(name, ".", "-")
+	}
 	if ac := g.argConfig(opField, name); ac != nil {
 		if ac.Flag != "" {
 			arg.Flag = ac.Flag
@@ -206,7 +204,11 @@ func (g *generator) flattenInput(opField string, a *ast.ArgumentDefinition, def 
 	whole.Kind = commandspec.ArgObject
 	whole.Choices = nil
 	whole.Required = false // field flags may supply it; the runner checks the result
-	whole.Flag = strings.ReplaceAll(g.cfg.Flags.InputObjects.WholeFlag, wholeArgPlaceholder, flagName(a.Name, g.cfg.Flags.Case))
+	base := flagName(a.Name, g.cfg.Flags.Case)
+	if strings.Trim(base, "-") == "" {
+		base = a.Name // "_": see scalarArg
+	}
+	whole.Flag = strings.ReplaceAll(g.cfg.Flags.InputObjects.WholeFlag, wholeArgPlaceholder, base)
 	if whole.Doc == "" {
 		whole.Doc = "The whole " + def.Name + "; field flags override its fields"
 	}
@@ -284,9 +286,10 @@ func (g *generator) applySecrets(cmd *commandspec.Command, field string) error {
 
 // applyPrefixNone names flattened field flags after the field alone when
 // flags.inputObjects.prefix is "none". A field flag that would clash with
-// another flag of the command, a value's flag or a global flag keeps its
-// argument as a prefix (--filter-limit), and the generator says so in its
-// notes (Output.Notes), naming the clash.
+// another flag of the command or a value's flag keeps its argument as a
+// prefix (--filter-limit), and the generator says so in its notes
+// (Output.Notes), naming the clash. A translation flag's name is no clash:
+// the API's argument keeps it (checkFlags).
 func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
 	if g.cfg.Flags.InputObjects.Prefix != commandspec.PrefixNone {
 		return
@@ -312,9 +315,6 @@ func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
 				with = append(with, o)
 			}
 		}
-		if isGlobalFlag(a.Flag) {
-			with = append(with, "the global --"+a.Flag)
-		}
 		if len(with) == 0 {
 			continue
 		}
@@ -324,51 +324,77 @@ func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
 	}
 }
 
-// checkFlags fails on two flags with one name, or a flag that hides a global.
-func (g *generator) checkFlags(cmd *commandspec.Command) error {
-	who := cmd.Kind + " " + cmd.Field
-	seen := map[string]string{}
-	add := func(flag, owner string) error {
-		if flag == "" {
-			return nil
-		}
-		if isGlobalFlag(flag) {
-			return fmt.Errorf("%s: flag --%s of %s clashes with a global flag; rename it with commands.%s.args.<arg>.flag", who, flag, owner, cmd.Field)
-		}
-		if prev, ok := seen[flag]; ok {
-			return fmt.Errorf("%s: flag --%s is used by both %s and %s; rename one with commands.%s.args.<arg>.flag", who, flag, prev, owner, cmd.Field)
-		}
-		seen[flag] = owner
-		return nil
-	}
+// checkFlags makes every flag name of a command unique, and never fails:
+//   - --help is cobra's: an argument whose flag would be --help is named
+//     --arg-help;
+//   - a translation flag's name (--limit, --output, --all...) stays the
+//     API argument's, sent as given: the runner then adds no flag of that
+//     name to the command (it uses the clash prefix, --cli-output, where
+//     it still needs one), and a note names the command and the flag;
+//   - two flags with one name (user_id and userId both give --user-id, or
+//     an argument and a value's flag): the later one is named after the
+//     argument's own name (--user_id), else numbered, with a note.
+func (g *generator) checkFlags(cmd *commandspec.Command) {
+	seen := map[string]bool{commandspec.FlagHelp: true}
+	note := func(text string) { g.pending = append(g.pending, pendingNote{field: cmd.Field, text: text}) }
 	for _, v := range cmd.Values {
-		if val := g.cfg.Values[v]; val != nil {
-			if err := add(*val.Flag, "value "+v); err != nil {
-				return err
-			}
+		if val := g.cfg.Values[v]; val != nil && *val.Flag != "" {
+			seen[*val.Flag] = true
 		}
 	}
+	free := func(a *commandspec.Arg, flag string) bool {
+		if flag == "" || seen[flag] {
+			return false
+		}
+		return !a.Secret || !seen[flag+"-stdin"]
+	}
+	shorts := map[string]bool{}
 	for _, a := range cmd.Args {
-		if a.HiddenFlag {
-			if _, ok := seen[a.Flag]; ok {
-				a.Flag, a.HiddenFlag = "", false // a value already owns the name; the override flag is dropped
-				continue
+		if a.Flag == "" {
+			continue
+		}
+		if a.HiddenFlag && seen[a.Flag] {
+			a.Flag, a.HiddenFlag = "", false // a value already owns the name; the override flag is dropped
+			continue
+		}
+		want := a.Flag
+		if !free(a, want) {
+			candidates := []string{strings.ReplaceAll(a.Name, ".", "-"), "arg-" + want}
+			for i := 2; i < len(cmd.Args)+3; i++ {
+				candidates = append(candidates, fmt.Sprintf("%s-%d", want, i))
 			}
+			for _, c := range candidates {
+				if free(a, c) {
+					a.Flag = c
+					break
+				}
+			}
+			why := "another flag of the command"
+			if want == commandspec.FlagHelp {
+				why = "cobra's --help"
+			}
+			note(fmt.Sprintf("--%s (argument %s) clashes with %s; named --%s (set commands.%s.args.%s.flag to choose)", want, a.Name, why, a.Flag, cmd.Field, a.Name))
 		}
-		if err := add(a.Flag, "argument "+a.Name); err != nil {
-			return err
-		}
+		seen[a.Flag] = true
 		if a.Secret {
-			if err := add(a.Flag+"-stdin", "argument "+a.Name); err != nil {
-				return err
+			seen[a.Flag+"-stdin"] = true
+		}
+		if a.Short != "" {
+			if shorts[a.Short] {
+				note(fmt.Sprintf("-%s (argument %s) is already a short flag of the command; dropped", a.Short, a.Name))
+				a.Short = ""
+			} else {
+				shorts[a.Short] = true
 			}
+		}
+		if isGlobalFlag(a.Flag) {
+			note(fmt.Sprintf("--%s is the API's argument %s, sent as given; the runner adds no --%s here (where it needs one, it is --%s%s)", a.Flag, a.Name, a.Flag, commandspec.ClashPrefix, a.Flag))
 		}
 	}
-	return nil
 }
 
 func isGlobalFlag(f string) bool {
-	return slices.Contains(commandspec.GlobalFlagValues, f) || f == commandspec.FlagHelp
+	return slices.Contains(commandspec.GlobalFlagValues, f)
 }
 
 func findArg(args []*commandspec.Arg, name string) *commandspec.Arg {

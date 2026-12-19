@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -265,9 +266,12 @@ func listAt(data any, field string) []any {
 	return arr
 }
 
-// runPaged follows pages for --all. In a pipe with output.listStream (and
-// a JSON format) every item is one JSON line as it arrives; otherwise the
-// items are collected and printed as one list.
+// runPaged follows pages for --all (and for --limit above the page-size
+// maximum). In a pipe with output.listStream (and a JSON format) every
+// item is one JSON line as it arrives; otherwise the items are collected
+// and printed as one list only when every page came back, so a failing
+// page prints nothing. A cursor the server already gave is never followed
+// again: the run stops with an error instead of looping.
 func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool) (*Result, error) {
 	spec := c.Paging
 	pageSize := inv.list.Paging.PageSize
@@ -284,11 +288,12 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool
 		return nil, err
 	}
 	stream := mayStream && !inv.app.stdoutTTY() && commandspec.IsTrue(inv.list.Output.ListStream) && f.def.Kind == commandspec.FormatJSON
-	limitArg, cursorArg, offsetArg := argByName(c, spec.Limit), argByName(c, spec.Cursor), argByName(c, spec.Offset)
+	limitArg, cursorArg, offsetArg, pageArg := argByName(c, spec.Limit), argByName(c, spec.Cursor), argByName(c, spec.Offset), argByName(c, spec.Page)
 	var all []any
-	count, offset := 0, 0
+	count, offset, page := 0, 0, spec.Start
 	var cursor any
-	for {
+	seen := map[string]bool{}
+	for n := 1; ; n++ {
 		vars := cloneAny(cl.vars).(map[string]any)
 		size := pageSize
 		if rest := maxItems - count; rest < size {
@@ -303,13 +308,16 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool
 		if offsetArg != nil && spec.Style == commandspec.PagingOffset {
 			setVar(vars, offsetArg, offset)
 		}
-		page := *cl
-		page.vars = vars
-		ans, err := inv.send(&page)
+		if pageArg != nil {
+			setVar(vars, pageArg, page)
+		}
+		pg := *cl
+		pg.vars = vars
+		ans, err := inv.send(&pg)
 		if err != nil {
 			return nil, err
 		}
-		data, err := inv.unwrap(&page, ans)
+		data, err := inv.unwrap(&pg, ans)
 		if err != nil {
 			return nil, err
 		}
@@ -339,13 +347,21 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool
 		if len(items) == 0 {
 			break
 		}
-		next, more := nextPage(data, spec, len(items), size)
+		next, more := nextPage(data, spec, len(items), size, page)
 		if !more {
 			break
 		}
-		if spec.Style == commandspec.PagingOffset {
+		switch spec.Style {
+		case commandspec.PagingOffset:
 			offset += len(items)
-		} else {
+		case commandspec.PagingPage:
+			page++
+		default:
+			key := fmt.Sprint(next)
+			if seen[key] {
+				return nil, &Error{Code: CodePagingLoop, Message: fmt.Sprintf("%s: page %d gave a next cursor the server already gave; stopped instead of reading the same pages again", c.Name, n), Exit: commandspec.ExitAPIError}
+			}
+			seen[key] = true
 			cursor = next
 		}
 	}
@@ -379,22 +395,52 @@ func (inv *invocation) streamItem(it any) error {
 	return nil
 }
 
-// nextPage reads where the next page starts and whether there is one.
-func nextPage(data any, spec *commandspec.PagingSpec, got, size int) (any, bool) {
+// nextPage reads where the next page starts and whether there is one: a
+// short page ends offset paging; the page style ends on hasNext false,
+// the last page (totalPages), else a short page; relay ends on hasNext
+// false; cursor styles end without a next cursor.
+func nextPage(data any, spec *commandspec.PagingSpec, got, size, page int) (any, bool) {
 	plain := output.Plain(data)
 	switch spec.Style {
 	case commandspec.PagingOffset:
 		return nil, got >= size
-	case commandspec.PagingRelay:
-		if spec.HasNext != "" {
-			if v, ok, _ := jqx.One(spec.HasNext, plain, nil); !ok || !jqx.Truthy(v) {
-				return nil, false
-			}
+	case commandspec.PagingPage:
+		switch {
+		case spec.HasNext != "":
+			v, ok, _ := jqx.One(spec.HasNext, plain, nil)
+			return nil, ok && jqx.Truthy(v)
+		case spec.TotalPages != "":
+			v, ok, _ := jqx.One(spec.TotalPages, plain, nil)
+			total, isNum := toInt(v)
+			// Pages count from spec.Start: the last one is Start+total-1.
+			return nil, ok && isNum && page < spec.Start+total-1
+		}
+		return nil, spec.Limit != "" && got >= size
+	}
+	if spec.HasNext != "" {
+		if v, ok, _ := jqx.One(spec.HasNext, plain, nil); !ok || !jqx.Truthy(v) {
+			return nil, false
 		}
 	}
 	v, ok, _ := jqx.One(spec.Next, plain, nil)
-	if !ok || v == "" {
+	if !ok || v == nil || v == "" {
 		return nil, false
 	}
 	return v, true
+}
+
+// toInt reads a JSON number as an int.
+func toInt(v any) (int, bool) {
+	switch n := v.(type) {
+	case int:
+		return n, true
+	case int64:
+		return int(n), true
+	case float64:
+		return int(n), true
+	case json.Number:
+		i, err := n.Int64()
+		return int(i), err == nil
+	}
+	return 0, false
 }

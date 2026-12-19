@@ -14,7 +14,6 @@ Flags:
   -h, --help            help for user
       --jq string       jq expression over the answer
       --json            compact JSON (same as -o json)
-      --limit int       stop after N items
       --no-headers      tables without a header row
   -o, --output string   output format: json, table, yaml
       --select string   GraphQL selection that replaces the default

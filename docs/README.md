@@ -109,7 +109,8 @@ Twelve steps from a first query to a production setup. Each step names what you 
 | Page | Covers |
 | --- | --- |
 | [Getting started](commands/getting-started.md) | config, `generate-commands`, a 15-line `main.go`, login, commands, output formats, `--dry-run` |
-| [Config reference](commands/config-reference.md) | every config key with its default, global flags, env vars, precedence, exit codes |
+| [Paging](commands/paging.md) | nothing paged unless the config says so, the summary and hints, every style, APIs with their own names, arguments named like runner flags, safety stops |
+| [Config reference](commands/config-reference.md) | every config key with its default, translation flags, precedence, exit codes |
 | [Agents and scripts](commands/agents.md) | no prompts, stable JSON, the error line, exit codes, `describe`, `--dry-run`, `llms.txt`, secrets |
 | [Custom commands, hooks and formats](commands/custom-commands.md) | `Add`, `Replace`, `Wrap`, `Hook`, `Format`, `Ctx`, the start-up check and the staleness test |
 | [Example walkthrough](commands/example-walkthrough.md) | the `acme` app in `example-commands/` with real output |

@@ -18,7 +18,6 @@ Flags:
       --offset int               
   -o, --output string            output format: json, table, yaml
       --pagination-json string   The whole PaginationInput; field flags override its fields (JSON, @file or -)
-      --pagination-limit int     
       --select string            GraphQL selection that replaces the default
       --text-contains string
 

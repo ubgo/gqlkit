@@ -36,11 +36,15 @@ const (
 // DefaultVerbs are the words read as a command's verb (naming.verbs).
 var DefaultVerbs = []string{"create", "update", "delete", "set", "add", "remove", "get", "list", "import", "export", "restore", "reveal", "roll", "revoke", "enable", "disable", "send", "start", "stop", "cancel", "move", "copy"}
 
-// DefaultSecretArgs are field.arg globs for secret arguments.
-var DefaultSecretArgs = []string{"*.password", "*.secret", "*.token"}
+// HintSecretWords are argument names the generator points out as maybe
+// secret in its hints. Nothing is secret unless the config says so
+// (secrets.args or commands.<field>.args.<arg>.secret).
+var HintSecretWords = []string{"password", "secret", "token"}
 
-// DefaultConfirmVerbs are the mutation verbs that ask before running.
-var DefaultConfirmVerbs = []string{"delete", "remove", "revoke"}
+// HintConfirmVerbs are the mutation verbs the generator points out as maybe
+// destructive in its hints. Nothing asks for confirmation unless the config
+// says so (commands.<field>.confirm).
+var HintConfirmVerbs = []string{"delete", "remove", "revoke"}
 
 // DefaultHTTPExits maps non-GraphQL HTTP answers to exit codes.
 var DefaultHTTPExits = map[string]int{"401": ExitUnauthenticated, "403": ExitForbidden, "404": ExitNotFound, "409": ExitConflict, "429": ExitRateLimited, HTTP5xx: ExitUnavailable}
@@ -208,7 +212,7 @@ func Fill(c *Config) {
 		sec.Fields = []string{}
 	}
 	if sec.Args == nil {
-		sec.Args = slices.Clone(DefaultSecretArgs)
+		sec.Args = []string{}
 	}
 	if sec.Mask == "" {
 		sec.Mask = DefaultMask
@@ -216,7 +220,7 @@ func Fill(c *Config) {
 
 	pg := &c.Paging
 	if pg.Styles == nil {
-		pg.Styles = slices.Clone(PagingValues)
+		pg.Styles = []string{} // nothing is paged unless the config says so
 	}
 	if pg.Relay == nil {
 		pg.Relay = &RelayPaging{First: "first", After: "after", PageInfo: "pageInfo", HasNext: "hasNextPage", End: "endCursor", Items: []string{"nodes", "edges.node"}}
@@ -348,7 +352,10 @@ func Validate(c *Config) error {
 			oneOf(key+".secrets", cc.Secrets, []string{SecretsMask, SecretsShow})
 		}
 		if p := cc.Paging; p != nil && !p.Off && p.Style != "" {
-			oneOf(key+".paging.style", p.Style, PagingValues)
+			oneOf(key+".paging.style", p.Style, PagingStyleValues)
+		}
+		if p := cc.Paging; p != nil && !p.Off && p.Style == "" {
+			bad("%s.paging needs a style (one of %s), or false", key, strings.Join(PagingStyleValues, ", "))
 		}
 	}
 	oneOf("flags.case", c.Flags.Case, []string{CaseKebab, CaseCamel})

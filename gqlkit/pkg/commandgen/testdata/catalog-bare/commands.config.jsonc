@@ -1,0 +1,3 @@
+// catalog with no settings: nothing is assumed, so nothing is paged,
+// confirmed or secret; the summary's hints name what could be.
+{ "app": { "name": "catalog" } }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -64,5 +65,50 @@ func TestGenerateCommandsWriteCheckPrint(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "none")); !os.IsNotExist(err) {
 		t.Fatal("--print wrote files")
+	}
+}
+
+// TestGenerateCommandsSummary: every run prints which commands are paged
+// and in which style, which list commands are left unpaged, and the hints
+// (a relay shape the config could page) on stderr; --summary prints the
+// same as JSON on stdout and writes nothing.
+func TestGenerateCommandsSummary(t *testing.T) {
+	dir := t.TempDir()
+	sdl := `type PageInfo { hasNextPage: Boolean! endCursor: String }
+type W { id: ID! } type WC { nodes: [W!]! pageInfo: PageInfo! }
+type Query { ws(first: Int, after: String): WC! xs(first: Int, after: String): WC! tags: [String!]! }`
+	cfg := `{"app":{"name":"demo"},"commands":{"ws":{"paging":{"style":"relay"}}}}`
+	schema, config, out := filepath.Join(dir, "s.graphql"), filepath.Join(dir, "c.jsonc"), filepath.Join(dir, "gen")
+	for p, b := range map[string]string{schema: sdl, config: cfg} {
+		if err := os.WriteFile(p, []byte(b), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, errOut, err := runGenCommands(t, "-s", schema, "-c", config, "-o", out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"paged:\n  ws list (ws): relay, from commands.<field>.paging\n",
+		"not paged (fetched once, as the server answers):\n  tag list (tags)\n  xs list (xs)\n",
+		`xs list: xs looks like relay paging; add "commands": { "xs": { "paging": { "style": "relay" } } } to page it`,
+	} {
+		if !strings.Contains(errOut, want) {
+			t.Fatalf("stderr lacks %q:\n%s", want, errOut)
+		}
+	}
+	stdout, _, err := runGenCommands(t, "-s", schema, "-c", config, "-o", filepath.Join(dir, "none"), "--summary")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var s struct {
+		Paged []struct{ Command, Style string }
+		Hints []struct{ Kind, Command string }
+	}
+	if err := json.Unmarshal([]byte(stdout), &s); err != nil || len(s.Paged) != 1 || s.Paged[0].Style != "relay" || len(s.Hints) != 1 || s.Hints[0].Command != "xs list" {
+		t.Fatalf("--summary: %v %+v\n%s", err, s, stdout)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "none")); !os.IsNotExist(err) {
+		t.Fatal("--summary wrote files")
 	}
 }

@@ -17,19 +17,19 @@
     },
     {
       "flag": "--select",
-      "doc": "GraphQL selection that replaces the default"
+      "doc": "GraphQL selection that replaces the default (commands whose answer has fields)"
     },
     {
       "flag": "--all",
-      "doc": "follow every page"
+      "doc": "follow every page (paged commands)"
     },
     {
       "flag": "--limit",
-      "doc": "stop after N items"
+      "doc": "stop after N items (paged commands)"
     },
     {
       "flag": "-y, --yes",
-      "doc": "answer yes to confirmations"
+      "doc": "answer yes to confirmations (commands that confirm)"
     },
     {
       "flag": "--dry-run",
@@ -37,11 +37,11 @@
     },
     {
       "flag": "--show-secrets",
-      "doc": "print secret fields unmasked"
+      "doc": "print secret fields unmasked (commands with secret fields)"
     },
     {
       "flag": "--no-headers",
-      "doc": "tables without a header row"
+      "doc": "tables without a header row (commands with tables)"
     }
   ],
   "values": [],
@@ -340,7 +340,7 @@
           "doc": "The whole TodoFilter; field flags override its fields"
         },
         {
-          "flag": "pagination-limit",
+          "flag": "limit",
           "arg": "pagination.limit",
           "type": "Int",
           "kind": "int",
@@ -437,7 +437,7 @@
           "doc": "The whole TodoFilter; field flags override its fields"
         },
         {
-          "flag": "pagination-limit",
+          "flag": "limit",
           "arg": "pagination.limit",
           "type": "Int",
           "kind": "int",

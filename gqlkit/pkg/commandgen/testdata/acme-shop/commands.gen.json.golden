@@ -2,7 +2,7 @@
   "format": 1,
   "generator": "test",
   "schemaHash": "3298c6e55ff4ee2748055a99b07fc499c5b5897e42aac17802553366abe921d4",
-  "configHash": "4ccc8657fa364ee1b5ff54f45cfcc49cc2139c70919c4bcde27523f813c03fdb",
+  "configHash": "293ff45805ef793e1f1112b93fc3e4f41cf03fd186ecf84cb04b7aa80196ce04",
   "app": {
     "name": "acme-shop",
     "summary": "Orders and products of an Acme shop"
@@ -55,19 +55,11 @@
     "fields": [
       "ApiKey.secret"
     ],
-    "args": [
-      "*.password",
-      "*.secret",
-      "*.token"
-    ],
+    "args": [],
     "mask": "••••••"
   },
   "paging": {
-    "styles": [
-      "relay",
-      "cursor",
-      "offset"
-    ],
+    "styles": [],
     "relay": {
       "first": "first",
       "after": "after",

@@ -90,6 +90,10 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 		}
 		return inv.runPaged(c, cl, mayStream)
 	}
+	if c.Paging != nil && c.Paging.Max > 0 && inv.g.limit > c.Paging.Max {
+		// More items than one page may hold: follow pages up to --limit.
+		return inv.runPaged(c, cl, mayStream)
+	}
 	if inv.g.limit > 0 && c.Paging != nil && c.Paging.Limit != "" {
 		if a := argByName(c, c.Paging.Limit); a != nil {
 			setVar(cl.vars, a, inv.g.limit)

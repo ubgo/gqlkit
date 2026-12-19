@@ -1,0 +1,35 @@
+{
+  "paged": [
+    {
+      "command": "todo list",
+      "field": "todos",
+      "style": "offset",
+      "from": "commands.\u003cfield\u003e.paging"
+    }
+  ],
+  "unpaged": [
+    {
+      "command": "search",
+      "field": "search"
+    },
+    {
+      "command": "todo page",
+      "field": "todosConnection"
+    },
+    {
+      "command": "user list",
+      "field": "users"
+    }
+  ],
+  "hints": [
+    {
+      "kind": "table",
+      "command": "todo page",
+      "field": "todosConnection",
+      "text": "todo page: todosConnection returns a connection; add \"commands\": { \"todosConnection\": { \"output\": { \"from\": \"[.edges[].node]\" } } } to table its items"
+    }
+  ],
+  "notes": [
+    "command todo page: --limit is the API's argument pagination.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)"
+  ]
+}

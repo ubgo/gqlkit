@@ -146,4 +146,3 @@ func TestS11DryRunSendsNothing(t *testing.T) {
 		t.Fatalf("dry runs sent %d requests (%d Send calls)", n, e.sent)
 	}
 }
-

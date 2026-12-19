@@ -49,19 +49,11 @@
     "fields": [
       "Owner.token"
     ],
-    "args": [
-      "*.password",
-      "*.secret",
-      "*.token"
-    ],
+    "args": [],
     "mask": "••••••"
   },
   "paging": {
-    "styles": [
-      "relay",
-      "cursor",
-      "offset"
-    ],
+    "styles": [],
     "relay": {
       "first": "first",
       "after": "after",
@@ -128,9 +120,8 @@
       "field": "gadgets",
       "summary": "List gadgets",
       "returns": "GadgetConnection!",
-      "list": true,
       "document": "query($first: Int, $after: String) { gadgets(first: $first, after: $after) { nodes { id name battery } pageInfo { hasNextPage endCursor } } }",
-      "selectPlaceholder": "id name battery",
+      "selectPlaceholder": "nodes { id name battery } pageInfo { hasNextPage endCursor }",
       "args": [
         {
           "name": "first",
@@ -147,31 +138,7 @@
           "flag": "after"
         }
       ],
-      "output": {
-        "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "BATTERY",
-            "path": ".battery"
-          }
-        ]
-      },
-      "secrets": "mask",
-      "paging": {
-        "style": "relay",
-        "limit": "first",
-        "cursor": "after",
-        "next": ".pageInfo.endCursor",
-        "hasNext": ".pageInfo.hasNextPage",
-        "items": ".nodes"
-      }
+      "secrets": "mask"
     },
     {
       "name": "gadget pages",
@@ -342,8 +309,7 @@
           "type": "String!",
           "kind": "string",
           "required": true,
-          "flag": "new-token",
-          "secret": true
+          "flag": "new-token"
         }
       ],
       "secrets": "mask",
@@ -649,7 +615,6 @@
           "flag": "id"
         }
       ],
-      "confirm": {},
       "secrets": "mask"
     },
     {
@@ -685,9 +650,8 @@
       "summary": "Widgets in Relay pages.",
       "doc": "Widgets in Relay pages.",
       "returns": "WidgetConnection!",
-      "list": true,
-      "document": "query($first: Int, $after: String, $filter: WidgetFilter) { widgets(first: $first, after: $after, filter: $filter) { edges { node { id name sizeCm count active visibility tags meta createdAt owner { id email token } parts { id label } } cursor } pageInfo { hasNextPage endCursor } } }",
-      "selectPlaceholder": "id name sizeCm count active visibility tags meta createdAt owner { id email token } parts { id label }",
+      "document": "query($first: Int, $after: String, $filter: WidgetFilter) { widgets(first: $first, after: $after, filter: $filter) { edges { cursor node { id name sizeCm count active visibility tags meta createdAt } } pageInfo { hasNextPage endCursor } totalCount } }",
+      "selectPlaceholder": "edges { cursor node { id name sizeCm count active visibility tags meta createdAt } } pageInfo { hasNextPage endCursor } totalCount",
       "args": [
         {
           "name": "first",
@@ -751,54 +715,7 @@
           "doc": "The whole WidgetFilter; field flags override its fields"
         }
       ],
-      "output": {
-        "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "SIZE CM",
-            "path": ".sizeCm"
-          },
-          {
-            "title": "COUNT",
-            "path": ".count"
-          },
-          {
-            "title": "ACTIVE",
-            "path": ".active"
-          },
-          {
-            "title": "VISIBILITY",
-            "path": ".visibility"
-          },
-          {
-            "title": "META",
-            "path": ".meta"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          }
-        ]
-      },
-      "secrets": "mask",
-      "secretPaths": [
-        ".edges[].node.owner.token"
-      ],
-      "paging": {
-        "style": "relay",
-        "limit": "first",
-        "cursor": "after",
-        "next": ".pageInfo.endCursor",
-        "hasNext": ".pageInfo.hasNextPage",
-        "items": "[.edges[].node]"
-      }
+      "secrets": "mask"
     },
     {
       "name": "widget page",
@@ -817,7 +734,7 @@
           "field": "limit",
           "type": "Int",
           "kind": "int",
-          "flag": "page-limit"
+          "flag": "limit"
         },
         {
           "name": "page.offset",
@@ -875,13 +792,7 @@
       "secrets": "mask",
       "secretPaths": [
         ".[].owner.token"
-      ],
-      "paging": {
-        "style": "offset",
-        "limit": "page.limit",
-        "offset": "page.offset",
-        "items": "."
-      }
+      ]
     },
     {
       "name": "widget update",

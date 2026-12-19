@@ -4,7 +4,7 @@
 
 | File | What it is |
 |---|---|
-| `commands.config.jsonc` | The config: names, positional arguments, a secret argument, confirmations, one custom command, one hook, error mapping. No server or sign-in: those are the app's. |
+| `commands.config.jsonc` | The config: names, positional arguments, a secret argument, confirmations, offset paging for `todo list` (nothing is paged, confirmed or secret unless it says so), one custom command, one hook, error mapping. No server or sign-in: those are the app's. |
 | `commands.gen.json`, `llms.txt` | Generated from the config and `../mockapi/graph/schema.graphqls`; never edit by hand. |
 | `main.go` | The app: its own cobra root with a persistent `--host` flag (also `ACME_HOST`, default `http://localhost:8081`), the token only from `ACME_TOKEN`, its own `Send` built on `commands.HTTPSender` (adds `Authorization` and `X-Acme-Client`), a `version` command; mounts the list with `commands.MustMount`, registers the custom command `todo stats` and the hook `trace` (prints each request on stderr when `ACME_TRACE=1`). |
 | `e2e_test.go` | Builds the binary and runs it against mockapi served in-process; checks the list is fresh and every registration is declared. |

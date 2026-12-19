@@ -1,0 +1,13 @@
+{
+  "paged": [],
+  "unpaged": [
+    {
+      "command": "note list",
+      "field": "notes"
+    }
+  ],
+  "hints": [],
+  "notes": [
+    "command note list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)"
+  ]
+}

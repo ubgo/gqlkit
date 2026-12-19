@@ -114,14 +114,17 @@ type ArgSource struct {
 // PagingSpec is a command's resolved paging: which arguments carry the page
 // size and position, and jq paths into the answer.
 type PagingSpec struct {
-	Style   string `json:"style"`
-	Limit   string `json:"limit,omitempty"`
-	Cursor  string `json:"cursor,omitempty"`
-	Offset  string `json:"offset,omitempty"`
-	Next    string `json:"next,omitempty"`
-	HasNext string `json:"hasNext,omitempty"`
-	Items   string `json:"items"`
-	Max     int    `json:"max,omitempty"`
+	Style      string `json:"style"`
+	Limit      string `json:"limit,omitempty"`
+	Cursor     string `json:"cursor,omitempty"`
+	Offset     string `json:"offset,omitempty"`
+	Page       string `json:"page,omitempty"`
+	Next       string `json:"next,omitempty"`
+	HasNext    string `json:"hasNext,omitempty"`
+	TotalPages string `json:"totalPages,omitempty"`
+	Start      int    `json:"start,omitempty"`
+	Items      string `json:"items"`
+	Max        int    `json:"max,omitempty"`
 }
 
 // ParseList decodes a command list and checks its format version.

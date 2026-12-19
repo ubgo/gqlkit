@@ -1,0 +1,77 @@
+{
+  "paged": [
+    {
+      "command": "customer list",
+      "field": "customers",
+      "style": "cursor",
+      "from": "commands.\u003cfield\u003e.paging"
+    },
+    {
+      "command": "event list",
+      "field": "events",
+      "style": "cursor",
+      "from": "commands.\u003cfield\u003e.paging"
+    },
+    {
+      "command": "log list",
+      "field": "logs",
+      "style": "page",
+      "from": "commands.\u003cfield\u003e.paging"
+    },
+    {
+      "command": "order list",
+      "field": "orders",
+      "style": "offset",
+      "from": "commands.\u003cfield\u003e.paging"
+    },
+    {
+      "command": "product list",
+      "field": "products",
+      "style": "relay",
+      "from": "commands.\u003cfield\u003e.paging"
+    },
+    {
+      "command": "report list",
+      "field": "reports",
+      "style": "page",
+      "from": "commands.\u003cfield\u003e.paging"
+    }
+  ],
+  "unpaged": [
+    {
+      "command": "featured-product list",
+      "field": "featuredProducts"
+    },
+    {
+      "command": "product export",
+      "field": "exportProducts"
+    },
+    {
+      "command": "product search",
+      "field": "searchProducts"
+    },
+    {
+      "command": "tag list",
+      "field": "tags"
+    },
+    {
+      "command": "top-product list",
+      "field": "topProducts"
+    }
+  ],
+  "hints": [
+    {
+      "kind": "table",
+      "command": "featured-product list",
+      "field": "featuredProducts",
+      "text": "featured-product list: featuredProducts returns a connection; add \"commands\": { \"featuredProducts\": { \"output\": { \"from\": \".nodes\" } } } to table its items"
+    }
+  ],
+  "notes": [
+    "command document render: --output is the API's argument output, sent as given; the runner adds no --output here (where it needs one, it is --cli-output)",
+    "command product export: --all is the API's argument all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)",
+    "command product search: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "command quota get: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "command refund approve: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --cli-yes)"
+  ]
+}

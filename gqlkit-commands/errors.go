@@ -25,6 +25,8 @@ const (
 	CodeInterrupted          = "interrupted"
 	CodeHook                 = "hook_failed"
 	CodeInternal             = "internal"
+	// CodePagingLoop: the server gave a next cursor it had already given.
+	CodePagingLoop = "paging_loop"
 )
 
 // Error is a failure with its exit code, written as one JSON line on

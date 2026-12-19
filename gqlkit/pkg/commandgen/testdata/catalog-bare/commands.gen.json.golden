@@ -1,0 +1,577 @@
+{
+  "format": 1,
+  "generator": "test",
+  "schemaHash": "1cc240df1de29d1600672aa78fcb30a1713195e0223e465a96ffc0805fb9e32d",
+  "configHash": "a2135fa5abf76f730642f6eeb5032947c01d3179fd236d8e36dd270c55a0ce88",
+  "app": {
+    "name": "catalog"
+  },
+  "values": {},
+  "arguments": {},
+  "flags": {
+    "case": "kebab",
+    "inputObjects": {
+      "flatten": 1,
+      "prefix": "none",
+      "wholeFlag": "<arg>-json"
+    },
+    "lists": {
+      "repeat": true,
+      "comma": "enums"
+    },
+    "enums": {
+      "caseInsensitive": true
+    },
+    "time": {
+      "relative": true
+    },
+    "fileRef": "@"
+  },
+  "output": {
+    "default": {
+      "pipe": "json"
+    },
+    "pretty": "tty",
+    "unwrap": true,
+    "listStream": true,
+    "select": {
+      "depth": 2
+    },
+    "table": {
+      "columns": "scalars",
+      "maxColumns": 8,
+      "time": "relative"
+    },
+    "yaml": true
+  },
+  "secrets": {
+    "fields": [],
+    "args": [],
+    "mask": "••••••"
+  },
+  "paging": {
+    "styles": [],
+    "relay": {
+      "first": "first",
+      "after": "after",
+      "pageInfo": "pageInfo",
+      "hasNext": "hasNextPage",
+      "end": "endCursor",
+      "items": [
+        "nodes",
+        "edges.node"
+      ]
+    },
+    "cursor": {
+      "limit": [
+        "limit",
+        "first"
+      ],
+      "cursor": [
+        "after",
+        "before",
+        "cursor"
+      ],
+      "next": [
+        "next",
+        "nextCursor"
+      ]
+    },
+    "offset": {
+      "limit": [
+        "limit"
+      ],
+      "offset": [
+        "offset",
+        "skip"
+      ]
+    },
+    "pageSize": 100,
+    "maxItems": 10000
+  },
+  "errors": {
+    "codePath": ".extensions.code",
+    "http": {
+      "401": 3,
+      "403": 4,
+      "404": 5,
+      "409": 6,
+      "429": 7,
+      "5xx": 8
+    }
+  },
+  "hooks": {
+    "before": [],
+    "after": []
+  },
+  "agents": {
+    "describe": true,
+    "llmsTxt": "llms.txt",
+    "rawApi": true
+  },
+  "commands": [
+    {
+      "name": "approve-refund",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "approveRefund",
+      "summary": "Approve a refund; yes is the API's own acknowledgement flag.",
+      "doc": "Approve a refund; yes is the API's own acknowledgement flag.",
+      "returns": "Boolean!",
+      "document": "mutation($id: ID!, $yes: Boolean) { approveRefund(id: $id, yes: $yes) }",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "flag": "id"
+        },
+        {
+          "name": "yes",
+          "var": "yes",
+          "type": "Boolean",
+          "kind": "bool",
+          "flag": "yes",
+          "doc": "Acknowledge the refund policy."
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "customer list",
+      "aliases": [],
+      "kind": "query",
+      "field": "customers",
+      "summary": "Customers in cursor pages.",
+      "doc": "Customers in cursor pages.",
+      "returns": "CustomerPage!",
+      "document": "query($limit: Int, $after: String) { customers(limit: $limit, after: $after) { customers { id email } nextCursor } }",
+      "selectPlaceholder": "customers { id email } nextCursor",
+      "args": [
+        {
+          "name": "limit",
+          "var": "limit",
+          "type": "Int",
+          "kind": "int",
+          "flag": "limit"
+        },
+        {
+          "name": "after",
+          "var": "after",
+          "type": "String",
+          "kind": "string",
+          "flag": "after"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "event get",
+      "aliases": [],
+      "kind": "query",
+      "field": "events",
+      "summary": "Events in token pages.",
+      "doc": "Events in token pages.",
+      "returns": "EventPage!",
+      "document": "query($maxResults: Int, $nextToken: String) { events(maxResults: $maxResults, nextToken: $nextToken) { items { id kind } nextToken } }",
+      "selectPlaceholder": "items { id kind } nextToken",
+      "args": [
+        {
+          "name": "maxResults",
+          "var": "maxResults",
+          "type": "Int",
+          "kind": "int",
+          "flag": "max-results"
+        },
+        {
+          "name": "nextToken",
+          "var": "nextToken",
+          "type": "String",
+          "kind": "string",
+          "flag": "next-token"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "featured-product list",
+      "aliases": [],
+      "kind": "query",
+      "field": "featuredProducts",
+      "summary": "A Relay connection that is not paged in practice (a fixed short list).",
+      "doc": "A Relay connection that is not paged in practice (a fixed short list).",
+      "returns": "ProductConnection!",
+      "document": "query($first: Int, $after: String) { featuredProducts(first: $first, after: $after) { nodes { id title priceCents } edges { cursor node { id title priceCents } } pageInfo { hasNextPage endCursor } } }",
+      "selectPlaceholder": "nodes { id title priceCents } edges { cursor node { id title priceCents } } pageInfo { hasNextPage endCursor }",
+      "args": [
+        {
+          "name": "first",
+          "var": "first",
+          "type": "Int",
+          "kind": "int",
+          "flag": "first"
+        },
+        {
+          "name": "after",
+          "var": "after",
+          "type": "String",
+          "kind": "string",
+          "flag": "after"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "log get",
+      "aliases": [],
+      "kind": "query",
+      "field": "logs",
+      "summary": "Logs in numbered pages that say whether more follow.",
+      "doc": "Logs in numbered pages that say whether more follow.",
+      "returns": "LogPage!",
+      "document": "query($page: Int, $perPage: Int) { logs(page: $page, perPage: $perPage) { entries { id line } hasMore } }",
+      "selectPlaceholder": "entries { id line } hasMore",
+      "args": [
+        {
+          "name": "page",
+          "var": "page",
+          "type": "Int",
+          "kind": "int",
+          "flag": "page"
+        },
+        {
+          "name": "perPage",
+          "var": "perPage",
+          "type": "Int",
+          "kind": "int",
+          "flag": "per-page"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "order list",
+      "aliases": [],
+      "kind": "query",
+      "field": "orders",
+      "summary": "Orders in offset pages.",
+      "doc": "Orders in offset pages.",
+      "returns": "[Order!]!",
+      "list": true,
+      "document": "query($limit: Int, $offset: Int) { orders(limit: $limit, offset: $offset) { id number totalCents } }",
+      "selectPlaceholder": "id number totalCents",
+      "args": [
+        {
+          "name": "limit",
+          "var": "limit",
+          "type": "Int",
+          "kind": "int",
+          "flag": "limit"
+        },
+        {
+          "name": "offset",
+          "var": "offset",
+          "type": "Int",
+          "kind": "int",
+          "flag": "offset"
+        }
+      ],
+      "output": {
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NUMBER",
+            "path": ".number"
+          },
+          {
+            "title": "TOTAL CENTS",
+            "path": ".totalCents"
+          }
+        ]
+      },
+      "secrets": "mask"
+    },
+    {
+      "name": "product delete",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "deleteProduct",
+      "summary": "Delete a product.",
+      "doc": "Delete a product.",
+      "returns": "Boolean!",
+      "document": "mutation($id: ID!) { deleteProduct(id: $id) }",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "flag": "id"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "product export",
+      "aliases": [],
+      "kind": "query",
+      "field": "exportProducts",
+      "summary": "Products to export; all includes archived ones.",
+      "doc": "Products to export; all includes archived ones.",
+      "returns": "[Product!]!",
+      "list": true,
+      "document": "query($all: Boolean) { exportProducts(all: $all) { id title priceCents } }",
+      "selectPlaceholder": "id title priceCents",
+      "args": [
+        {
+          "name": "all",
+          "var": "all",
+          "type": "Boolean",
+          "kind": "bool",
+          "flag": "all",
+          "doc": "Include archived products."
+        }
+      ],
+      "output": {
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "PRICE CENTS",
+            "path": ".priceCents"
+          }
+        ]
+      },
+      "secrets": "mask"
+    },
+    {
+      "name": "product list",
+      "aliases": [],
+      "kind": "query",
+      "field": "products",
+      "summary": "Products in Relay pages (at most 250 a page).",
+      "doc": "Products in Relay pages (at most 250 a page).",
+      "returns": "ProductConnection!",
+      "document": "query($first: Int, $after: String, $query: String) { products(first: $first, after: $after, query: $query) { nodes { id title priceCents } edges { cursor node { id title priceCents } } pageInfo { hasNextPage endCursor } } }",
+      "selectPlaceholder": "nodes { id title priceCents } edges { cursor node { id title priceCents } } pageInfo { hasNextPage endCursor }",
+      "args": [
+        {
+          "name": "first",
+          "var": "first",
+          "type": "Int",
+          "kind": "int",
+          "flag": "first",
+          "doc": "Items a page, 250 at most."
+        },
+        {
+          "name": "after",
+          "var": "after",
+          "type": "String",
+          "kind": "string",
+          "flag": "after",
+          "doc": "Read after this cursor."
+        },
+        {
+          "name": "query",
+          "var": "query",
+          "type": "String",
+          "kind": "string",
+          "flag": "query",
+          "doc": "A search filter."
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "rate-limit get",
+      "aliases": [],
+      "kind": "query",
+      "field": "rateLimit",
+      "summary": "A quota by name: limit is the quota's name filter.",
+      "doc": "A quota by name: limit is the quota's name filter.",
+      "returns": "Quota!",
+      "document": "query($limit: Int) { rateLimit(limit: $limit) { name remaining } }",
+      "selectPlaceholder": "name remaining",
+      "args": [
+        {
+          "name": "limit",
+          "var": "limit",
+          "type": "Int",
+          "kind": "int",
+          "flag": "limit",
+          "doc": "The quota to read."
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "render-document get",
+      "aliases": [],
+      "kind": "query",
+      "field": "renderDocument",
+      "summary": "A document rendered in a format: output is the API's own argument.",
+      "doc": "A document rendered in a format: output is the API's own argument.",
+      "returns": "Document!",
+      "document": "query($id: ID!, $output: String) { renderDocument(id: $id, output: $output) { id body } }",
+      "selectPlaceholder": "id body",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "flag": "id"
+        },
+        {
+          "name": "output",
+          "var": "output",
+          "type": "String",
+          "kind": "string",
+          "flag": "output",
+          "doc": "Format the server renders: html or text."
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "report get",
+      "aliases": [],
+      "kind": "query",
+      "field": "reports",
+      "summary": "Reports in numbered pages with a page count.",
+      "doc": "Reports in numbered pages with a page count.",
+      "returns": "ReportPage!",
+      "document": "query($pageNo: Int, $pageSize: Int) { reports(pageNo: $pageNo, pageSize: $pageSize) { rows { id name } totalPages } }",
+      "selectPlaceholder": "rows { id name } totalPages",
+      "args": [
+        {
+          "name": "pageNo",
+          "var": "pageNo",
+          "type": "Int",
+          "kind": "int",
+          "flag": "page-no"
+        },
+        {
+          "name": "pageSize",
+          "var": "pageSize",
+          "type": "Int",
+          "kind": "int",
+          "flag": "page-size"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "search-product list",
+      "aliases": [],
+      "kind": "query",
+      "field": "searchProducts",
+      "summary": "Products under a price: limit is the price cap, not a page size.",
+      "doc": "Products under a price: limit is the price cap, not a page size.",
+      "returns": "[Product!]!",
+      "list": true,
+      "document": "query($limit: Int!, $query: String) { searchProducts(limit: $limit, query: $query) { id title priceCents } }",
+      "selectPlaceholder": "id title priceCents",
+      "args": [
+        {
+          "name": "limit",
+          "var": "limit",
+          "type": "Int!",
+          "kind": "int",
+          "required": true,
+          "flag": "limit",
+          "doc": "Highest price, in cents."
+        },
+        {
+          "name": "query",
+          "var": "query",
+          "type": "String",
+          "kind": "string",
+          "flag": "query"
+        }
+      ],
+      "output": {
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "PRICE CENTS",
+            "path": ".priceCents"
+          }
+        ]
+      },
+      "secrets": "mask"
+    },
+    {
+      "name": "tag list",
+      "aliases": [],
+      "kind": "query",
+      "field": "tags",
+      "summary": "Every tag (a plain list).",
+      "doc": "Every tag (a plain list).",
+      "returns": "[String!]!",
+      "list": true,
+      "document": "query { tags }",
+      "args": [],
+      "secrets": "mask"
+    },
+    {
+      "name": "top-product list",
+      "aliases": [],
+      "kind": "query",
+      "field": "topProducts",
+      "summary": "The best-selling products: first is how many, there are no pages.",
+      "doc": "The best-selling products: first is how many, there are no pages.",
+      "returns": "[Product!]!",
+      "list": true,
+      "document": "query($first: Int) { topProducts(first: $first) { id title priceCents } }",
+      "selectPlaceholder": "id title priceCents",
+      "args": [
+        {
+          "name": "first",
+          "var": "first",
+          "type": "Int",
+          "kind": "int",
+          "flag": "first",
+          "doc": "How many of the best sellers."
+        }
+      ],
+      "output": {
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "PRICE CENTS",
+            "path": ".priceCents"
+          }
+        ]
+      },
+      "secrets": "mask"
+    }
+  ]
+}

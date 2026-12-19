@@ -154,7 +154,7 @@ var everyCommand = []commandRun{
 	{name: "todo create", args: []string{"todo", "create", "--text", "Buy milk", "--user-id", "1", "--tags", "a", "--tags", "b", "--priority", "2"}},
 	{name: "todo delete", args: []string{"todo", "delete", "2", "--yes"}},
 	{name: "todo get", args: []string{"todo", "get", "1"}},
-	{name: "todo list", args: []string{"todo", "list", "--done=false", "--pagination-limit", "5"}},
+	{name: "todo list", args: []string{"todo", "list", "--done=false", "--limit", "5"}},
 	{name: "todo page", args: []string{"todo", "page", "--text-contains", "o"}},
 	{name: "todo stats", args: []string{"todo", "stats", "--by-user"}},
 	{name: "todo update", args: []string{"todo", "update", "1", "--done", "--text", "Tried"}},

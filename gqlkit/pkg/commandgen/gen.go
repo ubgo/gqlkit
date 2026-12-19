@@ -38,10 +38,14 @@ type Output struct {
 	// off, the llms.txt page.
 	Files map[string][]byte
 	// Notes are what the generator decided that the config author should
-	// know, one line each, by command: a flattened field flag that kept its
-	// argument's prefix because its short name clashes. generate-commands
-	// prints them.
+	// know, one line each, by command: a flag renamed because its name
+	// clashes, an API argument that keeps a translation flag's name, a
+	// command renamed because its name is taken, a skipped subscription.
+	// generate-commands prints them.
 	Notes []string
+	// Summary says which commands are paged and how, which list-like
+	// commands are not, and what the config could switch on (hints).
+	Summary Summary
 }
 
 type generator struct {
@@ -52,6 +56,14 @@ type generator struct {
 	// until its command name is known); notes are the finished ones.
 	pending []pendingNote
 	notes   []string
+	// generated marks the commands whose name came from the naming rules
+	// (not the config), which may be renamed when the name is taken.
+	generated map[*commandspec.Command]bool
+	summary   Summary
+	state     summaryState
+	// scalarsSeen are the custom scalars that arguments use with no
+	// schema.scalars kind, for the hints.
+	scalarsSeen map[string]bool
 }
 
 // pendingNote is a note about the command of a root field.
@@ -68,7 +80,7 @@ func Generate(in Input) (*Output, error) {
 	if err := commandspec.Validate(cfg); err != nil {
 		return nil, err
 	}
-	g := &generator{schema: in.Schema, cfg: cfg}
+	g := &generator{schema: in.Schema, cfg: cfg, generated: map[*commandspec.Command]bool{}, scalarsSeen: map[string]bool{}}
 	g.list = &commandspec.List{
 		Format:     commandspec.FormatVersion,
 		Generator:  in.Generator,
@@ -99,6 +111,7 @@ func Generate(in Input) (*Output, error) {
 	if err := g.addCustom(); err != nil {
 		return nil, err
 	}
+	g.resolveNames()
 	if err := g.checkNames(); err != nil {
 		return nil, err
 	}
@@ -111,8 +124,10 @@ func Generate(in Input) (*Output, error) {
 	if err != nil {
 		return nil, err
 	}
+	g.noteSkipped()
 	slices.Sort(g.notes)
-	out := &Output{List: g.list, Files: map[string][]byte{commandspec.ListFile: listJSON}, Notes: g.notes}
+	g.finishSummary()
+	out := &Output{List: g.list, Files: map[string][]byte{commandspec.ListFile: listJSON}, Notes: g.notes, Summary: g.summary}
 	if name := *cfg.Agents.LlmsTxt; name != "" {
 		out.Files[name] = []byte(Llms(g.list))
 	}
@@ -237,23 +252,32 @@ func (g *generator) command(rf rootField) (*commandspec.Command, error) {
 	if err := g.buildArgs(cmd, f); err != nil {
 		return nil, err
 	}
-	sh, err := g.detectShape(cmd, f)
+	sh, looks, err := g.detectShape(cmd, f)
 	if err != nil {
 		return nil, err
 	}
-	name, verb, err := g.commandName(f, rf.kind, sh.list || sh.paging != nil)
-	if err != nil {
-		return nil, err
-	}
-	cmd.Name = name
 	cmd.Paging = sh.paging
 	cmd.List = sh.list
+	g.pagedLimit(cmd)
+	g.checkFlags(cmd)
+	// The name depends only on the schema: a list, a connection or a shape
+	// the generator recognises reads as a list ("products" is "product
+	// list") whether or not the config pages it, so switching paging on or
+	// off never renames a command.
+	nameList := f.Type.Elem != nil || g.recognised(cmd, f) || g.isConnection(sh.itemType)
+	listLike := nameList || sh.paging != nil
+	name, verb, named := g.commandName(f, rf.kind, nameList)
+	cmd.Name = name
+	if !named {
+		g.generated[cmd] = true
+	}
+	g.summarise(cmd, rf, sh, looks, verb, listLike)
 	for _, n := range g.pending {
 		g.notes = append(g.notes, "command "+name+": "+n.text)
 	}
 	g.pending = nil
 	if cmd.Summary == "" {
-		cmd.Summary = g.fallbackSummary(f, rf.kind, sh)
+		cmd.Summary = g.fallbackSummary(f, rf.kind, sh, listLike)
 	}
 	// A deprecated operation stays a command (scripts may use it) and
 	// says so where people and agents read: its summary and help.
@@ -280,13 +304,9 @@ func (g *generator) command(rf rootField) (*commandspec.Command, error) {
 	cmd.SelectPlaceholder = itemSel
 	cmd.Document = g.document(rf.kind, f, fullSel)
 
-	// Confirmation: the config's, else {} for delete-like mutations.
-	switch {
-	case cc.Confirm != nil:
-		cmd.Confirm = cc.Confirm
-	case rf.kind == commandspec.KindMutation && slices.Contains(commandspec.DefaultConfirmVerbs, verb):
-		cmd.Confirm = &commandspec.Confirm{}
-	}
+	// Confirmation: only the config's (the summary hints at delete-like
+	// mutations).
+	cmd.Confirm = cc.Confirm
 
 	cmd.Output = g.commandOutput(cc, sh)
 	return cmd, nil
@@ -329,15 +349,6 @@ func (g *generator) commandOutput(cc *commandspec.CommandConfig, sh shape) *comm
 	}
 	if len(out.Columns) == 0 && sh.list && sh.itemType != nil && out.From == "" {
 		out.Columns = g.scalarColumns(sh.itemType)
-	}
-	// A connection that is not paged (paging off, or arguments the paging
-	// rules do not know) still tables its nodes, not the connection's own
-	// scalars (totalCount alone).
-	if len(out.Columns) == 0 && out.From == "" && !sh.list && sh.paging == nil && sh.itemType != nil {
-		if from, node := g.connectionItems(sh.itemType); node != nil {
-			out.From = from
-			out.Columns = g.scalarColumns(node)
-		}
 	}
 	if out.Columns == nil && out.Default == "" && out.FormatFlag == "" && out.Formats == nil && out.From == "" {
 		return nil
@@ -582,13 +593,13 @@ func (g *generator) isConnection(def *ast.Definition) bool {
 // schema gives one: a sentence built from the operation's name and kind
 // ("Create a todo", "List todos", "Get a user", "Run the ping query"), so
 // no command is ever listed without one.
-func (g *generator) fallbackSummary(f *ast.FieldDefinition, kind string, sh shape) string {
-	words := commandspec.CamelWords(f.Name)
+func (g *generator) fallbackSummary(f *ast.FieldDefinition, kind string, sh shape, listLike bool) string {
+	words := fieldWords(f.Name)
 	verbFirst := len(words) > 1 && (kind == commandspec.KindMutation || slices.Contains(g.cfg.Naming.Verbs, words[0]))
 	switch {
 	case verbFirst:
 		return sentence(append([]string{words[0]}, withArticle(words[1:])...))
-	case kind == commandspec.KindQuery && (sh.list || sh.paging != nil || g.isConnection(sh.itemType)):
+	case kind == commandspec.KindQuery && listLike:
 		noun := words
 		if len(noun) > 1 && slices.Contains(trailingPageWords, noun[len(noun)-1]) {
 			noun = noun[:len(noun)-1]

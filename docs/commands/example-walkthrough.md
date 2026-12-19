@@ -63,8 +63,9 @@ The config has no server address and no sign-in: those are in `main.go`. The sch
 ```jsonc
 "commands": {
   "todo": { "positional": ["id"] },
-  "todos": { "output": { "columns": ["id", "text", "done", "priority", { "title": "USER", "path": ".user.name" }] } },
-  "todosConnection": { "name": "todo page", "paging": false },
+  // Nothing is paged unless the config says so: todos takes offset pages.
+  "todos": { "paging": { "style": "offset" }, "output": { "columns": ["id", "text", "done", "priority", { "title": "USER", "path": ".user.name" }] } },
+  "todosConnection": { "name": "todo page", "paging": false, "output": { "from": "[.edges[].node]", "columns": ["id", "text", "done", "priority", "createdAt", "metadata"] } },
   "user": { "positional": ["id"] },
   "ping": { "name": "ping" },
   "fail": { "name": "fail" },
@@ -81,12 +82,12 @@ The config has no server address and no sign-in: those are in `main.go`. The sch
 ```
 
 - Fields with no noun to group under (`ping`, `echo`, `sum`) are named as top-level commands.
-- `todos` gets table columns, one of them a nested path.
-- `todosConnection` would also be `todo list`; it is renamed `todo page` and its paging is turned off.
+- `todos` is paged in the offset style (its `pagination: { limit, offset }` input) and gets table columns, one of them a nested path.
+- `todosConnection` would also be `todo list`; it is renamed `todo page`, its paging is off, and its table reads the connection's nodes (`output.from`): the generator never guesses either.
 - `ping`, `echo`, `sum` and `server-info` have no description in the schema, so their summaries are built from the operation's name and kind ("Run the ping query").
-- `upsertUser` and `completeAllTodos` start with no known verb, so they need a name (generation fails without one).
+- `upsertUser` and `completeAllTodos` start with no known verb; without a name they would be top-level `upsert-user` and `complete-all-todos` (with a note).
 - `echo`'s `message` is secret: it can only come from stdin.
-- `deleteTodo` would ask anyway (its name starts with `delete`); the config sets the question. `completeAllTodos` asks because the config says so.
+- `deleteTodo` and `completeAllTodos` ask because the config says so; nothing asks by its name (the summary only hints at `delete*` mutations).
 
 ```jsonc
 "custom": {
@@ -246,7 +247,6 @@ Flags:
       --offset int               
   -o, --output string            output format: json, table, yaml
       --pagination-json string   The whole PaginationInput; field flags override its fields (JSON, @file or -)
-      --pagination-limit int     
       --select string            GraphQL selection that replaces the default
       --text-contains string
 
@@ -254,7 +254,7 @@ Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)
 ```
 
-`pagination.limit` keeps its prefix (`--pagination-limit`) because `--limit` is a translation flag; `generate-commands` prints a `note:` line naming that clash.
+`pagination.limit` is the page size of a paged command whose flag would be `--limit`, so `--limit` fills it: one flag. On `todo page` (not paged) the same field is the API's own `--limit`, sent as given.
 
 An enum argument lists its choices in help:
 
@@ -282,7 +282,7 @@ Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)
 ```
 
-`--all`, `--limit`, `--yes` and `--show-secrets` are only on commands that page, list, confirm or have secret fields. Every help page is pinned in [`testdata/help/`](../../example-commands/testdata/help).
+`--all` and `--limit` are only on paged commands, `--yes` on commands that confirm, `--show-secrets` where the answer has secret fields, `--no-headers` and `--select` where the answer has fields (`ping` has neither). Every help page is pinned in [`testdata/help/`](../../example-commands/testdata/help).
 
 ## Reading data
 
@@ -330,7 +330,7 @@ $ acme todo get 99
 
 ## Paging
 
-`todos` takes a `pagination: { limit, offset }` input, so the generator found offset paging (`pagination.limit`, `pagination.offset`). Without `--all` one page comes back; with `--all` the runner follows the pages and, in a pipe, prints one JSON object per line:
+`todos` takes a `pagination: { limit, offset }` input and the config pages it in the offset style (`"paging": { "style": "offset" }`; the parts are found by the offset names, `pagination.limit` and `pagination.offset`). See [Paging](paging.md) for the other styles. Without `--all` one page comes back; with `--all` the runner follows the pages and, in a pipe, prints one JSON object per line:
 
 ```
 $ acme todo list --all

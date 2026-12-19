@@ -14,14 +14,16 @@ import (
 var trailingPageWords = []string{"connection", "page"}
 
 // commandName derives the command path of a root field from the naming
-// rules, unless the config names it. It also returns the verb.
-func (g *generator) commandName(f *ast.FieldDefinition, kind string, listLike bool) (name, verb string, err error) {
+// rules, unless the config names it (named). It also returns the verb. A
+// field the rules cannot split (a mutation with no verb of naming.verbs)
+// becomes one top-level word, its name in kebab case, with a note.
+func (g *generator) commandName(f *ast.FieldDefinition, kind string, listLike bool) (name, verb string, named bool) {
 	if cc := g.cfg.Commands.Fields[f.Name]; cc != nil && cc.Name != "" {
 		words := strings.Fields(cc.Name)
-		return strings.Join(words, " "), words[len(words)-1], nil
+		return strings.Join(words, " "), words[len(words)-1], true
 	}
 	n := g.cfg.Naming
-	words := commandspec.CamelWords(f.Name)
+	words := fieldWords(f.Name)
 	var noun []string
 	switch {
 	case len(words) > 1 && slices.Contains(n.Verbs, words[0]):
@@ -36,13 +38,15 @@ func (g *generator) commandName(f *ast.FieldDefinition, kind string, listLike bo
 	case kind == commandspec.KindQuery:
 		verb, noun = n.QueryGet, words
 	default:
-		return "", "", fmt.Errorf("%s: cannot split %q into a noun and a verb (no word of naming.verbs at its start or end); set commands.%s.name", kind, f.Name, f.Name)
+		flat := strings.Join(words, "-")
+		g.pending = append(g.pending, pendingNote{field: f.Name, text: fmt.Sprintf("%s %s has no verb of naming.verbs at its start or end; named %q (set commands.%s.name to choose)", kind, f.Name, flat, f.Name)})
+		return flat, "", false
 	}
 	group := g.singular(noun)
 	if n.Style == commandspec.StyleFlat {
-		return verb + "-" + group, verb, nil
+		return verb + "-" + group, verb, false
 	}
-	return group + " " + verb, verb, nil
+	return group + " " + verb, verb, false
 }
 
 // singular de-pluralises the last word of a noun and kebab-joins it,
@@ -93,4 +97,13 @@ func firstSentence(s string) string {
 		return s[:i+1]
 	}
 	return s
+}
+
+// fieldWords splits a field name into lower-case words; a name with no
+// letters or digits of its own ("_", a federation placeholder) is one word.
+func fieldWords(name string) []string {
+	if w := commandspec.CamelWords(name); len(w) > 0 {
+		return w
+	}
+	return []string{strings.ToLower(name)}
 }

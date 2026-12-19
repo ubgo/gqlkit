@@ -11,12 +11,12 @@ Flags:
   -h, --help                     help for page
       --jq string                jq expression over the answer
       --json                     compact JSON (same as -o json)
+      --limit int                
       --min-priority int         
       --no-headers               tables without a header row
       --offset int               
   -o, --output string            output format: json, table, yaml
       --pagination-json string   The whole PaginationInput; field flags override its fields (JSON, @file or -)
-      --pagination-limit int     
       --select string            GraphQL selection that replaces the default
       --text-contains string
 

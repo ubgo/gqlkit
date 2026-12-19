@@ -1,0 +1,91 @@
+{
+  "paged": [],
+  "unpaged": [
+    {
+      "command": "customer list",
+      "field": "customers"
+    },
+    {
+      "command": "event get",
+      "field": "events"
+    },
+    {
+      "command": "featured-product list",
+      "field": "featuredProducts"
+    },
+    {
+      "command": "log get",
+      "field": "logs"
+    },
+    {
+      "command": "order list",
+      "field": "orders"
+    },
+    {
+      "command": "product export",
+      "field": "exportProducts"
+    },
+    {
+      "command": "product list",
+      "field": "products"
+    },
+    {
+      "command": "report get",
+      "field": "reports"
+    },
+    {
+      "command": "search-product list",
+      "field": "searchProducts"
+    },
+    {
+      "command": "tag list",
+      "field": "tags"
+    },
+    {
+      "command": "top-product list",
+      "field": "topProducts"
+    }
+  ],
+  "hints": [
+    {
+      "kind": "paging",
+      "command": "customer list",
+      "field": "customers",
+      "text": "customer list: customers looks like cursor paging; add \"commands\": { \"customers\": { \"paging\": { \"style\": \"cursor\" } } } to page it"
+    },
+    {
+      "kind": "paging",
+      "command": "featured-product list",
+      "field": "featuredProducts",
+      "text": "featured-product list: featuredProducts looks like relay paging; add \"commands\": { \"featuredProducts\": { \"paging\": { \"style\": \"relay\" } } } to page it"
+    },
+    {
+      "kind": "paging",
+      "command": "order list",
+      "field": "orders",
+      "text": "order list: orders looks like offset paging; add \"commands\": { \"orders\": { \"paging\": { \"style\": \"offset\" } } } to page it"
+    },
+    {
+      "kind": "confirm",
+      "command": "product delete",
+      "field": "deleteProduct",
+      "text": "product delete: deleteProduct looks destructive; add \"commands\": { \"deleteProduct\": { \"confirm\": {} } } to ask before it runs"
+    },
+    {
+      "kind": "paging",
+      "command": "product list",
+      "field": "products",
+      "text": "product list: products looks like relay paging; add \"commands\": { \"products\": { \"paging\": { \"style\": \"relay\" } } } to page it"
+    }
+  ],
+  "notes": [
+    "command approve-refund: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --cli-yes)",
+    "command approve-refund: mutation approveRefund has no verb of naming.verbs at its start or end; named \"approve-refund\" (set commands.approveRefund.name to choose)",
+    "command customer list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "command order list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "command product export: --all is the API's argument all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)",
+    "command rate-limit get: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "command render-document get: --output is the API's argument output, sent as given; the runner adds no --output here (where it needs one, it is --cli-output)",
+    "command search-product list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)"
+  ]
+}

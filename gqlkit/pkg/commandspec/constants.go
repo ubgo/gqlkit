@@ -120,10 +120,26 @@ const (
 	PagingRelay  = "relay"
 	PagingCursor = "cursor"
 	PagingOffset = "offset"
+	PagingPage   = "page"
 )
 
-// PagingValues is the default detection order.
+// PagingValues are the shapes the generator can recognise from the schema:
+// the styles paging.styles may switch on for every query, and the shapes it
+// names in its hints. Nothing is paged unless the config says so.
 var PagingValues = []string{PagingRelay, PagingCursor, PagingOffset}
+
+// PagingStyleValues are the styles commands.<field>.paging.style accepts:
+// the recognisable ones plus page (page-number paging), which is named in
+// full by the config.
+var PagingStyleValues = []string{PagingRelay, PagingCursor, PagingOffset, PagingPage}
+
+// DefaultPageStart is the number of the first page for the page style.
+const DefaultPageStart = 1
+
+// ClashPrefix is put before a translation flag's name on a command whose
+// own API argument already takes that name (--cli-output beside the API's
+// --output): the API's argument always keeps its name.
+const ClashPrefix = "cli-"
 
 // Custom command modes (custom.<name>.mode).
 const (
