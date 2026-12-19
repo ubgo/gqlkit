@@ -200,7 +200,7 @@ func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Co
 	} else {
 		inv.argFlags(fs, c)
 		if c.Output != nil && c.Output.FormatFlag != "" {
-			fs.String(c.Output.FormatFlag, "", "output format (same as -o)")
+			fs.StringP(c.Output.FormatFlag, c.Output.FormatShort, "", "output format (same as -o)")
 		}
 		if c.Custom != nil && c.Custom.Mode == commandspec.ModeReplace {
 			inv.customFlags(fs, c.Custom)

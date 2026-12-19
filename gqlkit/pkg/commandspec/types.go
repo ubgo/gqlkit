@@ -328,11 +328,13 @@ type Confirm struct {
 // CommandOutput is commands.<field>.output (and the resolved output of a
 // command in the list).
 type CommandOutput struct {
-	Default    string   `json:"default,omitempty"`
-	FormatFlag string   `json:"formatFlag,omitempty"`
-	Formats    []string `json:"formats,omitempty"`
-	Columns    []Column `json:"columns,omitempty"`
-	From       string   `json:"from,omitempty"`
+	Default    string `json:"default,omitempty"`
+	FormatFlag string `json:"formatFlag,omitempty"`
+	// FormatShort is a one-letter alias of FormatFlag ("f" gives -f).
+	FormatShort string   `json:"formatShort,omitempty"`
+	Formats     []string `json:"formats,omitempty"`
+	Columns     []Column `json:"columns,omitempty"`
+	From        string   `json:"from,omitempty"`
 }
 
 // Column is one table column: a bare jq path in the config ("key") or an

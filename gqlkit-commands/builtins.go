@@ -167,7 +167,7 @@ func (inv *invocation) loginHost() (string, error) {
 	if perr != nil || s == "" {
 		return "", err
 	}
-	inv.host = strings.TrimRight(s, "/")
+	inv.host = normalizeHost(s)
 	if _, err := inv.endpoint(); err != nil {
 		return "", err
 	}

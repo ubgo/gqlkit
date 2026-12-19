@@ -95,8 +95,18 @@ func (inv *invocation) resolveHost() (string, error) {
 	if inv.host == "" {
 		return "", usage("no host: pass --host, set %s, or run `%s login`", inv.app.prefixed(commandspec.EnvHost), inv.list.App.Name)
 	}
-	inv.host = strings.TrimRight(inv.host, "/")
+	inv.host = normalizeHost(inv.host)
 	return inv.host, nil
+}
+
+// normalizeHost trims spaces and a trailing slash and gives a bare name
+// (api.example.com) https://, so a host saved or set without a scheme works.
+func normalizeHost(h string) string {
+	h = strings.TrimRight(strings.TrimSpace(h), "/")
+	if h != "" && !strings.Contains(h, "://") {
+		h = "https://" + h
+	}
+	return h
 }
 
 // sourceOn reports whether a token source is turned on.

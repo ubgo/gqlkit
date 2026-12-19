@@ -565,3 +565,34 @@ func TestProfileCommands(t *testing.T) {
 		t.Fatalf("show deleted: %d", r.code)
 	}
 }
+
+func TestBareHostGetsHTTPS(t *testing.T) {
+	t.Parallel()
+	e := shopEnv(t)
+	e.vars["ACME_HOST"] = " api.example.com/ "
+	r := e.run("", "var", "list", "--environment-id", "env_1", "--dry-run")
+	var got struct{ URL string }
+	if err := json.Unmarshal([]byte(r.stdout), &got); err != nil || got.URL != "https://api.example.com/graphql" {
+		t.Fatalf("exit %d url %q err %s", r.code, got.URL, r.stderr)
+	}
+}
+
+func TestFormatShort(t *testing.T) {
+	t.Parallel()
+	cfg := strings.Replace(shopConfig, `"formatFlag": "format",`, `"formatFlag": "format", "formatShort": "f",`, 1)
+	e := newEnv(t, genList(t, shopSDL, cfg))
+	e.login("tok_123", map[string]string{"workspaceId": "ws_7"})
+	e.fake.on("exportEnvironment", `{"project":"p","environment":"dev","values":[{"key":"A","value":"1"}]}`)
+	if r := e.run("", "export", "-p", "p", "-f", "docker"); r.stdout != "A=1\n" {
+		t.Fatalf("-f docker: %q %s", r.stdout, r.stderr)
+	}
+	bad := strings.Replace(shopConfig, `"formatFlag": "format",`, `"formatShort": "f",`, 1)
+	c, err := commandspec.ParseConfig([]byte(bad))
+	if err == nil {
+		commandspec.Fill(c)
+		err = commandspec.Validate(c)
+	}
+	if err == nil || !strings.Contains(err.Error(), "formatShort needs output.formatFlag") {
+		t.Fatalf("formatShort without formatFlag: %v", err)
+	}
+}

@@ -516,6 +516,14 @@ func Validate(c *Config) error {
 				bad("%s.args.%s.short %q must be one letter", key, an, ac.Short)
 			}
 		}
+		if o := cc.Output; o != nil && o.FormatShort != "" {
+			if len(o.FormatShort) > 1 {
+				bad("%s.output.formatShort %q must be one letter", key, o.FormatShort)
+			}
+			if o.FormatFlag == "" {
+				bad("%s.output.formatShort needs output.formatFlag", key)
+			}
+		}
 		if cc.Secrets != "" {
 			oneOf(key+".secrets", cc.Secrets, []string{SecretsMask, SecretsShow})
 		}
