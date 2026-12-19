@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"syscall"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -56,18 +57,26 @@ type exitError struct{ code int }
 func (e *exitError) Error() string { return fmt.Sprintf("exit status %d", e.code) }
 
 // PassExit turns a child process's *exec.ExitError into the same exit code
-// of the app, silently; nil stays nil and other errors are returned as they
-// are (a program that could not start is exit 2 by the caller's choice).
+// of the app, silently (a child killed by signal n gives 128+n, as in a
+// shell); nil stays nil and other errors are returned as they are (a
+// program that could not start is exit 2 by the caller's choice).
 func PassExit(err error) error {
 	if err == nil {
 		return nil
 	}
 	var ee *exec.ExitError
 	if errors.As(err, &ee) {
+		if ws, ok := ee.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+			return &exitError{code: 128 + int(ws.Signal())}
+		}
 		return &exitError{code: ee.ExitCode()}
 	}
 	return err
 }
+
+// SilentExit ends the command with code and prints nothing: for a command
+// that ran a program which already reported on stderr.
+func SilentExit(code int) error { return &exitError{code: code} }
 
 // toError turns any error into an *Error (or the silent child exit).
 func toError(err error) (*Error, int) {

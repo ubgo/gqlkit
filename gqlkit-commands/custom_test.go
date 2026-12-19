@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -253,4 +254,26 @@ func TestCheckBothWays(t *testing.T) {
 		}
 	}()
 	New(list).Run([]string{"--help"})
+}
+
+func TestPassExit(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("sh"); err != nil {
+		t.Skip("no sh")
+	}
+	for _, tc := range []struct {
+		script string
+		want   int
+	}{{"exit 0", 0}, {"exit 7", 7}, {"kill -TERM $$", 143}} {
+		code := 0
+		if err := PassExit(exec.Command("sh", "-c", tc.script).Run()); err != nil {
+			_, code = toError(err)
+		}
+		if code != tc.want {
+			t.Fatalf("%s: exit %d, want %d", tc.script, code, tc.want)
+		}
+	}
+	if _, code := toError(SilentExit(42)); code != 42 {
+		t.Fatalf("SilentExit: %d", code)
+	}
 }
