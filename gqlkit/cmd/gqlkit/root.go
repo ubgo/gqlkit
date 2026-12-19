@@ -25,7 +25,6 @@ func main() {
 func init() {
 	rootCmd.AddCommand(generateCmd)
 	rootCmd.AddCommand(generateTSCmd)
-	rootCmd.AddCommand(newGenerateCommandsCmd())
 	rootCmd.AddCommand(&cobra.Command{
 		Use:   "version",
 		Short: "Print version and exit",

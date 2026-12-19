@@ -51,36 +51,35 @@
       "kind": "paging",
       "command": "customer list",
       "field": "customers",
-      "text": "customer list: customers looks like cursor paging; add \"commands\": { \"customers\": { \"paging\": { \"style\": \"cursor\" } } } to page it"
+      "text": "customer list: customers looks like cursor paging; page it in a hook: m.Page(m.Field(\"customers\"), commandspec.PagingOverride{Style: \"cursor\"})"
     },
     {
       "kind": "paging",
       "command": "featured-product list",
       "field": "featuredProducts",
-      "text": "featured-product list: featuredProducts looks like relay paging; add \"commands\": { \"featuredProducts\": { \"paging\": { \"style\": \"relay\" } } } to page it"
+      "text": "featured-product list: featuredProducts looks like relay paging; page it in a hook: m.Page(m.Field(\"featuredProducts\"), commandspec.PagingOverride{Style: \"relay\"})"
     },
     {
       "kind": "paging",
       "command": "order list",
       "field": "orders",
-      "text": "order list: orders looks like offset paging; add \"commands\": { \"orders\": { \"paging\": { \"style\": \"offset\" } } } to page it"
+      "text": "order list: orders looks like offset paging; page it in a hook: m.Page(m.Field(\"orders\"), commandspec.PagingOverride{Style: \"offset\"})"
     },
     {
       "kind": "confirm",
       "command": "product delete",
       "field": "deleteProduct",
-      "text": "product delete: deleteProduct looks destructive; add \"commands\": { \"deleteProduct\": { \"confirm\": {} } } to ask before it runs"
+      "text": "product delete: deleteProduct looks destructive; ask before it runs in a hook: c.Confirm = \u0026commandspec.Confirm{}"
     },
     {
       "kind": "paging",
       "command": "product list",
       "field": "products",
-      "text": "product list: products looks like relay paging; add \"commands\": { \"products\": { \"paging\": { \"style\": \"relay\" } } } to page it"
+      "text": "product list: products looks like relay paging; page it in a hook: m.Page(m.Field(\"products\"), commandspec.PagingOverride{Style: \"relay\"})"
     }
   ],
   "notes": [
     "command approve-refund: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --cli-yes)",
-    "command approve-refund: mutation approveRefund has no verb of naming.verbs at its start or end; named \"approve-refund\" (set commands.approveRefund.name to choose)",
     "command customer list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
     "command order list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
     "command product export: --all is the API's argument all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)",

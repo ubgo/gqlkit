@@ -4,10 +4,6 @@ package commandspec
 // switch, map key or comparison over one of these picks from the constants
 // below, so a typo is a compile error and a rename is one place.
 
-// FormatVersion is the command list format this package writes and reads.
-// A runner refuses a list whose format is newer than the one it knows.
-const FormatVersion = 1
-
 // Operation kinds of a command.
 const (
 	KindQuery    = "query"
@@ -42,12 +38,6 @@ const (
 const (
 	CacheRun  = "run"
 	CacheNone = "none"
-)
-
-// Naming styles (naming.style).
-const (
-	StyleNounVerb = "noun-verb"
-	StyleFlat     = "flat"
 )
 
 // Word and flag cases (naming.case, flags.case).
@@ -109,7 +99,7 @@ const (
 // KVStyleValues lists every key-value style.
 var KVStyleValues = []string{KVDotenv, KVPlain, KVJSON, KVYAML, KVShell}
 
-// Secret display rules (commands.<f>.secrets).
+// Secret display rules (Command.Secrets).
 const (
 	SecretsMask = "mask"
 	SecretsShow = "show"
@@ -123,14 +113,14 @@ const (
 	PagingPage   = "page"
 )
 
-// PagingValues are the shapes the generator can recognise from the schema:
-// the styles paging.styles may switch on for every query, and the shapes it
-// names in its hints. Nothing is paged unless the config says so.
+// PagingValues are the shapes the generator can recognise from the schema
+// and names in its hints (Operation.Paging). Nothing is paged unless a
+// hook says so.
 var PagingValues = []string{PagingRelay, PagingCursor, PagingOffset}
 
-// PagingStyleValues are the styles commands.<field>.paging.style accepts:
+// PagingStyleValues are the styles a command may be paged with:
 // the recognisable ones plus page (page-number paging), which is named in
-// full by the config.
+// full by the hook.
 var PagingStyleValues = []string{PagingRelay, PagingCursor, PagingOffset, PagingPage}
 
 // DefaultPageStart is the number of the first page for the page style.
@@ -161,9 +151,6 @@ const (
 
 // CustomFlagValues lists every custom flag type.
 var CustomFlagValues = []string{CustomFlagString, CustomFlagBool, CustomFlagInt, CustomFlagList}
-
-// GroupsKey is the key under "commands" that holds group-word aliases.
-const GroupsKey = "$groups"
 
 // Base exit codes, the same for every app.
 const (
@@ -227,11 +214,6 @@ const (
 // a generated argument's flag may not take.
 var GlobalFlagValues = []string{FlagOutput, FlagJSON, FlagJQ, FlagSelect, FlagAll, FlagLimit, FlagYes, FlagDryRun, FlagShowSecrets, FlagNoHeaders}
 
-// DefaultConfigFile is the config file name generate-commands reads by default.
-const DefaultConfigFile = "commands.config.jsonc"
-
-// Generated file names.
-const (
-	ListFile = "commands.gen.json"
-	LlmsFile = "llms.txt"
-)
+// LlmsFile is the llms.txt page commandgen writes beside the code
+// (Agents.LlmsTxt; "" turns it off).
+const LlmsFile = "llms.txt"

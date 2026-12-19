@@ -11,39 +11,29 @@ import (
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/schemagql"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // update rewrites the golden files: go test ./pkg/commandgen -update
 var update = flag.Bool("update", false, "rewrite golden files")
 
-// goldenCases are the schemas with golden command lists.
-var goldenCases = []struct {
-	name, schema string
-}{
-	{"acme-shop", "testdata/acme-shop/schema.graphql"},
-	{"notes", "testdata/notes/schema.graphql"},
-	{"mockapi", "../../../mockapi/graph/schema.graphqls"},
-	{"shapes", "testdata/shapes/schema.graphql"},
-	{"catalog", "testdata/catalog/schema.graphql"},
-	{"catalog-bare", "testdata/catalog/schema.graphql"},
-}
-
+// TestGolden pins the generated Go code, llms.txt and summary of every
+// fixture.
 func TestGolden(t *testing.T) {
-	for _, tc := range goldenCases {
-		t.Run(tc.name, func(t *testing.T) {
-			out, err := FromFiles(filepath.Join("testdata", tc.name, commandspec.DefaultConfigFile), []string{tc.schema}, "test")
+	for _, fx := range fixtures {
+		t.Run(fx.name, func(t *testing.T) {
+			res, err := Build(Config{Schema: []string{fx.schema}, Output: t.TempDir(), Package: "cmdlist", Scalars: fx.scalars, Naming: Naming{Command: GroupVerb()}}, fx.opts...)
 			if err != nil {
 				t.Fatal(err)
 			}
-			summary, err := json.MarshalIndent(out.Summary, "", "  ")
+			summary, err := json.MarshalIndent(res.Summary, "", "  ")
 			if err != nil {
 				t.Fatal(err)
 			}
-			files := maps.Clone(out.Files)
+			files := maps.Clone(res.Files)
 			files["summary.json"] = append(summary, '\n')
 			for name, got := range files {
-				golden := filepath.Join("testdata", tc.name, name+".golden")
+				golden := filepath.Join("testdata", fx.name, name+".golden")
 				if *update {
 					if err := os.WriteFile(golden, got, 0o644); err != nil {
 						t.Fatal(err)
@@ -58,49 +48,77 @@ func TestGolden(t *testing.T) {
 					t.Errorf("%s differs from %s (run with -update and review the diff)", name, golden)
 				}
 			}
-			if _, err := commandspec.ParseList(out.Files[commandspec.ListFile]); err != nil {
-				t.Fatal(err)
+			if !bytes.HasPrefix(res.Files["commands_gen.go"], []byte(GeneratedHeader+"\n")) {
+				t.Error("commands_gen.go does not start with the generated-code line")
 			}
 		})
 	}
 }
 
-// gen runs the generator on inline SDL and config.
-func gen(t *testing.T, sdl, config string) (*Output, error) {
+// gen runs the generator on inline SDL with GroupVerb names, as the
+// fixtures do.
+func gen(t *testing.T, sdl string, opts ...Option) (*Result, error) {
+	t.Helper()
+	return genWith(t, sdl, Config{Naming: Naming{Command: GroupVerb()}}, opts...)
+}
+
+// genWith is gen with a Config (Schema, Output and Package are filled).
+func genWith(t *testing.T, sdl string, cfg Config, opts ...Option) (*Result, error) {
 	t.Helper()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "s.graphql"), []byte(sdl), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	schema, err := schemagql.GetSchema([]string{filepath.Join(dir, "s.graphql")})
-	if err != nil {
-		t.Fatal(err)
+	cfg.Schema = []string{filepath.Join(dir, "s.graphql")}
+	cfg.Output = filepath.Join(dir, "cmdlist")
+	if cfg.Package == "" {
+		cfg.Package = "cmdlist"
 	}
-	cfg, err := commandspec.ParseConfig([]byte(config))
-	if err != nil {
-		return nil, err
-	}
-	return Generate(Input{Schema: schema, SchemaText: []byte(sdl), Config: cfg, ConfigText: []byte(config), Generator: "test"})
+	return Build(cfg, opts...)
 }
+
+// named is a hook that names the app, which every test list needs for
+// llms.txt.
+func named(m *Model) error { m.App.Name = "a"; return nil }
 
 func TestGenerateErrors(t *testing.T) {
 	t.Parallel()
 	const sdl = `type T { id: ID! } type Query { things: [T!]! thing(id: ID!): T } type Mutation { frobnicate(id: ID!): T  createThing(id: ID!): T  thingCreate(id: ID!): T }`
+	only := func(names ...string) Option {
+		return Filter(func(op *Operation) bool { return len(names) == 0 || strings.Contains(" "+strings.Join(names, " ")+" ", " "+op.Name+" ") })
+	}
 	for _, tc := range []struct {
-		name, config, want string
+		name string
+		opts []Option
+		want string
 	}{
-		{"collision of config names", `{"app":{"name":"a"},"commands":{"createThing":{"name":"x y"},"thingCreate":{"name":"x y"}}}`, `"x y" is given by both`},
-		{"paging style alone, wrong shape", `{"app":{"name":"a"},"commands":{"things":{"paging":{"style":"relay"}}}}`, `does not have the relay shape`},
-		{"paging without style", `{"app":{"name":"a"},"commands":{"things":{"paging":{"limit":"x"}}}}`, `needs a style`},
-		{"page style without an end", `{"app":{"name":"a"},"commands":{"thing":{"paging":{"style":"page","page":"id"}}}}`, `needs hasNext, totalPages or limit`},
-		{"unknown key", `{"app":{"name":"a"},"comands":{}}`, `unknown key "comands"`},
-		{"unknown field", `{"app":{"name":"a"},"commands":{"nope":{}}}`, `nope is not a Query or Mutation field`},
-		{"bad select", `{"app":{"name":"a"},"operations":{"include":["things"]},"commands":{"things":{"select":"nope"}}}`, `invalid document`},
-		{"secret positional", `{"app":{"name":"a"},"operations":{"include":["thing"]},"commands":{"thing":{"positional":["id"],"args":{"id":{"secret":true}}}}}`, `cannot be positional`},
+		{"collision of hook names", []Option{Hook(func(m *Model) error {
+			return steps(rename(m, "createThing", "x y"), rename(m, "thingCreate", "x y"))
+		})}, `"x y" is given by both`},
+		{"paging style alone, wrong shape", []Option{Hook(func(m *Model) error {
+			return page(m, "things", commandspec.PagingOverride{Style: commandspec.PagingRelay})
+		})}, `does not have the relay shape`},
+		{"page style without an end", []Option{Hook(func(m *Model) error {
+			return page(m, "thing", commandspec.PagingOverride{Style: commandspec.PagingPage, Page: "id"})
+		})}, `needs hasNext, totalPages or limit`},
+		{"bad select", []Option{only("things"), Hook(func(m *Model) error { return m.Select(m.Field("things"), "nope") })}, `invalid document`},
+		{"secret positional", []Option{only("thing"), Hook(func(m *Model) error {
+			c := m.Field("thing")
+			c.Arg("id").Secret = true
+			return m.Positional(c, "id")
+		})}, `cannot be positional`},
+		{"hook error", []Option{Hook(func(m *Model) error { return os.ErrNotExist })}, `hook: file does not exist`},
+		{"dropping a required argument", []Option{FilterArgs(func(op *Operation, a *ast.ArgumentDefinition) bool { return a.Name != "id" })}, `drops id, which is required`},
+		{"unnamed command", []Option{Hook(func(m *Model) error { return rename(m, "things", " ") })}, `has no name`},
+		{"bad scalar kind", nil, `Config.Scalars`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := gen(t, sdl, tc.config)
+			cfg := Config{Naming: Naming{Command: GroupVerb()}}
+			if tc.name == "bad scalar kind" {
+				cfg.Scalars = map[string]string{"Time": "date"}
+			}
+			_, err := genWith(t, sdl, cfg, append([]Option{Hook(named)}, tc.opts...)...)
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("err = %v, want %q", err, tc.want)
 			}
@@ -110,28 +128,38 @@ func TestGenerateErrors(t *testing.T) {
 
 func TestNaming(t *testing.T) {
 	t.Parallel()
-	const sdl = `type T { id: ID! } type Query { variables: [T!]! project: T statuses: [T!]! itemsConnection(first: Int, after: String): C! } type C { nodes: [T!]! pageInfo: P! } type P { hasNextPage: Boolean! endCursor: String } type Mutation { setVariable(id: ID!): T messageSend(id: ID!): T }`
+	const sdl = `type T { id: ID! } type Query { variables: [T!]! project: T entries: [T!]! itemsConnection(first: Int, after: String): C! } type C { nodes: [T!]! pageInfo: P! } type P { hasNextPage: Boolean! endCursor: String } type Mutation { setVariable(id: ID!): T messageSend(id: ID!): T completeAll: T }`
 	for _, tc := range []struct {
-		name, config string
-		want         []string
+		name   string
+		naming Naming
+		want   []string
 	}{
-		{"noun-verb", `{"app":{"name":"a"},"naming":{"singular":{"statuses":"status"}}}`, []string{"item list", "message send", "project get", "status list", "variable list", "variable set"}},
-		{"flat", `{"app":{"name":"a"},"naming":{"style":"flat","singular":{"statuses":"status"}}}`, []string{"get-project", "list-item", "list-status", "list-variable", "send-message", "set-variable"}},
+		{"default kebab", Naming{}, []string{"complete-all", "entries", "items-connection", "message-send", "project", "set-variable", "variables"}},
+		{"group verb", Naming{Command: GroupVerb()}, []string{"complete-all", "entry list", "item list", "message send", "project get", "variable list", "variable set"}},
+		{"own function", Naming{Command: func(op *Operation) string { return op.Kind + " " + op.Name }}, []string{"mutation completeAll", "mutation messageSend", "mutation setVariable", "query entries", "query itemsConnection", "query project", "query variables"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			out, err := gen(t, sdl, tc.config)
+			res, err := genWith(t, sdl, Config{Naming: tc.naming}, Hook(named))
 			if err != nil {
 				t.Fatal(err)
 			}
 			var got []string
-			for _, c := range out.List.Commands {
+			for _, c := range res.Model.Commands {
 				got = append(got, c.Name)
 			}
 			if strings.Join(got, ",") != strings.Join(tc.want, ",") {
 				t.Fatalf("names = %v, want %v", got, tc.want)
 			}
 		})
+	}
+	// Naming.Flag names every flag.
+	res, err := genWith(t, `type T { id: ID! } type Query { t(userId: ID!): T }`, Config{Naming: Naming{Flag: strings.ToUpper}}, Hook(named))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := res.Model.Commands[0].Args[0].Flag; got != "USERID" {
+		t.Fatalf("flag = %q, want USERID", got)
 	}
 }
 
@@ -140,25 +168,6 @@ func TestDepluralise(t *testing.T) {
 	for in, want := range map[string]string{"todos": "todo", "entries": "entry", "boxes": "box", "classes": "class", "status": "status", "users": "user", "news": "new", "ids": "ids"} {
 		if got := depluralise(in); got != want {
 			t.Errorf("depluralise(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
-func TestSecretArgGlob(t *testing.T) {
-	t.Parallel()
-	const sdl = `type T { id: ID! } type Query { t: T } type Mutation { rollKey(id: ID!, seed: String!, n: Int): T }`
-	out, err := gen(t, sdl, `{"app":{"name":"a"},"secrets":{"args":["*.seed","*.n"]}}`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	c := out.List.Command("key roll")
-	if c == nil {
-		t.Fatal("no key roll")
-	}
-	for _, a := range c.Args {
-		want := a.Name == "seed" // n is an int: a glob never makes a non-string secret
-		if a.Secret != want {
-			t.Errorf("%s secret = %v, want %v", a.Name, a.Secret, want)
 		}
 	}
 }

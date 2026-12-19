@@ -27,9 +27,42 @@ import (
 // GraphQL server in the test process. Hermetic: temporary folders, no
 // network beyond 127.0.0.1.
 
-// catalogDir holds the catalog schema and its two configs (the generator's
-// golden tests use the same files).
+// catalogDir holds the catalog schema (the generator's golden tests use
+// the same file, with the same settings as catalogSettings).
 const catalogDir = "../gqlkit/pkg/commandgen/testdata"
+
+// catalogSchema is the catalog's SDL file.
+var catalogSchema = filepath.Join(catalogDir, "catalog", "schema.graphql")
+
+// catalogSettings states the catalog's paging, as the generator's catalog
+// fixture does.
+func catalogSettings(m *commandgen.Model) error {
+	m.App = commandspec.App{Name: "catalog", Summary: "A synthetic shop with every paging shape"}
+	m.Paging.PageSize, m.Paging.MaxItems = 500, 2000
+	return do(
+		pageBy(m, "products", commandspec.PagingOverride{Style: commandspec.PagingRelay, Max: 250}),
+		pageBy(m, "customers", commandspec.PagingOverride{Style: commandspec.PagingCursor}),
+		pageBy(m, "orders", commandspec.PagingOverride{Style: commandspec.PagingOffset}),
+		name(m, "reports", "report list"),
+		pageBy(m, "reports", commandspec.PagingOverride{Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize", TotalPages: ".totalPages", Items: ".rows"}),
+		name(m, "logs", "log list"),
+		pageBy(m, "logs", commandspec.PagingOverride{Style: commandspec.PagingPage, Page: "page", Limit: "perPage", HasNext: ".hasMore", Items: ".entries"}),
+		name(m, "events", "event list"),
+		pageBy(m, "events", commandspec.PagingOverride{Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"}),
+		name(m, "searchProducts", "product search"),
+		name(m, "rateLimit", "quota get"),
+		name(m, "exportProducts", "product export"),
+		name(m, "renderDocument", "document render"),
+		pos(m, "deleteProduct", "id"),
+		confirm(m, "deleteProduct", "", ""),
+		name(m, "approveRefund", "refund approve"),
+		pos(m, "approveRefund", "id"),
+		confirm(m, "approveRefund", "Approve refund {id}?", ""),
+	)
+}
+
+// catalogBare names the app and sets nothing else.
+func catalogBare(m *commandgen.Model) error { m.App.Name = "catalog"; return nil }
 
 var (
 	testappOnce sync.Once
@@ -120,24 +153,17 @@ func (s *gqlServer) requests() []catReq {
 	return append([]catReq(nil), s.reqs...)
 }
 
-// listFrom generates a command list from the catalog schema and a config
-// (a fixture name, or inline JSON) and writes it to a temporary file.
-func listFrom(t *testing.T, config string) string {
+// listFrom generates a command list from the catalog schema with hooks
+// and writes it, as JSON, to a temporary file for the testapp binary.
+func listFrom(t *testing.T, hooks ...func(m *commandgen.Model) error) string {
 	t.Helper()
-	dir := t.TempDir()
-	cfgPath := filepath.Join(catalogDir, config, commandspec.DefaultConfigFile)
-	if strings.HasPrefix(config, "{") {
-		cfgPath = filepath.Join(dir, commandspec.DefaultConfigFile)
-		if err := os.WriteFile(cfgPath, []byte(config), 0o600); err != nil {
-			t.Fatal(err)
-		}
+	var opts []commandgen.Option
+	for _, h := range hooks {
+		opts = append(opts, commandgen.Hook(h))
 	}
-	out, err := commandgen.FromFiles(cfgPath, []string{filepath.Join(catalogDir, "catalog", "schema.graphql")}, "test")
-	if err != nil {
-		t.Fatal(err)
-	}
-	p := filepath.Join(dir, commandspec.ListFile)
-	if err := os.WriteFile(p, out.Files[commandspec.ListFile], 0o600); err != nil {
+	res := genFrom(t, []string{catalogSchema}, nil, opts...)
+	p := filepath.Join(t.TempDir(), "list.json")
+	if err := os.WriteFile(p, listJSON(t, res.Model.List), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return p
@@ -303,14 +329,14 @@ func sent(s *gqlServer, field string) []map[string]any {
 	return out
 }
 
-// TestCatalogNoConfigPagesNothing: with no config nothing is paged, so no
+// TestCatalogNoConfigPagesNothing: with no hook nothing is paged, so no
 // command has --all or the runner's --limit, each command sends one
 // request with exactly the user's arguments, and the server's answer is
 // printed as it came. An argument named limit (cursor and offset shapes,
 // a price cap, a quota filter) stays the API's --limit.
 func TestCatalogNoConfigPagesNothing(t *testing.T) {
 	t.Parallel()
-	list := listFrom(t, "catalog-bare")
+	list := listFrom(t, catalogBare)
 	srv := newGQLServer(t, catalogHandler)
 	for _, cmd := range [][]string{
 		{"product", "list"}, {"customer", "list"}, {"order", "list"}, {"tag", "list"}, {"top-product", "list"},
@@ -318,7 +344,7 @@ func TestCatalogNoConfigPagesNothing(t *testing.T) {
 	} {
 		r := runBin(t, list, srv.url, append(cmd, "--help")...)
 		if r.code != 0 || strings.Contains(r.stdout, "follow every page") || strings.Contains(r.stdout, "stop after N items") || strings.Contains(r.stdout, "--all") {
-			t.Errorf("%v --help offers paging with no config:\n%s", cmd, r.stdout)
+			t.Errorf("%v --help offers paging with no hook:\n%s", cmd, r.stdout)
 		}
 	}
 	cases := []struct {
@@ -358,7 +384,7 @@ func TestCatalogNoConfigPagesNothing(t *testing.T) {
 // paging: false fetches once.
 func TestCatalogConfiguredPaging(t *testing.T) {
 	t.Parallel()
-	list := listFrom(t, "catalog")
+	list := listFrom(t, catalogSettings)
 	srv := newGQLServer(t, catalogHandler)
 
 	r := runBin(t, list, srv.url, "product", "list", "--limit", "50", "-o", "json")
@@ -416,10 +442,14 @@ func TestCatalogConfiguredPaging(t *testing.T) {
 		}
 	}
 	// Small pages show the following of each style.
-	small := listFrom(t, `{"app":{"name":"catalog"},"paging":{"pageSize":4},"commands":{
-		"customers":{"paging":{"style":"cursor"}},
-		"orders":{"paging":{"style":"offset"}},
-		"events":{"paging":{"style":"cursor","limit":"maxResults","cursor":"nextToken","next":".nextToken","items":".items"}}}}`)
+	small := listFrom(t, func(m *commandgen.Model) error {
+		m.App.Name, m.Paging.PageSize = "catalog", 4
+		return do(
+			pageBy(m, "customers", commandspec.PagingOverride{Style: commandspec.PagingCursor}),
+			pageBy(m, "orders", commandspec.PagingOverride{Style: commandspec.PagingOffset}),
+			pageBy(m, "events", commandspec.PagingOverride{Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"}),
+		)
+	})
 	for _, tc := range []struct {
 		args         []string
 		field        string
@@ -455,7 +485,7 @@ func TestCatalogConfiguredPaging(t *testing.T) {
 // yes). A paged command whose page-size argument is limit has one --limit.
 func TestCatalogAPIArgumentsKeepTheirNames(t *testing.T) {
 	t.Parallel()
-	list := listFrom(t, "catalog")
+	list := listFrom(t, catalogSettings)
 	srv := newGQLServer(t, catalogHandler)
 	check := func(args []string, field string, want map[string]any) binRun {
 		t.Helper()
@@ -509,10 +539,12 @@ func TestCatalogAPIArgumentsKeepTheirNames(t *testing.T) {
 // pages before it, and the exit code says the run failed.
 func TestCatalogPagingSafety(t *testing.T) {
 	t.Parallel()
-	cfg := func(extra string) string {
-		return `{"app":{"name":"catalog"},"paging":{"pageSize":10,"maxItems":25},` + extra + `"errors":{"exact":{"RATE_LIMITED":7}},"commands":{"products":{"paging":{"style":"relay"}}}}`
+	cfg := func(m *commandgen.Model) error {
+		m.App.Name, m.Paging.PageSize, m.Paging.MaxItems = "catalog", 10, 25
+		m.Errors.Exact = map[string]int{"RATE_LIMITED": 7}
+		return pageBy(m, "products", commandspec.PagingOverride{Style: commandspec.PagingRelay})
 	}
-	list := listFrom(t, cfg(""))
+	list := listFrom(t, cfg)
 	srv := newGQLServer(t, catalogHandler)
 	r := runBin(t, list, srv.url, "product", "list", "--all")
 	if r.code != 0 || ndjson(t, r.stdout) != 25 || !strings.Contains(r.stderr, "stopped at 25 items (paging.maxItems)") {
@@ -542,7 +574,7 @@ func TestCatalogPagingSafety(t *testing.T) {
 			t.Fatalf("error on page 3 %v: exit %d, %d requests, stdout %q\n%s", args, r.code, len(s.requests()), r.stdout, r.stderr)
 		}
 	}
-	noStream := listFrom(t, cfg(`"output":{"listStream":false},`))
+	noStream := listFrom(t, cfg, func(m *commandgen.Model) error { m.Output.ListStream = commandspec.Ptr(false); return nil })
 	s := failing()
 	if r = runBin(t, noStream, s.url, "product", "list", "--all"); r.code != commandspec.ExitRateLimited || r.stdout != "" {
 		t.Fatalf("error on page 3, listStream off: exit %d stdout %q", r.code, r.stdout)

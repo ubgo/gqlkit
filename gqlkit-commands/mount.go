@@ -26,7 +26,7 @@ type Handler func(ctx *Ctx) error
 type Wrapper func(ctx *Ctx, next func() (*Result, error)) (*Result, error)
 
 // Hook runs before each request is sent or after each answer arrives, for
-// the commands the config switches it on for.
+// the commands the list's Hooks settings switch it on for.
 type Hook func(ctx *HookCtx) error
 
 // Renderer writes a "go" kind output format.
@@ -47,7 +47,7 @@ const NeedsSecrets HookOption = 1
 // (unavailable). A GraphQL error belongs in Response.Errors, not in err.
 type Sender func(ctx context.Context, cmd *cobra.Command, req Request) (*Response, error)
 
-// ValueFunc gives a named value (the config's values section: a workspace
+// ValueFunc gives a named value (List.Values: a workspace
 // id, a project slug) from the app's own settings: its config file, env
 // vars, a project file. ok is false when the app has none. It is asked
 // after the value's flag and before its default and fallback lookup.
@@ -110,22 +110,30 @@ type hookReg struct {
 	secrets bool
 }
 
-// Mount adds the generated commands of list (commands.gen.json), with
-// their groups, the translation flags and the describe and api commands,
-// under the app's own root command. The root keeps its own flags and
-// commands (sign-in, --host, --profile); a name or flag of the list that
-// clashes with one of them fails here, naming both, so it is renamed in
-// the config or in Options.Flags. Run the app with App.Run.
-func Mount(root *cobra.Command, list []byte, opts Options) (*App, error) {
+// Mount adds the generated commands of list (the List function commandgen
+// generates), with their groups, the translation flags and the describe
+// and api commands, under the app's own root command. The root keeps its
+// own flags and commands (sign-in, --host, --profile); a name or flag of
+// the list that clashes with one of them fails here, naming both, so it is
+// renamed in a generator hook or in Options.Flags. A list with no
+// App.Name takes the root's name. Run the app with App.Run.
+func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, error) {
 	if root == nil {
 		return nil, errors.New("gqlkit-commands: Mount needs the app's root command")
+	}
+	if list == nil {
+		return nil, errors.New("gqlkit-commands: Mount needs a command list")
 	}
 	if opts.Send == nil {
 		return nil, errors.New("gqlkit-commands: Options.Send is required: the app sends every request")
 	}
-	l, err := commandspec.ParseList(list)
-	if err != nil {
-		return nil, err
+	l := list
+	if l.App.Name == "" {
+		l.App.Name = root.Name()
+	}
+	commandspec.FillList(l)
+	if err := commandspec.ValidateList(l); err != nil {
+		return nil, fmt.Errorf("gqlkit-commands: command list: %w", err)
 	}
 	for k := range opts.Flags {
 		if !slices.Contains(commandspec.GlobalFlagValues, k) {
@@ -163,9 +171,9 @@ func Mount(root *cobra.Command, list []byte, opts Options) (*App, error) {
 	return a, nil
 }
 
-// MustMount is Mount that panics on an error: the list is embedded at
-// build time, so a failure is a build error a test catches.
-func MustMount(root *cobra.Command, list []byte, opts Options) *App {
+// MustMount is Mount that panics on an error: the list is generated code,
+// so a failure is a build error a test catches.
+func MustMount(root *cobra.Command, list *commandspec.List, opts Options) *App {
 	a, err := Mount(root, list, opts)
 	if err != nil {
 		panic(err)
@@ -173,7 +181,7 @@ func MustMount(root *cobra.Command, list []byte, opts Options) *App {
 	return a
 }
 
-// List returns the parsed command list (read-only).
+// List returns the mounted command list (read-only).
 func (a *App) List() *commandspec.List { return a.list }
 
 // Root is the app's root command.
@@ -190,7 +198,7 @@ func (a *App) Replace(name string, h Handler) { a.handlers[name] = h }
 // with mode "wrap".
 func (a *App) Wrap(name string, w Wrapper) { a.wrappers[name] = w }
 
-// Hook registers a hook by the name the config's hooks section uses.
+// Hook registers a hook by the name the list's Hooks settings use.
 func (a *App) Hook(name string, h Hook, opts ...HookOption) {
 	a.hooks[name] = hookReg{fn: h, secrets: slices.Contains(opts, NeedsSecrets)}
 }

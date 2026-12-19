@@ -1,73 +1,77 @@
 package commandgen
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
-	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // trailingPageWords are dropped from a paged query's noun: "todosConnection"
 // names the same things as "todos".
 var trailingPageWords = []string{"connection", "page"}
 
-// commandName derives the command path of a root field from the naming
-// rules, unless the config names it (named). It also returns the verb. A
-// field the rules cannot split (a mutation with no verb of naming.verbs)
-// becomes one top-level word, its name in kebab case, with a note.
-func (g *generator) commandName(f *ast.FieldDefinition, kind string, listLike bool) (name, verb string, named bool) {
-	if cc := g.cfg.Commands.Fields[f.Name]; cc != nil && cc.Name != "" {
-		words := strings.Fields(cc.Name)
-		return strings.Join(words, " "), words[len(words)-1], true
+// commandName is the command name of an operation by Naming.Command (the
+// field in kebab case by default), and the operation's verb (a word of
+// commandspec.DefaultVerbs at either end of its name, for the hints).
+func (g *generator) commandName(op *Operation) (name, verb string) {
+	words := fieldWords(op.Name)
+	if len(words) > 1 && slices.Contains(commandspec.DefaultVerbs, words[0]) {
+		verb = words[0]
+	} else if len(words) > 1 && slices.Contains(commandspec.DefaultVerbs, words[len(words)-1]) {
+		verb = words[len(words)-1]
 	}
-	n := g.cfg.Naming
-	words := fieldWords(f.Name)
-	var noun []string
-	switch {
-	case len(words) > 1 && slices.Contains(n.Verbs, words[0]):
-		verb, noun = words[0], words[1:]
-	case len(words) > 1 && slices.Contains(n.Verbs, words[len(words)-1]):
-		verb, noun = words[len(words)-1], words[:len(words)-1]
-	case kind == commandspec.KindQuery && listLike:
-		verb, noun = n.QueryList, words
-		if len(noun) > 1 && slices.Contains(trailingPageWords, noun[len(noun)-1]) {
-			noun = noun[:len(noun)-1]
-		}
-	case kind == commandspec.KindQuery:
-		verb, noun = n.QueryGet, words
-	default:
-		flat := strings.Join(words, "-")
-		g.pending = append(g.pending, pendingNote{field: f.Name, text: fmt.Sprintf("%s %s has no verb of naming.verbs at its start or end; named %q (set commands.%s.name to choose)", kind, f.Name, flat, f.Name)})
-		return flat, "", false
+	if g.cfg.Naming.Command != nil {
+		name = strings.Join(strings.Fields(g.cfg.Naming.Command(op)), " ")
 	}
-	group := g.singular(noun)
-	if n.Style == commandspec.StyleFlat {
-		return verb + "-" + group, verb, false
+	if name == "" {
+		name = strings.Join(words, "-")
 	}
-	return group + " " + verb, verb, false
+	return name, verb
 }
 
-// singular de-pluralises the last word of a noun and kebab-joins it,
-// applying naming.singular first.
-func (g *generator) singular(noun []string) string {
-	whole := strings.Join(noun, "-")
-	if s, ok := g.cfg.Naming.Singular[whole]; ok {
-		return s
+// GroupVerb is a Naming.Command that names commands "noun verb": a verb of
+// verbs (commandspec.DefaultVerbs when none are given) at the start or end
+// of the field is the verb and the rest, made singular, the group
+// (createTodo is "todo create", todosConnection is "todo list"). A query
+// with no verb is "noun list" when it reads as a list, else "noun get"; a
+// mutation with no verb keeps its kebab-case name (completeAll is
+// "complete-all").
+func GroupVerb(verbs ...string) func(op *Operation) string {
+	if len(verbs) == 0 {
+		verbs = commandspec.DefaultVerbs
 	}
-	last := noun[len(noun)-1]
-	if s, ok := g.cfg.Naming.Singular[last]; ok {
-		last = s
-	} else {
-		last = depluralise(last)
+	return func(op *Operation) string {
+		words := fieldWords(op.Name)
+		var verb string
+		var noun []string
+		switch {
+		case len(words) > 1 && slices.Contains(verbs, words[0]):
+			verb, noun = words[0], words[1:]
+		case len(words) > 1 && slices.Contains(verbs, words[len(words)-1]):
+			verb, noun = words[len(words)-1], words[:len(words)-1]
+		case op.Kind == commandspec.KindQuery && op.ListLike:
+			verb, noun = commandspec.DefaultQueryList, words
+			if len(noun) > 1 && slices.Contains(trailingPageWords, noun[len(noun)-1]) {
+				noun = noun[:len(noun)-1]
+			}
+		case op.Kind == commandspec.KindQuery:
+			verb, noun = commandspec.DefaultQueryGet, words
+		default:
+			return strings.Join(words, "-")
+		}
+		return singular(noun) + " " + verb
 	}
-	out := append(slices.Clone(noun[:len(noun)-1]), last)
+}
+
+// singular de-pluralises the last word of a noun and kebab-joins it.
+func singular(noun []string) string {
+	out := append(slices.Clone(noun[:len(noun)-1]), depluralise(noun[len(noun)-1]))
 	return strings.Join(out, "-")
 }
 
 // depluralise turns a plural English word into its singular, for the common
-// regular cases. Irregular ones go in naming.singular.
+// regular cases. Irregular ones are renamed in a hook.
 func depluralise(w string) string {
 	switch {
 	case len(w) <= 3:

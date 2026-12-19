@@ -43,70 +43,7 @@ func matchArg(args []*commandspec.Arg, names []string) string {
 	return ""
 }
 
-// detectShape works out paging and the item type of a root field. Nothing
-// is paged unless the config says so: commands.<field>.paging, or a style
-// the app switches on for every query with paging.styles. A shape the
-// generator recognises but the config does not switch on is returned as a
-// hint (looks) and changes nothing in the list.
-func (g *generator) detectShape(cmd *commandspec.Command, f *ast.FieldDefinition) (sh shape, looks string, err error) {
-	def := g.schema.Types[f.Type.Name()]
-	if def != nil && isComposite(def) {
-		sh.itemType = def
-	}
-	sh.list = f.Type.Elem != nil
-
-	var override *commandspec.PagingOverride
-	if cc := g.cfg.Commands.Fields[f.Name]; cc != nil {
-		override = cc.Paging
-	}
-	if override != nil && override.Off {
-		return sh, "", nil
-	}
-	if override != nil && override.Style != "" {
-		if override.NamesParts() || override.Style == commandspec.PagingPage {
-			got, err := g.overrideShape(cmd, f, def, sh, override)
-			return got, "", err
-		}
-		// A style alone: its parts are found by the paging section's names.
-		got := g.shapeOf(override.Style, cmd, f, def)
-		if got == nil {
-			return sh, "", fmt.Errorf("commands.%s.paging: %s does not have the %s shape (%s); name its parts (limit, cursor, next, hasNext, items) in commands.%s.paging", f.Name, f.Name, override.Style, g.shapeNeeds(override.Style), f.Name)
-		}
-		got.paging.Max = override.Max
-		return *got, "", nil
-	}
-	if def == nil || cmd.Kind != commandspec.KindQuery {
-		return sh, "", nil
-	}
-	for _, style := range g.cfg.Paging.Styles {
-		if got := g.shapeOf(style, cmd, f, def); got != nil {
-			return *got, "", nil
-		}
-	}
-	for _, style := range commandspec.PagingValues {
-		if g.shapeOf(style, cmd, f, def) != nil {
-			return sh, style, nil
-		}
-	}
-	return sh, "", nil
-}
-
-// recognised reports whether a query has a paging shape the generator
-// knows (by the paging section's names), paged or not.
-func (g *generator) recognised(cmd *commandspec.Command, f *ast.FieldDefinition) bool {
-	def := g.schema.Types[f.Type.Name()]
-	if cmd.Kind != commandspec.KindQuery || def == nil {
-		return false
-	}
-	for _, style := range commandspec.PagingValues {
-		if g.shapeOf(style, cmd, f, def) != nil {
-			return true
-		}
-	}
-	return false
-}
-
-// shapeOf recognises one paging style by the paging section's names; nil
+// shapeOf recognises one paging style by the names in List.Paging; nil
 // when the field does not have that whole shape. One argument name alone
 // (limit, first, offset) never makes a shape: every style needs its
 // arguments and the matching answer (pageInfo, a next cursor, a list).
@@ -127,7 +64,7 @@ func (g *generator) shapeOf(style string, cmd *commandspec.Command, f *ast.Field
 
 // shapeNeeds says what a style needs, for errors.
 func (g *generator) shapeNeeds(style string) string {
-	p := g.cfg.Paging
+	p := g.list.Paging
 	switch style {
 	case commandspec.PagingRelay:
 		return fmt.Sprintf("arguments %s and %s, an answer with %s { %s %s } and a list in %s", p.Relay.First, p.Relay.After, p.Relay.PageInfo, p.Relay.HasNext, p.Relay.End, strings.Join(p.Relay.Items, " or "))
@@ -140,7 +77,7 @@ func (g *generator) shapeNeeds(style string) string {
 }
 
 func (g *generator) relayShape(cmd *commandspec.Command, f *ast.FieldDefinition, def *ast.Definition) *shape {
-	r := g.cfg.Paging.Relay
+	r := g.list.Paging.Relay
 	if f.Type.Elem != nil || def.Kind != ast.Object {
 		return nil
 	}
@@ -203,7 +140,7 @@ func (g *generator) relayShape(cmd *commandspec.Command, f *ast.FieldDefinition,
 }
 
 func (g *generator) cursorShape(cmd *commandspec.Command, f *ast.FieldDefinition, def *ast.Definition) *shape {
-	c := g.cfg.Paging.Cursor
+	c := g.list.Paging.Cursor
 	if f.Type.Elem != nil || def.Kind != ast.Object {
 		return nil
 	}
@@ -235,7 +172,7 @@ func (g *generator) cursorShape(cmd *commandspec.Command, f *ast.FieldDefinition
 }
 
 func (g *generator) offsetShape(cmd *commandspec.Command, f *ast.FieldDefinition, def *ast.Definition) *shape {
-	o := g.cfg.Paging.Offset
+	o := g.list.Paging.Offset
 	limit, offset := matchArg(cmd.Args, o.Limit), matchArg(cmd.Args, o.Offset)
 	if limit == "" || offset == "" {
 		return nil
@@ -258,7 +195,7 @@ func (g *generator) offsetShape(cmd *commandspec.Command, f *ast.FieldDefinition
 	}}
 }
 
-// overrideShape applies commands.<field>.paging when it names the parts.
+// overrideShape applies a PagingOverride that names the parts.
 func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefinition, def *ast.Definition, sh shape, o *commandspec.PagingOverride) (shape, error) {
 	spec := &commandspec.PagingSpec{Style: o.Style, Limit: o.Limit, Cursor: o.Cursor, Offset: o.Offset, Page: o.Page, Next: o.Next, HasNext: o.HasNext, TotalPages: o.TotalPages, Items: o.Items, Max: o.Max}
 	if spec.Items == "" {
@@ -266,29 +203,29 @@ func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefiniti
 	}
 	for _, n := range []string{spec.Limit, spec.Cursor, spec.Offset, spec.Page} {
 		if n != "" && slices.IndexFunc(cmd.Args, func(a *commandspec.Arg) bool { return a.Name == n && a.Kind != commandspec.ArgObject }) < 0 {
-			return sh, fmt.Errorf("commands.%s.paging: %q is not an argument", f.Name, n)
+			return sh, fmt.Errorf("Page %s: %q is not an argument", f.Name, n)
 		}
 	}
 	for _, p := range []string{spec.Next, spec.HasNext, spec.TotalPages, spec.Items} {
 		if p != "" && !strings.HasPrefix(p, ".") && !strings.HasPrefix(p, "[") {
-			return sh, fmt.Errorf("commands.%s.paging: %q is not a jq path (it starts with . or [)", f.Name, p)
+			return sh, fmt.Errorf("Page %s: %q is not a jq path (it starts with . or [)", f.Name, p)
 		}
 	}
 	switch o.Style {
 	case commandspec.PagingCursor, commandspec.PagingRelay:
 		if spec.Cursor == "" || spec.Next == "" {
-			return sh, fmt.Errorf("commands.%s.paging: style %s needs cursor and next", f.Name, o.Style)
+			return sh, fmt.Errorf("Page %s: style %s needs cursor and next", f.Name, o.Style)
 		}
 	case commandspec.PagingOffset:
 		if spec.Offset == "" || spec.Limit == "" {
-			return sh, fmt.Errorf("commands.%s.paging: style offset needs offset and limit (a short page ends it)", f.Name)
+			return sh, fmt.Errorf("Page %s: style offset needs offset and limit (a short page ends it)", f.Name)
 		}
 	case commandspec.PagingPage:
 		if spec.Page == "" {
-			return sh, fmt.Errorf("commands.%s.paging: style page needs page (the argument that takes the page number)", f.Name)
+			return sh, fmt.Errorf("Page %s: style page needs page (the argument that takes the page number)", f.Name)
 		}
 		if spec.HasNext == "" && spec.TotalPages == "" && spec.Limit == "" {
-			return sh, fmt.Errorf("commands.%s.paging: style page needs hasNext, totalPages or limit (a short page ends it) to know where the pages end", f.Name)
+			return sh, fmt.Errorf("Page %s: style page needs hasNext, totalPages or limit (a short page ends it) to know where the pages end", f.Name)
 		}
 		spec.Start = commandspec.DefaultPageStart
 		if o.Start != nil {

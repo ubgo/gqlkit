@@ -4,19 +4,19 @@
       "command": "customer list",
       "field": "customers",
       "style": "cursor",
-      "from": "commands.\u003cfield\u003e.paging"
+      "from": "hook"
     },
     {
       "command": "order list",
       "field": "orders",
       "style": "relay",
-      "from": "commands.\u003cfield\u003e.paging"
+      "from": "hook"
     },
     {
       "command": "product list",
       "field": "products",
       "style": "offset",
-      "from": "commands.\u003cfield\u003e.paging"
+      "from": "hook"
     }
   ],
   "unpaged": [],

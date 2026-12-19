@@ -18,7 +18,6 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/itchyny/timefmt-go v0.1.9 // indirect
-	github.com/tidwall/jsonc v0.3.2 // indirect
 	github.com/ubgo/goutil v0.1.4 // indirect
 	golang.org/x/sys v0.38.0 // indirect
 )

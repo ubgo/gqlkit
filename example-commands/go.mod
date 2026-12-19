@@ -23,7 +23,6 @@ require (
 	github.com/itchyny/timefmt-go v0.1.9 // indirect
 	github.com/sosodev/duration v1.3.1 // indirect
 	github.com/spf13/pflag v1.0.9 // indirect
-	github.com/tidwall/jsonc v0.3.2 // indirect
 	github.com/ubgo/goutil v0.1.4 // indirect
 	github.com/vektah/gqlparser/v2 v2.5.32 // indirect
 	golang.org/x/sync v0.19.0 // indirect

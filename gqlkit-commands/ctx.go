@@ -104,7 +104,7 @@ func (inv *invocation) newCtx(cc *cobra.Command, c *commandspec.Command, args []
 	return ctx
 }
 
-// Value resolves a named value (section values of the config) and says
+// Value resolves a named value (List.Values) and says
 // where it came from; "" when it is not set. Fallback lookups run.
 func (c *Ctx) Value(name string) (string, string) {
 	rv, err := c.inv.value(name, c.inv.list.Values[name] != nil && c.inv.list.Values[name].Fallback != nil)

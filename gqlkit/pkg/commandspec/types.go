@@ -1,65 +1,11 @@
-// Package commandspec holds the types shared by the command generator
-// (gqlkit generate-commands) and the runner (module gqlkit-commands): the
-// config file commands.config.jsonc and the command list commands.gen.json.
-//
-// The config is read strictly: a key this package does not know fails the
-// load, so a typo never goes unnoticed. Defaults are filled by Fill, so a
-// command list always carries every setting the runner needs.
+// Package commandspec holds the command list shared by the command
+// generator (package commandgen) and the runner (module gqlkit-commands):
+// the settings and commands the generated Go code builds and hands to
+// commands.Mount. FillList sets every default, so a list always carries
+// every setting the runner needs; ValidateList checks the closed sets.
 package commandspec
 
-import (
-	"encoding/json"
-	"fmt"
-	"strings"
-	"time"
-)
-
-// Duration is a time.Duration written as a Go duration string ("30s").
-type Duration struct{ time.Duration }
-
-// MarshalJSON writes the duration as its string form.
-func (d Duration) MarshalJSON() ([]byte, error) { return json.Marshal(d.String()) }
-
-// UnmarshalJSON reads a Go duration string.
-func (d *Duration) UnmarshalJSON(b []byte) error {
-	var s string
-	if err := json.Unmarshal(b, &s); err != nil {
-		return fmt.Errorf("duration must be a string such as \"30s\": %w", err)
-	}
-	v, err := time.ParseDuration(s)
-	if err != nil {
-		return fmt.Errorf("duration %q: %w", s, err)
-	}
-	d.Duration = v
-	return nil
-}
-
-// Config is commands.config.jsonc: every option of the generator and the
-// runner. See the field types for each section.
-type Config struct {
-	Schema     Schema                 `json:"schema"`
-	App        App                    `json:"app"`
-	Values     map[string]*Value      `json:"values,omitempty"`
-	Arguments  map[string]*ArgBinding `json:"arguments,omitempty"`
-	Operations Operations             `json:"operations"`
-	Naming     Naming                 `json:"naming"`
-	Commands   Commands               `json:"commands,omitempty"`
-	Flags      Flags                  `json:"flags"`
-	Output     Output                 `json:"output"`
-	Secrets    Secrets                `json:"secrets"`
-	Paging     Paging                 `json:"paging"`
-	Errors     Errors                 `json:"errors"`
-	Custom     map[string]*Custom     `json:"custom,omitempty"`
-	Hooks      Hooks                  `json:"hooks"`
-	Agents     Agents                 `json:"agents"`
-}
-
-// Schema is the "schema" section: where the SDL is and how custom scalars
-// become flags.
-type Schema struct {
-	Files   []string          `json:"files,omitempty"`
-	Scalars map[string]string `json:"scalars,omitempty"`
-}
+import "strings"
 
 // App is the "app" section: the name and one-line summary describe and
 // llms.txt show. The app itself (its root command, flags, sign-in and how
@@ -88,14 +34,6 @@ type Fallback struct {
 	Pick  string `json:"pick"`
 }
 
-// ArgBinding is arguments.<argName> and the value/resolve part of
-// commands.<field>.args.<arg>.
-type ArgBinding struct {
-	Value        string   `json:"value,omitempty"`
-	Resolve      *Resolve `json:"resolve,omitempty"`
-	FlagOverride *bool    `json:"flagOverride,omitempty"`
-}
-
 // Resolve is a lookup that turns values into an argument (an id from slugs).
 type Resolve struct {
 	Uses     []string `json:"uses"`
@@ -103,102 +41,6 @@ type Resolve struct {
 	Pick     string   `json:"pick"`
 	NotFound string   `json:"notFound,omitempty"`
 	Cache    string   `json:"cache,omitempty"`
-}
-
-// Operations is the "operations" section.
-type Operations struct {
-	Include       []string `json:"include"`
-	Exclude       []string `json:"exclude,omitempty"`
-	Subscriptions bool     `json:"subscriptions,omitempty"`
-}
-
-// Naming is the "naming" section: how a root field becomes "group verb".
-type Naming struct {
-	Style     string            `json:"style,omitempty"`
-	Verbs     []string          `json:"verbs"`
-	QueryList string            `json:"queryList,omitempty"`
-	QueryGet  string            `json:"queryGet,omitempty"`
-	Singular  map[string]string `json:"singular,omitempty"`
-	Case      string            `json:"case,omitempty"`
-}
-
-// Commands is the "commands" section: per-field settings plus group aliases
-// under the "$groups" key.
-type Commands struct {
-	Groups map[string][]string
-	Fields map[string]*CommandConfig
-}
-
-// MarshalJSON writes the fields and "$groups" as one object.
-func (c Commands) MarshalJSON() ([]byte, error) {
-	m := map[string]any{}
-	for k, v := range c.Fields {
-		m[k] = v
-	}
-	if len(c.Groups) > 0 {
-		m[GroupsKey] = c.Groups
-	}
-	return json.Marshal(m)
-}
-
-// UnmarshalJSON reads per-field settings strictly and "$groups".
-func (c *Commands) UnmarshalJSON(b []byte) error {
-	var raw map[string]json.RawMessage
-	if err := json.Unmarshal(b, &raw); err != nil {
-		return err
-	}
-	c.Fields = map[string]*CommandConfig{}
-	for k, v := range raw {
-		if k == GroupsKey {
-			if err := strictUnmarshal(v, &c.Groups); err != nil {
-				return fmt.Errorf("commands.%s: %w", GroupsKey, err)
-			}
-			continue
-		}
-		if strings.HasPrefix(k, "$") {
-			return fmt.Errorf("commands.%s: unknown key", k)
-		}
-		var cc CommandConfig
-		if err := strictUnmarshal(v, &cc); err != nil {
-			return fmt.Errorf("commands.%s: %w", k, err)
-		}
-		c.Fields[k] = &cc
-	}
-	return nil
-}
-
-// CommandConfig is commands.<field>.
-type CommandConfig struct {
-	Name       string                `json:"name,omitempty"`
-	Aliases    []string              `json:"aliases,omitempty"`
-	Summary    string                `json:"summary,omitempty"`
-	Doc        string                `json:"doc,omitempty"`
-	Examples   []string              `json:"examples,omitempty"`
-	Positional []string              `json:"positional,omitempty"`
-	Hidden     bool                  `json:"hidden,omitempty"`
-	Args       map[string]*ArgConfig `json:"args,omitempty"`
-	Select     string                `json:"select,omitempty"`
-	Confirm    *Confirm              `json:"confirm,omitempty"`
-	Output     *CommandOutput        `json:"output,omitempty"`
-	Paging     *PagingOverride       `json:"paging,omitempty"`
-	Secrets    string                `json:"secrets,omitempty"`
-	Sensitive  bool                  `json:"sensitive,omitempty"`
-}
-
-// ArgConfig is commands.<field>.args.<arg>.
-type ArgConfig struct {
-	Secret       bool     `json:"secret,omitempty"`
-	File         bool     `json:"file,omitempty"`
-	Flag         string   `json:"flag,omitempty"`
-	Short        string   `json:"short,omitempty"`
-	Default      any      `json:"default,omitempty"`
-	Choices      []string `json:"choices,omitempty"`
-	Bool         *BoolMap `json:"bool,omitempty"`
-	Invert       *Invert  `json:"invert,omitempty"`
-	Value        string   `json:"value,omitempty"`
-	Resolve      *Resolve `json:"resolve,omitempty"`
-	FlagOverride *bool    `json:"flagOverride,omitempty"`
-	Doc          string   `json:"doc,omitempty"`
 }
 
 // BoolMap maps a bool flag to two string values of an argument.
@@ -219,8 +61,7 @@ type Confirm struct {
 	When    string `json:"when,omitempty"`
 }
 
-// CommandOutput is commands.<field>.output (and the resolved output of a
-// command in the list).
+// CommandOutput is how one command prints its answer.
 type CommandOutput struct {
 	Default    string `json:"default,omitempty"`
 	FormatFlag string `json:"formatFlag,omitempty"`
@@ -236,34 +77,12 @@ type CommandOutput struct {
 	From    string             `json:"from,omitempty"`
 }
 
-// Column is one table column: a bare jq path in the config ("key") or an
-// object with a title.
+// Column is one table column: a title and a jq path into each item
+// (ColumnFromPath builds one from a field name).
 type Column struct {
 	Title string `json:"title"`
 	Path  string `json:"path"`
 	Width int    `json:"width,omitempty"`
-}
-
-// UnmarshalJSON accepts "field", ".path" or {title, path, width}.
-func (c *Column) UnmarshalJSON(b []byte) error {
-	var s string
-	if err := json.Unmarshal(b, &s); err == nil {
-		*c = ColumnFromPath(s)
-		return nil
-	}
-	type plain Column
-	var p plain
-	if err := strictUnmarshal(b, &p); err != nil {
-		return err
-	}
-	*c = Column(p)
-	if c.Path == "" {
-		return fmt.Errorf("column needs a path")
-	}
-	if c.Title == "" {
-		c.Title = ColumnFromPath(c.Path).Title
-	}
-	return nil
 }
 
 // ColumnFromPath builds a column from a bare field name or jq path: "updatedAt"
@@ -281,14 +100,12 @@ func ColumnFromPath(s string) Column {
 	return Column{Title: strings.ToUpper(strings.Join(words, " ")), Path: path}
 }
 
-// PagingOverride is commands.<field>.paging: an object, or false to turn
-// paging off for the command.
+// PagingOverride is what a hook hands Model.Page to page a command.
 //
 // With a style alone (and max) the parts are found by that style's names
-// in the paging section; naming any part (limit, cursor, offset, page,
-// next, hasNext, totalPages, items) states them all instead.
+// (List.Paging); naming any part (limit, cursor, offset, page, next,
+// hasNext, totalPages, items) states them all instead.
 type PagingOverride struct {
-	Off    bool   `json:"-"`
 	Style  string `json:"style,omitempty"`
 	Limit  string `json:"limit,omitempty"`
 	Cursor string `json:"cursor,omitempty"`
@@ -310,30 +127,6 @@ type PagingOverride struct {
 // (else the parts are found by the style's names).
 func (p *PagingOverride) NamesParts() bool {
 	return p.Limit != "" || p.Cursor != "" || p.Offset != "" || p.Page != "" || p.Next != "" || p.HasNext != "" || p.TotalPages != "" || p.Items != ""
-}
-
-// MarshalJSON writes false for Off.
-func (p PagingOverride) MarshalJSON() ([]byte, error) {
-	if p.Off {
-		return []byte("false"), nil
-	}
-	type plain PagingOverride
-	return json.Marshal(plain(p))
-}
-
-// UnmarshalJSON accepts false or an object.
-func (p *PagingOverride) UnmarshalJSON(b []byte) error {
-	if strings.TrimSpace(string(b)) == "false" {
-		*p = PagingOverride{Off: true}
-		return nil
-	}
-	type plain PagingOverride
-	var v plain
-	if err := strictUnmarshal(b, &v); err != nil {
-		return err
-	}
-	*p = PagingOverride(v)
-	return nil
 }
 
 // Flags is the "flags" section.
@@ -375,7 +168,6 @@ type Output struct {
 	Pretty     string             `json:"pretty,omitempty"`
 	Unwrap     *bool              `json:"unwrap,omitempty"`
 	ListStream *bool              `json:"listStream,omitempty"`
-	Select     SelectConfig       `json:"select"`
 	Table      TableConfig        `json:"table"`
 	Formats    map[string]*Format `json:"formats,omitempty"`
 	YAML       *bool              `json:"yaml,omitempty"`
@@ -387,15 +179,8 @@ type OutputDefault struct {
 	Pipe string `json:"pipe,omitempty"`
 }
 
-// SelectConfig is output.select: the generated default selection.
-type SelectConfig struct {
-	Depth   *int     `json:"depth,omitempty"`
-	Exclude []string `json:"exclude,omitempty"`
-}
-
 // TableConfig is output.table.
 type TableConfig struct {
-	Columns    string `json:"columns,omitempty"`
 	MaxColumns int    `json:"maxColumns,omitempty"`
 	Time       string `json:"time,omitempty"`
 }
@@ -416,13 +201,11 @@ type Format struct {
 // Secrets is the "secrets" section.
 type Secrets struct {
 	Fields []string `json:"fields"`
-	Args   []string `json:"args"`
 	Mask   string   `json:"mask,omitempty"`
 }
 
 // Paging is the "paging" section.
 type Paging struct {
-	Styles   []string      `json:"styles"`
 	Relay    *RelayPaging  `json:"relay,omitempty"`
 	Cursor   *CursorPaging `json:"cursor,omitempty"`
 	Offset   *OffsetPaging `json:"offset,omitempty"`
@@ -466,28 +249,8 @@ type Errors struct {
 	Messages map[string]string `json:"messages,omitempty"`
 }
 
-// Custom is custom.<name>: a command written in Go, declared here so it
-// appears in the list, describe and llms.txt.
-type Custom struct {
-	Mode        string     `json:"mode"`
-	Replaces    string     `json:"replaces,omitempty"`
-	Wraps       string     `json:"wraps,omitempty"`
-	Summary     string     `json:"summary,omitempty"`
-	Doc         string     `json:"doc,omitempty"`
-	Examples    []string   `json:"examples,omitempty"`
-	Args        CustomArgs `json:"args"`
-	Uses        []string   `json:"uses,omitempty"`
-	Passthrough bool       `json:"passthrough,omitempty"`
-	Hidden      bool       `json:"hidden,omitempty"`
-}
-
-// CustomArgs describes a custom command's input for help and describe.
-type CustomArgs struct {
-	Positional []string               `json:"positional,omitempty"`
-	Flags      map[string]*CustomFlag `json:"flags,omitempty"`
-}
-
-// CustomFlag is one declared flag of a custom command.
+// CustomFlag is one declared flag of a custom command, for help and
+// describe.
 type CustomFlag struct {
 	Type  string `json:"type"`
 	Doc   string `json:"doc,omitempty"`

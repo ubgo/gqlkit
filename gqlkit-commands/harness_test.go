@@ -7,8 +7,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
@@ -16,9 +14,6 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/schemagql"
 )
 
 // shopSDL is a synthetic shop schema used across the runner tests.
@@ -57,79 +52,6 @@ type Mutation {
   importEnv(workspaceId: ID!, environmentId: ID!, text: String!, mode: String, apply: Boolean): Int!
 }
 `
-
-// shopConfig is the config the runner tests generate from.
-const shopConfig = `{
-  "app": { "name": "acme", "summary": "Acme shop" },
-  "values": {
-    "workspaceId": { "flag": "" },
-    "project": { "flag": "project", "short": "p" },
-    "environment": { "flag": "env", "short": "e", "default": "dev" }
-  },
-  "arguments": {
-    "workspaceId": { "value": "workspaceId" },
-    "environmentId": { "resolve": {
-      "uses": ["workspaceId", "project", "environment"],
-      "query": "query($workspaceId: ID!, $project: String!) { project(workspaceId: $workspaceId, slug: $project) { environments { id slug } } }",
-      "pick": ".project.environments[] | select(.slug == $environment) | .id",
-      "notFound": "Project {project} has no environment {environment}." } }
-  },
-  "commands": {
-    "$groups": { "var": ["vars"] },
-    "orders": { "name": "order list", "paging": { "style": "relay" }, "output": { "columns": ["number", "status", { "title": "CUSTOMER", "path": ".customer.email" }] } },
-    "order": { "positional": ["id"] },
-    "customers": { "paging": { "style": "cursor" } },
-    "products": { "paging": { "style": "offset" } },
-    "cancelOrder": { "name": "order cancel", "positional": ["id"], "confirm": { "message": "Cancel order {id}?" } },
-    "variables": { "name": "var list" },
-    "setVariable": { "name": "var set", "positional": ["key"], "args": { "value": { "secret": true } } },
-    "deleteVariable": { "name": "var delete", "positional": ["key"], "confirm": { "message": "Delete {key} from {project}/{environment}?" } },
-    "exportEnvironment": { "name": "export", "args": { "project": { "value": "project" }, "environment": { "value": "environment" } },
-      "secrets": "show", "sensitive": true,
-      "output": { "default": "env", "formatFlag": "format", "formats": ["env", "docker", "json", "yaml", "table"], "from": ".values" } },
-    "importEnv": { "name": "import", "positional": ["text"],
-      "args": { "text": { "file": true }, "mode": { "bool": { "flag": "replace", "true": "replace", "false": "merge" } }, "apply": { "invert": { "flag": "preview" }, "default": true } },
-      "confirm": { "message": "Replace every key?", "when": ".mode == \"replace\" and .apply" } },
-    "project": { "hidden": true },
-    "me": { "name": "key current", "hidden": true }
-  },
-  "output": { "formats": {
-    "env": { "kind": "keyvalue", "from": ".values", "key": "key", "value": "value", "style": "dotenv" },
-    "docker": { "kind": "keyvalue", "from": ".values", "key": "key", "value": "value", "style": "plain" },
-    "emails": { "kind": "lines", "path": ".customer.email" }
-  } },
-  "secrets": { "fields": ["Variable.value", "Entry.value"] },
-  "errors": { "exact": { "ORDER_ALREADY_SHIPPED": 6, "record.not_found": 5 }, "prefix": { "auth.": 3 } }
-}`
-
-// genList generates a command list in memory.
-func genList(t testing.TB, sdl, config string) []byte {
-	t.Helper()
-	return genFiles(t, sdl, config)[commandspec.ListFile]
-}
-
-// genFiles generates every file (the list and llms.txt) in memory.
-func genFiles(t testing.TB, sdl, config string) map[string][]byte {
-	t.Helper()
-	dir := t.TempDir()
-	p := filepath.Join(dir, "schema.graphql")
-	if err := os.WriteFile(p, []byte(sdl), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	schema, err := schemagql.GetSchema([]string{p})
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := commandspec.ParseConfig([]byte(config))
-	if err != nil {
-		t.Fatal(err)
-	}
-	out, err := commandgen.Generate(commandgen.Input{Schema: schema, SchemaText: []byte(sdl), Config: cfg, ConfigText: []byte(config), Generator: "test"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return out.Files
-}
 
 // gqlReq is one request the fake server got.
 type gqlReq struct {
@@ -255,7 +177,7 @@ func (e *env) run(stdin string, args ...string) result {
 		}
 		return nil
 	})
-	a, err := Mount(root, e.list, Options{
+	a, err := Mount(root, decodeList(e.t, e.list), Options{
 		Send: func(ctx context.Context, cmd *cobra.Command, req Request) (*Response, error) {
 			e.sent++
 			if cmd != nil {

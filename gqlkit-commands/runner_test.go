@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -15,7 +16,7 @@ import (
 // project file names project "shop-api".
 func shopEnv(t *testing.T) *env {
 	t.Helper()
-	e := newEnv(t, genList(t, shopSDL, shopConfig))
+	e := newEnv(t, genList(t, shopSDL, shop...))
 	// The app's own settings give the workspace and the project (its
 	// saved login and its project file, in a real app).
 	e.token = "tok_123"
@@ -421,12 +422,16 @@ func TestDescribe(t *testing.T) {
 	}
 }
 
-// TestBareGroupFollowsQueryList: with naming.queryList "ls", the list
-// verb is "ls" and a bare group runs it.
+// TestBareGroupFollowsQueryList: with List.ListVerb "ls" (and the list
+// commands named so), a bare group runs "ls".
 func TestBareGroupFollowsQueryList(t *testing.T) {
-	cfg := strings.Replace(shopConfig, `"app": {`, `"naming": { "queryList": "ls" }, "app": {`, 1)
-	cfg = strings.Replace(cfg, `"orders": { "name": "order list", `, `"orders": { `, 1)
-	e := newEnv(t, genList(t, shopSDL, cfg))
+	e := newEnv(t, genList(t, shopSDL, with(func(m *commandgen.Model) error {
+		m.ListVerb = "ls"
+		for _, c := range m.Commands {
+			c.Name = strings.Replace(c.Name, " list", " ls", 1)
+		}
+		return nil
+	})...))
 	e.fake.on("orders", `{"edges":[{"node":{"id":"o_1","number":"#1","status":"PAID","total":1,"customer":{"id":"c","email":"alice@example.com","name":"A"},"createdAt":"2026-12-19T09:00:00Z"},"cursor":"c1"}],"pageInfo":{"hasNextPage":false,"endCursor":"c1"}}`)
 	r := e.run("", "order", "-o", "json")
 	if r.code != 0 || !strings.Contains(r.stdout, "o_1") {
@@ -440,7 +445,7 @@ func TestBareGroupFollowsQueryList(t *testing.T) {
 // TestIntFlagHelpNamesInt: an int argument's flag says "int" in help, and
 // a wrong value is still a usage error.
 func TestIntFlagHelpNamesInt(t *testing.T) {
-	e := newEnv(t, genList(t, shopSDL, shopConfig))
+	e := newEnv(t, genList(t, shopSDL, shop...))
 	r := e.run("", "product", "create", "--help")
 	if !regexp.MustCompile(`--price-cents int\b`).MatchString(r.stdout) {
 		t.Fatalf("help: %s", r.stdout)
@@ -453,14 +458,24 @@ func TestIntFlagHelpNamesInt(t *testing.T) {
 func TestFallbacksShareOneLookup(t *testing.T) {
 	sdl := `type Key { ws: ID! project: String! env: String! } type Item { id: ID! }
 type Query { key: Key items(ws: ID!, project: String!, env: String!): [Item!]! }`
-	cfg := `{"app":{"name":"acme"},
-"values":{
- "ws":{"flag":"","fallback":{"query":"query { key { ws project env } }","pick":".key.ws"}},
- "project":{"flag":"project","fallback":{"query":"query { key { ws project env } }","pick":".key.project"}},
- "env":{"flag":"env","fallback":{"query":"query { key { ws project env } }","pick":".key.env"}}},
-"arguments":{"ws":{"value":"ws"},"project":{"value":"project"},"env":{"value":"env"}},
-"commands":{"key":{"hidden":true},"items":{"name":"item list"}}}`
-	e := newEnv(t, genList(t, sdl, cfg))
+	e := newEnv(t, genList(t, sdl, hook(func(m *commandgen.Model) error {
+		m.App.Name = "acme"
+		fb := func(pick string) *commandspec.Fallback {
+			return &commandspec.Fallback{Query: "query { key { ws project env } }", Pick: pick}
+		}
+		m.Values = map[string]*commandspec.Value{
+			"ws":      {Flag: commandspec.Ptr(""), Fallback: fb(".key.ws")},
+			"project": {Flag: commandspec.Ptr("project"), Fallback: fb(".key.project")},
+			"env":     {Flag: commandspec.Ptr("env"), Fallback: fb(".key.env")},
+		}
+		for _, a := range []string{"ws", "project", "env"} {
+			if err := fillAll(m, a); err != nil {
+				return err
+			}
+		}
+		m.Field("key").Hidden = true
+		return name(m, "items", "item list")
+	})))
 	e.fake.on("key", `{"ws":"w1","project":"p1","env":"dev"}`)
 	e.fake.on("items", `[{"id":"i1"}]`)
 	if r := e.run("", "item", "list"); r.code != 0 {

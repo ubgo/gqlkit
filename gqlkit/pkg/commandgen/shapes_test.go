@@ -1,7 +1,6 @@
 package commandgen
 
 import (
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -9,19 +8,24 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// shapes generates the synthetic all-shapes schema (testdata/shapes).
-func shapes(t *testing.T) *Output {
+// shapes generates the synthetic all-shapes schema (testdata/shapes) as
+// its fixture does.
+func shapes(t *testing.T) *Result {
 	t.Helper()
-	out, err := FromFiles(filepath.Join("testdata", "shapes", commandspec.DefaultConfigFile), []string{"testdata/shapes/schema.graphql"}, "test")
+	res, err := Build(Config{
+		Schema: []string{"testdata/shapes/schema.graphql"}, Output: t.TempDir(), Package: "cmdlist",
+		Scalars: map[string]string{"Time": commandspec.ArgTime, "JSON": commandspec.ArgJSON, "Cursor": commandspec.ArgString},
+		Naming:  Naming{Command: GroupVerb()},
+	}, Hook(shapesHook))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return out
+	return res
 }
 
-func command(t *testing.T, out *Output, name string) *commandspec.Command {
+func command(t *testing.T, out *Result, name string) *commandspec.Command {
 	t.Helper()
-	c := out.List.Command(name)
+	c := out.Model.Command(name)
 	if c == nil {
 		t.Fatalf("no command %q", name)
 	}
@@ -62,17 +66,8 @@ func TestFlattenedFlagsHaveNoPrefix(t *testing.T) {
 		"command widget list: --after (filter.after) clashes with argument after; named --filter-after",
 		"command widget page: --limit is the API's argument page.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
 	}
-	if !slices.Equal(out.Notes, want) {
-		t.Fatalf("notes:\n%s", strings.Join(out.Notes, "\n"))
-	}
-	// flags.inputObjects.prefix "arg" keeps the old names.
-	o, err := gen(t, `input I { text: String! } type T { id: ID! } type Query { t: T } type Mutation { createT(input: I!): T }`,
-		`{"app":{"name":"x"},"flags":{"inputObjects":{"prefix":"arg"}}}`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := flags(command(t, o, "t create")); !slices.Equal(got, []string{"input-text", "input-json"}) || len(o.Notes) != 0 {
-		t.Fatalf("prefix arg: %v %v", got, o.Notes)
+	if !slices.Equal(out.Summary.Notes, want) {
+		t.Fatalf("notes:\n%s", strings.Join(out.Summary.Notes, "\n"))
 	}
 }
 
@@ -81,7 +76,7 @@ func TestFlattenedFlagsHaveNoPrefix(t *testing.T) {
 // sentence, else one built from the operation's name and kind.
 func TestEveryCommandHasASummary(t *testing.T) {
 	out := shapes(t)
-	for _, c := range out.List.Commands {
+	for _, c := range out.Model.Commands {
 		if c.Summary == "" {
 			t.Errorf("%s has no summary", c.Name)
 		}
@@ -115,11 +110,11 @@ func TestEveryCommandHasASummary(t *testing.T) {
 // TestShapes pins what each GraphQL shape becomes beyond the goldens:
 // deprecated fields leave default selections, unions and interfaces select
 // __typename with a fragment per type, a cursor override wraps the items,
-// and a recognised paging shape or connection the config has not switched
-// on changes nothing but is named in the summary's hints.
+// and a recognised paging shape or connection no hook has switched on
+// changes nothing but is named in the summary's hints.
 func TestShapes(t *testing.T) {
 	out := shapes(t)
-	for _, c := range out.List.Commands {
+	for _, c := range out.Model.Commands {
 		if strings.Contains(c.Document, "sizeIn") {
 			t.Errorf("%s selects the deprecated sizeIn: %s", c.Name, c.Document)
 		}
@@ -131,27 +126,27 @@ func TestShapes(t *testing.T) {
 		t.Errorf("cursor override: %s", d)
 	}
 	if c := command(t, out, "widget list"); c.Paging != nil || c.Output != nil {
-		t.Errorf("relay shape paged or tabled with no config: %+v %+v", c.Paging, c.Output)
+		t.Errorf("relay shape paged or tabled with no hook: %+v %+v", c.Paging, c.Output)
 	}
-	if !hasHint(out, HintPaging, "widget list", `widgets looks like relay paging; add "commands": { "widgets": { "paging": { "style": "relay" } } } to page it`) {
+	if !hasHint(out, HintPaging, "widget list", `widgets looks like relay paging; page it in a hook: m.Page(m.Field("widgets"), commandspec.PagingOverride{Style: "relay"})`) {
 		t.Errorf("relay hint missing: %+v", out.Summary.Hints)
 	}
 	o, err := gen(t, `type N { id: ID! name: String } type E { node: N! cursor: String! } type C { edges: [E!]! totalCount: Int! }
-		type Query { ns(offset: Int): C }`, `{"app":{"name":"x"},"commands":{"ns":{"name":"n list"}}}`)
+		type Query { ns(offset: Int): C }`, Hook(named), Hook(func(m *Model) error { return rename(m, "ns", "n list") }))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if c := command(t, o, "n list"); c.Output != nil {
-		t.Fatalf("unpaged connection tabled with no config: %+v", c.Output)
+		t.Fatalf("unpaged connection tabled with no hook: %+v", c.Output)
 	}
-	if !hasHint(o, HintTable, "n list", `ns returns a connection; add "commands": { "ns": { "output": { "from": "[.edges[].node]" } } } to table its items`) {
+	if !hasHint(o, HintTable, "n list", `ns returns a connection; table its items in a hook: set Output.From to "[.edges[].node]"`) {
 		t.Fatalf("table hint missing: %+v", o.Summary.Hints)
 	}
 }
 
 // hasHint reports whether the summary has a hint of kind for the command
 // whose text ends with text.
-func hasHint(out *Output, kind, command, text string) bool {
+func hasHint(out *Result, kind, command, text string) bool {
 	for _, h := range out.Summary.Hints {
 		if h.Kind == kind && h.Command == command && strings.HasSuffix(h.Text, text) {
 			return true

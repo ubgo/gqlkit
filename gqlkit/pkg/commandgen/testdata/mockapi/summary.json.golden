@@ -4,7 +4,7 @@
       "command": "todo list",
       "field": "todos",
       "style": "offset",
-      "from": "commands.\u003cfield\u003e.paging"
+      "from": "hook"
     }
   ],
   "unpaged": [
@@ -23,10 +23,10 @@
   ],
   "hints": [
     {
-      "kind": "table",
+      "kind": "paging",
       "command": "todo page",
       "field": "todosConnection",
-      "text": "todo page: todosConnection returns a connection; add \"commands\": { \"todosConnection\": { \"output\": { \"from\": \"[.edges[].node]\" } } } to table its items"
+      "text": "todo page: todosConnection looks like offset paging; page it in a hook: m.Page(m.Field(\"todosConnection\"), commandspec.PagingOverride{Style: \"offset\"})"
     }
   ],
   "notes": [

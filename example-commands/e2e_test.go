@@ -18,7 +18,6 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/transport"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -198,35 +197,14 @@ func TestEndToEnd(t *testing.T) {
 	if r := check(s.run("", "describe", "--json", "todo", "stats"), 0, "describe"); !strings.Contains(r.stdout, `"kind":"custom"`) {
 		t.Fatalf("describe %s", r.stdout)
 	}
-	want, _ := os.ReadFile("llms.txt")
+	want, _ := os.ReadFile("cmdlist/llms.txt")
 	if r := check(s.run("", "describe", "--llms"), 0, "llms"); r.stdout != string(want) {
 		t.Fatal("describe --llms differs from llms.txt")
 	}
 }
 
-// TestCommandListFresh fails when commands.gen.json or llms.txt is stale:
-// regenerate with `task example-commands:generate`.
-func TestCommandListFresh(t *testing.T) {
-	var head struct {
-		Generator string `json:"generator"`
-	}
-	if err := json.Unmarshal(list, &head); err != nil {
-		t.Fatal(err)
-	}
-	out, err := commandgen.FromFiles(commandspec.DefaultConfigFile, nil, head.Generator)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for name, want := range out.Files {
-		have, err := os.ReadFile(name)
-		if err != nil || !bytes.Equal(have, want) {
-			t.Fatalf("%s is stale: run `task example-commands:generate`", name)
-		}
-	}
-}
-
 // TestRegistrations runs the start-up check: every custom command and hook
-// the config declares is registered in Go, and nothing else is.
+// the generator's hooks declare is registered in Go, and nothing else is.
 func TestRegistrations(t *testing.T) {
 	if err := newApp(func(string) string { return "" }, commands.Options{}).Check(); err != nil {
 		t.Fatal(err)

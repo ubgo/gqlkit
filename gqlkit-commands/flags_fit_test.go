@@ -6,35 +6,35 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// fitConfig is the catalog config plus a secret output field, so every
-// kind of command is in one list: paged, confirmed, with secret output,
-// with a table, with a scalar answer, and with API arguments named like
-// the runner's flags.
-const fitConfig = `{
-  "app": { "name": "acme" },
-  "commands": {
-    "products": { "paging": { "style": "relay", "max": 250 } },
-    "customers": { "paging": { "style": "cursor" } },
-    "searchProducts": { "name": "product search" },
-    "rateLimit": { "name": "quota get" },
-    "exportProducts": { "name": "product export" },
-    "renderDocument": { "name": "document render" },
-    "deleteProduct": { "positional": ["id"], "confirm": {} },
-    "approveRefund": { "name": "refund approve", "positional": ["id"], "confirm": {} }
-  },
-  "secrets": { "fields": ["Document.body"] }
-}`
+// fitSettings is the catalog's paging plus a secret output field, so
+// every kind of command is in one list: paged, confirmed, with secret
+// output, with a table, with a scalar answer, and with API arguments named
+// like the runner's flags.
+func fitSettings(m *commandgen.Model) error {
+	m.App.Name = "acme"
+	m.Secrets.Fields = []string{"Document.body"}
+	return do(
+		pageBy(m, "products", commandspec.PagingOverride{Style: commandspec.PagingRelay, Max: 250}),
+		pageBy(m, "customers", commandspec.PagingOverride{Style: commandspec.PagingCursor}),
+		name(m, "searchProducts", "product search"),
+		name(m, "rateLimit", "quota get"),
+		name(m, "exportProducts", "product export"),
+		name(m, "renderDocument", "document render"),
+		pos(m, "deleteProduct", "id"),
+		confirm(m, "deleteProduct", "", ""),
+		name(m, "approveRefund", "refund approve"),
+		pos(m, "approveRefund", "id"),
+		confirm(m, "approveRefund", "", ""),
+	)
+}
 
 func fitEnv(t *testing.T) *env {
 	t.Helper()
-	sdl, err := os.ReadFile(filepath.Join(catalogDir, "catalog", "schema.graphql"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return newEnv(t, genList(t, string(sdl), fitConfig))
+	return newEnv(t, listJSON(t, genFrom(t, []string{catalogSchema}, nil, hook(fitSettings)).Model.List))
 }
 
 // helpFlags is the long flag names a command's help lists under Flags.
@@ -114,10 +114,7 @@ func contains(s []string, v string) bool {
 
 // apiOwns reports whether the command has an API argument with that flag.
 func apiOwns(e *env, cmd []string, flag string) bool {
-	l, err := commandspec.ParseList(e.list)
-	if err != nil {
-		return false
-	}
+	l := decodeList(e.t, e.list)
 	c := l.Command(strings.Join(cmd, " "))
 	for _, a := range c.Args {
 		if "--"+a.Flag == flag {

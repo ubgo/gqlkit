@@ -7,6 +7,9 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
+// selectDepth is how many object levels a default selection goes down.
+const selectDepth = 2
+
 // typenameField names an object's concrete type; selected on interfaces and
 // unions so the output says which member each item is.
 const typenameField = "__typename"
@@ -19,9 +22,9 @@ type selection struct {
 }
 
 // defaultSelection builds the default selection of a type: every scalar and
-// enum field, plus object fields down to output.select.depth levels. A type
+// enum field, plus object fields down to selectDepth levels. A type
 // already on the path is skipped (cycle guard), fields that need an argument
-// and output.select.exclude fields are left out, and unions select
+// and fields FilterFields drops are left out, and unions select
 // __typename plus each member's leaves. base is the jq path of the value.
 func (g *generator) defaultSelection(def *ast.Definition, base string) selection {
 	var sel selection
@@ -58,7 +61,7 @@ func (g *generator) selectionOf(def *ast.Definition, level int, onPath map[strin
 			g.noteSecret(def.Name, f.Name, fpath, secrets)
 			continue
 		}
-		if level+1 > *g.cfg.Output.Select.Depth || onPath[fd.Name] {
+		if level+1 > selectDepth || onPath[fd.Name] {
 			continue
 		}
 		onPath[fd.Name] = true
@@ -89,19 +92,19 @@ func (g *generator) leaves(def *ast.Definition, path string, secrets *[]string) 
 }
 
 func (g *generator) noteSecret(typeName, field, path string, secrets *[]string) {
-	if slices.Contains(g.cfg.Secrets.Fields, typeName+"."+field) && !slices.Contains(*secrets, path) {
+	if slices.Contains(g.list.Secrets.Fields, typeName+"."+field) && !slices.Contains(*secrets, path) {
 		*secrets = append(*secrets, path)
 	}
 }
 
 // selectable is the fields a default selection may name: no introspection
-// fields, none that need an argument, none in output.select.exclude, and
-// none deprecated (the schema says to stop reading them; --select can
+// fields, none that need an argument, none FilterFields drops, and none
+// deprecated (the schema says to stop reading them; --select can
 // still ask for one).
 func (g *generator) selectable(d *ast.Definition) []*ast.FieldDefinition {
 	var out []*ast.FieldDefinition
 	for _, f := range d.Fields {
-		if strings.HasPrefix(f.Name, "__") || slices.Contains(g.cfg.Output.Select.Exclude, d.Name+"."+f.Name) || deprecation(f.Directives) != nil {
+		if strings.HasPrefix(f.Name, "__") || deprecation(f.Directives) != nil || !g.keepField(d, f) {
 			continue
 		}
 		needsArg := false
@@ -117,8 +120,18 @@ func (g *generator) selectable(d *ast.Definition) []*ast.FieldDefinition {
 	return out
 }
 
-// secretPathsOf walks a selection written by hand (commands.<f>.select) to
-// find the secret fields in it.
+// keepField applies FilterFields.
+func (g *generator) keepField(d *ast.Definition, f *ast.FieldDefinition) bool {
+	for _, keep := range g.opts.fieldFilter {
+		if !keep(d, f) {
+			return false
+		}
+	}
+	return true
+}
+
+// secretPathsOf walks a command's selection to find the secret fields in
+// it (List.Secrets.Fields).
 func (g *generator) secretPathsOf(def *ast.Definition, set ast.SelectionSet, path string, out *[]string) {
 	for _, s := range set {
 		switch v := s.(type) {

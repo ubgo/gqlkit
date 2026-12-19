@@ -23,8 +23,9 @@ import (
 )
 
 // The robustness gate: whatever schema it is given, the generator with no
-// config never produces a broken command line. For every schema of
-// testdata/corpus (and every random schema of FuzzSchemas) it checks:
+// hook never produces a broken command line, with the default names and
+// with GroupVerb names. For every schema of testdata/corpus (and every
+// random schema of FuzzSchemas) it checks:
 //   - generation succeeds and never panics (notes are fine);
 //   - no two commands (or aliases) share a path, no command has two flags
 //     of one name, and the list mounts on a bare root;
@@ -33,8 +34,8 @@ import (
 //     with a sample value, exits 0 and prints a document the schema
 //     accepts, with variables the operation accepts.
 
-// noConfig is the config of the gate: nothing but the app's name.
-const noConfig = `{"app":{"name":"corpus"}}`
+// namings are the Naming settings the gate runs with.
+var namings = map[string]commandgen.Naming{"default": {}, "group-verb": {Command: commandgen.GroupVerb()}}
 
 // TestCorpusNeverBreaks runs the gate on every corpus schema.
 func TestCorpusNeverBreaks(t *testing.T) {
@@ -74,8 +75,8 @@ func TestCorpusNotes(t *testing.T) {
 		},
 	} {
 		files, _ := filepath.Glob(filepath.Join("testdata", "corpus", dir, "*.graphql"))
-		out := generate(t, files, noConfig)
-		all := strings.Join(out.Notes, "\n")
+		out := generate(t, files, namings["group-verb"])
+		all := strings.Join(out.Summary.Notes, "\n")
 		for _, w := range want {
 			if !strings.Contains(all, w) {
 				t.Errorf("%s: no note %q in:\n%s", dir, w, all)
@@ -92,59 +93,47 @@ func TestEmptyQueryFailsCleanly(t *testing.T) {
 	if err := os.WriteFile(p, []byte("type Query\ntype Mutation { reset: Boolean }\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := commandgen.FromFiles(writeConfig(t, noConfig), []string{p}, "test"); err == nil || !strings.Contains(err.Error(), "must define one or more fields") {
+	if _, err := commandgen.Build(commandgen.Config{Schema: []string{p}, Output: t.TempDir()}); err == nil || !strings.Contains(err.Error(), "must define one or more fields") {
 		t.Fatalf("empty Query: %v", err)
 	}
 }
 
-func writeConfig(t *testing.T, config string) string {
+// generate runs the generator on schema files with no hook.
+func generate(t testing.TB, files []string, naming commandgen.Naming) *commandgen.Result {
 	t.Helper()
-	p := filepath.Join(t.TempDir(), commandspec.DefaultConfigFile)
-	if err := os.WriteFile(p, []byte(config), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	return p
-}
-
-// generate runs the generator on schema files with a config.
-func generate(t testing.TB, files []string, config string) *commandgen.Output {
-	t.Helper()
-	schema, err := schemagql.GetSchema(files)
-	if err != nil {
-		t.Fatalf("schema: %v", err)
-	}
-	cfg, err := commandspec.ParseConfig([]byte(config))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out *commandgen.Output
+	var out *commandgen.Result
+	var err error
 	func() {
 		defer func() {
 			if r := recover(); r != nil {
 				t.Fatalf("generator panicked: %v", r)
 			}
 		}()
-		out, err = commandgen.Generate(commandgen.Input{Schema: schema, Config: cfg, Generator: "test"})
+		out, err = commandgen.Build(commandgen.Config{Schema: files, Output: filepath.Join(t.TempDir(), "cmdlist"), Naming: naming})
 	}()
 	if err != nil {
-		t.Fatalf("generation failed with no config: %v", err)
+		t.Fatalf("generation failed with no hook: %v", err)
 	}
 	return out
 }
 
-// checkNeverBreaks is the gate for one schema.
+// checkNeverBreaks is the gate for one schema, with each naming.
 func checkNeverBreaks(t testing.TB, files []string) {
+	t.Helper()
+	for _, n := range []string{"default", "group-verb"} {
+		checkNeverBreaksWith(t, files, namings[n])
+	}
+}
+
+func checkNeverBreaksWith(t testing.TB, files []string, naming commandgen.Naming) {
 	t.Helper()
 	schema, err := schemagql.GetSchema(files)
 	if err != nil {
 		t.Fatalf("schema: %v", err)
 	}
-	out := generate(t, files, noConfig)
-	list := out.Files[commandspec.ListFile]
-	l, err := commandspec.ParseList(list)
-	if err != nil {
-		t.Fatal(err)
-	}
+	out := generate(t, files, naming)
+	l := out.Model.List
+	list := listJSON(t, l)
 	paths := map[string]bool{}
 	for _, c := range l.Commands {
 		group := ""
@@ -234,7 +223,7 @@ func mountRun(t testing.TB, list []byte, args []string) result {
 	t.Helper()
 	var out, errOut bytes.Buffer
 	root := &cobra.Command{Use: "corpus"}
-	a, err := Mount(root, list, Options{
+	a, err := Mount(root, decodeList(t, list), Options{
 		Send: func(context.Context, *cobra.Command, Request) (*Response, error) {
 			return nil, errors.New("the gate sends nothing")
 		},

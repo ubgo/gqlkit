@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -85,8 +86,10 @@ func TestS8MaskedByDefault(t *testing.T) {
 
 func TestS9HooksSeeRedactedCopies(t *testing.T) {
 	t.Parallel()
-	cfg := strings.Replace(shopConfig, `"secrets": {`, `"hooks": { "before": [{ "hook": "spy", "commands": ["var *"] }, { "hook": "trusted", "commands": ["var set"] }] }, "secrets": {`, 1)
-	e := newEnv(t, genList(t, shopSDL, cfg))
+	e := newEnv(t, genList(t, shopSDL, with(func(m *commandgen.Model) error {
+		m.Hooks.Before = []commandspec.HookRef{{Hook: "spy", Commands: []string{"var *"}}, {Hook: "trusted", Commands: []string{"var set"}}}
+		return nil
+	})...))
 	e.appValues = map[string]string{"workspaceId": "ws_7", "project": "shop-api"}
 	e.fake.on("project", `{"slug":"shop-api","environments":[{"id":"env_11","slug":"dev"}]}`)
 	e.fake.on("setVariable", `{"id":"v_9","key":"DB","secret":true,"value":"x","note":"","updatedAt":null}`)

@@ -11,7 +11,7 @@ import (
 )
 
 // builtinScalarKinds maps GraphQL's built-in scalars to flag kinds. Any
-// other scalar is a string unless schema.scalars gives its kind: nothing
+// other scalar is a string unless Config.Scalars gives its kind: nothing
 // is read from a scalar's name (the summary hints at each one).
 var builtinScalarKinds = map[string]string{
 	"String":  commandspec.ArgString,
@@ -30,7 +30,7 @@ const wholeArgPlaceholder = "<arg>"
 
 // kindOf maps a named GraphQL type to how its flag is parsed.
 func (g *generator) kindOf(typeName string) string {
-	if k, ok := g.cfg.Schema.Scalars[typeName]; ok {
+	if k, ok := g.cfg.Scalars[typeName]; ok {
 		return k
 	}
 	if k, ok := builtinScalarKinds[typeName]; ok {
@@ -48,74 +48,24 @@ func (g *generator) kindOf(typeName string) string {
 	return commandspec.ArgString
 }
 
-// argConfig is commands.<field>.args.<name>, or nil.
-func (g *generator) argConfig(field, name string) *commandspec.ArgConfig {
-	if cc := g.cfg.Commands.Fields[field]; cc != nil {
-		return cc.Args[name]
-	}
-	return nil
-}
-
-// binding returns the value or resolver that fills an argument, if any:
-// the per-command setting wins over arguments.<name>.
-func (g *generator) binding(field, name string) (value string, resolve *commandspec.Resolve, key string, flagOverride bool) {
-	if ac := g.argConfig(field, name); ac != nil && (ac.Value != "" || ac.Resolve != nil) {
-		fo := ac.FlagOverride == nil || *ac.FlagOverride
-		if ac.Resolve != nil && ac.Resolve.Cache == "" {
-			ac.Resolve.Cache = commandspec.CacheRun
-		}
-		return ac.Value, ac.Resolve, field + "." + name, fo
-	}
-	if b := g.cfg.Arguments[name]; b != nil {
-		return b.Value, b.Resolve, name, commandspec.IsTrue(b.FlagOverride)
-	}
-	return "", nil, "", false
-}
-
-// buildArgs turns a root field's arguments into command args.
-func (g *generator) buildArgs(cmd *commandspec.Command, f *ast.FieldDefinition) error {
-	values := map[string]bool{}
+// buildArgs turns a root field's arguments into command args. An argument
+// FilterArgs drops gets none; dropping a required one with no default
+// fails.
+func (g *generator) buildArgs(cmd *commandspec.Command, op *Operation) error {
+	f := op.Field
 	for _, a := range f.Arguments {
-		value, resolve, key, flagOverride := g.binding(f.Name, a.Name)
-		switch {
-		case value != "":
-			arg := g.scalarArg(f.Name, a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
-			arg.Flag, arg.Short = "", ""
-			arg.Source = &commandspec.ArgSource{Value: value}
-			cmd.Args = append(cmd.Args, arg)
-			values[value] = true
-		case resolve != nil:
-			arg := g.scalarArg(f.Name, a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
-			arg.Source = &commandspec.ArgSource{Resolve: key}
-			if flagOverride {
-				arg.HiddenFlag = true
-			} else {
-				arg.Flag, arg.Short = "", ""
+		if g.argDropped(op, a) {
+			if a.Type.NonNull && a.DefaultValue == nil {
+				return fmt.Errorf("%s %s: FilterArgs drops %s, which is required and has no default", op.Kind, op.Name, a.Name)
 			}
-			cmd.Args = append(cmd.Args, arg)
-			for _, u := range resolve.Uses {
-				values[u] = true
-			}
-			g.list.Arguments[key] = &commandspec.ListBinding{Resolve: resolve, FlagOverride: flagOverride}
-		default:
-			def := g.schema.Types[a.Type.Name()]
-			if def != nil && def.Kind == ast.InputObject && a.Type.Elem == nil && *g.cfg.Flags.InputObjects.Flatten > 0 {
-				cmd.Args = append(cmd.Args, g.flattenInput(f.Name, a, def)...)
-			} else {
-				cmd.Args = append(cmd.Args, g.scalarArg(f.Name, a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description))
-			}
+			continue
 		}
-	}
-	for v := range values {
-		cmd.Values = append(cmd.Values, v)
-	}
-	slices.Sort(cmd.Values)
-
-	if err := g.applyPositional(cmd, f.Name); err != nil {
-		return err
-	}
-	if err := g.applySecrets(cmd, f.Name); err != nil {
-		return err
+		def := g.schema.Types[a.Type.Name()]
+		if def != nil && def.Kind == ast.InputObject && a.Type.Elem == nil && *g.list.Flags.InputObjects.Flatten > 0 {
+			cmd.Args = append(cmd.Args, g.flattenInput(a, def)...)
+		} else {
+			cmd.Args = append(cmd.Args, g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description))
+		}
 	}
 	g.applyPrefixNone(cmd, f.Name)
 	return nil
@@ -123,7 +73,7 @@ func (g *generator) buildArgs(cmd *commandspec.Command, f *ast.FieldDefinition) 
 
 // scalarArg builds one argument: a direct argument (field "") or a field of
 // an input object (name "input.title", field "title").
-func (g *generator) scalarArg(opField, name, varName, field string, t *ast.Type, def *ast.Value, doc string) *commandspec.Arg {
+func (g *generator) scalarArg(name, varName, field string, t *ast.Type, def *ast.Value, doc string) *commandspec.Arg {
 	named := t.Name()
 	arg := &commandspec.Arg{
 		Name:     name,
@@ -146,46 +96,34 @@ func (g *generator) scalarArg(opField, name, varName, field string, t *ast.Type,
 		}
 	}
 	flagBase := name
-	if field != "" && g.cfg.Flags.InputObjects.Prefix == commandspec.PrefixArg {
+	if field != "" && g.list.Flags.InputObjects.Prefix == commandspec.PrefixArg {
 		flagBase = strings.ReplaceAll(name, ".", "-")
 	} else if field != "" {
 		flagBase = path.Ext("." + name)[1:]
 	}
-	arg.Flag = flagName(flagBase, g.cfg.Flags.Case)
+	arg.Flag = g.flagName(flagBase)
 	if strings.Trim(arg.Flag, "-") == "" {
 		// A name of underscores only ("_") has no words: the flag is the
 		// name itself, so the argument can still be given.
 		arg.Flag = strings.ReplaceAll(name, ".", "-")
 	}
-	if ac := g.argConfig(opField, name); ac != nil {
-		if ac.Flag != "" {
-			arg.Flag = ac.Flag
-		}
-		arg.Short = ac.Short
-		if ac.Default != nil {
-			arg.Default, arg.SendDefault = ac.Default, true
-		}
-		if len(ac.Choices) > 0 {
-			arg.Choices = ac.Choices
-		}
-		arg.File = ac.File
-		arg.Bool = ac.Bool
-		arg.Invert = ac.Invert
-		if ac.Bool != nil {
-			arg.Flag = ac.Bool.Flag
-		}
-		if ac.Invert != nil {
-			arg.Flag = ac.Invert.Flag
-		}
-		if ac.Doc != "" {
-			arg.Doc = ac.Doc
-		}
-		arg.Secret = ac.Secret
-	}
 	return arg
 }
 
-// flagName renders a dotted or camel name as a flag in the configured case.
+// flagName renders a dotted or camel name as a flag with Naming.Flag (each
+// dash-separated part), else in kebab case.
+func (g *generator) flagName(name string) string {
+	if g.cfg.Naming.Flag != nil {
+		parts := strings.Split(strings.ReplaceAll(name, ".", "-"), "-")
+		for i, p := range parts {
+			parts[i] = g.cfg.Naming.Flag(p)
+		}
+		return strings.Join(parts, "-")
+	}
+	return flagName(name, commandspec.CaseKebab)
+}
+
+// flagName renders a dotted or camel name as a flag in a case.
 func flagName(name, flagCase string) string {
 	parts := strings.Split(strings.ReplaceAll(name, ".", "-"), "-")
 	for i, p := range parts {
@@ -199,24 +137,24 @@ func flagName(name, flagCase string) string {
 
 // flattenInput turns an input-object argument into a whole-object flag plus
 // one flag per field, down to flags.inputObjects.flatten levels.
-func (g *generator) flattenInput(opField string, a *ast.ArgumentDefinition, def *ast.Definition) []*commandspec.Arg {
-	whole := g.scalarArg(opField, a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
+func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition) []*commandspec.Arg {
+	whole := g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
 	whole.Kind = commandspec.ArgObject
 	whole.Choices = nil
 	whole.Required = false // field flags may supply it; the runner checks the result
-	base := flagName(a.Name, g.cfg.Flags.Case)
+	base := g.flagName(a.Name)
 	if strings.Trim(base, "-") == "" {
 		base = a.Name // "_": see scalarArg
 	}
-	whole.Flag = strings.ReplaceAll(g.cfg.Flags.InputObjects.WholeFlag, wholeArgPlaceholder, base)
+	whole.Flag = strings.ReplaceAll(g.list.Flags.InputObjects.WholeFlag, wholeArgPlaceholder, base)
 	if whole.Doc == "" {
 		whole.Doc = "The whole " + def.Name + "; field flags override its fields"
 	}
-	out := g.inputFields(opField, a.Name, a.Name, "", def, 1, a.Type.NonNull)
+	out := g.inputFields(a.Name, a.Name, "", def, 1, a.Type.NonNull)
 	return append(out, whole)
 }
 
-func (g *generator) inputFields(opField, varName, prefix, fieldPrefix string, def *ast.Definition, level int, parentRequired bool) []*commandspec.Arg {
+func (g *generator) inputFields(varName, prefix, fieldPrefix string, def *ast.Definition, level int, parentRequired bool) []*commandspec.Arg {
 	var out []*commandspec.Arg
 	for _, fl := range def.Fields {
 		name := prefix + "." + fl.Name
@@ -226,72 +164,26 @@ func (g *generator) inputFields(opField, varName, prefix, fieldPrefix string, de
 		}
 		fd := g.schema.Types[fl.Type.Name()]
 		if fd != nil && fd.Kind == ast.InputObject {
-			if fl.Type.Elem == nil && level < *g.cfg.Flags.InputObjects.Flatten {
-				out = append(out, g.inputFields(opField, varName, name, field, fd, level+1, parentRequired && fl.Type.NonNull)...)
+			if fl.Type.Elem == nil && level < *g.list.Flags.InputObjects.Flatten {
+				out = append(out, g.inputFields(varName, name, field, fd, level+1, parentRequired && fl.Type.NonNull)...)
 			}
 			continue // deeper objects and lists of objects: only through the whole flag
 		}
-		arg := g.scalarArg(opField, name, varName, field, fl.Type, fl.DefaultValue, fl.Description)
+		arg := g.scalarArg(name, varName, field, fl.Type, fl.DefaultValue, fl.Description)
 		arg.Required = arg.Required && parentRequired
 		out = append(out, arg)
 	}
 	return out
 }
 
-// applyPositional marks commands.<field>.positional arguments: they take no
-// flag; "name..." is a variadic list and must be last.
-func (g *generator) applyPositional(cmd *commandspec.Command, field string) error {
-	cc := g.cfg.Commands.Fields[field]
-	if cc == nil {
-		return nil
-	}
-	for i, p := range cc.Positional {
-		variadic := strings.HasSuffix(p, "...")
-		name := strings.TrimSuffix(p, "...")
-		arg := findArg(cmd.Args, name)
-		if arg == nil || arg.Kind == commandspec.ArgObject || arg.Source != nil {
-			return fmt.Errorf("commands.%s.positional: %q is not an argument that takes a flag", field, name)
-		}
-		if variadic && (i != len(cc.Positional)-1 || !arg.List) {
-			return fmt.Errorf("commands.%s.positional: %q... must be a list and the last positional", field, name)
-		}
-		arg.Positional, arg.Variadic = i+1, variadic
-		arg.Flag, arg.Short = "", ""
-	}
-	return nil
-}
-
-// applySecrets marks secret arguments from secrets.args globs and checks
-// every secret is a single string that is not positional.
-func (g *generator) applySecrets(cmd *commandspec.Command, field string) error {
-	for _, a := range cmd.Args {
-		explicit := a.Secret
-		if !explicit {
-			for _, glob := range g.cfg.Secrets.Args {
-				if ok, _ := path.Match(glob, field+"."+a.Name); ok {
-					a.Secret = a.Kind == commandspec.ArgString && !a.List && a.Positional == 0 && a.Source == nil
-				}
-			}
-			continue
-		}
-		if a.Positional > 0 {
-			return fmt.Errorf("commands.%s.args.%s: a secret cannot be positional (a secret never comes from argv)", field, a.Name)
-		}
-		if a.Kind != commandspec.ArgString || a.List {
-			return fmt.Errorf("commands.%s.args.%s: only a single string argument can be secret", field, a.Name)
-		}
-	}
-	return nil
-}
-
 // applyPrefixNone names flattened field flags after the field alone when
-// flags.inputObjects.prefix is "none". A field flag that would clash with
+// Flags.InputObjects.Prefix is "none". A field flag that would clash with
 // another flag of the command or a value's flag keeps its argument as a
 // prefix (--filter-limit), and the generator says so in its notes
 // (Output.Notes), naming the clash. A translation flag's name is no clash:
 // the API's argument keeps it (checkFlags).
 func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
-	if g.cfg.Flags.InputObjects.Prefix != commandspec.PrefixNone {
+	if g.list.Flags.InputObjects.Prefix != commandspec.PrefixNone {
 		return
 	}
 	owners := map[string][]string{}
@@ -301,7 +193,7 @@ func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
 		}
 	}
 	for _, v := range cmd.Values {
-		if val := g.cfg.Values[v]; val != nil && *val.Flag != "" {
+		if val := g.list.Values[v]; val != nil && val.Flag != nil && *val.Flag != "" {
 			owners[*val.Flag] = append(owners[*val.Flag], "value "+v)
 		}
 	}
@@ -319,7 +211,7 @@ func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
 			continue
 		}
 		short := a.Flag
-		a.Flag = flagName(strings.ReplaceAll(a.Name, ".", "-"), g.cfg.Flags.Case)
+		a.Flag = g.flagName(strings.ReplaceAll(a.Name, ".", "-"))
 		g.pending = append(g.pending, pendingNote{field: field, text: fmt.Sprintf("--%s (%s) clashes with %s; named --%s", short, a.Name, strings.Join(with, " and "), a.Flag)})
 	}
 }
@@ -338,7 +230,7 @@ func (g *generator) checkFlags(cmd *commandspec.Command) {
 	seen := map[string]bool{commandspec.FlagHelp: true}
 	note := func(text string) { g.pending = append(g.pending, pendingNote{field: cmd.Field, text: text}) }
 	for _, v := range cmd.Values {
-		if val := g.cfg.Values[v]; val != nil && *val.Flag != "" {
+		if val := g.list.Values[v]; val != nil && val.Flag != nil && *val.Flag != "" {
 			seen[*val.Flag] = true
 		}
 	}
@@ -373,7 +265,7 @@ func (g *generator) checkFlags(cmd *commandspec.Command) {
 			if want == commandspec.FlagHelp {
 				why = "cobra's --help"
 			}
-			note(fmt.Sprintf("--%s (argument %s) clashes with %s; named --%s (set commands.%s.args.%s.flag to choose)", want, a.Name, why, a.Flag, cmd.Field, a.Name))
+			note(fmt.Sprintf("--%s (argument %s) clashes with %s; named --%s (set its Flag in a hook to choose)", want, a.Name, why, a.Flag))
 		}
 		seen[a.Flag] = true
 		if a.Secret {

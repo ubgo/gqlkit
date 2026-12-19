@@ -13,26 +13,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// customConfig adds custom commands, a wrapper, hooks and a Go format to
-// the shop config.
-var customConfig = strings.Replace(shopConfig, `"secrets": {`, `"custom": {
-    "order summary": { "mode": "add", "summary": "Count orders by status", "args": { "flags": { "status": { "type": "strings", "doc": "only these statuses" } } } },
-    "var rotate": { "mode": "add", "summary": "Set a secret variable to a new value", "uses": ["project", "environment"],
-      "args": { "positional": ["KEY"], "flags": { "value-stdin": { "type": "bool", "doc": "read the value from stdin" } } } },
-    "order show": { "mode": "replace", "replaces": "order", "args": { "positional": ["ID"] } },
-    "var list wrapper": { "mode": "wrap", "wraps": "var list" }
-  },
-  "hooks": {
-    "before": [{ "hook": "stamp", "commands": ["*", "!var *"] }],
-    "after": [{ "hook": "upper", "commands": ["order show"] }]
-  },
-  "secrets": {`, 1)
-
-func init() {
-	customConfig = strings.Replace(customConfig, `"emails": { "kind": "lines", "path": ".customer.email" }`, `"emails": { "kind": "lines", "path": ".customer.email" }, "count": { "kind": "go" }`, 1)
-}
-
-// register wires every Go piece customConfig declares.
+// register wires every Go piece customSettings declares.
 func register(a *App) {
 	a.Add("order summary", func(c *Ctx) error {
 		vars := map[string]any{}
@@ -115,7 +96,7 @@ func register(a *App) {
 
 func customEnv(t *testing.T) *env {
 	t.Helper()
-	e := newEnv(t, genList(t, shopSDL, customConfig))
+	e := newEnv(t, genList(t, shopSDL, custom...))
 	e.token = "tok_123"
 	e.appValues = map[string]string{"workspaceId": "ws_7", "project": "shop-api"}
 	e.fake.on("project", `{"slug":"shop-api","environments":[{"id":"env_11","slug":"dev"}]}`)
@@ -215,9 +196,9 @@ func TestCustomReplaceWrapHookFormat(t *testing.T) {
 
 func TestCheckBothWays(t *testing.T) {
 	t.Parallel()
-	list := genList(t, shopSDL, customConfig)
+	list := genList(t, shopSDL, custom...)
 	noSend := Options{Send: func(context.Context, *cobra.Command, Request) (*Response, error) { return nil, nil }}
-	New := func(list []byte) *App { return MustMount(appRoot(), list, noSend) }
+	New := func(list []byte) *App { return MustMount(appRoot(), decodeList(t, list), noSend) }
 	a := New(list)
 	register(a)
 	if err := a.Check(); err != nil {

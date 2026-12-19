@@ -74,7 +74,7 @@ func TestTranslationFlagsRenamedAndOff(t *testing.T) {
 // and an unknown Options.Flags key fail at Mount, naming the clash.
 func TestMountRefusesClashes(t *testing.T) {
 	t.Parallel()
-	list := genList(t, shopSDL, shopConfig)
+	list := genList(t, shopSDL, shop...)
 	send := func(context.Context, *cobra.Command, Request) (*Response, error) { return nil, errors.New("no") }
 	cases := []struct {
 		name string
@@ -106,7 +106,7 @@ func TestMountRefusesClashes(t *testing.T) {
 		{"no sender", appRoot, Options{}, `Options.Send is required`},
 	}
 	for _, c := range cases {
-		_, err := Mount(c.root(), list, c.opts)
+		_, err := Mount(c.root(), decodeList(t, list), c.opts)
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v, want %q", c.name, err, c.want)
 		}
@@ -114,7 +114,7 @@ func TestMountRefusesClashes(t *testing.T) {
 	// Renaming the clashing flag fixes it.
 	r := appRoot()
 	r.PersistentFlags().StringP("out", "o", "", "the app's own -o")
-	if _, err := Mount(r, list, Options{Send: send, Flags: map[string]FlagName{commandspec.FlagOutput: {Short: "O"}}}); err != nil {
+	if _, err := Mount(r, decodeList(t, list), Options{Send: send, Flags: map[string]FlagName{commandspec.FlagOutput: {Short: "O"}}}); err != nil {
 		t.Fatalf("renamed: %v", err)
 	}
 }
@@ -124,10 +124,10 @@ func TestMountRefusesClashes(t *testing.T) {
 // HTTPSender keeps its code and message.
 func TestSendErrors(t *testing.T) {
 	t.Parallel()
-	list := genList(t, shopSDL, shopConfig)
+	list := genList(t, shopSDL, shop...)
 	run := func(send Sender) (int, Error) {
 		var out, errOut strings.Builder
-		a := MustMount(appRoot(), list, Options{Send: send, Stdout: &out, Stderr: &errOut, Terminal: &Terminal{}, Value: func(context.Context, *cobra.Command, string) (string, bool) { return "x", true }})
+		a := MustMount(appRoot(), decodeList(t, list), Options{Send: send, Stdout: &out, Stderr: &errOut, Terminal: &Terminal{}, Value: func(context.Context, *cobra.Command, string) (string, bool) { return "x", true }})
 		code := a.Run([]string{"order", "get", "o_1"})
 		return code, result{stderr: errOut.String()}.errLine(t)
 	}

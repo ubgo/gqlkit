@@ -18,7 +18,7 @@ const fuzzToken = "tok_fuzz_never_printed"
 // token. A short run is part of the suite (the seeds below); run longer
 // with: go test -run '^$' -fuzz FuzzArgs -fuzztime 2m
 func FuzzArgs(f *testing.F) {
-	list := genList(f, shopSDL, shopConfig)
+	list := genList(f, shopSDL, shop...)
 	for _, seed := range []string{
 		"order list", "order list --all --limit 2 -o table", "order get 1", "order cancel 1 --yes",
 		"var list -p shop -e dev", "var set K --value-stdin -p shop", "var set K --value x",

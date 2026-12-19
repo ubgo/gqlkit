@@ -4,7 +4,7 @@
       "command": "gadget pages",
       "field": "gadgetPage",
       "style": "cursor",
-      "from": "commands.\u003cfield\u003e.paging"
+      "from": "hook"
     }
   ],
   "unpaged": [
@@ -42,31 +42,31 @@
       "kind": "paging",
       "command": "gadget list",
       "field": "gadgets",
-      "text": "gadget list: gadgets looks like relay paging; add \"commands\": { \"gadgets\": { \"paging\": { \"style\": \"relay\" } } } to page it"
+      "text": "gadget list: gadgets looks like relay paging; page it in a hook: m.Page(m.Field(\"gadgets\"), commandspec.PagingOverride{Style: \"relay\"})"
     },
     {
       "kind": "secret",
       "command": "owner set-token",
       "field": "setOwnerToken",
-      "text": "owner set-token: argument token may be secret; add \"commands\": { \"setOwnerToken\": { \"args\": { \"token\": { \"secret\": true } } } } to read it only from stdin or a prompt"
+      "text": "owner set-token: argument token may be secret; read it only from stdin or a prompt in a hook: c.Arg(\"token\").Secret = true"
     },
     {
       "kind": "confirm",
       "command": "widget delete",
       "field": "deleteWidget",
-      "text": "widget delete: deleteWidget looks destructive; add \"commands\": { \"deleteWidget\": { \"confirm\": {} } } to ask before it runs"
+      "text": "widget delete: deleteWidget looks destructive; ask before it runs in a hook: c.Confirm = \u0026commandspec.Confirm{}"
     },
     {
       "kind": "paging",
       "command": "widget list",
       "field": "widgets",
-      "text": "widget list: widgets looks like relay paging; add \"commands\": { \"widgets\": { \"paging\": { \"style\": \"relay\" } } } to page it"
+      "text": "widget list: widgets looks like relay paging; page it in a hook: m.Page(m.Field(\"widgets\"), commandspec.PagingOverride{Style: \"relay\"})"
     },
     {
       "kind": "paging",
       "command": "widget page",
       "field": "widgetsByOffset",
-      "text": "widget page: widgetsByOffset looks like offset paging; add \"commands\": { \"widgetsByOffset\": { \"paging\": { \"style\": \"offset\" } } } to page it"
+      "text": "widget page: widgetsByOffset looks like offset paging; page it in a hook: m.Page(m.Field(\"widgetsByOffset\"), commandspec.PagingOverride{Style: \"offset\"})"
     }
   ],
   "notes": [

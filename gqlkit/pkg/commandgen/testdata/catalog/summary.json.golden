@@ -4,37 +4,37 @@
       "command": "customer list",
       "field": "customers",
       "style": "cursor",
-      "from": "commands.\u003cfield\u003e.paging"
+      "from": "hook"
     },
     {
       "command": "event list",
       "field": "events",
       "style": "cursor",
-      "from": "commands.\u003cfield\u003e.paging"
+      "from": "hook"
     },
     {
       "command": "log list",
       "field": "logs",
       "style": "page",
-      "from": "commands.\u003cfield\u003e.paging"
+      "from": "hook"
     },
     {
       "command": "order list",
       "field": "orders",
       "style": "offset",
-      "from": "commands.\u003cfield\u003e.paging"
+      "from": "hook"
     },
     {
       "command": "product list",
       "field": "products",
       "style": "relay",
-      "from": "commands.\u003cfield\u003e.paging"
+      "from": "hook"
     },
     {
       "command": "report list",
       "field": "reports",
       "style": "page",
-      "from": "commands.\u003cfield\u003e.paging"
+      "from": "hook"
     }
   ],
   "unpaged": [
@@ -61,10 +61,10 @@
   ],
   "hints": [
     {
-      "kind": "table",
+      "kind": "paging",
       "command": "featured-product list",
       "field": "featuredProducts",
-      "text": "featured-product list: featuredProducts returns a connection; add \"commands\": { \"featuredProducts\": { \"output\": { \"from\": \".nodes\" } } } to table its items"
+      "text": "featured-product list: featuredProducts looks like relay paging; page it in a hook: m.Page(m.Field(\"featuredProducts\"), commandspec.PagingOverride{Style: \"relay\"})"
     }
   ],
   "notes": [

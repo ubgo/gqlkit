@@ -286,8 +286,11 @@ func ExitCodes(l *commandspec.List) [][2]string {
 // command: --all and --limit on paged commands, --yes where it confirms,
 // --show-secrets where the answer has secret fields, --select and
 // --no-headers where the answer has fields (custom commands get all but
-// --select), the rest everywhere.
+// --select), the rest everywhere; never one in the command's NoFlags.
 func RunnerAdds(c *commandspec.Command, flag string) bool {
+	if slices.Contains(c.NoFlags, flag) {
+		return false
+	}
 	custom := c.Kind == commandspec.KindCustom
 	fields := c.SelectPlaceholder != ""
 	switch flag {

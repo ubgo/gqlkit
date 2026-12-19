@@ -111,7 +111,7 @@ func (inv *invocation) mount(root *cobra.Command) error {
 	}
 	for _, b := range inv.builtins() {
 		if clash := childNamed(root, b.Name()); clash != nil {
-			errs = append(errs, fmt.Sprintf("built-in %q clashes with the app's own command; turn it off in the config's agents section", b.Name()))
+			errs = append(errs, fmt.Sprintf("built-in %q clashes with the app's own command; turn it off with List.Agents in a generator hook", b.Name()))
 			continue
 		}
 		root.AddCommand(b)
@@ -141,7 +141,8 @@ func childNamed(parent *cobra.Command, name string) *cobra.Command {
 // arguments always keep their flag names: a translation flag whose name a
 // command's argument already takes is added as --cli-<name> (no short
 // form) on that command. --select is added only where the answer has a
-// selection. A clash with the app's persistent flags fails.
+// selection. A flag in the command's NoFlags is never added. A clash with
+// the app's persistent flags fails.
 func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.Command) error {
 	g := &inv.g
 	fs := cc.Flags()
@@ -158,7 +159,7 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 	var errs []string
 	add := func(flag string, define func(name, short string)) {
 		name, short, on := inv.flag(flag)
-		if !on {
+		if !on || slices.Contains(c.NoFlags, flag) {
 			return
 		}
 		if t := inApp(name, short); t != "" {

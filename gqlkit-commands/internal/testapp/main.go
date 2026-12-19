@@ -1,10 +1,13 @@
 // Command testapp is the smallest app on the runner: it mounts any command
-// list (the file named by TESTAPP_LIST) on a bare root command and sends
-// every request to TESTAPP_URL. The paging and robustness suites build it
-// and run it as a real binary against a server in the test process.
+// list (the file named by TESTAPP_LIST, the list a test generated, written
+// as JSON so one binary serves every list) on a bare root command and
+// sends every request to TESTAPP_URL. The paging and robustness suites
+// build it and run it as a real binary against a server in the test
+// process.
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 
@@ -23,13 +26,13 @@ func main() {
 		fmt.Fprintln(os.Stderr, "testapp:", err)
 		os.Exit(exitSetup)
 	}
-	l, err := commandspec.ParseList(b)
-	if err != nil {
+	var l commandspec.List
+	if err := json.Unmarshal(b, &l); err != nil {
 		fmt.Fprintln(os.Stderr, "testapp:", err)
 		os.Exit(exitSetup)
 	}
 	root := &cobra.Command{Use: l.App.Name, Short: l.App.Summary}
-	app, err := commands.Mount(root, b, commands.Options{Send: commands.HTTPSender(os.Getenv("TESTAPP_URL"), nil)})
+	app, err := commands.Mount(root, &l, commands.Options{Send: commands.HTTPSender(os.Getenv("TESTAPP_URL"), nil)})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "testapp:", err)
 		os.Exit(exitSetup)

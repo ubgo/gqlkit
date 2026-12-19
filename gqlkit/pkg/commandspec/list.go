@@ -1,18 +1,10 @@
 package commandspec
 
-import (
-	"bytes"
-	"encoding/json"
-	"fmt"
-)
-
-// List is commands.gen.json: the run-time settings (every default filled)
-// and one entry per command. An app embeds it and hands it to the runner.
+// List is the command list: the run-time settings (every default filled)
+// and one entry per command. The code commandgen generates builds it, and
+// the app hands it to commands.Mount. Hooks (commandgen.Hook) read and
+// change every field before the code is written.
 type List struct {
-	Format     int                     `json:"format"`
-	Generator  string                  `json:"generator"`
-	SchemaHash string                  `json:"schemaHash"`
-	ConfigHash string                  `json:"configHash"`
 	App        App                     `json:"app"`
 	Values     map[string]*Value       `json:"values"`
 	Arguments  map[string]*ListBinding `json:"arguments"`
@@ -24,8 +16,8 @@ type List struct {
 	Hooks      Hooks                   `json:"hooks"`
 	Agents     Agents                  `json:"agents"`
 	Groups     map[string][]string     `json:"groups,omitempty"`
-	// ListVerb is naming.queryList when it is not "list": the verb a bare
-	// group command runs.
+	// ListVerb is the verb a bare group command runs when it is not
+	// "list".
 	ListVerb string     `json:"listVerb,omitempty"`
 	Commands []*Command `json:"commands"`
 }
@@ -60,6 +52,10 @@ type Command struct {
 	Secrets           string         `json:"secrets,omitempty"`
 	SecretPaths       []string       `json:"secretPaths,omitempty"`
 	Paging            *PagingSpec    `json:"paging,omitempty"`
+	// NoFlags are translation flags (by their default names:
+	// commandspec.FlagJQ, FlagDryRun...) the runner does not add to this
+	// command, beside the ones that do not fit it.
+	NoFlags []string `json:"noFlags,omitempty"`
 }
 
 // CustomSpec is the custom part of a command entry.
@@ -83,7 +79,7 @@ type Arg struct {
 	List     bool   `json:"list,omitempty"`
 	Required bool   `json:"required,omitempty"`
 	Default  any    `json:"default,omitempty"`
-	// SendDefault is true when Default comes from the config: the runner
+	// SendDefault is true when Default was set by a hook: the runner
 	// sends it. A schema default is shown only; the server applies it.
 	SendDefault bool       `json:"sendDefault,omitempty"`
 	Choices     []string   `json:"choices,omitempty"`
@@ -127,40 +123,23 @@ type PagingSpec struct {
 	Max        int    `json:"max,omitempty"`
 }
 
-// ParseList decodes a command list and checks its format version.
-func ParseList(b []byte) (*List, error) {
-	var l List
-	dec := json.NewDecoder(bytes.NewReader(b))
-	if err := dec.Decode(&l); err != nil {
-		return nil, fmt.Errorf("command list: %w", err)
-	}
-	if l.Format == 0 {
-		return nil, fmt.Errorf("command list: no format version")
-	}
-	if l.Format > FormatVersion {
-		return nil, fmt.Errorf("command list: format %d is newer than this runner knows (%d); update the runner", l.Format, FormatVersion)
-	}
-	return &l, nil
-}
-
-// Encode writes a list pretty-printed with sorted map keys and a trailing
-// newline, so changes are small, reviewable diffs.
-func (l *List) Encode() ([]byte, error) {
-	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(l); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
-}
-
 // Command returns the entry with the given name, or nil.
 func (l *List) Command(name string) *Command {
 	for _, c := range l.Commands {
 		if c.Name == name {
 			return c
+		}
+	}
+	return nil
+}
+
+// Arg returns the command's argument with the given name (a GraphQL
+// argument, or a flattened input field such as "input.title"), or nil.
+// The whole-object flag of an input argument is not returned.
+func (c *Command) Arg(name string) *Arg {
+	for _, a := range c.Args {
+		if a.Name == name && a.Kind != ArgObject {
+			return a
 		}
 	}
 	return nil

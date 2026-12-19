@@ -10,7 +10,7 @@ import (
 )
 
 // builtins are the commands the runner adds beside the generated ones, as
-// the config's agents section turns them on: describe (and its hidden
+// the list's Agents settings turn them on: describe (and its hidden
 // alias commands) and api graphql. Version, completion and sign-in are the
 // app's own.
 func (inv *invocation) builtins() []*cobra.Command {

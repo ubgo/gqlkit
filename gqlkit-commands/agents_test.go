@@ -213,10 +213,10 @@ func TestA7SecretsMaskedForAgents(t *testing.T) {
 
 func TestA8LlmsTxt(t *testing.T) {
 	t.Parallel()
-	files := genFiles(t, shopSDL, shopConfig)
-	e := newEnv(t, files[commandspec.ListFile])
+	res := genResult(t, shopSDL, shop...)
+	e := newEnv(t, listJSON(t, res.Model.List))
 	r := e.run("", "describe", "--llms")
-	if r.code != 0 || r.stdout != string(files[commandspec.LlmsFile]) {
+	if r.code != 0 || r.stdout != string(res.Files[commandspec.LlmsFile]) {
 		t.Fatalf("describe --llms differs from the generated llms.txt (exit %d)", r.code)
 	}
 	for _, want := range []string{"acme --help", "var set", "--dry-run", "--value-stdin"} {

@@ -1,1 +1,0 @@
-{ "app": { "name": "notes" }, "commands": { "deleteNote": { "positional": ["id"], "confirm": {} }, "note": { "positional": ["id"] } } }
