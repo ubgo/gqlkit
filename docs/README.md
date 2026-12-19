@@ -1,6 +1,6 @@
 # gqlkit documentation
 
-gqlkit generates typed GraphQL client SDKs for Go and TypeScript from a schema. You fetch the schema once (`gqlkit-sdl`), generate an SDK from it (`gqlkit`), and then write queries in code with builders that pick fields at the call site. This page is the map of every guide and runnable example in the repo.
+gqlkit generates typed GraphQL client SDKs for Go and TypeScript from a schema. You fetch the schema once (`gqlkit-sdl`), generate an SDK from it (`gqlkit`), and then write queries in code with builders that pick fields at the call site. It can also turn a schema into a full command line for the API (`gqlkit generate-commands` plus the `gqlkit-commands` Go module). This page is the map of every guide and runnable example in the repo.
 
 ![How gqlkit fits together: generated SDK request/response stack at run time, and the gqlkit-sdl to gqlkit generate pipeline at build time](assets/architecture.svg)
 
@@ -12,6 +12,7 @@ gqlkit generates typed GraphQL client SDKs for Go and TypeScript from a schema. 
 - [Go guides](#go-guides)
 - [TypeScript guides](#typescript-guides)
 - [CLI guides](#cli-guides)
+- [Command lines from a schema](#command-lines-from-a-schema)
 - [Choosing guides](#choosing-guides)
 - [Reference](#reference)
 - [Runnable examples](#runnable-examples)
@@ -55,6 +56,7 @@ Twelve steps from a first query to a production setup. Each step names what you 
 | Send an operation the builders cannot express | [Which method to call](choosing/execute-methods.md) | [Go `low-level`](../example-go-mockapi/cmd/low-level/main.go), [TS `low-level.ts`](../example-ts/cmd/samples/low-level.ts) |
 | Test my code without a GraphQL server | [Client setup by app](choosing/client-setup.md) | [TS `client-options.ts`](../example-ts/cmd/samples/client-options.ts) |
 | Run the generators from my own Go program | [Run the generators from Go code](cli/programmatic.md), [CLI or Go program](choosing/cli-or-go-program.md) | [`example-go-mockapi/cmd/generate`](../example-go-mockapi/cmd/generate/main.go) |
+| Give an API a command line for scripts and AI agents | [Command lines from a schema](commands/README.md), [Getting started](commands/getting-started.md) | [`example-commands/`](../example-commands/README.md) |
 | Debug a fetch that fails | [Recipe](recipes.md#debug-a-failing-introspection-fetch), [Fetch a schema](cli/fetch-schema.md#how-a-fetch-fails) | [`fetch-and-filter.sh`](../example-cli/fetch-and-filter.sh) |
 
 ## Getting started
@@ -100,6 +102,18 @@ Twelve steps from a first query to a production setup. Each step names what you 
 | [Run the generators from Go code](cli/programmatic.md) | `clientgen.New`, `clientgents.New`, the `gqlkit-sdl/schema` Go API |
 | [CLI reference](cli-reference.md) | every command and flag with captured output and exit codes |
 
+## Command lines from a schema
+
+`gqlkit generate-commands` reads a schema and `commands.config.jsonc` and writes a command list; the `gqlkit-commands` Go module turns it into a CLI with sign-in, profiles, output formats, paging, fixed exit codes and `describe --json` for agents. Overview: [commands/README.md](commands/README.md).
+
+| Page | Covers |
+| --- | --- |
+| [Getting started](commands/getting-started.md) | config, `generate-commands`, a 15-line `main.go`, login, commands, output formats, `--dry-run` |
+| [Config reference](commands/config-reference.md) | every config key with its default, global flags, env vars, precedence, exit codes |
+| [Agents and scripts](commands/agents.md) | no prompts, stable JSON, the error line, exit codes, `describe`, `--dry-run`, `llms.txt`, secrets |
+| [Custom commands, hooks and formats](commands/custom-commands.md) | `Add`, `Replace`, `Wrap`, `Hook`, `Format`, `Ctx`, the start-up check and the staleness test |
+| [Example walkthrough](commands/example-walkthrough.md) | the `acme` app in `example-commands/` with real output |
+
 ## Choosing guides
 
 Decision pages: which option fits which situation, with a guide and an example per option.
@@ -143,6 +157,7 @@ All of these run against the local test server ([mockapi](../mockapi/README.md),
 | [`example-ts/cmd/samples`](../example-ts/README.md) | `main.ts` tour plus one file per guide (`selecting`, `enums`, `scalars`, `errors`, `batch-options`, `client-options`, `unions`, `low-level`) | `task example-ts:samples` |
 | [`example-ts/cmd/samples/type-test.ts`](../example-ts/cmd/samples/type-test.ts) | compile-time narrowing (type-check only, no server) | `task example-ts:test` |
 | [`example-ts/cmd/generate`](../example-ts/cmd/generate/main.go) | `clientgents.New` with string and npm-import bindings (no server needed) | `task example-ts:generate` |
+| [`example-commands/`](../example-commands/README.md) | a command line generated from the mockapi schema: custom command, hook, secret argument, confirmations, error mapping (the e2e test serves mockapi in-process) | `task example-commands:test` |
 | [`gqlkit-ts-demo/`](../gqlkit-ts-demo/README.md) | the published npm package against a public endpoint (needs internet, not mockapi) | see its README |
 | [`example-go-chat/`](../example-go-chat/README.md) | generation against a large production schema; its samples need a private server | read-only |
 

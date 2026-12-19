@@ -12,6 +12,7 @@ Every user-facing feature of gqlkit, grouped by area, with the page that explain
 - [Go HTTP client](#go-http-client)
 - [Generated TypeScript SDK](#generated-typescript-sdk)
 - [TypeScript runtime (gqlkit-ts)](#typescript-runtime-gqlkit-ts)
+- [Command lines (generate-commands, gqlkit-commands)](#command-lines-generate-commands-gqlkit-commands)
 - [Tooling and workflows](#tooling-and-workflows)
 
 ## Schema fetching (gqlkit-sdl)
@@ -152,6 +153,27 @@ Every user-facing feature of gqlkit, grouped by area, with the page that explain
 | Structured errors (`GraphQLErrors` with `.errors[]`) | `gqlkit-ts` | [TypeScript: errors](../typescript/errors.md#step-2--graphql-errors) | [errors.ts](../../example-ts/cmd/samples/errors.ts) (needs mockapi) |
 | HTTP failures (`GraphQLHTTPError`) and partial data (`err.data`) | `gqlkit-ts` | [TypeScript: errors](../typescript/errors.md#step-5--a-url-that-is-not-a-graphql-endpoint) | [errors.ts](../../example-ts/cmd/samples/errors.ts) (needs mockapi) |
 | Low-level `FieldSelection` and `BaseBuilder` exports | `gqlkit-ts` | [TypeScript: low-level builders](../typescript/low-level.md#step-3--fieldselection-a-selection-tree) | [low-level.ts](../../example-ts/cmd/samples/low-level.ts) |
+
+## Command lines (generate-commands, gqlkit-commands)
+
+| Feature | Package | Guide | Example |
+| --- | --- | --- | --- |
+| Generate a command list and `llms.txt` from a schema and `commands.config.jsonc` (`gqlkit generate-commands`) | `gqlkit` | [Getting started, Step 3](../commands/getting-started.md#step-3-generate-the-command-list), [CLI reference](../cli-reference.md#gqlkit-generate-commands) | [`example-commands/`](../../example-commands/README.md) |
+| Fail CI when the committed list is stale (`--check`), print it (`--print`) | `gqlkit` | [CLI reference](../cli-reference.md#gqlkit-generate-commands) | [`example-commands/`](../../example-commands/README.md) (`TestCommandListFresh`) |
+| Strict config: unknown keys and unnamed operations fail generation | `gqlkit/pkg/commandspec` | [Config reference](../commands/config-reference.md) | — |
+| Run a command list as a CLI (`commands.New(list).Run(args)`) | `gqlkit-commands` | [Getting started, Step 4](../commands/getting-started.md#step-4-write-maingo-and-build) | [`example-commands/`](../../example-commands/README.md) |
+| Command names from root fields, renames, aliases, positional arguments, hidden commands | `gqlkit-commands` | [Config reference: commands](../commands/config-reference.md#operations-naming-commands) | [`example-commands/`](../../example-commands/README.md) |
+| Flags per argument, flattened input objects, `--<arg>-json`, enums with choices, file arguments | `gqlkit-commands` | [Config reference: flags](../commands/config-reference.md#flags) | [`example-commands/`](../../example-commands/README.md) |
+| Sign-in: `login` (hidden prompt, `--token-stdin`, OAuth device), keychain or 0600 file, profiles, `<PREFIX>_TOKEN` | `gqlkit-commands` | [Getting started, Step 6](../commands/getting-started.md#step-6-sign-in), [Config reference: auth](../commands/config-reference.md#auth) | [`example-commands/`](../../example-commands/README.md) (`TestLoginSavesAndUsesToken`) |
+| Shared values from flags, env, a project file or the profile; arguments resolved by a lookup query | `gqlkit-commands` | [Config reference: values](../commands/config-reference.md#projectfile-values-arguments) | — |
+| Output formats: json, yaml, table, keyvalue, lines, template, Go renderers; `--jq`, `--select`; masked secret fields | `gqlkit-commands` | [Config reference: output](../commands/config-reference.md#output), [Getting started, Step 8](../commands/getting-started.md#step-8-output-formats-jq-and-select) | [`example-commands/`](../../example-commands/README.md) |
+| Per-command formats (`output.define`, which wins over `output.formats` and the built-ins) and a command's own format flag (`formatFlag`, `formatShort`) | `gqlkit-commands` | [Config reference: per-command formats](../commands/config-reference.md#per-command-formats) | — |
+| Paging with `--all` and `--limit` (Relay, cursor, offset), NDJSON in a pipe | `gqlkit-commands` | [Config reference: paging](../commands/config-reference.md#paging) | [`example-commands/`](../../example-commands/README.md) |
+| One JSON error line, fixed exit codes, error-code mapping, retries with `Retry-After` | `gqlkit-commands` | [Config reference: errors](../commands/config-reference.md#errors), [exit codes](../commands/config-reference.md#exit-codes) | [`example-commands/`](../../example-commands/README.md) |
+| Confirmations (`--yes`, exit 10 without a terminal) and `--dry-run` | `gqlkit-commands` | [Agents and scripts](../commands/agents.md#preview-with---dry-run) | [`example-commands/`](../../example-commands/README.md) |
+| Secret arguments only from `--<flag>-stdin`; no `--token` flag; `--trace` redacts | `gqlkit-commands` | [Agents and scripts: tokens and secrets](../commands/agents.md#tokens-and-secrets) | [`example-commands/`](../../example-commands/README.md) |
+| `describe --json`, `describe --llms`, `api graphql` for agents | `gqlkit-commands` | [Agents and scripts](../commands/agents.md#discover-commands-with-describe) | [`example-commands/`](../../example-commands/README.md) |
+| Custom commands in Go (`App.Add`, `Replace`, `Wrap`), `Ctx`, hooks, Go formats, the start-up `Check` | `gqlkit-commands` | [Custom commands, hooks and formats](../commands/custom-commands.md) | [`example-commands/`](../../example-commands/README.md) (`todo stats`, `client-tag`) |
 
 ## Tooling and workflows
 

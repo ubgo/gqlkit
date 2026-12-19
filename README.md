@@ -52,6 +52,7 @@ Then follow [Getting started — Go](./docs/getting-started-go.md) or [Getting s
 - [Documentation](./docs/README.md): [learning path](./docs/README.md#learning-path), [choosing guides](./docs/README.md#choosing-guides), [feature reference](./docs/reference/features.md)
 - [Quick Start — Go](#quick-start--go)
 - [Quick Start — TypeScript](#quick-start--typescript)
+- [Command lines from a schema](#command-lines-from-a-schema)
 - [Why GQLKit?](#why-gqlkit)
 - [CLI reference](./docs/cli-reference.md)
 - [Recipes](./docs/recipes.md)
@@ -149,6 +150,21 @@ const todos = await qr
 ```
 
 Full guide: [docs/getting-started-typescript.md](./docs/getting-started-typescript.md) · CLI walkthrough: [Generate a TypeScript SDK](./docs/cli/generate-ts.md)
+
+## Command lines from a schema
+
+`gqlkit generate-commands` turns any GraphQL API into a scriptable, agent-friendly command line with no hand-written command code. One config file plus the schema gives `commands.gen.json`; the `github.com/ubgo/gqlkit/gqlkit-commands` Go module embeds it and runs it as a full CLI: a command per operation, sign-in saved in the OS keychain, profiles, JSON/YAML/table output with `--jq`, `--all` paging, one JSON error line with fixed exit codes, `--dry-run`, and `describe --json` plus a generated `llms.txt` for AI agents.
+
+```
+$ acme todo list
+ID  TEXT                    DONE   PRIORITY  USER
+1   Try the ping query      false            Alice
+2   Create your first todo  false            Bob
+$ acme todo delete 1 < /dev/null
+{"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
+```
+
+Start with [the overview](./docs/commands/README.md) and [getting started](./docs/commands/getting-started.md); the worked example is [`example-commands/`](./example-commands/README.md).
 
 ## Why GQLKit?
 
@@ -267,6 +283,7 @@ Deep dive: [docs/ai-friendly.md](./docs/ai-friendly.md)
 - **Go + TypeScript** — generate SDKs for both languages from the same schema
 - **Single-request batching (Go + TypeScript)** — merge multiple query or mutation builders into one aliased GraphQL operation via `batch.RunQueries` / `batch.RunMutations` (Go) or `batch()` (TS) — one HTTP round trip for N operations, partial-success aware
 - **Schema introspection** — fetch schemas from any GraphQL endpoint with `gqlkit-sdl`
+- **Command lines from a schema** — `gqlkit generate-commands` and the `gqlkit-commands` module build a full CLI for any GraphQL API, made for scripts and AI agents ([docs](./docs/commands/README.md))
 - **Custom scalar mappings** — configure how GraphQL scalars map to language types via `config.jsonc`
 - **Zero runtime overhead** — generated code with minimal dependencies; the Go SDK imports only the standard library plus any package a scalar binding names (such as `github.com/google/uuid`)
 
