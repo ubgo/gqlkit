@@ -1,0 +1,92 @@
+package commands
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os/exec"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// Error codes the runner itself gives (an API error keeps the server's).
+const (
+	CodeUsage                = "usage"
+	CodeUnauthenticated      = "unauthenticated"
+	CodeForbidden            = "forbidden"
+	CodeNotFound             = "not_found"
+	CodeRateLimited          = "rate_limited"
+	CodeUnavailable          = "unavailable"
+	CodeConfirmationRequired = "confirmation_required"
+	CodeAPIError             = "api_error"
+	CodePartial              = "partial"
+	CodeInterrupted          = "interrupted"
+	CodeHook                 = "hook_failed"
+	CodeInternal             = "internal"
+)
+
+// Error is a failure with its exit code, written as one JSON line on
+// stderr. Message never holds a secret: no variables, headers or bodies.
+type Error struct {
+	Code      string `json:"code"`
+	Message   string `json:"message"`
+	Exit      int    `json:"exit"`
+	Path      []any  `json:"path,omitempty"`
+	RequestID string `json:"requestId,omitempty"`
+}
+
+func (e *Error) Error() string { return e.Message }
+
+// Exit returns an error with an exit code, a code and a message, for a
+// custom command's handler.
+func Exit(code int, errCode, msg string) error {
+	return &Error{Code: errCode, Message: msg, Exit: code}
+}
+
+// usage is an exit-2 error.
+func usage(format string, args ...any) *Error {
+	return &Error{Code: CodeUsage, Message: fmt.Sprintf(format, args...), Exit: commandspec.ExitUsage}
+}
+
+// exitError is returned by PassExit: it carries a child's exit code and
+// prints nothing, since the child already spoke on stderr.
+type exitError struct{ code int }
+
+func (e *exitError) Error() string { return fmt.Sprintf("exit status %d", e.code) }
+
+// PassExit turns a child process's *exec.ExitError into the same exit code
+// of the app, silently; nil stays nil and other errors are returned as they
+// are (a program that could not start is exit 2 by the caller's choice).
+func PassExit(err error) error {
+	if err == nil {
+		return nil
+	}
+	var ee *exec.ExitError
+	if errors.As(err, &ee) {
+		return &exitError{code: ee.ExitCode()}
+	}
+	return err
+}
+
+// toError turns any error into an *Error (or the silent child exit).
+func toError(err error) (*Error, int) {
+	var ce *exitError
+	if errors.As(err, &ce) {
+		return nil, ce.code
+	}
+	var e *Error
+	if errors.As(err, &e) {
+		return e, e.Exit
+	}
+	return &Error{Code: CodeAPIError, Message: err.Error(), Exit: commandspec.ExitAPIError}, commandspec.ExitAPIError
+}
+
+// writeError writes the error: a short human line first when stderr is a
+// terminal, then always one JSON line.
+func writeError(w io.Writer, appName string, e *Error, human bool) {
+	if human {
+		fmt.Fprintf(w, "%s: %s\n", appName, e.Message)
+	}
+	_ = output.WriteJSONLine(w, e)
+}

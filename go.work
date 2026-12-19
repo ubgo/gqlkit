@@ -6,6 +6,7 @@ use (
 	./example-go-mockapi
 	./example-ts
 	./gqlkit
+	./gqlkit-commands
 	./gqlkit-sdl
 	./mockapi
 )

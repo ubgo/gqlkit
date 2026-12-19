@@ -1,0 +1,142 @@
+package output
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+const sample = `{"values":[{"key":"API_URL","value":"https://api.example.com"},{"key":"DB","value":"a \"b\"\nc"}],"project":"shop"}`
+
+func decode(t *testing.T, s string) any {
+	t.Helper()
+	v, err := Decode([]byte(s))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+func TestJSONKeepsOrder(t *testing.T) {
+	t.Parallel()
+	var b bytes.Buffer
+	if err := Write(&b, decode(t, `{"z":1,"a":{"y":2,"b":3},"n":12345678901234567}`), Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.String(); got != `{"z":1,"a":{"y":2,"b":3},"n":12345678901234567}`+"\n" {
+		t.Fatalf("got %s", got)
+	}
+}
+
+func TestYAMLKeepsOrder(t *testing.T) {
+	t.Parallel()
+	var b bytes.Buffer
+	if err := Write(&b, decode(t, `{"z":1,"a":"x"}`), Options{Format: commandspec.Format{Kind: commandspec.FormatYAML}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.String(); got != "z: 1\na: x\n" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestKeyValueStyles(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		style, want string
+		wantErr     bool
+	}{
+		{commandspec.KVDotenv, "API_URL=\"https://api.example.com\"\nDB=\"a \\\"b\\\"\\nc\"\n", false},
+		{commandspec.KVShell, "export API_URL='https://api.example.com'\nexport DB='a \"b\"\nc'\n", false},
+		{commandspec.KVYAML, "API_URL: \"https://api.example.com\"\nDB: \"a \\\"b\\\"\\nc\"\n", false},
+		{commandspec.KVJSON, `{"API_URL":"https://api.example.com","DB":"a \"b\"\nc"}` + "\n", false},
+		{commandspec.KVPlain, "", true},
+	} {
+		var b bytes.Buffer
+		err := Write(&b, decode(t, sample), Options{Format: commandspec.Format{Kind: commandspec.FormatKeyValue, From: ".values", Key: "key", Value: "value", Style: tc.style}})
+		if (err != nil) != tc.wantErr {
+			t.Fatalf("%s: err = %v", tc.style, err)
+		}
+		if !tc.wantErr && b.String() != tc.want {
+			t.Errorf("%s:\ngot  %q\nwant %q", tc.style, b.String(), tc.want)
+		}
+	}
+}
+
+func TestTable(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)
+	data := decode(t, `[{"id":"n_01","title":"Groceries","done":false,"createdAt":"2026-12-19T09:00:00Z","user":{"name":"alice"}}]`)
+	var b bytes.Buffer
+	err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatTable}, TimeMode: commandspec.TimeRelative, Now: func() time.Time { return now },
+		Columns: []commandspec.Column{commandspec.ColumnFromPath("title"), commandspec.ColumnFromPath("createdAt"), {Title: "USER", Path: ".user.name"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "TITLE      CREATED  USER\nGroceries  3h ago   alice\n"
+	if b.String() != want {
+		t.Fatalf("got\n%s\nwant\n%s", b.String(), want)
+	}
+	b.Reset()
+	if err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatTable}, NoHeaders: true, MaxColumns: 2}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(b.String()) != "n_01  Groceries" {
+		t.Fatalf("scalar columns: %q", b.String())
+	}
+}
+
+func TestMask(t *testing.T) {
+	t.Parallel()
+	data := decode(t, `{"values":[{"key":"A","value":"s1"},{"key":"B","value":null}],"secret":"top"}`)
+	Mask(data, []string{".values[].value", ".secret"}, "***")
+	var b bytes.Buffer
+	_ = WriteJSONLine(&b, data)
+	if got := b.String(); got != `{"values":[{"key":"A","value":"***"},{"key":"B","value":null}],"secret":"***"}`+"\n" {
+		t.Fatalf("got %s", got)
+	}
+	list := decode(t, `[{"id":1,"secret":"x"}]`)
+	Mask(list, []string{".[].secret"}, "***")
+	b.Reset()
+	_ = WriteJSONLine(&b, list)
+	if !strings.Contains(b.String(), `"secret":"***"`) {
+		t.Fatalf("list mask: %s", b.String())
+	}
+	keyed := decode(t, `{"a":{"secret":"x"}}`)
+	MaskKeys(keyed, LeafNames([]string{".secret"}), "***")
+	b.Reset()
+	_ = WriteJSONLine(&b, keyed)
+	if !strings.Contains(b.String(), `"***"`) {
+		t.Fatalf("key mask: %s", b.String())
+	}
+}
+
+func TestLinesAndTemplate(t *testing.T) {
+	t.Parallel()
+	data := decode(t, `[{"customer":{"email":"alice@example.com"}},{"customer":{"email":"bob@example.com"}}]`)
+	var b bytes.Buffer
+	if err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatLines, Path: ".customer.email"}}); err != nil {
+		t.Fatal(err)
+	}
+	if b.String() != "alice@example.com\nbob@example.com\n" {
+		t.Fatalf("lines: %q", b.String())
+	}
+	b.Reset()
+	if err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatTemplate, Text: "{{len .}} customers\n"}}); err != nil {
+		t.Fatal(err)
+	}
+	if b.String() != "2 customers\n" {
+		t.Fatalf("template: %q", b.String())
+	}
+}
+
+func TestRelative(t *testing.T) {
+	t.Parallel()
+	for d, want := range map[time.Duration]string{30 * time.Second: "just now", 5 * time.Minute: "5m ago", 3 * time.Hour: "3h ago", 72 * time.Hour: "3d ago", -2 * time.Hour: "in 2h"} {
+		if got := Relative(d); got != want {
+			t.Errorf("Relative(%v) = %q, want %q", d, got, want)
+		}
+	}
+}

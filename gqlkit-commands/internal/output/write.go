@@ -1,0 +1,417 @@
+package output
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"text/tabwriter"
+	"text/template"
+	"time"
+
+	"github.com/goccy/go-yaml"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// Renderer is a format written in Go (a "go" kind format).
+type Renderer func(w io.Writer, data any) error
+
+// ErrUsage marks an error the person caused (a value a format cannot hold).
+var ErrUsage = errors.New("usage")
+
+// Options says how to write one answer.
+type Options struct {
+	// Format is the resolved format definition (kind and its settings).
+	Format commandspec.Format
+	// Pretty indents JSON.
+	Pretty bool
+	// Columns and From are the command's table settings, used when the
+	// format has none of its own.
+	Columns []commandspec.Column
+	From    string
+	// MaxColumns caps generated columns.
+	MaxColumns int
+	NoHeaders  bool
+	// TimeMode renders times in tables: relative, local or rfc3339.
+	TimeMode string
+	Now      func() time.Time
+	// Renderers are the registered go formats.
+	Renderers map[string]Renderer
+}
+
+// Write writes data (an ordered value or a plain one) in the format.
+func Write(w io.Writer, data any, o Options) error {
+	switch o.Format.Kind {
+	case commandspec.FormatJSON, "":
+		return writeJSON(w, data, o.Pretty)
+	case commandspec.FormatYAML:
+		b, err := yaml.MarshalWithOptions(yamlValue(data), yaml.UseLiteralStyleIfMultiline(true))
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(b)
+		return err
+	case commandspec.FormatTable:
+		return writeTable(w, data, o)
+	case commandspec.FormatKeyValue:
+		return writeKeyValue(w, data, o.Format)
+	case commandspec.FormatLines:
+		return writeLines(w, data, o.Format.Path)
+	case commandspec.FormatTemplate:
+		t, err := template.New("output").Parse(o.Format.Text)
+		if err != nil {
+			return fmt.Errorf("template format: %w", err)
+		}
+		return t.Execute(w, Plain(data))
+	case commandspec.FormatGo:
+		r, ok := o.Renderers[o.Format.Name]
+		if !ok {
+			return fmt.Errorf("output format %q is not registered (app.Format)", o.Format.Name)
+		}
+		return r(w, data)
+	}
+	return fmt.Errorf("unknown output format kind %q", o.Format.Kind)
+}
+
+// yamlValue turns ordered objects into map slices and JSON numbers into Go
+// numbers, so YAML keeps the key order and prints numbers unquoted.
+func yamlValue(v any) any {
+	switch t := v.(type) {
+	case *Object:
+		ms := make(yaml.MapSlice, 0, len(t.Keys))
+		for _, k := range t.Keys {
+			ms = append(ms, yaml.MapItem{Key: k, Value: yamlValue(t.Values[k])})
+		}
+		return ms
+	case []any:
+		out := make([]any, len(t))
+		for i, x := range t {
+			out[i] = yamlValue(x)
+		}
+		return out
+	case json.Number:
+		if i, err := t.Int64(); err == nil {
+			return i
+		}
+		if f, err := t.Float64(); err == nil {
+			return f
+		}
+	}
+	return v
+}
+
+// WriteJSONLine writes one compact JSON value and a newline.
+func WriteJSONLine(w io.Writer, v any) error { return writeJSON(w, v, false) }
+
+func writeJSON(w io.Writer, v any, pretty bool) error {
+	b, err := marshal(v)
+	if err != nil {
+		return err
+	}
+	if pretty {
+		var buf bytes.Buffer
+		if err := json.Indent(&buf, b, "", "  "); err != nil {
+			return err
+		}
+		b = buf.Bytes()
+	}
+	_, err = w.Write(append(b, '\n'))
+	return err
+}
+
+// simplePath is a jq path of plain field names (".values", ".a.b").
+var simplePath = regexp.MustCompile(`^(\.[A-Za-z_][A-Za-z0-9_]*)+$`)
+
+// items is the list a table or keyvalue format shows: from's result, else
+// the value itself when it is a list, else the value as one row.
+func items(data any, from string) ([]any, error) {
+	if simplePath.MatchString(from) {
+		v := data
+		for _, f := range strings.Split(from[1:], ".") {
+			o, ok := v.(*Object)
+			if !ok {
+				v = nil
+				break
+			}
+			v = o.Values[f]
+		}
+		if arr, ok := v.([]any); ok {
+			return arr, nil
+		}
+		if v != nil {
+			return []any{v}, nil
+		}
+	}
+	if from != "" && from != "." {
+		res, err := jqx.Run(from, Plain(data), nil)
+		if err != nil {
+			return nil, err
+		}
+		if len(res) == 1 {
+			if arr, ok := res[0].([]any); ok {
+				return arr, nil
+			}
+		}
+		return res, nil
+	}
+	if arr, ok := data.([]any); ok {
+		return arr, nil
+	}
+	if data == nil {
+		return nil, nil
+	}
+	return []any{data}, nil
+}
+
+func writeTable(w io.Writer, data any, o Options) error {
+	from, cols := o.From, o.Columns
+	if o.Format.From != "" {
+		from = o.Format.From
+	}
+	if len(o.Format.Columns) > 0 {
+		cols = o.Format.Columns
+	}
+	rows, err := items(data, from)
+	if err != nil {
+		return err
+	}
+	if len(cols) == 0 {
+		cols = scalarColumns(rows, o.MaxColumns)
+	}
+	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	if !o.NoHeaders {
+		titles := make([]string, len(cols))
+		for i, c := range cols {
+			titles[i] = c.Title
+		}
+		fmt.Fprintln(tw, strings.Join(titles, "\t"))
+	}
+	for _, r := range rows {
+		cells := make([]string, len(cols))
+		pr := Plain(r)
+		for i, c := range cols {
+			res, err := jqx.Run(c.Path, pr, nil)
+			if err != nil {
+				return err
+			}
+			var parts []string
+			for _, x := range res {
+				parts = append(parts, cell(x, o))
+			}
+			s := strings.Join(parts, ",")
+			if c.Width > 0 && len([]rune(s)) > c.Width {
+				s = string([]rune(s)[:c.Width-1]) + "…"
+			}
+			cells[i] = s
+		}
+		fmt.Fprintln(tw, strings.TrimRight(strings.Join(cells, "\t"), "\t"))
+	}
+	return tw.Flush()
+}
+
+// scalarColumns are the first row's top-level scalar fields.
+func scalarColumns(rows []any, max int) []commandspec.Column {
+	if len(rows) == 0 {
+		return []commandspec.Column{{Title: "VALUE", Path: "."}}
+	}
+	var keys []string
+	var values map[string]any
+	switch o := rows[0].(type) {
+	case *Object:
+		keys, values = o.Keys, o.Values
+	case map[string]any:
+		values = o
+		keys = slices.Sorted(maps.Keys(o))
+	default:
+		return []commandspec.Column{{Title: "VALUE", Path: "."}}
+	}
+	var cols []commandspec.Column
+	for _, k := range keys {
+		switch values[k].(type) {
+		case map[string]any:
+			continue
+		case *Object, []any:
+			continue
+		}
+		cols = append(cols, commandspec.ColumnFromPath(k))
+		if max > 0 && len(cols) == max {
+			break
+		}
+	}
+	return cols
+}
+
+// cell renders one table value.
+func cell(v any, o Options) string {
+	switch t := v.(type) {
+	case nil:
+		return ""
+	case string:
+		return timeCell(t, o)
+	case float64:
+		return strconv.FormatFloat(t, 'f', -1, 64)
+	case bool:
+		return strconv.FormatBool(t)
+	}
+	b, _ := marshal(v)
+	return string(b)
+}
+
+// timeCell renders an RFC 3339 time per output.table.time; other strings
+// are returned as they are.
+func timeCell(s string, o Options) string {
+	if len(s) < 20 || s[10] != 'T' || o.TimeMode == commandspec.TimeRFC3339 || o.TimeMode == "" {
+		return s
+	}
+	t, err := time.Parse(time.RFC3339Nano, s)
+	if err != nil {
+		return s
+	}
+	if o.TimeMode == commandspec.TimeLocal {
+		return t.Local().Format("2006-01-02 15:04")
+	}
+	now := time.Now
+	if o.Now != nil {
+		now = o.Now
+	}
+	return Relative(now().Sub(t))
+}
+
+// Relative renders an age: "just now", "5m ago", "3h ago", "2d ago", or
+// "in 3h" for a time ahead.
+func Relative(d time.Duration) string {
+	suffix := " ago"
+	prefix := ""
+	if d < 0 {
+		d, suffix, prefix = -d, "", "in "
+	}
+	switch {
+	case d < time.Minute:
+		if prefix != "" {
+			return "in a moment"
+		}
+		return "just now"
+	case d < time.Hour:
+		return prefix + strconv.Itoa(int(d/time.Minute)) + "m" + suffix
+	case d < 48*time.Hour:
+		return prefix + strconv.Itoa(int(d/time.Hour)) + "h" + suffix
+	case d < 60*24*time.Hour:
+		return prefix + strconv.Itoa(int(d/(24*time.Hour))) + "d" + suffix
+	case d < 2*365*24*time.Hour:
+		return prefix + strconv.Itoa(int(d/(30*24*time.Hour))) + "mo" + suffix
+	}
+	return prefix + strconv.Itoa(int(d/(365*24*time.Hour))) + "y" + suffix
+}
+
+// field reads a key-value item's key or value: a field name, or a jq path
+// when it starts with a dot.
+func field(item any, name string) (string, error) {
+	var v any
+	if strings.HasPrefix(name, ".") {
+		res, err := jqx.Run(name, Plain(item), nil)
+		if err != nil {
+			return "", err
+		}
+		if len(res) > 0 {
+			v = res[0]
+		}
+	} else if o, ok := item.(*Object); ok {
+		v = o.Values[name]
+	} else if m, ok := item.(map[string]any); ok {
+		v = m[name]
+	}
+	switch t := v.(type) {
+	case nil:
+		return "", nil
+	case string:
+		return t, nil
+	case json.Number:
+		return t.String(), nil
+	}
+	b, err := marshal(v)
+	return string(b), err
+}
+
+func writeKeyValue(w io.Writer, data any, f commandspec.Format) error {
+	rows, err := items(data, f.From)
+	if err != nil {
+		return err
+	}
+	type kv struct{ k, v string }
+	pairs := make([]kv, 0, len(rows))
+	for _, r := range rows {
+		k, err := field(r, f.Key)
+		if err != nil {
+			return err
+		}
+		v, err := field(r, f.Value)
+		if err != nil {
+			return err
+		}
+		pairs = append(pairs, kv{k, v})
+	}
+	var b strings.Builder
+	switch f.Style {
+	case commandspec.KVJSON:
+		obj := &Object{Values: map[string]any{}}
+		for _, p := range pairs {
+			obj.Set(p.k, p.v)
+		}
+		return writeJSON(w, obj, false)
+	case commandspec.KVPlain:
+		for _, p := range pairs {
+			if strings.ContainsAny(p.v, "\r\n") {
+				return fmt.Errorf("%w: %s has a line break, which the plain style cannot hold; use the dotenv style", ErrUsage, p.k)
+			}
+			b.WriteString(p.k + "=" + p.v + "\n")
+		}
+	case commandspec.KVYAML:
+		for _, p := range pairs {
+			q, _ := marshal(p.v)
+			b.WriteString(p.k + ": " + string(q) + "\n")
+		}
+	case commandspec.KVShell:
+		for _, p := range pairs {
+			b.WriteString("export " + p.k + "='" + strings.ReplaceAll(p.v, "'", `'\''`) + "'\n")
+		}
+	default: // dotenv
+		r := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`)
+		for _, p := range pairs {
+			b.WriteString(p.k + `="` + r.Replace(p.v) + "\"\n")
+		}
+	}
+	_, err = io.WriteString(w, b.String())
+	return err
+}
+
+func writeLines(w io.Writer, data any, path string) error {
+	rows, err := items(data, "")
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		res, err := jqx.Run(path, Plain(r), nil)
+		if err != nil {
+			return err
+		}
+		for _, x := range res {
+			if s, ok := x.(string); ok {
+				fmt.Fprintln(w, s)
+				continue
+			}
+			if x == nil {
+				continue
+			}
+			b, _ := marshal(x)
+			fmt.Fprintln(w, string(b))
+		}
+	}
+	return nil
+}

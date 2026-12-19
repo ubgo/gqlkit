@@ -29,7 +29,7 @@ func Llms(l *commandspec.List) string {
 	w("Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.\n\n")
 
 	w("## Global flags\n\n")
-	for _, f := range globalFlagDocs(l) {
+	for _, f := range GlobalFlags(l) {
 		w("- `%s`: %s\n", f[0], f[1])
 	}
 	w("\n")
@@ -226,8 +226,9 @@ func ExitCodes(l *commandspec.List) [][2]string {
 	return out
 }
 
-// globalFlagDocs describes the global flags the app mounts.
-func globalFlagDocs(l *commandspec.List) [][2]string {
+// GlobalFlags describes the global flags the app mounts, as [flag, doc]
+// pairs; the runner's describe uses the same list.
+func GlobalFlags(l *commandspec.List) [][2]string {
 	docs := map[string]string{
 		commandspec.FlagProfile:     "use a named profile",
 		commandspec.FlagHost:        "server URL (also " + l.App.EnvPrefix + "_HOST)",

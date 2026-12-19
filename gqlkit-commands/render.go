@@ -1,0 +1,392 @@
+package commands
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// format is a resolved output format.
+type format struct {
+	name    string
+	def     commandspec.Format
+	compact bool // --json or a pipe: one-line JSON
+}
+
+// builtinFormats are the formats every app has (yaml only when on).
+func (inv *invocation) builtinFormats() map[string]commandspec.Format {
+	m := map[string]commandspec.Format{
+		commandspec.FormatJSON:  {Kind: commandspec.FormatJSON},
+		commandspec.FormatTable: {Kind: commandspec.FormatTable},
+	}
+	if commandspec.IsTrue(inv.list.Output.YAML) {
+		m[commandspec.FormatYAML] = commandspec.Format{Kind: commandspec.FormatYAML}
+	}
+	return m
+}
+
+// formatNames lists the format names a command allows.
+func (inv *invocation) formatNames(c *commandspec.Command) []string {
+	if c != nil && c.Output != nil && len(c.Output.Formats) > 0 {
+		return c.Output.Formats
+	}
+	names := map[string]bool{}
+	for n := range inv.builtinFormats() {
+		names[n] = true
+	}
+	for n := range inv.list.Output.Formats {
+		names[n] = true
+	}
+	return slices.Sorted(maps.Keys(names))
+}
+
+// formatFor resolves the output format: -o / --json / the command's
+// format flag, <PREFIX>_OUTPUT, the command's default, then the terminal
+// or pipe default.
+func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, error) {
+	name, compact := "", false
+	if c != nil && c.Output != nil && c.Output.FormatFlag != "" && inv.flags != nil {
+		if s, ok := inv.flags.valueFlag(c.Output.FormatFlag); ok {
+			name = s
+		}
+	}
+	switch {
+	case name != "":
+	case inv.g.output != "":
+		name = inv.g.output
+	case inv.g.json:
+		name, compact = commandspec.FormatJSON, true
+	case inv.app.getenv(inv.app.prefixed(commandspec.EnvOutput)) != "":
+		name = inv.app.getenv(inv.app.prefixed(commandspec.EnvOutput))
+	case c != nil && c.Output != nil && c.Output.Default != "":
+		name = c.Output.Default
+	case inv.app.stdoutTTY():
+		name = inv.list.Output.Default.TTY
+		if name == "" {
+			name = commandspec.FormatJSON
+			if isList {
+				name = commandspec.FormatTable
+			}
+		}
+	default:
+		name, compact = inv.list.Output.Default.Pipe, true
+	}
+	if c != nil && c.Output != nil && len(c.Output.Formats) > 0 && !slices.Contains(c.Output.Formats, name) {
+		return format{}, usage("%s: format %q is not one of %s", c.Name, name, strings.Join(c.Output.Formats, ", "))
+	}
+	if f, ok := inv.list.Output.Formats[name]; ok {
+		return format{name: name, def: *f, compact: compact || !inv.pretty()}, nil
+	}
+	if f, ok := inv.builtinFormats()[name]; ok {
+		return format{name: name, def: f, compact: compact || !inv.pretty()}, nil
+	}
+	return format{}, usage("unknown output format %q; use one of %s", name, strings.Join(inv.formatNames(c), ", "))
+}
+
+// pretty applies output.pretty.
+func (inv *invocation) pretty() bool {
+	switch inv.list.Output.Pretty {
+	case commandspec.PrettyAlways:
+		return true
+	case commandspec.PrettyNever:
+		return false
+	}
+	return inv.app.stdoutTTY()
+}
+
+// masks reports whether a format masks secret fields.
+func masks(f commandspec.Format) bool {
+	switch f.Kind {
+	case commandspec.FormatJSON, commandspec.FormatYAML, commandspec.FormatTable:
+		return true
+	}
+	return false
+}
+
+// showSecrets reports whether secrets print unmasked for a command.
+func (inv *invocation) showSecrets(c *commandspec.Command, f commandspec.Format) bool {
+	if inv.g.showSecrets || !masks(f) {
+		return true
+	}
+	// "secrets": "show" shows real values in the formats made to hand values
+	// over; the table still masks.
+	return c != nil && c.Secrets == commandspec.SecretsShow && f.Kind != commandspec.FormatTable
+}
+
+// mask masks secret fields of an answer in place.
+func (inv *invocation) mask(c *commandspec.Command, data any) {
+	if c == nil {
+		return
+	}
+	if inv.g.selectSet != "" {
+		output.MaskKeys(data, output.LeafNames(c.SecretPaths), inv.list.Secrets.Mask)
+		return
+	}
+	output.Mask(data, c.SecretPaths, inv.list.Secrets.Mask)
+}
+
+// printResult writes a command's answer: mask, --jq, --limit, format.
+func (inv *invocation) printResult(c *commandspec.Command, r *Result) error {
+	if err := inv.print(c, output.Clone(r.data), c.List); err != nil {
+		return err
+	}
+	if r.partial != nil {
+		return r.partial
+	}
+	return nil
+}
+
+// print writes one value through the selected format.
+func (inv *invocation) print(c *commandspec.Command, data any, isList bool) error {
+	f, err := inv.formatFor(c, isList)
+	if err != nil {
+		return err
+	}
+	if !inv.showSecrets(c, f.def) {
+		inv.mask(c, data)
+	}
+	if inv.g.limit > 0 {
+		data = truncate(c, data, inv.g.limit)
+	}
+	if inv.g.jq != "" {
+		res, err := jqx.Run(inv.g.jq, output.Plain(data), nil)
+		if err != nil {
+			return usage("--jq: %v", err)
+		}
+		if len(res) == 1 {
+			data = res[0]
+		} else {
+			for _, x := range res {
+				if err := inv.write(c, x, f); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}
+	return inv.write(c, data, f)
+}
+
+// write renders one value.
+func (inv *invocation) write(c *commandspec.Command, data any, f format) error {
+	o := output.Options{
+		Format:     f.def,
+		Pretty:     !f.compact,
+		MaxColumns: inv.list.Output.Table.MaxColumns,
+		NoHeaders:  inv.g.noHeaders,
+		TimeMode:   inv.list.Output.Table.Time,
+		Now:        inv.app.now,
+		Renderers:  inv.app.renderers,
+	}
+	if c != nil && c.Output != nil {
+		o.Columns, o.From = c.Output.Columns, c.Output.From
+	}
+	if o.From == "" && c != nil && c.Paging != nil && f.def.Kind == commandspec.FormatTable && inv.g.jq == "" {
+		if _, isList := data.([]any); !isList {
+			data = orderedItems(data, c.Paging.Items)
+		}
+	}
+	err := output.Write(inv.app.out, data, o)
+	if errors.Is(err, output.ErrUsage) {
+		return usage("%s", strings.TrimPrefix(err.Error(), output.ErrUsage.Error()+": "))
+	}
+	return err
+}
+
+// truncate keeps the first n items of a list answer (or its page items).
+func truncate(c *commandspec.Command, data any, n int) any {
+	if arr, ok := data.([]any); ok {
+		if len(arr) > n {
+			return arr[:n]
+		}
+		return arr
+	}
+	return data
+}
+
+// orderedItems extracts page items keeping key order, for the item paths
+// the generator writes: ".", ".field", "[.a[].b]". Other paths go through
+// jq (keys then print sorted).
+func orderedItems(data any, path string) []any {
+	switch {
+	case path == "." || path == "":
+		if arr, ok := data.([]any); ok {
+			return arr
+		}
+		return []any{data}
+	case strings.HasPrefix(path, "[.") && strings.HasSuffix(path, "]") && strings.Count(path, "[]") == 1:
+		inner := strings.TrimSuffix(strings.TrimPrefix(path, "[."), "]")
+		listField, itemField, _ := strings.Cut(inner, "[].")
+		var out []any
+		for _, x := range listAt(data, listField) {
+			if o, ok := x.(*output.Object); ok {
+				if v, ok := o.Get(itemField); ok {
+					out = append(out, v)
+				}
+			}
+		}
+		return out
+	case strings.HasPrefix(path, ".") && !strings.ContainsAny(path[1:], ".[]|( "):
+		return listAt(data, path[1:])
+	}
+	res, err := jqx.Run(path, output.Plain(data), nil)
+	if err != nil {
+		return nil
+	}
+	if len(res) == 1 {
+		if arr, ok := res[0].([]any); ok {
+			return arr
+		}
+	}
+	return res
+}
+
+func listAt(data any, field string) []any {
+	o, ok := data.(*output.Object)
+	if !ok {
+		return nil
+	}
+	v, _ := o.Get(field)
+	arr, _ := v.([]any)
+	return arr
+}
+
+// runPaged follows pages for --all. In a pipe with output.listStream (and
+// a JSON format) every item is one JSON line as it arrives; otherwise the
+// items are collected and printed as one list.
+func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool) (*Result, error) {
+	spec := c.Paging
+	pageSize := inv.list.Paging.PageSize
+	if spec.Max > 0 && pageSize > spec.Max {
+		pageSize = spec.Max
+	}
+	maxItems := inv.list.Paging.MaxItems
+	byLimit := false
+	if inv.g.limit > 0 && inv.g.limit < maxItems {
+		maxItems, byLimit = inv.g.limit, true
+	}
+	f, err := inv.formatFor(c, true)
+	if err != nil {
+		return nil, err
+	}
+	stream := mayStream && !inv.app.stdoutTTY() && commandspec.IsTrue(inv.list.Output.ListStream) && f.def.Kind == commandspec.FormatJSON
+	limitArg, cursorArg, offsetArg := argByName(c, spec.Limit), argByName(c, spec.Cursor), argByName(c, spec.Offset)
+	var all []any
+	count, offset := 0, 0
+	var cursor any
+	for {
+		vars := cloneAny(cl.vars).(map[string]any)
+		size := pageSize
+		if rest := maxItems - count; rest < size {
+			size = rest
+		}
+		if limitArg != nil {
+			setVar(vars, limitArg, size)
+		}
+		if cursorArg != nil && cursor != nil {
+			setVar(vars, cursorArg, cursor)
+		}
+		if offsetArg != nil && spec.Style == commandspec.PagingOffset {
+			setVar(vars, offsetArg, offset)
+		}
+		page := *cl
+		page.vars = vars
+		ans, err := inv.send(&page)
+		if err != nil {
+			return nil, err
+		}
+		data, err := inv.unwrap(&page, ans)
+		if err != nil {
+			return nil, err
+		}
+		if !inv.showSecrets(c, f.def) {
+			inv.mask(c, data)
+		}
+		items := orderedItems(data, spec.Items)
+		for _, it := range items {
+			if count >= maxItems {
+				break
+			}
+			count++
+			if stream {
+				if err := inv.streamItem(it); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			all = append(all, it)
+		}
+		if count >= maxItems {
+			if !byLimit {
+				fmt.Fprintf(inv.app.errOut, "stopped at %d items (paging.maxItems); pass --limit to choose a lower stop\n", count)
+			}
+			break
+		}
+		if len(items) == 0 {
+			break
+		}
+		next, more := nextPage(data, spec, len(items), size)
+		if !more {
+			break
+		}
+		if spec.Style == commandspec.PagingOffset {
+			offset += len(items)
+		} else {
+			cursor = next
+		}
+	}
+	if stream {
+		return nil, nil
+	}
+	if all == nil {
+		all = []any{}
+	}
+	limit := inv.g.limit
+	inv.g.limit = 0 // already applied
+	err = inv.print(c, all, true)
+	inv.g.limit = limit
+	return nil, err
+}
+
+// streamItem writes one item as a JSON line (with --jq applied).
+func (inv *invocation) streamItem(it any) error {
+	if inv.g.jq == "" {
+		return output.WriteJSONLine(inv.app.out, it)
+	}
+	res, err := jqx.Run(inv.g.jq, output.Plain(it), nil)
+	if err != nil {
+		return usage("--jq: %v", err)
+	}
+	for _, x := range res {
+		if err := output.WriteJSONLine(inv.app.out, x); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// nextPage reads where the next page starts and whether there is one.
+func nextPage(data any, spec *commandspec.PagingSpec, got, size int) (any, bool) {
+	plain := output.Plain(data)
+	switch spec.Style {
+	case commandspec.PagingOffset:
+		return nil, got >= size
+	case commandspec.PagingRelay:
+		if spec.HasNext != "" {
+			if v, ok, _ := jqx.One(spec.HasNext, plain, nil); !ok || !jqx.Truthy(v) {
+				return nil, false
+			}
+		}
+	}
+	v, ok, _ := jqx.One(spec.Next, plain, nil)
+	if !ok || v == "" {
+		return nil, false
+	}
+	return v, true
+}
