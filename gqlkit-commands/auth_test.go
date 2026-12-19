@@ -635,3 +635,27 @@ func TestCobraRefusalsAreUsage(t *testing.T) {
 		}
 	}
 }
+
+func TestNonGraphQLErrorBodies(t *testing.T) {
+	t.Parallel()
+	e := shopEnv(t)
+	rows := []struct {
+		status        int
+		body          string
+		exit          int
+		code, message string
+	}{
+		{401, `{"error":{"code":"auth.key_expired","message":"This key expired."}}`, 3, "auth.key_expired", "This key expired."},
+		{403, `{"error":"no access to this workspace"}`, 4, "forbidden", "no access to this workspace"},
+		{404, `{"code":"record.not_found","message":"gone"}`, 5, "record.not_found", "gone"},
+		{502, `<html>bad gateway</html>`, 8, "unavailable", "the server answered HTTP 502"},
+	}
+	for _, row := range rows {
+		e.fake.handlers["order"] = func(gqlReq) (int, string, map[string]string) { return row.status, row.body, nil }
+		r := e.run("", "order", "get", "o_1")
+		got := r.errLine(t)
+		if r.code != row.exit || got.Code != row.code || got.Message != row.message {
+			t.Fatalf("%d %s: exit %d %+v", row.status, row.body, r.code, got)
+		}
+	}
+}

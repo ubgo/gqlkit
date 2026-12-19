@@ -210,6 +210,48 @@ type transportError struct {
 	status    int
 	err       error
 	requestID string
+	// code and message come from a non-GraphQL error body (an auth gate
+	// or a proxy in front of the API), when it has one of the usual shapes.
+	code, message string
+}
+
+// restError reads the code and message of the usual non-GraphQL error
+// bodies: {"error":{"code","message"}}, {"error":"message"},
+// {"code","message"} and {"message"}. Anything else gives "", "".
+func restError(raw []byte) (code, msg string) {
+	var body struct {
+		Error   json.RawMessage `json:"error"`
+		Code    any             `json:"code"`
+		Message string          `json:"message"`
+	}
+	if json.Unmarshal(raw, &body) != nil {
+		return "", ""
+	}
+	if len(body.Error) > 0 {
+		var nested struct {
+			Code    any    `json:"code"`
+			Message string `json:"message"`
+		}
+		var s string
+		switch {
+		case json.Unmarshal(body.Error, &s) == nil:
+			return "", s
+		case json.Unmarshal(body.Error, &nested) == nil:
+			return scalarCode(nested.Code), nested.Message
+		}
+	}
+	return scalarCode(body.Code), body.Message
+}
+
+// scalarCode is a code field that may be a string or a number.
+func scalarCode(v any) string {
+	switch t := v.(type) {
+	case string:
+		return t
+	case float64:
+		return strconv.FormatFloat(t, 'f', -1, 64)
+	}
+	return ""
 }
 
 func (e *transportError) Error() string {
@@ -266,7 +308,8 @@ func (inv *invocation) attempt(endpoint string, h http.Header, c *call, vars map
 	if resp.StatusCode == http.StatusOK {
 		return nil, true, 0, &transportError{status: resp.StatusCode, err: errors.New("the answer is not a GraphQL response"), requestID: reqID}
 	}
-	return nil, true, retryAfter(resp.Header.Get("Retry-After"), inv.app.now()), &transportError{status: resp.StatusCode, requestID: reqID}
+	code, msg := restError(raw)
+	return nil, true, retryAfter(resp.Header.Get("Retry-After"), inv.app.now()), &transportError{status: resp.StatusCode, requestID: reqID, code: code, message: msg}
 }
 
 func prefixIf(prefix, s string) string {
@@ -336,16 +379,22 @@ func (inv *invocation) mapTransportError(err error) error {
 		}
 		return &Error{Code: CodeUnavailable, Message: msg, Exit: commandspec.ExitUnavailable}
 	}
-	exit := errmap.Code(inv.list.Errors, "", te.status)
-	code := commandspec.ExitNames[exit]
+	exit := errmap.Code(inv.list.Errors, te.code, te.status)
+	code := te.code
+	if code == "" {
+		code = commandspec.ExitNames[exit]
+	}
 	if code == "" {
 		code = inv.list.Errors.Exits[strconv.Itoa(exit)]
 	}
 	msg := fmt.Sprintf("the server answered HTTP %d", te.status)
-	if te.err != nil {
+	switch {
+	case te.message != "":
+		msg = te.message
+	case te.err != nil:
 		msg = te.err.Error()
 	}
-	return &Error{Code: code, Message: msg, Exit: exit, RequestID: te.requestID}
+	return &Error{Code: code, Message: errmap.Message(inv.list.Errors, code, msg), Exit: exit, RequestID: te.requestID}
 }
 
 // finish maps GraphQL errors and runs the after hooks.
