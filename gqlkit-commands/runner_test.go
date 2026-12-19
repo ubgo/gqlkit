@@ -185,7 +185,7 @@ func TestExportFormats(t *testing.T) {
 	e := shopEnv(t)
 	e.fake.on("exportEnvironment", `{"project":"shop-api","environment":"dev","values":[{"key":"API_URL","value":"https://api.example.com"},{"key":"DB","value":"postgres://db"}]}`)
 	r := e.run("", "export")
-	if r.stdout != "API_URL=\"https://api.example.com\"\nDB=\"postgres://db\"\n" {
+	if r.stdout != "API_URL=https://api.example.com\nDB=postgres://db\n" {
 		t.Fatalf("env: %q %s", r.stdout, r.stderr)
 	}
 	r = e.run("", "export", "--format", "docker")

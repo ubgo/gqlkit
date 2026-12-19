@@ -382,9 +382,8 @@ func writeKeyValue(w io.Writer, data any, f commandspec.Format) error {
 			b.WriteString("export " + p.k + "='" + strings.ReplaceAll(p.v, "'", `'\''`) + "'\n")
 		}
 	default: // dotenv
-		r := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`)
 		for _, p := range pairs {
-			b.WriteString(p.k + `="` + r.Replace(p.v) + "\"\n")
+			b.WriteString(p.k + "=" + QuoteDotenv(p.v) + "\n")
 		}
 	}
 	_, err = io.WriteString(w, b.String())
@@ -414,4 +413,33 @@ func writeLines(w io.Writer, data any, path string) error {
 		}
 	}
 	return nil
+}
+
+// safeBare reports whether r may appear in a dotenv value written bare.
+func safeBare(r rune) bool {
+	switch {
+	case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+		return true
+	}
+	return strings.ContainsRune("_-.,:/@+=%^~", r)
+}
+
+// QuoteDotenv writes a value so dotenv readers (docker compose env_file
+// and the common dotenv libraries) read it back exactly and never expand
+// it: bare when it holds only safe characters, in single quotes (literal
+// everywhere, line breaks included) when it has no single quote, else in
+// double quotes with \ " $ and line breaks escaped, so compose does not
+// expand a $.
+func QuoteDotenv(v string) string {
+	if v == "" {
+		return "''"
+	}
+	if strings.IndexFunc(v, func(r rune) bool { return !safeBare(r) }) < 0 {
+		return v
+	}
+	if !strings.Contains(v, "'") {
+		return "'" + v + "'"
+	}
+	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "\r", `\r`, "\n", `\n`)
+	return `"` + r.Replace(v) + `"`
 }

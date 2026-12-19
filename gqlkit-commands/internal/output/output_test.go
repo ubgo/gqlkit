@@ -48,7 +48,7 @@ func TestKeyValueStyles(t *testing.T) {
 		style, want string
 		wantErr     bool
 	}{
-		{commandspec.KVDotenv, "API_URL=\"https://api.example.com\"\nDB=\"a \\\"b\\\"\\nc\"\n", false},
+		{commandspec.KVDotenv, "API_URL=https://api.example.com\nDB='a \"b\"\nc'\n", false},
 		{commandspec.KVShell, "export API_URL='https://api.example.com'\nexport DB='a \"b\"\nc'\n", false},
 		{commandspec.KVYAML, "API_URL: \"https://api.example.com\"\nDB: \"a \\\"b\\\"\\nc\"\n", false},
 		{commandspec.KVJSON, `{"API_URL":"https://api.example.com","DB":"a \"b\"\nc"}` + "\n", false},
@@ -137,6 +137,22 @@ func TestRelative(t *testing.T) {
 	for d, want := range map[time.Duration]string{30 * time.Second: "just now", 5 * time.Minute: "5m ago", 3 * time.Hour: "3h ago", 72 * time.Hour: "3d ago", -2 * time.Hour: "in 2h"} {
 		if got := Relative(d); got != want {
 			t.Errorf("Relative(%v) = %q, want %q", d, got, want)
+		}
+	}
+}
+
+func TestQuoteDotenv(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{"", "''"},
+		{"plain_value-1.2:3/4@5+6=7%8^9~0,", "plain_value-1.2:3/4@5+6=7%8^9~0,"},
+		{"has space", "'has space'"},
+		{"cost $5 and ${HOME}", "'cost $5 and ${HOME}'"},
+		{"two\nlines", "'two\nlines'"},
+		{`it's $HOME "x" \ y`, `"it's \$HOME \"x\" \\ y"`},
+		{"it's\r\nnext", `"it's\r\nnext"`},
+	} {
+		if got := QuoteDotenv(tc.in); got != tc.want {
+			t.Errorf("QuoteDotenv(%q) = %s, want %s", tc.in, got, tc.want)
 		}
 	}
 }

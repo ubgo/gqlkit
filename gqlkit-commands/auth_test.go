@@ -339,17 +339,17 @@ func TestArgumentPrecedence(t *testing.T) {
 func TestOutputPrecedence(t *testing.T) {
 	t.Parallel()
 	e := shopEnv(t)
-	e.fake.on("exportEnvironment", `{"project":"shop-api","environment":"dev","values":[{"key":"A","value":"1"}]}`)
+	e.fake.on("exportEnvironment", `{"project":"shop-api","environment":"dev","values":[{"key":"A","value":"1 2"}]}`)
 	rows := []struct {
 		name string
 		env  string
 		args []string
 		want string
 	}{
-		{name: "formatFlag", env: "yaml", args: []string{"--format", "docker"}, want: "A=1\n"},
-		{name: "-o", env: "yaml", args: []string{"-o", "json"}, want: `{"project":"shop-api","environment":"dev","values":[{"key":"A","value":"1"}]}` + "\n"},
-		{name: "ACME_OUTPUT", env: "docker", want: "A=1\n"},
-		{name: "command default", want: "A=\"1\"\n"},
+		{name: "formatFlag", env: "yaml", args: []string{"--format", "docker"}, want: "A=1 2\n"},
+		{name: "-o", env: "yaml", args: []string{"-o", "json"}, want: `{"project":"shop-api","environment":"dev","values":[{"key":"A","value":"1 2"}]}` + "\n"},
+		{name: "ACME_OUTPUT", env: "docker", want: "A=1 2\n"},
+		{name: "command default", want: "A='1 2'\n"},
 	}
 	for _, r := range rows {
 		if r.env != "" {
