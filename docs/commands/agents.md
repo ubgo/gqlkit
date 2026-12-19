@@ -1,6 +1,6 @@
 # Agents and scripts
 
-A binary built with gqlkit-commands is made to be driven by programs as much as by people: CI jobs, shell scripts and AI coding agents. This page lists what such a caller can rely on for the generated commands of every app, with the default config. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`).
+A binary built with gqlkit-commands is made to be driven by programs as much as by people: CI jobs, shell scripts and AI coding agents. This page lists what such a caller can rely on for the generated commands of every app, with the default settings. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`).
 
 The runner only translates: command-line input into a GraphQL request, and the answer into output and an exit code. How a request reaches the server (address, token, sign-in, retries, timeouts) is the app's own code, so `acme --help` and the app's own docs say how to sign in and where to point it. The promises below are about the translation, and hold whatever the app does around it.
 
@@ -157,7 +157,7 @@ A secret argument shows up as its `--<flag>-stdin` flag with `"secret": true`, n
 
 ## llms.txt
 
-`gqlkit generate-commands` writes an `llms.txt` next to the command list, and the binary prints the same page with `describe --llms`. It points at `--help` for sign-in and the app's own flags, then lists the translation flags, every visible command with its flags and examples, the output and error rules and the exit codes. Publish it with the binary (in the repo, on the docs site) so an agent can read it before it runs anything. The start of the example's page:
+The generator (`commandgen.Generate`) writes an `llms.txt` next to the generated command list, and the binary prints the same page with `describe --llms`. It points at `--help` for sign-in and the app's own flags, then lists the translation flags, every visible command with its flags and examples, the output and error rules and the exit codes. Publish it with the binary (in the repo, on the docs site) so an agent can read it before it runs anything. The start of the example's page:
 
 ```
 $ acme describe --llms
@@ -170,7 +170,7 @@ Every command prints JSON when piped; errors are one JSON line on stderr; exit c
 Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
 ```
 
-The full page: [`example-commands/llms.txt`](../../example-commands/llms.txt). `describe --llms` names the translation flags as the app renamed them; the file the generator writes shows the default names.
+The full page: [`example-commands/cmdlist/llms.txt`](../../example-commands/cmdlist/llms.txt). `describe --llms` names the translation flags as the app renamed them; the file the generator writes shows the default names.
 
 ## Preview with --dry-run
 
@@ -190,7 +190,7 @@ Before hooks do not run on a dry run.
 
 ## Secrets
 
-These hold in every app, whatever its config:
+These hold in every app, whatever its generator hooks set:
 
 - **No secret argument in argv.** A secret argument has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused without echoing the value:
 

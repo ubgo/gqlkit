@@ -1,6 +1,6 @@
 # gqlkit documentation
 
-gqlkit generates typed GraphQL client SDKs for Go and TypeScript from a schema. You fetch the schema once (`gqlkit-sdl`), generate an SDK from it (`gqlkit`), and then write queries in code with builders that pick fields at the call site. It can also turn a schema into a full command line for the API (`gqlkit generate-commands` plus the `gqlkit-commands` Go module). This page is the map of every guide and runnable example in the repo.
+gqlkit generates typed GraphQL client SDKs for Go and TypeScript from a schema. You fetch the schema once (`gqlkit-sdl`), generate an SDK from it (`gqlkit`), and then write queries in code with builders that pick fields at the call site. It can also turn a schema into a full command line for the API (the `commandgen` generator library plus the `gqlkit-commands` Go module). This page is the map of every guide and runnable example in the repo.
 
 ![How gqlkit fits together: generated SDK request/response stack at run time, and the gqlkit-sdl to gqlkit generate pipeline at build time](assets/architecture.svg)
 
@@ -104,15 +104,15 @@ Twelve steps from a first query to a production setup. Each step names what you 
 
 ## Command lines from a schema
 
-`gqlkit generate-commands` reads a schema and `commands.config.jsonc` and writes a command list; the `gqlkit-commands` Go module turns it into a CLI with sign-in, profiles, output formats, paging, fixed exit codes and `describe --json` for agents. Overview: [commands/README.md](commands/README.md).
+The `commandgen` library, called from a project's own `gen/main.go`, reads a schema and writes Go code that builds a command list; filters, hooks and templates shape it. The `gqlkit-commands` Go module mounts it under the app's own root command, with output formats, paging, fixed exit codes and `describe --json` for agents; sign-in and tokens stay the app's. Overview: [commands/README.md](commands/README.md).
 
 | Page | Covers |
 | --- | --- |
-| [Getting started](commands/getting-started.md) | config, `generate-commands`, a 15-line `main.go`, login, commands, output formats, `--dry-run` |
-| [Paging](commands/paging.md) | nothing paged unless the config says so, the summary and hints, every style, APIs with their own names, arguments named like runner flags, safety stops |
-| [Config reference](commands/config-reference.md) | every config key with its default, translation flags, precedence, exit codes |
+| [Getting started](commands/getting-started.md) | a copyable `gen/main.go`, `go run ./gen`, a short `main.go`, a token, commands, output formats, `--dry-run` |
+| [Generator reference](commands/generator.md) | `Config`, filters, hooks, templates, every field a hook can change, the generated code, translation flags, precedence, exit codes |
+| [Paging](commands/paging.md) | nothing paged unless a hook says so, the summary and hints, every style, APIs with their own names, arguments named like runner flags, safety stops |
 | [Agents and scripts](commands/agents.md) | no prompts, stable JSON, the error line, exit codes, `describe`, `--dry-run`, `llms.txt`, secrets |
-| [Custom commands, hooks and formats](commands/custom-commands.md) | `Add`, `Replace`, `Wrap`, `Hook`, `Format`, `Ctx`, the start-up check and the staleness test |
+| [Custom commands, hooks and formats](commands/custom-commands.md) | `Add`, `Replace`, `Wrap`, `Hook`, `Format`, `Ctx`, `Value` and `Query`, the start-up check and the freshness test |
 | [Example walkthrough](commands/example-walkthrough.md) | the `acme` app in `example-commands/` with real output |
 
 ## Choosing guides

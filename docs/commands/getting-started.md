@@ -1,13 +1,13 @@
-# Getting started with generate-commands
+# Getting started
 
 From nothing to a working command line for a GraphQL API in about ten minutes. The API is `mockapi`, the small test server in this repo (todos and users), so every command below runs on your machine. Every output block is captured from a real run; only the time column (`23mo ago`) depends on the day you run it.
 
-You need Go 1.25 or newer and a `gqlkit` build that has the `generate-commands` command (`gqlkit --help` lists it).
+You need Go 1.25 or newer. The generator is a Go library you call from your own `gen/main.go`; there is no command to install.
 
 ## Contents
 
 - [Step 1: start the API](#step-1-start-the-api)
-- [Step 2: write the config](#step-2-write-the-config)
+- [Step 2: write gen/main.go](#step-2-write-genmaingo)
 - [Step 3: generate the command list](#step-3-generate-the-command-list)
 - [Step 4: write main.go and build](#step-4-write-maingo-and-build)
 - [Step 5: run your first commands](#step-5-run-your-first-commands)
@@ -27,7 +27,7 @@ task mockapi:run
 
 It serves GraphQL at `http://localhost:8081/query`. mockapi does not check tokens, which makes it a good playground: whatever token you send, it answers, and its `requestHeader` field shows what arrived.
 
-## Step 2: write the config
+## Step 2: write gen/main.go
 
 Make a folder for the app and copy the schema next to it:
 
@@ -35,75 +35,86 @@ Make a folder for the app and copy the schema next to it:
 mkdir acme && cd acme
 cp ../mockapi/graph/schema.graphqls .
 go mod init example.com/acme
+go get github.com/ubgo/gqlkit/gqlkit github.com/ubgo/gqlkit/gqlkit-commands github.com/spf13/cobra
 ```
 
-Write `commands.config.jsonc`. Comments and trailing commas are allowed:
+The generator is a Go library. Your project calls it from a small program of its own, `gen/main.go`:
 
-```jsonc
-// The acme command line: todos and users of the mock API.
-{
-  "schema": { "files": ["schema.graphqls"] },
-  "app": { "name": "acme", "summary": "Todos and users of the mock API" },
-  "operations": { "include": ["todo", "todos", "users", "createTodo", "updateTodo", "deleteTodo", "requestHeader"] },
-  "commands": {
-    "todo": { "positional": ["id"] },
-    "todos": { "paging": { "style": "offset" } },
-    "updateTodo": { "positional": ["id"] },
-    "deleteTodo": { "positional": ["id"], "confirm": {} },
-    "requestHeader": { "name": "request-header", "positional": ["name"] }
-  }
+```go
+// Command gen writes acme's command list into package cmdlist.
+// Run it with `go run ./gen` after the schema or this file changes.
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// keep is the operations that become commands.
+var keep = map[string]bool{"todo": true, "todos": true, "users": true, "createTodo": true, "updateTodo": true, "deleteTodo": true, "requestHeader": true}
+
+func main() {
+	sum, err := commandgen.Generate(commandgen.Config{
+		Schema:  []string{"schema.graphqls"},
+		Output:  "cmdlist",
+		Package: "cmdlist",
+		Naming:  commandgen.Naming{Command: commandgen.GroupVerb()},
+	},
+		commandgen.Filter(func(op *commandgen.Operation) bool { return keep[op.Name] }),
+		commandgen.Hook(func(m *commandgen.Model) error {
+			m.App = commandspec.App{Name: "acme", Summary: "Todos and users of the mock API"}
+			if err := m.Page(m.Field("todos"), commandspec.PagingOverride{Style: commandspec.PagingOffset}); err != nil {
+				return err
+			}
+			m.Field("deleteTodo").Confirm = &commandspec.Confirm{}
+			m.Field("requestHeader").Name = "request-header"
+			for field, arg := range map[string]string{"todo": "id", "updateTodo": "id", "deleteTodo": "id", "requestHeader": "name"} {
+				if err := m.Positional(m.Field(field), arg); err != nil {
+					return err
+				}
+			}
+			return nil
+		}),
+	)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gen:", err)
+		os.Exit(1)
+	}
+	fmt.Print(sum.Text())
 }
 ```
 
 What each part does:
 
-- `schema.files`: the SDL to read. Paths are relative to the config file.
-- `app.name` and `app.summary`: the name and one line that `describe` and `llms.txt` show. The binary's own root command, its flags and its env vars are written in Go (step 4), not here.
-- `operations.include`: which root fields become commands. Leave it out and every field does.
-- `commands.<field>.positional`: take `id` by position (`acme todo get 1`) instead of as `--id 1`.
-- `commands.todos.paging`: `todos` takes offset pages (`pagination: { limit, offset }`), so `todo list` gets `--all` and `--limit`. The generator never pages a command by itself; see [Paging](paging.md).
-- `commands.deleteTodo.confirm`: ask before deleting (exit 10 without `--yes` and a terminal). Nothing asks unless the config says so.
-- `commands.requestHeader.name`: `requestHeader` has no verb in its name, so it gets one. mockapi's `requestHeader` field echoes a request header, which step 6 uses to show the token arriving.
+- `Config`: the schema files, the folder and Go package the code goes to, and how commands are named. `GroupVerb` names them "noun verb" (`todos` is `todo list`, `createTodo` is `todo create`); without it every command is the field in kebab case (`create-todo`).
+- `Filter`: which root fields become commands. Leave it out and every field does.
+- `Hook`: everything else, in Go, on the command model. Here: the name and summary that `describe` and `llms.txt` show; offset paging for `todos` (`pagination: { limit, offset }`), so `todo list` gets `--all` and `--limit`; a confirmation before deleting (exit 10 without `--yes` and a terminal); a name for `requestHeader`, which has no verb; and `id` and `name` taken by position (`acme todo get 1`) instead of as `--id 1`.
 
-There is no server address, token or sign-in in the config: the generator and the runner only translate between the command line and GraphQL. Where requests go and what they carry is the app's own code.
+Nothing is paged, confirmed or secret unless a hook says so; see [Paging](paging.md). There is no server address, token or sign-in here either: the generator and the runner only translate between the command line and GraphQL. Where requests go and what they carry is the app's own code (step 4).
 
-Every key, with its default, is in the [config reference](config-reference.md).
+Every option, every field a hook can change and every default are in the [generator reference](generator.md).
 
 ## Step 3: generate the command list
 
 ```
-$ gqlkit generate-commands -o gen
+$ go run ./gen
 paged:
-  todo list (todos): offset, from commands.<field>.paging
+  todo list (todos): offset, from hook
 not paged (fetched once, as the server answers):
   user list (users)
-wrote gen/commands.gen.json
-wrote gen/llms.txt
 ```
 
-The summary says which commands are paged and in which style, and which lists are fetched once as the server answers them; a forgotten list shows here. Input objects are flattened into one flag per field (`--offset`); `pagination.limit` is the page size of a paged command, so `--limit` fills it.
+The summary says which commands are paged and in which style, and which lists are fetched once as the server answers them; a forgotten list shows here, and hints name what a hook could switch on. Input objects are flattened into one flag per field (`--offset`); `pagination.limit` is the page size of a paged command, so `--limit` fills it.
 
-`-c` defaults to `commands.config.jsonc` and `-s` to `schema.files`, so no other flag is needed. Two files land in `gen/`:
+Two files land in `cmdlist/`:
 
-- `commands.gen.json`: every command, its flags, its GraphQL document and every setting with its default filled in. Your binary embeds it. Commit it.
+- `commands_gen.go`: a `List()` function that builds every command, its flags, its GraphQL document and every setting with its default filled in. It starts with `// Code generated by gqlkit commandgen. DO NOT EDIT.` Commit it.
 - `llms.txt`: a page that tells an AI agent how to use the binary. The binary prints the same page with `acme describe --llms`.
 
-The generator is strict. A key it does not know fails the run, so a typo never goes unnoticed:
-
-```
-$ gqlkit generate-commands -o gen
-Error: config commands.config.jsonc: unknown key "sumary" (not in the commands config spec)
-```
-
-It also fails when it cannot name a command. Without the `operations.include` line, two mutations of mockapi have no verb from the verb list at their start or end:
-
-```
-$ gqlkit generate-commands -o gen
-Error: mutation: cannot split "upsertUser" into a noun and a verb (no word of naming.verbs at its start or end); set commands.upsertUser.name
-mutation: cannot split "completeAllTodos" into a noun and a verb (no word of naming.verbs at its start or end); set commands.completeAllTodos.name
-```
-
-The fix is in the message: give each a name, for example `"upsertUser": { "name": "user upsert" }`.
+A mistake in a hook fails the run and names the command: a document the schema refuses, two commands with one name, a secret argument that is positional, or an error a hook returns (`gen: hook: ...`). `m.Field` returns nil for a field the schema no longer has, so a hook that may meet one checks it.
 
 ## Step 4: write main.go and build
 
@@ -112,16 +123,13 @@ The fix is in the message: give each a name, for example `"upsertUser": { "name"
 package main
 
 import (
-	_ "embed"
 	"net/http"
 	"os"
 
+	"example.com/acme/cmdlist"
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
-
-//go:embed gen/commands.gen.json
-var list []byte
 
 func main() {
 	root := &cobra.Command{Use: "acme", Short: "Todos and users of the mock API"}
@@ -131,7 +139,7 @@ func main() {
 		}
 		return nil
 	})
-	app := commands.MustMount(root, list, commands.Options{Send: send})
+	app := commands.MustMount(root, cmdlist.List(), commands.Options{Send: send})
 	os.Exit(app.Run(os.Args[1:]))
 }
 ```
@@ -139,7 +147,6 @@ func main() {
 That is the whole program. The app owns three things: its root command (a plain cobra command, where its own flags and commands go), how a request is sent (`Send`), and where the token comes from (here the `ACME_TOKEN` env var). `commands.MustMount` adds every generated command under the root; there is no code per command. `commands.HTTPSender` is a small default sender: one POST of `{query, variables}` to the URL, after the function adds what each request needs. `app.Run` returns the exit code.
 
 ```sh
-go get github.com/ubgo/gqlkit/gqlkit-commands github.com/spf13/cobra
 go build -o acme .
 ```
 
@@ -167,7 +174,7 @@ Flags:
 Use "acme [command] --help" for more information about a command.
 ```
 
-`describe` and `api` are the runner's; `completion` and `help` are cobra's. Root fields became `group verb` commands: `todos` is `todo list`, `todo` is `todo get`, `createTodo` is `todo create`. The [naming rules](config-reference.md#operations-naming-commands) explain how, and how to rename.
+`describe` and `api` are the runner's; `completion` and `help` are cobra's. Root fields became `group verb` commands: `todos` is `todo list`, `todo` is `todo get`, `createTodo` is `todo create`. [`GroupVerb`](generator.md#config) names them; a hook renames any command.
 
 On a terminal a list prints as a table:
 
@@ -264,7 +271,7 @@ $ ./acme todo update 1 --done
 
 ## Step 8: output formats, jq and select
 
-`-o` picks a format: `json`, `table` and `yaml` are built in, and the config can add more ([output formats](config-reference.md#output)).
+`-o` picks a format: `json`, `table` and `yaml` are built in, and a hook can add more ([output formats](generator.md#output-formats)).
 
 ```
 $ ./acme todo get 1 -o table
@@ -328,11 +335,11 @@ Everything around the generated commands is ordinary Go on the root command, and
 - Retries, timeouts, logging, other transports: write your own `Send` (it gets a `commands.Request` and returns a `*commands.Response`).
 - Shared values a command needs (a workspace id): `Options.Value` fills them from the app's own settings.
 
-A name of the list that clashes with one of the app's commands or flags fails at `Mount` and names both, so nothing is shadowed silently. The translation flags (`-o`, `--json`, `--jq`, ...) can be renamed or turned off with `Options.Flags`; see the [config reference](config-reference.md#translation-flags).
+A name of the list that clashes with one of the app's commands or flags fails at `Mount` and names both, so nothing is shadowed silently. The translation flags (`-o`, `--json`, `--jq`, ...) can be renamed or turned off with `Options.Flags`; see the [generator reference](generator.md#translation-flags).
 
 ## Where to go next
 
-- [Config reference](config-reference.md): every key, the precedence table and the exit codes.
+- [Generator reference](generator.md): the Config, filters, hooks, templates, every field a hook can change, the precedence table and the exit codes.
 - [Agents and scripts](agents.md): what an AI agent or a CI job can rely on.
 - [Custom commands and hooks](custom-commands.md): add commands written in Go next to the generated ones.
 - [Example walkthrough](example-walkthrough.md): the bigger `acme` app in [`example-commands/`](../../example-commands/README.md), with its own `--host` flag and Send, a custom command, a hook, a secret argument and error mapping.

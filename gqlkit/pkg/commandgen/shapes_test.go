@@ -72,7 +72,7 @@ func TestFlattenedFlagsHaveNoPrefix(t *testing.T) {
 }
 
 // TestEveryCommandHasASummary (regression: commands with no description in
-// the schema had an empty summary): the config's, else the schema's first
+// the schema had an empty summary): the hook's, else the schema's first
 // sentence, else one built from the operation's name and kind.
 func TestEveryCommandHasASummary(t *testing.T) {
 	out := shapes(t)

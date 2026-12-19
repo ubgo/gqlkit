@@ -4,7 +4,7 @@ The generated commands cover one GraphQL operation each. When a command needs mo
 
 This page is about the Go side of the runner: what `commands.Mount` takes, custom commands, hooks and Go formats. The app's own commands (sign-in, version, anything that is not about the command list) are plain cobra commands on the app's root and need none of this.
 
-Every piece written in Go is also declared in the config, so it shows up in `--help`, `describe --json` and `llms.txt`, and so the app can check at start-up that the two sides agree.
+Every piece written in Go is also declared in a generator hook (in the app's `gen/main.go`), so it is in the command list and shows up in `--help`, `describe --json` and `llms.txt`, and so the app can check at start-up that the two sides agree.
 
 The code on this page comes from [`example-commands/main.go`](../../example-commands/main.go) where it says so; the other snippets compile against the module as shown.
 
@@ -20,7 +20,7 @@ The code on this page comes from [`example-commands/main.go`](../../example-comm
 - [Ctx reference](#ctx-reference)
 - [Errors and exit codes from Go](#errors-and-exit-codes-from-go)
 - [Mount options](#mount-options)
-- [The start-up check and the staleness test](#the-start-up-check-and-the-staleness-test)
+- [The start-up check and the freshness test](#the-start-up-check-and-the-freshness-test)
 
 ## Mount: the app and the runner
 
@@ -42,7 +42,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	})
 	opts.Send = sender(getenv)
 	opts.Version = version
-	app := commands.MustMount(root, list, opts)
+	app := commands.MustMount(root, cmdlist.List(), opts)
 	app.Add("todo stats", todoStats)
 	app.Hook("trace", trace(getenv, app))
 	return app
@@ -87,38 +87,38 @@ What a sender gets and returns:
 | `commands.Request` | `Command` (the running command's name, `""` for a lookup outside one), `Operation` (the root field, `""` for a raw document), `Kind` (`query` or `mutation`), `Document`, `Variables` (real values, secrets included), `Sensitive` (the answer holds secrets: do not log it). |
 | `commands.Response` | `Data` (raw JSON), `Errors` (`[]commands.GraphQLError`), `Extensions`, `Status` (the HTTP status when known; `errors.http` maps a failed status with no GraphQL error code), `RequestID` (shown in error lines). |
 
-A GraphQL error belongs in `Response.Errors`, where the config's `errors` mapping turns it into an exit code. An error returned from `Send` that is a `*commands.Error` keeps its exit and code (return `commands.Exit(3, "unauthenticated", "run acme login first")` when there is no token); any other error is exit 8 (`unavailable`), or 130 after Ctrl-C.
+A GraphQL error belongs in `Response.Errors`, where the list's `Errors` mapping turns it into an exit code. An error returned from `Send` that is a `*commands.Error` keeps its exit and code (return `commands.Exit(3, "unauthenticated", "run acme login first")` when there is no token); any other error is exit 8 (`unavailable`), or 130 after Ctrl-C.
 
 `commands.HTTPSender(url, prepare)` makes one POST of `{query, variables}` with the run's context; `prepare` adds headers to each `*http.Request` and may refuse with an error. `commands.HTTPSenderWith(client, url, prepare)` takes an `*http.Client` (a proxy, a timeout, a test transport). A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for the error mapping. Retries, timeouts, logging and other transports are the app's: write a `Sender` that does them.
 
 ## The four kinds
 
-| Kind | Config | Go | Use it for |
+| Kind | Declared in a generator hook | Registered in Go | Use it for |
 |---|---|---|---|
-| Add | `custom.<name>` with `"mode": "add"` | `app.Add(name, Handler)` | A new command: `todo stats`, `init`, `run -- cmd`. |
-| Replace | `custom.<name>` with `"mode": "replace", "replaces": "<field>"` | `app.Replace(name, Handler)` | Take over a generated command (new name, extra steps), keeping its flags and document. |
-| Wrap | `custom.<label>` with `"mode": "wrap", "wraps": "<command>"` | `app.Wrap(command, Wrapper)` | Run code before and after a generated command, which still runs. |
-| Hook | `hooks.before` / `hooks.after` | `app.Hook(name, Hook)` | Look at or change every request or answer of a set of commands (variables, data). |
+| Add | `m.Add(&commandspec.Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeAdd}})` | `app.Add(name, Handler)` | A new command: `todo stats`, `init`, `run -- cmd`. |
+| Replace | `c.Custom = &CustomSpec{Mode: ModeReplace, Replaces: "<field>"}` on the generated command, renamed | `app.Replace(name, Handler)` | Take over a generated command (new name, extra steps), keeping its flags and document. |
+| Wrap | `c.Custom = &CustomSpec{Mode: ModeWrap, Wraps: "<command>"}` on the generated command | `app.Wrap(command, Wrapper)` | Run code before and after a generated command, which still runs. |
+| Hook | `m.Hooks.Before` / `m.Hooks.After` | `app.Hook(name, Hook)` | Look at or change every request or answer of a set of commands (variables, data). |
 
 Plus `app.Format(name, Renderer)` for an output format written in Go.
 
 ## Add a command
 
-The example's `todo stats` counts open and done todos. The config declares it:
+The example's `todo stats` counts open and done todos. A hook in [`example-commands/gen/main.go`](../../example-commands/gen/main.go) declares it:
 
-```jsonc
-"custom": {
-  "todo stats": {
-    "mode": "add",
-    "summary": "Count open and done todos",
-    "doc": "Reads every todo (all pages) and prints how many are open and done, per user.",
-    "examples": ["acme todo stats", "acme todo stats --by-user -o yaml"],
-    "args": { "flags": { "by-user": { "type": "bool", "doc": "count per user" } } }
-  }
-}
+```go
+m.Add(&commandspec.Command{
+	Name: "todo stats", Kind: commandspec.KindCustom,
+	Summary:  "Count open and done todos",
+	Doc:      "Reads every todo (all pages) and prints how many are open and done, per user.",
+	Examples: []string{"acme todo stats", "acme todo stats --by-user -o yaml"},
+	Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{
+		"by-user": {Type: commandspec.CustomFlagBool, Doc: "count per user"},
+	}},
+})
 ```
 
-The runner mounts the declared flags (`type` is `string`, `bool`, `int` or `strings`); the handler reads them with `c.Flags`. The handler pages through the generated `todo list` with `c.Call` and prints through `c.Print`, so `-o`, `--jq` and masking work as for any command:
+The runner mounts the declared flags (`Type` is `string`, `bool`, `int` or `strings`); the handler reads them with `c.Flags`. The handler pages through the generated `todo list` with `c.Call` and prints through `c.Print`, so `-o`, `--jq` and masking work as for any command:
 
 ```go
 // todoStats counts open and done todos, in total or per user. It pages
@@ -217,16 +217,16 @@ func runWithCount(c *commands.Ctx) error {
 }
 ```
 
-Pass `c.Context` where a `context.Context` is needed: `*Ctx` is not one itself, because its `Value(name)` method resolves a configured value.
+Pass `c.Context` where a `context.Context` is needed: `*Ctx` is not one itself, because its `Value(name)` method resolves a value of the list.
 
 ## Replace a generated command
 
 `replace` takes the place of a generated command. The custom name becomes the command's name, the generated name stops working, and the command keeps the generated flags, positional arguments and document:
 
-```jsonc
-"custom": {
-  "todo show": { "mode": "replace", "replaces": "todo", "summary": "Show a todo, with its user's name in upper case" }
-}
+```go
+show := m.Field("todo")
+show.Name, show.Summary = "todo show", "Show a todo, with its user's name in upper case"
+show.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace, Replaces: "todo"}
 ```
 
 ```go
@@ -251,12 +251,11 @@ $ acme todo get 2
 
 ## Wrap a generated command
 
-`wrap` runs Go code around a generated command, which still parses its own flags and runs as before. The config key is only a label; `wraps` names the command, and Go registers under that command's name:
+`wrap` runs Go code around a generated command, which still parses its own flags and runs as before. The hook marks the command; Go registers under its name:
 
-```jsonc
-"custom": {
-  "bulk warning": { "mode": "wrap", "wraps": "todo complete-all" }
-}
+```go
+bulk := m.Command("todo complete-all")
+bulk.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap, Wraps: bulk.Name}
 ```
 
 ```go
@@ -276,12 +275,10 @@ marking every todo done
 
 ## Hooks
 
-A hook runs before each request is handed to the app's `Send`, or after each answer, for the commands the config names. It is registered by name in Go and switched on by glob in the config. The example's `trace` hook prints each request on stderr when `ACME_TRACE=1` is set:
+A hook runs before each request is handed to the app's `Send`, or after each answer, for the commands the list names. It is registered by name in Go and switched on by glob in a generator hook. The example's `trace` hook prints each request on stderr when `ACME_TRACE=1` is set:
 
-```jsonc
-"hooks": {
-  "before": [{ "hook": "trace", "commands": ["*"] }]
-}
+```go
+m.Hooks.Before = []commandspec.HookRef{{Hook: "trace", Commands: []string{"*"}}}
 ```
 
 ```go
@@ -351,10 +348,10 @@ A hook that must see real secret values (to sign a request, say) is registered w
 
 ## Format: a Go renderer
 
-A format the config kinds cannot express is a Go function. Declare it with kind `go`; the format's name is the renderer's name unless `name` says otherwise:
+A format the built-in kinds cannot express is a Go function. Declare it with kind `go` in a generator hook; the format's name is the renderer's name unless `Name` says otherwise:
 
-```jsonc
-"output": { "formats": { "sentence": { "kind": "go" } } }
+```go
+m.Output.Formats = map[string]*commandspec.Format{"sentence": {Kind: commandspec.FormatGo}}
 ```
 
 ```go
@@ -386,12 +383,12 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | Member | Meaning |
 |---|---|
 | `c.Args` | Positional arguments (before `--`). |
-| `c.Passthrough` | Everything after `--`, for a command declared with `"passthrough": true`. |
+| `c.Passthrough` | Everything after `--`, for a command declared with `Passthrough: true`. |
 | `c.Flags.String(name)`, `.Bool(name)`, `.Int(name)`, `.Strings(name)`, `.Changed(name)` | Read the command's flags; an unknown name gives the zero value. |
 | `c.Stdin`, `c.Stdout`, `c.Stderr` | The app's streams. Data to `c.Stdout`, notes to `c.Stderr`. |
 | `c.Context` | The run's `context.Context`; cancelled on Ctrl-C. |
 | `c.Name()` | The running command's name. |
-| `c.Value(name) (value, source string)` | A [value](config-reference.md#values-arguments) and where it came from (`flag`, `app`, `default`, `fallback`); `"", ""` when unset. |
+| `c.Value(name) (value, source string)` | A [value](generator.md#values-and-lookups) and where it came from (`flag`, `app`, `default`, `fallback`); `"", ""` when unset. |
 | `c.RequireValue(name) (string, error)` | A value, or the exit-2 error that names every source tried. |
 | `c.Call(command, vars) (*Result, error)` | Run a generated command by name, through the app's `Send`, with the same values, resolvers, hooks and error mapping. `vars` are keyed by argument name and may leave out bound and resolved arguments. No confirmation is asked. Under `--dry-run` it prints the request and returns `nil, nil`. |
 | `c.Query(doc, vars, &out) error` | Send any GraphQL document through the app's `Send`, with the same hooks and errors; decodes `data` into `out` (when not nil). |
@@ -416,7 +413,7 @@ Sign-in state, profiles and tokens are not on `Ctx`: they are the app's, and a h
 
 | Call | Meaning |
 |---|---|
-| `commands.Exit(code, errCode, message)` | Return from a handler or hook to end with that exit code and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](config-reference.md#exit-codes) or one of the app's codes (64 to 113, named in `errors.exits`). |
+| `commands.Exit(code, errCode, message)` | Return from a handler or hook to end with that exit code and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](generator.md#exit-codes) or one of the app's codes (64 to 113, named in `Errors.Exits`). |
 | `commands.PassExit(err)` | Turn a child process's `*exec.ExitError` into the same exit code, printing nothing (the child already spoke). A child killed by signal n gives 128+n, as in a shell (SIGTERM gives 143). `nil` stays `nil`; other errors pass through. |
 | `commands.SilentExit(code)` | End with `code` and print no error line, for a command whose own output (or a program it ran) already explained the failure. |
 
@@ -424,13 +421,13 @@ Any other error from a handler ends with exit 1 and code `api_error`. Errors fro
 
 ## Mount options
 
-`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root command; `commands.MustMount` panics on an error instead (the list is embedded at build time, so a failure is a build error a test catches). Mount fails, naming the clash, when a generated command or group, or a translation flag, clashes with one of the app's commands or flags.
+`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root command; `commands.MustMount` panics on an error instead (the list is generated code, so a failure is a build error a test catches). The list is `cmdlist.List()`, the function the generator writes. Mount fails, naming the clash, when a generated command or group, or a translation flag, clashes with one of the app's commands or flags.
 
 | Option | Meaning |
 |---|---|
 | `Send` | Required. `func(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error)`: sends every request. `cmd` is the running command (nil for a lookup made outside one), so the sender can read the app's flags. See [Mount](#mount-the-app-and-the-runner). |
-| `Value` | `func(ctx context.Context, cmd *cobra.Command, name string) (string, bool)`: fills a config [value](config-reference.md#values-arguments) (a workspace id, a project slug) from the app's own settings. Asked after the value's flag and before its default and fallback lookup. |
-| `Flags` | `map[string]commands.FlagName`: rename, shorten or turn off translation flags, keyed by their default names (`commandspec.FlagOutput`, ...). See [translation flags](config-reference.md#translation-flags). |
+| `Value` | `func(ctx context.Context, cmd *cobra.Command, name string) (string, bool, error)`: fills a [value](generator.md#values-and-lookups) (a workspace id, a project slug, an id looked up from them) from the app's own flags and settings, or by a lookup made with `commands.Query(ctx, document, vars)`. Asked after the value's flag and before its default and fallback. A returned error stops the command (a `*commands.Error` keeps its exit); `Query`'s `commands.ErrDryRun` is returned as it is, so a dry run lists the lookup. |
+| `Flags` | `map[string]commands.FlagName`: rename, shorten or turn off translation flags, keyed by their default names (`commandspec.FlagOutput`, ...). See [translation flags](generator.md#translation-flags). |
 | `Version` | Shown by `describe`. The app's own `version` command and `--version` are its own. |
 | `Stdin`, `Stdout`, `Stderr` | Replace the streams (tests). Default: the process's. |
 | `Terminal` | `&commands.Terminal{In, Out, Err}`: say which streams are terminals instead of asking the OS (tests). |
@@ -438,15 +435,15 @@ Any other error from a handler ends with exit 1 and code `api_error`. Errors fro
 
 `app.Run(args) int` runs the root command and returns the exit code; `main` passes it to `os.Exit`. `app.Root()` is the root command, `app.List()` the parsed command list.
 
-## The start-up check and the staleness test
+## The start-up check and the freshness test
 
-Two things can drift: the Go registrations against the config, and the committed command list against the schema and config.
+Two things can drift: the Go registrations against the list, and the committed generated code against the schema and `gen/main.go`.
 
 `app.Run` first compares every custom command, wrapper, hook and `go` format the list declares with what Go registered, both ways, and panics with both lists when they differ. `app.Check()` runs the same comparison and returns the error, so a test catches the mistake before a user does. From [`example-commands/e2e_test.go`](../../example-commands/e2e_test.go):
 
 ```go
 // TestRegistrations runs the start-up check: every custom command and hook
-// the config declares is registered in Go, and nothing else is.
+// the generator's hooks declare is registered in Go, and nothing else is.
 func TestRegistrations(t *testing.T) {
 	if err := newApp(func(string) string { return "" }, commands.Options{}).Check(); err != nil {
 		t.Fatal(err)
@@ -460,29 +457,27 @@ The message names what is missing on each side:
 gqlkit-commands: the command list and the Go registrations differ; declared but not registered: [add todo stats]; registered but not declared: []
 ```
 
-For the list itself, `gqlkit generate-commands --check` exits 1 when `commands.gen.json` or `llms.txt` would change. It compares bytes, including the `generator` version line, so a newer gqlkit makes every list "stale" until it is regenerated. The example's test calls the generator as a library with the committed list's own `generator` string, so it fails only when the schema or config changed:
+For the generated code, a test next to `gen/main.go` runs the generator in memory with the same config and options (`commandgen.Build`) and compares: the files must match the committed ones, and the compiled `List()` must equal the model the hooks built. From [`example-commands/gen/main_test.go`](../../example-commands/gen/main_test.go):
 
 ```go
-// TestCommandListFresh fails when commands.gen.json or llms.txt is stale:
-// regenerate with `task example-commands:generate`.
-func TestCommandListFresh(t *testing.T) {
-	var head struct {
-		Generator string `json:"generator"`
-	}
-	if err := json.Unmarshal(list, &head); err != nil {
-		t.Fatal(err)
-	}
-	out, err := commandgen.FromFiles(commandspec.DefaultConfigFile, nil, head.Generator)
+// TestGeneratedCodeIsFresh fails when cmdlist is stale (run `task
+// example-commands:generate`), and checks the compiled List() is the very
+// model the hooks built: the generated code loses nothing.
+func TestGeneratedCodeIsFresh(t *testing.T) {
+	res, err := commandgen.Build(config(".."), options()...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, want := range out.Files {
-		have, err := os.ReadFile(name)
+	for name, want := range res.Files {
+		have, err := os.ReadFile(filepath.Join("..", "cmdlist", name))
 		if err != nil || !bytes.Equal(have, want) {
-			t.Fatalf("%s is stale: run `task example-commands:generate`", name)
+			t.Errorf("cmdlist/%s is stale: run `task example-commands:generate`", name)
 		}
+	}
+	if got := cmdlist.List(); !reflect.DeepEqual(got, res.Model.List) {
+		t.Error("cmdlist.List() differs from the generated model")
 	}
 }
 ```
 
-`commandgen` and `commandspec` are packages of the `github.com/ubgo/gqlkit/gqlkit` module; the app only needs them in its tests.
+`commandgen` and `commandspec` are packages of the `github.com/ubgo/gqlkit/gqlkit` module; the app's binary needs only `commandspec` (the generated code builds a `commandspec.List`).

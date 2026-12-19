@@ -6,6 +6,10 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ## [Unreleased]
 
+### Added
+- `pkg/commandgen`: a Go library that generates command lines from a GraphQL schema, for the `gqlkit-commands` runner module. A project calls `commandgen.Generate(commandgen.Config{Schema, Output, Package, Scalars, Naming}, options...)` from its own `gen/main.go` and runs `go run ./gen`; `Filter`, `FilterArgs` and `FilterFields` choose operations, arguments and fields, `Hook` changes the command model in Go, and `Templates` overrides blocks of the generated code or adds files. The output is Go code (`List() *commandspec.List`) plus `llms.txt`. Nothing is switched on from names; detection only feeds the returned summary's hints. There is no subcommand and no config file for it. Guide: [docs/commands](../docs/commands/README.md).
+- `pkg/commandspec`: the command list types shared by the generator and the runner, with `FillList` and `ValidateList`.
+
 ## [0.14.1] — 2026-11-06
 
 ### Fixed

@@ -376,7 +376,7 @@ func TestCatalogNoConfigPagesNothing(t *testing.T) {
 	}
 }
 
-// TestCatalogConfiguredPaging: each style the config states is followed to
+// TestCatalogConfiguredPaging: each style a hook states is followed to
 // the end through the built binary: relay (pages of at most the
 // configured max of 250, --limit as the page size and the stop), cursor,
 // offset (a short page ends it), page numbers with a page count, page

@@ -17,7 +17,7 @@ Or through the Taskfile: `task example-commands:run -- todo list -o table`.
 ## Contents
 
 - [The files](#the-files)
-- [The config, part by part](#the-config-part-by-part)
+- [gen/main.go, part by part](#genmaingo-part-by-part)
 - [main.go](#maingo)
 - [Commands it gives](#commands-it-gives)
 - [Reading data](#reading-data)
@@ -34,89 +34,132 @@ Or through the Taskfile: `task example-commands:run -- todo list -o table`.
 
 | File | What it is |
 |---|---|
-| [`commands.config.jsonc`](../../example-commands/commands.config.jsonc) | The config. |
-| [`commands.gen.json`](../../example-commands/commands.gen.json) | The command list, generated; embedded by `main.go`. |
-| [`llms.txt`](../../example-commands/llms.txt) | The agent page, generated; also printed by `acme describe --llms`. |
+| [`gen/main.go`](../../example-commands/gen/main.go) | The generator program: `Config`, a `Filter`, three hooks and one template override. |
+| [`gen/main_test.go`](../../example-commands/gen/main_test.go) | Fails when `cmdlist` is stale, and checks the compiled `List()` equals the model the hooks built. |
+| [`cmdlist/commands_gen.go`](../../example-commands/cmdlist/commands_gen.go) | The command list, generated Go (`cmdlist.List()`); mounted by `main.go`. |
+| [`cmdlist/llms.txt`](../../example-commands/cmdlist/llms.txt) | The agent page, generated; also printed by `acme describe --llms`. |
 | [`main.go`](../../example-commands/main.go) | The app: its root command with `--host`, its `version` command and `Send`; mounts the list, registers `todo stats` and the `trace` hook. |
 | [`e2e_test.go`](../../example-commands/e2e_test.go) | Builds the binary and runs it against mockapi served in-process. |
 | [`regression_test.go`](../../example-commands/regression_test.go) | The regression suite: help and describe goldens (`testdata/`), every command as JSON, table and `--dry-run`, the exit-code table. |
 
-Regenerate after editing the config with `task example-commands:generate`, which runs:
+Regenerate after editing `gen/main.go` or the schema with `task example-commands:generate`, which runs `go run ./gen` in `example-commands/` and prints the summary.
 
-```sh
-gqlkit generate-commands -c ../example-commands/commands.config.jsonc -o ../example-commands
-```
+## gen/main.go, part by part
 
-## The config, part by part
+```go
+func config(root string) commandgen.Config {
+	return commandgen.Config{
+		Schema:  []string{filepath.Join(root, "../mockapi/graph/schema.graphqls")},
+		Output:  filepath.Join(root, "cmdlist"),
+		Package: "cmdlist",
+		Scalars: map[string]string{"DateTime": commandspec.ArgTime, "Metadata": commandspec.ArgJSON},
+		// "todo create", "user list": the noun is the group.
+		Naming: commandgen.Naming{Command: commandgen.GroupVerb()},
+	}
+}
 
-```jsonc
-"schema": {
-  "files": ["../mockapi/graph/schema.graphqls"],
-  "scalars": { "DateTime": "time", "Metadata": "json", "Cursor": "string" }
-},
-"app": { "name": "acme", "summary": "Todos and users of the mock API" },
-"operations": { "exclude": ["node"] },
-```
-
-The config has no server address and no sign-in: those are in `main.go`. The schema path is relative to the config file. `scalars` tells the flag parser what mockapi's custom scalars are. `node` (a Relay interface lookup) is left out.
-
-```jsonc
-"commands": {
-  "todo": { "positional": ["id"] },
-  // Nothing is paged unless the config says so: todos takes offset pages.
-  "todos": { "paging": { "style": "offset" }, "output": { "columns": ["id", "text", "done", "priority", { "title": "USER", "path": ".user.name" }] } },
-  "todosConnection": { "name": "todo page", "paging": false, "output": { "from": "[.edges[].node]", "columns": ["id", "text", "done", "priority", "createdAt", "metadata"] } },
-  "user": { "positional": ["id"] },
-  "ping": { "name": "ping" },
-  "fail": { "name": "fail" },
-  "search": { "name": "search", "positional": ["term"] },
-  "echo": { "name": "echo", "args": { "message": { "secret": true, "doc": "the message, read from stdin" } } },
-  "sum": { "name": "sum", "positional": ["a", "b"] },
-  "serverInfo": { "name": "server-info" },
-  "requestHeader": { "name": "request-header", "positional": ["name"] },
-  "updateTodo": { "positional": ["id"] },
-  "deleteTodo": { "positional": ["id"], "confirm": { "message": "Delete todo {id}?" } },
-  "upsertUser": { "name": "user upsert" },
-  "completeAllTodos": { "name": "todo complete-all", "confirm": { "message": "Mark every todo done?" } }
-},
-```
-
-- Fields with no noun to group under (`ping`, `echo`, `sum`) are named as top-level commands.
-- `todos` is paged in the offset style (its `pagination: { limit, offset }` input) and gets table columns, one of them a nested path.
-- `todosConnection` would also be `todo list`; it is renamed `todo page`, its paging is off, and its table reads the connection's nodes (`output.from`): the generator never guesses either.
-- `ping`, `echo`, `sum` and `server-info` have no description in the schema, so their summaries are built from the operation's name and kind ("Run the ping query").
-- `upsertUser` and `completeAllTodos` start with no known verb; without a name they would be top-level `upsert-user` and `complete-all-todos` (with a note).
-- `echo`'s `message` is secret: it can only come from stdin.
-- `deleteTodo` and `completeAllTodos` ask because the config says so; nothing asks by its name (the summary only hints at `delete*` mutations).
-
-```jsonc
-"custom": {
-  "todo stats": {
-    "mode": "add",
-    "summary": "Count open and done todos",
-    "doc": "Reads every todo (all pages) and prints how many are open and done, per user.",
-    "examples": ["acme todo stats", "acme todo stats --by-user -o yaml"],
-    "args": { "flags": { "by-user": { "type": "bool", "doc": "count per user" } } }
-  }
-},
-"hooks": {
-  "before": [{ "hook": "trace", "commands": ["*"] }]
-},
-// fail --code CODE answers with any code, so every exit can be shown.
-"errors": {
-  "exact": { "MOCK_FAILURE": 1, "UNAUTHENTICATED": 3, "FORBIDDEN": 4, "CONFLICT": 6, "RATE_LIMITED": 7 },
-  "segment": { "NOT_FOUND": 5 }
+func options() []commandgen.Option {
+	return []commandgen.Option{
+		// node(id) is Relay plumbing, not a command anyone types.
+		commandgen.Filter(func(op *commandgen.Operation) bool { return op.Name != "node" }),
+		commandgen.Hook(app),
+		commandgen.Hook(names),
+		commandgen.Hook(behaviour),
+		commandgen.Templates(header),
+	}
 }
 ```
 
-One custom command and one hook, both written in Go, and the error mappings: `MOCK_FAILURE` stays exit 1, a few exact codes get their exits, and any code with a `NOT_FOUND` part (`todo.NOT_FOUND`) becomes exit 5.
+There is no server address and no sign-in: those are in `main.go`. `root` is the `example-commands` folder (`.` when `go run ./gen` runs there, `..` from the freshness test in `gen/`). `Scalars` tells the flag parser what mockapi's custom scalars are. The `Filter` leaves out `node` (a Relay interface lookup).
+
+```go
+func app(m *commandgen.Model) error {
+	m.App = commandspec.App{Name: "acme", Summary: "Todos and users of the mock API"}
+	m.Errors.Exact = map[string]int{"MOCK_FAILURE": 1, "UNAUTHENTICATED": 3, "FORBIDDEN": 4, "CONFLICT": 6, "RATE_LIMITED": 7}
+	m.Errors.Segment = map[string]int{"NOT_FOUND": 5}
+	m.Hooks.Before = []commandspec.HookRef{{Hook: "trace", Commands: []string{"*"}}}
+	m.Add(&commandspec.Command{
+		Name: "todo stats", Kind: commandspec.KindCustom,
+		Summary:  "Count open and done todos",
+		Doc:      "Reads every todo (all pages) and prints how many are open and done, per user.",
+		Examples: []string{"acme todo stats", "acme todo stats --by-user -o yaml"},
+		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{
+			"by-user": {Type: commandspec.CustomFlagBool, Doc: "count per user"},
+		}},
+	})
+	return nil
+}
+```
+
+The list-wide settings: the name and summary, the error mappings (`fail --code CODE` answers with any code, so every exit can be shown; `MOCK_FAILURE` stays exit 1, a few exact codes get their exits, and any code with a `NOT_FOUND` part such as `todo.NOT_FOUND` becomes exit 5), the `trace` hook switched on for every command, and the custom command `todo stats`, both written in Go in `main.go`.
+
+```go
+func names(m *commandgen.Model) error {
+	for field, name := range map[string]string{
+		"todosConnection": "todo page", "ping": "ping", "fail": "fail", "search": "search", "echo": "echo",
+		"sum": "sum", "serverInfo": "server-info", "requestHeader": "request-header",
+		"upsertUser": "user upsert", "completeAllTodos": "todo complete-all",
+	} {
+		m.Field(field).Name = name
+	}
+	for field, args := range map[string][]string{
+		"todo": {"id"}, "user": {"id"}, "search": {"term"}, "sum": {"a", "b"},
+		"requestHeader": {"name"}, "updateTodo": {"id"}, "deleteTodo": {"id"},
+	} {
+		if err := m.Positional(m.Field(field), args...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+```
+
+- Fields with no noun to group under (`ping`, `echo`, `sum`) are named as top-level commands.
+- `todosConnection` would also be `todo list`; it is renamed `todo page`.
+- `upsertUser` and `completeAllTodos` start with no known verb; without a name they would be top-level `upsert-user` and `complete-all-todos`.
+- `ping`, `echo`, `sum` and `server-info` have no description in the schema, so their summaries are built from the operation's name and kind ("Run the ping query").
+
+```go
+func behaviour(m *commandgen.Model) error {
+	todos := m.Field("todos")
+	if err := m.Page(todos, commandspec.PagingOverride{Style: commandspec.PagingOffset}); err != nil {
+		return err
+	}
+	todos.Output.Columns = columns("id", "text", "done", "priority", "USER=.user.name")
+
+	page := m.Field("todosConnection")
+	page.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: columns("id", "text", "done", "priority", "createdAt", "metadata")}
+
+	m.Field("deleteTodo").Confirm = &commandspec.Confirm{Message: "Delete todo {id}?"}
+	m.Field("completeAllTodos").Confirm = &commandspec.Confirm{Message: "Mark every todo done?"}
+
+	message := m.Field("echo").Arg("message")
+	message.Secret, message.Doc = true, "the message, read from stdin"
+	return nil
+}
+```
+
+- `todos` is paged in the offset style (its `pagination: { limit, offset }` input) and gets table columns, one of them a nested path.
+- `todo page` stays unpaged and its table reads the connection's nodes (`Output.From`): the generator never guesses either.
+- `echo`'s `message` is secret: it can only come from stdin.
+- `deleteTodo` and `completeAllTodos` ask because the hook says so; nothing asks by its name (the summary only hints at `delete*` mutations).
+
+The template override replaces the built-in `header` block, so the generated file gets a package comment:
+
+```go
+const header = `{{define "header"}}// Code generated by gqlkit commandgen. DO NOT EDIT.
+
+// Package {{.Package}} is acme's command list, generated by ../gen from the
+// mockapi schema; commands.Mount mounts it under acme's root command.
+package {{.Package}}
+
+import "github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+{{end}}`
+```
 
 ## main.go
 
 ```go
-//go:embed commands.gen.json
-var list []byte
-
 // version is set at build time with -ldflags "-X main.version=v1.2.3".
 var version = "dev"
 
@@ -142,7 +185,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	})
 	opts.Send = sender(getenv)
 	opts.Version = version
-	app := commands.MustMount(root, list, opts)
+	app := commands.MustMount(root, cmdlist.List(), opts)
 	app.Add("todo stats", todoStats)
 	app.Hook("trace", trace(getenv, app))
 	return app
@@ -330,7 +373,7 @@ $ acme todo get 99
 
 ## Paging
 
-`todos` takes a `pagination: { limit, offset }` input and the config pages it in the offset style (`"paging": { "style": "offset" }`; the parts are found by the offset names, `pagination.limit` and `pagination.offset`). See [Paging](paging.md) for the other styles. Without `--all` one page comes back; with `--all` the runner follows the pages and, in a pipe, prints one JSON object per line:
+`todos` takes a `pagination: { limit, offset }` input and a hook pages it in the offset style (`m.Page(todos, commandspec.PagingOverride{Style: commandspec.PagingOffset})`; the parts are found by the offset names, `pagination.limit` and `pagination.offset`). See [Paging](paging.md) for the other styles. Without `--all` one page comes back; with `--all` the runner follows the pages and, in a pipe, prints one JSON object per line:
 
 ```
 $ acme todo list --all
@@ -487,18 +530,18 @@ $ acme todo list --jq length
 
 ## For agents
 
-`acme describe --json` lists every command above with its flags and the exit codes, and `acme describe --llms` prints [`llms.txt`](../../example-commands/llms.txt). The rules an agent can rely on are in [Agents and scripts](agents.md).
+`acme describe --json` lists every command above with its flags and the exit codes, and `acme describe --llms` prints [`llms.txt`](../../example-commands/cmdlist/llms.txt). The rules an agent can rely on are in [Agents and scripts](agents.md).
 
 ## The tests
 
-`task example-commands:test` runs the example's tests; `task commands:test` (from the repo root) runs the whole commands regression suite: the generator goldens, the `generate-commands` tests, the runner tests, the acme tests below and short fuzz runs. `task commands:fuzz FUZZTIME=5m` fuzzes longer. No live server is needed: the tests serve mockapi in-process on a random port.
+`task example-commands:test` runs the example's tests; `task commands:test` (from the repo root) runs the whole commands regression suite: the generator goldens (of the generated Go code), the hook, filter and template tests, the runner tests, the acme tests below and short fuzz runs. `task commands:fuzz FUZZTIME=5m` fuzzes longer. No live server is needed: the tests serve mockapi in-process on a random port.
 
 - `TestEndToEnd` builds the binary (with `-ldflags -X main.version=v9.9.9`) and runs it: ping, the token and client headers from `Send`, paging with `--all` and `--limit`, `todo stats` against `todo list`, the secret from stdin and the refused one, the error mappings, exit 10, `--dry-run`, delete with `--yes`, `describe --json` and `describe --llms` against the committed `llms.txt`.
 - `TestHelpGolden` pins `--help` of the root, every group, every command and every built-in in [`testdata/help/`](../../example-commands/testdata/help); no command may be without a summary.
 - `TestDescribeGolden` pins `describe --json`, the contract agents read.
 - `TestEveryCommandEveryOutput` runs every command as JSON, as a table and with `--dry-run` (nothing sent, no token in the output) on a fresh mockapi.
 - `TestTables` pins table shapes, and `TestExitCodes` is the exit-code table: each documented exit with a command that produces it.
-- `TestCommandListFresh` fails when `commands.gen.json` or `llms.txt` is stale.
-- `TestRegistrations` runs the start-up check: every custom command and hook the config declares is registered in Go, and nothing else is.
+- `TestGeneratedCodeIsFresh` (in `gen/`) fails when `cmdlist/commands_gen.go` or `cmdlist/llms.txt` is stale, and checks the compiled `List()` equals the model the hooks built.
+- `TestRegistrations` runs the start-up check: every custom command and hook the generator's hooks declare is registered in Go, and nothing else is.
 
-The last two are the pattern every app should copy; see [the start-up check and the staleness test](custom-commands.md#the-start-up-check-and-the-staleness-test).
+The last two are the pattern every app should copy; see [the start-up check and the freshness test](custom-commands.md#the-start-up-check-and-the-freshness-test).
