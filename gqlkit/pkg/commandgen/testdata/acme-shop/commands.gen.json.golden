@@ -1,0 +1,594 @@
+{
+  "format": 1,
+  "generator": "test",
+  "schemaHash": "3298c6e55ff4ee2748055a99b07fc499c5b5897e42aac17802553366abe921d4",
+  "configHash": "8bbff0c1a574de3ba475158a812cb40b06d105910eea47fff5b34b325dbcd4dd",
+  "app": {
+    "name": "acme-shop",
+    "summary": "Orders and products of an Acme shop",
+    "version": "dev",
+    "envPrefix": "ACME_SHOP",
+    "builtins": [
+      "login",
+      "logout",
+      "whoami",
+      "profile",
+      "describe",
+      "version",
+      "completion",
+      "api"
+    ]
+  },
+  "server": {
+    "host": "https://shop.example.com",
+    "path": "/graphql",
+    "timeout": "30s",
+    "connectTimeout": "10s",
+    "retries": {
+      "max": 2,
+      "backoff": "500ms",
+      "maxBackoff": "10s",
+      "maxWait": "1m0s",
+      "on": [
+        "network",
+        "429",
+        "502",
+        "503",
+        "504"
+      ],
+      "mutations": "unsent"
+    },
+    "insecureHosts": [
+      "localhost",
+      "127.0.0.1",
+      "::1"
+    ]
+  },
+  "auth": {
+    "sources": [
+      "stdin",
+      "env",
+      "profile",
+      "saved"
+    ],
+    "env": "ACME_SHOP_TOKEN",
+    "header": "X-Shop-Token",
+    "scheme": "",
+    "store": "auto",
+    "keychainService": "acme-shop",
+    "login": {
+      "mode": "device",
+      "hostPrompt": false
+    },
+    "device": {
+      "start": "/oauth/device",
+      "poll": "/oauth/token",
+      "clientId": "acme-shop",
+      "openBrowser": true
+    },
+    "logout": {}
+  },
+  "profiles": {
+    "default": "default",
+    "env": "ACME_SHOP_PROFILE"
+  },
+  "projectFile": {
+    "walkUp": true,
+    "stopAt": "home",
+    "denyKeys": [
+      "token",
+      "secret",
+      "password",
+      "apiKey",
+      "key"
+    ]
+  },
+  "values": {},
+  "arguments": {},
+  "flags": {
+    "case": "kebab",
+    "short": {
+      "help": "h",
+      "output": "o",
+      "profile": "",
+      "yes": "y"
+    },
+    "inputObjects": {
+      "flatten": 1,
+      "prefix": "arg",
+      "wholeFlag": "<arg>-json"
+    },
+    "lists": {
+      "repeat": true,
+      "comma": "enums"
+    },
+    "enums": {
+      "caseInsensitive": true
+    },
+    "time": {
+      "relative": true
+    },
+    "fileRef": "@",
+    "global": {
+      "all": true,
+      "dry-run": true,
+      "host": true,
+      "jq": true,
+      "json": true,
+      "limit": true,
+      "no-color": true,
+      "no-headers": true,
+      "no-input": true,
+      "output": true,
+      "profile": true,
+      "select": true,
+      "show-secrets": true,
+      "timeout": true,
+      "token-stdin": true,
+      "trace": true,
+      "verbose": true,
+      "yes": true
+    }
+  },
+  "output": {
+    "default": {
+      "pipe": "json"
+    },
+    "pretty": "tty",
+    "unwrap": true,
+    "listStream": true,
+    "select": {
+      "depth": 2
+    },
+    "table": {
+      "columns": "scalars",
+      "maxColumns": 8,
+      "time": "relative"
+    },
+    "formats": {
+      "emails": {
+        "kind": "lines",
+        "path": ".customer.email"
+      }
+    },
+    "yaml": true
+  },
+  "secrets": {
+    "fields": [
+      "ApiKey.secret"
+    ],
+    "args": [
+      "*.password",
+      "*.secret",
+      "*.token"
+    ],
+    "mask": "••••••",
+    "showFlag": "show-secrets"
+  },
+  "paging": {
+    "styles": [
+      "relay",
+      "cursor",
+      "offset"
+    ],
+    "relay": {
+      "first": "first",
+      "after": "after",
+      "pageInfo": "pageInfo",
+      "hasNext": "hasNextPage",
+      "end": "endCursor",
+      "items": [
+        "nodes",
+        "edges.node"
+      ]
+    },
+    "cursor": {
+      "limit": [
+        "limit",
+        "first"
+      ],
+      "cursor": [
+        "after",
+        "before",
+        "cursor"
+      ],
+      "next": [
+        "next",
+        "nextCursor"
+      ]
+    },
+    "offset": {
+      "limit": [
+        "limit"
+      ],
+      "offset": [
+        "offset",
+        "skip"
+      ]
+    },
+    "pageSize": 100,
+    "maxItems": 10000
+  },
+  "errors": {
+    "codePath": ".extensions.code",
+    "exact": {
+      "ORDER_ALREADY_SHIPPED": 6
+    },
+    "http": {
+      "401": 3,
+      "403": 4,
+      "404": 5,
+      "409": 6,
+      "429": 7,
+      "5xx": 8
+    }
+  },
+  "hooks": {
+    "before": [],
+    "after": []
+  },
+  "agents": {
+    "describe": true,
+    "llmsTxt": "llms.txt",
+    "dryRun": true,
+    "rawApi": true
+  },
+  "commands": [
+    {
+      "name": "api-key create",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "createApiKey",
+      "summary": "Create an API key; its secret is in the answer.",
+      "doc": "Create an API key; its secret is in the answer.",
+      "returns": "ApiKey!",
+      "document": "mutation($name: String!, $seed: String!) { createApiKey(name: $name, seed: $seed) { id name secret } }",
+      "selectPlaceholder": "id name secret",
+      "args": [
+        {
+          "name": "name",
+          "var": "name",
+          "type": "String!",
+          "kind": "string",
+          "required": true,
+          "flag": "name"
+        },
+        {
+          "name": "seed",
+          "var": "seed",
+          "type": "String!",
+          "kind": "string",
+          "required": true,
+          "flag": "seed",
+          "secret": true,
+          "doc": "Extra entropy for the key, read from stdin"
+        }
+      ],
+      "secrets": "mask",
+      "secretPaths": [
+        ".secret"
+      ]
+    },
+    {
+      "name": "api-key reveal",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "revealApiKey",
+      "summary": "Show an API key's secret again.",
+      "doc": "Show an API key's secret again.",
+      "returns": "ApiKey!",
+      "document": "mutation($id: ID!) { revealApiKey(id: $id) { id name secret } }",
+      "selectPlaceholder": "id name secret",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
+      "secrets": "mask",
+      "secretPaths": [
+        ".secret"
+      ]
+    },
+    {
+      "name": "customer list",
+      "aliases": [],
+      "kind": "query",
+      "field": "customers",
+      "summary": "Customers in cursor pages.",
+      "doc": "Customers in cursor pages.",
+      "returns": "CustomerPage!",
+      "list": true,
+      "document": "query($limit: Int, $cursor: String) { customers(limit: $limit, cursor: $cursor) { customers { id email name } next } }",
+      "selectPlaceholder": "id email name",
+      "args": [
+        {
+          "name": "limit",
+          "var": "limit",
+          "type": "Int",
+          "kind": "int",
+          "global": "limit"
+        },
+        {
+          "name": "cursor",
+          "var": "cursor",
+          "type": "String",
+          "kind": "string",
+          "flag": "cursor"
+        }
+      ],
+      "output": {
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ]
+      },
+      "secrets": "mask",
+      "paging": {
+        "style": "cursor",
+        "limit": "limit",
+        "cursor": "cursor",
+        "next": ".next",
+        "items": ".customers"
+      }
+    },
+    {
+      "name": "order cancel",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "cancelOrder",
+      "summary": "Cancel an order that has not shipped.",
+      "doc": "Cancel an order that has not shipped.",
+      "returns": "Order!",
+      "document": "mutation($id: ID!) { cancelOrder(id: $id) { id number status total customer { id email name } createdAt } }",
+      "selectPlaceholder": "id number status total customer { id email name } createdAt",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
+      "confirm": {
+        "message": "Cancel order {id}?"
+      },
+      "secrets": "mask"
+    },
+    {
+      "name": "order get",
+      "aliases": [],
+      "kind": "query",
+      "field": "order",
+      "summary": "One order by id.",
+      "doc": "One order by id.",
+      "returns": "Order",
+      "document": "query($id: ID!) { order(id: $id) { id number status total customer { id email name } createdAt } }",
+      "selectPlaceholder": "id number status total customer { id email name } createdAt",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "order list",
+      "aliases": [],
+      "kind": "query",
+      "field": "orders",
+      "summary": "Orders, newest first, in Relay pages.",
+      "doc": "Orders, newest first, in Relay pages.",
+      "returns": "OrderConnection!",
+      "list": true,
+      "document": "query($status: [OrderStatus!], $first: Int, $after: String) { orders(status: $status, first: $first, after: $after) { edges { node { id number status total customer { id email name } createdAt } cursor } pageInfo { hasNextPage endCursor } } }",
+      "selectPlaceholder": "id number status total customer { id email name } createdAt",
+      "args": [
+        {
+          "name": "status",
+          "var": "status",
+          "type": "[OrderStatus!]",
+          "kind": "enum",
+          "list": true,
+          "choices": [
+            "PENDING",
+            "PAID",
+            "SHIPPED",
+            "CANCELLED"
+          ],
+          "flag": "status"
+        },
+        {
+          "name": "first",
+          "var": "first",
+          "type": "Int",
+          "kind": "int",
+          "flag": "first"
+        },
+        {
+          "name": "after",
+          "var": "after",
+          "type": "String",
+          "kind": "string",
+          "flag": "after"
+        }
+      ],
+      "output": {
+        "columns": [
+          {
+            "title": "NUMBER",
+            "path": ".number"
+          },
+          {
+            "title": "STATUS",
+            "path": ".status"
+          },
+          {
+            "title": "TOTAL",
+            "path": ".total"
+          },
+          {
+            "title": "CUSTOMER",
+            "path": ".customer.email"
+          },
+          {
+            "title": "CREATED",
+            "path": ".createdAt"
+          }
+        ]
+      },
+      "secrets": "mask",
+      "paging": {
+        "style": "relay",
+        "limit": "first",
+        "cursor": "after",
+        "next": ".pageInfo.endCursor",
+        "hasNext": ".pageInfo.hasNextPage",
+        "items": "[.edges[].node]"
+      }
+    },
+    {
+      "name": "product create",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "createProduct",
+      "summary": "Create a product.",
+      "doc": "Create a product.",
+      "returns": "Product!",
+      "document": "mutation($input: ProductInput!) { createProduct(input: $input) { id title priceCents tags } }",
+      "selectPlaceholder": "id title priceCents tags",
+      "args": [
+        {
+          "name": "input.title",
+          "var": "input",
+          "field": "title",
+          "type": "String!",
+          "kind": "string",
+          "required": true,
+          "flag": "input-title"
+        },
+        {
+          "name": "input.priceCents",
+          "var": "input",
+          "field": "priceCents",
+          "type": "Int!",
+          "kind": "int",
+          "required": true,
+          "flag": "input-price-cents"
+        },
+        {
+          "name": "input.tags",
+          "var": "input",
+          "field": "tags",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true,
+          "flag": "input-tags"
+        },
+        {
+          "name": "input",
+          "var": "input",
+          "type": "ProductInput!",
+          "kind": "object",
+          "flag": "input-json",
+          "doc": "The whole ProductInput as JSON, a file path or - for stdin; field flags override its fields"
+        }
+      ],
+      "secrets": "mask"
+    },
+    {
+      "name": "product delete",
+      "aliases": [],
+      "kind": "mutation",
+      "field": "deleteProduct",
+      "summary": "Delete a product.",
+      "doc": "Delete a product.",
+      "returns": "Boolean!",
+      "document": "mutation($id: ID!) { deleteProduct(id: $id) }",
+      "args": [
+        {
+          "name": "id",
+          "var": "id",
+          "type": "ID!",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
+      "confirm": {},
+      "secrets": "mask"
+    },
+    {
+      "name": "product list",
+      "aliases": [],
+      "kind": "query",
+      "field": "products",
+      "summary": "Products in offset pages.",
+      "doc": "Products in offset pages.",
+      "returns": "[Product!]!",
+      "list": true,
+      "document": "query($limit: Int, $offset: Int) { products(limit: $limit, offset: $offset) { id title priceCents tags } }",
+      "selectPlaceholder": "id title priceCents tags",
+      "args": [
+        {
+          "name": "limit",
+          "var": "limit",
+          "type": "Int",
+          "kind": "int",
+          "global": "limit"
+        },
+        {
+          "name": "offset",
+          "var": "offset",
+          "type": "Int",
+          "kind": "int",
+          "flag": "offset"
+        }
+      ],
+      "output": {
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "PRICE CENTS",
+            "path": ".priceCents"
+          }
+        ]
+      },
+      "secrets": "mask",
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": "."
+      }
+    }
+  ]
+}

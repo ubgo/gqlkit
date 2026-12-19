@@ -1,0 +1,24 @@
+// The mockapi test server as a command line (example-commands uses the same).
+{
+  "app": { "name": "acme", "summary": "Todos and users of the mock API" },
+  "server": { "host": "http://localhost:8081", "path": "/query" },
+  "schema": { "scalars": { "DateTime": "time", "Metadata": "json", "Cursor": "string" } },
+  "operations": { "exclude": ["node"] },
+  "commands": {
+    "todo": { "positional": ["id"] },
+    "todosConnection": { "name": "todo page", "paging": false },
+    "user": { "positional": ["id"] },
+    "search": { "name": "search", "positional": ["term"] },
+    "echo": { "name": "echo", "positional": ["message"] },
+    "sum": { "name": "sum", "positional": ["a", "b"] },
+    "ping": { "name": "ping" },
+    "serverInfo": { "name": "server-info" },
+    "fail": { "name": "fail" },
+    "requestHeader": { "name": "request-header", "positional": ["name"] },
+    "updateTodo": { "positional": ["id"] },
+    "deleteTodo": { "positional": ["id"] },
+    "upsertUser": { "name": "user upsert" },
+    "completeAllTodos": { "name": "todo complete-all", "confirm": { "message": "Mark every todo done?" } }
+  },
+  "errors": { "exact": { "MOCK_FAILURE": 1 }, "segment": { "NOT_FOUND": 5 } }
+}

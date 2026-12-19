@@ -1,0 +1,518 @@
+// Package commandgen turns a GraphQL schema and a commands config
+// (commands.config.jsonc) into a command list (commands.gen.json) and an
+// llms.txt page. The runner module gqlkit-commands turns the list into a
+// command-line app; nothing here runs at the app's run time.
+package commandgen
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"maps"
+	"path"
+	"slices"
+	"sort"
+	"strings"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2"
+	"github.com/vektah/gqlparser/v2/ast"
+)
+
+// Input is everything one generation needs.
+type Input struct {
+	Schema *ast.Schema
+	// SchemaText is the SDL as read, for the schema hash.
+	SchemaText []byte
+	Config     *commandspec.Config
+	// ConfigText is the config file as read, for the config hash.
+	ConfigText []byte
+	// Generator is the gqlkit version written into the list.
+	Generator string
+}
+
+// Output is the generated files.
+type Output struct {
+	List *commandspec.List
+	// Files maps file name to content: commands.gen.json and, unless turned
+	// off, the llms.txt page.
+	Files map[string][]byte
+}
+
+type generator struct {
+	schema *ast.Schema
+	cfg    *commandspec.Config
+	list   *commandspec.List
+}
+
+// Generate builds the command list. Every document it writes is validated
+// against the schema; an unsplittable name, a name collision, an unknown
+// config key or an invalid document fails with a message naming the cause.
+func Generate(in Input) (*Output, error) {
+	cfg := in.Config
+	commandspec.Fill(cfg)
+	if err := commandspec.Validate(cfg); err != nil {
+		return nil, err
+	}
+	g := &generator{schema: in.Schema, cfg: cfg}
+	g.list = &commandspec.List{
+		Format:      commandspec.FormatVersion,
+		Generator:   in.Generator,
+		SchemaHash:  hash(in.SchemaText),
+		ConfigHash:  hash(in.ConfigText),
+		App:         cfg.App,
+		Server:      cfg.Server,
+		Auth:        cfg.Auth,
+		Profiles:    cfg.Profiles,
+		ProjectFile: cfg.ProjectFile,
+		Values:      cfg.Values,
+		Arguments:   map[string]*commandspec.ListBinding{},
+		Flags:       cfg.Flags,
+		Output:      cfg.Output,
+		Secrets:     cfg.Secrets,
+		Paging:      cfg.Paging,
+		Errors:      cfg.Errors,
+		Hooks:       cfg.Hooks,
+		Agents:      cfg.Agents,
+		Groups:      cfg.Commands.Groups,
+	}
+	if g.list.Values == nil {
+		g.list.Values = map[string]*commandspec.Value{}
+	}
+	if err := g.checkConfigFields(); err != nil {
+		return nil, err
+	}
+	if err := g.buildCommands(); err != nil {
+		return nil, err
+	}
+	if err := g.addCustom(); err != nil {
+		return nil, err
+	}
+	if err := g.checkNames(); err != nil {
+		return nil, err
+	}
+	if err := g.validateDocuments(); err != nil {
+		return nil, err
+	}
+	if err := g.fillOpRefs(); err != nil {
+		return nil, err
+	}
+	sort.Slice(g.list.Commands, func(i, j int) bool { return g.list.Commands[i].Name < g.list.Commands[j].Name })
+
+	listJSON, err := g.list.Encode()
+	if err != nil {
+		return nil, err
+	}
+	out := &Output{List: g.list, Files: map[string][]byte{commandspec.ListFile: listJSON}}
+	if name := *cfg.Agents.LlmsTxt; name != "" {
+		out.Files[name] = []byte(Llms(g.list))
+	}
+	return out, nil
+}
+
+func hash(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+// rootFields is every Query and Mutation field, in schema order, with its kind.
+func (g *generator) rootFields() []rootField {
+	var out []rootField
+	for _, p := range []struct {
+		def  *ast.Definition
+		kind string
+	}{{g.schema.Query, commandspec.KindQuery}, {g.schema.Mutation, commandspec.KindMutation}} {
+		if p.def == nil {
+			continue
+		}
+		for _, f := range p.def.Fields {
+			if strings.HasPrefix(f.Name, "__") {
+				continue
+			}
+			out = append(out, rootField{f, p.kind, p.def.Name})
+		}
+	}
+	return out
+}
+
+type rootField struct {
+	def      *ast.FieldDefinition
+	kind     string
+	typeName string
+}
+
+// included applies operations.include and operations.exclude.
+func (g *generator) included(rf rootField) bool {
+	match := func(globs []string) bool {
+		for _, glob := range globs {
+			for _, name := range []string{rf.def.Name, rf.typeName + "." + rf.def.Name} {
+				if ok, _ := path.Match(glob, name); ok {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	return match(g.cfg.Operations.Include) && !match(g.cfg.Operations.Exclude)
+}
+
+// checkConfigFields fails on commands.<field> keys that name no root field.
+func (g *generator) checkConfigFields() error {
+	known := map[string]bool{}
+	for _, rf := range g.rootFields() {
+		known[rf.def.Name] = true
+	}
+	var unknown []string
+	for name := range g.cfg.Commands.Fields {
+		if !known[name] {
+			unknown = append(unknown, name)
+		}
+	}
+	slices.Sort(unknown)
+	if len(unknown) > 0 {
+		return fmt.Errorf("commands: %s is not a Query or Mutation field of the schema", strings.Join(unknown, ", "))
+	}
+	return nil
+}
+
+func (g *generator) buildCommands() error {
+	var errs []string
+	for _, rf := range g.rootFields() {
+		if !g.included(rf) {
+			continue
+		}
+		cmd, err := g.command(rf)
+		if err != nil {
+			errs = append(errs, err.Error())
+			continue
+		}
+		g.list.Commands = append(g.list.Commands, cmd)
+	}
+	if len(errs) > 0 {
+		return fmt.Errorf("%s", strings.Join(errs, "\n"))
+	}
+	return nil
+}
+
+func (g *generator) command(rf rootField) (*commandspec.Command, error) {
+	f := rf.def
+	cc := g.cfg.Commands.Fields[f.Name]
+	if cc == nil {
+		cc = &commandspec.CommandConfig{}
+	}
+	cmd := &commandspec.Command{
+		Kind:     rf.kind,
+		Field:    f.Name,
+		Aliases:  slices.Clone(cc.Aliases),
+		Summary:  cc.Summary,
+		Doc:      cc.Doc,
+		Examples: cc.Examples,
+		Hidden:   cc.Hidden,
+		Returns:  f.Type.String(),
+		Secrets:  cc.Secrets,
+		Args:     []*commandspec.Arg{},
+	}
+	if cmd.Aliases == nil {
+		cmd.Aliases = []string{}
+	}
+	if cmd.Doc == "" {
+		cmd.Doc = strings.TrimSpace(f.Description)
+	}
+	if cmd.Summary == "" {
+		cmd.Summary = firstSentence(cmd.Doc)
+	}
+	if cmd.Secrets == "" {
+		cmd.Secrets = commandspec.SecretsMask
+	}
+	cmd.Sensitive = cc.Sensitive
+	if err := g.buildArgs(cmd, f); err != nil {
+		return nil, err
+	}
+	sh, err := g.detectShape(cmd, f)
+	if err != nil {
+		return nil, err
+	}
+	name, verb, err := g.commandName(f, rf.kind, sh.list || sh.paging != nil)
+	if err != nil {
+		return nil, err
+	}
+	cmd.Name = name
+	cmd.Paging = sh.paging
+	cmd.List = sh.list
+
+	// Selection: the item selection is what --select replaces.
+	itemSel := cc.Select
+	if itemSel == "" && sh.itemType != nil {
+		itemSel = g.defaultSelection(sh.itemType, "").text
+	}
+	fullSel := itemSel
+	if sh.wrap != nil && cc.Select == "" {
+		fullSel = sh.wrap(itemSel)
+	} else if sh.wrap != nil {
+		fullSel = sh.wrap(cc.Select)
+	}
+	cmd.SelectPlaceholder = itemSel
+	cmd.Document = g.document(rf.kind, f, fullSel)
+
+	// Confirmation: the config's, else {} for delete-like mutations.
+	switch {
+	case cc.Confirm != nil:
+		cmd.Confirm = cc.Confirm
+	case rf.kind == commandspec.KindMutation && slices.Contains(commandspec.DefaultConfirmVerbs, verb):
+		cmd.Confirm = &commandspec.Confirm{}
+	}
+
+	cmd.Output = g.commandOutput(cc, sh)
+	return cmd, nil
+}
+
+// document writes the operation: one variable per argument (with the
+// schema default, so an omitted non-null variable still validates), the
+// root field call and the selection.
+func (g *generator) document(kind string, f *ast.FieldDefinition, sel string) string {
+	var vars, call []string
+	for _, a := range f.Arguments {
+		v := "$" + a.Name + ": " + a.Type.String()
+		if a.DefaultValue != nil {
+			v += " = " + a.DefaultValue.String()
+		}
+		vars = append(vars, v)
+		call = append(call, a.Name+": $"+a.Name)
+	}
+	var b strings.Builder
+	b.WriteString(kind)
+	if len(vars) > 0 {
+		b.WriteString("(" + strings.Join(vars, ", ") + ")")
+	}
+	b.WriteString(" { " + f.Name)
+	if len(call) > 0 {
+		b.WriteString("(" + strings.Join(call, ", ") + ")")
+	}
+	if sel != "" {
+		b.WriteString(" { " + sel + " }")
+	}
+	b.WriteString(" }")
+	return b.String()
+}
+
+// commandOutput merges commands.<field>.output with generated columns.
+func (g *generator) commandOutput(cc *commandspec.CommandConfig, sh shape) *commandspec.CommandOutput {
+	out := &commandspec.CommandOutput{}
+	if cc.Output != nil {
+		*out = *cc.Output
+	}
+	if len(out.Columns) == 0 && sh.list && sh.itemType != nil && out.From == "" {
+		for _, f := range g.selectable(sh.itemType) {
+			if d := g.schema.Types[f.Type.Name()]; d != nil && isComposite(d) {
+				continue
+			}
+			if f.Type.Elem != nil {
+				continue
+			}
+			out.Columns = append(out.Columns, commandspec.ColumnFromPath(f.Name))
+			if len(out.Columns) == g.cfg.Output.Table.MaxColumns {
+				break
+			}
+		}
+	}
+	if out.Columns == nil && out.Default == "" && out.FormatFlag == "" && out.Formats == nil && out.From == "" {
+		return nil
+	}
+	return out
+}
+
+// addCustom puts the config's custom commands in the list.
+func (g *generator) addCustom() error {
+	names := slices.Sorted(maps.Keys(g.cfg.Custom))
+	for _, name := range names {
+		cu := g.cfg.Custom[name]
+		spec := &commandspec.CustomSpec{Mode: cu.Mode, Replaces: cu.Replaces, Wraps: cu.Wraps, Passthrough: cu.Passthrough, Positional: cu.Args.Positional, Flags: cu.Args.Flags}
+		switch cu.Mode {
+		case commandspec.ModeAdd:
+			g.list.Commands = append(g.list.Commands, &commandspec.Command{
+				Name: strings.Join(strings.Fields(name), " "), Aliases: []string{}, Kind: commandspec.KindCustom, Custom: spec,
+				Summary: cu.Summary, Doc: cu.Doc, Examples: cu.Examples, Hidden: cu.Hidden,
+				Args: []*commandspec.Arg{}, Values: sortedUnique(cu.Uses), Secrets: commandspec.SecretsMask,
+			})
+		case commandspec.ModeReplace:
+			i := slices.IndexFunc(g.list.Commands, func(c *commandspec.Command) bool { return c.Field == cu.Replaces })
+			if i < 0 {
+				return fmt.Errorf("custom.%s: replaces %q, which is not an included operation", name, cu.Replaces)
+			}
+			c := g.list.Commands[i]
+			c.Name = strings.Join(strings.Fields(name), " ")
+			c.Custom = spec
+			if cu.Summary != "" {
+				c.Summary = cu.Summary
+			}
+			if cu.Doc != "" {
+				c.Doc = cu.Doc
+			}
+			if len(cu.Examples) > 0 {
+				c.Examples = cu.Examples
+			}
+			c.Hidden = c.Hidden || cu.Hidden
+			c.Values = sortedUnique(append(c.Values, cu.Uses...))
+		case commandspec.ModeWrap:
+			i := slices.IndexFunc(g.list.Commands, func(c *commandspec.Command) bool { return c.Name == cu.Wraps })
+			if i < 0 {
+				return fmt.Errorf("custom.%s: wraps %q, which is not a generated command", name, cu.Wraps)
+			}
+			c := g.list.Commands[i]
+			if c.Custom != nil {
+				return fmt.Errorf("custom.%s: %q is already custom (%s)", name, cu.Wraps, c.Custom.Mode)
+			}
+			c.Custom = spec
+		}
+	}
+	return nil
+}
+
+func sortedUnique(s []string) []string {
+	out := slices.Clone(s)
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// checkNames fails when two commands (or aliases, or a built-in) share a
+// path, naming both.
+func (g *generator) checkNames() error {
+	owner := map[string]string{}
+	for _, b := range g.cfg.App.Builtins {
+		owner[b] = "built-in " + b
+	}
+	if commandspec.IsTrue(g.cfg.Agents.RawAPI) {
+		owner[commandspec.BuiltinAPI] = "built-in api"
+	}
+	var errs []string
+	describe := func(c *commandspec.Command) string {
+		if c.Field != "" {
+			return c.Kind + " " + c.Field
+		}
+		return "custom " + c.Name
+	}
+	for _, c := range g.list.Commands {
+		paths := []string{c.Name}
+		group := ""
+		if i := strings.LastIndex(c.Name, " "); i >= 0 {
+			group = c.Name[:i]
+		}
+		for _, a := range c.Aliases {
+			if group != "" && !strings.Contains(a, " ") {
+				a = group + " " + a
+			}
+			paths = append(paths, a)
+		}
+		for _, p := range paths {
+			if prev, ok := owner[p]; ok {
+				errs = append(errs, fmt.Sprintf("command %q is given by both %s and %s; set commands.<field>.name on one", p, prev, describe(c)))
+				continue
+			}
+			owner[p] = describe(c)
+		}
+	}
+	// A leaf command cannot also be a group.
+	for _, c := range g.list.Commands {
+		for _, d := range g.list.Commands {
+			if strings.HasPrefix(d.Name, c.Name+" ") {
+				errs = append(errs, fmt.Sprintf("command %q (%s) is also the group of %q (%s)", c.Name, describe(c), d.Name, describe(d)))
+			}
+		}
+	}
+	if len(errs) > 0 {
+		slices.Sort(errs)
+		return fmt.Errorf("%s", strings.Join(slices.Compact(errs), "\n"))
+	}
+	return nil
+}
+
+// validateDocuments checks every command, resolver and fallback document
+// against the schema, and computes secret paths from the real selection.
+func (g *generator) validateDocuments() error {
+	var errs []string
+	check := func(where, doc string) *ast.QueryDocument {
+		q, list := gqlparser.LoadQueryWithRules(g.schema, doc, nil)
+		if len(list) > 0 {
+			errs = append(errs, fmt.Sprintf("%s: invalid document: %v\n  %s", where, list, doc))
+			return nil
+		}
+		return q
+	}
+	for _, c := range g.list.Commands {
+		if c.Document == "" {
+			continue
+		}
+		q := check("command "+c.Name, c.Document)
+		if q == nil || len(q.Operations) == 0 {
+			continue
+		}
+		root, ok := q.Operations[0].SelectionSet[0].(*ast.Field)
+		if !ok {
+			continue
+		}
+		def := g.schema.Types[root.Definition.Type.Name()]
+		if def == nil || len(root.SelectionSet) == 0 {
+			continue
+		}
+		base := ""
+		if root.Definition.Type.Elem != nil {
+			base = "[]"
+		}
+		var paths []string
+		g.secretPathsOf(def, root.SelectionSet, base, &paths)
+		for i, p := range paths {
+			if strings.HasPrefix(p, "[]") {
+				paths[i] = "." + p
+			}
+		}
+		c.SecretPaths = paths
+	}
+	for _, key := range slices.Sorted(maps.Keys(g.list.Arguments)) {
+		check("resolver "+key, g.list.Arguments[key].Resolve.Query)
+	}
+	for _, name := range slices.Sorted(maps.Keys(g.cfg.Values)) {
+		if fb := g.cfg.Values[name].Fallback; fb != nil {
+			check("values."+name+".fallback", fb.Query)
+		}
+	}
+	if len(errs) > 0 {
+		return fmt.Errorf("%s", strings.Join(errs, "\n"))
+	}
+	return nil
+}
+
+// fillOpRefs writes the documents of auth.whoami, auth.login.verify and
+// auth.logout.revoke: the operation's command document with the given
+// selection.
+func (g *generator) fillOpRefs() error {
+	for _, ref := range []struct {
+		key string
+		op  *commandspec.OpRef
+	}{{"auth.whoami", g.list.Auth.Whoami}, {"auth.login.verify", g.list.Auth.Login.Verify}, {"auth.logout.revoke", g.list.Auth.Logout.Revoke}} {
+		if ref.op == nil {
+			continue
+		}
+		var f *ast.FieldDefinition
+		kind := ""
+		for _, rf := range g.rootFields() {
+			if rf.def.Name == ref.op.Operation {
+				f, kind = rf.def, rf.kind
+			}
+		}
+		if f == nil {
+			return fmt.Errorf("%s.operation: %q is not a Query or Mutation field", ref.key, ref.op.Operation)
+		}
+		sel := ref.op.Select
+		if sel == "" {
+			if d := g.schema.Types[f.Type.Name()]; d != nil && isComposite(d) {
+				sel = g.defaultSelection(d, "").text
+			}
+		}
+		ref.op.Document = g.document(kind, f, sel)
+		ref.op.Kind = kind
+		if _, list := gqlparser.LoadQueryWithRules(g.schema, ref.op.Document, nil); len(list) > 0 {
+			return fmt.Errorf("%s: invalid document: %v\n  %s", ref.key, list, ref.op.Document)
+		}
+	}
+	return nil
+}
