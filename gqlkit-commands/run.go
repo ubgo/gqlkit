@@ -251,7 +251,7 @@ func (f cobraFlags) changed(n string) bool {
 	fl := f.cc.Flags().Lookup(n)
 	return fl != nil && fl.Changed
 }
-func (f cobraFlags) str(n string) string    { v, _ := f.cc.Flags().GetString(n); return v }
+func (f cobraFlags) str(n string) string    { return flagText(f.cc.Flags(), n) }
 func (f cobraFlags) strs(n string) []string { v, _ := f.cc.Flags().GetStringArray(n); return v }
 func (f cobraFlags) boolean(n string) bool  { v, _ := f.cc.Flags().GetBool(n); return v }
 

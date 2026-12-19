@@ -35,7 +35,7 @@ Nothing ever prompts when stdin is not a terminal: pass --yes for commands that 
 
 ### `acme fail`
 
-Always fails: resolves to null and adds a GraphQL error carrying
+Always fails: resolves to null and adds a GraphQL error carrying extensions.code.
 
 Always fails: resolves to null and adds a GraphQL error carrying
 extensions.code. Batch it beside a good field to see partial data.
@@ -48,7 +48,7 @@ Defaults: message "fail called", code "MOCK_FAILURE".
 
 ### `acme request-header NAME`
 
-Echoes the named HTTP request header (case-insensitive), or null when the
+Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.
 
 Echoes the named HTTP request header (case-insensitive), or null when the
 request did not send it. requestHeader(name: "Authorization") shows the

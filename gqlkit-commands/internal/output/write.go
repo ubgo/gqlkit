@@ -183,6 +183,7 @@ func writeTable(w io.Writer, data any, o Options) error {
 		return err
 	}
 	if len(cols) == 0 {
+		rows = keyedRows(rows)
 		cols = scalarColumns(rows, o.MaxColumns)
 	}
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
@@ -215,6 +216,35 @@ func writeTable(w io.Writer, data any, o Options) error {
 	}
 	return tw.Flush()
 }
+
+// keyedRows turns one object whose every value is an object (counts per
+// user, say) into one row per key: a KEY field first, then the inner
+// fields. Anything else is returned as it is.
+func keyedRows(rows []any) []any {
+	if len(rows) != 1 {
+		return rows
+	}
+	o, ok := rows[0].(*Object)
+	if !ok || len(o.Keys) == 0 {
+		return rows
+	}
+	out := make([]any, 0, len(o.Keys))
+	for _, k := range o.Keys {
+		inner, ok := o.Values[k].(*Object)
+		if !ok {
+			return rows
+		}
+		row := &Object{Keys: append([]string{keyColumn}, inner.Keys...), Values: map[string]any{keyColumn: k}}
+		for _, ik := range inner.Keys {
+			row.Values[ik] = inner.Values[ik]
+		}
+		out = append(out, row)
+	}
+	return out
+}
+
+// keyColumn is the field keyedRows adds for the outer key.
+const keyColumn = "key"
 
 // scalarColumns are the first row's top-level scalar fields.
 func scalarColumns(rows []any, max int) []commandspec.Column {

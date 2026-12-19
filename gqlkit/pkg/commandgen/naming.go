@@ -80,12 +80,15 @@ func depluralise(w string) string {
 	return w
 }
 
-// firstSentence is the text up to the first ". " or line break.
+// firstSentence is the first paragraph up to its first ". ".
 func firstSentence(s string) string {
 	s = strings.TrimSpace(s)
-	if i := strings.IndexAny(s, "\n"); i >= 0 {
+	// The first paragraph, with its wrapped lines joined: a description
+	// wrapped mid-sentence keeps the whole sentence.
+	if i := strings.Index(s, "\n\n"); i >= 0 {
 		s = s[:i]
 	}
+	s = strings.Join(strings.Fields(s), " ")
 	if i := strings.Index(s, ". "); i >= 0 {
 		return s[:i+1]
 	}

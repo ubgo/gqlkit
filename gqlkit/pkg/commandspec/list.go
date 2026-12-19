@@ -28,7 +28,10 @@ type List struct {
 	Hooks       Hooks                   `json:"hooks"`
 	Agents      Agents                  `json:"agents"`
 	Groups      map[string][]string     `json:"groups,omitempty"`
-	Commands    []*Command              `json:"commands"`
+	// ListVerb is naming.queryList when it is not "list": the verb a bare
+	// group command runs.
+	ListVerb string     `json:"listVerb,omitempty"`
+	Commands []*Command `json:"commands"`
 }
 
 // ListBinding is a resolver in the list, keyed by its name (the argument

@@ -75,6 +75,7 @@ func Generate(in Input) (*Output, error) {
 		Hooks:       cfg.Hooks,
 		Agents:      cfg.Agents,
 		Groups:      cfg.Commands.Groups,
+		ListVerb:    listVerb(cfg.Naming.QueryList),
 	}
 	if g.list.Values == nil {
 		g.list.Values = map[string]*commandspec.Value{}
@@ -515,4 +516,13 @@ func (g *generator) fillOpRefs() error {
 		}
 	}
 	return nil
+}
+
+// listVerb keeps naming.queryList in the list only when it differs from
+// the default, so lists built with the default stay unchanged.
+func listVerb(v string) string {
+	if v == commandspec.DefaultQueryList {
+		return ""
+	}
+	return v
 }

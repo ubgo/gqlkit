@@ -159,7 +159,12 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) *cobra.Com
 }
 
 // listVerb is the verb of list queries; a bare group runs it.
-func (inv *invocation) listVerb() string { return commandspec.DefaultQueryList }
+func (inv *invocation) listVerb() string {
+	if inv.list.ListVerb != "" {
+		return inv.list.ListVerb
+	}
+	return commandspec.DefaultQueryList
+}
 
 // commandFor builds the cobra command of one list entry.
 func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Command {
@@ -341,6 +346,10 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 			fs.BoolP(a.Flag, a.Short, false, doc)
 		case a.List:
 			fs.StringArrayP(a.Flag, a.Short, nil, doc)
+		case a.Kind == commandspec.ArgInt || a.Kind == commandspec.ArgFloat:
+			// The text is parsed later with the other values; the type
+			// only names the flag's kind in help ("--limit int").
+			fs.VarP(&typedText{kind: a.Kind}, a.Flag, a.Short, doc)
 		default:
 			fs.StringP(a.Flag, a.Short, "", doc)
 		}
@@ -397,4 +406,29 @@ func openBrowser(url string) error {
 		return fmt.Errorf("open %s: %w", url, err)
 	}
 	return cmd.Process.Release()
+}
+
+// typedText is a string flag whose help names another kind (int, float):
+// the runner parses the text with the rest of the values, so a wrong value
+// is a usage error that names the flag, but help still says "int".
+type typedText struct {
+	text string
+	kind string
+}
+
+func (t *typedText) String() string     { return t.text }
+func (t *typedText) Set(v string) error { t.text = v; return nil }
+func (t *typedText) Type() string       { return t.kind }
+
+// flagText is the text of a string-like flag: a plain string flag or a
+// typedText one ("" for any other kind or a missing flag).
+func flagText(fs *pflag.FlagSet, name string) string {
+	fl := fs.Lookup(name)
+	if fl == nil {
+		return ""
+	}
+	if _, ok := fl.Value.(*typedText); ok || fl.Value.Type() == "string" {
+		return fl.Value.String()
+	}
+	return ""
 }

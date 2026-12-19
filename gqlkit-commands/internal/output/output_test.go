@@ -156,3 +156,18 @@ func TestQuoteDotenv(t *testing.T) {
 		}
 	}
 }
+
+// TestTableOfKeyedObjects: one object of objects (counts per user) prints
+// one row per key instead of empty lines.
+func TestTableOfKeyedObjects(t *testing.T) {
+	t.Parallel()
+	data := decode(t, `{"alice":{"open":2,"done":1},"bob":{"open":0,"done":3}}`)
+	var b bytes.Buffer
+	if err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatTable}}); err != nil {
+		t.Fatal(err)
+	}
+	want := "KEY    OPEN  DONE\nalice  2     1\nbob    0     3\n"
+	if b.String() != want {
+		t.Fatalf("got\n%q\nwant\n%q", b.String(), want)
+	}
+}

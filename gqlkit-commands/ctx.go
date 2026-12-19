@@ -23,10 +23,10 @@ type Ctx struct {
 	Passthrough []string
 	// Flags reads the command's flags.
 	Flags Flags
-	// In, Out and Err are the app's streams.
-	In  io.Reader
-	Out io.Writer
-	Err io.Writer
+	// Stdin, Stdout and Stderr are the app's streams (named as in os/exec).
+	Stdin  io.Reader
+	Stdout io.Writer
+	Stderr io.Writer
 
 	inv     *invocation
 	command *commandspec.Command
@@ -41,8 +41,7 @@ func (f Flags) String(name string) string {
 	if f.cc == nil {
 		return ""
 	}
-	v, _ := f.cc.Flags().GetString(name)
-	return v
+	return flagText(f.cc.Flags(), name)
 }
 
 // Bool is a bool flag's value.
@@ -85,9 +84,9 @@ func (inv *invocation) newCtx(cc *cobra.Command, c *commandspec.Command, args []
 	ctx := &Ctx{
 		Context: inv.ctx,
 		Flags:   Flags{cc},
-		In:      inv.app.in,
-		Out:     inv.app.out,
-		Err:     inv.app.errOut,
+		Stdin:   inv.app.in,
+		Stdout:  inv.app.out,
+		Stderr:  inv.app.errOut,
 		inv:     inv,
 		command: c,
 		cobra:   cc,

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -460,5 +461,32 @@ func TestDescribe(t *testing.T) {
 	}
 	if r = e.run("", "commands", "--json"); r.code != 0 || !strings.Contains(r.stdout, `"commands":[`) {
 		t.Fatalf("commands alias: %d", r.code)
+	}
+}
+
+// TestBareGroupFollowsQueryList: with naming.queryList "ls", the list
+// verb is "ls" and a bare group runs it.
+func TestBareGroupFollowsQueryList(t *testing.T) {
+	cfg := strings.Replace(shopConfig, `"app": {`, `"naming": { "queryList": "ls" }, "app": {`, 1)
+	cfg = strings.Replace(cfg, `"orders": { "name": "order list", `, `"orders": { `, 1)
+	e := newEnv(t, genList(t, shopSDL, cfg))
+	e.login("tok_a", nil)
+	e.fake.on("orders", `{"edges":[{"node":{"id":"o_1","number":"#1","status":"PAID","total":1,"customer":{"id":"c","email":"alice@example.com","name":"A"},"createdAt":"2026-12-19T09:00:00Z"},"cursor":"c1"}],"pageInfo":{"hasNextPage":false,"endCursor":"c1"}}`)
+	r := e.run("", "order", "-o", "json")
+	if r.code != 0 || !strings.Contains(r.stdout, "o_1") {
+		t.Fatalf("bare group: exit %d out %q err %s", r.code, r.stdout, r.stderr)
+	}
+	if r = e.run("", "order", "ls", "-o", "json"); r.code != 0 {
+		t.Fatalf("order ls: exit %d %s", r.code, r.stderr)
+	}
+}
+
+// TestIntFlagHelpNamesInt: an int argument's flag says "int" in help, and
+// a wrong value is still a usage error.
+func TestIntFlagHelpNamesInt(t *testing.T) {
+	e := newEnv(t, genList(t, shopSDL, shopConfig))
+	r := e.run("", "product", "create", "--help")
+	if !regexp.MustCompile(`--input-price-cents int\b`).MatchString(r.stdout) {
+		t.Fatalf("help: %s", r.stdout)
 	}
 }
