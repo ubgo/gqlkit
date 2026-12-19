@@ -333,8 +333,13 @@ type CommandOutput struct {
 	// FormatShort is a one-letter alias of FormatFlag ("f" gives -f).
 	FormatShort string   `json:"formatShort,omitempty"`
 	Formats     []string `json:"formats,omitempty"`
-	Columns     []Column `json:"columns,omitempty"`
-	From        string   `json:"from,omitempty"`
+	// Define holds formats for this command only; they win over
+	// output.formats and the built-ins of the same name (an export whose
+	// "json" is one object of its values, while every other command keeps
+	// plain json).
+	Define  map[string]*Format `json:"define,omitempty"`
+	Columns []Column           `json:"columns,omitempty"`
+	From    string             `json:"from,omitempty"`
 }
 
 // Column is one table column: a bare jq path in the config ("key") or an

@@ -332,11 +332,13 @@ func Fill(c *Config) {
 		out.YAML = ptr(true)
 	}
 	for name, f := range out.Formats {
-		if f.Kind == FormatKeyValue && f.Style == "" {
-			f.Style = KVDotenv
-		}
-		if f.Kind == FormatGo && f.Name == "" {
-			f.Name = name
+		fillFormat(name, f)
+	}
+	for _, cc := range c.Commands.Fields {
+		if cc.Output != nil {
+			for name, f := range cc.Output.Define {
+				fillFormat(name, f)
+			}
 		}
 	}
 
@@ -551,20 +553,15 @@ func Validate(c *Config) error {
 	oneOf("output.table.time", c.Output.Table.Time, []string{TimeRelative, TimeLocal, TimeRFC3339})
 	for name, f := range c.Output.Formats {
 		key := "output.formats." + name
-		oneOf(key+".kind", f.Kind, FormatKindValues)
-		switch f.Kind {
-		case FormatKeyValue:
-			if f.Key == "" || f.Value == "" {
-				bad("%s: keyvalue needs key and value", key)
-			}
-			oneOf(key+".style", f.Style, KVStyleValues)
-		case FormatLines:
-			if f.Path == "" {
-				bad("%s: lines needs path", key)
-			}
-		case FormatTemplate:
-			if f.Text == "" {
-				bad("%s: template needs text", key)
+		if slices.Contains(BuiltinFormatNames, name) {
+			bad("%s would replace the built-in %s format for every command; define it for one command with commands.<field>.output.define", key, name)
+		}
+		checkFormat(key, f, oneOf, bad)
+	}
+	for field, cc := range c.Commands.Fields {
+		if cc.Output != nil {
+			for name, f := range cc.Output.Define {
+				checkFormat("commands."+field+".output.define."+name, f, oneOf, bad)
 			}
 		}
 	}
@@ -635,3 +632,37 @@ func OrDefault(s *string, def string) string { return orStr(s, def) }
 
 // IsTrue reports whether an optional bool is set and true.
 func IsTrue(b *bool) bool { return b != nil && *b }
+
+// BuiltinFormatNames are the formats every app has; output.formats may not
+// reuse them (commands.<field>.output.define may, for one command).
+var BuiltinFormatNames = []string{FormatJSON, FormatYAML, FormatTable}
+
+// fillFormat fills a format's defaults.
+func fillFormat(name string, f *Format) {
+	if f.Kind == FormatKeyValue && f.Style == "" {
+		f.Style = KVDotenv
+	}
+	if f.Kind == FormatGo && f.Name == "" {
+		f.Name = name
+	}
+}
+
+// checkFormat validates one format definition.
+func checkFormat(key string, f *Format, oneOf func(string, string, []string), bad func(string, ...any)) {
+	oneOf(key+".kind", f.Kind, FormatKindValues)
+	switch f.Kind {
+	case FormatKeyValue:
+		if f.Key == "" || f.Value == "" {
+			bad("%s: keyvalue needs key and value", key)
+		}
+		oneOf(key+".style", f.Style, KVStyleValues)
+	case FormatLines:
+		if f.Path == "" {
+			bad("%s: lines needs path", key)
+		}
+	case FormatTemplate:
+		if f.Text == "" {
+			bad("%s: template needs text", key)
+		}
+	}
+}

@@ -2,7 +2,9 @@ package commands
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"github.com/spf13/cobra"
 	"io"
 	"maps"
 	"net"
@@ -204,10 +206,19 @@ func (a *App) Check() error {
 	for name := range a.hooks {
 		registered = append(registered, "hook "+name)
 	}
-	for name, f := range a.list.Output.Formats {
+	for _, f := range a.list.Output.Formats {
 		if f.Kind == commandspec.FormatGo {
 			declared = append(declared, "format "+f.Name)
-			_ = name
+		}
+	}
+	for _, c := range a.list.Commands {
+		if c.Output == nil {
+			continue
+		}
+		for _, f := range c.Output.Define {
+			if f.Kind == commandspec.FormatGo {
+				declared = append(declared, "format "+f.Name)
+			}
 		}
 	}
 	for name := range a.renderers {
@@ -354,9 +365,16 @@ func (a *App) Run(args []string) int {
 	root.SetIn(a.in)
 	root.SetOut(a.out)
 	root.SetErr(a.errOut)
-	err := root.ExecuteContext(ctx)
+	cmd, err := root.ExecuteContextC(ctx)
 	if err == nil {
 		return commandspec.ExitOK
+	}
+	if !inv.started && !isOurs(err) {
+		// cobra refused the command line before any command ran: an
+		// unknown command or a wrong number of arguments. Its message
+		// quotes the argument, which may be a pasted secret (S3), so say
+		// what is wrong without it.
+		err = argsError(cmd, err)
 	}
 	if ctx.Err() != nil {
 		err = &Error{Code: CodeInterrupted, Message: "interrupted", Exit: commandspec.ExitInterrupted}
@@ -366,6 +384,33 @@ func (a *App) Run(args []string) int {
 		writeError(a.errOut, a.list.App.Name, e, a.stderrTTY())
 	}
 	return code
+}
+
+// argsError rewrites cobra's argument errors without the arguments.
+func argsError(cmd *cobra.Command, err error) error {
+	path := "the command"
+	if cmd != nil {
+		path = cmd.CommandPath()
+	}
+	msg := err.Error()
+	switch {
+	case strings.HasPrefix(msg, "unknown command"):
+		if cmd != nil && cmd.HasSubCommands() {
+			return usage("unknown command for %s; run `%s --help` to list them", path, path)
+		}
+		return usage("%s takes no arguments; run `%s --help`", path, path)
+	case strings.HasPrefix(msg, "accepts "), strings.HasPrefix(msg, "requires "), strings.HasPrefix(msg, "received "):
+		// "accepts 1 arg(s), received 2": counts only, no values.
+		return usage("%s %s", path, msg)
+	}
+	return usage("invalid arguments for %s; run `%s --help`", path, path)
+}
+
+// isOurs reports whether err is already an *Error or a silent exit.
+func isOurs(err error) bool {
+	var e *Error
+	var x *exitError
+	return errors.As(err, &e) || errors.As(err, &x)
 }
 
 // sortedKeys is a map's keys in order.

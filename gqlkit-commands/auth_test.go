@@ -596,3 +596,42 @@ func TestFormatShort(t *testing.T) {
 		t.Fatalf("formatShort without formatFlag: %v", err)
 	}
 }
+
+func TestCommandFormatDefinitions(t *testing.T) {
+	t.Parallel()
+	cfg := strings.Replace(shopConfig, `"formats": ["env", "docker", "json", "yaml", "table"], "from": ".values" }`,
+		`"formats": ["env", "docker", "json", "yaml", "table"], "from": ".values", "define": { "json": { "kind": "keyvalue", "from": ".values", "key": "key", "value": "value", "style": "json" } } }`, 1)
+	e := newEnv(t, genList(t, shopSDL, cfg))
+	e.login("tok_123", map[string]string{"workspaceId": "ws_7"})
+	e.fake.on("exportEnvironment", `{"project":"p","environment":"dev","values":[{"key":"A","value":"1"}]}`)
+	e.fake.on("me", `{"id":"u_1","name":"alice","workspaceId":"ws_7"}`)
+	// The command's own json wins for it ...
+	if r := e.run("", "export", "-p", "p", "--format", "json"); r.stdout != `{"A":"1"}`+"\n" {
+		t.Fatalf("defined json: %q %s", r.stdout, r.stderr)
+	}
+	// ... and every other command keeps the built-in json.
+	if r := e.run("", "whoami", "-o", "json"); !strings.HasPrefix(r.stdout, `{"id":"u_1"`) {
+		t.Fatalf("built-in json elsewhere: %q %s", r.stdout, r.stderr)
+	}
+	// A global format may not take a built-in's name.
+	bad := strings.Replace(shopConfig, `"emails": {`, `"json": { "kind": "lines", "path": ".id" }, "emails": {`, 1)
+	c, err := commandspec.ParseConfig([]byte(bad))
+	if err == nil {
+		commandspec.Fill(c)
+		err = commandspec.Validate(c)
+	}
+	if err == nil || !strings.Contains(err.Error(), "output.formats.json would replace the built-in json format") {
+		t.Fatalf("global json: %v", err)
+	}
+}
+
+func TestCobraRefusalsAreUsage(t *testing.T) {
+	t.Parallel()
+	e := shopEnv(t)
+	for _, args := range [][]string{{"no-such-command"}, {"login", "tok_in_argv"}, {"order", "get"}, {"order", "get", "a", "b"}, {"var", "nope"}} {
+		r := e.run("", args...)
+		if r.code != commandspec.ExitUsage || r.errLine(t).Code != CodeUsage || strings.Contains(r.stderr, "tok_in_argv") || strings.Contains(r.stderr, "no-such-command") {
+			t.Fatalf("%v: exit %d %s", args, r.code, r.stderr)
+		}
+	}
+}

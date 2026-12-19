@@ -43,6 +43,11 @@ func (inv *invocation) formatNames(c *commandspec.Command) []string {
 	for n := range inv.list.Output.Formats {
 		names[n] = true
 	}
+	if c != nil && c.Output != nil {
+		for n := range c.Output.Define {
+			names[n] = true
+		}
+	}
 	return slices.Sorted(maps.Keys(names))
 }
 
@@ -79,6 +84,11 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 	}
 	if c != nil && c.Output != nil && len(c.Output.Formats) > 0 && !slices.Contains(c.Output.Formats, name) {
 		return format{}, usage("%s: format %q is not one of %s", c.Name, name, strings.Join(c.Output.Formats, ", "))
+	}
+	if c != nil && c.Output != nil {
+		if f, ok := c.Output.Define[name]; ok {
+			return format{name: name, def: *f, compact: compact || !inv.pretty()}, nil
+		}
 	}
 	if f, ok := inv.list.Output.Formats[name]; ok {
 		return format{name: name, def: *f, compact: compact || !inv.pretty()}, nil

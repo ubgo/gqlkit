@@ -43,6 +43,8 @@ type invocation struct {
 	ctx  context.Context
 	list *commandspec.List
 	g    globals
+	// started is set once cobra accepted the command line.
+	started bool
 
 	// Resolved once per run.
 	profileName string
@@ -94,6 +96,9 @@ func (inv *invocation) buildTree() *cobra.Command {
 			DisableDefaultCmd: !slices.Contains(l.App.Builtins, commandspec.BuiltinCompletion),
 		},
 	}
+	// started marks that cobra accepted the command line and a command
+	// runs; errors before it are usage errors (Run).
+	root.PersistentPreRun = func(*cobra.Command, []string) { inv.started = true }
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
 		return usage("%s", safeFlagError(err))
 	})
