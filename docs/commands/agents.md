@@ -165,7 +165,7 @@ The full page: [`example-commands/llms.txt`](../../example-commands/llms.txt).
 `--dry-run` prints the request as one JSON line and sends nothing, not even resolver lookups (those are listed under `lookups`). Secret variables and the auth header are redacted; a command that would ask for confirmation shows the question under `confirm`:
 
 ```
-$ acme todo create --input-text dry --input-user-id 1 --dry-run
+$ acme todo create --text dry --user-id 1 --dry-run
 {"url":"http://localhost:8081/query","operation":"createTodo","document":"mutation($input: NewTodo!) { createTodo(input: $input) { id text done priority tags user { id name email role } createdAt metadata } }","variables":{"input":{"text":"dry","userId":"1"}},"headers":{"Authorization":"[redacted]"}}
 ```
 

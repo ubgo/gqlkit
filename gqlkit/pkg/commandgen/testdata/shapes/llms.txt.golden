@@ -1,0 +1,197 @@
+# shapes
+
+> Widgets and gadgets of a synthetic API.
+
+Sign in without a terminal: set SHAPES_TOKEN, or pipe the token to `shapes login --token-stdin`.
+Every command prints JSON when piped; errors are one JSON line on stderr; exit codes are listed at the end.
+Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+
+## Global flags
+
+- `--profile`: use a named profile
+- `--host`: server URL (also SHAPES_HOST)
+- `--token-stdin`: read the token from stdin (there is no --token flag)
+- `-o, --output`: output format
+- `--json`: compact JSON (same as -o json)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: stop after N items
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request, send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--timeout`: whole-request timeout
+- `--verbose`: log method, URL, status and timing to stderr
+- `--trace`: also log the document and variables (secrets redacted)
+- `--no-color`: no colour
+- `--no-input`: never prompt (also SHAPES_NO_INPUT=1)
+- `--no-headers`: tables without a header row
+
+## Commands
+
+### `shapes gadget list`
+
+List gadgets
+
+- `--first` int
+- `--after` string
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shapes gadget pages`
+
+List gadget results
+
+- `--cursor` string
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shapes named list`
+
+List named results
+
+### `shapes node get ID`
+
+Get a node
+
+- `ID` (position 1) string, required
+
+### `shapes old-widget list`
+
+List old widgets (deprecated: Use widgets)
+
+### `shapes owner set-token`
+
+Set an owner token
+
+- `--owner-id` string, required
+- `--new-token-stdin` string, required, secret: read from stdin
+
+### `shapes ping`
+
+Run the ping mutation
+
+### `shapes server-time`
+
+Run the server time query
+
+### `shapes settings`
+
+Run the settings query
+
+### `shapes thing list TERM`
+
+List things
+
+- `TERM` (position 1) string, required
+
+### `shapes viewer`
+
+Show the viewer
+
+### `shapes widget archive-all`
+
+Archive all widgets
+
+### `shapes widget clash`
+
+List clash results
+
+- `--filter-limit` int
+- `--filter-name` string
+- `--filter-json` object: The whole LimitFilter; field flags override its fields
+- `--other-limit` int
+- `--other-name` string
+- `--other-json` object: The whole LimitFilter; field flags override its fields
+
+### `shapes widget count`
+
+Run the widget count query
+
+- `--visibility` list of enum, one of PUBLIC|PRIVATE|HIDDEN
+
+### `shapes widget create`
+
+Create a widget
+
+- `--name` string, required
+- `--count` int
+- `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
+- `--tags` list of string
+- `--meta` json
+- `--input-json` object: The whole WidgetInput; field flags override its fields
+
+### `shapes widget delete`
+
+Delete a widget
+
+- `--id` string, required
+
+Asks before running; pass --yes without a terminal (else exit 10).
+
+### `shapes widget get`
+
+One widget by id; null when there is none.
+
+- `--id` string, required
+
+### `shapes widget list`
+
+Widgets in Relay pages.
+
+- `--first` int
+- `--after` string
+- `--name` string
+- `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
+- `--tags` list of string
+- `--filter-after` time: Created after this time.
+- `--filter-json` object: The whole WidgetFilter; field flags override its fields
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shapes widget page`
+
+List widgets by offset
+
+- `--page-limit` int
+- `--offset` int
+- `--page-json` object: The whole PageInput; field flags override its fields
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shapes widget update`
+
+Update a widget
+
+- `--id` string, required
+- `--name` string, required
+- `--count` int
+- `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
+- `--tags` list of string
+- `--meta` json
+- `--input-json` object: The whole WidgetInput; field flags override its fields
+
+## Output
+
+- Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line.
+- -o FORMAT: json, table, yaml.
+- --jq EXPR filters the JSON answer; --select FIELDS replaces the selection.
+- Secret fields are masked (••••••) unless --show-secrets is given.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial
+- 130: interrupted

@@ -109,13 +109,13 @@ const shopConfig = `{
 }`
 
 // genList generates a command list in memory.
-func genList(t *testing.T, sdl, config string) []byte {
+func genList(t testing.TB, sdl, config string) []byte {
 	t.Helper()
 	return genFiles(t, sdl, config)[commandspec.ListFile]
 }
 
 // genFiles generates every file (the list and llms.txt) in memory.
-func genFiles(t *testing.T, sdl, config string) map[string][]byte {
+func genFiles(t testing.TB, sdl, config string) map[string][]byte {
 	t.Helper()
 	dir := t.TempDir()
 	p := filepath.Join(dir, "schema.graphql")

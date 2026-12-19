@@ -31,6 +31,8 @@ Nothing ever prompts when stdin is not a terminal: pass --yes for commands that 
 
 ### `acme echo MESSAGE`
 
+Run the echo query
+
 - `MESSAGE` (position 1) string, required
 
 ### `acme fail`
@@ -46,6 +48,8 @@ Defaults: message "fail called", code "MOCK_FAILURE".
 
 ### `acme ping`
 
+Run the ping query
+
 ### `acme request-header NAME`
 
 Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.
@@ -58,28 +62,40 @@ auth header a client sent.
 
 ### `acme search TERM`
 
+List search results
+
 - `TERM` (position 1) string, required
 
 ### `acme server-info`
 
+Run the server info query
+
 ### `acme sum A B`
+
+Run the sum query
 
 - `A` (position 1) int, required
 - `B` (position 2) int, required
 
 ### `acme todo complete-all`
 
+Complete all todos
+
 Asks before running; pass --yes without a terminal (else exit 10).
 
 ### `acme todo create`
 
-- `--input-text` string, required
-- `--input-user-id` string, required
-- `--input-priority` int
-- `--input-tags` list of string
-- `--input-json` object: The whole NewTodo as JSON, a file path or - for stdin; field flags override its fields
+Create a todo
+
+- `--text` string, required
+- `--user-id` string, required
+- `--priority` int
+- `--tags` list of string
+- `--input-json` object: The whole NewTodo; field flags override its fields
 
 ### `acme todo delete ID`
+
+Delete a todo
 
 - `ID` (position 1) string, required
 
@@ -87,48 +103,62 @@ Asks before running; pass --yes without a terminal (else exit 10).
 
 ### `acme todo get ID`
 
+Get a todo
+
 - `ID` (position 1) string, required
 
 ### `acme todo list`
 
-- `--filter-text-contains` string
-- `--filter-done` bool
-- `--filter-min-priority` int
-- `--filter-has-tag` string
-- `--filter-json` object: The whole TodoFilter as JSON, a file path or - for stdin; field flags override its fields
+List todos
+
+- `--text-contains` string
+- `--done` bool
+- `--min-priority` int
+- `--has-tag` string
+- `--filter-json` object: The whole TodoFilter; field flags override its fields
 - `--pagination-limit` int
-- `--pagination-offset` int
-- `--pagination-json` object: The whole PaginationInput as JSON, a file path or - for stdin; field flags override its fields
+- `--offset` int
+- `--pagination-json` object: The whole PaginationInput; field flags override its fields
 
 Paged: --all follows every page, --limit N stops after N items.
 
 ### `acme todo page`
 
-- `--filter-text-contains` string
-- `--filter-done` bool
-- `--filter-min-priority` int
-- `--filter-has-tag` string
-- `--filter-json` object: The whole TodoFilter as JSON, a file path or - for stdin; field flags override its fields
+List todos
+
+- `--text-contains` string
+- `--done` bool
+- `--min-priority` int
+- `--has-tag` string
+- `--filter-json` object: The whole TodoFilter; field flags override its fields
 - `--pagination-limit` int
-- `--pagination-offset` int
-- `--pagination-json` object: The whole PaginationInput as JSON, a file path or - for stdin; field flags override its fields
+- `--offset` int
+- `--pagination-json` object: The whole PaginationInput; field flags override its fields
 
 ### `acme todo update ID`
 
+Update a todo
+
 - `ID` (position 1) string, required
-- `--input-text` string
-- `--input-done` bool
-- `--input-priority` int
-- `--input-tags` list of string
-- `--input-json` object: The whole UpdateTodoInput as JSON, a file path or - for stdin; field flags override its fields
+- `--text` string
+- `--done` bool
+- `--priority` int
+- `--tags` list of string
+- `--input-json` object: The whole UpdateTodoInput; field flags override its fields
 
 ### `acme user get ID`
+
+Get a user
 
 - `ID` (position 1) string, required
 
 ### `acme user list`
 
+List users
+
 ### `acme user upsert`
+
+Upsert a user
 
 - `--id` string
 - `--name` string, required

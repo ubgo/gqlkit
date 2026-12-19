@@ -221,11 +221,17 @@ func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefiniti
 	}
 	sh.paging = spec
 	sh.list = true
-	// A simple ".field" items path names the item type, for columns.
+	// A simple ".field" items path names the item type, for columns; the
+	// item selection then goes inside that field, beside the page's other
+	// scalars (the next cursor), as the detected styles do.
 	if def != nil && strings.Count(spec.Items, ".") == 1 && len(spec.Items) > 1 {
-		if lf := def.Fields.ForName(spec.Items[1:]); lf != nil {
+		field := spec.Items[1:]
+		if lf := def.Fields.ForName(field); lf != nil {
 			if ld := g.schema.Types[lf.Type.Name()]; ld != nil && isComposite(ld) {
 				sh.itemType = ld
+				sh.wrap = func(s string) string {
+					return strings.TrimSpace(field + " { " + s + " } " + g.otherLeaves(def, field))
+				}
 			}
 		}
 	}

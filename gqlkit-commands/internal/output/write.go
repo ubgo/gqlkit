@@ -186,13 +186,17 @@ func writeTable(w io.Writer, data any, o Options) error {
 		rows = keyedRows(rows)
 		cols = scalarColumns(rows, o.MaxColumns)
 	}
-	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	// Every cell, the last included, ends with a tab, so empty trailing
+	// cells of one row still line up with filled ones of another (a union
+	// list); the padding left at the line ends is trimmed after.
+	var buf bytes.Buffer
+	tw := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
 	if !o.NoHeaders {
 		titles := make([]string, len(cols))
 		for i, c := range cols {
 			titles[i] = c.Title
 		}
-		fmt.Fprintln(tw, strings.Join(titles, "\t"))
+		fmt.Fprintln(tw, strings.Join(titles, "\t")+"\t")
 	}
 	for _, r := range rows {
 		cells := make([]string, len(cols))
@@ -212,9 +216,20 @@ func writeTable(w io.Writer, data any, o Options) error {
 			}
 			cells[i] = s
 		}
-		fmt.Fprintln(tw, strings.TrimRight(strings.Join(cells, "\t"), "\t"))
+		fmt.Fprintln(tw, strings.Join(cells, "\t")+"\t")
 	}
-	return tw.Flush()
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+	for _, line := range strings.SplitAfter(buf.String(), "\n") {
+		if line == "" {
+			continue
+		}
+		if _, err := io.WriteString(w, strings.TrimRight(line, " \n")+"\n"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // keyedRows turns one object whose every value is an object (counts per
@@ -246,34 +261,43 @@ func keyedRows(rows []any) []any {
 // keyColumn is the field keyedRows adds for the outer key.
 const keyColumn = "key"
 
-// scalarColumns are the first row's top-level scalar fields.
+// scalarColumns are the top-level scalar fields of the rows, in the order
+// they first appear: every row's, so a list of mixed types (a union or an
+// interface) shows each type's fields, not only the first row's.
 func scalarColumns(rows []any, max int) []commandspec.Column {
-	if len(rows) == 0 {
-		return []commandspec.Column{{Title: "VALUE", Path: "."}}
-	}
-	var keys []string
-	var values map[string]any
-	switch o := rows[0].(type) {
-	case *Object:
-		keys, values = o.Keys, o.Values
-	case map[string]any:
-		values = o
-		keys = slices.Sorted(maps.Keys(o))
-	default:
-		return []commandspec.Column{{Title: "VALUE", Path: "."}}
-	}
 	var cols []commandspec.Column
-	for _, k := range keys {
-		switch values[k].(type) {
+	seen := map[string]bool{}
+	objects := 0
+	for _, r := range rows {
+		var keys []string
+		var values map[string]any
+		switch o := r.(type) {
+		case *Object:
+			keys, values = o.Keys, o.Values
 		case map[string]any:
-			continue
-		case *Object, []any:
+			values = o
+			keys = slices.Sorted(maps.Keys(o))
+		default:
 			continue
 		}
-		cols = append(cols, commandspec.ColumnFromPath(k))
-		if max > 0 && len(cols) == max {
-			break
+		objects++
+		for _, k := range keys {
+			if seen[k] {
+				continue
+			}
+			switch values[k].(type) {
+			case map[string]any, *Object, []any:
+				continue
+			}
+			seen[k] = true
+			if max > 0 && len(cols) == max {
+				continue
+			}
+			cols = append(cols, commandspec.ColumnFromPath(k))
 		}
+	}
+	if objects == 0 {
+		return []commandspec.Column{{Title: "VALUE", Path: "."}}
 	}
 	return cols
 }

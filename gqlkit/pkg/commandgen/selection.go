@@ -95,11 +95,13 @@ func (g *generator) noteSecret(typeName, field, path string, secrets *[]string) 
 }
 
 // selectable is the fields a default selection may name: no introspection
-// fields, none that need an argument, none in output.select.exclude.
+// fields, none that need an argument, none in output.select.exclude, and
+// none deprecated (the schema says to stop reading them; --select can
+// still ask for one).
 func (g *generator) selectable(d *ast.Definition) []*ast.FieldDefinition {
 	var out []*ast.FieldDefinition
 	for _, f := range d.Fields {
-		if strings.HasPrefix(f.Name, "__") || slices.Contains(g.cfg.Output.Select.Exclude, d.Name+"."+f.Name) {
+		if strings.HasPrefix(f.Name, "__") || slices.Contains(g.cfg.Output.Select.Exclude, d.Name+"."+f.Name) || deprecation(f.Directives) != nil {
 			continue
 		}
 		needsArg := false
@@ -143,4 +145,18 @@ func (g *generator) secretPathsOf(def *ast.Definition, set ast.SelectionSet, pat
 
 func isComposite(d *ast.Definition) bool {
 	return d.Kind == ast.Object || d.Kind == ast.Interface || d.Kind == ast.Union
+}
+
+// deprecation is a field's @deprecated directive, or nil.
+func deprecation(dirs ast.DirectiveList) *ast.Directive {
+	return dirs.ForName("deprecated")
+}
+
+// deprecationReason is the reason @deprecated gives (its default when it
+// names none).
+func deprecationReason(d *ast.Directive) string {
+	if a := d.Arguments.ForName("reason"); a != nil && a.Value != nil && a.Value.Raw != "" {
+		return a.Value.Raw
+	}
+	return "No longer supported"
 }

@@ -93,7 +93,7 @@
     },
     "inputObjects": {
       "flatten": 1,
-      "prefix": "arg",
+      "prefix": "none",
       "wholeFlag": "<arg>-json"
     },
     "lists": {
@@ -232,6 +232,7 @@
       "aliases": [],
       "kind": "query",
       "field": "echo",
+      "summary": "Run the echo query",
       "returns": "String!",
       "document": "query($message: String!) { echo(message: $message) }",
       "args": [
@@ -278,6 +279,7 @@
       "aliases": [],
       "kind": "query",
       "field": "ping",
+      "summary": "Run the ping query",
       "returns": "String!",
       "document": "query { ping }",
       "args": [],
@@ -309,6 +311,7 @@
       "aliases": [],
       "kind": "query",
       "field": "search",
+      "summary": "List search results",
       "returns": "[SearchResult!]!",
       "list": true,
       "document": "query($term: String!) { search(term: $term) { __typename ... on Todo { id text done priority tags createdAt metadata } ... on User { id name email role } } }",
@@ -330,6 +333,7 @@
       "aliases": [],
       "kind": "query",
       "field": "serverInfo",
+      "summary": "Run the server info query",
       "returns": "JSON!",
       "document": "query { serverInfo }",
       "args": [],
@@ -340,6 +344,7 @@
       "aliases": [],
       "kind": "query",
       "field": "sum",
+      "summary": "Run the sum query",
       "returns": "Int!",
       "document": "query($a: Int!, $b: Int!) { sum(a: $a, b: $b) }",
       "args": [
@@ -367,6 +372,7 @@
       "aliases": [],
       "kind": "mutation",
       "field": "completeAllTodos",
+      "summary": "Complete all todos",
       "returns": "Int!",
       "document": "mutation { completeAllTodos }",
       "args": [],
@@ -380,6 +386,7 @@
       "aliases": [],
       "kind": "mutation",
       "field": "createTodo",
+      "summary": "Create a todo",
       "returns": "Todo!",
       "document": "mutation($input: NewTodo!) { createTodo(input: $input) { id text done priority tags user { id name email role } createdAt metadata } }",
       "selectPlaceholder": "id text done priority tags user { id name email role } createdAt metadata",
@@ -391,7 +398,7 @@
           "type": "String!",
           "kind": "string",
           "required": true,
-          "flag": "input-text"
+          "flag": "text"
         },
         {
           "name": "input.userId",
@@ -400,7 +407,7 @@
           "type": "ID!",
           "kind": "string",
           "required": true,
-          "flag": "input-user-id"
+          "flag": "user-id"
         },
         {
           "name": "input.priority",
@@ -408,7 +415,7 @@
           "field": "priority",
           "type": "Int",
           "kind": "int",
-          "flag": "input-priority"
+          "flag": "priority"
         },
         {
           "name": "input.tags",
@@ -417,7 +424,7 @@
           "type": "[String!]",
           "kind": "string",
           "list": true,
-          "flag": "input-tags"
+          "flag": "tags"
         },
         {
           "name": "input",
@@ -425,7 +432,7 @@
           "type": "NewTodo!",
           "kind": "object",
           "flag": "input-json",
-          "doc": "The whole NewTodo as JSON, a file path or - for stdin; field flags override its fields"
+          "doc": "The whole NewTodo; field flags override its fields"
         }
       ],
       "secrets": "mask"
@@ -435,6 +442,7 @@
       "aliases": [],
       "kind": "mutation",
       "field": "deleteTodo",
+      "summary": "Delete a todo",
       "returns": "Boolean!",
       "document": "mutation($id: ID!) { deleteTodo(id: $id) }",
       "args": [
@@ -455,6 +463,7 @@
       "aliases": [],
       "kind": "query",
       "field": "todo",
+      "summary": "Get a todo",
       "returns": "Todo",
       "document": "query($id: ID!) { todo(id: $id) { id text done priority tags user { id name email role } createdAt metadata } }",
       "selectPlaceholder": "id text done priority tags user { id name email role } createdAt metadata",
@@ -475,6 +484,7 @@
       "aliases": [],
       "kind": "query",
       "field": "todos",
+      "summary": "List todos",
       "returns": "[Todo!]!",
       "list": true,
       "document": "query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }",
@@ -486,7 +496,7 @@
           "field": "textContains",
           "type": "String",
           "kind": "string",
-          "flag": "filter-text-contains"
+          "flag": "text-contains"
         },
         {
           "name": "filter.done",
@@ -494,7 +504,7 @@
           "field": "done",
           "type": "Boolean",
           "kind": "bool",
-          "flag": "filter-done"
+          "flag": "done"
         },
         {
           "name": "filter.minPriority",
@@ -502,7 +512,7 @@
           "field": "minPriority",
           "type": "Int",
           "kind": "int",
-          "flag": "filter-min-priority"
+          "flag": "min-priority"
         },
         {
           "name": "filter.hasTag",
@@ -510,7 +520,7 @@
           "field": "hasTag",
           "type": "String",
           "kind": "string",
-          "flag": "filter-has-tag"
+          "flag": "has-tag"
         },
         {
           "name": "filter",
@@ -518,7 +528,7 @@
           "type": "TodoFilter",
           "kind": "object",
           "flag": "filter-json",
-          "doc": "The whole TodoFilter as JSON, a file path or - for stdin; field flags override its fields"
+          "doc": "The whole TodoFilter; field flags override its fields"
         },
         {
           "name": "pagination.limit",
@@ -536,7 +546,7 @@
           "type": "Int!",
           "kind": "int",
           "default": 0,
-          "flag": "pagination-offset"
+          "flag": "offset"
         },
         {
           "name": "pagination",
@@ -544,7 +554,7 @@
           "type": "PaginationInput",
           "kind": "object",
           "flag": "pagination-json",
-          "doc": "The whole PaginationInput as JSON, a file path or - for stdin; field flags override its fields"
+          "doc": "The whole PaginationInput; field flags override its fields"
         }
       ],
       "output": {
@@ -588,6 +598,7 @@
       "aliases": [],
       "kind": "query",
       "field": "todosConnection",
+      "summary": "List todos",
       "returns": "TodoConnection!",
       "document": "query($filter: TodoFilter, $pagination: PaginationInput) { todosConnection(filter: $filter, pagination: $pagination) { edges { cursor node { id text done priority tags createdAt metadata } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } totalCount } }",
       "selectPlaceholder": "edges { cursor node { id text done priority tags createdAt metadata } } pageInfo { hasNextPage hasPreviousPage startCursor endCursor } totalCount",
@@ -598,7 +609,7 @@
           "field": "textContains",
           "type": "String",
           "kind": "string",
-          "flag": "filter-text-contains"
+          "flag": "text-contains"
         },
         {
           "name": "filter.done",
@@ -606,7 +617,7 @@
           "field": "done",
           "type": "Boolean",
           "kind": "bool",
-          "flag": "filter-done"
+          "flag": "done"
         },
         {
           "name": "filter.minPriority",
@@ -614,7 +625,7 @@
           "field": "minPriority",
           "type": "Int",
           "kind": "int",
-          "flag": "filter-min-priority"
+          "flag": "min-priority"
         },
         {
           "name": "filter.hasTag",
@@ -622,7 +633,7 @@
           "field": "hasTag",
           "type": "String",
           "kind": "string",
-          "flag": "filter-has-tag"
+          "flag": "has-tag"
         },
         {
           "name": "filter",
@@ -630,7 +641,7 @@
           "type": "TodoFilter",
           "kind": "object",
           "flag": "filter-json",
-          "doc": "The whole TodoFilter as JSON, a file path or - for stdin; field flags override its fields"
+          "doc": "The whole TodoFilter; field flags override its fields"
         },
         {
           "name": "pagination.limit",
@@ -648,7 +659,7 @@
           "type": "Int!",
           "kind": "int",
           "default": 0,
-          "flag": "pagination-offset"
+          "flag": "offset"
         },
         {
           "name": "pagination",
@@ -656,9 +667,38 @@
           "type": "PaginationInput",
           "kind": "object",
           "flag": "pagination-json",
-          "doc": "The whole PaginationInput as JSON, a file path or - for stdin; field flags override its fields"
+          "doc": "The whole PaginationInput; field flags override its fields"
         }
       ],
+      "output": {
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TEXT",
+            "path": ".text"
+          },
+          {
+            "title": "DONE",
+            "path": ".done"
+          },
+          {
+            "title": "PRIORITY",
+            "path": ".priority"
+          },
+          {
+            "title": "CREATED",
+            "path": ".createdAt"
+          },
+          {
+            "title": "METADATA",
+            "path": ".metadata"
+          }
+        ],
+        "from": "[.edges[].node]"
+      },
       "secrets": "mask"
     },
     {
@@ -666,6 +706,7 @@
       "aliases": [],
       "kind": "mutation",
       "field": "updateTodo",
+      "summary": "Update a todo",
       "returns": "Todo",
       "document": "mutation($id: ID!, $input: UpdateTodoInput!) { updateTodo(id: $id, input: $input) { id text done priority tags user { id name email role } createdAt metadata } }",
       "selectPlaceholder": "id text done priority tags user { id name email role } createdAt metadata",
@@ -684,7 +725,7 @@
           "field": "text",
           "type": "String",
           "kind": "string",
-          "flag": "input-text"
+          "flag": "text"
         },
         {
           "name": "input.done",
@@ -692,7 +733,7 @@
           "field": "done",
           "type": "Boolean",
           "kind": "bool",
-          "flag": "input-done"
+          "flag": "done"
         },
         {
           "name": "input.priority",
@@ -700,7 +741,7 @@
           "field": "priority",
           "type": "Int",
           "kind": "int",
-          "flag": "input-priority"
+          "flag": "priority"
         },
         {
           "name": "input.tags",
@@ -709,7 +750,7 @@
           "type": "[String!]",
           "kind": "string",
           "list": true,
-          "flag": "input-tags"
+          "flag": "tags"
         },
         {
           "name": "input",
@@ -717,7 +758,7 @@
           "type": "UpdateTodoInput!",
           "kind": "object",
           "flag": "input-json",
-          "doc": "The whole UpdateTodoInput as JSON, a file path or - for stdin; field flags override its fields"
+          "doc": "The whole UpdateTodoInput; field flags override its fields"
         }
       ],
       "secrets": "mask"
@@ -727,6 +768,7 @@
       "aliases": [],
       "kind": "query",
       "field": "user",
+      "summary": "Get a user",
       "returns": "User",
       "document": "query($id: ID!) { user(id: $id) { id name email role } }",
       "selectPlaceholder": "id name email role",
@@ -747,6 +789,7 @@
       "aliases": [],
       "kind": "query",
       "field": "users",
+      "summary": "List users",
       "returns": "[User!]!",
       "list": true,
       "document": "query { users { id name email role } }",
@@ -779,6 +822,7 @@
       "aliases": [],
       "kind": "mutation",
       "field": "upsertUser",
+      "summary": "Upsert a user",
       "returns": "User!",
       "document": "mutation($id: ID, $name: String!, $email: String, $role: Role = USER) { upsertUser(id: $id, name: $name, email: $email, role: $role) { id name email role } }",
       "selectPlaceholder": "id name email role",

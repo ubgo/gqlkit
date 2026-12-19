@@ -107,7 +107,20 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 	if err != nil {
 		return nil, err
 	}
+	if data == nil && partial == nil && foundNothing(c) {
+		// A get that answers null found nothing: exit 5, as a not-found
+		// error would, not an empty success a script cannot tell apart.
+		// The arguments are not echoed (a pasted secret stays out of logs).
+		return nil, &Error{Code: CodeNotFound, Message: c.Name + " found nothing", Exit: commandspec.ExitNotFound}
+	}
 	return newResult(c, data, partial)
+}
+
+// foundNothing reports whether a null answer of c means "not found": a
+// query (not a list) for one nullable object, such as todo(id: ID): Todo.
+func foundNothing(c *commandspec.Command) bool {
+	return kindOf(c) == commandspec.KindQuery && !c.List && c.Paging == nil &&
+		c.SelectPlaceholder != "" && !strings.HasSuffix(c.Returns, "!")
 }
 
 // prepare builds the call of a generated command: the document (with
@@ -316,7 +329,7 @@ func (inv *invocation) argValue(fs flagLookup, c *commandspec.Command, a *comman
 		if !a.Required {
 			return nil, false, nil
 		}
-		s, err := inv.readSecretPrompt(a.Name+":", a.Flag+"-stdin")
+		s, err := inv.readSecretPrompt(a.Name, a.Name+":", a.Flag+"-stdin")
 		return s, err == nil, err
 	case a.Bool != nil:
 		if !fs.changed(a.Flag) {

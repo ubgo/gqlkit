@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -230,7 +231,7 @@ func (c *Ctx) ReadSecret(prompt, stdinFlag string) (string, error) {
 		s, err := c.inv.readStdin(stdinFlag)
 		return trimNewline(s), err
 	}
-	return c.inv.readSecretPrompt(prompt, stdinFlag)
+	return c.inv.readSecretPrompt(strings.TrimSuffix(strings.TrimSpace(prompt), ":"), prompt, stdinFlag)
 }
 
 func trimNewline(s string) string {

@@ -1,0 +1,28 @@
+Describe every command, or one. --json prints a machine-readable description (flags, values, output, paging, exit codes); --llms prints the llms.txt page.
+
+Usage:
+  acme describe [COMMAND] [flags]
+
+Flags:
+      --json   machine-readable JSON
+      --llms   print the llms.txt page
+
+Global Flags:
+      --all                follow every page
+      --dry-run            print the request and send nothing
+  -h, --help               help
+      --host string        server URL
+      --jq string          jq expression over the answer
+      --limit int          stop after N items
+      --no-color           no colour
+      --no-headers         tables without a header row
+      --no-input           never prompt
+  -o, --output string      output format: json, table, yaml
+      --profile string     profile to use
+      --select string      GraphQL selection that replaces the default
+      --show-secrets       print secret fields unmasked
+      --timeout duration   whole-request timeout
+      --token-stdin        read the token from stdin
+      --trace              log documents and variables to stderr, secrets redacted
+      --verbose            log requests to stderr
+  -y, --yes                answer yes to confirmations

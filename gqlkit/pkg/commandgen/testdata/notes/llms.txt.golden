@@ -29,10 +29,14 @@ Nothing ever prompts when stdin is not a terminal: pass --yes for commands that 
 
 ### `notes note create`
 
+Create a note
+
 - `--title` string, required
 - `--body` string, required
 
 ### `notes note delete ID`
+
+Delete a note
 
 - `ID` (position 1) string, required
 
@@ -40,9 +44,13 @@ Asks before running; pass --yes without a terminal (else exit 10).
 
 ### `notes note get ID`
 
+Get a note
+
 - `ID` (position 1) string, required
 
 ### `notes note list`
+
+List notes
 
 ## Output
 

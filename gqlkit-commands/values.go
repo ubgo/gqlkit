@@ -96,13 +96,19 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 		}
 	}
 	if v.Profile != "" {
-		tried = append(tried, "profile field "+v.Profile)
-		f, err := inv.profileFields()
+		usable, err := inv.profileFieldUsable(v.Profile)
 		if err != nil {
 			return resolvedValue{}, err
 		}
-		if s := f[v.Profile]; s != "" {
-			return set(s, ValueFromProfile)
+		if usable {
+			tried = append(tried, "profile field "+v.Profile)
+			f, err := inv.profileFields()
+			if err != nil {
+				return resolvedValue{}, err
+			}
+			if s := f[v.Profile]; s != "" {
+				return set(s, ValueFromProfile)
+			}
 		}
 	}
 	if v.Default != nil {
@@ -130,6 +136,22 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 		return rv, usage("%s is not set; give it with %s", name, strings.Join(tried, ", or "))
 	}
 	return rv, nil
+}
+
+// profileFieldUsable reports whether a profile field may give a value. A
+// field that login saves (profiles.fields.<f>.set "login") describes the
+// saved login, so it is skipped while the token comes from stdin or the
+// env var: a CI key for another workspace must not borrow the workspace a
+// person's saved login named.
+func (inv *invocation) profileFieldUsable(field string) (bool, error) {
+	pf := inv.list.Profiles.Fields[field]
+	if pf == nil || pf.Set != commandspec.FieldSetLogin {
+		return true, nil
+	}
+	if _, err := inv.resolveToken(); err != nil {
+		return false, err
+	}
+	return inv.tokenFrom != fromStdin && inv.tokenFrom != fromEnv, nil
 }
 
 // scalarString renders a jq result as a value string.
@@ -164,12 +186,8 @@ func (inv *invocation) runFallback(fb *commandspec.Fallback) (string, bool, erro
 	if err != nil {
 		return "", false, err
 	}
-	ans, err := inv.send(&call{command: "lookup", kind: commandspec.KindQuery, doc: fb.Query, vars: vars})
+	data, err := inv.lookup(fb.Query, vars)
 	if err != nil {
-		return "", false, err
-	}
-	var data any
-	if err := json.Unmarshal(ans.data, &data); err != nil {
 		return "", false, err
 	}
 	x, ok, err := jqx.One(fb.Pick, data, inv.valueVars())
@@ -178,6 +196,30 @@ func (inv *invocation) runFallback(fb *commandspec.Fallback) (string, bool, erro
 	}
 	s := scalarString(x)
 	return s, s != "", nil
+}
+
+// lookup sends a value's lookup query once per run for each document and
+// variables: values whose fallbacks share a query (the key's workspace,
+// project and environment from one currentAccessKey) cost one request.
+func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
+	vb, err := json.Marshal(vars)
+	if err != nil {
+		return nil, err
+	}
+	key := doc + "\x00" + string(vb)
+	if data, ok := inv.answers[key]; ok {
+		return data, nil
+	}
+	ans, err := inv.send(&call{command: "lookup", kind: commandspec.KindQuery, doc: doc, vars: vars})
+	if err != nil {
+		return nil, err
+	}
+	var data any
+	if err := json.Unmarshal(ans.data, &data); err != nil {
+		return nil, err
+	}
+	inv.answers[key] = data
+	return data, nil
 }
 
 // docVars returns the variables a document declares, filled from the

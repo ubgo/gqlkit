@@ -189,7 +189,7 @@ func TestEndToEnd(t *testing.T) {
 	// Confirmations: exit 10 without --yes, nothing changed; --dry-run
 	// sends nothing.
 	check(s.run("", "todo", "delete", "1"), commandspec.ExitConfirmationRequired, "delete without --yes")
-	check(s.run("", "todo", "create", "--input-text", "dry", "--input-user-id", "1", "--dry-run"), 0, "create --dry-run")
+	check(s.run("", "todo", "create", "--text", "dry", "--user-id", "1", "--dry-run"), 0, "create --dry-run")
 	if n := len(strings.Split(check(s.run("", "todo", "list", "--all"), 0, "list").line(), "\n")); n != len(all) {
 		t.Fatalf("todo count changed to %d without a real call", n)
 	}

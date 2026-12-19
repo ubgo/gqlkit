@@ -1,0 +1,744 @@
+{
+  "app": "acme",
+  "version": "v9.9.9",
+  "summary": "Todos and users of the mock API",
+  "auth": {
+    "env": "ACME_TOKEN",
+    "stdinFlag": "--token-stdin",
+    "header": "Authorization",
+    "sources": [
+      "stdin",
+      "env",
+      "profile",
+      "saved"
+    ]
+  },
+  "globalFlags": [
+    {
+      "flag": "--profile",
+      "doc": "use a named profile"
+    },
+    {
+      "flag": "--host",
+      "doc": "server URL (also ACME_HOST)"
+    },
+    {
+      "flag": "--token-stdin",
+      "doc": "read the token from stdin (there is no --token flag)"
+    },
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (same as -o json)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "stop after N items"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request, send nothing"
+    },
+    {
+      "flag": "--show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "flag": "--timeout",
+      "doc": "whole-request timeout"
+    },
+    {
+      "flag": "--verbose",
+      "doc": "log method, URL, status and timing to stderr"
+    },
+    {
+      "flag": "--trace",
+      "doc": "also log the document and variables (secrets redacted)"
+    },
+    {
+      "flag": "--no-color",
+      "doc": "no colour"
+    },
+    {
+      "flag": "--no-input",
+      "doc": "never prompt (also ACME_NO_INPUT=1)"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "values": [],
+  "commands": [
+    {
+      "name": "echo",
+      "kind": "query",
+      "operation": "echo",
+      "summary": "Run the echo query",
+      "flags": [
+        {
+          "flag": "message-stdin",
+          "arg": "message",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "secret": true,
+          "doc": "the message, read from stdin"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "fail",
+      "kind": "query",
+      "operation": "fail",
+      "summary": "Always fails: resolves to null and adds a GraphQL error carrying extensions.code.",
+      "doc": "Always fails: resolves to null and adds a GraphQL error carrying\nextensions.code. Batch it beside a good field to see partial data.\nDefaults: message \"fail called\", code \"MOCK_FAILURE\".",
+      "flags": [
+        {
+          "flag": "message",
+          "arg": "message",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "code",
+          "arg": "code",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "ping",
+      "kind": "query",
+      "operation": "ping",
+      "summary": "Run the ping query",
+      "flags": [],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "request-header",
+      "kind": "query",
+      "operation": "requestHeader",
+      "summary": "Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.",
+      "doc": "Echoes the named HTTP request header (case-insensitive), or null when the\nrequest did not send it. requestHeader(name: \"Authorization\") shows the\nauth header a client sent.",
+      "positional": [
+        "name"
+      ],
+      "flags": [],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "search",
+      "kind": "query",
+      "operation": "search",
+      "summary": "List search results",
+      "positional": [
+        "term"
+      ],
+      "flags": [],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "[SearchResult!]!"
+    },
+    {
+      "name": "server-info",
+      "kind": "query",
+      "operation": "serverInfo",
+      "summary": "Run the server info query",
+      "flags": [],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "JSON!"
+    },
+    {
+      "name": "sum",
+      "kind": "query",
+      "operation": "sum",
+      "summary": "Run the sum query",
+      "positional": [
+        "a",
+        "b"
+      ],
+      "flags": [],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "todo complete-all",
+      "kind": "mutation",
+      "operation": "completeAllTodos",
+      "summary": "Complete all todos",
+      "flags": [],
+      "confirm": {
+        "message": "Mark every todo done?"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "todo create",
+      "kind": "mutation",
+      "operation": "createTodo",
+      "summary": "Create a todo",
+      "flags": [
+        {
+          "flag": "text",
+          "arg": "input.text",
+          "type": "String",
+          "kind": "string",
+          "required": true
+        },
+        {
+          "flag": "user-id",
+          "arg": "input.userId",
+          "type": "ID",
+          "kind": "string",
+          "required": true
+        },
+        {
+          "flag": "priority",
+          "arg": "input.priority",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true
+        },
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "NewTodo",
+          "kind": "object",
+          "doc": "The whole NewTodo; field flags override its fields"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Todo!"
+    },
+    {
+      "name": "todo delete",
+      "kind": "mutation",
+      "operation": "deleteTodo",
+      "summary": "Delete a todo",
+      "positional": [
+        "id"
+      ],
+      "flags": [],
+      "confirm": {
+        "message": "Delete todo {id}?"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "todo get",
+      "kind": "query",
+      "operation": "todo",
+      "summary": "Get a todo",
+      "positional": [
+        "id"
+      ],
+      "flags": [],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Todo"
+    },
+    {
+      "name": "todo list",
+      "kind": "query",
+      "operation": "todos",
+      "summary": "List todos",
+      "flags": [
+        {
+          "flag": "text-contains",
+          "arg": "filter.textContains",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "done",
+          "arg": "filter.done",
+          "type": "Boolean",
+          "kind": "bool"
+        },
+        {
+          "flag": "min-priority",
+          "arg": "filter.minPriority",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "has-tag",
+          "arg": "filter.hasTag",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "TodoFilter",
+          "kind": "object",
+          "doc": "The whole TodoFilter; field flags override its fields"
+        },
+        {
+          "flag": "pagination-limit",
+          "arg": "pagination.limit",
+          "type": "Int",
+          "kind": "int",
+          "default": 10
+        },
+        {
+          "flag": "offset",
+          "arg": "pagination.offset",
+          "type": "Int",
+          "kind": "int",
+          "default": 0
+        },
+        {
+          "flag": "pagination-json",
+          "arg": "pagination",
+          "type": "PaginationInput",
+          "kind": "object",
+          "doc": "The whole PaginationInput; field flags override its fields"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TEXT",
+            "path": ".text"
+          },
+          {
+            "title": "DONE",
+            "path": ".done"
+          },
+          {
+            "title": "PRIORITY",
+            "path": ".priority"
+          },
+          {
+            "title": "USER",
+            "path": ".user.name"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "pagination.limit",
+        "offset": "pagination.offset",
+        "items": "."
+      },
+      "returns": "[Todo!]!"
+    },
+    {
+      "name": "todo page",
+      "kind": "query",
+      "operation": "todosConnection",
+      "summary": "List todos",
+      "flags": [
+        {
+          "flag": "text-contains",
+          "arg": "filter.textContains",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "done",
+          "arg": "filter.done",
+          "type": "Boolean",
+          "kind": "bool"
+        },
+        {
+          "flag": "min-priority",
+          "arg": "filter.minPriority",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "has-tag",
+          "arg": "filter.hasTag",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "TodoFilter",
+          "kind": "object",
+          "doc": "The whole TodoFilter; field flags override its fields"
+        },
+        {
+          "flag": "pagination-limit",
+          "arg": "pagination.limit",
+          "type": "Int",
+          "kind": "int",
+          "default": 10
+        },
+        {
+          "flag": "offset",
+          "arg": "pagination.offset",
+          "type": "Int",
+          "kind": "int",
+          "default": 0
+        },
+        {
+          "flag": "pagination-json",
+          "arg": "pagination",
+          "type": "PaginationInput",
+          "kind": "object",
+          "doc": "The whole PaginationInput; field flags override its fields"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TEXT",
+            "path": ".text"
+          },
+          {
+            "title": "DONE",
+            "path": ".done"
+          },
+          {
+            "title": "PRIORITY",
+            "path": ".priority"
+          },
+          {
+            "title": "CREATED",
+            "path": ".createdAt"
+          },
+          {
+            "title": "METADATA",
+            "path": ".metadata"
+          }
+        ]
+      },
+      "returns": "TodoConnection!"
+    },
+    {
+      "name": "todo stats",
+      "kind": "custom",
+      "custom": {
+        "mode": "add",
+        "flags": {
+          "by-user": {
+            "type": "bool",
+            "doc": "count per user"
+          }
+        }
+      },
+      "summary": "Count open and done todos",
+      "doc": "Reads every todo (all pages) and prints how many are open and done, per user.",
+      "examples": [
+        "acme todo stats",
+        "acme todo stats --by-user -o yaml"
+      ],
+      "flags": [
+        {
+          "flag": "by-user",
+          "kind": "bool",
+          "doc": "count per user"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "todo update",
+      "kind": "mutation",
+      "operation": "updateTodo",
+      "summary": "Update a todo",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "text",
+          "arg": "input.text",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "done",
+          "arg": "input.done",
+          "type": "Boolean",
+          "kind": "bool"
+        },
+        {
+          "flag": "priority",
+          "arg": "input.priority",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true
+        },
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "UpdateTodoInput",
+          "kind": "object",
+          "doc": "The whole UpdateTodoInput; field flags override its fields"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Todo"
+    },
+    {
+      "name": "user get",
+      "kind": "query",
+      "operation": "user",
+      "summary": "Get a user",
+      "positional": [
+        "id"
+      ],
+      "flags": [],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "User"
+    },
+    {
+      "name": "user list",
+      "kind": "query",
+      "operation": "users",
+      "summary": "List users",
+      "flags": [],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          },
+          {
+            "title": "ROLE",
+            "path": ".role"
+          }
+        ]
+      },
+      "returns": "[User!]!"
+    },
+    {
+      "name": "user upsert",
+      "kind": "mutation",
+      "operation": "upsertUser",
+      "summary": "Upsert a user",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string"
+        },
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string",
+          "required": true
+        },
+        {
+          "flag": "email",
+          "arg": "email",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "role",
+          "arg": "role",
+          "type": "Role",
+          "kind": "enum",
+          "choices": [
+            "ADMIN",
+            "USER",
+            "GUEST"
+          ],
+          "default": "USER"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "User!"
+    }
+  ],
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "130": "interrupted"
+  }
+}
+

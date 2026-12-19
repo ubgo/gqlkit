@@ -216,11 +216,11 @@ From now on every command sends `Authorization: Bearer tok_alice`. In CI or an a
 ## Step 7: change data
 
 ```
-$ ./acme todo create --input-text "Write the docs" --input-user-id 1
+$ ./acme todo create --text "Write the docs" --user-id 1
 {"id":"3","text":"Write the docs","done":false,"priority":null,"tags":[],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2026-12-19T08:32:53Z","metadata":null}
 ```
 
-The `input` argument (`NewTodo`) was flattened into one flag per field (`--input-text`, `--input-user-id`). `--input-json` takes the whole object as JSON, `@file` or `-` for stdin.
+The `input` argument (`NewTodo`) was flattened into one flag per field (`--text`, `--user-id`; when two fields share a name, the argument stays as a prefix and the generator prints a note). `--input-json` takes the whole object as JSON, `@file` or `-` for stdin.
 
 Mutations named `delete*`, `remove*` or `revoke*` ask first. Without a terminal and without `--yes`, nothing is sent and the exit code is 10:
 
@@ -244,7 +244,7 @@ true
 A bool flag sends `true` when given:
 
 ```
-$ ./acme todo update 1 --input-done
+$ ./acme todo update 1 --done
 {"id":"1","text":"Try the ping query","done":true,"priority":null,"tags":["demo","ping"],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2025-01-15T09:30:00Z","metadata":{"priority_label":"low","source":"seed"}}
 ```
 

@@ -268,8 +268,8 @@ A confirmation on a terminal asks `[y/N]`; `--yes` (`-y`) skips it. **Without a 
 |---|---|---|---|
 | `flags.case` | string | `"kebab"` | `kebab` (`--user-id`) or `camel` (`--userId`). |
 | `flags.short` | object | `{ "output": "o", "yes": "y", "profile": "", "help": "h" }` | One-letter aliases of global flags. Merged over the defaults. |
-| `flags.inputObjects.flatten` | int | `1` | Depth an input object is flattened into field flags (`--input-text`). `0` turns flattening off. |
-| `flags.inputObjects.prefix` | string | `"arg"` | `arg`: field flags are `--<arg>-<field>`. `none`: `--<field>` when no other flag has that name. |
+| `flags.inputObjects.flatten` | int | `1` | Depth an input object is flattened into field flags (`--text`; a field whose name clashes keeps the argument as a prefix, `--filter-limit`, and generate-commands prints a note). `0` turns flattening off. |
+| `flags.inputObjects.prefix` | string | `"none"` | `none`: `--<field>`; a field whose flag would clash with another flag, a value's flag or a global flag keeps its argument as a prefix (`--filter-limit`), and generate-commands prints a note naming the clash. `arg`: every field flag is `--<arg>-<field>`. |
 | `flags.inputObjects.wholeFlag` | string | `"<arg>-json"` | Flag that takes the whole object as JSON, `@file` or `-`. Field flags override its fields. |
 | `flags.lists.repeat` | bool | `true` | List flags repeat: `--tag a --tag b`. |
 | `flags.lists.comma` | string | `"enums"` | Comma-splitting of list values: `enums` (enum lists only), `all` or `none`. |

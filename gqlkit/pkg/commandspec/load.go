@@ -274,7 +274,7 @@ func Fill(c *Config) {
 		f.InputObjects.Flatten = ptr(DefaultFlatten)
 	}
 	if f.InputObjects.Prefix == "" {
-		f.InputObjects.Prefix = PrefixArg
+		f.InputObjects.Prefix = PrefixNone
 	}
 	if f.InputObjects.WholeFlag == "" {
 		f.InputObjects.WholeFlag = DefaultWholeFlag

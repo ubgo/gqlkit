@@ -1,0 +1,34 @@
+Send a GraphQL document; prints the data object
+
+Usage:
+  acme api graphql [flags]
+
+Examples:
+  acme api graphql --query 'query { __typename }'
+  acme api graphql --file op.graphql --var id=42
+
+Flags:
+      --file string       file holding the document, or - for stdin
+      --query string      GraphQL document
+      --var stringArray   variable NAME=VALUE (repeatable)
+
+Global Flags:
+      --all                follow every page
+      --dry-run            print the request and send nothing
+  -h, --help               help
+      --host string        server URL
+      --jq string          jq expression over the answer
+      --json               compact JSON (same as -o json)
+      --limit int          stop after N items
+      --no-color           no colour
+      --no-headers         tables without a header row
+      --no-input           never prompt
+  -o, --output string      output format: json, table, yaml
+      --profile string     profile to use
+      --select string      GraphQL selection that replaces the default
+      --show-secrets       print secret fields unmasked
+      --timeout duration   whole-request timeout
+      --token-stdin        read the token from stdin
+      --trace              log documents and variables to stderr, secrets redacted
+      --verbose            log requests to stderr
+  -y, --yes                answer yes to confirmations

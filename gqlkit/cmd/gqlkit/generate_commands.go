@@ -57,6 +57,11 @@ func runGenerateCommands(cmd *cobra.Command, f generateCommandsFlags) error {
 	if err != nil {
 		return err
 	}
+	// The generator's notes (a field flag that kept its prefix, and why)
+	// go to stderr in every mode, so the config author sees each clash.
+	for _, n := range out.Notes {
+		fmt.Fprintln(cmd.ErrOrStderr(), "note:", n)
+	}
 	if f.print {
 		_, err := cmd.OutOrStdout().Write(out.Files[commandspec.ListFile])
 		return err

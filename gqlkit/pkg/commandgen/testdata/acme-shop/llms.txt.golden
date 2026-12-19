@@ -78,10 +78,10 @@ Paged: --all follows every page, --limit N stops after N items.
 
 Create a product.
 
-- `--input-title` string, required
-- `--input-price-cents` int, required
-- `--input-tags` list of string
-- `--input-json` object: The whole ProductInput as JSON, a file path or - for stdin; field flags override its fields
+- `--title` string, required
+- `--price-cents` int, required
+- `--tags` list of string
+- `--input-json` object: The whole ProductInput; field flags override its fields
 
 ### `acme-shop product delete ID`
 

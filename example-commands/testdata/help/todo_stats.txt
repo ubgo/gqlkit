@@ -1,0 +1,32 @@
+Reads every todo (all pages) and prints how many are open and done, per user.
+
+Usage:
+  acme todo stats [flags]
+
+Examples:
+  acme todo stats
+  acme todo stats --by-user -o yaml
+
+Flags:
+      --by-user   count per user
+
+Global Flags:
+      --all                follow every page
+      --dry-run            print the request and send nothing
+  -h, --help               help
+      --host string        server URL
+      --jq string          jq expression over the answer
+      --json               compact JSON (same as -o json)
+      --limit int          stop after N items
+      --no-color           no colour
+      --no-headers         tables without a header row
+      --no-input           never prompt
+  -o, --output string      output format: json, table, yaml
+      --profile string     profile to use
+      --select string      GraphQL selection that replaces the default
+      --show-secrets       print secret fields unmasked
+      --timeout duration   whole-request timeout
+      --token-stdin        read the token from stdin
+      --trace              log documents and variables to stderr, secrets redacted
+      --verbose            log requests to stderr
+  -y, --yes                answer yes to confirmations

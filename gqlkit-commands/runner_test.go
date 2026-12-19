@@ -248,7 +248,7 @@ func TestInputFlatteningAndEnums(t *testing.T) {
 	t.Parallel()
 	e := shopEnv(t)
 	e.fake.on("createProduct", `{"id":"p_7","title":"Mug","priceCents":1200,"tags":["kitchen","gift"]}`)
-	r := e.run("", "product", "create", "--input-json", `{"title":"Cup","priceCents":5}`, "--input-title", "Mug", "--input-price-cents", "1200", "--input-tags", "kitchen", "--input-tags", "gift")
+	r := e.run("", "product", "create", "--input-json", `{"title":"Cup","priceCents":5}`, "--title", "Mug", "--price-cents", "1200", "--tags", "kitchen", "--tags", "gift")
 	if r.code != 0 {
 		t.Fatalf("exit %d %s", r.code, r.stderr)
 	}
@@ -256,7 +256,7 @@ func TestInputFlatteningAndEnums(t *testing.T) {
 	if in["title"] != "Mug" || in["priceCents"] != float64(1200) || len(in["tags"].([]any)) != 2 {
 		t.Fatalf("input %v", in)
 	}
-	if r = e.run("", "product", "create", "--input-price-cents", "5"); r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, "--input-title is required") {
+	if r = e.run("", "product", "create", "--price-cents", "5"); r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, "--title is required") {
 		t.Fatalf("missing field: exit %d %s", r.code, r.stderr)
 	}
 	if r = e.run("", "product", "create", "--input-title", "x", "--input-price-cents", "lots"); r.code != commandspec.ExitUsage {
@@ -486,7 +486,32 @@ func TestBareGroupFollowsQueryList(t *testing.T) {
 func TestIntFlagHelpNamesInt(t *testing.T) {
 	e := newEnv(t, genList(t, shopSDL, shopConfig))
 	r := e.run("", "product", "create", "--help")
-	if !regexp.MustCompile(`--input-price-cents int\b`).MatchString(r.stdout) {
+	if !regexp.MustCompile(`--price-cents int\b`).MatchString(r.stdout) {
 		t.Fatalf("help: %s", r.stdout)
+	}
+}
+
+// TestFallbacksShareOneLookup: values whose fallbacks send the same query
+// cost one request per run (an app's workspace, project and environment all
+// come from one currentAccessKey).
+func TestFallbacksShareOneLookup(t *testing.T) {
+	sdl := `type Key { ws: ID! project: String! env: String! } type Item { id: ID! }
+type Query { key: Key items(ws: ID!, project: String!, env: String!): [Item!]! }`
+	cfg := `{"app":{"name":"acme","envPrefix":"ACME"},
+"values":{
+ "ws":{"flag":"","env":"","fallback":{"query":"query { key { ws project env } }","pick":".key.ws"}},
+ "project":{"flag":"project","fallback":{"query":"query { key { ws project env } }","pick":".key.project"}},
+ "env":{"flag":"env","fallback":{"query":"query { key { ws project env } }","pick":".key.env"}}},
+"arguments":{"ws":{"value":"ws"},"project":{"value":"project"},"env":{"value":"env"}},
+"commands":{"key":{"hidden":true},"items":{"name":"item list"}}}`
+	e := newEnv(t, genList(t, sdl, cfg))
+	e.fake.on("key", `{"ws":"w1","project":"p1","env":"dev"}`)
+	e.fake.on("items", `[{"id":"i1"}]`)
+	if r := e.run("", "item", "list"); r.code != 0 {
+		t.Fatalf("exit %d %s", r.code, r.stderr)
+	}
+	reqs := e.fake.requests()
+	if len(reqs) != 2 || reqs[1].Variables["ws"] != "w1" || reqs[1].Variables["project"] != "p1" || reqs[1].Variables["env"] != "dev" {
+		t.Fatalf("%d requests: %+v", len(reqs), reqs)
 	}
 }

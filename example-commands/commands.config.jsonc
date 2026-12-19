@@ -37,5 +37,9 @@
   "hooks": {
     "before": [{ "hook": "client-tag", "commands": ["*"] }]
   },
-  "errors": { "exact": { "MOCK_FAILURE": 1 }, "segment": { "NOT_FOUND": 5 } }
+  // fail --code CODE answers with any code, so every exit can be shown.
+  "errors": {
+    "exact": { "MOCK_FAILURE": 1, "UNAUTHENTICATED": 3, "FORBIDDEN": 4, "CONFLICT": 6, "RATE_LIMITED": 7 },
+    "segment": { "NOT_FOUND": 5 }
+  }
 }

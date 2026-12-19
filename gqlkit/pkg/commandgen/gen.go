@@ -37,12 +37,26 @@ type Output struct {
 	// Files maps file name to content: commands.gen.json and, unless turned
 	// off, the llms.txt page.
 	Files map[string][]byte
+	// Notes are what the generator decided that the config author should
+	// know, one line each, by command: a flattened field flag that kept its
+	// argument's prefix because its short name clashes. generate-commands
+	// prints them.
+	Notes []string
 }
 
 type generator struct {
 	schema *ast.Schema
 	cfg    *commandspec.Config
 	list   *commandspec.List
+	// pending are notes of the command being built (named by its field
+	// until its command name is known); notes are the finished ones.
+	pending []pendingNote
+	notes   []string
+}
+
+// pendingNote is a note about the command of a root field.
+type pendingNote struct {
+	field, text string
 }
 
 // Generate builds the command list. Every document it writes is validated
@@ -104,7 +118,8 @@ func Generate(in Input) (*Output, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := &Output{List: g.list, Files: map[string][]byte{commandspec.ListFile: listJSON}}
+	slices.Sort(g.notes)
+	out := &Output{List: g.list, Files: map[string][]byte{commandspec.ListFile: listJSON}, Notes: g.notes}
 	if name := *cfg.Agents.LlmsTxt; name != "" {
 		out.Files[name] = []byte(Llms(g.list))
 	}
@@ -240,6 +255,23 @@ func (g *generator) command(rf rootField) (*commandspec.Command, error) {
 	cmd.Name = name
 	cmd.Paging = sh.paging
 	cmd.List = sh.list
+	for _, n := range g.pending {
+		g.notes = append(g.notes, "command "+name+": "+n.text)
+	}
+	g.pending = nil
+	if cmd.Summary == "" {
+		cmd.Summary = g.fallbackSummary(f, rf.kind, sh)
+	}
+	// A deprecated operation stays a command (scripts may use it) and
+	// says so where people and agents read: its summary and help.
+	if d := deprecation(f.Directives); d != nil && cc.Summary == "" {
+		reason := deprecationReason(d)
+		note := "Deprecated: " + reason
+		cmd.Summary = strings.TrimSuffix(cmd.Summary, ".") + " (deprecated: " + strings.TrimSuffix(reason, ".") + ")"
+		if cmd.Doc != "" {
+			cmd.Doc += "\n\n" + note
+		}
+	}
 
 	// Selection: the item selection is what --select replaces.
 	itemSel := cc.Select
@@ -303,17 +335,15 @@ func (g *generator) commandOutput(cc *commandspec.CommandConfig, sh shape) *comm
 		*out = *cc.Output
 	}
 	if len(out.Columns) == 0 && sh.list && sh.itemType != nil && out.From == "" {
-		for _, f := range g.selectable(sh.itemType) {
-			if d := g.schema.Types[f.Type.Name()]; d != nil && isComposite(d) {
-				continue
-			}
-			if f.Type.Elem != nil {
-				continue
-			}
-			out.Columns = append(out.Columns, commandspec.ColumnFromPath(f.Name))
-			if len(out.Columns) == g.cfg.Output.Table.MaxColumns {
-				break
-			}
+		out.Columns = g.scalarColumns(sh.itemType)
+	}
+	// A connection that is not paged (paging off, or arguments the paging
+	// rules do not know) still tables its nodes, not the connection's own
+	// scalars (totalCount alone).
+	if len(out.Columns) == 0 && out.From == "" && !sh.list && sh.paging == nil && sh.itemType != nil {
+		if from, node := g.connectionItems(sh.itemType); node != nil {
+			out.From = from
+			out.Columns = g.scalarColumns(node)
 		}
 	}
 	if out.Columns == nil && out.Default == "" && out.FormatFlag == "" && out.Formats == nil && out.From == "" {
@@ -525,4 +555,143 @@ func listVerb(v string) string {
 		return ""
 	}
 	return v
+}
+
+// scalarColumns are the default table columns of an item type: its
+// selectable fields that are neither objects nor lists, up to
+// output.table.maxColumns.
+func (g *generator) scalarColumns(item *ast.Definition) []commandspec.Column {
+	var cols []commandspec.Column
+	for _, f := range g.selectable(item) {
+		if d := g.schema.Types[f.Type.Name()]; d != nil && isComposite(d) {
+			continue
+		}
+		if f.Type.Elem != nil {
+			continue
+		}
+		cols = append(cols, commandspec.ColumnFromPath(f.Name))
+		if len(cols) == g.cfg.Output.Table.MaxColumns {
+			break
+		}
+	}
+	return cols
+}
+
+// connectionItems finds the items of a connection-shaped object by the
+// paging.relay.items paths ("nodes", "edges.node"): the jq path that lists
+// them and their type; nil when def is not a connection.
+func (g *generator) connectionItems(def *ast.Definition) (string, *ast.Definition) {
+	if def.Kind != ast.Object {
+		return "", nil
+	}
+	for _, it := range g.cfg.Paging.Relay.Items {
+		parts := strings.Split(it, ".")
+		lf := def.Fields.ForName(parts[0])
+		if lf == nil || lf.Type.Elem == nil {
+			continue
+		}
+		ld := g.schema.Types[lf.Type.Name()]
+		if ld == nil {
+			continue
+		}
+		switch len(parts) {
+		case 1:
+			if isComposite(ld) && ld.Kind == ast.Object {
+				return "." + parts[0], ld
+			}
+		case 2:
+			nf := ld.Fields.ForName(parts[1])
+			if nf == nil || nf.Type.Elem != nil {
+				continue
+			}
+			if nd := g.schema.Types[nf.Type.Name()]; nd != nil && isComposite(nd) {
+				return "[." + parts[0] + "[]." + parts[1] + "]", nd
+			}
+		}
+	}
+	return "", nil
+}
+
+// isConnection reports whether def is a connection-shaped object.
+func (g *generator) isConnection(def *ast.Definition) bool {
+	if def == nil {
+		return false
+	}
+	_, node := g.connectionItems(def)
+	return node != nil
+}
+
+// fallbackSummary is a command's summary when neither the config nor the
+// schema gives one: a sentence built from the operation's name and kind
+// ("Create a todo", "List todos", "Get a user", "Run the ping query"), so
+// no command is ever listed without one.
+func (g *generator) fallbackSummary(f *ast.FieldDefinition, kind string, sh shape) string {
+	words := commandspec.CamelWords(f.Name)
+	verbFirst := len(words) > 1 && (kind == commandspec.KindMutation || slices.Contains(g.cfg.Naming.Verbs, words[0]))
+	switch {
+	case verbFirst:
+		return sentence(append([]string{words[0]}, withArticle(words[1:])...))
+	case kind == commandspec.KindQuery && (sh.list || sh.paging != nil || g.isConnection(sh.itemType)):
+		noun := words
+		if len(noun) > 1 && slices.Contains(trailingPageWords, noun[len(noun)-1]) {
+			noun = noun[:len(noun)-1]
+		}
+		if !anyPlural(noun) {
+			return sentence(append(append([]string{"list"}, noun...), "results"))
+		}
+		return sentence(append([]string{"list"}, noun...))
+	case kind == commandspec.KindQuery && sh.itemType != nil && len(f.Arguments) == 0:
+		// A query with no arguments reads one thing (me, viewer, settings).
+		if len(words) == 1 && words[0] == "me" {
+			return "Show me"
+		}
+		return sentence(append([]string{"show", "the"}, words...))
+	case kind == commandspec.KindQuery && sh.itemType != nil:
+		return sentence(append([]string{"get"}, withArticle(words)...))
+	}
+	return sentence(append(append([]string{"run", "the"}, words...), kind))
+}
+
+// withArticle puts "a" or "an" before a singular noun phrase; a plural one
+// ("all todos", "users") is returned as it is.
+func withArticle(noun []string) []string {
+	last := noun[len(noun)-1]
+	if depluralise(last) != last || slices.Contains([]string{"all", "every", "each", "many"}, noun[0]) {
+		return noun
+	}
+	return append([]string{article(noun[0])}, noun...)
+}
+
+// article is "an" before a word that starts with a vowel sound, else "a":
+// "an item", "an update", "a user", "a URL".
+func article(w string) string {
+	switch {
+	case strings.ContainsRune("aeio", rune(w[0])):
+		return "an"
+	case w[0] == 'u':
+		for _, p := range []string{"us", "uni", "uri", "url", "uu", "uti"} {
+			if strings.HasPrefix(w, p) {
+				return "a"
+			}
+		}
+		return "an"
+	}
+	return "a"
+}
+
+// sentence joins words into a sentence with a capital first letter.
+func sentence(words []string) string {
+	s := strings.Join(words, " ")
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+// anyPlural reports whether a word of a noun phrase is plural ("widgets by
+// offset" is; "search" is not).
+func anyPlural(words []string) bool {
+	for _, w := range words {
+		if depluralise(w) != w {
+			return true
+		}
+	}
+	return false
 }

@@ -90,7 +90,7 @@ func (inv *invocation) login() error {
 		if inv.g.tokenStdin {
 			tok, err = inv.readStdinLine(commandspec.FlagTokenStdin)
 		} else {
-			tok, err = inv.readSecretPrompt("Paste your token (input hidden):", commandspec.FlagTokenStdin)
+			tok, err = inv.readSecretPrompt("token", "Paste your token (input hidden):", commandspec.FlagTokenStdin)
 		}
 		if err != nil {
 			return err

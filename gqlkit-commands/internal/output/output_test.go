@@ -171,3 +171,19 @@ func TestTableOfKeyedObjects(t *testing.T) {
 		t.Fatalf("got\n%q\nwant\n%q", b.String(), want)
 	}
 }
+
+// TestTableOfMixedTypes (regression: a union list tabled only the first
+// row's fields, so a User row after a Todo row showed empty cells): the
+// columns are every row's scalar fields in the order they first appear.
+func TestTableOfMixedTypes(t *testing.T) {
+	t.Parallel()
+	data := decode(t, `[{"__typename":"Todo","id":"1","text":"Buy milk"},{"__typename":"User","id":"2","name":"Ann","tags":["x"]}]`)
+	var b bytes.Buffer
+	if err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatTable}}); err != nil {
+		t.Fatal(err)
+	}
+	want := "TYPENAME  ID  TEXT      NAME\nTodo      1   Buy milk\nUser      2             Ann\n"
+	if b.String() != want {
+		t.Fatalf("got\n%s\nwant\n%s", b.String(), want)
+	}
+}

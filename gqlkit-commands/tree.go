@@ -62,10 +62,13 @@ type invocation struct {
 	values   map[string]resolvedValue
 	resolved map[string]any
 	lookups  []map[string]any // dry-run: requests a real run would make first
+	// answers caches lookup answers by document and variables, so values
+	// whose fallbacks share one query send it once per run.
+	answers map[string]any
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
-	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}}
+	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}}
 }
 
 // pflagSource reads value flags from a cobra flag set.
@@ -112,7 +115,33 @@ func (inv *invocation) buildTree() *cobra.Command {
 		parent.AddCommand(cc)
 	}
 	inv.addBuiltins(root)
+	groupsRefuseArgs(root)
 	return root
+}
+
+// groupsRefuseArgs gives every group without a run of its own (a built-in
+// such as api or profile) one that refuses a word it does not know with a
+// usage error (exit 2), instead of printing help and exiting 0, and prints
+// help when given nothing.
+func groupsRefuseArgs(c *cobra.Command) {
+	for _, sub := range c.Commands() {
+		groupsRefuseArgs(sub)
+	}
+	if c.HasParent() && c.HasSubCommands() && c.RunE == nil && c.Run == nil {
+		c.Args = cobra.ArbitraryArgs
+		c.RunE = func(cmd *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				return unknownSub(cmd)
+			}
+			return cmd.Help()
+		}
+	}
+}
+
+// unknownSub is the usage error for a word a group does not know.
+func unknownSub(cmd *cobra.Command) *Error {
+	path := cmd.CommandPath()
+	return usage("unknown command for %s; run `%s --help` to list them", path, path)
 }
 
 // ensureGroups creates the group commands of a command path and returns
@@ -147,7 +176,8 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) *cobra.Com
 					}
 				}
 				if len(args) > 0 {
-					return usage("unknown command %q for %q", args[0], cmd.CommandPath())
+					// Never echo the argument (it may be a pasted secret).
+					return unknownSub(cmd)
 				}
 				return cmd.Help()
 			}

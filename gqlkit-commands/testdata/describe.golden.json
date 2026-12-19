@@ -113,7 +113,7 @@
       "name": "customer list",
       "kind": "query",
       "operation": "customers",
-      "summary": "",
+      "summary": "List customers",
       "flags": [
         {
           "flag": "limit",
@@ -166,7 +166,7 @@
       "name": "export",
       "kind": "mutation",
       "operation": "exportEnvironment",
-      "summary": "",
+      "summary": "Export an environment",
       "flags": [],
       "values": [
         {
@@ -210,7 +210,7 @@
       "name": "import",
       "kind": "mutation",
       "operation": "importEnv",
-      "summary": "",
+      "summary": "Import an env",
       "positional": [
         "text"
       ],
@@ -282,7 +282,7 @@
       "kind": "query",
       "operation": "me",
       "hidden": true,
-      "summary": "",
+      "summary": "Show me",
       "flags": [],
       "confirm": null,
       "output": {
@@ -301,7 +301,7 @@
       "name": "order cancel",
       "kind": "mutation",
       "operation": "cancelOrder",
-      "summary": "",
+      "summary": "Cancel an order",
       "positional": [
         "id"
       ],
@@ -325,7 +325,7 @@
       "name": "order get",
       "kind": "query",
       "operation": "order",
-      "summary": "",
+      "summary": "Get an order",
       "positional": [
         "id"
       ],
@@ -347,7 +347,7 @@
       "name": "order list",
       "kind": "query",
       "operation": "orders",
-      "summary": "",
+      "summary": "List orders",
       "flags": [
         {
           "flag": "status",
@@ -414,24 +414,24 @@
       "name": "product create",
       "kind": "mutation",
       "operation": "createProduct",
-      "summary": "",
+      "summary": "Create a product",
       "flags": [
         {
-          "flag": "input-title",
+          "flag": "title",
           "arg": "input.title",
           "type": "String",
           "kind": "string",
           "required": true
         },
         {
-          "flag": "input-price-cents",
+          "flag": "price-cents",
           "arg": "input.priceCents",
           "type": "Int",
           "kind": "int",
           "required": true
         },
         {
-          "flag": "input-tags",
+          "flag": "tags",
           "arg": "input.tags",
           "type": "[String!]",
           "kind": "string",
@@ -442,7 +442,7 @@
           "arg": "input",
           "type": "ProductInput",
           "kind": "object",
-          "doc": "The whole ProductInput as JSON, a file path or - for stdin; field flags override its fields"
+          "doc": "The whole ProductInput; field flags override its fields"
         }
       ],
       "confirm": null,
@@ -462,7 +462,7 @@
       "name": "product list",
       "kind": "query",
       "operation": "products",
-      "summary": "",
+      "summary": "List products",
       "flags": [
         {
           "flag": "limit",
@@ -515,7 +515,7 @@
       "kind": "query",
       "operation": "project",
       "hidden": true,
-      "summary": "",
+      "summary": "Get a project",
       "flags": [
         {
           "flag": "slug",
@@ -548,7 +548,7 @@
       "name": "var delete",
       "kind": "mutation",
       "operation": "deleteVariable",
-      "summary": "",
+      "summary": "Delete a variable",
       "positional": [
         "key"
       ],
@@ -605,7 +605,7 @@
       "name": "var list",
       "kind": "query",
       "operation": "variables",
-      "summary": "",
+      "summary": "List variables",
       "flags": [
         {
           "flag": "environment-id",
@@ -687,7 +687,7 @@
       "name": "var set",
       "kind": "mutation",
       "operation": "setVariable",
-      "summary": "",
+      "summary": "Set a variable",
       "positional": [
         "key"
       ],

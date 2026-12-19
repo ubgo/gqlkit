@@ -189,6 +189,26 @@ tasks:
       - go test -count=1 ./...
 
   # gqlkit-commands: the runner module and its example app
+  commands:test:
+    desc: "The whole commands regression suite (generator goldens, generate-commands, runner, acme end to end, short fuzz runs); hermetic, no network. Regressions: gqlkit-commands/REGRESSIONS.md"
+    cmds:
+      - "{{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}task commands:test:run"
+
+  # Hidden twin for testlock: every module with GOWORK=off, as CI runs them.
+  commands:test:run:
+    cmds:
+      - cd gqlkit && GOWORK=off go test -count=1 -p 2 ./pkg/commandspec/ ./pkg/commandgen/ ./cmd/gqlkit/
+      - cd gqlkit-commands && GOWORK=off go test -count=1 -p 2 -race ./...
+      - cd example-commands && GOWORK=off go test -count=1 ./...
+
+  commands:fuzz:
+    desc: "Fuzz the config loader and the command-line parser for longer, e.g. task commands:fuzz FUZZTIME=5m"
+    vars:
+      FUZZTIME: '{{.FUZZTIME | default "2m"}}'
+    cmds:
+      - cd gqlkit && GOWORK=off {{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}go test ./pkg/commandgen -run '^$' -fuzz FuzzConfig -fuzztime {{.FUZZTIME}} -parallel 2
+      - cd gqlkit-commands && GOWORK=off {{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}go test . -run '^$' -fuzz FuzzArgs -fuzztime {{.FUZZTIME}} -parallel 2
+
   gqlkit-commands:test:
     desc: Run the gqlkit-commands runner tests (fake server, no network)
     cmds:

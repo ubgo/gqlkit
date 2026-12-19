@@ -22,6 +22,7 @@ var goldenCases = []struct {
 	{"acme-shop", "testdata/acme-shop/schema.graphql"},
 	{"notes", "testdata/notes/schema.graphql"},
 	{"mockapi", "../../../mockapi/graph/schema.graphqls"},
+	{"shapes", "testdata/shapes/schema.graphql"},
 }
 
 func TestGolden(t *testing.T) {

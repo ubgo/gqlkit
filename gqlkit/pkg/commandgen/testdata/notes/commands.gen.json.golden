@@ -91,7 +91,7 @@
     },
     "inputObjects": {
       "flatten": 1,
-      "prefix": "arg",
+      "prefix": "none",
       "wholeFlag": "<arg>-json"
     },
     "lists": {
@@ -224,6 +224,7 @@
       "aliases": [],
       "kind": "mutation",
       "field": "createNote",
+      "summary": "Create a note",
       "returns": "Note!",
       "document": "mutation($title: String!, $body: String!) { createNote(title: $title, body: $body) { id title body createdAt } }",
       "selectPlaceholder": "id title body createdAt",
@@ -252,6 +253,7 @@
       "aliases": [],
       "kind": "mutation",
       "field": "deleteNote",
+      "summary": "Delete a note",
       "returns": "Boolean!",
       "document": "mutation($id: ID!) { deleteNote(id: $id) }",
       "args": [
@@ -272,6 +274,7 @@
       "aliases": [],
       "kind": "query",
       "field": "note",
+      "summary": "Get a note",
       "returns": "Note!",
       "document": "query($id: ID!) { note(id: $id) { id title body createdAt } }",
       "selectPlaceholder": "id title body createdAt",
@@ -292,6 +295,7 @@
       "aliases": [],
       "kind": "query",
       "field": "notes",
+      "summary": "List notes",
       "returns": "[Note!]!",
       "list": true,
       "document": "query($limit: Int) { notes(limit: $limit) { id title body createdAt } }",

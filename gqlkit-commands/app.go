@@ -385,9 +385,36 @@ func (a *App) Run(args []string) int {
 	}
 	e, code := toError(err)
 	if e != nil {
+		if e.Exit == commandspec.ExitUnauthenticated && inv.tokenDone && inv.token == "" {
+			// The server refused a request that carried no token: say how
+			// to give one, which the server's own sentence cannot.
+			e.Message += " " + a.noTokenHint()
+		}
 		writeError(a.errOut, a.list.App.Name, e, a.stderrTTY())
 	}
 	return code
+}
+
+// noTokenHint says how to give a token, for a refusal of a request sent
+// without one.
+func (a *App) noTokenHint() string {
+	ways := []string{}
+	if slices.Contains(a.list.App.Builtins, commandspec.BuiltinLogin) {
+		ways = append(ways, "run `"+a.list.App.Name+" login`")
+	}
+	if slices.Contains(a.list.Auth.Sources, commandspec.SourceEnv) && a.list.Auth.Env != "" {
+		ways = append(ways, "set "+a.list.Auth.Env)
+	}
+	if slices.Contains(a.list.Auth.Sources, commandspec.SourceStdin) {
+		ways = append(ways, "pass --"+commandspec.FlagTokenStdin)
+	}
+	if len(ways) == 0 {
+		return "(no token was sent)"
+	}
+	if len(ways) > 1 {
+		ways[len(ways)-1] = "or " + ways[len(ways)-1]
+	}
+	return "(no token was sent: " + strings.Join(ways, ", ") + ")"
 }
 
 // argsError rewrites cobra's argument errors without the arguments.

@@ -95,7 +95,7 @@
     },
     "inputObjects": {
       "flatten": 1,
-      "prefix": "arg",
+      "prefix": "none",
       "wholeFlag": "<arg>-json"
     },
     "lists": {
@@ -486,7 +486,7 @@
           "type": "String!",
           "kind": "string",
           "required": true,
-          "flag": "input-title"
+          "flag": "title"
         },
         {
           "name": "input.priceCents",
@@ -495,7 +495,7 @@
           "type": "Int!",
           "kind": "int",
           "required": true,
-          "flag": "input-price-cents"
+          "flag": "price-cents"
         },
         {
           "name": "input.tags",
@@ -504,7 +504,7 @@
           "type": "[String!]",
           "kind": "string",
           "list": true,
-          "flag": "input-tags"
+          "flag": "tags"
         },
         {
           "name": "input",
@@ -512,7 +512,7 @@
           "type": "ProductInput!",
           "kind": "object",
           "flag": "input-json",
-          "doc": "The whole ProductInput as JSON, a file path or - for stdin; field flags override its fields"
+          "doc": "The whole ProductInput; field flags override its fields"
         }
       ],
       "secrets": "mask"

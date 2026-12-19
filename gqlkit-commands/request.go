@@ -418,11 +418,18 @@ func (inv *invocation) rootValue(c *call, ans *answer) bool {
 	if len(ans.data) == 0 || string(ans.data) == "null" {
 		return false
 	}
-	if c.field == "" {
-		return true
-	}
 	var m map[string]json.RawMessage
 	if json.Unmarshal(ans.data, &m) != nil {
+		return false
+	}
+	if c.field == "" {
+		// A raw document (api graphql): partial only when some root field
+		// has data; every field null is a plain failure, not exit 11.
+		for _, v := range m {
+			if string(v) != "null" {
+				return true
+			}
+		}
 		return false
 	}
 	v, ok := m[c.field]

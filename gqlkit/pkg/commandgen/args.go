@@ -119,7 +119,7 @@ func (g *generator) buildArgs(cmd *commandspec.Command, f *ast.FieldDefinition) 
 	if err := g.applySecrets(cmd, f.Name); err != nil {
 		return err
 	}
-	g.applyPrefixNone(cmd)
+	g.applyPrefixNone(cmd, f.Name)
 	for _, a := range cmd.Args {
 		if a.Flag == commandspec.FlagLimit && a.Kind == commandspec.ArgInt && !a.List {
 			a.Flag, a.Short, a.Global = "", "", commandspec.FlagLimit
@@ -208,7 +208,7 @@ func (g *generator) flattenInput(opField string, a *ast.ArgumentDefinition, def 
 	whole.Required = false // field flags may supply it; the runner checks the result
 	whole.Flag = strings.ReplaceAll(g.cfg.Flags.InputObjects.WholeFlag, wholeArgPlaceholder, flagName(a.Name, g.cfg.Flags.Case))
 	if whole.Doc == "" {
-		whole.Doc = "The whole " + def.Name + " as JSON, a file path or - for stdin; field flags override its fields"
+		whole.Doc = "The whole " + def.Name + "; field flags override its fields"
 	}
 	out := g.inputFields(opField, a.Name, a.Name, "", def, 1, a.Type.NonNull)
 	return append(out, whole)
@@ -283,24 +283,44 @@ func (g *generator) applySecrets(cmd *commandspec.Command, field string) error {
 }
 
 // applyPrefixNone names flattened field flags after the field alone when
-// flags.inputObjects.prefix is "none", unless that clashes.
-func (g *generator) applyPrefixNone(cmd *commandspec.Command) {
+// flags.inputObjects.prefix is "none". A field flag that would clash with
+// another flag of the command, a value's flag or a global flag keeps its
+// argument as a prefix (--filter-limit), and the generator says so in its
+// notes (Output.Notes), naming the clash.
+func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
 	if g.cfg.Flags.InputObjects.Prefix != commandspec.PrefixNone {
 		return
 	}
-	count := map[string]int{}
+	owners := map[string][]string{}
 	for _, a := range cmd.Args {
-		count[a.Flag]++
+		if a.Flag != "" {
+			owners[a.Flag] = append(owners[a.Flag], "argument "+a.Name)
+		}
 	}
 	for _, v := range cmd.Values {
 		if val := g.cfg.Values[v]; val != nil && *val.Flag != "" {
-			count[*val.Flag]++
+			owners[*val.Flag] = append(owners[*val.Flag], "value "+v)
 		}
 	}
 	for _, a := range cmd.Args {
-		if a.Field != "" && a.Flag != "" && (count[a.Flag] > 1 || isGlobalFlag(a.Flag)) {
-			a.Flag = flagName(strings.ReplaceAll(a.Name, ".", "-"), g.cfg.Flags.Case)
+		if a.Field == "" || a.Flag == "" {
+			continue
 		}
+		var with []string
+		for _, o := range owners[a.Flag] {
+			if o != "argument "+a.Name {
+				with = append(with, o)
+			}
+		}
+		if isGlobalFlag(a.Flag) {
+			with = append(with, "the global --"+a.Flag)
+		}
+		if len(with) == 0 {
+			continue
+		}
+		short := a.Flag
+		a.Flag = flagName(strings.ReplaceAll(a.Name, ".", "-"), g.cfg.Flags.Case)
+		g.pending = append(g.pending, pendingNote{field: field, text: fmt.Sprintf("--%s (%s) clashes with %s; named --%s", short, a.Name, strings.Join(with, " and "), a.Flag)})
 	}
 }
 
