@@ -289,6 +289,9 @@ const (
 	EnvTimeout   = "TIMEOUT"
 	EnvNoInput   = "NO_INPUT"
 	EnvConfigDir = "CONFIG_DIR"
+	// EnvStore overrides auth.store for one run (auto, keychain, file):
+	// scripts that keep several logins apart by config folder use file.
+	EnvStore = "STORE"
 )
 
 // DefaultConfigFile is the config file name generate-commands reads by default.

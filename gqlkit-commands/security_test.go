@@ -346,3 +346,22 @@ func TestS11DryRunSendsNothing(t *testing.T) {
 		t.Fatalf("dry runs sent %d requests", n)
 	}
 }
+
+func TestStoreOverrideFromEnv(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, genList(t, shopSDL, shopConfig))
+	e.fake.on("me", `{"id":"u_1","name":"alice","workspaceId":"ws_7"}`)
+	e.vars["ACME_STORE"] = "file"
+	if r := e.run("tok_new\n", "login", "--token-stdin"); r.code != 0 {
+		t.Fatalf("login: %d %s", r.code, r.stderr)
+	}
+	if len(e.keyring.m) != 0 {
+		t.Fatal("ACME_STORE=file still wrote to the keychain")
+	}
+	if fi, err := os.Stat(filepath.Join(e.cfgDir, store.CredentialsFile)); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("credentials file: %v %v", fi, err)
+	}
+	if r := e.run("", "whoami"); r.code != 0 {
+		t.Fatalf("whoami: %d %s", r.code, r.stderr)
+	}
+}

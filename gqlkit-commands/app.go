@@ -297,7 +297,11 @@ func expandHome(p, home string) string {
 
 // store is the saved-login and profile store.
 func (a *App) store() *store.Store {
-	return &store.Store{Dir: a.dir(), Mode: a.list.Auth.Store, Service: a.list.Auth.KeychainService, Keyring: a.keyring}
+	mode := a.list.Auth.Store
+	if m := a.getenv(a.prefixed(commandspec.EnvStore)); slices.Contains(commandspec.StoreValues, m) {
+		mode = m
+	}
+	return &store.Store{Dir: a.dir(), Mode: mode, Service: a.list.Auth.KeychainService, Keyring: a.keyring}
 }
 
 // client is the HTTP client: the given one, else one with the connect
