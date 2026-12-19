@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"sync"
 	"testing"
 
 	"mockapi/graph"
@@ -24,10 +23,8 @@ import (
 )
 
 // The end-to-end test builds the acme binary and runs it against mockapi
-// served in-process on a random port, with a temporary HOME. Nothing is
-// written outside the test's folders: the binary is only given tokens
-// through ACME_TOKEN or stdin, so it never touches the OS keychain; the
-// saved-login flow runs in-process with an in-memory keychain.
+// served in-process on a random port, with a temporary HOME. The token
+// comes from ACME_TOKEN (acme's own rule; it has no login command).
 
 const testVersion = "v9.9.9"
 
@@ -126,15 +123,15 @@ func TestEndToEnd(t *testing.T) {
 	if r := check(s.run("", "ping"), 0, "ping"); r.line() != `"pong from gqlgenapi"` {
 		t.Fatalf("ping %q", r.stdout)
 	}
-	// The token from ACME_TOKEN reaches the server, and the client-tag
-	// hook adds its header with the build's version.
+	// acme's Send carries the token from ACME_TOKEN and its client
+	// header with the build's version.
 	if r := check(s.run("", "request-header", "Authorization"), 0, "auth header"); r.line() != `"Bearer tok_e2e"` {
 		t.Fatalf("auth header %q", r.stdout)
 	}
 	if r := check(s.run("", "request-header", "X-Acme-Client"), 0, "hook header"); r.line() != `"acme-cli/`+testVersion+`"` {
 		t.Fatalf("hook header %q", r.stdout)
 	}
-	if r := check(s.run("", "--version"), 0, "version"); !strings.Contains(r.stdout, testVersion) {
+	if r := check(s.run("", "version"), 0, "version"); !strings.Contains(r.stdout, testVersion) {
 		t.Fatalf("version %q", r.stdout)
 	}
 
@@ -207,74 +204,6 @@ func TestEndToEnd(t *testing.T) {
 	}
 }
 
-// memKeyring is an in-memory keychain for the in-process login test.
-type memKeyring struct {
-	mu sync.Mutex
-	m  map[string]string
-}
-
-var errNotFound = fmt.Errorf("not found")
-
-func (k *memKeyring) Get(s, u string) (string, error) {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	if v, ok := k.m[s+"/"+u]; ok {
-		return v, nil
-	}
-	return "", errNotFound
-}
-
-func (k *memKeyring) Set(s, u, v string) error {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	k.m[s+"/"+u] = v
-	return nil
-}
-
-func (k *memKeyring) Delete(s, u string) error {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	delete(k.m, s+"/"+u)
-	return nil
-}
-
-func TestLoginSavesAndUsesToken(t *testing.T) {
-	host := mockapi(t)
-	home := t.TempDir()
-	kr := &memKeyring{m: map[string]string{}}
-	runApp := func(stdin string, args ...string) (int, string, string) {
-		var out, errOut bytes.Buffer
-		app := newApp(
-			commands.WithStdio(strings.NewReader(stdin), &out, &errOut),
-			commands.WithEnv(map[string]string{"HOME": home, "ACME_HOST": host}),
-			commands.WithKeyring(kr),
-			commands.WithConfigDir(filepath.Join(home, ".config", "acme")),
-			commands.WithDir(home),
-			commands.WithTerminal(false, false, false),
-		)
-		return app.Run(args), out.String(), errOut.String()
-	}
-	if code, _, errOut := runApp("tok_saved\n", "login", "--token-stdin"); code != 0 {
-		t.Fatalf("login: %d %s", code, errOut)
-	}
-	if len(kr.m) != 1 {
-		t.Fatalf("keychain %v", kr.m)
-	}
-	if _, err := os.Stat(filepath.Join(home, ".config", "acme", "credentials.json")); !os.IsNotExist(err) {
-		t.Fatal("a credentials file was written although the keychain works")
-	}
-	code, out, errOut := runApp("", "request-header", "Authorization")
-	if code != 0 || strings.TrimSpace(out) != `"Bearer tok_saved"` {
-		t.Fatalf("saved token: %d %q %s", code, out, errOut)
-	}
-	if code, _, errOut := runApp("", "logout"); code != 0 {
-		t.Fatalf("logout: %d %s", code, errOut)
-	}
-	if _, out, _ := runApp("", "request-header", "Authorization"); strings.TrimSpace(out) != "null" {
-		t.Fatalf("after logout the server saw %q", out)
-	}
-}
-
 // TestCommandListFresh fails when commands.gen.json or llms.txt is stale:
 // regenerate with `task example-commands:generate`.
 func TestCommandListFresh(t *testing.T) {
@@ -299,7 +228,7 @@ func TestCommandListFresh(t *testing.T) {
 // TestRegistrations runs the start-up check: every custom command and hook
 // the config declares is registered in Go, and nothing else is.
 func TestRegistrations(t *testing.T) {
-	if err := newApp().Check(); err != nil {
+	if err := newApp(func(string) string { return "" }, commands.Options{}).Check(); err != nil {
 		t.Fatal(err)
 	}
 }

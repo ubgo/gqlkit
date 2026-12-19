@@ -2,13 +2,6 @@
 // a secret argument and field, and an app output format.
 {
   "app": { "name": "acme-shop", "summary": "Orders and products of an Acme shop" },
-  "server": { "host": "https://shop.example.com", "path": "/graphql" },
-  "auth": {
-    "header": "X-Shop-Token",
-    "scheme": "",
-    "login": { "mode": "device" },
-    "device": { "start": "/oauth/device", "poll": "/oauth/token" }
-  },
   "commands": {
     "orders": {
       "name": "order list",

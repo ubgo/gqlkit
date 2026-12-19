@@ -9,25 +9,21 @@ import (
 // List is commands.gen.json: the run-time settings (every default filled)
 // and one entry per command. An app embeds it and hands it to the runner.
 type List struct {
-	Format      int                     `json:"format"`
-	Generator   string                  `json:"generator"`
-	SchemaHash  string                  `json:"schemaHash"`
-	ConfigHash  string                  `json:"configHash"`
-	App         App                     `json:"app"`
-	Server      Server                  `json:"server"`
-	Auth        Auth                    `json:"auth"`
-	Profiles    Profiles                `json:"profiles"`
-	ProjectFile ProjectFile             `json:"projectFile"`
-	Values      map[string]*Value       `json:"values"`
-	Arguments   map[string]*ListBinding `json:"arguments"`
-	Flags       Flags                   `json:"flags"`
-	Output      Output                  `json:"output"`
-	Secrets     Secrets                 `json:"secrets"`
-	Paging      Paging                  `json:"paging"`
-	Errors      Errors                  `json:"errors"`
-	Hooks       Hooks                   `json:"hooks"`
-	Agents      Agents                  `json:"agents"`
-	Groups      map[string][]string     `json:"groups,omitempty"`
+	Format     int                     `json:"format"`
+	Generator  string                  `json:"generator"`
+	SchemaHash string                  `json:"schemaHash"`
+	ConfigHash string                  `json:"configHash"`
+	App        App                     `json:"app"`
+	Values     map[string]*Value       `json:"values"`
+	Arguments  map[string]*ListBinding `json:"arguments"`
+	Flags      Flags                   `json:"flags"`
+	Output     Output                  `json:"output"`
+	Secrets    Secrets                 `json:"secrets"`
+	Paging     Paging                  `json:"paging"`
+	Errors     Errors                  `json:"errors"`
+	Hooks      Hooks                   `json:"hooks"`
+	Agents     Agents                  `json:"agents"`
+	Groups     map[string][]string     `json:"groups,omitempty"`
 	// ListVerb is naming.queryList when it is not "list": the verb a bare
 	// group command runs.
 	ListVerb string     `json:"listVerb,omitempty"`

@@ -10,7 +10,7 @@ Four artifacts ship from this repo. The two CLIs are what a user runs. A generat
 | `gqlkit-sdl` | CLI — fetches a live endpoint's schema by introspection, writes SDL | `go install github.com/ubgo/gqlkit/gqlkit-sdl@latest` |
 | `github.com/ubgo/gqlkit/gqlkit` | Go module — the generators as a Go API (`clientgen.New`, `clientgents.New`); needed only to generate from your own Go program, never by a generated SDK | `go get github.com/ubgo/gqlkit/gqlkit` |
 | `gqlkit-ts` | npm package — runtime imported by generated TypeScript SDKs | `npm i gqlkit-ts` |
-| `github.com/ubgo/gqlkit/gqlkit-commands` | Go module — runs a command list written by `gqlkit generate-commands` as a full command line | `go get github.com/ubgo/gqlkit/gqlkit-commands` |
+| `github.com/ubgo/gqlkit/gqlkit-commands` | Go module — mounts a command list written by `gqlkit generate-commands` under an app's own cobra root command | `go get github.com/ubgo/gqlkit/gqlkit-commands` |
 
 ## Key facts an assistant gets wrong without reading them
 
@@ -29,19 +29,21 @@ Four artifacts ship from this repo. The two CLIs are what a user runs. A generat
 
 ## Command lines from a schema (generate-commands)
 
-`gqlkit generate-commands -c commands.config.jsonc -o gen` reads the schema (`schema.files` in the config, or `-s` globs) and writes `gen/commands.gen.json` and `gen/llms.txt`. An app embeds the list (`//go:embed`) and runs `os.Exit(commands.New(list).Run(os.Args[1:]))` with `commands "github.com/ubgo/gqlkit/gqlkit-commands"`. There is no per-command Go code; custom commands are `app.Add` / `Replace` / `Wrap`, declared under `custom` in the config.
+`gqlkit generate-commands -c commands.config.jsonc -o gen` reads the schema (`schema.files` in the config, or `-s` globs) and writes `gen/commands.gen.json` and `gen/llms.txt`. An app embeds the list (`//go:embed`), builds its own `*cobra.Command` root, and runs `app := commands.MustMount(root, list, commands.Options{Send: send}); os.Exit(app.Run(os.Args[1:]))` with `commands "github.com/ubgo/gqlkit/gqlkit-commands"`. `Send` (required) sends every request: `func(ctx, cmd *cobra.Command, req commands.Request) (*commands.Response, error)`; `commands.HTTPSender(url, prepare)` is a one-POST default where `prepare` adds headers such as `Authorization`. There is no per-command Go code; custom commands are `app.Add` / `Replace` / `Wrap`, declared under `custom` in the config.
+
+The generator and runner only translate (CLI input to a GraphQL document and variables; the answer to output and exit codes). They have no login, logout, whoami, profiles, keychain, token flag or env var, server address, retries, timeouts, `--verbose`/`--trace`, `--no-input` or `--timeout`, and define no env vars. The app owns those on its root command (for example acme's `--host` flag and `ACME_TOKEN`). Config keys `server`, `auth`, `profiles`, `projectFile`, `app.envPrefix`, `app.builtins`, `app.version`, `app.configDir`, `app.userAgent`, `flags.short`, `flags.global`, `secrets.showFlag`, `agents.dryRun` do not exist and fail generation.
 
 Facts an assistant gets wrong about a binary built this way:
 
-- There is no `--token` flag. The token comes from `--token-stdin` (first line of stdin), the `<PREFIX>_TOKEN` env var (`ACME_TOKEN` for an app named `acme`), a named profile's saved login, or the default profile's saved login (`login` saves it in the OS keychain, else a 0600 file; `<PREFIX>_STORE=file` forces the file for one run, for CI and containers). A host without a scheme gets `https://`.
+- Sign-in, the token and the server address are the app's own; `acme --help` shows its flags. The runner adds only translation flags to each generated command: `-o/--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`, plus `--all` (paged), `--limit` (paged or list), `-y/--yes` (commands that confirm), `--show-secrets` (commands with secret fields). An app may rename or turn them off (`Options.Flags`); `describe --json` (key `flags`) shows the names in use.
 - A secret argument has no value flag. Pass it only through `--<flag>-stdin` (for example `echo "$MSG" | acme echo --message-stdin`); `--<flag> VALUE` is refused with exit 2. Only one flag per run may read stdin.
 - Nothing prompts when stdin is not a terminal. A command that asks for confirmation (mutations named `delete*`, `remove*`, `revoke*`, or configured) sends nothing and exits 10 without `--yes`.
 - In a pipe every command prints compact JSON of the unwrapped answer (`todo get 1` prints the todo, not `{"data":...}`); `--all` prints NDJSON, one object per line; `--jq EXPR` filters without a `jq` binary; `--select 'id name'` replaces the selection.
 - An error is one JSON line on stderr: `{"code","message","exit","path","requestId"}`. It never repeats argument values: an unknown flag or a wrong argument count is exit 2 naming only the flag or command. Non-GraphQL error bodies (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keep their code and message.
 - Exit codes are fixed: 0 ok, 1 api_error, 2 usage, 3 unauthenticated, 4 forbidden, 5 not_found, 6 conflict, 7 rate_limited, 8 unavailable, 9 schema_mismatch, 10 confirmation_required, 11 partial, 64 to 113 app-defined, 130 interrupted; a custom command that runs a program may pass on its exit code (128+n when signal n killed it) with no JSON line.
 - `acme describe --json` lists every command, flag (type, required, choices, secret), positional argument, output format and exit code; `describe --json COMMAND` for one; `describe --llms` prints the app's llms.txt. Read it instead of guessing flag names.
-- `--dry-run` prints `{"url","operation","document","variables","headers"}` with secrets and the auth header redacted and sends nothing.
-- Plain `http://` is refused for any host but `localhost`, `127.0.0.1` and `::1` (exit 2).
+- `--dry-run` prints `{"lookups"?,"operation","kind","document","variables","confirm"?}` with secret variables redacted and never calls `Send` (no URL, no headers).
+- A single nullable object answered `null` exits 5. Input-object fields flatten without the argument prefix (`--text`, `--user-id`); a clash keeps the prefix (`--pagination-limit`) and `generate-commands` prints a `note:` line.
 - Output formats: `-o json|yaml|table` plus the config's `output.formats`; a command may redefine a name for itself (`commands.<field>.output.define`, which wins over `output.formats` and the built-ins) and may have its own format flag (`formatFlag`, one-letter `formatShort`). Check `describe --json` for a command's formats.
 - `commands.gen.json` and `llms.txt` are generated: never edit them; change the config or schema and rerun `generate-commands`. `--check` exits 1 when they are stale.
 - The config is strict: an unknown key fails generation. A mutation whose name has no known verb at its start or end needs `commands.<field>.name`.

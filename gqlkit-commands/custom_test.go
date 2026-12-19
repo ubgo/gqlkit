@@ -1,15 +1,15 @@
 package commands
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -59,9 +59,6 @@ func register(a *App) {
 		if len(c.Args) != 1 {
 			return fmt.Errorf("usage: var rotate KEY")
 		}
-		if !c.SignedIn() {
-			return Exit(commandspec.ExitUnauthenticated, "unauthenticated", "not signed in")
-		}
 		v, err := c.ReadSecret("New value:", "value-stdin")
 		if err != nil {
 			return err
@@ -91,7 +88,7 @@ func register(a *App) {
 		return next()
 	})
 	a.Hook("stamp", func(h *HookCtx) error {
-		h.Headers.Set("X-Acme-Stamp", "on")
+		h.Variables["stamp"] = "on"
 		return nil
 	})
 	a.Hook("upper", func(h *HookCtx) error {
@@ -119,10 +116,8 @@ func register(a *App) {
 func customEnv(t *testing.T) *env {
 	t.Helper()
 	e := newEnv(t, genList(t, shopSDL, customConfig))
-	e.login("tok_123", map[string]string{"workspaceId": "ws_7"})
-	if err := os.WriteFile(filepath.Join(e.cwd, "acme.json"), []byte(`{"project":"shop-api"}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	e.token = "tok_123"
+	e.appValues = map[string]string{"workspaceId": "ws_7", "project": "shop-api"}
 	e.fake.on("project", `{"slug":"shop-api","environments":[{"id":"env_11","slug":"dev"}]}`)
 	e.setup = register
 	return e
@@ -141,9 +136,9 @@ func TestCustomAdd(t *testing.T) {
 	if s, _ := q.Variables["status"].([]any); len(s) != 1 || s[0] != "PAID" {
 		t.Fatalf("Call vars %v", q.Variables)
 	}
-	// Calls run the hooks and auth of generated commands.
-	if q.Header.Get("X-Acme-Stamp") != "on" || q.Header.Get("Authorization") != "Bearer tok_123" {
-		t.Fatalf("headers %v", q.Header)
+	// Calls run the hooks of generated commands and go through the app's Send.
+	if q.Variables["stamp"] != "on" || q.Header.Get("Authorization") != "Bearer tok_123" {
+		t.Fatalf("vars %v headers %v", q.Variables, q.Header)
 	}
 	// --jq applies to Print, and describe lists the custom command.
 	if r = e.run("", "order", "summary", "--jq", ".PAID"); strings.TrimSpace(r.stdout) != "2" {
@@ -167,19 +162,13 @@ func TestCustomSecretAndConfirm(t *testing.T) {
 	if r = e.run("", "var", "rotate", "DB", "--yes"); r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, "--value-stdin") {
 		t.Fatalf("no stdin flag: exit %d %s", r.code, r.stderr)
 	}
-	r = e.run("s3cr3t-value\n", "var", "rotate", "DB", "--value-stdin", "--yes", "--trace")
+	r = e.run("s3cr3t-value\n", "var", "rotate", "DB", "--value-stdin", "--yes")
 	if r.code != 0 || strings.Contains(r.stderr, "s3cr3t-value") || !strings.Contains(r.stdout, `"value":"••••••"`) {
 		t.Fatalf("exit %d out %q err %q", r.code, r.stdout, r.stderr)
 	}
 	reqs := e.fake.requests()
 	if v := reqs[len(reqs)-1].Variables; v["value"] != "s3cr3t-value" || v["environmentId"] != "env_11" || v["workspaceId"] != "ws_7" {
 		t.Fatalf("vars %v", v)
-	}
-	// SignedIn: without a login the command stops before reading anything.
-	e2 := newEnv(t, genList(t, shopSDL, customConfig))
-	e2.setup = register
-	if r = e2.run("x\n", "var", "rotate", "DB", "--value-stdin"); r.code != commandspec.ExitUnauthenticated || len(e2.fake.requests()) != 0 {
-		t.Fatalf("signed out: exit %d %s", r.code, r.stderr)
 	}
 	// Values a custom command uses get their flags.
 	if r = e.run("", "var", "rotate", "DB", "--value-stdin", "--yes", "-p", "other", "--dry-run"); r.code != 0 {
@@ -207,7 +196,7 @@ func TestCustomReplaceWrapHookFormat(t *testing.T) {
 		t.Fatalf("wrap: exit %d out %q err %q", r.code, r.stdout, r.stderr)
 	}
 	reqs := e.fake.requests()
-	if reqs[len(reqs)-1].Header.Get("X-Acme-Stamp") != "" {
+	if reqs[len(reqs)-1].Variables["stamp"] != nil {
 		t.Fatal("the before hook ran on an excluded command")
 	}
 	// A Go format.
@@ -227,6 +216,8 @@ func TestCustomReplaceWrapHookFormat(t *testing.T) {
 func TestCheckBothWays(t *testing.T) {
 	t.Parallel()
 	list := genList(t, shopSDL, customConfig)
+	noSend := Options{Send: func(context.Context, *cobra.Command, Request) (*Response, error) { return nil, nil }}
+	New := func(list []byte) *App { return MustMount(appRoot(), list, noSend) }
 	a := New(list)
 	register(a)
 	if err := a.Check(); err != nil {

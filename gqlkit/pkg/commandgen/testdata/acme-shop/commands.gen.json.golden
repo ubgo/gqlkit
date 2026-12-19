@@ -2,97 +2,15 @@
   "format": 1,
   "generator": "test",
   "schemaHash": "3298c6e55ff4ee2748055a99b07fc499c5b5897e42aac17802553366abe921d4",
-  "configHash": "8bbff0c1a574de3ba475158a812cb40b06d105910eea47fff5b34b325dbcd4dd",
+  "configHash": "4ccc8657fa364ee1b5ff54f45cfcc49cc2139c70919c4bcde27523f813c03fdb",
   "app": {
     "name": "acme-shop",
-    "summary": "Orders and products of an Acme shop",
-    "version": "dev",
-    "envPrefix": "ACME_SHOP",
-    "builtins": [
-      "login",
-      "logout",
-      "whoami",
-      "profile",
-      "describe",
-      "version",
-      "completion",
-      "api"
-    ]
-  },
-  "server": {
-    "host": "https://shop.example.com",
-    "path": "/graphql",
-    "timeout": "30s",
-    "connectTimeout": "10s",
-    "retries": {
-      "max": 2,
-      "backoff": "500ms",
-      "maxBackoff": "10s",
-      "maxWait": "1m0s",
-      "on": [
-        "network",
-        "429",
-        "502",
-        "503",
-        "504"
-      ],
-      "mutations": "unsent"
-    },
-    "insecureHosts": [
-      "localhost",
-      "127.0.0.1",
-      "::1"
-    ]
-  },
-  "auth": {
-    "sources": [
-      "stdin",
-      "env",
-      "profile",
-      "saved"
-    ],
-    "env": "ACME_SHOP_TOKEN",
-    "header": "X-Shop-Token",
-    "scheme": "",
-    "store": "auto",
-    "keychainService": "acme-shop",
-    "login": {
-      "mode": "device",
-      "hostPrompt": false
-    },
-    "device": {
-      "start": "/oauth/device",
-      "poll": "/oauth/token",
-      "clientId": "acme-shop",
-      "openBrowser": true
-    },
-    "logout": {}
-  },
-  "profiles": {
-    "default": "default",
-    "env": "ACME_SHOP_PROFILE"
-  },
-  "projectFile": {
-    "walkUp": true,
-    "stopAt": "home",
-    "denyKeys": [
-      "token",
-      "secret",
-      "password",
-      "apiKey",
-      "key"
-    ]
+    "summary": "Orders and products of an Acme shop"
   },
   "values": {},
   "arguments": {},
   "flags": {
     "case": "kebab",
-    "short": {
-      "help": "h",
-      "output": "o",
-      "profile": "",
-      "yes": "y"
-    },
     "inputObjects": {
       "flatten": 1,
       "prefix": "none",
@@ -108,27 +26,7 @@
     "time": {
       "relative": true
     },
-    "fileRef": "@",
-    "global": {
-      "all": true,
-      "dry-run": true,
-      "host": true,
-      "jq": true,
-      "json": true,
-      "limit": true,
-      "no-color": true,
-      "no-headers": true,
-      "no-input": true,
-      "output": true,
-      "profile": true,
-      "select": true,
-      "show-secrets": true,
-      "timeout": true,
-      "token-stdin": true,
-      "trace": true,
-      "verbose": true,
-      "yes": true
-    }
+    "fileRef": "@"
   },
   "output": {
     "default": {
@@ -162,8 +60,7 @@
       "*.secret",
       "*.token"
     ],
-    "mask": "••••••",
-    "showFlag": "show-secrets"
+    "mask": "••••••"
   },
   "paging": {
     "styles": [
@@ -230,7 +127,6 @@
   "agents": {
     "describe": true,
     "llmsTxt": "llms.txt",
-    "dryRun": true,
     "rawApi": true
   },
   "commands": [

@@ -37,25 +37,21 @@ func (d *Duration) UnmarshalJSON(b []byte) error {
 // Config is commands.config.jsonc: every option of the generator and the
 // runner. See the field types for each section.
 type Config struct {
-	Schema      Schema                 `json:"schema"`
-	App         App                    `json:"app"`
-	Server      Server                 `json:"server"`
-	Auth        Auth                   `json:"auth"`
-	Profiles    Profiles               `json:"profiles"`
-	ProjectFile ProjectFile            `json:"projectFile"`
-	Values      map[string]*Value      `json:"values,omitempty"`
-	Arguments   map[string]*ArgBinding `json:"arguments,omitempty"`
-	Operations  Operations             `json:"operations"`
-	Naming      Naming                 `json:"naming"`
-	Commands    Commands               `json:"commands,omitempty"`
-	Flags       Flags                  `json:"flags"`
-	Output      Output                 `json:"output"`
-	Secrets     Secrets                `json:"secrets"`
-	Paging      Paging                 `json:"paging"`
-	Errors      Errors                 `json:"errors"`
-	Custom      map[string]*Custom     `json:"custom,omitempty"`
-	Hooks       Hooks                  `json:"hooks"`
-	Agents      Agents                 `json:"agents"`
+	Schema     Schema                 `json:"schema"`
+	App        App                    `json:"app"`
+	Values     map[string]*Value      `json:"values,omitempty"`
+	Arguments  map[string]*ArgBinding `json:"arguments,omitempty"`
+	Operations Operations             `json:"operations"`
+	Naming     Naming                 `json:"naming"`
+	Commands   Commands               `json:"commands,omitempty"`
+	Flags      Flags                  `json:"flags"`
+	Output     Output                 `json:"output"`
+	Secrets    Secrets                `json:"secrets"`
+	Paging     Paging                 `json:"paging"`
+	Errors     Errors                 `json:"errors"`
+	Custom     map[string]*Custom     `json:"custom,omitempty"`
+	Hooks      Hooks                  `json:"hooks"`
+	Agents     Agents                 `json:"agents"`
 }
 
 // Schema is the "schema" section: where the SDL is and how custom scalars
@@ -65,127 +61,25 @@ type Schema struct {
 	Scalars map[string]string `json:"scalars,omitempty"`
 }
 
-// App is the "app" section: the binary's name and identity.
+// App is the "app" section: the name and one-line summary describe and
+// llms.txt show. The app itself (its root command, flags, sign-in and how
+// it sends requests) is the program's own; the runner only mounts the
+// generated commands on it.
 type App struct {
-	Name      string   `json:"name"`
-	Summary   string   `json:"summary,omitempty"`
-	Version   string   `json:"version,omitempty"`
-	EnvPrefix string   `json:"envPrefix,omitempty"`
-	ConfigDir string   `json:"configDir,omitempty"`
-	UserAgent string   `json:"userAgent,omitempty"`
-	Builtins  []string `json:"builtins"`
+	Name    string `json:"name"`
+	Summary string `json:"summary,omitempty"`
 }
 
-// Server is the "server" section: where requests go and how they are retried.
-type Server struct {
-	Host           string            `json:"host,omitempty"`
-	Path           string            `json:"path,omitempty"`
-	Timeout        *Duration         `json:"timeout,omitempty"`
-	ConnectTimeout *Duration         `json:"connectTimeout,omitempty"`
-	Retries        Retries           `json:"retries"`
-	Headers        map[string]string `json:"headers,omitempty"`
-	InsecureHosts  []string          `json:"insecureHosts"`
-}
-
-// Retries is server.retries.
-type Retries struct {
-	Max        *int      `json:"max,omitempty"`
-	Backoff    *Duration `json:"backoff,omitempty"`
-	MaxBackoff *Duration `json:"maxBackoff,omitempty"`
-	MaxWait    *Duration `json:"maxWait,omitempty"`
-	On         []string  `json:"on"`
-	Mutations  string    `json:"mutations,omitempty"`
-}
-
-// Auth is the "auth" section: token sources, the store and sign-in.
-type Auth struct {
-	// Sources: nil means the default list; an empty list sends no token.
-	Sources         []string `json:"sources"`
-	Env             string   `json:"env,omitempty"`
-	Header          string   `json:"header,omitempty"`
-	Scheme          *string  `json:"scheme,omitempty"`
-	Store           string   `json:"store,omitempty"`
-	KeychainService string   `json:"keychainService,omitempty"`
-	Login           Login    `json:"login"`
-	Device          Device   `json:"device"`
-	Whoami          *OpRef   `json:"whoami,omitempty"`
-	Logout          Logout   `json:"logout"`
-	Legacy          *Legacy  `json:"legacy,omitempty"`
-}
-
-// Login is auth.login.
-type Login struct {
-	Mode       string            `json:"mode,omitempty"`
-	Verify     *OpRef            `json:"verify,omitempty"`
-	Save       map[string]string `json:"save,omitempty"`
-	HostPrompt *bool             `json:"hostPrompt,omitempty"`
-}
-
-// Device is auth.device: OAuth 2.0 device authorization (RFC 8628).
-type Device struct {
-	Start       string   `json:"start,omitempty"`
-	Poll        string   `json:"poll,omitempty"`
-	ClientID    string   `json:"clientId,omitempty"`
-	Scopes      []string `json:"scopes,omitempty"`
-	OpenBrowser *bool    `json:"openBrowser,omitempty"`
-}
-
-// OpRef names an operation and a selection: auth.whoami, auth.login.verify.
-type OpRef struct {
-	Operation string `json:"operation"`
-	Select    string `json:"select,omitempty"`
-	// Document is filled by the generator: the full operation, validated.
-	Document string `json:"document,omitempty"`
-	// Kind is filled by the generator: query or mutation.
-	Kind string `json:"kind,omitempty"`
-}
-
-// Logout is auth.logout.
-type Logout struct {
-	Revoke *OpRef `json:"revoke,omitempty"`
-}
-
-// Legacy is auth.legacy: a one-time import of an older app's saved login.
-type Legacy struct {
-	File  string `json:"file"`
-	Token string `json:"token"`
-	Host  string `json:"host,omitempty"`
-}
-
-// Profiles is the "profiles" section.
-type Profiles struct {
-	Default string                   `json:"default,omitempty"`
-	Env     string                   `json:"env,omitempty"`
-	Fields  map[string]*ProfileField `json:"fields,omitempty"`
-}
-
-// ProfileField is profiles.fields.<name>.
-type ProfileField struct {
-	Doc string `json:"doc,omitempty"`
-	Set string `json:"set,omitempty"`
-}
-
-// ProjectFile is the "projectFile" section: a committed per-folder file
-// that names values (a project slug, an environment).
-type ProjectFile struct {
-	Name     string   `json:"name,omitempty"`
-	WalkUp   *bool    `json:"walkUp,omitempty"`
-	StopAt   string   `json:"stopAt,omitempty"`
-	DenyKeys []string `json:"denyKeys"`
-}
-
-// Value is values.<name>: a named setting shared by many commands.
+// Value is values.<name>: a named setting shared by many commands. It is
+// taken from its flag, else from the app (Options.Value: its own config,
+// env vars, a project file), else its default, else its fallback lookup.
 type Value struct {
 	// Flag: nil means kebab-case of the name; "" means no flag.
-	Flag  *string `json:"flag,omitempty"`
-	Short string  `json:"short,omitempty"`
-	// Env: nil means <PREFIX>_<NAME>; "" means none.
-	Env         *string   `json:"env,omitempty"`
-	ProjectFile string    `json:"projectFile,omitempty"`
-	Profile     string    `json:"profile,omitempty"`
-	Default     *string   `json:"default,omitempty"`
-	Fallback    *Fallback `json:"fallback,omitempty"`
-	Doc         string    `json:"doc,omitempty"`
+	Flag     *string   `json:"flag,omitempty"`
+	Short    string    `json:"short,omitempty"`
+	Default  *string   `json:"default,omitempty"`
+	Fallback *Fallback `json:"fallback,omitempty"`
+	Doc      string    `json:"doc,omitempty"`
 }
 
 // Fallback is a query run when nothing else gave a value.
@@ -426,14 +320,12 @@ func (p *PagingOverride) UnmarshalJSON(b []byte) error {
 
 // Flags is the "flags" section.
 type Flags struct {
-	Case         string            `json:"case,omitempty"`
-	Short        map[string]string `json:"short,omitempty"`
-	InputObjects InputObjects      `json:"inputObjects"`
-	Lists        Lists             `json:"lists"`
-	Enums        Enums             `json:"enums"`
-	Time         TimeFlags         `json:"time"`
-	FileRef      *string           `json:"fileRef,omitempty"`
-	Global       map[string]bool   `json:"global,omitempty"`
+	Case         string       `json:"case,omitempty"`
+	InputObjects InputObjects `json:"inputObjects"`
+	Lists        Lists        `json:"lists"`
+	Enums        Enums        `json:"enums"`
+	Time         TimeFlags    `json:"time"`
+	FileRef      *string      `json:"fileRef,omitempty"`
 }
 
 // InputObjects is flags.inputObjects.
@@ -505,10 +397,9 @@ type Format struct {
 
 // Secrets is the "secrets" section.
 type Secrets struct {
-	Fields   []string `json:"fields"`
-	Args     []string `json:"args"`
-	Mask     string   `json:"mask,omitempty"`
-	ShowFlag string   `json:"showFlag,omitempty"`
+	Fields []string `json:"fields"`
+	Args   []string `json:"args"`
+	Mask   string   `json:"mask,omitempty"`
 }
 
 // Paging is the "paging" section.
@@ -601,6 +492,5 @@ type HookRef struct {
 type Agents struct {
 	Describe *bool   `json:"describe,omitempty"`
 	LlmsTxt  *string `json:"llmsTxt,omitempty"`
-	DryRun   *bool   `json:"dryRun,omitempty"`
 	RawAPI   *bool   `json:"rawApi,omitempty"`
 }

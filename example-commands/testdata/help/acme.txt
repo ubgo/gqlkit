@@ -9,10 +9,8 @@ Available Commands:
   describe       Describe every command (or one) for people and AI agents
   echo           Run the echo query
   fail           Always fails: resolves to null and adds a GraphQL error carrying extensions.code.
-  login          Sign in and save the login in the keychain (or a 0600 file)
-  logout         Forget the saved login of the profile
+  help           Help about any command
   ping           Run the ping query
-  profile        List, show, choose and edit saved profiles
   request-header Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.
   search         List search results
   server-info    Run the server info query
@@ -22,25 +20,8 @@ Available Commands:
   version        Print the version
 
 Flags:
-      --all                follow every page
-      --dry-run            print the request and send nothing
-  -h, --help               help
-      --host string        server URL
-      --jq string          jq expression over the answer
-      --json               compact JSON (same as -o json)
-      --limit int          stop after N items
-      --no-color           no colour
-      --no-headers         tables without a header row
-      --no-input           never prompt
-  -o, --output string      output format: json, table, yaml
-      --profile string     profile to use
-      --select string      GraphQL selection that replaces the default
-      --show-secrets       print secret fields unmasked
-      --timeout duration   whole-request timeout
-      --token-stdin        read the token from stdin
-      --trace              log documents and variables to stderr, secrets redacted
-      --verbose            log requests to stderr
-  -v, --version            version for acme
-  -y, --yes                answer yes to confirmations
+  -h, --help          help for acme
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)
+  -v, --version       version for acme
 
 Use "acme [command] --help" for more information about a command.

@@ -70,26 +70,22 @@ func Generate(in Input) (*Output, error) {
 	}
 	g := &generator{schema: in.Schema, cfg: cfg}
 	g.list = &commandspec.List{
-		Format:      commandspec.FormatVersion,
-		Generator:   in.Generator,
-		SchemaHash:  hash(in.SchemaText),
-		ConfigHash:  hash(in.ConfigText),
-		App:         cfg.App,
-		Server:      cfg.Server,
-		Auth:        cfg.Auth,
-		Profiles:    cfg.Profiles,
-		ProjectFile: cfg.ProjectFile,
-		Values:      cfg.Values,
-		Arguments:   map[string]*commandspec.ListBinding{},
-		Flags:       cfg.Flags,
-		Output:      cfg.Output,
-		Secrets:     cfg.Secrets,
-		Paging:      cfg.Paging,
-		Errors:      cfg.Errors,
-		Hooks:       cfg.Hooks,
-		Agents:      cfg.Agents,
-		Groups:      cfg.Commands.Groups,
-		ListVerb:    listVerb(cfg.Naming.QueryList),
+		Format:     commandspec.FormatVersion,
+		Generator:  in.Generator,
+		SchemaHash: hash(in.SchemaText),
+		ConfigHash: hash(in.ConfigText),
+		App:        cfg.App,
+		Values:     cfg.Values,
+		Arguments:  map[string]*commandspec.ListBinding{},
+		Flags:      cfg.Flags,
+		Output:     cfg.Output,
+		Secrets:    cfg.Secrets,
+		Paging:     cfg.Paging,
+		Errors:     cfg.Errors,
+		Hooks:      cfg.Hooks,
+		Agents:     cfg.Agents,
+		Groups:     cfg.Commands.Groups,
+		ListVerb:   listVerb(cfg.Naming.QueryList),
 	}
 	if g.list.Values == nil {
 		g.list.Values = map[string]*commandspec.Value{}
@@ -107,9 +103,6 @@ func Generate(in Input) (*Output, error) {
 		return nil, err
 	}
 	if err := g.validateDocuments(); err != nil {
-		return nil, err
-	}
-	if err := g.fillOpRefs(); err != nil {
 		return nil, err
 	}
 	sort.Slice(g.list.Commands, func(i, j int) bool { return g.list.Commands[i].Name < g.list.Commands[j].Name })
@@ -409,8 +402,8 @@ func sortedUnique(s []string) []string {
 // path, naming both.
 func (g *generator) checkNames() error {
 	owner := map[string]string{}
-	for _, b := range g.cfg.App.Builtins {
-		owner[b] = "built-in " + b
+	if commandspec.IsTrue(g.cfg.Agents.Describe) {
+		owner[commandspec.BuiltinDescribe] = "built-in describe"
 	}
 	if commandspec.IsTrue(g.cfg.Agents.RawAPI) {
 		owner[commandspec.BuiltinAPI] = "built-in api"
@@ -508,42 +501,6 @@ func (g *generator) validateDocuments() error {
 	}
 	if len(errs) > 0 {
 		return fmt.Errorf("%s", strings.Join(errs, "\n"))
-	}
-	return nil
-}
-
-// fillOpRefs writes the documents of auth.whoami, auth.login.verify and
-// auth.logout.revoke: the operation's command document with the given
-// selection.
-func (g *generator) fillOpRefs() error {
-	for _, ref := range []struct {
-		key string
-		op  *commandspec.OpRef
-	}{{"auth.whoami", g.list.Auth.Whoami}, {"auth.login.verify", g.list.Auth.Login.Verify}, {"auth.logout.revoke", g.list.Auth.Logout.Revoke}} {
-		if ref.op == nil {
-			continue
-		}
-		var f *ast.FieldDefinition
-		kind := ""
-		for _, rf := range g.rootFields() {
-			if rf.def.Name == ref.op.Operation {
-				f, kind = rf.def, rf.kind
-			}
-		}
-		if f == nil {
-			return fmt.Errorf("%s.operation: %q is not a Query or Mutation field", ref.key, ref.op.Operation)
-		}
-		sel := ref.op.Select
-		if sel == "" {
-			if d := g.schema.Types[f.Type.Name()]; d != nil && isComposite(d) {
-				sel = g.defaultSelection(d, "").text
-			}
-		}
-		ref.op.Document = g.document(kind, f, sel)
-		ref.op.Kind = kind
-		if _, list := gqlparser.LoadQueryWithRules(g.schema, ref.op.Document, nil); len(list) > 0 {
-			return fmt.Errorf("%s: invalid document: %v\n  %s", ref.key, list, ref.op.Document)
-		}
 	}
 	return nil
 }

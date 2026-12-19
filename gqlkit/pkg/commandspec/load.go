@@ -11,52 +11,30 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/tidwall/jsonc"
 )
 
 // Defaults that are not a closed set of choices.
 const (
-	DefaultPath           = "/graphql"
-	DefaultTimeout        = 30 * time.Second
-	DefaultConnectTimeout = 10 * time.Second
-	DefaultRetryMax       = 2
-	DefaultBackoff        = 500 * time.Millisecond
-	DefaultMaxBackoff     = 10 * time.Second
-	DefaultMaxWait        = 60 * time.Second
-	DefaultAuthHeader     = "Authorization"
-	DefaultAuthScheme     = "Bearer"
-	DefaultProfile        = "default"
-	DefaultVersion        = "dev"
-	DefaultQueryList      = "list"
-	DefaultQueryGet       = "get"
-	DefaultFlatten        = 1
-	DefaultSelectDepth    = 2
-	DefaultMaxColumns     = 8
-	DefaultTableColumns   = "scalars"
-	DefaultFileRef        = "@"
-	DefaultMask           = "••••••"
-	DefaultShowFlag       = "show-secrets"
-	DefaultPageSize       = 100
-	DefaultMaxItems       = 10000
-	DefaultCodePath       = ".extensions.code"
-	DefaultWholeFlag      = "<arg>-json"
+	DefaultQueryList    = "list"
+	DefaultQueryGet     = "get"
+	DefaultFlatten      = 1
+	DefaultSelectDepth  = 2
+	DefaultMaxColumns   = 8
+	DefaultTableColumns = "scalars"
+	DefaultFileRef      = "@"
+	DefaultMask         = "••••••"
+	DefaultPageSize     = 100
+	DefaultMaxItems     = 10000
+	DefaultCodePath     = ".extensions.code"
+	DefaultWholeFlag    = "<arg>-json"
 	// HTTP5xx is the errors.http key that matches every 5xx status.
 	HTTP5xx = "5xx"
 )
 
 // DefaultVerbs are the words read as a command's verb (naming.verbs).
 var DefaultVerbs = []string{"create", "update", "delete", "set", "add", "remove", "get", "list", "import", "export", "restore", "reveal", "roll", "revoke", "enable", "disable", "send", "start", "stop", "cancel", "move", "copy"}
-
-// DefaultInsecureHosts may be reached over plain http.
-var DefaultInsecureHosts = []string{"localhost", "127.0.0.1", "::1"}
-
-// DefaultRetryOn is what is retried by default.
-var DefaultRetryOn = []string{RetryNetwork, "429", "502", "503", "504"}
-
-// DefaultDenyKeys are refused in a project file.
-var DefaultDenyKeys = []string{"token", "secret", "password", "apiKey", "key"}
 
 // DefaultSecretArgs are field.arg globs for secret arguments.
 var DefaultSecretArgs = []string{"*.password", "*.secret", "*.token"}
@@ -66,9 +44,6 @@ var DefaultConfirmVerbs = []string{"delete", "remove", "revoke"}
 
 // DefaultHTTPExits maps non-GraphQL HTTP answers to exit codes.
 var DefaultHTTPExits = map[string]int{"401": ExitUnauthenticated, "403": ExitForbidden, "404": ExitNotFound, "409": ExitConflict, "429": ExitRateLimited, HTTP5xx: ExitUnavailable}
-
-// DefaultShort are the default one-letter aliases of global flags.
-var DefaultShort = map[string]string{FlagOutput: "o", FlagYes: "y", FlagProfile: "", FlagHelp: "h"}
 
 // appNamePattern is the allowed shape of app.name.
 var appNamePattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
@@ -129,107 +104,9 @@ func orStr(s *string, def string) string {
 
 // Fill sets every default the spec gives, in place. It is idempotent.
 func Fill(c *Config) {
-	a := &c.App
-	if a.Version == "" {
-		a.Version = DefaultVersion
-	}
-	if a.EnvPrefix == "" {
-		a.EnvPrefix = EnvName(a.Name)
-	}
-	if a.Builtins == nil {
-		a.Builtins = slices.Clone(BuiltinValues)
-	}
-
-	s := &c.Server
-	if s.Path == "" {
-		s.Path = DefaultPath
-	}
-	if s.Timeout == nil {
-		s.Timeout = &Duration{DefaultTimeout}
-	}
-	if s.ConnectTimeout == nil {
-		s.ConnectTimeout = &Duration{DefaultConnectTimeout}
-	}
-	r := &s.Retries
-	if r.Max == nil {
-		r.Max = ptr(DefaultRetryMax)
-	}
-	if r.Backoff == nil {
-		r.Backoff = &Duration{DefaultBackoff}
-	}
-	if r.MaxBackoff == nil {
-		r.MaxBackoff = &Duration{DefaultMaxBackoff}
-	}
-	if r.MaxWait == nil {
-		r.MaxWait = &Duration{DefaultMaxWait}
-	}
-	if r.On == nil {
-		r.On = slices.Clone(DefaultRetryOn)
-	}
-	if r.Mutations == "" {
-		r.Mutations = MutationRetryUnsent
-	}
-	if s.InsecureHosts == nil {
-		s.InsecureHosts = slices.Clone(DefaultInsecureHosts)
-	}
-
-	au := &c.Auth
-	if au.Sources == nil {
-		au.Sources = slices.Clone(SourceValues)
-	}
-	if au.Env == "" {
-		au.Env = a.EnvPrefix + "_" + EnvToken
-	}
-	if au.Header == "" {
-		au.Header = DefaultAuthHeader
-	}
-	if au.Scheme == nil {
-		au.Scheme = ptr(DefaultAuthScheme)
-	}
-	if au.Store == "" {
-		au.Store = StoreAuto
-	}
-	if au.KeychainService == "" {
-		au.KeychainService = a.Name
-	}
-	if au.Login.Mode == "" {
-		au.Login.Mode = LoginPaste
-	}
-	if au.Login.HostPrompt == nil {
-		au.Login.HostPrompt = ptr(s.Host == "")
-	}
-	if au.Device.ClientID == "" {
-		au.Device.ClientID = a.Name
-	}
-	if au.Device.OpenBrowser == nil {
-		au.Device.OpenBrowser = ptr(true)
-	}
-
-	p := &c.Profiles
-	if p.Default == "" {
-		p.Default = DefaultProfile
-	}
-	if p.Env == "" {
-		p.Env = a.EnvPrefix + "_" + EnvProfile
-	}
-
-	pf := &c.ProjectFile
-	if pf.WalkUp == nil {
-		pf.WalkUp = ptr(true)
-	}
-	if pf.StopAt == "" {
-		pf.StopAt = StopHome
-	}
-	if pf.DenyKeys == nil {
-		pf.DenyKeys = slices.Clone(DefaultDenyKeys)
-	}
-
 	for name, v := range c.Values {
 		if v.Flag == nil {
 			v.Flag = ptr(Kebab(name))
-		}
-		if v.Env == nil {
-			v.Env = ptr(a.EnvPrefix + "_" + EnvName(name))
 		}
 	}
 	for _, b := range c.Arguments {
@@ -262,14 +139,6 @@ func Fill(c *Config) {
 	if f.Case == "" {
 		f.Case = CaseKebab
 	}
-	short := map[string]string{}
-	for k, v := range DefaultShort {
-		short[k] = v
-	}
-	for k, v := range f.Short {
-		short[k] = v
-	}
-	f.Short = short
 	if f.InputObjects.Flatten == nil {
 		f.InputObjects.Flatten = ptr(DefaultFlatten)
 	}
@@ -294,14 +163,6 @@ func Fill(c *Config) {
 	if f.FileRef == nil {
 		f.FileRef = ptr(DefaultFileRef)
 	}
-	global := map[string]bool{}
-	for _, g := range GlobalFlagValues {
-		global[g] = true
-	}
-	for k, v := range f.Global {
-		global[k] = v
-	}
-	f.Global = global
 
 	out := &c.Output
 	if out.Default.Pipe == "" {
@@ -352,9 +213,6 @@ func Fill(c *Config) {
 	if sec.Mask == "" {
 		sec.Mask = DefaultMask
 	}
-	if sec.ShowFlag == "" {
-		sec.ShowFlag = DefaultShowFlag
-	}
 
 	pg := &c.Paging
 	if pg.Styles == nil {
@@ -401,9 +259,6 @@ func Fill(c *Config) {
 	if ag.LlmsTxt == nil {
 		ag.LlmsTxt = ptr(LlmsFile)
 	}
-	if ag.DryRun == nil {
-		ag.DryRun = ptr(true)
-	}
 	if ag.RawAPI == nil {
 		ag.RawAPI = ptr(true)
 	}
@@ -434,52 +289,15 @@ func Validate(c *Config) error {
 	} else if !appNamePattern.MatchString(c.App.Name) {
 		bad("app.name %q must be lower case, [a-z][a-z0-9-]*", c.App.Name)
 	}
-	for _, b := range c.App.Builtins {
-		oneOf("app.builtins", b, BuiltinValues)
-	}
 	for k, kind := range c.Schema.Scalars {
 		oneOf("schema.scalars."+k, kind, ScalarKinds)
 	}
-	for _, o := range c.Server.Retries.On {
-		if o == RetryNetwork {
-			continue
-		}
-		if n, err := strconv.Atoi(o); err != nil || n < 100 || n > 599 {
-			bad("server.retries.on: %q is neither \"network\" nor an HTTP status", o)
-		}
-	}
-	oneOf("server.retries.mutations", c.Server.Retries.Mutations, []string{MutationRetryUnsent, MutationRetryAlways, MutationRetryNever})
-	for h := range c.Server.Headers {
-		if strings.EqualFold(h, c.Auth.Header) {
-			bad("server.headers.%s: the auth header is set from the token, never in server.headers", h)
-		}
-	}
-	for _, s := range c.Auth.Sources {
-		oneOf("auth.sources", s, SourceValues)
-	}
-	oneOf("auth.store", c.Auth.Store, StoreValues)
-	oneOf("auth.login.mode", c.Auth.Login.Mode, LoginValues)
-	if c.Auth.Login.Mode == LoginDevice && (c.Auth.Device.Start == "" || c.Auth.Device.Poll == "") {
-		bad("auth.device.start and auth.device.poll are required with auth.login.mode \"device\"")
-	}
-	if l := c.Auth.Legacy; l != nil && (l.File == "" || l.Token == "") {
-		bad("auth.legacy needs file and token")
-	}
-	for k, f := range c.Profiles.Fields {
-		if f.Set != "" {
-			oneOf("profiles.fields."+k+".set", f.Set, []string{FieldSetLogin, FieldSetUser})
-		}
-	}
-	oneOf("projectFile.stopAt", c.ProjectFile.StopAt, StopValues)
 	for name, v := range c.Values {
 		if v.Fallback != nil && (v.Fallback.Query == "" || v.Fallback.Pick == "") {
 			bad("values.%s.fallback needs query and pick", name)
 		}
 		if len(v.Short) > 1 {
 			bad("values.%s.short %q must be one letter", name, v.Short)
-		}
-		if v.ProjectFile != "" && c.ProjectFile.Name == "" {
-			bad("values.%s.projectFile is set but projectFile.name is not", name)
 		}
 	}
 	checkBinding := func(key string, value string, r *Resolve) {
@@ -534,16 +352,6 @@ func Validate(c *Config) error {
 		}
 	}
 	oneOf("flags.case", c.Flags.Case, []string{CaseKebab, CaseCamel})
-	for k := range c.Flags.Short {
-		if k != FlagHelp && !slices.Contains(GlobalFlagValues, k) {
-			bad("flags.short.%s: not a global flag", k)
-		}
-	}
-	for k := range c.Flags.Global {
-		if !slices.Contains(GlobalFlagValues, k) {
-			bad("flags.global.%s: not a global flag", k)
-		}
-	}
 	if *c.Flags.InputObjects.Flatten < 0 {
 		bad("flags.inputObjects.flatten must be 0 or more")
 	}

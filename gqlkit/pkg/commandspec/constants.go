@@ -31,67 +31,12 @@ const (
 // ScalarKinds are the kinds a custom scalar may map to in schema.scalars.
 var ScalarKinds = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgTime, ArgDuration, ArgJSON}
 
-// Built-in commands an app may mount (app.builtins).
+// Built-in commands the runner mounts beside the generated ones (agents
+// section): describe and the raw api.
 const (
-	BuiltinLogin      = "login"
-	BuiltinLogout     = "logout"
-	BuiltinWhoami     = "whoami"
-	BuiltinProfile    = "profile"
-	BuiltinDescribe   = "describe"
-	BuiltinVersion    = "version"
-	BuiltinCompletion = "completion"
-	BuiltinAPI        = "api"
+	BuiltinDescribe = "describe"
+	BuiltinAPI      = "api"
 )
-
-// BuiltinValues is every built-in command, in the default mount order.
-var BuiltinValues = []string{BuiltinLogin, BuiltinLogout, BuiltinWhoami, BuiltinProfile, BuiltinDescribe, BuiltinVersion, BuiltinCompletion, BuiltinAPI}
-
-// Token sources, in their fixed order (auth.sources).
-const (
-	SourceStdin   = "stdin"
-	SourceEnv     = "env"
-	SourceProfile = "profile"
-	SourceSaved   = "saved"
-)
-
-// SourceValues is the fixed order of token sources.
-var SourceValues = []string{SourceStdin, SourceEnv, SourceProfile, SourceSaved}
-
-// Credential stores (auth.store).
-const (
-	StoreAuto     = "auto"
-	StoreKeychain = "keychain"
-	StoreFile     = "file"
-)
-
-// StoreValues lists every store.
-var StoreValues = []string{StoreAuto, StoreKeychain, StoreFile}
-
-// Login modes (auth.login.mode).
-const (
-	LoginPaste  = "paste"
-	LoginDevice = "device"
-	LoginNone   = "none"
-)
-
-// LoginValues lists every login mode.
-var LoginValues = []string{LoginPaste, LoginDevice, LoginNone}
-
-// Profile field writers (profiles.fields.<f>.set).
-const (
-	FieldSetLogin = "login"
-	FieldSetUser  = "user"
-)
-
-// Project file search stops (projectFile.stopAt).
-const (
-	StopHome = "home"
-	StopRoot = "root"
-	StopGit  = "git"
-)
-
-// StopValues lists every stop rule.
-var StopValues = []string{StopHome, StopRoot, StopGit}
 
 // Resolver cache modes (resolve.cache).
 const (
@@ -122,16 +67,6 @@ const (
 	CommaEnums = "enums"
 	CommaAll   = "all"
 	CommaNone  = "none"
-)
-
-// Retry triggers (server.retries.on) other than HTTP status codes.
-const RetryNetwork = "network"
-
-// Mutation retry rules (server.retries.mutations).
-const (
-	MutationRetryUnsent = "unsent"
-	MutationRetryAlways = "always"
-	MutationRetryNever  = "never"
 )
 
 // Pretty-printing rules (output.pretty).
@@ -254,11 +189,11 @@ var ExitNames = map[int]string{
 	ExitInterrupted:          "interrupted",
 }
 
-// Global flag names. flags.global and flags.short are keyed by these.
+// Translation flag names: the only flags the runner adds to a generated
+// command. The app may rename, shorten or turn off each one
+// (commands.Options.Flags); every other flag (host, profile, token) is the
+// app's own.
 const (
-	FlagProfile     = "profile"
-	FlagHost        = "host"
-	FlagTokenStdin  = "token-stdin"
 	FlagOutput      = "output"
 	FlagJSON        = "json"
 	FlagJQ          = "jq"
@@ -268,31 +203,13 @@ const (
 	FlagYes         = "yes"
 	FlagDryRun      = "dry-run"
 	FlagShowSecrets = "show-secrets"
-	FlagTimeout     = "timeout"
-	FlagVerbose     = "verbose"
-	FlagTrace       = "trace"
-	FlagNoColor     = "no-color"
-	FlagNoInput     = "no-input"
 	FlagNoHeaders   = "no-headers"
 	FlagHelp        = "help"
 )
 
-// GlobalFlagValues lists every global flag that flags.global may turn off.
-var GlobalFlagValues = []string{FlagProfile, FlagHost, FlagTokenStdin, FlagOutput, FlagJSON, FlagJQ, FlagSelect, FlagAll, FlagLimit, FlagYes, FlagDryRun, FlagShowSecrets, FlagTimeout, FlagVerbose, FlagTrace, FlagNoColor, FlagNoInput, FlagNoHeaders}
-
-// Env var suffixes appended to app.envPrefix.
-const (
-	EnvToken     = "TOKEN"
-	EnvHost      = "HOST"
-	EnvProfile   = "PROFILE"
-	EnvOutput    = "OUTPUT"
-	EnvTimeout   = "TIMEOUT"
-	EnvNoInput   = "NO_INPUT"
-	EnvConfigDir = "CONFIG_DIR"
-	// EnvStore overrides auth.store for one run (auto, keychain, file):
-	// scripts that keep several logins apart by config folder use file.
-	EnvStore = "STORE"
-)
+// GlobalFlagValues lists every translation flag (help excluded), the names
+// a generated argument's flag may not take.
+var GlobalFlagValues = []string{FlagOutput, FlagJSON, FlagJQ, FlagSelect, FlagAll, FlagLimit, FlagYes, FlagDryRun, FlagShowSecrets, FlagNoHeaders}
 
 // DefaultConfigFile is the config file name generate-commands reads by default.
 const DefaultConfigFile = "commands.config.jsonc"

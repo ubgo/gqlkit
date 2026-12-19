@@ -153,7 +153,7 @@ Full guide: [docs/getting-started-typescript.md](./docs/getting-started-typescri
 
 ## Command lines from a schema
 
-`gqlkit generate-commands` turns any GraphQL API into a scriptable, agent-friendly command line with no hand-written command code. One config file plus the schema gives `commands.gen.json`; the `github.com/ubgo/gqlkit/gqlkit-commands` Go module embeds it and runs it as a full CLI: a command per operation, sign-in saved in the OS keychain, profiles, JSON/YAML/table output with `--jq`, `--all` paging, one JSON error line with fixed exit codes, `--dry-run`, and `describe --json` plus a generated `llms.txt` for AI agents.
+`gqlkit generate-commands` turns any GraphQL API into a scriptable, agent-friendly command line with no hand-written command code. One config file plus the schema gives `commands.gen.json`; the `github.com/ubgo/gqlkit/gqlkit-commands` Go module mounts it under your app's own cobra root command: a command per operation, JSON/YAML/table output with `--jq`, `--all` paging, one JSON error line with fixed exit codes, `--dry-run`, and `describe --json` plus a generated `llms.txt` for AI agents. It only translates between the command line and GraphQL; the app keeps its own flags, sign-in and token, and sends each request through its own `Send` (`commands.HTTPSender` is a small default).
 
 ```
 $ acme todo list

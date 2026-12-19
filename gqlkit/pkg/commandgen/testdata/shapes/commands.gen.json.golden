@@ -2,95 +2,15 @@
   "format": 1,
   "generator": "test",
   "schemaHash": "043f21c779bbb9b267398b80d448d3478cf02e6aa1cf0c41ec2f7c5ad918eea6",
-  "configHash": "b723759b81305be88bfd6f78d1994ec09364c58b52778d30ba1a23e9abba86cc",
+  "configHash": "82bd963625875356604a9e3b816a297b93d4ba03db65491cc57f56a2ecacda8a",
   "app": {
     "name": "shapes",
-    "summary": "Widgets and gadgets of a synthetic API",
-    "version": "dev",
-    "envPrefix": "SHAPES",
-    "builtins": [
-      "login",
-      "logout",
-      "whoami",
-      "profile",
-      "describe",
-      "version",
-      "completion",
-      "api"
-    ]
-  },
-  "server": {
-    "host": "https://api.example.com",
-    "path": "/graphql",
-    "timeout": "30s",
-    "connectTimeout": "10s",
-    "retries": {
-      "max": 2,
-      "backoff": "500ms",
-      "maxBackoff": "10s",
-      "maxWait": "1m0s",
-      "on": [
-        "network",
-        "429",
-        "502",
-        "503",
-        "504"
-      ],
-      "mutations": "unsent"
-    },
-    "insecureHosts": [
-      "localhost",
-      "127.0.0.1",
-      "::1"
-    ]
-  },
-  "auth": {
-    "sources": [
-      "stdin",
-      "env",
-      "profile",
-      "saved"
-    ],
-    "env": "SHAPES_TOKEN",
-    "header": "Authorization",
-    "scheme": "Bearer",
-    "store": "auto",
-    "keychainService": "shapes",
-    "login": {
-      "mode": "paste",
-      "hostPrompt": false
-    },
-    "device": {
-      "clientId": "shapes",
-      "openBrowser": true
-    },
-    "logout": {}
-  },
-  "profiles": {
-    "default": "default",
-    "env": "SHAPES_PROFILE"
-  },
-  "projectFile": {
-    "walkUp": true,
-    "stopAt": "home",
-    "denyKeys": [
-      "token",
-      "secret",
-      "password",
-      "apiKey",
-      "key"
-    ]
+    "summary": "Widgets and gadgets of a synthetic API"
   },
   "values": {},
   "arguments": {},
   "flags": {
     "case": "kebab",
-    "short": {
-      "help": "h",
-      "output": "o",
-      "profile": "",
-      "yes": "y"
-    },
     "inputObjects": {
       "flatten": 1,
       "prefix": "none",
@@ -106,27 +26,7 @@
     "time": {
       "relative": true
     },
-    "fileRef": "@",
-    "global": {
-      "all": true,
-      "dry-run": true,
-      "host": true,
-      "jq": true,
-      "json": true,
-      "limit": true,
-      "no-color": true,
-      "no-headers": true,
-      "no-input": true,
-      "output": true,
-      "profile": true,
-      "select": true,
-      "show-secrets": true,
-      "timeout": true,
-      "token-stdin": true,
-      "trace": true,
-      "verbose": true,
-      "yes": true
-    }
+    "fileRef": "@"
   },
   "output": {
     "default": {
@@ -154,8 +54,7 @@
       "*.secret",
       "*.token"
     ],
-    "mask": "••••••",
-    "showFlag": "show-secrets"
+    "mask": "••••••"
   },
   "paging": {
     "styles": [
@@ -219,7 +118,6 @@
   "agents": {
     "describe": true,
     "llmsTxt": "llms.txt",
-    "dryRun": true,
     "rawApi": true
   },
   "commands": [

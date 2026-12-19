@@ -5,8 +5,7 @@
     "files": ["../mockapi/graph/schema.graphqls"],
     "scalars": { "DateTime": "time", "Metadata": "json", "Cursor": "string" }
   },
-  "app": { "name": "acme", "summary": "Todos and users of the mock API", "envPrefix": "ACME" },
-  "server": { "host": "http://localhost:8081", "path": "/query" },
+  "app": { "name": "acme", "summary": "Todos and users of the mock API" },
   "operations": { "exclude": ["node"] },
   "commands": {
     "todo": { "positional": ["id"] },
@@ -35,7 +34,7 @@
     }
   },
   "hooks": {
-    "before": [{ "hook": "client-tag", "commands": ["*"] }]
+    "before": [{ "hook": "trace", "commands": ["*"] }]
   },
   // fail --code CODE answers with any code, so every exit can be shown.
   "errors": {

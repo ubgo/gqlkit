@@ -2,95 +2,15 @@
   "format": 1,
   "generator": "test",
   "schemaHash": "ec173ff515a2e93bb2ff2ecc0e14c2cbef8972b6c5a779e90755936d62b3df50",
-  "configHash": "410a0728a0ccaba40d2a5000892f843c86b3a6c5ca9166838d708aaabff26e1b",
+  "configHash": "c144bea4130582ee2a50e4ea645f07be7c4a1b8fa74ffe61c68785108325ce23",
   "app": {
     "name": "acme",
-    "summary": "Todos and users of the mock API",
-    "version": "dev",
-    "envPrefix": "ACME",
-    "builtins": [
-      "login",
-      "logout",
-      "whoami",
-      "profile",
-      "describe",
-      "version",
-      "completion",
-      "api"
-    ]
-  },
-  "server": {
-    "host": "http://localhost:8081",
-    "path": "/query",
-    "timeout": "30s",
-    "connectTimeout": "10s",
-    "retries": {
-      "max": 2,
-      "backoff": "500ms",
-      "maxBackoff": "10s",
-      "maxWait": "1m0s",
-      "on": [
-        "network",
-        "429",
-        "502",
-        "503",
-        "504"
-      ],
-      "mutations": "unsent"
-    },
-    "insecureHosts": [
-      "localhost",
-      "127.0.0.1",
-      "::1"
-    ]
-  },
-  "auth": {
-    "sources": [
-      "stdin",
-      "env",
-      "profile",
-      "saved"
-    ],
-    "env": "ACME_TOKEN",
-    "header": "Authorization",
-    "scheme": "Bearer",
-    "store": "auto",
-    "keychainService": "acme",
-    "login": {
-      "mode": "paste",
-      "hostPrompt": false
-    },
-    "device": {
-      "clientId": "acme",
-      "openBrowser": true
-    },
-    "logout": {}
-  },
-  "profiles": {
-    "default": "default",
-    "env": "ACME_PROFILE"
-  },
-  "projectFile": {
-    "walkUp": true,
-    "stopAt": "home",
-    "denyKeys": [
-      "token",
-      "secret",
-      "password",
-      "apiKey",
-      "key"
-    ]
+    "summary": "Todos and users of the mock API"
   },
   "values": {},
   "arguments": {},
   "flags": {
     "case": "kebab",
-    "short": {
-      "help": "h",
-      "output": "o",
-      "profile": "",
-      "yes": "y"
-    },
     "inputObjects": {
       "flatten": 1,
       "prefix": "none",
@@ -106,27 +26,7 @@
     "time": {
       "relative": true
     },
-    "fileRef": "@",
-    "global": {
-      "all": true,
-      "dry-run": true,
-      "host": true,
-      "jq": true,
-      "json": true,
-      "limit": true,
-      "no-color": true,
-      "no-headers": true,
-      "no-input": true,
-      "output": true,
-      "profile": true,
-      "select": true,
-      "show-secrets": true,
-      "timeout": true,
-      "token-stdin": true,
-      "trace": true,
-      "verbose": true,
-      "yes": true
-    }
+    "fileRef": "@"
   },
   "output": {
     "default": {
@@ -152,8 +52,7 @@
       "*.secret",
       "*.token"
     ],
-    "mask": "••••••",
-    "showFlag": "show-secrets"
+    "mask": "••••••"
   },
   "paging": {
     "styles": [
@@ -223,7 +122,6 @@
   "agents": {
     "describe": true,
     "llmsTxt": "llms.txt",
-    "dryRun": true,
     "rawApi": true
   },
   "commands": [

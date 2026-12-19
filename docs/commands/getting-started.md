@@ -11,10 +11,10 @@ You need Go 1.25 or newer and a `gqlkit` build that has the `generate-commands` 
 - [Step 3: generate the command list](#step-3-generate-the-command-list)
 - [Step 4: write main.go and build](#step-4-write-maingo-and-build)
 - [Step 5: run your first commands](#step-5-run-your-first-commands)
-- [Step 6: sign in](#step-6-sign-in)
+- [Step 6: send a token](#step-6-send-a-token)
 - [Step 7: change data](#step-7-change-data)
 - [Step 8: output formats, jq and select](#step-8-output-formats-jq-and-select)
-- [Step 9: sign out](#step-9-sign-out)
+- [Step 9: what the app owns](#step-9-what-the-app-owns)
 - [Where to go next](#where-to-go-next)
 
 ## Step 1: start the API
@@ -44,14 +44,12 @@ Write `commands.config.jsonc`. Comments and trailing commas are allowed:
 {
   "schema": { "files": ["schema.graphqls"] },
   "app": { "name": "acme", "summary": "Todos and users of the mock API" },
-  "server": { "host": "http://localhost:8081", "path": "/query" },
-  // Tutorial only: keep the saved login in a 0600 file, not the OS keychain.
-  "auth": { "store": "file" },
-  "operations": { "include": ["todo", "todos", "users", "createTodo", "updateTodo", "deleteTodo"] },
+  "operations": { "include": ["todo", "todos", "users", "createTodo", "updateTodo", "deleteTodo", "requestHeader"] },
   "commands": {
     "todo": { "positional": ["id"] },
     "updateTodo": { "positional": ["id"] },
-    "deleteTodo": { "positional": ["id"] }
+    "deleteTodo": { "positional": ["id"] },
+    "requestHeader": { "name": "request-header", "positional": ["name"] }
   }
 }
 ```
@@ -59,11 +57,12 @@ Write `commands.config.jsonc`. Comments and trailing commas are allowed:
 What each part does:
 
 - `schema.files`: the SDL to read. Paths are relative to the config file.
-- `app.name`: the binary's name. It also gives the env var prefix (`ACME_TOKEN`, `ACME_HOST`) and the config folder (`~/.config/acme`).
-- `server`: where requests go. `http://` is allowed only for `localhost`, `127.0.0.1` and `::1`; any other host must use `https://`.
-- `auth.store: "file"`: keeps this tutorial's saved login in a 0600 file. Leave it out in a real app, and the login goes into the OS keychain. Without the line, `ACME_STORE=file` does the same for one run (handy in CI and containers).
+- `app.name` and `app.summary`: the name and one line that `describe` and `llms.txt` show. The binary's own root command, its flags and its env vars are written in Go (step 4), not here.
 - `operations.include`: which root fields become commands. Leave it out and every field does.
 - `commands.<field>.positional`: take `id` by position (`acme todo get 1`) instead of as `--id 1`.
+- `commands.requestHeader.name`: `requestHeader` has no verb in its name, so it gets one. mockapi's `requestHeader` field echoes a request header, which step 6 uses to show the token arriving.
+
+There is no server address, token or sign-in in the config: the generator and the runner only translate between the command line and GraphQL. Where requests go and what they carry is the app's own code.
 
 Every key, with its default, is in the [config reference](config-reference.md).
 
@@ -71,9 +70,12 @@ Every key, with its default, is in the [config reference](config-reference.md).
 
 ```
 $ gqlkit generate-commands -o gen
+note: command todo list: --limit (pagination.limit) clashes with the global --limit; named --pagination-limit
 wrote gen/commands.gen.json
 wrote gen/llms.txt
 ```
+
+The `note:` line says one input field kept its argument as a prefix: input objects are flattened into one flag per field (`--offset`), but `pagination.limit` would clash with the `--limit` flag every list command has, so it is `--pagination-limit`.
 
 `-c` defaults to `commands.config.jsonc` and `-s` to `schema.files`, so no other flag is needed. Two files land in `gen/`:
 
@@ -105,8 +107,10 @@ package main
 
 import (
 	_ "embed"
+	"net/http"
 	"os"
 
+	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
@@ -114,14 +118,22 @@ import (
 var list []byte
 
 func main() {
-	os.Exit(commands.New(list).Run(os.Args[1:]))
+	root := &cobra.Command{Use: "acme", Short: "Todos and users of the mock API"}
+	send := commands.HTTPSender("http://localhost:8081/query", func(r *http.Request) error {
+		if tok := os.Getenv("ACME_TOKEN"); tok != "" {
+			r.Header.Set("Authorization", "Bearer "+tok)
+		}
+		return nil
+	})
+	app := commands.MustMount(root, list, commands.Options{Send: send})
+	os.Exit(app.Run(os.Args[1:]))
 }
 ```
 
-That is the whole program. There is no code per command: the runner reads the list and builds every command, flag, login and output format from it.
+That is the whole program. The app owns three things: its root command (a plain cobra command, where its own flags and commands go), how a request is sent (`Send`), and where the token comes from (here the `ACME_TOKEN` env var). `commands.MustMount` adds every generated command under the root; there is no code per command. `commands.HTTPSender` is a small default sender: one POST of `{query, variables}` to the URL, after the function adds what each request needs. `app.Run` returns the exit code.
 
 ```sh
-go get github.com/ubgo/gqlkit/gqlkit-commands
+go get github.com/ubgo/gqlkit/gqlkit-commands github.com/spf13/cobra
 go build -o acme .
 ```
 
@@ -135,18 +147,21 @@ Usage:
   acme [command]
 
 Available Commands:
-  api         Raw API calls for what the commands do not cover
-  completion  Generate the autocompletion script for the specified shell
-  describe    Describe every command (or one) for people and AI agents
-  login       Sign in and save the login in the keychain (or a 0600 file)
-  logout      Forget the saved login of the profile
-  profile     List, show, choose and edit saved profiles
-  todo        Commands for todo
-  user        Commands for user
-  version     Print the version
+  api            Raw API calls for what the commands do not cover
+  completion     Generate the autocompletion script for the specified shell
+  describe       Describe every command (or one) for people and AI agents
+  help           Help about any command
+  request-header Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.
+  todo           Commands for todo
+  user           Commands for user
+
+Flags:
+  -h, --help   help for acme
+
+Use "acme [command] --help" for more information about a command.
 ```
 
-Root fields became `group verb` commands: `todos` is `todo list`, `todo` is `todo get`, `createTodo` is `todo create`. The [naming rules](config-reference.md#operations-naming-commands) explain how, and how to rename.
+`describe` and `api` are the runner's; `completion` and `help` are cobra's. Root fields became `group verb` commands: `todos` is `todo list`, `todo` is `todo get`, `createTodo` is `todo create`. The [naming rules](config-reference.md#operations-naming-commands) explain how, and how to rename.
 
 On a terminal a list prints as a table:
 
@@ -193,34 +208,27 @@ $ ./acme todo get 1
 
 The default selection is every scalar field plus object fields two levels deep (`output.select.depth`).
 
-## Step 6: sign in
+## Step 6: send a token
 
-A real API wants a token. The runner reads it from, in order: `--token-stdin`, the `ACME_TOKEN` env var, a named profile's saved login, then the default profile's saved login. There is no `--token VALUE` flag, so a token never shows up in your shell history or in `ps`.
-
-Save a login. `--token-stdin` reads the token from stdin; on a terminal, plain `./acme login` asks for it with the input hidden:
+A real API wants a token. In this app it comes from `ACME_TOKEN`, because that is what `main.go` reads; the runner never sees it. mockapi does not check tokens, but `request-header` shows what arrived:
 
 ```
-$ echo tok_alice | ./acme login --token-stdin
-{"profile":"default","host":"http://localhost:8081","store":"file"}
+$ ./acme request-header Authorization
+null
+$ ACME_TOKEN=tok_alice ./acme request-header Authorization
+"Bearer tok_alice"
 ```
 
-The token went into `~/.config/acme/credentials.json` with mode 0600 (in a real app with the default `auth.store`, into the OS keychain). The profile holds only the host, never the token:
-
-```
-$ ./acme profile list
-[{"name":"default","host":"http://localhost:8081","current":true}]
-```
-
-From now on every command sends `Authorization: Bearer tok_alice`. In CI or an agent, skip `login` and set `ACME_TOKEN` instead.
+Where a token comes from is the app's choice: an env var, a keychain entry, a file written by its own `login` command, a cloud credential helper. Keep it off the command line (no `--token VALUE` flag), so it never lands in shell history or `ps`. The [acme example](example-walkthrough.md#maingo) does the same with a `--host` flag added to its root.
 
 ## Step 7: change data
 
 ```
 $ ./acme todo create --text "Write the docs" --user-id 1
-{"id":"3","text":"Write the docs","done":false,"priority":null,"tags":[],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2026-12-19T08:32:53Z","metadata":null}
+{"id":"3","text":"Write the docs","done":false,"priority":null,"tags":[],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2026-12-19T14:37:29Z","metadata":null}
 ```
 
-The `input` argument (`NewTodo`) was flattened into one flag per field (`--text`, `--user-id`; when two fields share a name, the argument stays as a prefix and the generator prints a note). `--input-json` takes the whole object as JSON, `@file` or `-` for stdin.
+The `input` argument (`NewTodo`) was flattened into one flag per field (`--text`, `--user-id`; when a field's flag would clash with another flag, the argument stays as a prefix and the generator prints a `note:` line, as for `--pagination-limit` in step 3). `--input-json` takes the whole object as JSON, `@file` or `-` for stdin.
 
 Mutations named `delete*`, `remove*` or `revoke*` ask first. Without a terminal and without `--yes`, nothing is sent and the exit code is 10:
 
@@ -229,11 +237,11 @@ $ ./acme todo delete 3 < /dev/null
 {"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
 ```
 
-`--dry-run` prints the request it would send, with the token redacted, and sends nothing:
+`--dry-run` prints the GraphQL request it would hand to `Send` (secret variables redacted) and the question it would ask, and sends nothing:
 
 ```
 $ ./acme todo delete 3 --dry-run
-{"url":"http://localhost:8081/query","operation":"deleteTodo","document":"mutation($id: ID!) { deleteTodo(id: $id) }","variables":{"id":"3"},"headers":{"Authorization":"[redacted]"},"confirm":"Run todo delete?"}
+{"operation":"deleteTodo","kind":"mutation","document":"mutation($id: ID!) { deleteTodo(id: $id) }","variables":{"id":"3"},"confirm":"Run todo delete?"}
 ```
 
 ```
@@ -262,7 +270,7 @@ ID  TEXT                DONE  PRIORITY  CREATED
 $ ./acme todo list -o yaml --limit 1
 - id: "1"
   text: Try the ping query
-  done: false
+  done: true
   priority: null
   tags:
   - demo
@@ -298,16 +306,27 @@ $ ./acme todo get 1 --select 'id text user { name }'
 {"id":"1","text":"Try the ping query","user":{"name":"Alice"}}
 ```
 
-## Step 9: sign out
+## Step 9: what the app owns
+
+A single nullable object that comes back `null` exits 5, so a script can tell "absent" from "empty":
 
 ```
-$ ./acme logout
-Signed out of http://localhost:8081 (profile default).
+$ ./acme todo get 99
+{"code":"not_found","message":"todo get found nothing","exit":5}
 ```
+
+Everything around the generated commands is ordinary Go on the root command, and the runner stays out of it:
+
+- Flags such as `--host` or `--profile`: add them to `root.PersistentFlags()`; `Send` gets the running `*cobra.Command` and reads them.
+- Sign-in, logout, a saved token, version, extra commands: add them with `root.AddCommand`.
+- Retries, timeouts, logging, other transports: write your own `Send` (it gets a `commands.Request` and returns a `*commands.Response`).
+- Shared values a command needs (a workspace id): `Options.Value` fills them from the app's own settings.
+
+A name of the list that clashes with one of the app's commands or flags fails at `Mount` and names both, so nothing is shadowed silently. The translation flags (`-o`, `--json`, `--jq`, ...) can be renamed or turned off with `Options.Flags`; see the [config reference](config-reference.md#translation-flags).
 
 ## Where to go next
 
 - [Config reference](config-reference.md): every key, the precedence table and the exit codes.
 - [Agents and scripts](agents.md): what an AI agent or a CI job can rely on.
 - [Custom commands and hooks](custom-commands.md): add commands written in Go next to the generated ones.
-- [Example walkthrough](example-walkthrough.md): the bigger `acme` app in [`example-commands/`](../../example-commands/README.md), with a custom command, a hook, a secret argument and error mapping.
+- [Example walkthrough](example-walkthrough.md): the bigger `acme` app in [`example-commands/`](../../example-commands/README.md), with its own `--host` flag and Send, a custom command, a hook, a secret argument and error mapping.

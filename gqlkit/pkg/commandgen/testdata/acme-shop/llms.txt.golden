@@ -2,15 +2,12 @@
 
 > Orders and products of an Acme shop.
 
-Sign in without a terminal: set ACME_SHOP_TOKEN, or pipe the token to `acme-shop login --token-stdin`.
+Sign-in, the server address and the app's own flags are described by `acme-shop --help`.
 Every command prints JSON when piped; errors are one JSON line on stderr; exit codes are listed at the end.
 Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
 
-## Global flags
+## Flags of every generated command
 
-- `--profile`: use a named profile
-- `--host`: server URL (also ACME_SHOP_HOST)
-- `--token-stdin`: read the token from stdin (there is no --token flag)
 - `-o, --output`: output format
 - `--json`: compact JSON (same as -o json)
 - `--jq`: jq expression over the answer
@@ -20,11 +17,6 @@ Nothing ever prompts when stdin is not a terminal: pass --yes for commands that 
 - `-y, --yes`: answer yes to confirmations
 - `--dry-run`: print the request, send nothing
 - `--show-secrets`: print secret fields unmasked
-- `--timeout`: whole-request timeout
-- `--verbose`: log method, URL, status and timing to stderr
-- `--trace`: also log the document and variables (secrets redacted)
-- `--no-color`: no colour
-- `--no-input`: never prompt (also ACME_SHOP_NO_INPUT=1)
 - `--no-headers`: tables without a header row
 
 ## Commands
@@ -102,7 +94,7 @@ Paged: --all follows every page, --limit N stops after N items.
 ## Output
 
 - Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line.
-- -o FORMAT: json, table, yaml, emails.
+- --output FORMAT: json, table, yaml, emails.
 - --jq EXPR filters the JSON answer; --select FIELDS replaces the selection.
 - Secret fields are masked (••••••) unless --show-secrets is given.
 

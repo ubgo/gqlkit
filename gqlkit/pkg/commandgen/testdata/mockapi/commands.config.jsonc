@@ -1,7 +1,6 @@
 // The mockapi test server as a command line (example-commands uses the same).
 {
   "app": { "name": "acme", "summary": "Todos and users of the mock API" },
-  "server": { "host": "http://localhost:8081", "path": "/query" },
   "schema": { "scalars": { "DateTime": "time", "Metadata": "json", "Cursor": "string" } },
   "operations": { "exclude": ["node"] },
   "commands": {

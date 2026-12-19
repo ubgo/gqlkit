@@ -116,7 +116,7 @@ func TestHelpGolden(t *testing.T) {
 			t.Errorf("%s has no summary", c.Name)
 		}
 	}
-	for _, b := range [][]string{{"login"}, {"logout"}, {"profile"}, {"profile", "list"}, {"describe"}, {"version"}, {"api"}, {"api", "graphql"}} {
+	for _, b := range [][]string{{"describe"}, {"version"}, {"api"}, {"api", "graphql"}} {
 		paths = append(paths, b)
 	}
 	for _, p := range paths {
@@ -165,7 +165,7 @@ var everyCommand = []commandRun{
 
 // TestEveryCommandEveryOutput runs every command three times on a fresh
 // mockapi: as JSON (valid JSON), as a table (a header row and at least one
-// row), and with --dry-run (the request as JSON, the token redacted, and
+// row), and with --dry-run (the request as JSON, no token in it, and
 // nothing sent). A command describe lists that has no row here fails the
 // test, so a new command cannot skip it.
 func TestEveryCommandEveryOutput(t *testing.T) {
@@ -192,8 +192,8 @@ func TestEveryCommandEveryOutput(t *testing.T) {
 				t.Fatalf("-o table: %d\n%s\n%s", r.code, r.stdout, r.stderr)
 			}
 			before := sent.Load()
-			r = s.run(c.stdin, append([]string{"--dry-run"}, c.args...)...)
-			if r.code != 0 || !strings.Contains(r.stdout, `"document":`) || !strings.Contains(r.stdout, `"Authorization":"[redacted]"`) || strings.Contains(r.stdout, "tok_e2e") {
+			r = s.run(c.stdin, append(slices.Clone(c.args), "--dry-run")...)
+			if r.code != 0 || !strings.Contains(r.stdout, `"document":`) || strings.Contains(r.stdout, "tok_e2e") {
 				t.Fatalf("--dry-run: %d\n%s\n%s", r.code, r.stdout, r.stderr)
 			}
 			if sent.Load() != before {

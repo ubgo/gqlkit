@@ -46,6 +46,7 @@ func newResult(c *commandspec.Command, data any, partial *Error) (*Result, error
 // generated command, and prints the answer.
 func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args []string) error {
 	inv.flags = pflagSource{cc.Flags()}
+	inv.cmd = cc
 	if c.Custom != nil && c.Custom.Mode != commandspec.ModeWrap {
 		h := inv.app.handlers[c.Name]
 		ctx := inv.newCtx(cc, c, args)
@@ -632,37 +633,19 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, vars map[string]an
 	return fill(msg, all), true, nil
 }
 
-// printDryRun prints the request a real run would send, with the lookups
-// it would make first; nothing is sent.
+// printDryRun prints the request a real run would send through the app's
+// Send (operation, document, variables with secrets redacted), with the
+// lookups it would make first and the confirmation it would ask; nothing
+// is sent.
 func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
-	endpoint, err := inv.endpoint()
-	if err != nil {
-		return err
-	}
-	h, err := inv.headers(cl)
-	if err != nil {
-		return err
-	}
-	hdr := &output.Object{Values: map[string]any{}}
-	for _, k := range sortedKeys(h) {
-		v := h.Get(k)
-		if strings.EqualFold(k, inv.list.Auth.Header) {
-			v = redacted
-		}
-		if k == "Content-Type" || k == "Accept" || k == "User-Agent" {
-			continue
-		}
-		hdr.Set(k, v)
-	}
 	out := &output.Object{Values: map[string]any{}}
-	out.Set("url", endpoint)
 	if len(inv.lookups) > 0 {
 		out.Set("lookups", inv.lookups)
 	}
 	out.Set("operation", c.Field)
+	out.Set("kind", cl.kind)
 	out.Set("document", cl.doc)
 	out.Set("variables", redactVars(cl.vars, cl.secretVars))
-	out.Set("headers", hdr)
 	if msg, need, err := inv.confirmMessage(c, cl.vars); err == nil && need {
 		out.Set("confirm", msg)
 	}

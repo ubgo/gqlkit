@@ -16,10 +16,10 @@ import (
 func shopEnv(t *testing.T) *env {
 	t.Helper()
 	e := newEnv(t, genList(t, shopSDL, shopConfig))
-	e.login("tok_123", map[string]string{"workspaceId": "ws_7"})
-	if err := os.WriteFile(filepath.Join(e.cwd, "acme.json"), []byte(`{"project":"shop-api","environment":"dev"}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	// The app's own settings give the workspace and the project (its
+	// saved login and its project file, in a real app).
+	e.token = "tok_123"
+	e.appValues = map[string]string{"workspaceId": "ws_7", "project": "shop-api"}
 	e.fake.on("project", `{"slug":"shop-api","environments":[{"id":"env_11","slug":"dev"},{"id":"env_12","slug":"prod"}]}`)
 	return e
 }
@@ -46,8 +46,9 @@ func TestVarListResolvesAndSendsToken(t *testing.T) {
 	if h := reqs[1].Header.Get("Authorization"); h != "Bearer tok_123" {
 		t.Fatalf("auth header = %q", h)
 	}
-	if h := reqs[1].Header.Get("X-Acme-Client"); h != "cli/v1.2.3" {
-		t.Fatalf("client header = %q", h)
+	// The request went through the app's Send, which saw the app's flags.
+	if h := reqs[1].Header.Get("User-Agent"); h != "acme/v1.2.3" || e.sent != 2 {
+		t.Fatalf("user agent = %q, %d sends", h, e.sent)
 	}
 	// --show-secrets prints real values; the group alias works.
 	r = e.run("", "vars", "list", "--show-secrets", "--jq", "[.[] | select(.secret) | .value]")
@@ -92,16 +93,13 @@ func TestSecretArgument(t *testing.T) {
 	if got := r.errLine(t).Message; got != "--value is secret and cannot be given on the command line; use --value-stdin or run on a terminal to be asked." {
 		t.Fatalf("message %q", got)
 	}
-	// From stdin, with --trace: the trace redacts the value and the token.
-	r = e.run("postgres://secret", "var", "set", "DB", "--value-stdin", "--secret", "--note", "n", "--trace")
+	// From stdin: sent, and never printed on stderr.
+	r = e.run("postgres://secret", "var", "set", "DB", "--value-stdin", "--secret", "--note", "n")
 	if r.code != 0 {
 		t.Fatalf("exit %d: %s", r.code, r.stderr)
 	}
 	if strings.Contains(r.stderr, "postgres://secret") || strings.Contains(r.stderr, "tok_123") {
-		t.Fatalf("trace leaks: %s", r.stderr)
-	}
-	if !strings.Contains(r.stderr, `"value":"[redacted]"`) {
-		t.Fatalf("trace has no redacted value: %s", r.stderr)
+		t.Fatalf("stderr leaks: %s", r.stderr)
 	}
 	reqs := e.fake.requests()
 	if got := reqs[len(reqs)-1].Variables["value"]; got != "postgres://secret" {
@@ -170,8 +168,8 @@ func TestDryRunSendsNothing(t *testing.T) {
 	if vars["environmentId"] != "$resolved:environmentId" || vars["key"] != "OLD_FLAG" || vars["workspaceId"] != "ws_7" {
 		t.Fatalf("variables %v", vars)
 	}
-	if got["headers"].(map[string]any)["Authorization"] != "[redacted]" {
-		t.Fatalf("headers %v", got["headers"])
+	if _, ok := got["headers"]; ok {
+		t.Fatalf("a dry run shows headers, which are the app's: %v", got["headers"])
 	}
 	if got["confirm"] != "Delete OLD_FLAG from shop-api/prod?" {
 		t.Fatalf("confirm %v", got["confirm"])
@@ -214,7 +212,7 @@ func TestImportFlagsAndConditionalConfirm(t *testing.T) {
 	t.Parallel()
 	e := shopEnv(t)
 	e.fake.on("importEnv", `3`)
-	envFile := filepath.Join(e.cwd, ".env")
+	envFile := filepath.Join(t.TempDir(), ".env")
 	if err := os.WriteFile(envFile, []byte("A=1\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -314,45 +312,6 @@ func TestErrorMapping(t *testing.T) {
 	}
 }
 
-func TestRetries(t *testing.T) {
-	t.Parallel()
-	e := shopEnv(t)
-	n := 0
-	e.fake.handlers["order"] = func(gqlReq) (int, string, map[string]string) {
-		n++
-		if n == 1 {
-			return 503, `busy`, map[string]string{"Retry-After": "3"}
-		}
-		return 200, `{"data":{"order":{"id":"o_1"}}}`, nil
-	}
-	r := e.run("", "order", "get", "o_1")
-	if r.code != 0 || n != 2 {
-		t.Fatalf("exit %d after %d tries: %s", r.code, n, r.stderr)
-	}
-	if len(e.sleeps) != 1 || e.sleeps[0].Seconds() != 3 {
-		t.Fatalf("sleeps %v, want Retry-After 3s", e.sleeps)
-	}
-	// Retry-After beyond maxWait: exit 7 at once.
-	e.fake.handlers["order"] = func(gqlReq) (int, string, map[string]string) {
-		return 429, `slow down`, map[string]string{"Retry-After": "3600"}
-	}
-	if r = e.run("", "order", "get", "o_1"); r.code != commandspec.ExitRateLimited {
-		t.Fatalf("maxWait: exit %d %s", r.code, r.stderr)
-	}
-	// A mutation that reached the server is not retried.
-	m := 0
-	e.fake.handlers["cancelOrder"] = func(gqlReq) (int, string, map[string]string) { m++; return 503, `busy`, nil }
-	if r = e.run("", "order", "cancel", "o_1", "--yes"); r.code != commandspec.ExitUnavailable || m != 1 {
-		t.Fatalf("mutation: exit %d after %d tries", r.code, m)
-	}
-	// A query is retried up to max (2) times.
-	q := 0
-	e.fake.handlers["order"] = func(gqlReq) (int, string, map[string]string) { q++; return 502, `bad gateway`, nil }
-	if r = e.run("", "order", "get", "o_1"); r.code != commandspec.ExitUnavailable || q != 3 {
-		t.Fatalf("query: exit %d after %d tries", r.code, q)
-	}
-}
-
 func TestPaging(t *testing.T) {
 	t.Parallel()
 	e := shopEnv(t)
@@ -415,9 +374,7 @@ func TestPaging(t *testing.T) {
 	if r = e.run("", "product", "list", "--all", "--limit", "4", "--jq", ".id"); r.stdout != "\"p1\"\n\"p2\"\n\"p3\"\n\"p4\"\n" {
 		t.Fatalf("offset limit: %q %s", r.stdout, r.stderr)
 	}
-	e.vars["ACME_OUTPUT"] = "yaml"
-	r = e.run("", "product", "list", "--all", "--jq", "length")
-	delete(e.vars, "ACME_OUTPUT")
+	r = e.run("", "product", "list", "--all", "--jq", "length", "-o", "yaml")
 	if strings.TrimSpace(r.stdout) != "5" {
 		t.Fatalf("offset all collected: %q %s", r.stdout, r.stderr)
 	}
@@ -470,7 +427,6 @@ func TestBareGroupFollowsQueryList(t *testing.T) {
 	cfg := strings.Replace(shopConfig, `"app": {`, `"naming": { "queryList": "ls" }, "app": {`, 1)
 	cfg = strings.Replace(cfg, `"orders": { "name": "order list", `, `"orders": { `, 1)
 	e := newEnv(t, genList(t, shopSDL, cfg))
-	e.login("tok_a", nil)
 	e.fake.on("orders", `{"edges":[{"node":{"id":"o_1","number":"#1","status":"PAID","total":1,"customer":{"id":"c","email":"alice@example.com","name":"A"},"createdAt":"2026-12-19T09:00:00Z"},"cursor":"c1"}],"pageInfo":{"hasNextPage":false,"endCursor":"c1"}}`)
 	r := e.run("", "order", "-o", "json")
 	if r.code != 0 || !strings.Contains(r.stdout, "o_1") {
@@ -497,9 +453,9 @@ func TestIntFlagHelpNamesInt(t *testing.T) {
 func TestFallbacksShareOneLookup(t *testing.T) {
 	sdl := `type Key { ws: ID! project: String! env: String! } type Item { id: ID! }
 type Query { key: Key items(ws: ID!, project: String!, env: String!): [Item!]! }`
-	cfg := `{"app":{"name":"acme","envPrefix":"ACME"},
+	cfg := `{"app":{"name":"acme"},
 "values":{
- "ws":{"flag":"","env":"","fallback":{"query":"query { key { ws project env } }","pick":".key.ws"}},
+ "ws":{"flag":"","fallback":{"query":"query { key { ws project env } }","pick":".key.ws"}},
  "project":{"flag":"project","fallback":{"query":"query { key { ws project env } }","pick":".key.project"}},
  "env":{"flag":"env","fallback":{"query":"query { key { ws project env } }","pick":".key.env"}}},
 "arguments":{"ws":{"value":"ws"},"project":{"value":"project"},"env":{"value":"env"}},

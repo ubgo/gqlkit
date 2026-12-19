@@ -3,7 +3,6 @@
 // summaries, clash notes). Only what the defaults cannot name is set.
 {
   "app": { "name": "shapes", "summary": "Widgets and gadgets of a synthetic API" },
-  "server": { "host": "https://api.example.com", "path": "/graphql" },
   "schema": { "scalars": { "Time": "time", "JSON": "json", "Cursor": "string" } },
   "commands": {
     "things": { "positional": ["term"] },

@@ -24,8 +24,8 @@ func FuzzArgs(f *testing.F) {
 		"var list -p shop -e dev", "var set K --value-stdin -p shop", "var set K --value x",
 		"export --format json -p shop", "import - --replace --yes -p shop", "import @/nonexistent -p shop",
 		"product create --title a --price-cents x", "product create --input-json {", "--jq .[ order list",
-		"order list --select id{", "-o nope order list", "--host :// order list", "--timeout -1s ping",
-		"describe --json", "describe nope", "api graphql --query {", "api graphql --var a", "profile set x",
+		"order list --select id{", "-o nope order list", "--host :// order list",
+		"describe --json", "describe nope", "api graphql --query {", "api graphql --var a", "login",
 		"--", "-", "--=x", "-pp", "order", "var", "vars list --project=", "order list --limit -5",
 	} {
 		f.Add(seed, "A=1\n")
@@ -37,7 +37,7 @@ func FuzzArgs(f *testing.F) {
 	f.Fuzz(func(t *testing.T, line, stdin string) {
 		args := strings.Fields(line)
 		e := newEnv(t, list)
-		e.vars["ACME_TOKEN"] = fuzzToken
+		e.token = fuzzToken
 		e.fake.on("orders", `{"edges":[{"node":{"id":"o1","number":"1","status":"NEW","total":1,"customer":{"id":"c","email":"a@example.com","name":"A"},"createdAt":"2026-01-01T00:00:00Z"},"cursor":"c1"}],"pageInfo":{"hasNextPage":false,"endCursor":null}}`)
 		r := e.run(stdin, args...)
 		if !documented[r.code] {

@@ -52,7 +52,7 @@ func (inv *invocation) formatNames(c *commandspec.Command) []string {
 }
 
 // formatFor resolves the output format: -o / --json / the command's
-// format flag, <PREFIX>_OUTPUT, the command's default, then the terminal
+// format flag, the command's default, then the terminal
 // or pipe default.
 func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, error) {
 	name, compact := "", false
@@ -67,8 +67,6 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 		name = inv.g.output
 	case inv.g.json:
 		name, compact = commandspec.FormatJSON, true
-	case inv.app.getenv(inv.app.prefixed(commandspec.EnvOutput)) != "":
-		name = inv.app.getenv(inv.app.prefixed(commandspec.EnvOutput))
 	case c != nil && c.Output != nil && c.Output.Default != "":
 		name = c.Output.Default
 	case inv.app.stdoutTTY():

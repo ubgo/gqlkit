@@ -15,4 +15,5 @@ Every bug found in the generator or the runner, and the test that rebuilds it fr
 | `api <anything>` printed help and exited 0; `todo <word>` echoed the word. | Every group refuses an unknown word with exit 2 and never echoes it. | example `TestExitCodes` |
 | `api graphql` with every root field null and an error exited 11 (partial) and printed `{"field":null}`. | Partial only when some root field has data; else the mapped error. | example `TestExitCodes` ("raw failure is not partial") |
 | Values whose fallbacks share one lookup query sent it once each. | Lookup answers are cached per run by document and variables. | `TestFallbacksShareOneLookup` |
-| A secret prompt without a terminal said "Paste your token (input hidden) needs input". | "no terminal to ask for the token; pass it with --token-stdin". | covered by the existing prompt tests |
+| A translation flag could clash with the app's own flag or command (after the restructure). | `Mount` refuses a clash and names it; `Options.Flags` renames or turns a flag off. | `TestMountRefusesClashes`, `TestTranslationFlagsRenamedAndOff` |
+| A secret prompt without a terminal said "value: needs input". | "no terminal to ask for the value; pass it with --value-stdin". | `TestCustomSecretAndConfirm` |

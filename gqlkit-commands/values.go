@@ -2,14 +2,10 @@ package commands
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 
-	"github.com/tidwall/jsonc"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -19,14 +15,12 @@ import (
 // Where a value came from (Ctx.Value and describe).
 const (
 	ValueFromFlag     = "flag"
-	ValueFromEnv      = "env"
-	ValueFromProject  = "projectFile"
-	ValueFromProfile  = "profile"
+	ValueFromApp      = "app"
 	ValueFromDefault  = "default"
 	ValueFromFallback = "fallback"
 )
 
-// placeholder matches {name} in messages and {env:X} in headers.
+// placeholder matches {name} in messages.
 var placeholder = regexp.MustCompile(`\{[A-Za-z0-9_:.-]+\}`)
 
 // resolvedValue is a value with its source; set is false when missing.
@@ -50,8 +44,8 @@ type flagSource interface {
 	valueFlag(flag string) (string, bool)
 }
 
-// value resolves a named value: flag, env, project file, profile field,
-// default, fallback query. With required, a missing value is exit 2
+// value resolves a named value: its flag, the app's Value, its default,
+// its fallback query. With required, a missing value is exit 2
 // naming every source tried.
 func (inv *invocation) value(name string, required bool) (resolvedValue, error) {
 	if rv, ok := inv.values[name]; ok && (rv.set || !required) {
@@ -75,40 +69,10 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 			}
 		}
 	}
-	if e := commandspec.OrDefault(v.Env, ""); e != "" {
-		tried = append(tried, e)
-		if s := inv.app.getenv(e); s != "" {
-			return set(s, ValueFromEnv)
-		}
-	}
-	if v.ProjectFile != "" && inv.list.ProjectFile.Name != "" {
-		tried = append(tried, inv.list.ProjectFile.Name+" "+v.ProjectFile)
-		doc, err := inv.projectFile()
-		if err != nil {
-			return resolvedValue{}, err
-		}
-		if doc != nil {
-			if x, ok, _ := jqx.One(v.ProjectFile, doc, nil); ok {
-				if s := scalarString(x); s != "" {
-					return set(s, ValueFromProject)
-				}
-			}
-		}
-	}
-	if v.Profile != "" {
-		usable, err := inv.profileFieldUsable(v.Profile)
-		if err != nil {
-			return resolvedValue{}, err
-		}
-		if usable {
-			tried = append(tried, "profile field "+v.Profile)
-			f, err := inv.profileFields()
-			if err != nil {
-				return resolvedValue{}, err
-			}
-			if s := f[v.Profile]; s != "" {
-				return set(s, ValueFromProfile)
-			}
+	if inv.app.opts.Value != nil {
+		tried = append(tried, "the app's settings")
+		if s, ok := inv.app.opts.Value(inv.ctx, inv.cmd, name); ok && s != "" {
+			return set(s, ValueFromApp)
 		}
 	}
 	if v.Default != nil {
@@ -136,22 +100,6 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 		return rv, usage("%s is not set; give it with %s", name, strings.Join(tried, ", or "))
 	}
 	return rv, nil
-}
-
-// profileFieldUsable reports whether a profile field may give a value. A
-// field that login saves (profiles.fields.<f>.set "login") describes the
-// saved login, so it is skipped while the token comes from stdin or the
-// env var: a CI key for another workspace must not borrow the workspace a
-// person's saved login named.
-func (inv *invocation) profileFieldUsable(field string) (bool, error) {
-	pf := inv.list.Profiles.Fields[field]
-	if pf == nil || pf.Set != commandspec.FieldSetLogin {
-		return true, nil
-	}
-	if _, err := inv.resolveToken(); err != nil {
-		return false, err
-	}
-	return inv.tokenFrom != fromStdin && inv.tokenFrom != fromEnv, nil
 }
 
 // scalarString renders a jq result as a value string.
@@ -215,7 +163,7 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 		return nil, err
 	}
 	var data any
-	if err := json.Unmarshal(ans.data, &data); err != nil {
+	if err := json.Unmarshal(ans.Data, &data); err != nil {
 		return nil, err
 	}
 	inv.answers[key] = data
@@ -283,7 +231,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 		return nil, err
 	}
 	var data any
-	if err := json.Unmarshal(ans.data, &data); err != nil {
+	if err := json.Unmarshal(ans.Data, &data); err != nil {
 		return nil, err
 	}
 	res, err := jqx.Run(r.Pick, data, uses)
@@ -309,61 +257,4 @@ func fill(msg string, vars map[string]any) string {
 		}
 		return m
 	})
-}
-
-// projectFile finds and reads the project file, walking up from the
-// working folder; nil when there is none. A denied key is exit 2.
-func (inv *invocation) projectFile() (map[string]any, error) {
-	if inv.project != nil || inv.projectRead {
-		return inv.project, nil
-	}
-	inv.projectRead = true
-	pf := inv.list.ProjectFile
-	dir := inv.app.cwd
-	if dir == "" {
-		d, err := os.Getwd()
-		if err != nil {
-			return nil, err
-		}
-		dir = d
-	}
-	home := inv.app.getenv("HOME")
-	for {
-		p := filepath.Join(dir, pf.Name)
-		b, err := os.ReadFile(p)
-		if err == nil {
-			var doc map[string]any
-			if err := json.Unmarshal(jsonc.ToJSON(b), &doc); err != nil {
-				return nil, usage("%s: %v", p, err)
-			}
-			for k := range doc {
-				for _, deny := range pf.DenyKeys {
-					if strings.EqualFold(k, deny) {
-						return nil, usage("%s holds %q: a project file is committed, so it must not hold a secret; remove the key", p, k)
-					}
-				}
-			}
-			inv.project = doc
-			return doc, nil
-		}
-		if !errors.Is(err, os.ErrNotExist) {
-			return nil, err
-		}
-		if !commandspec.IsTrue(pf.WalkUp) {
-			return nil, nil
-		}
-		if pf.StopAt == commandspec.StopHome && home != "" && filepath.Clean(dir) == filepath.Clean(home) {
-			return nil, nil
-		}
-		if pf.StopAt == commandspec.StopGit {
-			if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
-				return nil, nil
-			}
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return nil, nil
-		}
-		dir = parent
-	}
 }

@@ -201,6 +201,11 @@ tasks:
       - cd gqlkit-commands && GOWORK=off go test -count=1 -p 2 -race ./...
       - cd example-commands && GOWORK=off go test -count=1 ./...
 
+  docs:commands-screenshots:
+    desc: "Re-make docs/commands/screenshots from real runs of the acme example against mockapi (needs Python 3 with Pillow)"
+    cmds:
+      - sh scripts/commands-screenshots.sh
+
   commands:fuzz:
     desc: "Fuzz the config loader and the command-line parser for longer, e.g. task commands:fuzz FUZZTIME=5m"
     vars:

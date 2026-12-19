@@ -4,17 +4,14 @@ Every key `gqlkit generate-commands` accepts, section by section, with its type,
 
 An empty config with only `app.name` works: every other key has a default.
 
-In the tables, `<PREFIX>` is `app.envPrefix` (default: `app.name` in upper case with `-` turned into `_`, so `acme` gives `ACME`), and `<name>` is `app.name`.
+The config describes only the translation: which operations become commands, how input becomes a GraphQL request (document and variables) and how the answer becomes output (formats, masking, paging, exit codes). Everything else belongs to the app that mounts the commands: its root command and flags (`--host`, `--profile`), its env vars, sign-in and where the token is kept, the server address, retries, timeouts and logging, version and completion. The app does that in Go and hands every request to its own `Send` (see [custom commands: Mount options](custom-commands.md#mount-options)). Keys that described those parts in earlier versions (`server`, `auth`, `profiles`, `projectFile`, `app.envPrefix`, `app.builtins`, `app.version`, `app.configDir`, `app.userAgent`, `flags.short`, `flags.global`, `secrets.showFlag`, `agents.dryRun`, `values.<n>.env`, `values.<n>.profile`, `values.<n>.projectFile`) are gone and now fail generation as unknown keys.
 
 ## Contents
 
 - [Top-level keys](#top-level-keys)
 - [schema](#schema)
 - [app](#app)
-- [server](#server)
-- [auth](#auth)
-- [profiles](#profiles)
-- [projectFile, values, arguments](#projectfile-values-arguments)
+- [values, arguments](#values-arguments)
 - [operations, naming, commands](#operations-naming-commands)
 - [flags](#flags)
 - [output](#output)
@@ -24,24 +21,18 @@ In the tables, `<PREFIX>` is `app.envPrefix` (default: `app.name` in upper case 
 - [custom](#custom)
 - [hooks](#hooks)
 - [agents](#agents)
-- [Global flags](#global-flags)
-- [Environment variables](#environment-variables)
+- [Translation flags](#translation-flags)
 - [Precedence](#precedence)
 - [Exit codes](#exit-codes)
-- [Files on disk](#files-on-disk)
 
 ## Top-level keys
 
 | Key | Used by | Section |
 |---|---|---|
 | `schema` | generator | [schema](#schema) |
-| `app` | runner | [app](#app) |
-| `server` | runner | [server](#server) |
-| `auth` | runner | [auth](#auth) |
-| `profiles` | runner | [profiles](#profiles) |
-| `projectFile` | runner | [projectFile, values, arguments](#projectfile-values-arguments) |
-| `values` | generator and runner | [projectFile, values, arguments](#projectfile-values-arguments) |
-| `arguments` | generator and runner | [projectFile, values, arguments](#projectfile-values-arguments) |
+| `app` | generator and runner | [app](#app) |
+| `values` | generator and runner | [values, arguments](#values-arguments) |
+| `arguments` | generator and runner | [values, arguments](#values-arguments) |
 | `operations` | generator | [operations, naming, commands](#operations-naming-commands) |
 | `naming` | generator | [operations, naming, commands](#operations-naming-commands) |
 | `commands` | generator | [operations, naming, commands](#operations-naming-commands) |
@@ -74,89 +65,12 @@ Built-in kinds: `String` and `ID` are `string`; `Int`, `Int32`, `Int64` are `int
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `app.name` | string | required | Binary and root command name. Lower case, `[a-z][a-z0-9-]*`. |
-| `app.summary` | string | `""` | One line shown by `--help` and at the top of `llms.txt`. |
-| `app.version` | string | `"dev"` | Shown by `version`. Normally set at build time with `commands.WithVersion(version)` and `-ldflags "-X main.version=v1.2.3"`. |
-| `app.envPrefix` | string | `<name>` upper-cased, `-` to `_` | Prefix of every env var the app reads. |
-| `app.configDir` | string | see [Files on disk](#files-on-disk) | Folder for `profiles.json` and `credentials.json`. `~/` is expanded. `<PREFIX>_CONFIG_DIR` overrides it. |
-| `app.userAgent` | string | `<name>/<version> gqlkit-commands/<runner version>` | User-Agent header of every request. |
-| `app.builtins` | string[] | `["login","logout","whoami","profile","describe","version","completion","api"]` | Built-in commands to mount. Leave one out to hide it. `whoami` mounts only when `auth.whoami` is set. |
+| `app.name` | string | required | The app's name, shown by `describe` and at the top of `llms.txt`, and used in examples. Lower case, `[a-z][a-z0-9-]*`. Use the same name as the app's root command. |
+| `app.summary` | string | `""` | One line shown by `describe` and at the top of `llms.txt`. The root command's own `--help` text is the app's (`cobra.Command.Short`). |
 
-## server
+## values, arguments
 
-| Key | Type | Default | Meaning |
-|---|---|---|---|
-| `server.host` | string | `""` | Base URL (`https://api.example.com`). When empty, the host must come from `--host`, `<PREFIX>_HOST` or the profile; otherwise exit 2. A host given without a scheme (here, in `--host`, in the env var or at the `login` host prompt) gets `https://`. |
-| `server.path` | string | `"/graphql"` | GraphQL path joined to the host. |
-| `server.timeout` | duration | `"30s"` | Whole-request timeout. `--timeout` and `<PREFIX>_TIMEOUT` override it. |
-| `server.connectTimeout` | duration | `"10s"` | Dial plus TLS handshake. |
-| `server.retries.max` | int | `2` | Extra tries after the first. `0` turns retries off. |
-| `server.retries.backoff` | duration | `"500ms"` | First wait, doubled each try, with full jitter. |
-| `server.retries.maxBackoff` | duration | `"10s"` | Cap per wait. |
-| `server.retries.maxWait` | duration | `"60s"` | Longest `Retry-After` honoured. A longer one fails with exit 7. |
-| `server.retries.on` | string[] | `["network","429","502","503","504"]` | What is retried: `network` (the request never reached the server: dial, DNS, TLS) or an HTTP status. |
-| `server.retries.mutations` | string | `"unsent"` | `unsent`: a mutation is retried only when the request never left. `always` or `never`. |
-| `server.headers` | object | `{}` | Fixed headers on every request. Values may use `{env:NAME}`, `{value:NAME}` (a [value](#projectfile-values-arguments)) and `{version}`. The auth header (`auth.header`) is refused here. |
-| `server.insecureHosts` | string[] | `["localhost","127.0.0.1","::1"]` | Hosts allowed over plain `http://`. Any other `http://` host is refused with exit 2, so a token never travels in clear text. |
-
-## auth
-
-The token comes from the first of these sources that yields one. The order is fixed:
-
-| # | Source | How |
-|---|---|---|
-| 1 | `stdin` | `--token-stdin`: the first line of stdin, trimmed. There is no `--token VALUE` flag. |
-| 2 | `env` | `<PREFIX>_TOKEN` (or `auth.env`). |
-| 3 | `profile` | `--profile NAME` or `<PREFIX>_PROFILE`: that profile's saved login. A named profile with no saved login fails with exit 3; it does not fall through. |
-| 4 | `saved` | The default profile's saved login: OS keychain, else the 0600 credentials file. |
-
-When the env token shadows an explicit `--profile`, the runner prints `using ACME_TOKEN; --profile ignored` on stderr.
-
-| Key | Type | Default | Meaning |
-|---|---|---|---|
-| `auth.sources` | string[] | `["stdin","env","profile","saved"]` | Which sources are on. The order stays fixed; this only turns sources off. `[]` means the app never sends a token (a public API), and `login`/`logout` are not mounted. |
-| `auth.env` | string | `<PREFIX>_TOKEN` | Env var of source 2. |
-| `auth.header` | string | `"Authorization"` | Header the token goes in. |
-| `auth.scheme` | string | `"Bearer"` | Text before the token. `""` sends the token alone (`X-Api-Key: <token>`). |
-| `auth.store` | string | `"auto"` | `auto` (OS keychain, else the file), `keychain` (fail without one) or `file`. `<PREFIX>_STORE` (`auto`, `keychain` or `file`) overrides it for one run, for CI and containers without a keychain, or scripts that keep logins apart by config folder. |
-| `auth.keychainService` | string | `<name>` | Keychain service name. The account is `<profile>@<host>`. |
-| `auth.login.mode` | string | `"paste"` | `paste`: read the token from a no-echo prompt or `--token-stdin`. `device`: OAuth 2.0 device authorization (RFC 8628). `none`: no `login` command. |
-| `auth.login.verify` | object | none | `{ "operation": "me", "select": "id name" }`: run with the new token before it is saved. A failure or a `null` answer saves nothing (exit 3). |
-| `auth.login.save` | object | `{}` | Profile fields taken from the verify answer, as jq paths: `{ "workspaceId": ".workspaceId" }`. |
-| `auth.login.hostPrompt` | bool | `true` when `server.host` is empty | Ask for the host on a terminal when none is known. Without a terminal, `--host` is required. |
-| `auth.device.start` | string | none | Device mode: the URL that answers `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `interval`, `expires_in`. Relative to the host. Required with `mode: "device"`. |
-| `auth.device.poll` | string | none | Device mode: the token URL, polled with `grant_type=urn:ietf:params:oauth:grant-type:device_code`. Required with `mode: "device"`. |
-| `auth.device.clientId` | string | `<name>` | Sent with both device calls. |
-| `auth.device.scopes` | string[] | `[]` | Sent with the start call. |
-| `auth.device.openBrowser` | bool | `true` | Open the verification page on a terminal. Without one, the URL and code are printed as one JSON line on stderr. |
-| `auth.whoami` | object | none | `{ "operation": "me", "select": "..." }` behind the built-in `whoami`. |
-| `auth.logout.revoke` | object | none | `{ "operation": "...", "select": "..." }`: a mutation run before the saved login is forgotten. |
-| `auth.legacy` | object | none | One-time import of an older app's saved login: `{ "file": "{configDir}/config.json", "token": ".token", "host": ".host" }` (jq paths). Read only when no saved login exists; the file must pass the same 0600 checks; the token is copied into the new store and the old file is left in place. |
-
-## profiles
-
-A profile is a named set of a host, a saved login and app fields. Profiles live in `profiles.json` (mode 0600, no tokens); the token lives in the keychain or `credentials.json`.
-
-| Key | Type | Default | Meaning |
-|---|---|---|---|
-| `profiles.default` | string | `"default"` | Profile used when none is named. `profile use NAME` changes it. |
-| `profiles.env` | string | `<PREFIX>_PROFILE` | Env var that names a profile. |
-| `profiles.fields` | object | `{}` | Extra fields a profile may hold: `{ "workspaceId": { "doc": "...", "set": "login" } }`. `set: "login"` means only `login` writes it (from `auth.login.save`); `set: "user"` means `profile set` may write it too. |
-
-Built-in `profile` commands: `profile list`, `profile show [NAME]`, `profile use NAME`, `profile set NAME FIELD VALUE` (refuses a token), `profile delete NAME` (asks; `--yes` without a terminal).
-
-## projectFile, values, arguments
-
-**Values** are named settings many commands share (a project slug, an environment, a workspace id). Each has its own sources. **Arguments** are GraphQL arguments; one can be **bound** to a value, or **resolved** from values by a lookup query. A bound or resolved argument gets no flag of its own; the value's flag is added to the command instead.
-
-`projectFile` is a committed file in the project folder that names values (`{ "project": "acme-web", "environment": "staging" }`):
-
-| Key | Type | Default | Meaning |
-|---|---|---|---|
-| `projectFile.name` | string | none (off) | File name, such as `acme.json`. JSON or JSONC. |
-| `projectFile.walkUp` | bool | `true` | Look in the current folder, then each parent. |
-| `projectFile.stopAt` | string | `"home"` | Where the walk stops: `home` (`$HOME`), `root` or `git` (the repo root). |
-| `projectFile.denyKeys` | string[] | `["token","secret","password","apiKey","key"]` | Keys refused in the file. A project file is committed, so a secret in it is exit 2. |
+**Values** are named settings many commands share (a project slug, an environment, a workspace id). **Arguments** are GraphQL arguments; one can be **bound** to a value, or **resolved** from values by a lookup query. A bound or resolved argument gets no flag of its own; the value's flag is added to the command instead.
 
 `values.<name>`:
 
@@ -164,14 +78,11 @@ Built-in `profile` commands: `profile list`, `profile show [NAME]`, `profile use
 |---|---|---|---|
 | `flag` | string | kebab-case of the name | Flag added to every command that uses the value. `""` means no flag. |
 | `short` | string | none | One-letter alias. |
-| `env` | string | `<PREFIX>_<NAME>` | Env var. `""` means none. |
-| `projectFile` | string | none | jq path in the project file (`.project`). Needs `projectFile.name`. |
-| `profile` | string | none | Profile field name. |
-| `default` | string | none | Last fixed fallback. |
-| `fallback` | object | none | `{ "query": "...", "pick": "<jq>" }`: a query run when nothing else gave a value. The jq must yield exactly one value, else the value counts as missing. |
+| `default` | string | none | Fixed fallback. |
+| `fallback` | object | none | `{ "query": "...", "pick": "<jq>" }`: a query run (through the app's `Send`) when nothing else gave a value. The jq must yield exactly one value, else the value counts as missing. Values whose fallbacks share one query send it once per run. |
 | `doc` | string | `""` | Help text of the flag. |
 
-A value is taken from, first hit wins: its flag, its env var, the project file, the profile field, `default`, `fallback`. A required value that ends up missing fails with exit 2 and names every source it tried.
+A value is taken from, first hit wins: its flag, the app's `Options.Value` (the app's own settings: its config file, env vars, a project file, a saved profile), `default`, `fallback`. A required value that ends up missing fails with exit 2 and names every source it tried.
 
 `arguments.<argName>` applies to that argument name on every operation; `commands.<field>.args.<arg>` overrides it for one operation:
 
@@ -186,10 +97,9 @@ A value is taken from, first hit wins: its flag, its env var, the project file, 
 | `flagOverride` | bool | `true` | An explicit `--<arg>` flag still exists (hidden in help) and skips the lookup. |
 
 ```jsonc
-"projectFile": { "name": "acme.json" },
 "values": {
-  "project": { "short": "p", "projectFile": ".project", "doc": "project slug" },
-  "environment": { "short": "e", "projectFile": ".environment", "default": "development" }
+  "project": { "short": "p", "doc": "project slug" },
+  "environment": { "short": "e", "default": "development" }
 },
 "arguments": {
   "environmentId": {
@@ -203,7 +113,7 @@ A value is taken from, first hit wins: its flag, its env var, the project file, 
 }
 ```
 
-With this, every operation that takes `environmentId` gets `--project/-p` and `--environment/-e` instead, and the id is looked up once per run. In `--dry-run` the lookup is listed under `lookups` and not sent.
+With this, every operation that takes `environmentId` gets `--project/-p` and `--environment/-e` instead, and the id is looked up once per run. When `--project` is not given, the app's `Options.Value` is asked (an app that keeps the project in a committed project file reads it there). In `--dry-run` the lookup is listed under `lookups` and not sent.
 
 ## operations, naming, commands
 
@@ -234,7 +144,7 @@ A field that cannot be split, or two fields that give the same name, fail genera
 |---|---|---|---|
 | `name` | string | from `naming` | Full command path (`"todo complete-all"`), or one word for a top-level command (`"ping"`). |
 | `aliases` | string[] | `[]` | Other names: `["ls"]`. |
-| `summary` | string | first sentence of the schema description | One line in the command list. |
+| `summary` | string | first sentence of the schema description, else built from the operation's name and kind | One line in the command list. Without a schema description it reads "Create a todo", "List todos" or "Run the ping query", so every command has one. |
 | `doc` | string | the schema description | Long help. |
 | `examples` | string[] | `[]` | Shown in `--help`, `describe` and `llms.txt`. |
 | `positional` | string[] | `[]` | Arguments taken by position, in order: `["id"]`. A list argument may be last, written `"ids..."`. A positional argument has no flag. |
@@ -247,14 +157,14 @@ A field that cannot be split, or two fields that give the same name, fail genera
 | `args.<arg>.choices` | string[] | enum values | Allowed values for a `String` argument the schema does not type as an enum. |
 | `args.<arg>.bool` | object | none | A bool flag mapped to two string values: `{ "flag": "replace", "true": "replace", "false": "merge" }`. |
 | `args.<arg>.invert` | object | none | A bool flag that sends the opposite: `{ "flag": "preview" }` sends `apply: false` when given. |
-| `args.<arg>.value`, `resolve`, `flagOverride` | | | As in [`arguments`](#projectfile-values-arguments), for this operation only. |
+| `args.<arg>.value`, `resolve`, `flagOverride` | | | As in [`arguments`](#values-arguments), for this operation only. |
 | `args.<arg>.doc` | string | schema description | Flag help. |
 | `select` | string | generated | Default selection set, without braces. |
 | `confirm` | object | `{}` for mutations named `delete*`, `remove*`, `revoke*`; none otherwise | Ask before running: `{ "message": "Delete todo {id}?", "when": "<jq over the variables>" }`. Without `message` the question is `Run <command>?`. |
 | `output` | object | from `output` | `default` (format), `formatFlag` (an extra flag name that sets `-o`), `formatShort` (a one-letter alias of `formatFlag`; needs `formatFlag`), `formats` (allowed names; others exit 2), `define` (formats for this command only, see [per-command formats](#per-command-formats)), `columns`, `from` (jq to the list to show in a table). |
 | `paging` | object or `false` | detected | See [paging](#paging). `false` turns paging off. |
 | `secrets` | string | `"mask"` | `mask` or `show` for this command's secret answer fields. |
-| `sensitive` | bool | `false` | The answer holds secrets: `--verbose` and `--trace` never print its body. |
+| `sensitive` | bool | `false` | The answer holds secrets: the request reaches `Send` with `Request.Sensitive` set, so the app's sender knows not to log the answer. |
 
 Group aliases go under the special key `$groups`: `"commands": { "$groups": { "todo": ["todos", "t"] } }`.
 
@@ -267,18 +177,16 @@ A confirmation on a terminal asks `[y/N]`; `--yes` (`-y`) skips it. **Without a 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `flags.case` | string | `"kebab"` | `kebab` (`--user-id`) or `camel` (`--userId`). |
-| `flags.short` | object | `{ "output": "o", "yes": "y", "profile": "", "help": "h" }` | One-letter aliases of global flags. Merged over the defaults. |
 | `flags.inputObjects.flatten` | int | `1` | Depth an input object is flattened into field flags (`--text`; a field whose name clashes keeps the argument as a prefix, `--filter-limit`, and generate-commands prints a note). `0` turns flattening off. |
-| `flags.inputObjects.prefix` | string | `"none"` | `none`: `--<field>`; a field whose flag would clash with another flag, a value's flag or a global flag keeps its argument as a prefix (`--filter-limit`), and generate-commands prints a note naming the clash. `arg`: every field flag is `--<arg>-<field>`. |
+| `flags.inputObjects.prefix` | string | `"none"` | `none`: `--<field>`; a field whose flag would clash with another flag, a value's flag or a translation flag keeps its argument as a prefix (`--filter-limit`), and generate-commands prints a note naming the clash. `arg`: every field flag is `--<arg>-<field>`. |
 | `flags.inputObjects.wholeFlag` | string | `"<arg>-json"` | Flag that takes the whole object as JSON, `@file` or `-`. Field flags override its fields. |
 | `flags.lists.repeat` | bool | `true` | List flags repeat: `--tag a --tag b`. |
 | `flags.lists.comma` | string | `"enums"` | Comma-splitting of list values: `enums` (enum lists only), `all` or `none`. |
 | `flags.enums.caseInsensitive` | bool | `true` | `--role admin` is `ADMIN`. |
 | `flags.time.relative` | bool | `true` | Time arguments also take ages (`24h`, `7d`) as "now minus". |
 | `flags.fileRef` | string | `"@"` | `--text @notes.txt` reads a file for a flag marked `file`. `""` turns the prefix off. |
-| `flags.global` | object | all on | Turn global flags off: `{ "jq": false, "trace": false }`. Keys are global flag names. |
 
-An argument whose flag would be `--limit` (it clashes with the global flag) takes its value from the global `--limit`.
+An argument whose flag would be `--limit` (it clashes with the translation flag) takes its value from `--limit`. Translation flags are renamed, shortened or turned off by the app in Go, not here: see [Translation flags](#translation-flags).
 
 ## output
 
@@ -290,7 +198,7 @@ An argument whose flag would be `--limit` (it clashes with the global flag) take
 | `output.unwrap` | bool | `true` | Print the root field's value, not `{"data":{"field":...}}`. |
 | `output.listStream` | bool | `true` | With `--all` in a pipe: one JSON object per line (NDJSON) instead of one array. |
 | `output.select.depth` | int | `2` | Generated default selection: every scalar and enum, plus object fields down to this depth. |
-| `output.select.exclude` | string[] | `[]` | `Type.field` names never put in a default selection (expensive or secret fields). |
+| `output.select.exclude` | string[] | `[]` | `Type.field` names never put in a default selection (expensive or secret fields). Deprecated fields are left out of default selections too. |
 | `output.table.columns` | string | `"scalars"` | Default columns: the item's top-level scalars in schema order. |
 | `output.table.maxColumns` | int | `8` | Most default columns. |
 | `output.table.time` | string | `"relative"` | Times in tables: `relative` (`3h ago`), `local` or `rfc3339`. JSON always keeps the server's text. |
@@ -379,9 +287,8 @@ Data goes to stdout only; notes, warnings and errors go to stderr. `--jq` runs b
 | `secrets.fields` | string[] | `[]` | `Type.field` names whose values are secret in answers (`RevealedValue.value`). |
 | `secrets.args` | string[] | `["*.password","*.secret","*.token"]` | `field.arg` globs for secret arguments, beside `commands.<f>.args.<a>.secret`. |
 | `secrets.mask` | string | `"••••••"` | What replaces a secret value in `json`, `yaml` and `table`. |
-| `secrets.showFlag` | string | `"show-secrets"` | Flag that prints the real values. |
 
-A secret argument has no value flag: it comes from `--<flag>-stdin` or a no-echo prompt. `--<flag> VALUE` is refused with exit 2, and the value is not echoed. A secret answer field is masked in `json`, `yaml` and `table` unless `--show-secrets` is given or the command has `"secrets": "show"`. `keyvalue`, `lines`, `template` and `go` formats exist to hand values to other programs, so they always get real values.
+A secret argument has no value flag: it comes from `--<flag>-stdin` or a no-echo prompt. `--<flag> VALUE` is refused with exit 2, and the value is not echoed. A secret answer field is masked in `json`, `yaml` and `table` unless `--show-secrets` is given (renamed through `Options.Flags` like any translation flag) or the command has `"secrets": "show"`. `keyvalue`, `lines`, `template` and `go` formats exist to hand values to other programs, so they always get real values.
 
 ## paging
 
@@ -410,7 +317,7 @@ Every error is one JSON line on stderr: `{"code","message","exit","path","reques
 | `errors.exits` | object | `{}` | Names of the app's own exit codes, 64 to 113: `{ "70": "key_expired" }`. Listed by `describe` and `llms.txt`. |
 | `errors.messages` | object | `{}` | Code to a friendlier message; `{message}` keeps the server's text. |
 
-An answer that is not GraphQL (a proxy, a gateway or a REST-style error page) keeps its code and message when the body is one of `{"error":{"code","message"}}`, `{"error":"message"}`, `{"code","message"}` or `{"message"}`, so `errors.exact`, `segment` and `prefix` map it like a GraphQL error code. With `"errors": { "exact": { "quota.exceeded": 7 } }`, against servers that answer with those bodies:
+With `commands.HTTPSender`, an answer that is not GraphQL (a proxy, a gateway or a REST-style error page) keeps its code and message when the body is one of `{"error":{"code","message"}}`, `{"error":"message"}`, `{"code","message"}` or `{"message"}`, so `errors.exact`, `segment` and `prefix` map it like a GraphQL error code. With `"errors": { "exact": { "quota.exceeded": 7 } }`, against servers that answer with those bodies:
 
 ```
 $ acme user list          # HTTP 403 {"error":{"code":"quota.exceeded","message":"monthly quota used up"}}
@@ -451,10 +358,10 @@ Hooks are Go functions registered by name (`app.Hook("name", fn)`) and switched 
 
 | Key | Type | Meaning |
 |---|---|---|
-| `hooks.before` | array of `{ "hook": "name", "commands": ["*"] }` | Run before each request (each page, each retry). Can add headers, change variables, or stop the call. |
+| `hooks.before` | array of `{ "hook": "name", "commands": ["*"] }` | Run before each request is handed to the app's `Send` (each page, each lookup). Can change variables, or stop the call. |
 | `hooks.after` | array of `{ "hook": "name", "commands": ["todo *"] }` | Run after each answer, before output. Can read or replace the data, or turn it into an error. |
 
-`commands` takes command-name globs; `!glob` excludes; a list of only exclusions matches every other command. A hook sees variables with secrets redacted (unless registered with `commands.NeedsSecrets`) and never sees the auth header. A failing hook stops the command with exit 1, or the exit of the `commands.Exit` error it returns.
+`commands` takes command-name globs; `!glob` excludes; a list of only exclusions matches every other command. A hook sees variables with secrets redacted (unless registered with `commands.NeedsSecrets`). Headers and tokens are the sender's business, so a hook never sees them; a hook that must add a header belongs in the app's `Send`. A failing hook stops the command with exit 1, or the exit of the `commands.Exit` error it returns.
 
 ## agents
 
@@ -462,68 +369,53 @@ Hooks are Go functions registered by name (`app.Hook("name", fn)`) and switched 
 |---|---|---|---|
 | `agents.describe` | bool | `true` | Mount `describe [--json] [--llms] [COMMAND]` (and its hidden alias `commands`). |
 | `agents.llmsTxt` | string | `"llms.txt"` | File name of the agent page the generator writes next to the list. `""` turns it off. |
-| `agents.dryRun` | bool | `true` | Mount `--dry-run`. |
-| `agents.rawApi` | bool | `true` | Mount `api graphql` for calls the list does not cover, with the same auth, errors and exits. |
+| `agents.rawApi` | bool | `true` | Mount `api graphql` for calls the list does not cover, sent through the same `Send`, with the same errors and exits. |
 
 What an agent can rely on: [Agents and scripts](agents.md).
 
-## Global flags
+## Translation flags
 
-Every command has these, unless `flags.global` turns one off:
+The runner adds these flags to each generated command (and to a bare group that runs its list command), never to the app's root. They are the only flags it adds; `--host`, `--profile`, a token flag, `--verbose` and the like are the app's own.
 
-| Flag | Meaning |
-|---|---|
-| `--profile NAME` | Use a saved profile. |
-| `--host URL` | Server URL. |
-| `--token-stdin` | Read the token from stdin. |
-| `-o, --output FORMAT` | Output format: `json`, `table`, `yaml` and the config's named formats. |
-| `--json` | Compact JSON (same as `-o json`). |
-| `--jq EXPR` | jq expression over the answer. |
-| `--select FIELDS` | GraphQL selection that replaces the default. |
-| `--all` | Follow every page. |
-| `--limit N` | Stop after N items. |
-| `-y, --yes` | Answer yes to confirmations. |
-| `--dry-run` | Print the request; send nothing. |
-| `--show-secrets` | Print secret fields unmasked (name set by `secrets.showFlag`). |
-| `--timeout DURATION` | Whole-request timeout. |
-| `--verbose` | Log method, URL, status, size and timing to stderr. |
-| `--trace` | Also log the document, variables and headers, with secrets and the auth header redacted. |
-| `--no-color` | No colour (the runner prints no colour today). |
-| `--no-input` | Never prompt. |
-| `--no-headers` | Tables without a header row. |
-| `-h, --help` | Help. |
-| `-v, --version` | Version. |
+| Flag | On which commands | Meaning |
+|---|---|---|
+| `-o, --output FORMAT` | every command | Output format: `json`, `table`, `yaml` and the config's named formats. |
+| `--json` | every command | Compact JSON (same as `-o json`). |
+| `--jq EXPR` | every command | jq expression over the answer. |
+| `--select FIELDS` | generated commands | GraphQL selection that replaces the default. |
+| `--dry-run` | every command | Print the request; send nothing. |
+| `--all` | paged commands | Follow every page. |
+| `--limit N` | paged and list commands | Stop after N items. |
+| `-y, --yes` | commands that confirm, custom commands | Answer yes to confirmations. |
+| `--show-secrets` | commands with secret fields, custom commands | Print secret fields unmasked. |
+| `--no-headers` | every command | Tables without a header row. |
 
-## Environment variables
+The app renames, shortens or turns off any of them with `Options.Flags`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagShowSecrets`, `FlagNoHeaders`):
 
-| Variable | Meaning |
-|---|---|
-| `<PREFIX>_TOKEN` | Token (name set by `auth.env`). |
-| `<PREFIX>_HOST` | Server URL. |
-| `<PREFIX>_PROFILE` | Profile name (name set by `profiles.env`). |
-| `<PREFIX>_OUTPUT` | Output format. |
-| `<PREFIX>_TIMEOUT` | Whole-request timeout. |
-| `<PREFIX>_NO_INPUT` | `1`: never prompt. |
-| `<PREFIX>_CONFIG_DIR` | Folder for `profiles.json` and `credentials.json`. |
-| `<PREFIX>_STORE` | `auto`, `keychain` or `file`: overrides `auth.store` for one run. |
-| `<PREFIX>_<VALUE>` | Each value's env var (name set by `values.<name>.env`). |
+```go
+app := commands.MustMount(root, list, commands.Options{
+	Send: send,
+	Flags: map[string]commands.FlagName{
+		commandspec.FlagOutput: {Short: "O"},        // the app uses -o itself
+		commandspec.FlagYes:    {Name: "force"},     // --force instead of --yes
+		commandspec.FlagJQ:     {Off: true},         // no --jq
+	},
+})
+```
+
+A translation flag that clashes with a flag of the app (its root's persistent flags) or of the command fails at `Mount` and names it (`todo list: translation flag -o clashes with a flag of the app or the command; rename or turn it off with Options.Flags["output"]`), and so does a generated command or group that clashes with one of the app's commands. A key of `Options.Flags` that is not a translation flag fails too. `describe --json` (key `flags`) and `describe --llms` show the names the app chose; the `llms.txt` the generator writes shows the defaults.
 
 ## Precedence
 
-Highest first. A source the config turns off is skipped.
+Highest first.
 
-| Setting | 1 | 2 | 3 | 4 | 5 | 6 |
-|---|---|---|---|---|---|---|
-| token | `--token-stdin` | `<PREFIX>_TOKEN` | `--profile` / `<PREFIX>_PROFILE` saved login | default profile's saved login | `auth.legacy` import | none |
-| profile | `--profile` | `<PREFIX>_PROFILE` | the one `profile use` set, else `profiles.default` | | | |
-| host | `--host` | `<PREFIX>_HOST` | profile host | `server.host` | | missing: exit 2 |
-| value | its flag | its env var | project file | profile field | `default` | `fallback` query |
-| argument | position or its flag | bound value or resolver | `args.<a>.default` | schema default (not sent) | | missing required: exit 2 |
-| output format | the command's `formatFlag`, then `-o`, then `--json` | `<PREFIX>_OUTPUT` | `commands.<f>.output.default` | `output.default.tty` or `.pipe` | | |
-| timeout | `--timeout` | `<PREFIX>_TIMEOUT` | `server.timeout` | | | |
-| prompts off | `--no-input` | `<PREFIX>_NO_INPUT=1` | stdin not a terminal | | | |
+| Setting | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| value | its flag | the app's `Options.Value` | `default` | `fallback` query | missing required: exit 2 |
+| argument | position or its flag | bound value or resolver | `args.<a>.default` | schema default (not sent) | missing required: exit 2 |
+| output format | the command's `formatFlag`, then `-o`, then `--json` | `commands.<f>.output.default` | `output.default.tty` or `.pipe` | | |
 
-One generated command runs in this order: parse flags, resolve the profile and host, resolve values, run resolvers (cached per run), build variables, read secret and file arguments, check `confirm`, run `before` hooks, send (with retries), map errors, run `after` hooks, mask secrets, apply `--jq`, write the format, exit.
+One generated command runs in this order: parse flags, resolve values, run resolvers (cached per run), build variables, read secret and file arguments, check `confirm`, run `before` hooks, hand the request to the app's `Send`, run `after` hooks, map errors, mask secrets, apply `--jq`, write the format, exit.
 
 ## Exit codes
 
@@ -532,18 +424,18 @@ The same for every app. `describe --json` lists them under `exitCodes`, and `llm
 | Exit | Name | When |
 |---|---|---|
 | 0 | `ok` | Success. |
-| 1 | `api_error` | The API refused the request and no mapping is more specific; a hook failed. |
-| 2 | `usage` | An unknown flag or command, a wrong number of arguments, a bad value, a missing value, a prompt needed without a terminal, a secret given on the command line, `http://` to a host not in `server.insecureHosts`. The message never repeats the arguments' values. |
-| 3 | `unauthenticated` | No usable token, a token refused (HTTP 401), an unsafe credentials file, mapped codes. |
+| 1 | `api_error` | The API refused the request and no mapping is more specific; a hook failed; the answer is not GraphQL. |
+| 2 | `usage` | An unknown flag or command, a wrong number of arguments, a bad value, a missing value, a prompt needed without a terminal, a secret given on the command line. The message never repeats the arguments' values. |
+| 3 | `unauthenticated` | HTTP 401, mapped codes, or an `*commands.Error` with exit 3 from the app's `Send` (no token). |
 | 4 | `forbidden` | HTTP 403, mapped codes. |
-| 5 | `not_found` | Mapped codes, a resolver found nothing. |
+| 5 | `not_found` | Mapped codes, a resolver found nothing, a single nullable object answered `null`. |
 | 6 | `conflict` | HTTP 409, mapped codes. |
-| 7 | `rate_limited` | HTTP 429 after retries, or a `Retry-After` beyond `server.retries.maxWait`. |
-| 8 | `unavailable` | The server could not be reached, a timeout, HTTP 5xx after retries. |
+| 7 | `rate_limited` | HTTP 429, mapped codes. |
+| 8 | `unavailable` | The app's `Send` returned an error that is not a `*commands.Error` (server unreachable, timeout), HTTP 5xx. |
 | 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`): the binary and the server disagree, or `--select` named an unknown field. |
 | 10 | `confirmation_required` | A confirmation was needed and `--yes` was missing without a terminal, or the answer was no. |
 | 11 | `partial` | The answer has both `data` and `errors`; the data is printed. |
-| 64 to 113 | app | The app's own codes, named in `errors.exits`. |
+| 64 to 113 | app | The app's own codes, named in `errors.exits` (a `*commands.Error` from `Send` keeps its exit too). |
 | 130 | `interrupted` | Ctrl-C. |
 | 128+n | | A custom command passed on the exit of a child killed by signal n (`commands.PassExit`; SIGTERM gives 143). |
 
@@ -557,14 +449,3 @@ $ acme todo get 1 2 extra
 $ acme sum 2
 {"code":"usage","message":"sum: B is required","exit":2}
 ```
-
-## Files on disk
-
-The config folder is, first match wins: `<PREFIX>_CONFIG_DIR`, `app.configDir`, `$XDG_CONFIG_HOME/<name>`, `%AppData%\<name>` on Windows, else `~/.config/<name>`.
-
-| File | Holds | Mode |
-|---|---|---|
-| `profiles.json` | `{"current": "...", "profiles": {"<name>": {"host": "...", ...}}}`. Never a token. | 0600 |
-| `credentials.json` | Saved tokens, only when the keychain is not used (`auth.store: "file"`, or `auto` without a keychain). | 0600 |
-
-Both are written by atomic rename with mode 0600 in a 0700 folder. On read, a wider mode, another owner or a symlink is refused with exit 3 and the fix (`chmod 600 <path>`). On Windows the mode check is skipped; the symlink check stays.

@@ -54,27 +54,20 @@ func TestA1NonInteractive(t *testing.T) {
 	// Commands that need no input never read stdin, even one that never
 	// closes (an agent's open pipe).
 	e.setup = func(a *App) { a.in = blockingReader{} }
-	for _, args := range [][]string{{"var", "list"}, {"whoami"}, {"describe", "--json"}, {"var", "delete", "K", "--yes"}} {
+	for _, args := range [][]string{{"var", "list"}, {"describe", "--json"}, {"var", "delete", "K", "--yes"}} {
 		if r := e.run("", args...); r.code != 0 {
 			t.Fatalf("%v: exit %d %s", args, r.code, r.stderr)
 		}
 	}
 	e.setup = nil
 	// A needed prompt with no terminal fails with exit 2 naming the flag.
-	r := e.run("", "login")
-	if r.code != commandspec.ExitUsage || !strings.Contains(r.errLine(t).Message, "--token-stdin") {
-		t.Fatalf("login: exit %d %s", r.code, r.stderr)
-	}
-	// A confirmation needs --yes (exit 10), also on a terminal with --no-input.
-	if r = e.run("", "var", "delete", "K"); r.code != commandspec.ExitConfirmationRequired {
+	// A confirmation needs --yes without a terminal (exit 10); on one it asks.
+	if r := e.run("", "var", "delete", "K"); r.code != commandspec.ExitConfirmationRequired {
 		t.Fatalf("confirm: exit %d %s", r.code, r.stderr)
 	}
 	e.tty = [3]bool{true, true, true}
-	if r = e.run("y\n", "var", "delete", "K", "--no-input"); r.code != commandspec.ExitConfirmationRequired {
-		t.Fatalf("--no-input: exit %d %s", r.code, r.stderr)
-	}
-	if r = e.run("", "login", "--no-input"); r.code != commandspec.ExitUsage {
-		t.Fatalf("login --no-input: exit %d %s", r.code, r.stderr)
+	if r := e.run("y\n", "var", "delete", "K"); r.code != 0 {
+		t.Fatalf("confirmed on a terminal: exit %d %s", r.code, r.stderr)
 	}
 }
 
@@ -109,7 +102,7 @@ func TestA3OneJSONErrorLine(t *testing.T) {
 	e.fake.handlers["order"] = func(gqlReq) (int, string, map[string]string) {
 		return 200, `{"errors":[{"message":"Order not found","path":["order"],"extensions":{"code":"record.not_found"}}]}`, map[string]string{"X-Request-Id": "req_42"}
 	}
-	r := e.run("", "order", "get", "o_404", "--verbose")
+	r := e.run("", "order", "get", "o_404")
 	if r.code != commandspec.ExitNotFound {
 		t.Fatalf("exit %d %s", r.code, r.stderr)
 	}
@@ -226,7 +219,7 @@ func TestA8LlmsTxt(t *testing.T) {
 	if r.code != 0 || r.stdout != string(files[commandspec.LlmsFile]) {
 		t.Fatalf("describe --llms differs from the generated llms.txt (exit %d)", r.code)
 	}
-	for _, want := range []string{"--token-stdin", "ACME_TOKEN", "var set", "--dry-run"} {
+	for _, want := range []string{"acme --help", "var set", "--dry-run", "--value-stdin"} {
 		if !strings.Contains(r.stdout, want) {
 			t.Fatalf("llms.txt lacks %q", want)
 		}
@@ -240,7 +233,7 @@ func TestA9NoColourInPipes(t *testing.T) {
 	e.fake.handlers["order"] = func(gqlReq) (int, string, map[string]string) {
 		return 200, `{"errors":[{"message":"nope"}]}`, nil
 	}
-	for _, args := range [][]string{{"var", "list"}, {"var", "list", "-o", "table"}, {"order", "get", "o_1", "--verbose"}, {"--help"}, {"describe"}} {
+	for _, args := range [][]string{{"var", "list"}, {"var", "list", "-o", "table"}, {"order", "get", "o_1"}, {"--help"}, {"describe"}} {
 		r := e.run("", args...)
 		if strings.Contains(r.stdout+r.stderr, "\x1b[") {
 			t.Fatalf("%v: escape codes in a pipe", args)

@@ -1,0 +1,164 @@
+package commands
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// TestMountUnderTheAppsRoot: the generated commands sit beside the app's
+// own commands and flags; Send sees the app's flags; the app's own
+// commands keep working and their errors use the same JSON line.
+func TestMountUnderTheAppsRoot(t *testing.T) {
+	t.Parallel()
+	e := shopEnv(t)
+	e.fake.on("variables", `[]`)
+	if r := e.run("", "var", "list", "--host", "https://api.example.com"); r.code != 0 || e.sendHost != "https://api.example.com" {
+		t.Fatalf("Send did not see the app's --host: exit %d, host %q, %s", r.code, e.sendHost, r.stderr)
+	}
+	sent := e.sent
+	if r := e.run("", "login"); r.code != 0 || e.sent != sent {
+		t.Fatalf("the app's own command: exit %d, %s", r.code, r.stderr)
+	}
+	// The app's commands get no translation flags.
+	if r := e.run("", "login", "-o", "json"); r.code != commandspec.ExitUsage {
+		t.Fatalf("login -o: exit %d", r.code)
+	}
+	// Help lists both.
+	r := e.run("", "--help")
+	for _, want := range []string{"login", "var", "order", "describe", "--host", "--profile"} {
+		if !strings.Contains(r.stdout, want) {
+			t.Fatalf("--help lacks %q:\n%s", want, r.stdout)
+		}
+	}
+}
+
+// TestTranslationFlagsRenamedAndOff: Options.Flags renames, shortens and
+// turns off translation flags; describe and llms.txt follow.
+func TestTranslationFlagsRenamedAndOff(t *testing.T) {
+	t.Parallel()
+	e := shopEnv(t)
+	e.fake.on("variables", `[{"id":"v_1","key":"A","secret":false,"value":"x","note":null,"updatedAt":null}]`)
+	e.flags = map[string]FlagName{
+		commandspec.FlagOutput: {Name: "as", Short: "f"},
+		commandspec.FlagJQ:     {Off: true},
+		commandspec.FlagDryRun: {Name: "plan"},
+	}
+	if r := e.run("", "var", "list", "-f", "table"); r.code != 0 || !strings.HasPrefix(r.stdout, "ID") {
+		t.Fatalf("-f table: exit %d %q %s", r.code, r.stdout, r.stderr)
+	}
+	if r := e.run("", "var", "list", "--as", "yaml"); r.code != 0 || !strings.Contains(r.stdout, "key: A") {
+		t.Fatalf("--as yaml: exit %d %q", r.code, r.stdout)
+	}
+	for _, args := range [][]string{{"var", "list", "-o", "json"}, {"var", "list", "--jq", "."}, {"var", "list", "--dry-run"}} {
+		if r := e.run("", args...); r.code != commandspec.ExitUsage {
+			t.Fatalf("%v: exit %d", args, r.code)
+		}
+	}
+	before := len(e.fake.requests())
+	if r := e.run("", "var", "list", "--plan"); r.code != 0 || !strings.Contains(r.stdout, `"document":`) || len(e.fake.requests()) != before {
+		t.Fatalf("--plan: exit %d %q", r.code, r.stdout)
+	}
+	r := e.run("", "describe", "--llms")
+	if !strings.Contains(r.stdout, "`-f, --as`") || strings.Contains(r.stdout, "--jq") || !strings.Contains(r.stdout, "`--plan`") {
+		t.Fatalf("llms.txt does not follow the names:\n%s", r.stdout)
+	}
+}
+
+// TestMountRefusesClashes: a translation flag that clashes with the app's
+// persistent flag, a generated command that clashes with the app's own,
+// and an unknown Options.Flags key fail at Mount, naming the clash.
+func TestMountRefusesClashes(t *testing.T) {
+	t.Parallel()
+	list := genList(t, shopSDL, shopConfig)
+	send := func(context.Context, *cobra.Command, Request) (*Response, error) { return nil, errors.New("no") }
+	cases := []struct {
+		name string
+		root func() *cobra.Command
+		opts Options
+		want string
+	}{
+		{"persistent flag", func() *cobra.Command {
+			r := appRoot()
+			r.PersistentFlags().StringP("out", "o", "", "the app's own -o")
+			return r
+		}, Options{Send: send}, `translation flag -o clashes`},
+		{"persistent flag name", func() *cobra.Command {
+			r := appRoot()
+			r.PersistentFlags().Bool("json", false, "the app's own --json")
+			return r
+		}, Options{Send: send}, `translation flag --json clashes`},
+		{"own command", func() *cobra.Command {
+			r := appRoot()
+			r.AddCommand(&cobra.Command{Use: "export", RunE: func(*cobra.Command, []string) error { return nil }})
+			return r
+		}, Options{Send: send}, `command "export" of the list clashes with the app's own command`},
+		{"own group", func() *cobra.Command {
+			r := appRoot()
+			r.AddCommand(&cobra.Command{Use: "var", RunE: func(*cobra.Command, []string) error { return nil }})
+			return r
+		}, Options{Send: send}, `group "var" of the list clashes`},
+		{"unknown flag key", appRoot, Options{Send: send, Flags: map[string]FlagName{"host": {Off: true}}}, `not a translation flag`},
+		{"no sender", appRoot, Options{}, `Options.Send is required`},
+	}
+	for _, c := range cases {
+		_, err := Mount(c.root(), list, c.opts)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v, want %q", c.name, err, c.want)
+		}
+	}
+	// Renaming the clashing flag fixes it.
+	r := appRoot()
+	r.PersistentFlags().StringP("out", "o", "", "the app's own -o")
+	if _, err := Mount(r, list, Options{Send: send, Flags: map[string]FlagName{commandspec.FlagOutput: {Short: "O"}}}); err != nil {
+		t.Fatalf("renamed: %v", err)
+	}
+}
+
+// TestSendErrors: a Sender's *Error keeps its exit; any other error is
+// exit 8 with its message; a non-GraphQL error body sent through
+// HTTPSender keeps its code and message.
+func TestSendErrors(t *testing.T) {
+	t.Parallel()
+	list := genList(t, shopSDL, shopConfig)
+	run := func(send Sender) (int, Error) {
+		var out, errOut strings.Builder
+		a := MustMount(appRoot(), list, Options{Send: send, Stdout: &out, Stderr: &errOut, Terminal: &Terminal{}, Value: func(context.Context, *cobra.Command, string) (string, bool) { return "x", true }})
+		code := a.Run([]string{"order", "get", "o_1"})
+		return code, result{stderr: errOut.String()}.errLine(t)
+	}
+	if code, e := run(func(context.Context, *cobra.Command, Request) (*Response, error) {
+		return nil, Exit(commandspec.ExitUnauthenticated, "no_token", "run acme login first")
+	}); code != 3 || e.Code != "no_token" || e.Message != "run acme login first" {
+		t.Fatalf("app error: %d %+v", code, e)
+	}
+	if code, e := run(func(context.Context, *cobra.Command, Request) (*Response, error) {
+		return nil, errors.New("dial tcp: connection refused")
+	}); code != commandspec.ExitUnavailable || e.Code != CodeUnavailable || !strings.Contains(e.Message, "connection refused") {
+		t.Fatalf("plain error: %d %+v", code, e)
+	}
+	e := shopEnv(t)
+	rows := []struct {
+		status        int
+		body          string
+		exit          int
+		code, message string
+	}{
+		{401, `{"error":{"code":"auth.key_expired","message":"This key expired."}}`, 3, "auth.key_expired", "This key expired."},
+		{403, `{"error":"no access to this workspace"}`, 4, "forbidden", "no access to this workspace"},
+		{404, `{"code":"record.not_found","message":"gone"}`, 5, "record.not_found", "gone"},
+		{502, `<html>bad gateway</html>`, 8, "unavailable", "the server answered HTTP 502"},
+	}
+	for _, row := range rows {
+		e.fake.handlers["order"] = func(gqlReq) (int, string, map[string]string) { return row.status, row.body, nil }
+		r := e.run("", "order", "get", "o_1")
+		got := r.errLine(t)
+		if r.code != row.exit || got.Code != row.code || got.Message != row.message {
+			t.Fatalf("%d %s: exit %d %+v", row.status, row.body, r.code, got)
+		}
+	}
+}

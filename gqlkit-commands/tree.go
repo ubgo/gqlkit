@@ -2,24 +2,20 @@ package commands
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"os/exec"
 	"regexp"
-	"runtime"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// globals holds the parsed global flags.
+// globals holds the parsed translation flags.
 type globals struct {
-	profile     string
-	host        string
-	tokenStdin  bool
 	output      string
 	json        bool
 	jq          string
@@ -29,35 +25,20 @@ type globals struct {
 	yes         bool
 	dryRun      bool
 	showSecrets bool
-	timeout     time.Duration
-	verbose     bool
-	trace       bool
-	noColor     bool
-	noInput     bool
 	noHeaders   bool
 }
 
-// invocation is the state of one Run: parsed flags and per-run caches.
+// invocation is the state of one run: parsed flags and per-run caches.
 type invocation struct {
 	app  *App
 	ctx  context.Context
 	list *commandspec.List
 	g    globals
-	// started is set once cobra accepted the command line.
-	started bool
+	// cmd is the running cobra command, handed to Send and Value.
+	cmd        *cobra.Command
+	stdinTaken string // the flag that read stdin, so a second reader is refused
 
-	// Resolved once per run.
-	profileName string
-	profileSet  bool
-	host        string
-	token       string
-	tokenFrom   string
-	tokenDone   bool
-	stdinTaken  string // the flag that read stdin, so a second reader is refused
-
-	flags       flagSource // the running command's flags, for value flags
-	project     map[string]any
-	projectRead bool
+	flags flagSource // the running command's flags, for value flags
 
 	values   map[string]resolvedValue
 	resolved map[string]any
@@ -65,10 +46,13 @@ type invocation struct {
 	// answers caches lookup answers by document and variables, so values
 	// whose fallbacks share one query send it once per run.
 	answers map[string]any
+	// ours are the group commands the runner made (an app's own command
+	// of the same name is a clash).
+	ours map[*cobra.Command]bool
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
-	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}}
+	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, ours: map[*cobra.Command]bool{}}
 }
 
 // pflagSource reads value flags from a cobra flag set.
@@ -82,41 +66,141 @@ func (p pflagSource) valueFlag(name string) (string, bool) {
 	return f.Value.String(), true
 }
 
-// globalOn reports whether a global flag is mounted.
-func (inv *invocation) globalOn(name string) bool { return inv.list.Flags.Global[name] }
+// flag is a translation flag's name and short form; on is false when the
+// app turned it off.
+func (inv *invocation) flag(name string) (string, string, bool) {
+	return commandgen.FlagFor(inv.app.opts.Flags, name)
+}
 
-// buildTree builds the cobra tree: root, global flags, generated and custom
-// commands with their groups and aliases, and the built-ins.
-func (inv *invocation) buildTree() *cobra.Command {
+// mount adds the list's commands, their groups and the built-ins under the
+// app's root, and checks that nothing clashes with the app's own commands
+// and flags.
+func (inv *invocation) mount(root *cobra.Command) error {
 	l := inv.list
-	root := &cobra.Command{
-		Use:           l.App.Name,
-		Short:         l.App.Summary,
-		Version:       inv.app.version,
-		SilenceErrors: true,
-		SilenceUsage:  true,
-		CompletionOptions: cobra.CompletionOptions{
-			DisableDefaultCmd: !slices.Contains(l.App.Builtins, commandspec.BuiltinCompletion),
-		},
-	}
-	// started marks that cobra accepted the command line and a command
-	// runs; errors before it are usage errors (Run).
-	root.PersistentPreRun = func(*cobra.Command, []string) { inv.started = true }
-	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
-		return usage("%s", safeFlagError(err))
-	})
-	root.SetHelpCommand(&cobra.Command{Hidden: true, Use: "no-help"})
-	inv.globalFlags(root.PersistentFlags())
-
+	var errs []string
+	specOf := map[*cobra.Command]*commandspec.Command{}
 	for _, c := range l.Commands {
-		parent := inv.ensureGroups(root, c.Name)
+		parent, err := inv.ensureGroups(root, c.Name)
+		if err != nil {
+			errs = append(errs, err.Error())
+			continue
+		}
 		leaf := c.Name[strings.LastIndex(c.Name, " ")+1:]
+		if clash := childNamed(parent, leaf); clash != nil {
+			errs = append(errs, fmt.Sprintf("command %q of the list clashes with the app's own command %q; rename it with commands.<field>.name", c.Name, clash.CommandPath()))
+			continue
+		}
 		cc := inv.commandFor(c, leaf)
+		if err := inv.translationFlags(root, cc, c); err != nil {
+			errs = append(errs, err.Error())
+			continue
+		}
 		parent.AddCommand(cc)
+		specOf[cc] = c
 	}
-	inv.addBuiltins(root)
+	// A bare group runs its list command, so it takes that command's
+	// translation flags too (`order -o json`).
+	for group := range inv.ours {
+		for _, sub := range group.Commands() {
+			if c := specOf[sub]; c != nil && sub.Name() == inv.listVerb() {
+				if err := inv.translationFlags(root, group, c); err != nil {
+					errs = append(errs, err.Error())
+				}
+			}
+		}
+	}
+	for _, b := range inv.builtins() {
+		if clash := childNamed(root, b.Name()); clash != nil {
+			errs = append(errs, fmt.Sprintf("built-in %q clashes with the app's own command; turn it off in the config's agents section", b.Name()))
+			continue
+		}
+		root.AddCommand(b)
+	}
 	groupsRefuseArgs(root)
-	return root
+	if len(errs) > 0 {
+		return fmt.Errorf("gqlkit-commands: %s", strings.Join(errs, "; "))
+	}
+	return nil
+}
+
+// childNamed is parent's subcommand called name (or with it as an alias).
+func childNamed(parent *cobra.Command, name string) *cobra.Command {
+	for _, c := range parent.Commands() {
+		if c.Name() == name || slices.Contains(c.Aliases, name) {
+			return c
+		}
+	}
+	return nil
+}
+
+// translationFlags adds the translation flags to one command, under the
+// names the app chose, and fails on a clash with the command's own flags
+// or the app's persistent ones.
+func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.Command) error {
+	g := &inv.g
+	fs := cc.Flags()
+	taken := func(name, short string) string {
+		for _, set := range []*pflag.FlagSet{fs, root.PersistentFlags()} {
+			if set.Lookup(name) != nil {
+				return "--" + name
+			}
+			if short != "" && set.ShorthandLookup(short) != nil {
+				return "-" + short
+			}
+		}
+		return ""
+	}
+	var errs []string
+	add := func(flag string, define func(name, short string)) {
+		name, short, on := inv.flag(flag)
+		if !on {
+			return
+		}
+		if t := taken(name, short); t != "" {
+			errs = append(errs, fmt.Sprintf("%s: translation flag %s clashes with a flag of the app or the command; rename or turn it off with Options.Flags[%q]", c.Name, t, flag))
+			return
+		}
+		define(name, short)
+	}
+	add(commandspec.FlagOutput, func(n, s string) {
+		fs.StringVarP(&g.output, n, s, "", "output format: "+strings.Join(inv.formatNames(c), ", "))
+	})
+	add(commandspec.FlagJSON, func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (same as -o json)") })
+	add(commandspec.FlagJQ, func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") })
+	if c.Kind != commandspec.KindCustom || c.Field != "" {
+		add(commandspec.FlagSelect, func(n, s string) {
+			fs.StringVarP(&g.selectSet, n, s, "", "GraphQL selection that replaces the default")
+		})
+	}
+	if c.Paging != nil {
+		add(commandspec.FlagAll, func(n, s string) { fs.BoolVarP(&g.all, n, s, false, "follow every page") })
+	}
+	if c.Paging != nil || c.List || argUsesGlobalLimit(c) {
+		add(commandspec.FlagLimit, func(n, s string) { fs.IntVarP(&g.limit, n, s, 0, "stop after N items") })
+	}
+	if c.Confirm != nil || c.Kind == commandspec.KindCustom {
+		add(commandspec.FlagYes, func(n, s string) { fs.BoolVarP(&g.yes, n, s, false, "answer yes to confirmations") })
+	}
+	add(commandspec.FlagDryRun, func(n, s string) { fs.BoolVarP(&g.dryRun, n, s, false, "print the request and send nothing") })
+	if len(c.SecretPaths) > 0 || c.Kind == commandspec.KindCustom {
+		add(commandspec.FlagShowSecrets, func(n, s string) { fs.BoolVarP(&g.showSecrets, n, s, false, "print secret fields unmasked") })
+	}
+	add(commandspec.FlagNoHeaders, func(n, s string) { fs.BoolVarP(&g.noHeaders, n, s, false, "tables without a header row") })
+	if len(errs) > 0 {
+		return errors.New(strings.Join(errs, "; "))
+	}
+	return nil
+}
+
+// argUsesGlobalLimit reports whether an argument takes its value from the
+// --limit translation flag.
+func argUsesGlobalLimit(c *commandspec.Command) bool {
+	for _, a := range c.Args {
+		if a.Global == commandspec.FlagLimit {
+			return true
+		}
+	}
+	return false
 }
 
 // groupsRefuseArgs gives every group without a run of its own (a built-in
@@ -146,7 +230,7 @@ func unknownSub(cmd *cobra.Command) *Error {
 
 // ensureGroups creates the group commands of a command path and returns
 // the parent of its leaf. A group with no verb runs its list command.
-func (inv *invocation) ensureGroups(root *cobra.Command, name string) *cobra.Command {
+func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Command, error) {
 	words := strings.Fields(name)
 	parent := root
 	path := ""
@@ -160,6 +244,9 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) *cobra.Com
 			if c.Name() == w {
 				found = c
 			}
+		}
+		if found != nil && !inv.ours[found] {
+			return nil, fmt.Errorf("group %q of the list clashes with the app's own command %q; rename the list's commands with commands.<field>.name", path, found.CommandPath())
 		}
 		if found == nil {
 			found = &cobra.Command{
@@ -182,10 +269,11 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) *cobra.Com
 				return cmd.Help()
 			}
 			parent.AddCommand(found)
+			inv.ours[found] = true
 		}
 		parent = found
 	}
-	return parent
+	return parent, nil
 }
 
 // listVerb is the verb of list queries; a bare group runs it.
@@ -259,70 +347,6 @@ func indentExamples(ex []string) string {
 		out[i] = "  " + e
 	}
 	return strings.Join(out, "\n")
-}
-
-// globalFlags mounts the global flags that flags.global leaves on.
-func (inv *invocation) globalFlags(fs *pflag.FlagSet) {
-	g := &inv.g
-	short := inv.list.Flags.Short
-	on := inv.globalOn
-	if on(commandspec.FlagProfile) {
-		fs.StringVarP(&g.profile, commandspec.FlagProfile, short[commandspec.FlagProfile], "", "profile to use")
-	}
-	if on(commandspec.FlagHost) {
-		fs.StringVar(&g.host, commandspec.FlagHost, "", "server URL")
-	}
-	if on(commandspec.FlagTokenStdin) && len(inv.list.Auth.Sources) > 0 && slices.Contains(inv.list.Auth.Sources, commandspec.SourceStdin) {
-		fs.BoolVar(&g.tokenStdin, commandspec.FlagTokenStdin, false, "read the token from stdin")
-	}
-	if on(commandspec.FlagOutput) {
-		fs.StringVarP(&g.output, commandspec.FlagOutput, short[commandspec.FlagOutput], "", "output format: "+strings.Join(inv.formatNames(nil), ", "))
-	}
-	if on(commandspec.FlagJSON) {
-		fs.BoolVar(&g.json, commandspec.FlagJSON, false, "compact JSON (same as -o json)")
-	}
-	if on(commandspec.FlagJQ) {
-		fs.StringVar(&g.jq, commandspec.FlagJQ, "", "jq expression over the answer")
-	}
-	if on(commandspec.FlagSelect) {
-		fs.StringVar(&g.selectSet, commandspec.FlagSelect, "", "GraphQL selection that replaces the default")
-	}
-	if on(commandspec.FlagAll) {
-		fs.BoolVar(&g.all, commandspec.FlagAll, false, "follow every page")
-	}
-	if on(commandspec.FlagLimit) {
-		fs.IntVar(&g.limit, commandspec.FlagLimit, 0, "stop after N items")
-	}
-	if on(commandspec.FlagYes) {
-		fs.BoolVarP(&g.yes, commandspec.FlagYes, short[commandspec.FlagYes], false, "answer yes to confirmations")
-	}
-	if on(commandspec.FlagDryRun) && commandspec.IsTrue(inv.list.Agents.DryRun) {
-		fs.BoolVar(&g.dryRun, commandspec.FlagDryRun, false, "print the request and send nothing")
-	}
-	if on(commandspec.FlagShowSecrets) {
-		fs.BoolVar(&g.showSecrets, inv.list.Secrets.ShowFlag, false, "print secret fields unmasked")
-	}
-	if on(commandspec.FlagTimeout) {
-		fs.DurationVar(&g.timeout, commandspec.FlagTimeout, 0, "whole-request timeout")
-	}
-	if on(commandspec.FlagVerbose) {
-		fs.BoolVar(&g.verbose, commandspec.FlagVerbose, false, "log requests to stderr")
-	}
-	if on(commandspec.FlagTrace) {
-		fs.BoolVar(&g.trace, commandspec.FlagTrace, false, "log documents and variables to stderr, secrets redacted")
-	}
-	if on(commandspec.FlagNoColor) {
-		fs.BoolVar(&g.noColor, commandspec.FlagNoColor, false, "no colour")
-	}
-	if on(commandspec.FlagNoInput) {
-		fs.BoolVar(&g.noInput, commandspec.FlagNoInput, false, "never prompt")
-	}
-	if on(commandspec.FlagNoHeaders) {
-		fs.BoolVar(&g.noHeaders, commandspec.FlagNoHeaders, false, "tables without a header row")
-	}
-	if s := short[commandspec.FlagHelp]; s != "" {
-		fs.BoolP(commandspec.FlagHelp, s, false, "help")
-	}
 }
 
 // valueFlags mounts the flags of the values a command uses.
@@ -419,23 +443,6 @@ var flagValueInError = regexp.MustCompile(`invalid argument ".*" for`)
 
 func safeFlagError(err error) string {
 	return flagValueInError.ReplaceAllString(err.Error(), "invalid value for")
-}
-
-// openBrowser opens a URL with the platform's opener.
-func openBrowser(url string) error {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = exec.Command("open", url)
-	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
-	default:
-		cmd = exec.Command("xdg-open", url)
-	}
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("open %s: %w", url, err)
-	}
-	return cmd.Process.Release()
 }
 
 // typedText is a string flag whose help names another kind (int, float):

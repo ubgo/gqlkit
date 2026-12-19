@@ -1,6 +1,8 @@
 # Custom commands, hooks and formats
 
-The generated commands cover one GraphQL operation each. When a command needs more (several calls, a file on disk, a child process, a friendlier output), write it in Go and register it on the app. It gets the same login, values, retries, hooks, error mapping, output formats and exit codes as the generated ones.
+The generated commands cover one GraphQL operation each. When a command needs more (several calls, a file on disk, a child process, a friendlier output), write it in Go and register it on the app. It gets the same `Send`, values, hooks, error mapping, output formats and exit codes as the generated ones.
+
+This page is about the Go side of the runner: what `commands.Mount` takes, custom commands, hooks and Go formats. The app's own commands (sign-in, version, anything that is not about the command list) are plain cobra commands on the app's root and need none of this.
 
 Every piece written in Go is also declared in the config, so it shows up in `--help`, `describe --json` and `llms.txt`, and so the app can check at start-up that the two sides agree.
 
@@ -8,6 +10,7 @@ The code on this page comes from [`example-commands/main.go`](../../example-comm
 
 ## Contents
 
+- [Mount: the app and the runner](#mount-the-app-and-the-runner)
 - [The four kinds](#the-four-kinds)
 - [Add a command](#add-a-command)
 - [Replace a generated command](#replace-a-generated-command)
@@ -16,8 +19,77 @@ The code on this page comes from [`example-commands/main.go`](../../example-comm
 - [Format: a Go renderer](#format-a-go-renderer)
 - [Ctx reference](#ctx-reference)
 - [Errors and exit codes from Go](#errors-and-exit-codes-from-go)
-- [App options](#app-options)
+- [Mount options](#mount-options)
 - [The start-up check and the staleness test](#the-start-up-check-and-the-staleness-test)
+
+## Mount: the app and the runner
+
+The app builds its own root command and mounts the command list under it. This is [`example-commands/main.go`](../../example-commands/main.go):
+
+```go
+// newApp builds the app. getenv and opts are for tests (streams, terminal).
+func newApp(getenv func(string) string, opts commands.Options) *commands.App {
+	root := &cobra.Command{Use: "acme", Short: "Todos and users of the mock API", Version: version}
+	root.PersistentFlags().String("host", "", "server URL (also ACME_HOST; default "+defaultHost+")")
+	root.AddCommand(&cobra.Command{
+		Use:   "version",
+		Short: "Print the version",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			_, err := fmt.Fprintln(cmd.OutOrStdout(), "acme", version)
+			return err
+		},
+	})
+	opts.Send = sender(getenv)
+	opts.Version = version
+	app := commands.MustMount(root, list, opts)
+	app.Add("todo stats", todoStats)
+	app.Hook("trace", trace(getenv, app))
+	return app
+}
+```
+
+`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root command (the app's own commands too) and returns the exit code; every failure, the app's included, is one JSON line on stderr, and a refused command line never echoes its arguments.
+
+The app sends every request. acme's `Send` builds on `commands.HTTPSender`, reads the app's own `--host` flag from the running command, and adds its headers:
+
+```go
+// sender is acme's Send: a POST to <host>/query with the token from
+// ACME_TOKEN and a client header. The host comes from --host, ACME_HOST or
+// the default; the token is never a flag, so it never shows in argv.
+func sender(getenv func(string) string) commands.Sender {
+	return func(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error) {
+		host := getenv("ACME_HOST")
+		if cmd != nil {
+			if h, _ := cmd.Flags().GetString("host"); h != "" {
+				host = h
+			}
+		}
+		if host == "" {
+			host = defaultHost
+		}
+		send := commands.HTTPSender(strings.TrimRight(host, "/")+"/query", func(r *http.Request) error {
+			r.Header.Set("X-Acme-Client", "acme-cli/"+version)
+			if tok := getenv("ACME_TOKEN"); tok != "" {
+				r.Header.Set("Authorization", "Bearer "+tok)
+			}
+			return nil
+		})
+		return send(ctx, cmd, req)
+	}
+}
+```
+
+What a sender gets and returns:
+
+| Type | Fields |
+|---|---|
+| `commands.Request` | `Command` (the running command's name, `""` for a lookup outside one), `Operation` (the root field, `""` for a raw document), `Kind` (`query` or `mutation`), `Document`, `Variables` (real values, secrets included), `Sensitive` (the answer holds secrets: do not log it). |
+| `commands.Response` | `Data` (raw JSON), `Errors` (`[]commands.GraphQLError`), `Extensions`, `Status` (the HTTP status when known; `errors.http` maps a failed status with no GraphQL error code), `RequestID` (shown in error lines). |
+
+A GraphQL error belongs in `Response.Errors`, where the config's `errors` mapping turns it into an exit code. An error returned from `Send` that is a `*commands.Error` keeps its exit and code (return `commands.Exit(3, "unauthenticated", "run acme login first")` when there is no token); any other error is exit 8 (`unavailable`), or 130 after Ctrl-C.
+
+`commands.HTTPSender(url, prepare)` makes one POST of `{query, variables}` with the run's context; `prepare` adds headers to each `*http.Request` and may refuse with an error. `commands.HTTPSenderWith(client, url, prepare)` takes an `*http.Client` (a proxy, a timeout, a test transport). A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for the error mapping. Retries, timeouts, logging and other transports are the app's: write a `Sender` that does them.
 
 ## The four kinds
 
@@ -26,7 +98,7 @@ The code on this page comes from [`example-commands/main.go`](../../example-comm
 | Add | `custom.<name>` with `"mode": "add"` | `app.Add(name, Handler)` | A new command: `todo stats`, `init`, `run -- cmd`. |
 | Replace | `custom.<name>` with `"mode": "replace", "replaces": "<field>"` | `app.Replace(name, Handler)` | Take over a generated command (new name, extra steps), keeping its flags and document. |
 | Wrap | `custom.<label>` with `"mode": "wrap", "wraps": "<command>"` | `app.Wrap(command, Wrapper)` | Run code before and after a generated command, which still runs. |
-| Hook | `hooks.before` / `hooks.after` | `app.Hook(name, Hook)` | Change every request or answer of a set of commands (headers, variables, data). |
+| Hook | `hooks.before` / `hooks.after` | `app.Hook(name, Hook)` | Look at or change every request or answer of a set of commands (variables, data). |
 
 Plus `app.Format(name, Renderer)` for an output format written in Go.
 
@@ -50,7 +122,7 @@ The runner mounts the declared flags (`type` is `string`, `bool`, `int` or `stri
 
 ```go
 // todoStats counts open and done todos, in total or per user. It pages
-// through `todo list` with the same auth, retries and hooks as the
+// through `todo list` with the same Send, hooks and errors as the
 // generated commands.
 func todoStats(c *commands.Ctx) error {
 	const pageSize = 50
@@ -118,7 +190,7 @@ Under `--dry-run`, `c.Call` prints the request it would send and returns a nil `
 
 ```
 $ acme todo stats --dry-run
-{"url":"http://localhost:8081/query","operation":"todos","document":"query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }","variables":{"pagination":{"limit":50,"offset":0}},"headers":{"Authorization":"[redacted]"}}
+{"operation":"todos","kind":"query","document":"query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }","variables":{"pagination":{"limit":50,"offset":0}}}
 ```
 
 `c.Call` does not ask for confirmation: a custom command that changes data calls `c.Confirm` itself.
@@ -204,33 +276,44 @@ marking every todo done
 
 ## Hooks
 
-A hook runs before each request or after each answer of the commands the config names. It is registered by name in Go and switched on by glob in the config. The example tags every request with a header:
+A hook runs before each request is handed to the app's `Send`, or after each answer, for the commands the config names. It is registered by name in Go and switched on by glob in the config. The example's `trace` hook prints each request on stderr when `ACME_TRACE=1` is set:
 
 ```jsonc
 "hooks": {
-  "before": [{ "hook": "client-tag", "commands": ["*"] }]
+  "before": [{ "hook": "trace", "commands": ["*"] }]
 }
 ```
 
 ```go
-// clientTag tags every request with the client name and version, so the
-// server can tell CLI traffic apart.
-func clientTag(h *commands.HookCtx) error {
-	h.Headers.Set("X-Acme-Client", "acme-cli/"+version)
-	return nil
+// trace is a before hook: with ACME_TRACE=1 it prints each request's
+// command and document on stderr (variables are a redacted copy, so a
+// secret never shows).
+func trace(getenv func(string) string, app *commands.App) commands.Hook {
+	return func(h *commands.HookCtx) error {
+		if getenv("ACME_TRACE") != "1" {
+			return nil
+		}
+		b, err := json.Marshal(map[string]any{"command": h.Command, "document": h.Document, "variables": h.Variables})
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(app.Root().ErrOrStderr(), string(b))
+		return err
+	}
 }
 ```
 
 ```go
-app.Hook("client-tag", clientTag)
+app.Hook("trace", trace(getenv, app))
 ```
 
-mockapi's `requestHeader` field shows what arrived:
+```
+$ echo s3cret | ACME_TRACE=1 acme echo --message-stdin
+{"command":"echo","document":"query($message: String!) { echo(message: $message) }","variables":{"message":"[redacted]"}}
+"s3cret"
+```
 
-```
-$ acme request-header X-Acme-Client
-"acme-cli/dev"
-```
+The first line went to stderr, the answer to stdout. The secret variable is `[redacted]` in the hook's copy; the server got the real value.
 
 `commands` globs: `["*"]` is every command, `["todo *"]` a group, `"!glob"` excludes (`["*", "!user *"]`); a list of only exclusions means every other command.
 
@@ -241,13 +324,11 @@ What a hook sees (`*commands.HookCtx`):
 | `Phase` | `commands.Before` or `commands.After`. |
 | `Command` | The command's name (`todo list`). |
 | `Document` | The GraphQL document. |
-| `Variables` | A copy of the variables with secret ones as `[redacted]`. Changes to non-secret variables are sent. |
-| `Headers` | The request headers without the auth header. Changes are sent. |
+| `Variables` | A copy of the variables with secret ones as `[redacted]`. In a before hook, changes to non-secret variables are sent. |
 | `Data` | After: the answer's `data` as JSON. Replace it to change what is printed. |
 | `Errors` | After: the answer's GraphQL errors (`Message`, `Path`, `Extensions`). |
-| `Profile()` | The current profile's name, `Host()` and `Field(name)`; never the token. |
 
-A before hook runs for every page and every retry. A hook that returns an error stops the command with exit 1, or with the exit of a `commands.Exit` error. An after hook that rewrites the data:
+There are no headers and no token in a hook: they are the sender's. A header every request needs goes in the app's `Send` (as acme's `X-Acme-Client`). A before hook runs for every page and every lookup. A hook that returns an error stops the command with exit 1, or with the exit of a `commands.Exit` error. An after hook that rewrites the data:
 
 ```go
 func upperText(h *commands.HookCtx) error {
@@ -310,20 +391,19 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Stdin`, `c.Stdout`, `c.Stderr` | The app's streams. Data to `c.Stdout`, notes to `c.Stderr`. |
 | `c.Context` | The run's `context.Context`; cancelled on Ctrl-C. |
 | `c.Name()` | The running command's name. |
-| `c.Value(name) (value, source string)` | A [value](config-reference.md#projectfile-values-arguments) and where it came from (`flag`, `env`, `projectFile`, `profile`, `default`, `fallback`); `"", ""` when unset. |
+| `c.Value(name) (value, source string)` | A [value](config-reference.md#values-arguments) and where it came from (`flag`, `app`, `default`, `fallback`); `"", ""` when unset. |
 | `c.RequireValue(name) (string, error)` | A value, or the exit-2 error that names every source tried. |
-| `c.Call(command, vars) (*Result, error)` | Run a generated command by name, with the same auth, values, resolvers, retries, hooks and error mapping. `vars` are keyed by argument name and may leave out bound and resolved arguments. No confirmation is asked. Under `--dry-run` it prints the request and returns `nil, nil`. |
-| `c.Query(doc, vars, &out) error` | Send any GraphQL document with the app's auth and errors; decodes `data` into `out` (when not nil). |
+| `c.Call(command, vars) (*Result, error)` | Run a generated command by name, through the app's `Send`, with the same values, resolvers, hooks and error mapping. `vars` are keyed by argument name and may leave out bound and resolved arguments. No confirmation is asked. Under `--dry-run` it prints the request and returns `nil, nil`. |
+| `c.Query(doc, vars, &out) error` | Send any GraphQL document through the app's `Send`, with the same hooks and errors; decodes `data` into `out` (when not nil). |
 | `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected output format, with `--jq` and masking. |
 | `c.DryRun() bool` | Whether `--dry-run` was given. |
 | `c.IsTerminal() bool` | Whether stdin is a terminal. |
-| `c.NoInput() bool` | Whether prompts are off (`--no-input`, `<PREFIX>_NO_INPUT=1`, or no terminal). |
+| `c.NoInput() bool` | Whether prompts are off (stdin is not a terminal). |
 | `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal, else exit 2 naming the flag. Never from argv. |
 | `c.Confirm(msg) error` | `[y/N]` on a terminal; `--yes` skips it; without a terminal and `--yes`, the exit-10 error. |
-| `c.SignedIn() bool` | Whether a token is available from any source. |
-| `c.Profile()` | The current profile: `Name`, `Host()`, `Field(name)`. Never the token. |
-| `c.SaveProfileField(k, v) error` | Write one field of the current profile. |
-| `c.Now()` | The app's clock (replaceable in tests with `commands.WithClock`). |
+| `c.Now()` | The app's clock (replaceable in tests with `Options.Now`). |
+
+Sign-in state, profiles and tokens are not on `Ctx`: they are the app's, and a handler reads them the way the rest of the app does.
 
 `*commands.Result`, from `c.Call`:
 
@@ -342,24 +422,21 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 
 Any other error from a handler ends with exit 1 and code `api_error`. Errors from `c.Call` and `c.Query` keep their own code and exit: return them as they are.
 
-## App options
+## Mount options
 
-`commands.New(list, opts...)` takes:
+`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root command; `commands.MustMount` panics on an error instead (the list is embedded at build time, so a failure is a build error a test catches). Mount fails, naming the clash, when a generated command or group, or a translation flag, clashes with one of the app's commands or flags.
 
 | Option | Meaning |
 |---|---|
-| `WithVersion(v)` | Version shown by `version` and sent in the User-Agent. Set it from `-ldflags "-X main.version=..."`. |
-| `WithStdio(in, out, err)` | Replace the streams (tests). |
-| `WithHTTPClient(c)` | Replace the HTTP client (tests, proxies). |
-| `WithKeyring(k)` | Replace the OS keychain with any value that has `Get(service, user)`, `Set(service, user, secret)` and `Delete(service, user)` (tests). |
-| `WithEnv(map)` | Replace the process environment (tests). |
-| `WithConfigDir(dir)` | Folder for profiles and credentials (tests). |
-| `WithDir(dir)` | Folder the project file search starts in (tests). |
-| `WithTerminal(in, out, err)` | Say which streams are terminals instead of asking the OS (tests). |
-| `WithClock(now, sleep)` | Replace the clock and the wait between retries (tests). |
-| `WithBrowser(open)` | Replace how device login opens the verification page. |
+| `Send` | Required. `func(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error)`: sends every request. `cmd` is the running command (nil for a lookup made outside one), so the sender can read the app's flags. See [Mount](#mount-the-app-and-the-runner). |
+| `Value` | `func(ctx context.Context, cmd *cobra.Command, name string) (string, bool)`: fills a config [value](config-reference.md#values-arguments) (a workspace id, a project slug) from the app's own settings. Asked after the value's flag and before its default and fallback lookup. |
+| `Flags` | `map[string]commands.FlagName`: rename, shorten or turn off translation flags, keyed by their default names (`commandspec.FlagOutput`, ...). See [translation flags](config-reference.md#translation-flags). |
+| `Version` | Shown by `describe`. The app's own `version` command and `--version` are its own. |
+| `Stdin`, `Stdout`, `Stderr` | Replace the streams (tests). Default: the process's. |
+| `Terminal` | `&commands.Terminal{In, Out, Err}`: say which streams are terminals instead of asking the OS (tests). |
+| `Now` | Replace the clock (tests). |
 
-`app.Run(args) int` runs the app and returns the exit code; `main` passes it to `os.Exit`. `app.List()` returns the parsed command list.
+`app.Run(args) int` runs the root command and returns the exit code; `main` passes it to `os.Exit`. `app.Root()` is the root command, `app.List()` the parsed command list.
 
 ## The start-up check and the staleness test
 
@@ -371,7 +448,7 @@ Two things can drift: the Go registrations against the config, and the committed
 // TestRegistrations runs the start-up check: every custom command and hook
 // the config declares is registered in Go, and nothing else is.
 func TestRegistrations(t *testing.T) {
-	if err := newApp().Check(); err != nil {
+	if err := newApp(func(string) string { return "" }, commands.Options{}).Check(); err != nil {
 		t.Fatal(err)
 	}
 }

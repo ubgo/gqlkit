@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/store"
+	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/schemagql"
@@ -60,19 +60,11 @@ type Mutation {
 
 // shopConfig is the config the runner tests generate from.
 const shopConfig = `{
-  "app": { "name": "acme", "summary": "Acme shop", "envPrefix": "ACME" },
-  "server": { "retries": { "backoff": "1ms", "maxBackoff": "2ms" }, "headers": { "X-Acme-Client": "cli/{version}" } },
-  "auth": {
-    "login": { "verify": { "operation": "me", "select": "id name workspaceId" }, "save": { "workspaceId": ".workspaceId" } },
-    "whoami": { "operation": "me" },
-    "legacy": { "file": "{configDir}/config.json", "token": ".token", "host": ".host" }
-  },
-  "profiles": { "fields": { "workspaceId": { "set": "login" }, "region": { "set": "user" } } },
-  "projectFile": { "name": "acme.json" },
+  "app": { "name": "acme", "summary": "Acme shop" },
   "values": {
-    "workspaceId": { "flag": "", "env": "", "profile": "workspaceId" },
-    "project": { "flag": "project", "short": "p", "projectFile": ".project" },
-    "environment": { "flag": "env", "short": "e", "projectFile": ".environment", "default": "dev" }
+    "workspaceId": { "flag": "" },
+    "project": { "flag": "project", "short": "p" },
+    "environment": { "flag": "env", "short": "e", "default": "dev" }
   },
   "arguments": {
     "workspaceId": { "value": "workspaceId" },
@@ -207,57 +199,39 @@ func (f *fakeServer) requests() []gqlReq {
 	return append([]gqlReq(nil), f.reqs...)
 }
 
-// memKeyring is an in-memory keychain.
-type memKeyring struct {
-	mu sync.Mutex
-	m  map[string]string
-}
-
-func (k *memKeyring) Get(s, u string) (string, error) {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	if v, ok := k.m[s+"/"+u]; ok {
-		return v, nil
-	}
-	return "", store.ErrNotFound
-}
-func (k *memKeyring) Set(s, u, v string) error {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	if k.m == nil {
-		k.m = map[string]string{}
-	}
-	k.m[s+"/"+u] = v
-	return nil
-}
-func (k *memKeyring) Delete(s, u string) error {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	delete(k.m, s+"/"+u)
-	return nil
-}
-
-// env is a test environment: a temp home and config dir, a fake keychain,
-// a fake server and a recorded clock.
+// env is a test environment: a fake server, the app's settings (its
+// token and the values it gives through Options.Value), and terminal
+// state.
 type env struct {
-	t       *testing.T
-	list    []byte
-	fake    *fakeServer
-	keyring *memKeyring
-	home    string
-	cfgDir  string
-	cwd     string
-	vars    map[string]string
-	tty     [3]bool
-	sleeps  []time.Duration
-	setup   func(a *App)
+	t    *testing.T
+	list []byte
+	fake *fakeServer
+	// token is what the test app's Send puts in Authorization ("" none).
+	token string
+	// appValues answer Options.Value.
+	appValues map[string]string
+	tty       [3]bool
+	// flags are Options.Flags.
+	flags map[string]FlagName
+	setup func(a *App)
+	// sent counts the app's Send calls.
+	sent int
+	// sendHost records the app's --host flag as Send saw it.
+	sendHost string
 }
 
 func newEnv(t *testing.T, list []byte) *env {
-	home := t.TempDir()
-	e := &env{t: t, list: list, fake: newFake(t), keyring: &memKeyring{}, home: home, cfgDir: filepath.Join(home, ".config", "acme"), cwd: home}
-	e.vars = map[string]string{"HOME": home, "ACME_HOST": e.fake.srv.URL}
-	return e
+	return &env{t: t, list: list, fake: newFake(t), token: "tok_test", appValues: map[string]string{}}
+}
+
+// appRoot is the test app's own root command: it has its own persistent
+// --host and --profile flags and a login command, as a real app would.
+func appRoot() *cobra.Command {
+	root := &cobra.Command{Use: "acme", Short: "Acme shop"}
+	root.PersistentFlags().String("host", "", "server URL (the app's own flag)")
+	root.PersistentFlags().String("profile", "", "profile (the app's own flag)")
+	root.AddCommand(&cobra.Command{Use: "login", Short: "Sign in (the app's own command)", RunE: func(*cobra.Command, []string) error { return nil }})
+	return root
 }
 
 // result is one run's outcome.
@@ -271,17 +245,37 @@ func (e *env) run(stdin string, args ...string) result {
 	e.t.Helper()
 	var out, errOut bytes.Buffer
 	now := time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)
-	a := New(e.list,
-		WithVersion("v1.2.3"),
-		WithStdio(strings.NewReader(stdin), &out, &errOut),
-		WithEnv(e.vars),
-		WithKeyring(e.keyring),
-		WithConfigDir(e.cfgDir),
-		WithDir(e.cwd),
-		WithTerminal(e.tty[0], e.tty[1], e.tty[2]),
-		WithClock(func() time.Time { return now }, func(_ context.Context, d time.Duration) error { e.sleeps = append(e.sleeps, d); return nil }),
-		WithBrowser(func(string) error { return nil }),
-	)
+	root := appRoot()
+	http := HTTPSender(e.fake.srv.URL+"/graphql", func(r *http.Request) error {
+		r.Header.Set("User-Agent", "acme/v1.2.3")
+		if e.token != "" {
+			r.Header.Set("Authorization", "Bearer "+e.token)
+		}
+		return nil
+	})
+	a, err := Mount(root, e.list, Options{
+		Send: func(ctx context.Context, cmd *cobra.Command, req Request) (*Response, error) {
+			e.sent++
+			if cmd != nil {
+				e.sendHost, _ = cmd.Flags().GetString("host")
+			}
+			return http(ctx, cmd, req)
+		},
+		Value: func(_ context.Context, _ *cobra.Command, name string) (string, bool) {
+			v, ok := e.appValues[name]
+			return v, ok
+		},
+		Flags:    e.flags,
+		Version:  "v1.2.3",
+		Stdin:    strings.NewReader(stdin),
+		Stdout:   &out,
+		Stderr:   &errOut,
+		Terminal: &Terminal{e.tty[0], e.tty[1], e.tty[2]},
+		Now:      func() time.Time { return now },
+	})
+	if err != nil {
+		return result{code: -1, stderr: err.Error()}
+	}
 	if e.setup != nil {
 		e.setup(a)
 	}
@@ -305,22 +299,4 @@ func (r result) errLine(t *testing.T) Error {
 		t.Fatalf("stderr's last line is not a JSON error: %q", r.stderr)
 	}
 	return e
-}
-
-// login saves a token for the default profile through the store.
-func (e *env) login(token string, fields map[string]string) {
-	e.t.Helper()
-	st := &store.Store{Dir: e.cfgDir, Mode: commandspec.StoreAuto, Service: "acme", Keyring: e.keyring}
-	if _, err := st.SetToken("default", e.fake.srv.URL, token); err != nil {
-		e.t.Fatal(err)
-	}
-	p, _ := st.LoadProfiles()
-	f := map[string]string{"host": e.fake.srv.URL}
-	for k, v := range fields {
-		f[k] = v
-	}
-	p.Profiles["default"] = f
-	if err := st.SaveProfiles(p); err != nil {
-		e.t.Fatal(err)
-	}
 }

@@ -39,7 +39,7 @@ func (inv *invocation) commandsAlias() *cobra.Command {
 func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	l := inv.list
 	if llms {
-		_, err := io.WriteString(inv.app.out, commandgen.Llms(l))
+		_, err := io.WriteString(inv.app.out, commandgen.LlmsWith(l, inv.app.opts.Flags))
 		return err
 	}
 	if name != "" {
@@ -49,29 +49,23 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 		}
 		out := &output.Object{Values: map[string]any{}}
 		out.Set("app", l.App.Name)
-		out.Set("version", inv.app.version)
+		out.Set("version", inv.app.opts.Version)
 		out.Set("command", inv.describeOne(c))
 		out.Set("exitCodes", inv.exitCodes())
 		return inv.describeWrite(out, asJSON)
 	}
 	out := &output.Object{Values: map[string]any{}}
 	out.Set("app", l.App.Name)
-	out.Set("version", inv.app.version)
+	out.Set("version", inv.app.opts.Version)
 	out.Set("summary", l.App.Summary)
-	auth := &output.Object{Values: map[string]any{}}
-	auth.Set("env", l.Auth.Env)
-	auth.Set("stdinFlag", "--"+commandspec.FlagTokenStdin)
-	auth.Set("header", l.Auth.Header)
-	auth.Set("sources", l.Auth.Sources)
-	out.Set("auth", auth)
 	var globals []any
-	for _, f := range commandgen.GlobalFlags(l) {
+	for _, f := range commandgen.TranslationFlags(inv.app.opts.Flags) {
 		o := &output.Object{Values: map[string]any{}}
 		o.Set("flag", f[0])
 		o.Set("doc", f[1])
 		globals = append(globals, o)
 	}
-	out.Set("globalFlags", globals)
+	out.Set("flags", globals)
 	var values []any
 	for _, n := range sortedKeys(l.Values) {
 		values = append(values, inv.describeValue(n))
@@ -128,14 +122,8 @@ func (inv *invocation) describeValue(n string) *output.Object {
 	if v.Short != "" {
 		o.Set("short", v.Short)
 	}
-	if e := commandspec.OrDefault(v.Env, ""); e != "" {
-		o.Set("env", e)
-	}
-	if v.ProjectFile != "" {
-		o.Set("projectFile", v.ProjectFile)
-	}
-	if v.Profile != "" {
-		o.Set("profile", v.Profile)
+	if inv.app.opts.Value != nil {
+		o.Set("app", true)
 	}
 	if v.Default != nil {
 		o.Set("default", *v.Default)

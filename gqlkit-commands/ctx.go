@@ -170,7 +170,7 @@ func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 	if out == nil {
 		return nil
 	}
-	return json.Unmarshal(ans.data, out)
+	return json.Unmarshal(ans.Data, out)
 }
 
 func kindOfDoc(doc string) string {
@@ -248,30 +248,6 @@ func trimNewline(s string) string {
 // no --yes it returns the exit-10 error.
 func (c *Ctx) Confirm(msg string) error {
 	return c.inv.askYes(msg, c.Name()+" changes data; pass --yes to run it without a terminal.")
-}
-
-// SignedIn reports whether a token source (stdin, env, a profile's or the
-// saved login) gives a token, without sending a request. A command that
-// works offline but checks its input when it can uses it.
-func (c *Ctx) SignedIn() bool {
-	tok, err := c.inv.resolveToken()
-	return err == nil && tok != ""
-}
-
-// Profile is the current profile's name and fields (never the token).
-func (c *Ctx) Profile() Profile {
-	f, _ := c.inv.profileFields()
-	name, _, _ := c.inv.resolveProfile()
-	return Profile{Name: name, fields: f}
-}
-
-// SaveProfileField writes one field of the current profile.
-func (c *Ctx) SaveProfileField(k, v string) error {
-	name, _, err := c.inv.resolveProfile()
-	if err != nil {
-		return err
-	}
-	return c.inv.saveProfile(name, map[string]string{k: v})
 }
 
 // Now is the app's clock.

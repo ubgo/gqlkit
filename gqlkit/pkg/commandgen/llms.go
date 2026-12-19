@@ -10,11 +10,44 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// Llms writes the llms.txt page of an app: what it does, how to sign in
-// without a terminal, global flags, values, every visible command with its
-// flags and an example, output and error rules, and the exit codes. The
-// runner prints the same page with `describe --llms`.
-func Llms(l *commandspec.List) string {
+// Llms writes the llms.txt page of an app with the translation flags under
+// their default names: what it does, the flags, values, every visible
+// command with its flags and an example, output and error rules, and the
+// exit codes. The runner prints the same page with `describe --llms`,
+// with the flag names the app chose (LlmsWith).
+func Llms(l *commandspec.List) string { return LlmsWith(l, nil) }
+
+// FlagName is how an app mounts one translation flag: its name, its
+// one-letter short form, or off. The zero value keeps the default.
+type FlagName struct {
+	Name  string
+	Short string
+	Off   bool
+}
+
+// defaultShort are the translation flags' default short forms.
+var defaultShort = map[string]string{commandspec.FlagOutput: "o", commandspec.FlagYes: "y"}
+
+// FlagFor is the name and short form a translation flag gets with set
+// (nil set: the defaults); on is false when it is turned off.
+func FlagFor(set map[string]FlagName, flag string) (name, short string, on bool) {
+	name, short = flag, defaultShort[flag]
+	if f, ok := set[flag]; ok {
+		if f.Off {
+			return "", "", false
+		}
+		if f.Name != "" {
+			name = f.Name
+		}
+		if f.Short != "" {
+			short = f.Short
+		}
+	}
+	return name, short, true
+}
+
+// LlmsWith is Llms with the translation flags named as set gives them.
+func LlmsWith(l *commandspec.List, set map[string]FlagName) string {
 	var b strings.Builder
 	w := func(format string, args ...any) { fmt.Fprintf(&b, format, args...) }
 	name := l.App.Name
@@ -22,20 +55,19 @@ func Llms(l *commandspec.List) string {
 	if l.App.Summary != "" {
 		w("> %s\n\n", strings.TrimSuffix(l.App.Summary, ".")+".")
 	}
-	if len(l.Auth.Sources) > 0 {
-		w("Sign in without a terminal: set %s, or pipe the token to `%s login --token-stdin`.\n", l.Auth.Env, name)
-	}
+	w("Sign-in, the server address and the app's own flags are described by `%s --help`.\n", name)
 	w("Every command prints JSON when piped; errors are one JSON line on stderr; exit codes are listed at the end.\n")
-	w("Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.\n\n")
+	yes, _, _ := FlagFor(set, commandspec.FlagYes)
+	w("Nothing ever prompts when stdin is not a terminal: pass --%s for commands that ask, and secrets through their --<flag>-stdin flag.\n\n", yes)
 
-	w("## Global flags\n\n")
-	for _, f := range GlobalFlags(l) {
+	w("## Flags of every generated command\n\n")
+	for _, f := range TranslationFlags(set) {
 		w("- `%s`: %s\n", f[0], f[1])
 	}
 	w("\n")
 
 	if len(l.Values) > 0 {
-		w("## Values\n\nShared settings, filled from (first wins): flag, env var, project file, profile, default, lookup.\n\n")
+		w("## Values\n\nShared settings, filled from (first wins): flag, the app's own settings, default, lookup.\n\n")
 		for _, n := range slices.Sorted(maps.Keys(l.Values)) {
 			v := l.Values[n]
 			var src []string
@@ -45,15 +77,6 @@ func Llms(l *commandspec.List) string {
 					s += " (-" + v.Short + ")"
 				}
 				src = append(src, s)
-			}
-			if e := commandspec.OrDefault(v.Env, ""); e != "" {
-				src = append(src, e)
-			}
-			if v.ProjectFile != "" && l.ProjectFile.Name != "" {
-				src = append(src, l.ProjectFile.Name+" "+v.ProjectFile)
-			}
-			if v.Profile != "" {
-				src = append(src, "profile field "+v.Profile)
 			}
 			if v.Default != nil {
 				src = append(src, "default "+strconv.Quote(*v.Default))
@@ -135,24 +158,30 @@ func Llms(l *commandspec.List) string {
 			w("Asks before running; pass --yes without a terminal (else exit 10).\n\n")
 		}
 		if c.Paging != nil {
-			w("Paged: --all follows every page, --limit N stops after N items.\n\n")
+			all, _, _ := FlagFor(set, commandspec.FlagAll)
+			limit, _, _ := FlagFor(set, commandspec.FlagLimit)
+			w("Paged: --%s follows every page, --%s N stops after N items.\n\n", all, limit)
 		}
 		for _, ex := range c.Examples {
 			w("```\n%s\n```\n\n", ex)
 		}
 	}
 
+	fl := func(flag string) string {
+		n, _, _ := FlagFor(set, flag)
+		return "--" + n
+	}
 	w("## Output\n\n")
-	w("- Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line.\n")
-	w("- -o FORMAT: json, table")
+	w("- Piped (or %s): compact JSON of the answer; lists with %s are one JSON object per line.\n", fl(commandspec.FlagJSON), fl(commandspec.FlagAll))
+	w("- %s FORMAT: json, table", fl(commandspec.FlagOutput))
 	if commandspec.IsTrue(l.Output.YAML) {
 		w(", yaml")
 	}
 	for _, f := range slices.Sorted(maps.Keys(l.Output.Formats)) {
 		w(", %s", f)
 	}
-	w(".\n- --jq EXPR filters the JSON answer; --select FIELDS replaces the selection.\n")
-	w("- Secret fields are masked (%s) unless --%s is given.\n\n", l.Secrets.Mask, l.Secrets.ShowFlag)
+	w(".\n- %s EXPR filters the JSON answer; %s FIELDS replaces the selection.\n", fl(commandspec.FlagJQ), fl(commandspec.FlagSelect))
+	w("- Secret fields are masked (%s) unless %s is given.\n\n", l.Secrets.Mask, fl(commandspec.FlagShowSecrets))
 
 	w("## Errors and exit codes\n\n")
 	w("An error is one JSON line on stderr: {\"code\",\"message\",\"exit\",\"path\",\"requestId\"}.\n\n")
@@ -226,13 +255,11 @@ func ExitCodes(l *commandspec.List) [][2]string {
 	return out
 }
 
-// GlobalFlags describes the global flags the app mounts, as [flag, doc]
-// pairs; the runner's describe uses the same list.
-func GlobalFlags(l *commandspec.List) [][2]string {
+// TranslationFlags describes the flags the runner adds to every generated
+// command, named as set gives them, as [flag, doc] pairs; the runner's
+// describe uses the same list.
+func TranslationFlags(set map[string]FlagName) [][2]string {
 	docs := map[string]string{
-		commandspec.FlagProfile:     "use a named profile",
-		commandspec.FlagHost:        "server URL (also " + l.App.EnvPrefix + "_HOST)",
-		commandspec.FlagTokenStdin:  "read the token from stdin (there is no --token flag)",
 		commandspec.FlagOutput:      "output format",
 		commandspec.FlagJSON:        "compact JSON (same as -o json)",
 		commandspec.FlagJQ:          "jq expression over the answer",
@@ -242,29 +269,19 @@ func GlobalFlags(l *commandspec.List) [][2]string {
 		commandspec.FlagYes:         "answer yes to confirmations",
 		commandspec.FlagDryRun:      "print the request, send nothing",
 		commandspec.FlagShowSecrets: "print secret fields unmasked",
-		commandspec.FlagTimeout:     "whole-request timeout",
-		commandspec.FlagVerbose:     "log method, URL, status and timing to stderr",
-		commandspec.FlagTrace:       "also log the document and variables (secrets redacted)",
-		commandspec.FlagNoColor:     "no colour",
-		commandspec.FlagNoInput:     "never prompt (also " + l.App.EnvPrefix + "_NO_INPUT=1)",
 		commandspec.FlagNoHeaders:   "tables without a header row",
 	}
 	var out [][2]string
 	for _, f := range commandspec.GlobalFlagValues {
-		if !l.Flags.Global[f] {
+		name, short, on := FlagFor(set, f)
+		if !on {
 			continue
 		}
-		if f == commandspec.FlagDryRun && !commandspec.IsTrue(l.Agents.DryRun) {
-			continue
+		shown := "--" + name
+		if short != "" {
+			shown = "-" + short + ", " + shown
 		}
-		name := "--" + f
-		if f == commandspec.FlagShowSecrets {
-			name = "--" + l.Secrets.ShowFlag
-		}
-		if s := l.Flags.Short[f]; s != "" {
-			name = "-" + s + ", " + name
-		}
-		out = append(out, [2]string{name, docs[f]})
+		out = append(out, [2]string{shown, docs[f]})
 	}
 	return out
 }

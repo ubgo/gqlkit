@@ -2,30 +2,7 @@
   "app": "acme",
   "version": "v1.2.3",
   "summary": "Acme shop",
-  "auth": {
-    "env": "ACME_TOKEN",
-    "stdinFlag": "--token-stdin",
-    "header": "Authorization",
-    "sources": [
-      "stdin",
-      "env",
-      "profile",
-      "saved"
-    ]
-  },
-  "globalFlags": [
-    {
-      "flag": "--profile",
-      "doc": "use a named profile"
-    },
-    {
-      "flag": "--host",
-      "doc": "server URL (also ACME_HOST)"
-    },
-    {
-      "flag": "--token-stdin",
-      "doc": "read the token from stdin (there is no --token flag)"
-    },
+  "flags": [
     {
       "flag": "-o, --output",
       "doc": "output format"
@@ -63,26 +40,6 @@
       "doc": "print secret fields unmasked"
     },
     {
-      "flag": "--timeout",
-      "doc": "whole-request timeout"
-    },
-    {
-      "flag": "--verbose",
-      "doc": "log method, URL, status and timing to stderr"
-    },
-    {
-      "flag": "--trace",
-      "doc": "also log the document and variables (secrets redacted)"
-    },
-    {
-      "flag": "--no-color",
-      "doc": "no colour"
-    },
-    {
-      "flag": "--no-input",
-      "doc": "never prompt (also ACME_NO_INPUT=1)"
-    },
-    {
       "flag": "--no-headers",
       "doc": "tables without a header row"
     }
@@ -92,20 +49,18 @@
       "name": "environment",
       "flag": "env",
       "short": "e",
-      "env": "ACME_ENVIRONMENT",
-      "projectFile": ".environment",
+      "app": true,
       "default": "dev"
     },
     {
       "name": "project",
       "flag": "project",
       "short": "p",
-      "env": "ACME_PROJECT",
-      "projectFile": ".project"
+      "app": true
     },
     {
       "name": "workspaceId",
-      "profile": "workspaceId"
+      "app": true
     }
   ],
   "commands": [
@@ -173,20 +128,18 @@
           "name": "environment",
           "flag": "env",
           "short": "e",
-          "env": "ACME_ENVIRONMENT",
-          "projectFile": ".environment",
+          "app": true,
           "default": "dev"
         },
         {
           "name": "project",
           "flag": "project",
           "short": "p",
-          "env": "ACME_PROJECT",
-          "projectFile": ".project"
+          "app": true
         },
         {
           "name": "workspaceId",
-          "profile": "workspaceId"
+          "app": true
         }
       ],
       "confirm": null,
@@ -245,20 +198,18 @@
           "name": "environment",
           "flag": "env",
           "short": "e",
-          "env": "ACME_ENVIRONMENT",
-          "projectFile": ".environment",
+          "app": true,
           "default": "dev"
         },
         {
           "name": "project",
           "flag": "project",
           "short": "p",
-          "env": "ACME_PROJECT",
-          "projectFile": ".project"
+          "app": true
         },
         {
           "name": "workspaceId",
-          "profile": "workspaceId"
+          "app": true
         }
       ],
       "confirm": {
@@ -528,7 +479,7 @@
       "values": [
         {
           "name": "workspaceId",
-          "profile": "workspaceId"
+          "app": true
         }
       ],
       "confirm": null,
@@ -570,20 +521,18 @@
           "name": "environment",
           "flag": "env",
           "short": "e",
-          "env": "ACME_ENVIRONMENT",
-          "projectFile": ".environment",
+          "app": true,
           "default": "dev"
         },
         {
           "name": "project",
           "flag": "project",
           "short": "p",
-          "env": "ACME_PROJECT",
-          "projectFile": ".project"
+          "app": true
         },
         {
           "name": "workspaceId",
-          "profile": "workspaceId"
+          "app": true
         }
       ],
       "confirm": {
@@ -624,20 +573,18 @@
           "name": "environment",
           "flag": "env",
           "short": "e",
-          "env": "ACME_ENVIRONMENT",
-          "projectFile": ".environment",
+          "app": true,
           "default": "dev"
         },
         {
           "name": "project",
           "flag": "project",
           "short": "p",
-          "env": "ACME_PROJECT",
-          "projectFile": ".project"
+          "app": true
         },
         {
           "name": "workspaceId",
-          "profile": "workspaceId"
+          "app": true
         }
       ],
       "confirm": null,
@@ -728,20 +675,18 @@
           "name": "environment",
           "flag": "env",
           "short": "e",
-          "env": "ACME_ENVIRONMENT",
-          "projectFile": ".environment",
+          "app": true,
           "default": "dev"
         },
         {
           "name": "project",
           "flag": "project",
           "short": "p",
-          "env": "ACME_PROJECT",
-          "projectFile": ".project"
+          "app": true
         },
         {
           "name": "workspaceId",
-          "profile": "workspaceId"
+          "app": true
         }
       ],
       "confirm": null,

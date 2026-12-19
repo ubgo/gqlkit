@@ -4,91 +4,12 @@
   "schemaHash": "70cfa6197680f32cce0969a31125583512b6f2f07b35be1c69c8ababa9c40a27",
   "configHash": "4255a2f247b689c2cbb7c7989b3521b42021f0e14ea4a81b9cca5501eac70404",
   "app": {
-    "name": "notes",
-    "version": "dev",
-    "envPrefix": "NOTES",
-    "builtins": [
-      "login",
-      "logout",
-      "whoami",
-      "profile",
-      "describe",
-      "version",
-      "completion",
-      "api"
-    ]
-  },
-  "server": {
-    "path": "/graphql",
-    "timeout": "30s",
-    "connectTimeout": "10s",
-    "retries": {
-      "max": 2,
-      "backoff": "500ms",
-      "maxBackoff": "10s",
-      "maxWait": "1m0s",
-      "on": [
-        "network",
-        "429",
-        "502",
-        "503",
-        "504"
-      ],
-      "mutations": "unsent"
-    },
-    "insecureHosts": [
-      "localhost",
-      "127.0.0.1",
-      "::1"
-    ]
-  },
-  "auth": {
-    "sources": [
-      "stdin",
-      "env",
-      "profile",
-      "saved"
-    ],
-    "env": "NOTES_TOKEN",
-    "header": "Authorization",
-    "scheme": "Bearer",
-    "store": "auto",
-    "keychainService": "notes",
-    "login": {
-      "mode": "paste",
-      "hostPrompt": true
-    },
-    "device": {
-      "clientId": "notes",
-      "openBrowser": true
-    },
-    "logout": {}
-  },
-  "profiles": {
-    "default": "default",
-    "env": "NOTES_PROFILE"
-  },
-  "projectFile": {
-    "walkUp": true,
-    "stopAt": "home",
-    "denyKeys": [
-      "token",
-      "secret",
-      "password",
-      "apiKey",
-      "key"
-    ]
+    "name": "notes"
   },
   "values": {},
   "arguments": {},
   "flags": {
     "case": "kebab",
-    "short": {
-      "help": "h",
-      "output": "o",
-      "profile": "",
-      "yes": "y"
-    },
     "inputObjects": {
       "flatten": 1,
       "prefix": "none",
@@ -104,27 +25,7 @@
     "time": {
       "relative": true
     },
-    "fileRef": "@",
-    "global": {
-      "all": true,
-      "dry-run": true,
-      "host": true,
-      "jq": true,
-      "json": true,
-      "limit": true,
-      "no-color": true,
-      "no-headers": true,
-      "no-input": true,
-      "output": true,
-      "profile": true,
-      "select": true,
-      "show-secrets": true,
-      "timeout": true,
-      "token-stdin": true,
-      "trace": true,
-      "verbose": true,
-      "yes": true
-    }
+    "fileRef": "@"
   },
   "output": {
     "default": {
@@ -150,8 +51,7 @@
       "*.secret",
       "*.token"
     ],
-    "mask": "••••••",
-    "showFlag": "show-secrets"
+    "mask": "••••••"
   },
   "paging": {
     "styles": [
@@ -215,7 +115,6 @@
   "agents": {
     "describe": true,
     "llmsTxt": "llms.txt",
-    "dryRun": true,
     "rawApi": true
   },
   "commands": [
