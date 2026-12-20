@@ -5,17 +5,17 @@ package commandspec
 // the app hands it to commands.Mount. Hooks (commandgen.Hook) read and
 // change every field before the code is written.
 type List struct {
-	App        App                     `json:"app"`
-	Values     map[string]*Value       `json:"values"`
-	Arguments  map[string]*ListBinding `json:"arguments"`
-	Flags      Flags                   `json:"flags"`
-	Output     Output                  `json:"output"`
-	Secrets    Secrets                 `json:"secrets"`
-	Paging     Paging                  `json:"paging"`
-	Errors     Errors                  `json:"errors"`
-	Hooks      Hooks                   `json:"hooks"`
-	Agents     Agents                  `json:"agents"`
-	Groups     map[string][]string     `json:"groups,omitempty"`
+	App       App                     `json:"app"`
+	Values    map[string]*Value       `json:"values"`
+	Arguments map[string]*ListBinding `json:"arguments"`
+	Flags     Flags                   `json:"flags"`
+	Output    Output                  `json:"output"`
+	Secrets   Secrets                 `json:"secrets"`
+	Paging    Paging                  `json:"paging"`
+	Errors    Errors                  `json:"errors"`
+	Hooks     Hooks                   `json:"hooks"`
+	Agents    Agents                  `json:"agents"`
+	Groups    map[string][]string     `json:"groups,omitempty"`
 	// ListVerb is the verb a bare group command runs when it is not
 	// "list".
 	ListVerb string     `json:"listVerb,omitempty"`

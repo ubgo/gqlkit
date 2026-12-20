@@ -31,7 +31,7 @@ curl -sL https://raw.githubusercontent.com/ubgo/gqlkit/main/gqlkit-sdl/install.s
 By default the scripts install the latest release into `/usr/local/bin` (with `sudo` when that folder is not writable). Set `VERSION` to pin a release and `INSTALL_DIR` to install elsewhere without `sudo`:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/ubgo/gqlkit/main/gqlkit/install.sh | VERSION=v0.14.1 INSTALL_DIR=$HOME/.local/bin sh
+curl -sL https://raw.githubusercontent.com/ubgo/gqlkit/main/gqlkit/install.sh | VERSION=v0.14.2 INSTALL_DIR=$HOME/.local/bin sh
 ```
 
 Every command and flag, with real output and exit codes: [`gqlkit`](./docs/cli-reference.md#gqlkit) · [`gqlkit-sdl`](./docs/cli-reference.md#gqlkit-sdl).
@@ -296,6 +296,7 @@ Each artifact is versioned and released independently, so each keeps its own cha
 - `gqlkit` — [CHANGELOG](./gqlkit/CHANGELOG.md)
 - `gqlkit-sdl` — [CHANGELOG](./gqlkit-sdl/CHANGELOG.md)
 - [`gqlkit-ts`](https://www.npmjs.com/package/gqlkit-ts) — [CHANGELOG](./gqlkit-ts/CHANGELOG.md)
+- `gqlkit-commands` (Go module, the command-line runner) — [CHANGELOG](./gqlkit-commands/CHANGELOG.md)
 
 The [GitHub release pages](https://github.com/ubgo/gqlkit/releases) mirror the same entries. See [what ships here](#install) for what each one is.
 

@@ -70,4 +70,4 @@ go get github.com/ubgo/gqlkit/gqlkit            # the generator (commandgen), us
 go get github.com/ubgo/gqlkit/gqlkit-commands   # the runner your app imports
 ```
 
-The runner depends on `github.com/spf13/cobra` (the app's root is a `*cobra.Command`) and on the `github.com/ubgo/gqlkit/gqlkit` module for the shared list types (`commandspec`), never the other way round. There is no `gqlkit` subcommand for command lines: the generator is the library.
+The first releases are `github.com/ubgo/gqlkit/gqlkit` v0.14.2 (the first with `commandgen` and `commandspec`) and `github.com/ubgo/gqlkit/gqlkit-commands` v0.1.0. The runner depends on `github.com/spf13/cobra` (the app's root is a `*cobra.Command`) and on the `github.com/ubgo/gqlkit/gqlkit` module for the shared list types (`commandspec`), never the other way round. There is no `gqlkit` subcommand for command lines: the generator is the library.

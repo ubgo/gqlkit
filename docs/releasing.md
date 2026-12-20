@@ -1,6 +1,6 @@
 # Release Process
 
-This monorepo contains two independently versioned CLI tools: `gqlkit` and `gqlkit-sdl`. Each has its own GoReleaser config, GitHub Actions workflow, and tag prefix.
+This monorepo contains two independently versioned CLI tools, `gqlkit` and `gqlkit-sdl`, each with its own GoReleaser config, GitHub Actions workflow, and tag prefix. It also ships the `gqlkit-commands` Go module (module tag only, see [below](#gqlkit-commands-go-module)) and the `gqlkit-ts` npm package.
 
 ## Tag Conventions
 
@@ -158,6 +158,20 @@ git tag gqlkit-sdl@v0.1.0
 git tag gqlkit-sdl/v0.1.0
 git push origin gqlkit-sdl@v0.1.0
 git push origin gqlkit-sdl/v0.1.0
+```
+
+### gqlkit-commands (Go module)
+
+`gqlkit-commands` is a Go library with no binary, so it has only the Go module tag `gqlkit-commands/vX.Y.Z`: no `@` tag, no workflow, no GitHub Release assets. Its `go.mod` requires the `gqlkit` module (for `commandspec`) and keeps a `replace` to `../gqlkit` so the repo tests both together; outside users ignore the replace and get the required `gqlkit` version.
+
+1. If the release needs a newer `gqlkit` (a change in `pkg/commandspec` or `pkg/commandgen`), release `gqlkit` first, from the same commit or an earlier one, and set the `require github.com/ubgo/gqlkit/gqlkit` line in `gqlkit-commands/go.mod` to that version before tagging. The require may name the `gqlkit` version that is tagged in the same step: the replace keeps the in-repo build working until the tag exists.
+2. Edit `gqlkit-commands/CHANGELOG.md` — add the new version section.
+3. Tag and push the module tag, then check the module resolves through the proxy:
+
+```bash
+git tag gqlkit-commands/v0.1.0
+git push origin gqlkit-commands/v0.1.0
+GOPROXY=https://proxy.golang.org GOFLAGS=-mod=mod go list -m github.com/ubgo/gqlkit/gqlkit-commands@v0.1.0
 ```
 
 ### gqlkit-ts (npm)

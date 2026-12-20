@@ -138,7 +138,7 @@ Decision pages: which option fits which situation, with a guide and an example p
 - [gqlkit README](../gqlkit/README.md), [gqlkit-sdl README](../gqlkit-sdl/README.md), [gqlkit-ts README](../gqlkit-ts/README.md): per-artifact overviews and API summaries.
 - [pkg/builder README](../gqlkit/pkg/builder/README.md) and [pkg/batch README](../gqlkit/pkg/batch/README.md): the builder and batch runtime as they are generated into every Go SDK.
 - [Design notes for code assistants](ai-friendly.md) and [llms.txt](../llms.txt).
-- Changelogs: [gqlkit](../gqlkit/CHANGELOG.md), [gqlkit-sdl](../gqlkit-sdl/CHANGELOG.md), [gqlkit-ts](../gqlkit-ts/CHANGELOG.md).
+- Changelogs: [gqlkit](../gqlkit/CHANGELOG.md), [gqlkit-sdl](../gqlkit-sdl/CHANGELOG.md), [gqlkit-ts](../gqlkit-ts/CHANGELOG.md), [gqlkit-commands](../gqlkit-commands/CHANGELOG.md).
 
 ## Runnable examples
 

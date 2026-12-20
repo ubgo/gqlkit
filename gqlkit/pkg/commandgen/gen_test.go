@@ -85,7 +85,9 @@ func TestGenerateErrors(t *testing.T) {
 	t.Parallel()
 	const sdl = `type T { id: ID! } type Query { things: [T!]! thing(id: ID!): T } type Mutation { frobnicate(id: ID!): T  createThing(id: ID!): T  thingCreate(id: ID!): T }`
 	only := func(names ...string) Option {
-		return Filter(func(op *Operation) bool { return len(names) == 0 || strings.Contains(" "+strings.Join(names, " ")+" ", " "+op.Name+" ") })
+		return Filter(func(op *Operation) bool {
+			return len(names) == 0 || strings.Contains(" "+strings.Join(names, " ")+" ", " "+op.Name+" ")
+		})
 	}
 	for _, tc := range []struct {
 		name string

@@ -1,0 +1,25 @@
+# Changelog — gqlkit-commands (Go module)
+
+All notable changes to the `github.com/ubgo/gqlkit/gqlkit-commands` Go module, the runner for command lines generated from a GraphQL schema. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
+
+Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nested module); there is no binary and no GitHub Release asset. The generator half lives in the `github.com/ubgo/gqlkit/gqlkit` module (`pkg/commandgen`, `pkg/commandspec`); see its [changelog](../gqlkit/CHANGELOG.md).
+
+## [0.1.0] — 2026-12-20
+
+First release. Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.2 or newer, the first release with `pkg/commandgen` and `pkg/commandspec`.
+
+### Added
+- `Mount` / `MustMount`: mount a generated command list (`cmdlist.List()`, written by `commandgen.Generate` from your `gen/main.go`) as commands under the app's own cobra root command. The runner only translates: command-line input into a GraphQL request, and the answer into output and exit codes. The app keeps its own flags, sign-in, token storage and version. `App.Run(args)` returns the exit code.
+- `Options.Send` sends every request (`HTTPSender` and `HTTPSenderWith` are small defaults: one POST, with a function that adds headers). `Options.Value` fills the values the app owns (a workspace, a project), with lookups through `Query`.
+- Output as JSON, YAML, tables, key-value lines (dotenv, shell), plain lines, Go templates or Go renderers (`App.Format`), globally or per command; `--jq` and `--select` built in; secret fields masked.
+- `--all` and `--limit` on the commands the list pages (Relay, cursor, offset and page-number styles, or an API's own names), streamed as NDJSON, with safety stops.
+- One JSON error line on stderr and fixed, documented exit codes, mapped from GraphQL error codes and HTTP statuses; `Exit`, `PassExit` and `SilentExit` for custom commands.
+- Confirmations for commands that change data (`--yes`, exit 10 without a terminal), `--dry-run` (prints the request with secrets redacted, sends nothing), and secret arguments that never travel in argv.
+- `describe --json`, `describe --llms` and `api graphql` for AI agents and for calls the list does not cover.
+- Custom commands and hooks in Go: `App.Add`, `Replace`, `Wrap`, `Hook`, and `App.Check` as a start-up check.
+- Translation flags only where they fit, renameable or switched off through `Options.Flags`; an API argument with the same name keeps it, and a clash with the app's own flags or commands fails at `Mount`.
+
+### Documentation
+- Guides in [docs/commands](../docs/commands/README.md): getting started, the generator reference, paging, agents and scripts, custom commands, hooks and formats, and a walkthrough of the `acme` example in [example-commands](../example-commands/README.md).
+
+[0.1.0]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.0/gqlkit-commands

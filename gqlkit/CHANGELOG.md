@@ -4,7 +4,7 @@ All notable changes to the `gqlkit` binary. Format: [Keep a Changelog](https://k
 
 Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/releases>.
 
-## [Unreleased]
+## [0.14.2] — 2026-12-20
 
 ### Added
 - `pkg/commandgen`: a Go library that generates command lines from a GraphQL schema, for the `gqlkit-commands` runner module. A project calls `commandgen.Generate(commandgen.Config{Schema, Output, Package, Scalars, Naming}, options...)` from its own `gen/main.go` and runs `go run ./gen`; `Filter`, `FilterArgs` and `FilterFields` choose operations, arguments and fields, `Hook` changes the command model in Go, and `Templates` overrides blocks of the generated code or adds files. The output is Go code (`List() *commandspec.List`) plus `llms.txt`. Nothing is switched on from names; detection only feeds the returned summary's hints. There is no subcommand and no config file for it. Guide: [docs/commands](../docs/commands/README.md).
@@ -176,6 +176,7 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - Stable download URLs (no version in artifact names).
 - Generated SDK structure: `types/`, `enums/`, `inputs/`, `scalars/`, `fields/`, `queries/`, `mutations/`, `builder/`.
 
+[0.14.2]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.2
 [0.14.1]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.1
 [0.14.0]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.0
 [0.10.0]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.10.0

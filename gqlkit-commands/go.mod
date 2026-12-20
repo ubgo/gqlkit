@@ -7,7 +7,7 @@ require (
 	github.com/itchyny/gojq v0.12.19
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.9
-	github.com/ubgo/gqlkit/gqlkit v0.14.1
+	github.com/ubgo/gqlkit/gqlkit v0.14.2
 	github.com/vektah/gqlparser/v2 v2.5.32
 	golang.org/x/term v0.37.0
 )
@@ -22,7 +22,8 @@ require (
 	golang.org/x/sys v0.38.0 // indirect
 )
 
-// The runner needs gqlkit's commandspec package, which is not released yet;
-// inside this repo it builds against the sibling module. Consumers pin a
-// gqlkit release that has it.
+// Inside this repo the runner builds and tests against the sibling gqlkit
+// module, so a change to commandspec and the runner is tested together.
+// Outside users ignore this replace and get the gqlkit release required above
+// (v0.14.2 is the first with commandgen and commandspec).
 replace github.com/ubgo/gqlkit/gqlkit => ../gqlkit

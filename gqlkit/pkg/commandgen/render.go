@@ -157,7 +157,9 @@ func goLit(v reflect.Value, inAny bool) string {
 			return "nil"
 		}
 		keys := v.MapKeys()
-		slices.SortFunc(keys, func(a, b reflect.Value) int { return strings.Compare(fmt.Sprint(a.Interface()), fmt.Sprint(b.Interface())) })
+		slices.SortFunc(keys, func(a, b reflect.Value) int {
+			return strings.Compare(fmt.Sprint(a.Interface()), fmt.Sprint(b.Interface()))
+		})
 		parts := make([]string, len(keys))
 		for i, k := range keys {
 			parts[i] = goLit(k, false) + ": " + goLit(v.MapIndex(k), v.Type().Elem().Kind() == reflect.Interface)
