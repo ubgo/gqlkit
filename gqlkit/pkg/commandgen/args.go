@@ -288,4 +288,3 @@ func (g *generator) checkFlags(cmd *commandspec.Command) {
 func isGlobalFlag(f string) bool {
 	return slices.Contains(commandspec.GlobalFlagValues, f)
 }
-

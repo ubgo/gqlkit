@@ -10,7 +10,6 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -69,7 +68,7 @@ func (p pflagSource) valueFlag(name string) (string, bool) {
 // flag is a translation flag's name and short form; on is false when the
 // app turned it off.
 func (inv *invocation) flag(name string) (string, string, bool) {
-	return commandgen.FlagFor(inv.app.opts.Flags, name)
+	return commandspec.FlagFor(inv.app.opts.Flags, name)
 }
 
 // mount adds the list's commands, their groups and the built-ins under the
@@ -155,7 +154,6 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 		}
 		return ""
 	}
-	custom := c.Kind == commandspec.KindCustom
 	var errs []string
 	add := func(flag string, define func(name, short string)) {
 		name, short, on := inv.flag(flag)
@@ -180,13 +178,13 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 		define(name, short)
 	}
 	add(commandspec.FlagOutput, func(n, s string) {
-		fs.StringVarP(&g.output, n, s, "", "output format: "+strings.Join(inv.formatNames(c), ", "))
+		fs.StringVarP(&g.output, n, s, "", "output format: "+strings.Join(commandspec.FormatNames(inv.list, c), ", "))
 	})
 	add(commandspec.FlagJSON, func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (same as -o json)") })
 	add(commandspec.FlagJQ, func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") })
-	// Where each fitting flag goes is commandgen.RunnerAdds (llms.txt
-	// says the same); --no-headers also needs a table format.
-	fits := func(flag string) bool { return commandgen.RunnerAdds(c, flag) }
+	// Where each fitting flag goes is commandspec.RunnerAdds, which
+	// llms.txt and describe read too.
+	fits := func(flag string) bool { return commandspec.RunnerAdds(inv.list, c, flag) }
 	if fits(commandspec.FlagSelect) {
 		add(commandspec.FlagSelect, func(n, s string) {
 			fs.StringVarP(&g.selectSet, n, s, "", "GraphQL selection that replaces the default")
@@ -205,37 +203,13 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 	if fits(commandspec.FlagShowSecrets) {
 		add(commandspec.FlagShowSecrets, func(n, s string) { fs.BoolVarP(&g.showSecrets, n, s, false, "print secret fields unmasked") })
 	}
-	if fits(commandspec.FlagNoHeaders) && (custom || inv.tableable(c)) {
+	if fits(commandspec.FlagNoHeaders) {
 		add(commandspec.FlagNoHeaders, func(n, s string) { fs.BoolVarP(&g.noHeaders, n, s, false, "tables without a header row") })
 	}
 	if len(errs) > 0 {
 		return errors.New(strings.Join(errs, "; "))
 	}
 	return nil
-}
-
-// tableable reports whether a command can print a table: its answer has
-// rows (an object, a list of objects, or a configured table source) and
-// one of its formats is a table.
-func (inv *invocation) tableable(c *commandspec.Command) bool {
-	rows := c.SelectPlaceholder != "" || (c.Output != nil && (c.Output.From != "" || len(c.Output.Columns) > 0))
-	if !rows {
-		return false
-	}
-	for _, name := range inv.formatNames(c) {
-		kind := ""
-		if c.Output != nil && c.Output.Define[name] != nil {
-			kind = c.Output.Define[name].Kind
-		} else if f := inv.list.Output.Formats[name]; f != nil {
-			kind = f.Kind
-		} else if f, ok := inv.builtinFormats()[name]; ok {
-			kind = f.Kind
-		}
-		if kind == commandspec.FormatTable {
-			return true
-		}
-	}
-	return false
 }
 
 // groupsRefuseArgs gives every group without a run of its own (a built-in

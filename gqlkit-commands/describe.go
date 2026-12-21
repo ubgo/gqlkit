@@ -6,7 +6,6 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -39,7 +38,7 @@ func (inv *invocation) commandsAlias() *cobra.Command {
 func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	l := inv.list
 	if llms {
-		_, err := io.WriteString(inv.app.out, commandgen.LlmsWith(l, inv.app.opts.Flags))
+		_, err := io.WriteString(inv.app.out, commandspec.LlmsWith(l, inv.app.opts.Flags))
 		return err
 	}
 	if name != "" {
@@ -59,7 +58,7 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	out.Set("version", inv.app.opts.Version)
 	out.Set("summary", l.App.Summary)
 	var globals []any
-	for _, f := range commandgen.TranslationFlags(inv.app.opts.Flags) {
+	for _, f := range commandspec.TranslationFlags(inv.app.opts.Flags) {
 		o := &output.Object{Values: map[string]any{}}
 		o.Set("flag", f[0])
 		o.Set("doc", f[1])
@@ -256,7 +255,7 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 		o.Set("confirm", nil)
 	}
 	out := &output.Object{Values: map[string]any{}}
-	out.Set("formats", inv.formatNames(c))
+	out.Set("formats", commandspec.FormatNames(inv.list, c))
 	if c.Output != nil && len(c.Output.Columns) > 0 {
 		out.Set("columns", c.Output.Columns)
 	}
@@ -280,7 +279,7 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 // exitCodes is the base and app exit codes by number.
 func (inv *invocation) exitCodes() *output.Object {
 	o := &output.Object{Values: map[string]any{}}
-	for _, e := range commandgen.ExitCodes(inv.list) {
+	for _, e := range commandspec.ExitCodes(inv.list) {
 		o.Set(e[0], e[1])
 	}
 	return o

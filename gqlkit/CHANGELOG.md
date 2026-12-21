@@ -12,7 +12,11 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - `pkg/commandspec`: `Secrets.When` makes a secret field conditional on a Boolean field beside it (masked only where that field is true or missing); the generator computes each command's `SecretWhen`. `Arg.Needed()` says whether the person must give an argument (required and not covered by a default, value or lookup).
 - `pkg/commandgen`: the generator writes a reference to such a function into the generated code and imports its package (`Model.Imports`; it must be an exported top-level function of an importable package, otherwise `Generate` fails and says why). `SameList` compares two command lists for a freshness test (`reflect.DeepEqual` never finds two functions equal). `Model.FillAll(arg, value)` fills an argument on every command that has it.
 
+### Changed (breaking, before the first tag of these packages)
+- The contract the runner reads at run time moved from `pkg/commandgen` to `pkg/commandspec`, so an app binary no longer links the generator (templates, schema loading, globbing, the gqlparser validator): `Llms`, `LlmsWith`, `FlagFor`, `RunnerAdds`, `TranslationFlags` and `ExitCodes`. `commandgen.FlagName` is now `commandspec.FlagSetting` (`commandspec.FlagName` was already the flag-case function). `RunnerAdds` takes the list (`RunnerAdds(l, c, flag)`) because `--no-headers` depends on the formats, and the new `FormatNames`, `FormatDef`, `BuiltinFormats` and `Tableable` give the runner and llms.txt one answer.
+
 ### Fixed
+- `pkg/commandspec`: llms.txt could name a `--cli-no-headers` on a command that cannot print a table; it now uses the same `--no-headers` rule as the runner.
 - `pkg/commandspec`: `FillList` sets `SendDefault` on a required argument that a hook gave a default, so the runner sends it; `pkg/commandgen`'s llms.txt marks such an argument required no more.
 
 ## [0.14.2] — 2026-12-20

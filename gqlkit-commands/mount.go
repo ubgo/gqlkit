@@ -14,7 +14,6 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"golang.org/x/term"
 )
@@ -57,7 +56,7 @@ type Sender func(ctx context.Context, cmd *cobra.Command, req Request) (*Respons
 type ValueFunc func(ctx context.Context, cmd *cobra.Command, name string) (value string, ok bool, err error)
 
 // FlagName renames, shortens or turns off one translation flag.
-type FlagName = commandgen.FlagName
+type FlagName = commandspec.FlagSetting
 
 // Terminal says which of stdin, stdout and stderr are terminals.
 type Terminal struct{ In, Out, Err bool }

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"text/template"
 
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
 )
 
@@ -66,7 +67,7 @@ func render(m *Model, extra []string) (map[string][]byte, error) {
 		files[name] = out
 	}
 	if m.App.Name != "" && m.Agents.LlmsTxt != nil && *m.Agents.LlmsTxt != "" {
-		files[*m.Agents.LlmsTxt] = []byte(Llms(m.List))
+		files[*m.Agents.LlmsTxt] = []byte(commandspec.Llms(m.List))
 	}
 	return files, nil
 }

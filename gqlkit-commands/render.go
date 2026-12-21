@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
@@ -18,38 +17,6 @@ type format struct {
 	name    string
 	def     commandspec.Format
 	compact bool // --json or a pipe: one-line JSON
-}
-
-// builtinFormats are the formats every app has (yaml only when on).
-func (inv *invocation) builtinFormats() map[string]commandspec.Format {
-	m := map[string]commandspec.Format{
-		commandspec.FormatJSON:  {Kind: commandspec.FormatJSON},
-		commandspec.FormatTable: {Kind: commandspec.FormatTable},
-	}
-	if commandspec.IsTrue(inv.list.Output.YAML) {
-		m[commandspec.FormatYAML] = commandspec.Format{Kind: commandspec.FormatYAML}
-	}
-	return m
-}
-
-// formatNames lists the format names a command allows.
-func (inv *invocation) formatNames(c *commandspec.Command) []string {
-	if c != nil && c.Output != nil && len(c.Output.Formats) > 0 {
-		return c.Output.Formats
-	}
-	names := map[string]bool{}
-	for n := range inv.builtinFormats() {
-		names[n] = true
-	}
-	for n := range inv.list.Output.Formats {
-		names[n] = true
-	}
-	if c != nil && c.Output != nil {
-		for n := range c.Output.Define {
-			names[n] = true
-		}
-	}
-	return slices.Sorted(maps.Keys(names))
 }
 
 // formatFor resolves the output format: -o / --json / the command's
@@ -84,18 +51,10 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 	if c != nil && c.Output != nil && len(c.Output.Formats) > 0 && !slices.Contains(c.Output.Formats, name) {
 		return format{}, usage("%s: format %q is not one of %s", c.Name, name, strings.Join(c.Output.Formats, ", "))
 	}
-	if c != nil && c.Output != nil {
-		if f, ok := c.Output.Define[name]; ok {
-			return format{name: name, def: *f, compact: compact || !inv.pretty()}, nil
-		}
-	}
-	if f, ok := inv.list.Output.Formats[name]; ok {
-		return format{name: name, def: *f, compact: compact || !inv.pretty()}, nil
-	}
-	if f, ok := inv.builtinFormats()[name]; ok {
+	if f, ok := commandspec.FormatDef(inv.list, c, name); ok {
 		return format{name: name, def: f, compact: compact || !inv.pretty()}, nil
 	}
-	return format{}, usage("unknown output format %q; use one of %s", name, strings.Join(inv.formatNames(c), ", "))
+	return format{}, usage("unknown output format %q; use one of %s", name, strings.Join(commandspec.FormatNames(inv.list, c), ", "))
 }
 
 // pretty applies output.pretty.
