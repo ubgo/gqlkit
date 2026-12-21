@@ -4,6 +4,12 @@ All notable changes to the `gqlkit` binary. Format: [Keep a Changelog](https://k
 
 Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/releases>.
 
+## [Unreleased]
+
+### Added
+- `pkg/commandspec`: a table column can be a Go function (`Column.Func`, `ColumnFromFunc(title, f)`, `f` a `func(row map[string]any) string`) and a confirmation a Go condition (`Confirm.If`, a `func(vars map[string]any) bool`), so an app computes a cell (the slugs of a row's environments, joined) or decides whether to ask in Go instead of a jq string. `Columns(paths...)` builds plain path columns.
+- `pkg/commandgen`: the generator writes a reference to such a function into the generated code and imports its package (`Model.Imports`; it must be an exported top-level function of an importable package, otherwise `Generate` fails and says why). `SameList` compares two command lists for a freshness test (`reflect.DeepEqual` never finds two functions equal). `Model.FillAll(arg, value)` fills an argument on every command that has it.
+
 ## [0.14.2] — 2026-12-20
 
 ### Added

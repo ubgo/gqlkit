@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"reflect"
 	"testing"
 
 	"example-commands/cmdlist"
@@ -26,7 +25,7 @@ func TestGeneratedCodeIsFresh(t *testing.T) {
 			t.Errorf("cmdlist/%s is stale: run `task example-commands:generate`", name)
 		}
 	}
-	if got := cmdlist.List(); !reflect.DeepEqual(got, res.Model.List) {
+	if got := cmdlist.List(); !commandgen.SameList(got, res.Model.List) {
 		t.Error("cmdlist.List() differs from the generated model")
 	}
 }

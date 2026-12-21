@@ -610,7 +610,11 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, vars map[string]an
 	if c.Confirm == nil {
 		return "", false, nil
 	}
-	if c.Confirm.When != "" {
+	if c.Confirm.If != nil {
+		if !c.Confirm.If(vars) {
+			return "", false, nil
+		}
+	} else if c.Confirm.When != "" {
 		v, ok, err := jqx.One(c.Confirm.When, vars, nil)
 		if err != nil {
 			return "", false, err

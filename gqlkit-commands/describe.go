@@ -233,6 +233,7 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 			flags = append(flags, f)
 		}
 	}
+	flags = append(flags, inv.clashFlags(c)...)
 	if positional != nil {
 		o.Set("positional", positional)
 	}
@@ -283,4 +284,31 @@ func (inv *invocation) exitCodes() *output.Object {
 		o.Set(e[0], e[1])
 	}
 	return o
+}
+
+// clashFlags are the translation flags this command takes under the clash
+// name (--cli-output where an API argument owns --output), read from the
+// mounted command: each with the runner flag it stands for.
+func (inv *invocation) clashFlags(c *commandspec.Command) []any {
+	cc, rest, err := inv.app.root.Find(strings.Fields(c.Name))
+	if err != nil || cc == nil || len(rest) > 0 || cc == inv.app.root {
+		return nil
+	}
+	var out []any
+	for _, key := range commandspec.GlobalFlagValues {
+		name, _, on := inv.flag(key)
+		if !on {
+			continue
+		}
+		pf := cc.LocalNonPersistentFlags().Lookup(inv.app.clashPrefix + name)
+		if pf == nil {
+			continue
+		}
+		f := &output.Object{Values: map[string]any{}}
+		f.Set("flag", pf.Name)
+		f.Set("runner", name)
+		f.Set("doc", pf.Usage)
+		out = append(out, f)
+	}
+	return out
 }

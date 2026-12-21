@@ -58,8 +58,18 @@ type Invert struct {
 // Confirm asks before a command runs.
 type Confirm struct {
 	Message string `json:"message,omitempty"`
-	When    string `json:"when,omitempty"`
+	// When is a jq expression over the request's variables; the question
+	// is asked only when it is truthy.
+	When string `json:"when,omitempty"`
+	// If is When as a Go function over the request's variables (the
+	// argument names as keys): the question is asked only when it returns
+	// true. It wins over When. It must be a top-level function of an
+	// importable package: the generator writes a reference to it.
+	If ConfirmFunc `json:"-"`
 }
+
+// ConfirmFunc decides from a command's variables whether to ask.
+type ConfirmFunc func(vars map[string]any) bool
 
 // CommandOutput is how one command prints its answer.
 type CommandOutput struct {
@@ -77,12 +87,35 @@ type CommandOutput struct {
 	From    string             `json:"from,omitempty"`
 }
 
-// Column is one table column: a title and a jq path into each item
-// (ColumnFromPath builds one from a field name).
+// Column is one table column: a title and either a jq path into each item
+// (ColumnFromPath builds one from a field name) or a Go function that
+// computes the cell from the item.
 type Column struct {
 	Title string `json:"title"`
-	Path  string `json:"path"`
-	Width int    `json:"width,omitempty"`
+	Path  string `json:"path,omitempty"`
+	// Func computes the cell from the item (the row as plain JSON values:
+	// objects are map[string]any, numbers float64). It wins over Path. It
+	// must be a top-level function of an importable package: the
+	// generator writes a reference to it into the command list.
+	Func  ColumnFunc `json:"-"`
+	Width int        `json:"width,omitempty"`
+}
+
+// ColumnFunc computes one table cell from a row.
+type ColumnFunc func(row map[string]any) string
+
+// Columns builds columns from field names or jq paths (ColumnFromPath each).
+func Columns(paths ...string) []Column {
+	out := make([]Column, len(paths))
+	for i, p := range paths {
+		out[i] = ColumnFromPath(p)
+	}
+	return out
+}
+
+// ColumnFromFunc builds a computed column.
+func ColumnFromFunc(title string, f ColumnFunc) Column {
+	return Column{Title: title, Func: f}
 }
 
 // ColumnFromPath builds a column from a bare field name or jq path: "updatedAt"

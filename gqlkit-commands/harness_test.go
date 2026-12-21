@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // shopSDL is a synthetic shop schema used across the runner tests.
@@ -138,6 +139,9 @@ type env struct {
 	tty       [3]bool
 	// flags are Options.Flags.
 	flags map[string]FlagName
+	// edit changes the decoded list before Mount: Go functions (a
+	// column's Func, a confirm's If) do not travel through the JSON.
+	edit func(l *commandspec.List)
 	setup func(a *App)
 	// sent counts the app's Send calls.
 	sent int
@@ -178,7 +182,11 @@ func (e *env) run(stdin string, args ...string) result {
 		}
 		return nil
 	})
-	a, err := Mount(root, decodeList(e.t, e.list), Options{
+	list := decodeList(e.t, e.list)
+	if e.edit != nil {
+		e.edit(list)
+	}
+	a, err := Mount(root, list, Options{
 		Send: func(ctx context.Context, cmd *cobra.Command, req Request) (*Response, error) {
 			e.sent++
 			if cmd != nil {

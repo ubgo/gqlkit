@@ -135,6 +135,19 @@ func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
 	return nil
 }
 
+// FillAll is Fill on every command that has the argument (a workspace id
+// that every operation takes, say).
+func (m *Model) FillAll(arg, value string) error {
+	for _, c := range m.Commands {
+		if c.Arg(arg) != nil {
+			if err := m.Fill(c, arg, value); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // Positional makes arguments positional, in order: they take no flag. A
 // name ending in "..." is a variadic list and must be last.
 func (m *Model) Positional(c *commandspec.Command, names ...string) error {

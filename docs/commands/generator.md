@@ -129,6 +129,7 @@ Helpers do the changes that need the schema or touch several fields at once:
 | `m.Page(c, commandspec.PagingOverride{...})` | Page a command; the document, item selection and default columns follow the new shape. A zero override turns paging off. See [Paging](#paging). |
 | `m.Select(c, "id key value")` | Set the item selection (the fields printed by default, and what `--select` replaces); for a paged or connection answer, the selection of one item, with the page's own fields kept around it. `""` goes back to the default. |
 | `m.Fill(c, "workspaceId", "workspaceId")` | The argument is filled by the app: no flag, and its value comes from the named value (the app's `Options.Value`, then the value's default and fallback). The value is added to `m.Values` with no flag of its own when missing. |
+| `m.FillAll("workspaceId", "workspaceId")` | `Fill` on every command that has the argument. |
 | `m.Positional(c, "key", "files...")` | Take arguments by position, in order; they lose their flag. A name ending in `...` is a list and must be last. |
 | `c.Arg("value")` | A command's argument by name (a flattened input field is `"input.title"`), or nil. |
 
@@ -168,7 +169,7 @@ Every field of `commandspec.Command` is written into the generated code, so a ho
 | `SelectPlaceholder` | the item selection | What `--select` replaces inside `Document`; set it with `m.Select`. |
 | `Args` | one per argument, input objects flattened | See [argument fields](#argument-fields). |
 | `Values` | values its arguments use | Values the command reads (their flags are added). `m.Fill` adds to it. |
-| `Confirm` | nil | `&commandspec.Confirm{Message: "Delete todo {id}?", When: "<jq over the variables>"}` asks before running. Without a message the question is `Run <command>?`. |
+| `Confirm` | nil | `&commandspec.Confirm{Message: "Delete todo {id}?"}` asks before running; `If: app.ReplaceAndApply` (a Go `func(vars map[string]any) bool` over the request's variables) asks only when it returns true (`When` is the same as a jq expression; `If` wins). Without a message the question is `Run <command>?`. |
 | `Output` | default columns for a list of objects | `Default` (format), `FormatFlag` (an extra flag that sets `-o`), `FormatShort` (its one-letter alias), `Formats` (allowed names; others exit 2), `Define` (formats for this command only), `Columns`, `From` (jq to the list a table shows). |
 | `Secrets` | `mask` | `mask` or `show` for this command's secret answer fields. |
 | `SecretPaths` | computed after the hooks | jq paths of secret fields in the selection, from `m.Secrets.Fields`. |
@@ -176,7 +177,7 @@ Every field of `commandspec.Command` is written into the generated code, so a ho
 | `NoFlags` | none | Translation flags (by default name: `commandspec.FlagJQ`, `FlagDryRun`...) the runner does not add to this command, beside the ones that do not fit it. |
 | `Custom` | nil | Makes it a command written in Go; see [custom commands](#custom-commands-and-runner-hooks). |
 
-Table columns are `commandspec.Column{Title, Path, Width}`; `commandspec.ColumnFromPath("updatedAt")` gives `{UPDATED, .updatedAt}` (the words in upper case, a trailing `At` dropped). A confirmation on a terminal asks `[y/N]`; `--yes` (`-y`) skips it. **Without a terminal and without `--yes`, nothing is sent and the exit code is 10.**
+Table columns are `commandspec.Column{Title, Path, Func, Width}`; `commandspec.ColumnFromPath("updatedAt")` gives `{UPDATED, .updatedAt}` (the words in upper case, a trailing `At` dropped) and `commandspec.Columns("key", "updatedAt")` does it for each. A cell that needs computing is a Go function, not a jq string: `commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments)`, where `columns.Environments` is a `func(row map[string]any) string` over the item as plain JSON values (objects `map[string]any`, numbers `float64`). The generator writes a reference to the function into the generated code and imports its package, so it must be an exported top-level function of a package the generated code can import (not `main`, not a closure or a method value); anything else fails `Generate`. A replaced `header` template must import `.Imports`. A confirmation on a terminal asks `[y/N]`; `--yes` (`-y`) skips it. **Without a terminal and without `--yes`, nothing is sent and the exit code is 10.**
 
 ## Argument fields
 
@@ -257,14 +258,7 @@ A value is taken from, first hit wins: its flag, the app's `Options.Value` (its 
 
 ```go
 commandgen.Hook(func(m *commandgen.Model) error {
-	for _, c := range m.Commands {
-		if c.Arg("workspaceId") != nil {
-			if err := m.Fill(c, "workspaceId", "workspaceId"); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	return m.FillAll("workspaceId", "workspaceId") // Fill on every command that has the argument
 })
 ```
 
@@ -452,8 +446,11 @@ A freshness test keeps the committed files current (see [example-commands/gen/ma
 
 ```go
 res, err := commandgen.Build(config(".."), options()...)
-// compare res.Files with the files in cmdlist, and cmdlist.List() with res.Model.List
+// compare res.Files with the files in cmdlist, and cmdlist.List() with res.Model.List:
+if !commandgen.SameList(cmdlist.List(), res.Model.List) { /* stale */ }
 ```
+
+`commandgen.SameList` is `reflect.DeepEqual` except that two Go functions (a column's `Func`, a confirm's `If`) are the same when they are the same function; `reflect.DeepEqual` never finds two non-nil functions equal.
 
 ## The summary
 

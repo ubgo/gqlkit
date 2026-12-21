@@ -185,6 +185,16 @@ func goLit(v reflect.Value, inAny bool) string {
 			return typeName(v.Type()) + "(" + s + ")"
 		}
 		return s
+	case reflect.Func:
+		if v.IsNil() {
+			return "nil"
+		}
+		// Imports checked the function and imports its package.
+		path, name, err := funcRef(v)
+		if err != nil {
+			panic(err.Error())
+		}
+		return importAlias(path) + "." + name
 	}
 	panic(fmt.Sprintf("commandgen: no Go literal for %s", v.Type()))
 }

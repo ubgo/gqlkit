@@ -202,15 +202,10 @@ func writeTable(w io.Writer, data any, o Options) error {
 		cells := make([]string, len(cols))
 		pr := Plain(r)
 		for i, c := range cols {
-			res, err := jqx.Run(c.Path, pr, nil)
+			s, err := columnCell(c, pr, o)
 			if err != nil {
 				return err
 			}
-			var parts []string
-			for _, x := range res {
-				parts = append(parts, cell(x, o))
-			}
-			s := strings.Join(parts, ",")
 			if c.Width > 0 && len([]rune(s)) > c.Width {
 				s = string([]rune(s)[:c.Width-1]) + "…"
 			}
@@ -230,6 +225,24 @@ func writeTable(w io.Writer, data any, o Options) error {
 		}
 	}
 	return nil
+}
+
+// columnCell is one cell: the column's Go function over the row, else its
+// jq path, several results joined with commas.
+func columnCell(c commandspec.Column, row any, o Options) (string, error) {
+	if c.Func != nil {
+		m, _ := row.(map[string]any)
+		return c.Func(m), nil
+	}
+	res, err := jqx.Run(c.Path, row, nil)
+	if err != nil {
+		return "", err
+	}
+	parts := make([]string, 0, len(res))
+	for _, x := range res {
+		parts = append(parts, cell(x, o))
+	}
+	return strings.Join(parts, ","), nil
 }
 
 // keyedRows turns one object whose every value is an object (counts per

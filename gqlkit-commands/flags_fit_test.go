@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -196,6 +197,56 @@ func TestHelpGoldenPerKind(t *testing.T) {
 		}
 		if string(want) != r.stdout {
 			t.Errorf("%s differs (run with -update and review the diff):\n%s", golden, r.stdout)
+		}
+	}
+}
+
+// TestDescribeListsClashFlags: describe --json lists a command's
+// translation flags that took the clash name (--cli-output where the API
+// argument owns --output), each with the runner flag it stands for, and
+// no other command gets them. Regression: describe left them out, so an
+// agent could not find --cli-yes on refund approve.
+func TestDescribeListsClashFlags(t *testing.T) {
+	t.Parallel()
+	e := fitEnv(t)
+	for _, tc := range []struct {
+		cmd  string
+		want map[string]string // clash flag -> runner flag
+	}{
+		{"document render", map[string]string{"cli-output": "output"}},
+		{"refund approve", map[string]string{"cli-yes": "yes"}},
+		{"product list", map[string]string{}},
+	} {
+		r := e.run("", append([]string{"describe", "--json"}, strings.Fields(tc.cmd)...)...)
+		if r.code != 0 {
+			t.Fatalf("describe %s: exit %d %s", tc.cmd, r.code, r.stderr)
+		}
+		var d struct {
+			Command struct {
+				Flags []struct {
+					Flag, Runner, Doc string
+				} `json:"flags"`
+			} `json:"command"`
+		}
+		if err := json.Unmarshal([]byte(r.stdout), &d); err != nil {
+			t.Fatalf("describe %s: %v", tc.cmd, err)
+		}
+		got := map[string]string{}
+		for _, f := range d.Command.Flags {
+			if f.Runner != "" {
+				if f.Doc == "" {
+					t.Errorf("%s: %s has no doc", tc.cmd, f.Flag)
+				}
+				got[f.Flag] = f.Runner
+			}
+		}
+		if len(got) != len(tc.want) {
+			t.Errorf("%s: clash flags %v, want %v", tc.cmd, got, tc.want)
+		}
+		for k, v := range tc.want {
+			if got[k] != v {
+				t.Errorf("%s: %s stands for %q, want %q", tc.cmd, k, got[k], v)
+			}
 		}
 	}
 }

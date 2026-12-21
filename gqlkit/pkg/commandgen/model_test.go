@@ -284,3 +284,38 @@ package {{.Package}} func {{end}}`, "does not parse"},
 		}
 	}
 }
+
+// TestFillAll: FillAll fills the argument on every command that has it,
+// and leaves the others alone.
+func TestFillAll(t *testing.T) {
+	var model *Model
+	if _, err := gen(t, hookSDL, Hook(named), Hook(func(m *Model) error {
+		model = m
+		return m.FillAll("workspaceId", "ws")
+	})); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range model.Commands {
+		a := c.Arg("workspaceId")
+		if a == nil {
+			continue
+		}
+		if a.Source == nil || a.Source.Value != "ws" || a.Flag != "" {
+			t.Errorf("%s: workspaceId not filled: %+v", c.Name, a)
+		}
+	}
+	if model.Values["ws"] == nil {
+		t.Error("value ws not added to the list")
+	}
+}
+
+// TestColumns: Columns is ColumnFromPath for each path.
+func TestColumns(t *testing.T) {
+	got := commandspec.Columns("key", "updatedAt", ".user.name")
+	want := []commandspec.Column{{Title: "KEY", Path: ".key"}, {Title: "UPDATED", Path: ".updatedAt"}, {Title: "NAME", Path: ".user.name"}}
+	for i := range want {
+		if got[i].Title != want[i].Title || got[i].Path != want[i].Path {
+			t.Errorf("column %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+}

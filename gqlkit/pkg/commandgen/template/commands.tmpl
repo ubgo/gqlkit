@@ -9,6 +9,9 @@
     command   one command
     arg       one argument of a command
 
+  .Imports lists the packages of the Go functions hooks put in the list
+  (Column.Func, Confirm.If); a replaced header must import them.
+
   Helpers: lit renders any value as a Go literal; field "Name" .Value
   renders "Name: <literal>," or nothing for a zero value; fieldAny does the
   same for an `any` value (nil is left out).
@@ -21,7 +24,11 @@
 
 package {{.Package}}
 
-import "github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+{{with .Imports}}import (
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+{{range .}}
+	{{.Alias}} "{{.Path}}"{{end}}
+){{else}}import "github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"{{end}}
 {{end}}
 
 {{define "list"}}

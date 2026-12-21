@@ -4,6 +4,14 @@ All notable changes to the `github.com/ubgo/gqlkit/gqlkit-commands` Go module, t
 
 Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nested module); there is no binary and no GitHub Release asset. The generator half lives in the `github.com/ubgo/gqlkit/gqlkit` module (`pkg/commandgen`, `pkg/commandspec`); see its [changelog](../gqlkit/CHANGELOG.md).
 
+## [Unreleased]
+
+### Added
+- Table columns computed by a Go function (`commandspec.Column.Func`) and confirmations decided by a Go condition (`commandspec.Confirm.If`), in place of jq strings.
+
+### Fixed
+- `describe --json` now lists a command's translation flags that took the clash name (`--cli-output` where the API's own argument is `--output`), each with the runner flag it stands for (`"runner": "output"`). Before, an agent reading `describe` could not find them.
+
 ## [0.1.0] — 2026-12-20
 
 First release. Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.2 or newer, the first release with `pkg/commandgen` and `pkg/commandspec`.
