@@ -229,7 +229,7 @@ Use "acme [command] --help" for more information about a command.
 
 `describe` and `api` come from the runner; `version`, `--host` and `--version` are the app's; `completion` and `help` are cobra's. The root has no translation flags: they are on each generated command.
 
-A summary is the first sentence of the field's description in the schema, with wrapped lines joined; a field without a description gets one built from its name and kind ("Run the sum query", "List search results", "Create a todo"). Set `commands.<field>.summary` to write your own.
+A summary is the first sentence of the field's description in the schema, with wrapped lines joined; a field without a description gets one built from its name and kind ("Run the sum query", "List search results", "Create a todo"). Set `m.Field("<field>").Summary` in a generator hook to write your own.
 
 ```
 $ acme todo --help

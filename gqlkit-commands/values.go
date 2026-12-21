@@ -41,7 +41,7 @@ func (r resolvedValue) str() string {
 	return r.v
 }
 
-// flagValues are the value flags given on this command (set by runEntry).
+// flagSource reads the value flags given on this command (set by runEntry).
 type flagSource interface {
 	valueFlag(flag string) (string, bool)
 }

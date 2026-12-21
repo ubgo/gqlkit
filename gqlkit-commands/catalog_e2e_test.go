@@ -531,7 +531,7 @@ func TestCatalogAPIArgumentsKeepTheirNames(t *testing.T) {
 	}
 }
 
-// TestCatalogPagingSafety: --all stops at paging.maxItems with a note; a
+// TestCatalogPagingSafety: --all stops at List.Paging.MaxItems with a note; a
 // server that gives the same cursor again is stopped with paging_loop
 // (exit 1), never an endless loop; an error on page 3 fails with its
 // mapped exit. Collected output (a table, YAML, or listStream off) prints
@@ -547,7 +547,7 @@ func TestCatalogPagingSafety(t *testing.T) {
 	list := listFrom(t, cfg)
 	srv := newGQLServer(t, catalogHandler)
 	r := runBin(t, list, srv.url, "product", "list", "--all")
-	if r.code != 0 || ndjson(t, r.stdout) != 25 || !strings.Contains(r.stderr, "stopped at 25 items (paging.maxItems)") {
+	if r.code != 0 || ndjson(t, r.stdout) != 25 || !strings.Contains(r.stderr, "stopped at 25 items, the most one run collects") {
 		t.Fatalf("maxItems: exit %d, %d items\n%s", r.code, ndjson(t, r.stdout), r.stderr)
 	}
 

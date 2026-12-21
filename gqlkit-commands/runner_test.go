@@ -86,7 +86,7 @@ func TestSecretArgument(t *testing.T) {
 	t.Parallel()
 	e := shopEnv(t)
 	e.fake.on("setVariable", `{"id":"v_9","key":"DB","secret":true,"value":"postgres://secret","note":"n","updatedAt":null}`)
-	// S1: a secret given in argv is refused, and the value is never echoed.
+	// A secret given in argv is refused, and the value is never echoed.
 	r := e.run("", "var", "set", "DB", "--value", "postgres://leak")
 	if r.code != commandspec.ExitUsage || strings.Contains(r.stderr, "postgres://leak") {
 		t.Fatalf("exit %d, stderr %q", r.code, r.stderr)

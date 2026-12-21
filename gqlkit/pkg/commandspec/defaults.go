@@ -21,7 +21,7 @@ const (
 	DefaultMaxItems   = 10000
 	DefaultCodePath   = ".extensions.code"
 	DefaultWholeFlag  = "<arg>-json"
-	// HTTP5xx is the errors.http key that matches every 5xx status.
+	// HTTP5xx is the List.Errors.HTTP key that matches every 5xx status.
 	HTTP5xx = "5xx"
 )
 

@@ -85,7 +85,7 @@ What a sender gets and returns:
 | Type | Fields |
 |---|---|
 | `commands.Request` | `Command` (the running command's name, `""` for a lookup outside one), `Operation` (the root field, `""` for a raw document), `Kind` (`query` or `mutation`), `Document`, `Variables` (real values, secrets included), `Sensitive` (the answer holds secrets: do not log it). |
-| `commands.Response` | `Data` (raw JSON), `Errors` (`[]commands.GraphQLError`), `Extensions`, `Status` (the HTTP status when known; `errors.http` maps a failed status with no GraphQL error code), `RequestID` (shown in error lines). |
+| `commands.Response` | `Data` (raw JSON), `Errors` (`[]commands.GraphQLError`), `Extensions`, `Status` (the HTTP status when known; `List.Errors.HTTP` maps a failed status with no GraphQL error code), `RequestID` (shown in error lines). |
 
 A GraphQL error belongs in `Response.Errors`, where the list's `Errors` mapping turns it into an exit code. An error returned from `Send` that is a `*commands.Error` keeps its exit and code (return `commands.Exit(3, "unauthenticated", "run acme login first")` when there is no token); any other error is exit 8 (`unavailable`), or 130 after Ctrl-C.
 

@@ -14,7 +14,7 @@ import (
 // see redacted copies, --dry-run sends nothing. Token handling is the
 // app's (its own Send), so its promises are the app's tests.
 
-func TestS1NoSecretInArgv(t *testing.T) {
+func TestNoSecretInArgv(t *testing.T) {
 	t.Parallel()
 	e := shopEnv(t)
 	// The runner adds no --token flag: a command refuses it without echo.
@@ -42,7 +42,7 @@ func TestS1NoSecretInArgv(t *testing.T) {
 	}
 }
 
-func TestS3NoSecretInErrors(t *testing.T) {
+func TestNoSecretInErrors(t *testing.T) {
 	t.Parallel()
 	e := shopEnv(t)
 	e.fake.handlers["setVariable"] = func(gqlReq) (int, string, map[string]string) {
@@ -69,7 +69,7 @@ func TestS3NoSecretInErrors(t *testing.T) {
 	}
 }
 
-func TestS8MaskedByDefault(t *testing.T) {
+func TestMaskedByDefault(t *testing.T) {
 	t.Parallel()
 	e := shopEnv(t)
 	e.fake.on("variables", `[{"id":"v_1","key":"DB","secret":true,"value":"postgres://secret","note":null,"updatedAt":null}]`)
@@ -84,7 +84,7 @@ func TestS8MaskedByDefault(t *testing.T) {
 	}
 }
 
-func TestS9HooksSeeRedactedCopies(t *testing.T) {
+func TestHooksSeeRedactedCopies(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, genList(t, shopSDL, with(func(m *commandgen.Model) error {
 		m.Hooks.Before = []commandspec.HookRef{{Hook: "spy", Commands: []string{"var *"}}, {Hook: "trusted", Commands: []string{"var set"}}}
@@ -122,7 +122,7 @@ func TestS9HooksSeeRedactedCopies(t *testing.T) {
 	}
 }
 
-func TestS11DryRunSendsNothing(t *testing.T) {
+func TestDryRunSendsNothingWithSecrets(t *testing.T) {
 	t.Parallel()
 	e := shopEnv(t)
 	cases := [][]string{

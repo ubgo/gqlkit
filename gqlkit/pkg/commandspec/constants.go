@@ -24,56 +24,56 @@ const (
 	ArgObject   = "object"
 )
 
-// ScalarKinds are the kinds a custom scalar may map to in schema.scalars.
+// ScalarKinds are the kinds a custom scalar may map to (commandgen.Config.Scalars).
 var ScalarKinds = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgTime, ArgDuration, ArgJSON}
 
-// Built-in commands the runner mounts beside the generated ones (agents
-// section): describe and the raw api.
+// Built-in commands the runner mounts beside the generated ones (List.Agents):
+// describe and the raw api.
 const (
 	BuiltinDescribe = "describe"
 	BuiltinAPI      = "api"
 )
 
-// Resolver cache modes (resolve.cache).
+// Resolver cache modes (Resolve.Cache).
 const (
 	CacheRun  = "run"
 	CacheNone = "none"
 )
 
-// Word and flag cases (naming.case, flags.case).
+// Flag cases (List.Flags.Case).
 const (
 	CaseKebab = "kebab"
 	CaseCamel = "camel"
 )
 
-// Input-object flag prefixes (flags.inputObjects.prefix).
+// Input-object flag prefixes (List.Flags.InputObjects.Prefix).
 const (
 	PrefixArg  = "arg"
 	PrefixNone = "none"
 )
 
-// List comma-splitting rules (flags.lists.comma).
+// List comma-splitting rules (List.Flags.Lists.Comma).
 const (
 	CommaEnums = "enums"
 	CommaAll   = "all"
 	CommaNone  = "none"
 )
 
-// Pretty-printing rules (output.pretty).
+// Pretty-printing rules (List.Output.Pretty).
 const (
 	PrettyTTY    = "tty"
 	PrettyAlways = "always"
 	PrettyNever  = "never"
 )
 
-// Table time rendering (output.table.time).
+// Table time rendering (List.Output.Table.Time).
 const (
 	TimeRelative = "relative"
 	TimeLocal    = "local"
 	TimeRFC3339  = "rfc3339"
 )
 
-// Output format kinds (output.formats.<name>.kind).
+// Output format kinds (Format.Kind).
 const (
 	FormatJSON     = "json"
 	FormatYAML     = "yaml"
@@ -131,7 +131,7 @@ const DefaultPageStart = 1
 // --output): the API's argument always keeps its name.
 const ClashPrefix = "cli-"
 
-// Custom command modes (custom.<name>.mode).
+// Custom command modes (CustomSpec.Mode).
 const (
 	ModeAdd     = "add"
 	ModeReplace = "replace"
@@ -141,7 +141,7 @@ const (
 // ModeValues lists every custom mode.
 var ModeValues = []string{ModeAdd, ModeReplace, ModeWrap}
 
-// Custom flag types (custom.<name>.args.flags.<f>.type).
+// Custom flag types (CustomFlag.Type).
 const (
 	CustomFlagString = "string"
 	CustomFlagBool   = "bool"
@@ -169,7 +169,7 @@ const (
 	ExitInterrupted          = 130
 )
 
-// App exit codes must fall inside this range (errors.exits).
+// App exit codes must fall inside this range (List.Errors.Exits).
 const (
 	ExitAppMin = 64
 	ExitAppMax = 113

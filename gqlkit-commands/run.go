@@ -180,7 +180,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 		return nil, nil, usage("%s takes %d argument(s), got %d", c.Name, len(positional), len(args))
 	}
 
-	// S1: a secret given in argv is refused before anything else runs
+	// A secret given in argv is refused before anything else runs
 	// (resolver lookups included), so a refused call sends nothing.
 	for _, a := range c.Args {
 		if _, ok := preset[a.Name]; !ok && a.Secret && a.Positional == 0 && fs.changed(a.Flag) {
@@ -569,7 +569,7 @@ func getVar(vars map[string]any, a *commandspec.Arg) (any, bool) {
 }
 
 // confirm asks before a command that has a confirmation; without a
-// terminal (or with --no-input) and no --yes it stops with exit 10.
+// terminal and no --yes it stops with exit 10.
 func (inv *invocation) confirm(c *commandspec.Command, vars map[string]any) error {
 	msg, need, err := inv.confirmMessage(c, vars)
 	if err != nil || !need || inv.g.yes {

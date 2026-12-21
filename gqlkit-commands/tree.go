@@ -87,7 +87,7 @@ func (inv *invocation) mount(root *cobra.Command) error {
 		}
 		leaf := c.Name[strings.LastIndex(c.Name, " ")+1:]
 		if clash := childNamed(parent, leaf); clash != nil {
-			errs = append(errs, fmt.Sprintf("command %q of the list clashes with the app's own command %q; rename it with commands.<field>.name", c.Name, clash.CommandPath()))
+			errs = append(errs, fmt.Sprintf("command %q of the list clashes with the app's own command %q; rename it in a generator hook (m.Field(\"<field>\").Name = ...)", c.Name, clash.CommandPath()))
 			continue
 		}
 		cc := inv.commandFor(c, leaf)
@@ -281,7 +281,7 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Co
 			}
 		}
 		if found != nil && !inv.ours[found] {
-			return nil, fmt.Errorf("group %q of the list clashes with the app's own command %q; rename the list's commands with commands.<field>.name", path, found.CommandPath())
+			return nil, fmt.Errorf("group %q of the list clashes with the app's own command %q; rename the list's commands in a generator hook (m.Field(\"<field>\").Name = ...)", path, found.CommandPath())
 		}
 		if found == nil {
 			found = &cobra.Command{
@@ -473,7 +473,7 @@ func argHelp(a *commandspec.Arg) string {
 }
 
 // flagValueInError matches pflag's `invalid argument "VALUE" for` so a flag
-// error never echoes a value (S3).
+// error never echoes a value.
 var flagValueInError = regexp.MustCompile(`invalid argument ".*" for`)
 
 func safeFlagError(err error) string {

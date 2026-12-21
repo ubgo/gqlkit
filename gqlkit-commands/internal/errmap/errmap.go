@@ -1,5 +1,5 @@
 // Package errmap maps an API error code or an HTTP status to an exit code,
-// following the errors section of the command list: exact, segment,
+// following List.Errors of the command list: exact, segment,
 // longest prefix, HTTP status, then 1.
 package errmap
 

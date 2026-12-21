@@ -43,7 +43,7 @@ type Response struct {
 	Errors     []GraphQLError  `json:"errors,omitempty"`
 	Extensions map[string]any  `json:"extensions,omitempty"`
 	// Status is the HTTP status when the sender knows it (0 otherwise);
-	// errors.http maps a failed status with no GraphQL error code.
+	// List.Errors.HTTP maps a failed status with no GraphQL error code.
 	Status int `json:"-"`
 	// RequestID is shown in error lines when the sender has one.
 	RequestID string `json:"-"`
@@ -172,7 +172,7 @@ func (inv *invocation) rootValue(c *call, resp *Response) bool {
 	return ok && string(v) != "null"
 }
 
-// mapError maps an error (its code at errors.codePath, else the HTTP
+// mapError maps an error (its code at List.Errors.CodePath, else the HTTP
 // status) to an exit code and a message.
 func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
 	code := ""
@@ -206,7 +206,7 @@ func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
 }
 
 // unwrap decodes the answer's data (ordered) and returns the root field's
-// value, or the whole data object when output.unwrap is off or no field.
+// value, or the whole data object when List.Output.Unwrap is off or no field.
 func (inv *invocation) unwrap(c *call, resp *Response) (any, error) {
 	if resp == nil || len(resp.Data) == 0 {
 		return nil, nil

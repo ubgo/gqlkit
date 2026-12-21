@@ -301,7 +301,7 @@ func listAt(data any, field string) []any {
 }
 
 // runPaged follows pages for --all (and for --limit above the page-size
-// maximum). In a pipe with output.listStream (and a JSON format) every
+// maximum). In a pipe with List.Output.ListStream (and a JSON format) every
 // item is one JSON line as it arrives; otherwise the items are collected
 // and printed as one list only when every page came back, so a failing
 // page prints nothing. A cursor the server already gave is never followed
@@ -374,7 +374,7 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool
 		}
 		if count >= maxItems {
 			if !byLimit {
-				fmt.Fprintf(inv.app.errOut, "stopped at %d items (paging.maxItems); pass --limit to choose a lower stop\n", count)
+				fmt.Fprintf(inv.app.errOut, "stopped at %d items, the most one run collects; pass --limit to choose a lower stop\n", count)
 			}
 			break
 		}

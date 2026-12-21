@@ -7,7 +7,7 @@ package commandspec
 
 import "strings"
 
-// App is the "app" section: the name and one-line summary describe and
+// App is List.App: the name and one-line summary describe and
 // llms.txt show. The app itself (its root command, flags, sign-in and how
 // it sends requests) is the program's own; the runner only mounts the
 // generated commands on it.
@@ -16,7 +16,7 @@ type App struct {
 	Summary string `json:"summary,omitempty"`
 }
 
-// Value is values.<name>: a named setting shared by many commands. It is
+// Value is one entry of List.Values: a named setting shared by many commands. It is
 // taken from its flag, else from the app (Options.Value: its own config,
 // env vars, a project file), else its default, else its fallback lookup.
 type Value struct {
@@ -162,7 +162,7 @@ func (p *PagingOverride) NamesParts() bool {
 	return p.Limit != "" || p.Cursor != "" || p.Offset != "" || p.Page != "" || p.Next != "" || p.HasNext != "" || p.TotalPages != "" || p.Items != ""
 }
 
-// Flags is the "flags" section.
+// Flags is List.Flags: how arguments become flags.
 type Flags struct {
 	Case         string       `json:"case,omitempty"`
 	InputObjects InputObjects `json:"inputObjects"`
@@ -172,30 +172,30 @@ type Flags struct {
 	FileRef      *string      `json:"fileRef,omitempty"`
 }
 
-// InputObjects is flags.inputObjects.
+// InputObjects is List.Flags.InputObjects.
 type InputObjects struct {
 	Flatten   *int   `json:"flatten,omitempty"`
 	Prefix    string `json:"prefix,omitempty"`
 	WholeFlag string `json:"wholeFlag,omitempty"`
 }
 
-// Lists is flags.lists.
+// Lists is List.Flags.Lists.
 type Lists struct {
 	Repeat *bool  `json:"repeat,omitempty"`
 	Comma  string `json:"comma,omitempty"`
 }
 
-// Enums is flags.enums.
+// Enums is List.Flags.Enums.
 type Enums struct {
 	CaseInsensitive *bool `json:"caseInsensitive,omitempty"`
 }
 
-// TimeFlags is flags.time.
+// TimeFlags is List.Flags.Time.
 type TimeFlags struct {
 	Relative *bool `json:"relative,omitempty"`
 }
 
-// Output is the "output" section.
+// Output is List.Output: formats and how answers print.
 type Output struct {
 	Default    OutputDefault      `json:"default"`
 	Pretty     string             `json:"pretty,omitempty"`
@@ -206,19 +206,19 @@ type Output struct {
 	YAML       *bool              `json:"yaml,omitempty"`
 }
 
-// OutputDefault is output.default.
+// OutputDefault is List.Output.Default.
 type OutputDefault struct {
 	TTY  string `json:"tty,omitempty"`
 	Pipe string `json:"pipe,omitempty"`
 }
 
-// TableConfig is output.table.
+// TableConfig is List.Output.Table.
 type TableConfig struct {
 	MaxColumns int    `json:"maxColumns,omitempty"`
 	Time       string `json:"time,omitempty"`
 }
 
-// Format is output.formats.<name>: a named output format.
+// Format is one entry of List.Output.Formats: a named output format.
 type Format struct {
 	Kind    string   `json:"kind"`
 	Columns []Column `json:"columns,omitempty"`
@@ -231,7 +231,7 @@ type Format struct {
 	Name    string   `json:"name,omitempty"`
 }
 
-// Secrets is the "secrets" section.
+// Secrets is List.Secrets: which answer fields are masked.
 type Secrets struct {
 	Fields []string `json:"fields"`
 	Mask   string   `json:"mask,omitempty"`
@@ -242,7 +242,7 @@ type Secrets struct {
 	When map[string]string `json:"when,omitempty"`
 }
 
-// Paging is the "paging" section.
+// Paging is List.Paging: page size, the stop and the parts each style reads.
 type Paging struct {
 	Relay    *RelayPaging  `json:"relay,omitempty"`
 	Cursor   *CursorPaging `json:"cursor,omitempty"`
@@ -276,7 +276,7 @@ type OffsetPaging struct {
 	Items  string   `json:"items,omitempty"`
 }
 
-// Errors is the "errors" section: how errors map to exit codes.
+// Errors is List.Errors: how errors map to exit codes.
 type Errors struct {
 	CodePath string            `json:"codePath,omitempty"`
 	Exact    map[string]int    `json:"exact,omitempty"`
@@ -295,7 +295,7 @@ type CustomFlag struct {
 	Short string `json:"short,omitempty"`
 }
 
-// Hooks is the "hooks" section.
+// Hooks is List.Hooks: which registered hooks run on which commands.
 type Hooks struct {
 	Before []HookRef `json:"before"`
 	After  []HookRef `json:"after"`
@@ -307,7 +307,7 @@ type HookRef struct {
 	Commands []string `json:"commands"`
 }
 
-// Agents is the "agents" section.
+// Agents is List.Agents: describe, llms.txt and the raw api command.
 type Agents struct {
 	Describe *bool   `json:"describe,omitempty"`
 	LlmsTxt  *string `json:"llmsTxt,omitempty"`
