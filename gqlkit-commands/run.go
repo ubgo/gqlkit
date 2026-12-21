@@ -99,16 +99,7 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 			setVar(cl.vars, a, inv.g.limit)
 		}
 	}
-	ans, err := inv.send(cl)
-	var partial *Error
-	if err != nil {
-		e, ok := err.(*Error)
-		if !ok || e.Exit != commandspec.ExitPartial || ans == nil {
-			return nil, err
-		}
-		partial = e
-	}
-	data, err := inv.unwrap(cl, ans)
+	data, partial, err := inv.call(cl)
 	if err != nil {
 		return nil, err
 	}

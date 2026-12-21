@@ -149,6 +149,8 @@ type env struct {
 	sendHost string
 	// maskSecrets is Options.MaskSecrets.
 	maskSecrets func() bool
+	// sendErr, when set, is what the app's Send returns instead of sending.
+	sendErr error
 }
 
 func newEnv(t *testing.T, list []byte) *env {
@@ -191,6 +193,9 @@ func (e *env) run(stdin string, args ...string) result {
 	a, err := Mount(root, list, Options{
 		Send: func(ctx context.Context, cmd *cobra.Command, req Request) (*Response, error) {
 			e.sent++
+			if e.sendErr != nil {
+				return nil, e.sendErr
+			}
 			if cmd != nil {
 				e.sendHost, _ = cmd.Flags().GetString("host")
 			}

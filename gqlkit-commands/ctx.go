@@ -140,16 +140,7 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	if c.inv.g.dryRun {
 		return nil, c.inv.printDryRun(cmd, cl)
 	}
-	ans, err := c.inv.send(cl)
-	var partial *Error
-	if err != nil {
-		e, ok := err.(*Error)
-		if !ok || e.Exit != commandspec.ExitPartial || ans == nil {
-			return nil, err
-		}
-		partial = e
-	}
-	data, err := c.inv.unwrap(cl, ans)
+	data, partial, err := c.inv.call(cl)
 	if err != nil {
 		return nil, err
 	}
@@ -189,13 +180,14 @@ func (c *Ctx) Name() string {
 }
 
 // Print writes v through the selected output format, with --jq and
-// masking of the command's secret fields.
+// masking of the command's secret fields. A *Result of a partial answer
+// prints its data and returns the exit-11 error, as a generated command
+// does, so `return c.Print(res)` keeps exit 11.
 func (c *Ctx) Print(v any) error {
 	var data any
 	switch t := v.(type) {
 	case *Result:
-		data = output.Clone(t.data)
-		return c.inv.print(t.command, data, t.command != nil && t.command.List)
+		return c.inv.printResult(t.command, t)
 	case json.RawMessage:
 		d, err := output.Decode(t)
 		if err != nil {

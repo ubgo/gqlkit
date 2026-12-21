@@ -4,6 +4,7 @@ package jqx
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -38,21 +39,13 @@ func Run(expr string, v any, vars map[string]any) ([]any, error) {
 		}
 		if e, isErr := r.(error); isErr {
 			var halt *gojq.HaltError
-			if ok := asHalt(e, &halt); ok && halt.Value() == nil {
+			if errors.As(e, &halt) && halt.Value() == nil {
 				return out, nil
 			}
 			return nil, fmt.Errorf("jq %q: %w", expr, e)
 		}
 		out = append(out, r)
 	}
-}
-
-func asHalt(e error, target **gojq.HaltError) bool {
-	h, ok := e.(*gojq.HaltError)
-	if ok {
-		*target = h
-	}
-	return ok
 }
 
 // One evaluates expr and returns its single result; ok is false when it

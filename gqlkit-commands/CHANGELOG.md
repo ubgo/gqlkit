@@ -13,6 +13,8 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 
 ### Fixed
 - An argument the schema requires but a hook gives a default (`apply: Boolean!`, true unless `--preview`) showed "(required)" in help and "required" in `describe` and llms.txt, though the person never passes it; with only `Default` set (no `SendDefault`), the call was refused. It is marked required only when nothing covers it (`Arg.Needed`), and its default is always sent.
+- A hook, wrapper or Sender that wraps a `commands.Exit` error with `%w` keeps its exit code (it was exit 1, `hook_failed`, for a hook).
+- A custom command that prints a partial `Ctx.Call` result with `Ctx.Print` exits 11, as a generated command does (it exited 0).
 - `describe --json` now lists a command's translation flags that took the clash name (`--cli-output` where the API's own argument is `--output`), each with the runner flag it stands for (`"runner": "output"`). Before, an agent reading `describe` could not find them.
 
 ## [0.1.0] — 2026-12-20

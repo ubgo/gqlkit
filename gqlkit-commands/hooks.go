@@ -2,6 +2,7 @@ package commands
 
 import (
 	"encoding/json"
+	"errors"
 	"path"
 	"strings"
 
@@ -111,9 +112,11 @@ func (inv *invocation) runAfterHooks(c *call, resp *Response) error {
 	return nil
 }
 
-// hookError gives a hook's failure exit 1 unless it returned an *Error.
+// hookError gives a hook's failure exit 1 unless it returned an *Error,
+// wrapped or not: a hook that adds context with %w keeps its exit code.
 func hookError(err error) error {
-	if _, ok := err.(*Error); ok {
+	var e *Error
+	if errors.As(err, &e) {
 		return err
 	}
 	return &Error{Code: CodeHook, Message: err.Error(), Exit: commandspec.ExitAPIError}

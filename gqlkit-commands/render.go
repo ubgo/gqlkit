@@ -176,7 +176,7 @@ func (inv *invocation) secretFieldNames() (map[string]bool, map[string]string) {
 
 // printResult writes a command's answer: mask, --jq, --limit, format.
 func (inv *invocation) printResult(c *commandspec.Command, r *Result) error {
-	if err := inv.print(c, output.Clone(r.data), c.List); err != nil {
+	if err := inv.print(c, output.Clone(r.data), c != nil && c.List); err != nil {
 		return err
 	}
 	if r.partial != nil {

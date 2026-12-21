@@ -392,7 +392,7 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.RequireValue(name) (string, error)` | A value, or the exit-2 error that names every source tried. |
 | `c.Call(command, vars) (*Result, error)` | Run a generated command by name, through the app's `Send`, with the same values, resolvers, hooks and error mapping. `vars` are keyed by argument name and may leave out bound and resolved arguments. No confirmation is asked. Under `--dry-run` it prints the request and returns `nil, nil`. |
 | `c.Query(doc, vars, &out) error` | Send any GraphQL document through the app's `Send`, with the same hooks and errors; decodes `data` into `out` (when not nil). |
-| `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected output format, with `--jq` and masking. |
+| `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected output format, with `--jq` and masking. For a `*Result` of a partial answer (data and errors) it prints the data and returns the exit-11 error, so `return c.Print(res)` exits 11 as a generated command does. |
 | `c.DryRun() bool` | Whether `--dry-run` was given. |
 | `c.IsTerminal() bool` | Whether stdin is a terminal. |
 | `c.NoInput() bool` | Whether prompts are off (stdin is not a terminal). |

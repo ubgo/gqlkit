@@ -82,7 +82,7 @@ func testapp(t *testing.T) string {
 		testappBin = filepath.Join(testappDir, "testapp")
 		out, err := exec.Command("go", "build", "-o", testappBin, "./internal/testapp").CombinedOutput()
 		if err != nil {
-			testappErr = fmt.Errorf("build testapp: %v\n%s", err, out)
+			testappErr = fmt.Errorf("build testapp: %w\n%s", err, out)
 		}
 	})
 	if testappErr != nil {

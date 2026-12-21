@@ -73,16 +73,7 @@ func (inv *invocation) apiCommand() *cobra.Command {
 			if inv.g.dryRun {
 				return inv.printDryRun(&commandspec.Command{}, cl)
 			}
-			resp, err := inv.send(cl)
-			var partial *Error
-			if err != nil {
-				e, ok := err.(*Error)
-				if !ok || e.Exit != commandspec.ExitPartial || resp == nil {
-					return err
-				}
-				partial = e
-			}
-			data, err := inv.unwrap(cl, resp)
+			data, partial, err := inv.call(cl)
 			if err != nil {
 				return err
 			}

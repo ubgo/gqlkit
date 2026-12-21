@@ -88,6 +88,24 @@ func (inv *invocation) send(c *call) (*Response, error) {
 	return inv.finish(c, resp)
 }
 
+// call sends cl and unwraps the answer. A partial answer (exit 11) gives
+// its data and the exit-11 error as partial, so the caller prints the data
+// and still exits 11; every other failure is err. errors.As is used
+// because a hook or a Sender may wrap the *Error it returns.
+func (inv *invocation) call(cl *call) (data any, partial *Error, err error) {
+	ans, err := inv.send(cl)
+	if err != nil {
+		if !errors.As(err, &partial) || partial.Exit != commandspec.ExitPartial || ans == nil {
+			return nil, nil, err
+		}
+	}
+	data, err = inv.unwrap(cl, ans)
+	if err != nil {
+		return nil, nil, err
+	}
+	return data, partial, nil
+}
+
 // sendError maps a Sender's failure: an *Error as it is, else interrupted
 // or unavailable.
 func (inv *invocation) sendError(err error) error {
