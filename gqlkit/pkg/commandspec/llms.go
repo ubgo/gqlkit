@@ -12,11 +12,23 @@ import (
 // their default names: what it does, the flags, values, every visible
 // command with its flags and an example, output and error rules, and the
 // exit codes. The runner prints the same page with `describe --llms`,
-// with the flag names the app chose (LlmsWith).
-func Llms(l *List) string { return LlmsWith(l, nil) }
+// with the flag names and clash prefix the app chose (LlmsWith).
+func Llms(l *List) string { return LlmsWith(l, LlmsOptions{}) }
 
-// LlmsWith is Llms with the translation flags named as set gives them.
-func LlmsWith(l *List, set map[string]FlagSetting) string {
+// LlmsOptions are the app's choices that change flag names in llms.txt:
+// the runner's Options.Flags and Options.ClashPrefix.
+type LlmsOptions struct {
+	Flags map[string]FlagSetting
+	// ClashPrefix is the clash prefix; "" means ClashPrefix.
+	ClashPrefix string
+}
+
+// LlmsWith is Llms with the translation flags named as o gives them.
+func LlmsWith(l *List, o LlmsOptions) string {
+	set, prefix := o.Flags, o.ClashPrefix
+	if prefix == "" {
+		prefix = ClashPrefix
+	}
 	var b strings.Builder
 	w := func(format string, args ...any) { fmt.Fprintf(&b, format, args...) }
 	name := l.App.Name
@@ -123,18 +135,13 @@ func LlmsWith(l *List, set map[string]FlagSetting) string {
 		if len(flags) > 0 {
 			w("\n")
 		}
-		// A translation flag whose name an API argument of this command
-		// takes is --cli-<name> here (the runner's clash rule).
-		own := map[string]bool{}
-		for _, a := range c.Args {
-			if a.Flag != "" {
-				own[a.Flag] = true
-			}
-		}
+		// A translation flag whose name a flag of this command already
+		// takes is <prefix><name> here (the runner's clash rule).
+		own := OwnFlags(l, c)
 		runnerFlag := func(flag string) string {
 			n, _, _ := FlagFor(set, flag)
 			if own[n] {
-				return ClashPrefix + n
+				return prefix + n
 			}
 			return n
 		}
@@ -144,7 +151,7 @@ func LlmsWith(l *List, set map[string]FlagSetting) string {
 			switch {
 			case !on || !own[n]:
 			case RunnerAdds(l, c, f):
-				renamed = append(renamed, fmt.Sprintf("`--%s` is the API's argument; the runner's is `--%s%s` here", n, ClashPrefix, n))
+				renamed = append(renamed, fmt.Sprintf("`--%s` is the API's argument; the runner's is `--%s%s` here", n, prefix, n))
 			default:
 				renamed = append(renamed, fmt.Sprintf("`--%s` is the API's argument", n))
 			}

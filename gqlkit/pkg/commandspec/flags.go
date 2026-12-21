@@ -93,3 +93,42 @@ func TranslationFlags(set map[string]FlagSetting) [][2]string {
 	}
 	return out
 }
+
+// OwnFlags are the long flags a command mounts before the translation
+// flags: its arguments' flags (a secret's -stdin form included), its
+// values' flags, its custom flags and its format flag. A translation flag
+// whose name is taken here gets the clash prefix on this command.
+func OwnFlags(l *List, c *Command) map[string]bool {
+	own := map[string]bool{}
+	add := func(name string) {
+		if name != "" {
+			own[name] = true
+		}
+	}
+	for _, v := range c.Values {
+		if val := l.Values[v]; val != nil {
+			add(OrDefault(val.Flag, ""))
+		}
+	}
+	if c.Custom != nil {
+		for name := range c.Custom.Flags {
+			add(name)
+		}
+		if c.Custom.Mode == ModeAdd {
+			return own
+		}
+	}
+	for _, a := range c.Args {
+		if a.Positional > 0 {
+			continue
+		}
+		add(a.Flag)
+		if a.Secret && a.Flag != "" {
+			add(a.Flag + "-stdin")
+		}
+	}
+	if c.Output != nil {
+		add(c.Output.FormatFlag)
+	}
+	return own
+}

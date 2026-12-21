@@ -38,7 +38,7 @@ func (inv *invocation) commandsAlias() *cobra.Command {
 func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	l := inv.list
 	if llms {
-		_, err := io.WriteString(inv.app.out, commandspec.LlmsWith(l, inv.app.opts.Flags))
+		_, err := io.WriteString(inv.app.out, commandspec.LlmsWith(l, commandspec.LlmsOptions{Flags: inv.app.opts.Flags, ClashPrefix: inv.app.clashPrefix}))
 		return err
 	}
 	if name != "" {
@@ -170,10 +170,16 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 		if a.Flag == "" && a.Global == "" {
 			continue
 		}
+		// An argument the runner's flag fills (the page size of a paged
+		// command) is given by that flag, under the name the app chose.
+		global, _, globalOn := inv.flag(a.Global)
+		if a.Global != "" && !globalOn {
+			continue
+		}
 		f := &output.Object{Values: map[string]any{}}
 		switch {
 		case a.Global != "":
-			f.Set("flag", a.Global)
+			f.Set("flag", global)
 		case a.Secret:
 			f.Set("flag", a.Flag+"-stdin")
 		default:

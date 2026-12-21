@@ -104,6 +104,7 @@ func TestMountRefusesClashes(t *testing.T) {
 		}, Options{Send: send}, `group "var" of the list clashes`},
 		{"unknown flag key", appRoot, Options{Send: send, Flags: map[string]FlagName{"host": {Off: true}}}, `not a translation flag`},
 		{"no sender", appRoot, Options{}, `Options.Send is required`},
+		{"bad clash prefix", appRoot, Options{Send: send, ClashPrefix: "--X "}, `Options.ClashPrefix "--X " must start with a letter`},
 	}
 	for _, c := range cases {
 		_, err := Mount(c.root(), decodeList(t, list), c.opts)

@@ -20,6 +20,7 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - A custom command that prints a partial `Ctx.Call` result with `Ctx.Print` exits 11, as a generated command does (it exited 0).
 - Messages and comments no longer name the removed JSON config: a command that clashes with the app's own is renamed "in a generator hook", and the `--all` stop says "the most one run collects" in place of `(paging.maxItems)`.
 - `Ctx.Query` sends a mutation that starts with a newline or a comment as `Kind: mutation` (it read the first bytes untrimmed and said `query`).
+- `describe --llms` uses `Options.ClashPrefix` (it always printed `--cli-<name>`), and `describe --json` names a paged command's page-size flag as the app renamed it. `Mount` refuses a `ClashPrefix` that is not a plain flag prefix.
 - `describe --json` now lists a command's translation flags that took the clash name (`--cli-output` where the API's own argument is `--output`), each with the runner flag it stands for (`"runner": "output"`). Before, an agent reading `describe` could not find them.
 
 ## [0.1.0] — 2026-12-20
