@@ -192,8 +192,8 @@ func runBin(t *testing.T, list, url string, args ...string) binRun {
 	return binRun{code, out.String(), errOut.String()}
 }
 
-// item builds n synthetic records named prefix1..prefixN.
-func items(prefix string, from, to int, fields func(i int) map[string]any) []any {
+// items builds the records from to to (inclusive) with fields.
+func items(from, to int, fields func(i int) map[string]any) []any {
 	var out []any
 	for i := from; i <= to; i++ {
 		out = append(out, fields(i))
@@ -231,7 +231,7 @@ func relayPage(vars map[string]any, total, max int) (any, []map[string]any) {
 		start++
 	}
 	end := min(start+first-1, total)
-	nodes := items("p", start, end, product)
+	nodes := items(start, end, product)
 	var edges []any
 	for i, n := range nodes {
 		edges = append(edges, map[string]any{"cursor": "c" + strconv.Itoa(start+i), "node": n})
@@ -257,23 +257,23 @@ func catalogHandler(field string, vars map[string]any, _ int) (any, []map[string
 		if end < 23 {
 			next = strconv.Itoa(end + 1)
 		}
-		return map[string]any{"customers": items("c", start, end, func(i int) map[string]any {
+		return map[string]any{"customers": items(start, end, func(i int) map[string]any {
 			return map[string]any{"id": "c" + strconv.Itoa(i), "email": fmt.Sprintf("user%d@example.com", i)}
 		}), "nextCursor": next}, nil
 	case "orders":
 		limit, offset := intVar(vars["limit"], 10), intVar(vars["offset"], 0)
 		end := min(offset+limit, 12)
-		return items("o", offset+1, end, func(i int) map[string]any {
+		return items(offset+1, end, func(i int) map[string]any {
 			return map[string]any{"id": "o" + strconv.Itoa(i), "number": "A-" + strconv.Itoa(i), "totalCents": i}
 		}), nil
 	case "reports":
 		page, size := intVar(vars["pageNo"], 1), 4
-		return map[string]any{"rows": items("r", (page-1)*size+1, min(page*size, 12), func(i int) map[string]any {
+		return map[string]any{"rows": items((page-1)*size+1, min(page*size, 12), func(i int) map[string]any {
 			return map[string]any{"id": "r" + strconv.Itoa(i), "name": "Report " + strconv.Itoa(i)}
 		}), "totalPages": 3}, nil
 	case "logs":
 		page := intVar(vars["page"], 1)
-		return map[string]any{"entries": items("l", (page-1)*5+1, page*5, func(i int) map[string]any {
+		return map[string]any{"entries": items((page-1)*5+1, page*5, func(i int) map[string]any {
 			return map[string]any{"id": "l" + strconv.Itoa(i), "line": "line " + strconv.Itoa(i)}
 		}), "hasMore": page < 2}, nil
 	case "events":
@@ -287,11 +287,11 @@ func catalogHandler(field string, vars map[string]any, _ int) (any, []map[string
 		if end < 9 {
 			next = "t" + strconv.Itoa(end+1)
 		}
-		return map[string]any{"items": items("e", start, end, func(i int) map[string]any { return map[string]any{"id": "e" + strconv.Itoa(i), "kind": "created"} }), "nextToken": next}, nil
+		return map[string]any{"items": items(start, end, func(i int) map[string]any { return map[string]any{"id": "e" + strconv.Itoa(i), "kind": "created"} }), "nextToken": next}, nil
 	case "tags":
 		return []any{"blue", "green", "red"}, nil
 	case "topProducts", "searchProducts", "exportProducts":
-		return items("p", 1, 3, product), nil
+		return items(1, 3, product), nil
 	case "rateLimit":
 		return map[string]any{"name": "orders", "remaining": 42}, nil
 	case "renderDocument":
@@ -552,7 +552,7 @@ func TestCatalogPagingSafety(t *testing.T) {
 	}
 
 	loop := newGQLServer(t, func(field string, vars map[string]any, n int) (any, []map[string]any) {
-		return map[string]any{"nodes": items("p", n*2-1, n*2, product), "pageInfo": map[string]any{"hasNextPage": true, "endCursor": "same"}}, nil
+		return map[string]any{"nodes": items(n*2-1, n*2, product), "pageInfo": map[string]any{"hasNextPage": true, "endCursor": "same"}}, nil
 	})
 	r = runBin(t, list, loop.url, "product", "list", "--all", "-o", "yaml")
 	if r.code != commandspec.ExitAPIError || r.stdout != "" || !strings.Contains(r.stderr, `"code":"paging_loop"`) || len(loop.requests()) != 2 {

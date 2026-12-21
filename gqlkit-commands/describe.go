@@ -85,7 +85,7 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 
 // describeWrite prints JSON (--json or a pipe) or a short text listing.
 func (inv *invocation) describeWrite(out *output.Object, asJSON bool) error {
-	if asJSON || !inv.app.stdoutTTY() {
+	if asJSON || !inv.app.tty(stdout) {
 		if asJSON || !inv.pretty() {
 			return output.WriteJSONLine(inv.app.out, out)
 		}

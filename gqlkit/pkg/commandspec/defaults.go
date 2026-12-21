@@ -3,6 +3,7 @@ package commandspec
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -47,13 +48,6 @@ var appNamePattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 // Ptr returns a pointer to v: for the optional fields of the list
 // (Value.Flag, Agents.Describe) in hooks and generated code.
 func Ptr[T any](v T) *T { return &v }
-
-func orStr(s *string, def string) string {
-	if s == nil {
-		return def
-	}
-	return *s
-}
 
 // FillList sets every default of the list's settings, values, resolvers
 // and commands, in place. It is idempotent.
@@ -236,7 +230,7 @@ func ValidateList(l *List) error {
 			bad("Values[%q].Short %q must be one letter", name, v.Short)
 		}
 	}
-	for _, k := range sortedMapKeys(l.Secrets.When) {
+	for _, k := range slices.Sorted(maps.Keys(l.Secrets.When)) {
 		if !slices.Contains(l.Secrets.Fields, k) {
 			bad("Secrets.When[%q]: not in Secrets.Fields", k)
 		} else if l.Secrets.When[k] == "" {
@@ -384,7 +378,12 @@ func checkExit(key string, exit int, exits map[string]string, bad func(string, .
 }
 
 // OrDefault is the value of an optional string, or def when unset.
-func OrDefault(s *string, def string) string { return orStr(s, def) }
+func OrDefault(s *string, def string) string {
+	if s == nil {
+		return def
+	}
+	return *s
+}
 
 // IsTrue reports whether an optional bool is set and true.
 func IsTrue(b *bool) bool { return b != nil && *b }
@@ -421,14 +420,4 @@ func checkFormat(key string, f *Format, oneOf func(string, string, []string), ba
 			bad("%s: template needs Text", key)
 		}
 	}
-}
-
-// sortedMapKeys is a map's keys in order (stable error lists).
-func sortedMapKeys(m map[string]string) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	slices.Sort(out)
-	return out
 }

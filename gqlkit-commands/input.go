@@ -12,7 +12,7 @@ import (
 )
 
 // noInput reports whether prompting is off: stdin is not a terminal.
-func (inv *invocation) noInput() bool { return !inv.app.stdinTTY() }
+func (inv *invocation) noInput() bool { return !inv.app.tty(stdin) }
 
 // readStdin reads all of stdin for one flag. Only one flag may read stdin
 // per run.

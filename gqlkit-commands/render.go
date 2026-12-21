@@ -70,7 +70,7 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 		name, compact = commandspec.FormatJSON, true
 	case c != nil && c.Output != nil && c.Output.Default != "":
 		name = c.Output.Default
-	case inv.app.stdoutTTY():
+	case inv.app.tty(stdout):
 		name = inv.list.Output.Default.TTY
 		if name == "" {
 			name = commandspec.FormatJSON
@@ -106,7 +106,7 @@ func (inv *invocation) pretty() bool {
 	case commandspec.PrettyNever:
 		return false
 	}
-	return inv.app.stdoutTTY()
+	return inv.app.tty(stdout)
 }
 
 // masks reports whether a format masks secret fields.
@@ -195,7 +195,7 @@ func (inv *invocation) print(c *commandspec.Command, data any, isList bool) erro
 		inv.mask(c, data)
 	}
 	if inv.g.limit > 0 {
-		data = truncate(c, data, inv.g.limit)
+		data = truncate(data, inv.g.limit)
 	}
 	if inv.g.jq != "" {
 		res, err := jqx.Run(inv.g.jq, output.Plain(data), nil)
@@ -243,7 +243,7 @@ func (inv *invocation) write(c *commandspec.Command, data any, f format) error {
 }
 
 // truncate keeps the first n items of a list answer (or its page items).
-func truncate(c *commandspec.Command, data any, n int) any {
+func truncate(data any, n int) any {
 	if arr, ok := data.([]any); ok {
 		if len(arr) > n {
 			return arr[:n]
@@ -321,14 +321,14 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool
 	if err != nil {
 		return nil, err
 	}
-	stream := mayStream && !inv.app.stdoutTTY() && commandspec.IsTrue(inv.list.Output.ListStream) && f.def.Kind == commandspec.FormatJSON
-	limitArg, cursorArg, offsetArg, pageArg := argByName(c, spec.Limit), argByName(c, spec.Cursor), argByName(c, spec.Offset), argByName(c, spec.Page)
+	stream := mayStream && !inv.app.tty(stdout) && commandspec.IsTrue(inv.list.Output.ListStream) && f.def.Kind == commandspec.FormatJSON
+	limitArg, cursorArg, offsetArg, pageArg := c.Arg(spec.Limit), c.Arg(spec.Cursor), c.Arg(spec.Offset), c.Arg(spec.Page)
 	var all []any
 	count, offset, page := 0, 0, spec.Start
 	var cursor any
 	seen := map[string]bool{}
 	for n := 1; ; n++ {
-		vars := cloneAny(cl.vars).(map[string]any)
+		vars := output.Clone(cl.vars).(map[string]any)
 		size := pageSize
 		if rest := maxItems - count; rest < size {
 			size = rest

@@ -95,7 +95,7 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 		return inv.runPaged(c, cl, mayStream)
 	}
 	if inv.g.limit > 0 && c.Paging != nil && c.Paging.Limit != "" {
-		if a := argByName(c, c.Paging.Limit); a != nil {
+		if a := c.Arg(c.Paging.Limit); a != nil {
 			setVar(cl.vars, a, inv.g.limit)
 		}
 	}
@@ -115,7 +115,7 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 // foundNothing reports whether a null answer of c means "not found": a
 // query (not a list) for one nullable object, such as todo(id: ID): Todo.
 func foundNothing(c *commandspec.Command) bool {
-	return kindOf(c) == commandspec.KindQuery && !c.List && c.Paging == nil &&
+	return commandKind(c) == commandspec.KindQuery && !c.List && c.Paging == nil &&
 		c.SelectPlaceholder != "" && !strings.HasSuffix(c.Returns, "!")
 }
 
@@ -133,24 +133,44 @@ func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args [
 		}
 		doc = strings.Replace(doc, "{ "+c.SelectPlaceholder+" }", "{ "+inv.g.selectSet+" }", 1)
 	}
-	return &call{command: c.Name, field: c.Field, kind: kindOf(c), doc: doc, vars: vars, secretVars: secret, sensitive: c.Sensitive}, nil
+	return &call{command: c.Name, field: c.Field, kind: commandKind(c), doc: doc, vars: vars, secretVars: secret, sensitive: c.Sensitive}, nil
 }
 
-// kindOf is a command's operation kind (a replace entry keeps its document).
-func kindOf(c *commandspec.Command) string {
-	if strings.HasPrefix(c.Document, commandspec.KindMutation) {
+// commandKind is a command's operation kind. A custom entry that
+// replaces a generated command keeps that command's document, so its kind
+// comes from the document.
+func commandKind(c *commandspec.Command) string {
+	if c.Kind == commandspec.KindQuery || c.Kind == commandspec.KindMutation {
+		return c.Kind
+	}
+	return documentKind(c.Document)
+}
+
+// documentKind is the operation kind of a GraphQL document: mutation when
+// its first operation is one, else query (shorthand "{ ... }" included).
+// Leading blanks and comments are skipped.
+func documentKind(doc string) string {
+	for {
+		doc = strings.TrimLeft(doc, " \t\r\n,\ufeff")
+		if !strings.HasPrefix(doc, "#") {
+			break
+		}
+		_, doc, _ = strings.Cut(doc, "\n")
+	}
+	if rest, ok := strings.CutPrefix(doc, commandspec.KindMutation); ok && (rest == "" || !isNameChar(rest[0])) {
 		return commandspec.KindMutation
 	}
 	return commandspec.KindQuery
 }
 
-func argByName(c *commandspec.Command, name string) *commandspec.Arg {
-	for _, a := range c.Args {
-		if a.Name == name && a.Kind != commandspec.ArgObject {
-			return a
-		}
-	}
-	return nil
+func isNameChar(b byte) bool {
+	return b == '_' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9'
+}
+
+// secretInArgv refuses a secret argument given as a flag value: argv is
+// visible to other users and shell history.
+func secretInArgv(a *commandspec.Arg) error {
+	return usage("--%s is secret and cannot be given on the command line; use --%s-stdin or run on a terminal to be asked.", a.Flag, a.Flag)
 }
 
 // buildVars turns flags, positionals, values and resolvers into variables.
@@ -184,7 +204,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	// (resolver lookups included), so a refused call sends nothing.
 	for _, a := range c.Args {
 		if _, ok := preset[a.Name]; !ok && a.Secret && a.Positional == 0 && fs.changed(a.Flag) {
-			return nil, nil, usage("--%s is secret and cannot be given on the command line; use --%s-stdin or run on a terminal to be asked.", a.Flag, a.Flag)
+			return nil, nil, secretInArgv(a)
 		}
 	}
 
@@ -201,7 +221,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 			setVar(vars, a, x)
 			continue
 		}
-		val, has, err := inv.argValue(fs, c, a, positional, args)
+		val, has, err := inv.argValue(fs, a, positional, args)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -272,17 +292,17 @@ func (noFlags) strs(string) []string { return nil }
 func (noFlags) boolean(string) bool  { return false }
 
 // argValue reads one argument from its source.
-func (inv *invocation) argValue(fs flagLookup, c *commandspec.Command, a *commandspec.Arg, positional []*commandspec.Arg, args []string) (any, bool, error) {
+func (inv *invocation) argValue(fs flagLookup, a *commandspec.Arg, positional []*commandspec.Arg, args []string) (any, bool, error) {
 	switch {
 	case a.Source != nil && a.Source.Value != "":
 		rv, err := inv.value(a.Source.Value, a.Required)
 		if err != nil || !rv.set {
 			return nil, false, err
 		}
-		return inv.parse(a, rv.str(), false)
+		return inv.parse(a, rv.str())
 	case a.Source != nil && a.Source.Resolve != "":
 		if a.HiddenFlag && fs.changed(a.Flag) {
-			return inv.parse(a, fs.str(a.Flag), false)
+			return inv.parse(a, fs.str(a.Flag))
 		}
 		if !a.Required && !inv.canResolve(a.Source.Resolve) {
 			return nil, false, nil
@@ -302,7 +322,7 @@ func (inv *invocation) argValue(fs flagLookup, c *commandspec.Command, a *comman
 		if a.Variadic {
 			var out []any
 			for _, s := range args[i:] {
-				v, _, err := inv.parse(a, s, false)
+				v, _, err := inv.parse(a, s)
 				if err != nil {
 					return nil, false, err
 				}
@@ -310,17 +330,17 @@ func (inv *invocation) argValue(fs flagLookup, c *commandspec.Command, a *comman
 			}
 			return out, true, nil
 		}
-		return inv.parse(a, args[i], false)
+		return inv.parse(a, args[i])
 	case a.Secret:
 		if fs.changed(a.Flag) {
-			return nil, false, usage("--%s is secret and cannot be given on the command line; use --%s-stdin or run on a terminal to be asked.", a.Flag, a.Flag)
+			return nil, false, secretInArgv(a)
 		}
 		if fs.boolean(a.Flag + "-stdin") {
 			s, err := inv.readStdin(a.Flag + "-stdin")
 			if err != nil {
 				return nil, false, err
 			}
-			return strings.TrimSuffix(strings.TrimSuffix(s, "\n"), "\r"), true, nil
+			return trimNewline(s), true, nil
 		}
 		if !a.Needed() {
 			return nil, false, nil
@@ -354,7 +374,7 @@ func (inv *invocation) argValue(fs flagLookup, c *commandspec.Command, a *comman
 		var out []any
 		for _, raw := range fs.strs(a.Flag) {
 			for _, s := range inv.splitList(a, raw) {
-				v, _, err := inv.parse(a, s, true)
+				v, _, err := inv.parse(a, s)
 				if err != nil {
 					return nil, false, err
 				}
@@ -366,7 +386,7 @@ func (inv *invocation) argValue(fs flagLookup, c *commandspec.Command, a *comman
 		if !fs.changed(a.Flag) {
 			return nil, false, nil
 		}
-		return inv.parse(a, fs.str(a.Flag), false)
+		return inv.parse(a, fs.str(a.Flag))
 	}
 }
 
@@ -386,7 +406,7 @@ func (inv *invocation) canResolve(key string) bool {
 	return true
 }
 
-// splitList applies flags.lists.comma.
+// splitList applies List.Flags.Lists.Comma.
 func (inv *invocation) splitList(a *commandspec.Arg, raw string) []string {
 	switch inv.list.Flags.Lists.Comma {
 	case commandspec.CommaAll:
@@ -407,7 +427,7 @@ func (inv *invocation) splitList(a *commandspec.Arg, raw string) []string {
 }
 
 // parse converts one flag text to the argument's kind.
-func (inv *invocation) parse(a *commandspec.Arg, s string, elem bool) (any, bool, error) {
+func (inv *invocation) parse(a *commandspec.Arg, s string) (any, bool, error) {
 	label := argLabel(a)
 	if a.File {
 		text, err := inv.readFileArg(a, s)

@@ -3,6 +3,7 @@ package commandgen
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -433,12 +434,12 @@ func (g *generator) validateDocuments() error {
 			c.SecretWhen = when
 		}
 	}
-	for _, key := range sortedKeys(g.list.Arguments) {
+	for _, key := range slices.Sorted(maps.Keys(g.list.Arguments)) {
 		if r := g.list.Arguments[key].Resolve; r != nil {
 			check("resolver "+key, r.Query)
 		}
 	}
-	for _, name := range sortedKeys(g.list.Values) {
+	for _, name := range slices.Sorted(maps.Keys(g.list.Values)) {
 		if fb := g.list.Values[name].Fallback; fb != nil {
 			check("value "+name+" fallback", fb.Query)
 		}
@@ -465,15 +466,6 @@ func plainValue(v any) (any, error) {
 		return nil, err
 	}
 	return out, nil
-}
-
-func sortedKeys[V any](m map[string]V) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	slices.Sort(out)
-	return out
 }
 
 // scalarColumns are the default table columns of an item type: its

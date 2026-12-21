@@ -289,11 +289,3 @@ func isGlobalFlag(f string) bool {
 	return slices.Contains(commandspec.GlobalFlagValues, f)
 }
 
-func findArg(args []*commandspec.Arg, name string) *commandspec.Arg {
-	for _, a := range args {
-		if a.Name == name && a.Kind != commandspec.ArgObject {
-			return a
-		}
-	}
-	return nil
-}

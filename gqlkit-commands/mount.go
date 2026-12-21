@@ -295,25 +295,22 @@ func isTTY(v any) bool {
 	return ok && term.IsTerminal(int(f.Fd()))
 }
 
-func (a *App) stdinTTY() bool {
-	if a.opts.Terminal != nil {
-		return a.opts.Terminal.In
-	}
-	return isTTY(a.in)
-}
+// stream names one of the app's three streams.
+type stream int
 
-func (a *App) stdoutTTY() bool {
-	if a.opts.Terminal != nil {
-		return a.opts.Terminal.Out
-	}
-	return isTTY(a.out)
-}
+const (
+	stdin stream = iota
+	stdout
+	stderr
+)
 
-func (a *App) stderrTTY() bool {
-	if a.opts.Terminal != nil {
-		return a.opts.Terminal.Err
+// tty reports whether a stream is a terminal; Options.Terminal, when set,
+// answers instead (tests, and apps that know better).
+func (a *App) tty(s stream) bool {
+	if t := a.opts.Terminal; t != nil {
+		return [...]bool{t.In, t.Out, t.Err}[s]
 	}
-	return isTTY(a.errOut)
+	return isTTY([...]any{a.in, a.out, a.errOut}[s])
 }
 
 // Run runs the app's root command with args (without the program name) and
@@ -367,7 +364,7 @@ func (a *App) Run(args []string) int {
 	}
 	e, code := toError(err)
 	if e != nil {
-		writeError(a.errOut, root.Name(), e, a.stderrTTY())
+		writeError(a.errOut, root.Name(), e, a.tty(stderr))
 	}
 	return code
 }

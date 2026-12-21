@@ -1,0 +1,35 @@
+package commands
+
+import (
+	"testing"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// A raw document's kind reaches the app's Send as Request.Kind (a Sender
+// may route mutations differently). Ctx.Query compared the first bytes
+// without trimming, so a document that began with a newline or a comment
+// was sent as a query.
+func TestDocumentKind(t *testing.T) {
+	t.Parallel()
+	for doc, want := range map[string]string{
+		"mutation { a }":                commandspec.KindMutation,
+		"\n  mutation M($x: Int) { a }": commandspec.KindMutation,
+		"# note\nmutation { a }":        commandspec.KindMutation,
+		"\ufeffmutation{a}":             commandspec.KindMutation,
+		"query { a }":                   commandspec.KindQuery,
+		"{ mutation }":                  commandspec.KindQuery,
+		"":                              commandspec.KindQuery,
+		"# only a comment":              commandspec.KindQuery,
+		"query mutation { a }":          commandspec.KindQuery,
+		"mutationish":                   commandspec.KindQuery,
+	} {
+		if got := documentKind(doc); got != want {
+			t.Errorf("documentKind(%q) = %s, want %s", doc, got, want)
+		}
+	}
+	replace := &commandspec.Command{Kind: commandspec.KindCustom, Document: "mutation { cancelOrder }"}
+	if got := commandKind(replace); got != commandspec.KindMutation {
+		t.Errorf("a replace entry keeps its document's kind, got %s", got)
+	}
+}

@@ -136,7 +136,7 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	cl := &call{command: cmd.Name, field: cmd.Field, kind: kindOf(cmd), doc: cmd.Document, vars: v, secretVars: secret, sensitive: cmd.Sensitive}
+	cl := &call{command: cmd.Name, field: cmd.Field, kind: commandKind(cmd), doc: cmd.Document, vars: v, secretVars: secret, sensitive: cmd.Sensitive}
 	if c.inv.g.dryRun {
 		return nil, c.inv.printDryRun(cmd, cl)
 	}
@@ -154,7 +154,7 @@ func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
 // Query runs a raw GraphQL document with the app's auth and errors and
 // decodes the data object into out (when not nil).
 func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
-	ans, err := c.inv.send(&call{command: c.Name(), kind: kindOfDoc(doc), doc: doc, vars: vars})
+	ans, err := c.inv.send(&call{command: c.Name(), kind: documentKind(doc), doc: doc, vars: vars})
 	if err != nil {
 		return err
 	}
@@ -162,13 +162,6 @@ func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 		return nil
 	}
 	return json.Unmarshal(ans.Data, out)
-}
-
-func kindOfDoc(doc string) string {
-	if len(doc) >= len(commandspec.KindMutation) && doc[:len(commandspec.KindMutation)] == commandspec.KindMutation {
-		return commandspec.KindMutation
-	}
-	return commandspec.KindQuery
 }
 
 // Name is the running command's name.
@@ -210,7 +203,7 @@ func (c *Ctx) Print(v any) error {
 }
 
 // IsTerminal reports whether stdin is a terminal.
-func (c *Ctx) IsTerminal() bool { return c.inv.app.stdinTTY() }
+func (c *Ctx) IsTerminal() bool { return c.inv.app.tty(stdin) }
 
 // MaskSecrets reports whether the app's mask mode is on for this run
 // (Options.MaskSecrets): a custom command that prints values itself

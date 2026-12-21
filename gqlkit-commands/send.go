@@ -231,7 +231,7 @@ func (inv *invocation) unwrap(c *call, resp *Response) (any, error) {
 func redactVars(vars map[string]any, secret map[string]bool) map[string]any {
 	out := make(map[string]any, len(vars))
 	for k, v := range vars {
-		out[k] = cloneAny(v)
+		out[k] = output.Clone(v)
 	}
 	for name := range secret {
 		parts := strings.Split(name, ".")
@@ -252,25 +252,6 @@ func redactVars(vars map[string]any, secret map[string]bool) map[string]any {
 		}
 	}
 	return out
-}
-
-// cloneAny deep-copies plain maps and slices.
-func cloneAny(v any) any {
-	switch t := v.(type) {
-	case map[string]any:
-		m := make(map[string]any, len(t))
-		for k, x := range t {
-			m[k] = cloneAny(x)
-		}
-		return m
-	case []any:
-		out := make([]any, len(t))
-		for i, x := range t {
-			out[i] = cloneAny(x)
-		}
-		return out
-	}
-	return v
 }
 
 // HTTPSender is a small default Sender for an app that only needs a plain
