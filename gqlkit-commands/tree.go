@@ -451,7 +451,7 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 func argHelp(a *commandspec.Arg) string {
 	doc := a.Doc
 	var notes []string
-	if a.Required {
+	if a.Needed() {
 		notes = append(notes, "required")
 	}
 	if len(a.Choices) > 0 {

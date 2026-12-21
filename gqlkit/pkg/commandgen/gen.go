@@ -66,6 +66,9 @@ func (g *generator) build(pkg string) (*Model, error) {
 	if err := g.finish(); err != nil {
 		return nil, err
 	}
+	if err := g.checkHelp(); err != nil {
+		return nil, err
+	}
 	g.noteSkipped()
 	slices.Sort(g.notes)
 	g.notes = slices.Compact(g.notes)
@@ -393,7 +396,7 @@ func (g *generator) validateDocuments() error {
 		return q
 	}
 	for _, c := range g.list.Commands {
-		c.SecretPaths = nil
+		c.SecretPaths, c.SecretWhen = nil, nil
 		if c.Document == "" {
 			continue
 		}
@@ -414,13 +417,21 @@ func (g *generator) validateDocuments() error {
 			base = "[]"
 		}
 		var paths []string
-		g.secretPathsOf(def, root.SelectionSet, base, &paths)
+		when := map[string]string{}
+		g.secretPathsOf(def, root.SelectionSet, base, &paths, when)
 		for i, p := range paths {
 			if strings.HasPrefix(p, "[]") {
 				paths[i] = "." + p
+				if w, ok := when[p]; ok {
+					delete(when, p)
+					when[paths[i]] = w
+				}
 			}
 		}
 		c.SecretPaths = paths
+		if len(when) > 0 {
+			c.SecretWhen = when
+		}
 	}
 	for _, key := range sortedKeys(g.list.Arguments) {
 		if r := g.list.Arguments[key].Resolve; r != nil {

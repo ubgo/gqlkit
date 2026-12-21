@@ -235,6 +235,11 @@ type Format struct {
 type Secrets struct {
 	Fields []string `json:"fields"`
 	Mask   string   `json:"mask,omitempty"`
+	// When makes a secret field conditional, keyed like Fields
+	// ("RevealedValue.value"): the value is the name of a Boolean field of
+	// the same object ("secret"), and the field is masked only where that
+	// field is true or missing. A row whose flag is false prints as it is.
+	When map[string]string `json:"when,omitempty"`
 }
 
 // Paging is the "paging" section.

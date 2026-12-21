@@ -189,7 +189,7 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 		if a.List {
 			f.Set("list", true)
 		}
-		if a.Required {
+		if a.Needed() {
 			f.Set("required", true)
 		}
 		if len(a.Choices) > 0 {

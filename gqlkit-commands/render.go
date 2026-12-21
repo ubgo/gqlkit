@@ -120,6 +120,11 @@ func masks(f commandspec.Format) bool {
 
 // showSecrets reports whether secrets print unmasked for a command.
 func (inv *invocation) showSecrets(c *commandspec.Command, f commandspec.Format) bool {
+	if inv.forceMask() {
+		// The app's mask mode (an agent at the keyboard) masks in every
+		// format, over --show-secrets and "secrets": "show".
+		return false
+	}
 	if inv.g.showSecrets || !masks(f) {
 		return true
 	}
@@ -131,13 +136,42 @@ func (inv *invocation) showSecrets(c *commandspec.Command, f commandspec.Format)
 // mask masks secret fields of an answer in place.
 func (inv *invocation) mask(c *commandspec.Command, data any) {
 	if c == nil {
+		if inv.forceMask() {
+			// No command (api graphql): every field named like a secret
+			// field, under its condition.
+			keys, when := inv.secretFieldNames()
+			output.MaskKeysWhen(data, keys, when, inv.list.Secrets.Mask)
+		}
 		return
 	}
 	if inv.g.selectSet != "" {
-		output.MaskKeys(data, output.LeafNames(c.SecretPaths), inv.list.Secrets.Mask)
+		output.MaskKeysWhen(data, output.LeafNames(c.SecretPaths), output.LeafWhen(c.SecretWhen), inv.list.Secrets.Mask)
 		return
 	}
-	output.Mask(data, c.SecretPaths, inv.list.Secrets.Mask)
+	output.MaskWhen(data, c.SecretPaths, c.SecretWhen, inv.list.Secrets.Mask)
+}
+
+// forceMask reports whether the app turned its mask mode on for this run
+// (Options.MaskSecrets).
+func (inv *invocation) forceMask() bool {
+	return inv.app.opts.MaskSecrets != nil && inv.app.opts.MaskSecrets()
+}
+
+// secretFieldNames is the field names of List.Secrets.Fields ("value" of
+// "RevealedValue.value") with their conditions.
+func (inv *invocation) secretFieldNames() (map[string]bool, map[string]string) {
+	keys, when := map[string]bool{}, map[string]string{}
+	for _, f := range inv.list.Secrets.Fields {
+		_, name, ok := strings.Cut(f, ".")
+		if !ok {
+			continue
+		}
+		keys[name] = true
+		if w := inv.list.Secrets.When[f]; w != "" {
+			when[name] = w
+		}
+	}
+	return keys, when
 }
 
 // printResult writes a command's answer: mask, --jq, --limit, format.

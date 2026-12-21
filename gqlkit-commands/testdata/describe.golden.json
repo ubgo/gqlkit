@@ -173,7 +173,6 @@
           "arg": "environmentId",
           "type": "ID",
           "kind": "string",
-          "required": true,
           "hidden": true,
           "source": {
             "resolve": "environmentId"
@@ -509,7 +508,6 @@
           "arg": "environmentId",
           "type": "ID",
           "kind": "string",
-          "required": true,
           "hidden": true,
           "source": {
             "resolve": "environmentId"
@@ -561,7 +559,6 @@
           "arg": "environmentId",
           "type": "ID",
           "kind": "string",
-          "required": true,
           "hidden": true,
           "source": {
             "resolve": "environmentId"
@@ -644,7 +641,6 @@
           "arg": "environmentId",
           "type": "ID",
           "kind": "string",
-          "required": true,
           "hidden": true,
           "source": {
             "resolve": "environmentId"

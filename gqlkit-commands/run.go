@@ -331,7 +331,7 @@ func (inv *invocation) argValue(fs flagLookup, c *commandspec.Command, a *comman
 			}
 			return strings.TrimSuffix(strings.TrimSuffix(s, "\n"), "\r"), true, nil
 		}
-		if !a.Required {
+		if !a.Needed() {
 			return nil, false, nil
 		}
 		s, err := inv.readSecretPrompt(a.Name, a.Name+":", a.Flag+"-stdin")

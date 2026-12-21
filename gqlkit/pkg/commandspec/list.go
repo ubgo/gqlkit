@@ -51,7 +51,10 @@ type Command struct {
 	Output            *CommandOutput `json:"output,omitempty"`
 	Secrets           string         `json:"secrets,omitempty"`
 	SecretPaths       []string       `json:"secretPaths,omitempty"`
-	Paging            *PagingSpec    `json:"paging,omitempty"`
+	// SecretWhen maps a secret path to the Boolean field beside it that
+	// decides it (Secrets.When): masked only where that field is not false.
+	SecretWhen map[string]string `json:"secretWhen,omitempty"`
+	Paging     *PagingSpec       `json:"paging,omitempty"`
 	// NoFlags are translation flags (by their default names:
 	// commandspec.FlagJQ, FlagDryRun...) the runner does not add to this
 	// command, beside the ones that do not fit it.
@@ -99,6 +102,14 @@ type Arg struct {
 	// (flagOverride) but is left out of help.
 	HiddenFlag bool   `json:"hiddenFlag,omitempty"`
 	Doc        string `json:"doc,omitempty"`
+}
+
+// Needed reports whether the person must give the argument: the schema
+// requires it and nothing else covers it (no default, no value or
+// resolver that fills it). Help, describe and llms.txt mark only these
+// "required"; a required argument with a default is sent with it.
+func (a *Arg) Needed() bool {
+	return a.Required && a.Default == nil && a.Source == nil
 }
 
 // ArgSource says where a flag-less argument gets its value.

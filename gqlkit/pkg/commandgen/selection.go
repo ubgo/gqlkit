@@ -132,7 +132,7 @@ func (g *generator) keepField(d *ast.Definition, f *ast.FieldDefinition) bool {
 
 // secretPathsOf walks a command's selection to find the secret fields in
 // it (List.Secrets.Fields).
-func (g *generator) secretPathsOf(def *ast.Definition, set ast.SelectionSet, path string, out *[]string) {
+func (g *generator) secretPathsOf(def *ast.Definition, set ast.SelectionSet, path string, out *[]string, when map[string]string) {
 	for _, s := range set {
 		switch v := s.(type) {
 		case *ast.Field:
@@ -145,12 +145,15 @@ func (g *generator) secretPathsOf(def *ast.Definition, set ast.SelectionSet, pat
 				p += "[]"
 			}
 			g.noteSecret(def.Name, v.Name, p, out)
+			if w, ok := g.list.Secrets.When[def.Name+"."+v.Name]; ok && slices.Contains(*out, p) {
+				when[p] = w
+			}
 			if inner := g.schema.Types[fd.Type.Name()]; inner != nil && len(v.SelectionSet) > 0 {
-				g.secretPathsOf(inner, v.SelectionSet, p, out)
+				g.secretPathsOf(inner, v.SelectionSet, p, out, when)
 			}
 		case *ast.InlineFragment:
 			if inner := g.schema.Types[v.TypeCondition]; inner != nil {
-				g.secretPathsOf(inner, v.SelectionSet, path, out)
+				g.secretPathsOf(inner, v.SelectionSet, path, out, when)
 			}
 		}
 	}

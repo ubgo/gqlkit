@@ -170,7 +170,7 @@ Every command prints JSON when piped; errors are one JSON line on stderr; exit c
 Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
 ```
 
-The full page: [`example-commands/cmdlist/llms.txt`](../../example-commands/cmdlist/llms.txt). `describe --llms` names the translation flags as the app renamed them; the file the generator writes shows the default names.
+The full page: [`example-commands/cmdlist/llms.txt`](../../example-commands/cmdlist/llms.txt). `describe --llms` names the translation flags as the app renamed them; the file the generator writes shows the default names. The page is built from the command list compiled into the binary, so an installed binary prints it with no repository at hand, always matching its own version.
 
 ## Preview with --dry-run
 
@@ -206,7 +206,8 @@ These hold in every app, whatever its generator hooks set:
 
 - **Only one reader of stdin.** Two flags that read stdin in the same run (a `--<flag>-stdin`, or a flag given `-`) are refused (exit 2).
 - **No secret in errors.** Error lines carry the server's code and message only, and a refused command line never repeats its arguments.
-- **Masked by default.** Secret answer fields (`secrets.fields`) print as `••••••` in `json`, `yaml` and `table` unless `--show-secrets` is given.
+- **Masked by default.** Secret answer fields (`secrets.fields`) print as `••••••` in `json`, `yaml` and `table` unless `--show-secrets` is given. A field can be secret per row (`secrets.when`): an export's `value` is masked only where its `secret` field is true, so plain values stay readable.
+- **A mask mode for agents.** A command made to hand values over (an `export` with `"secrets": "show"`) prints real values on purpose. The app can offer a mode an agent switches on, through the runner's `Options.MaskSecrets`; the app picks the switch (for example an `ACME_AGENT=1` variable it reads, or a flag of its own). While it is on, every secret field prints as the mask in every format, `keyvalue` and `--show-secrets` included, `api graphql` masks fields named like a secret field, and custom commands check `ctx.MaskSecrets()`. People who do not set it see no change. An agent that needs a program to *use* the values should not print them at all: an app's `run -- <command>` style command (one that starts a program with the values in its environment) is the way, and the app's docs and `describe` say so.
 - **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless the app registered a hook with `commands.NeedsSecrets`. A command marked `sensitive` reaches the sender with `Request.Sensitive` set, so the app knows not to log the answer.
 - **Tokens are the app's.** The runner never reads, stores or prints a token. acme takes it only from `ACME_TOKEN`; an app built this way should do the same and offer no token flag.
 

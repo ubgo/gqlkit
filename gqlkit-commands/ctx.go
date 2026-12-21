@@ -220,6 +220,14 @@ func (c *Ctx) Print(v any) error {
 // IsTerminal reports whether stdin is a terminal.
 func (c *Ctx) IsTerminal() bool { return c.inv.app.stdinTTY() }
 
+// MaskSecrets reports whether the app's mask mode is on for this run
+// (Options.MaskSecrets): a custom command that prints values itself
+// prints Mask() for its secret ones.
+func (c *Ctx) MaskSecrets() bool { return c.inv.forceMask() }
+
+// Mask is the text a masked value prints as (List.Secrets.Mask).
+func (c *Ctx) Mask() string { return c.inv.list.Secrets.Mask }
+
 // NoInput reports whether prompting is off.
 func (c *Ctx) NoInput() bool { return c.inv.noInput() }
 

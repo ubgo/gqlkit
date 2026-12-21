@@ -23,6 +23,7 @@ This page lists everything: the `Config`, the options (`Filter`, `FilterArgs`, `
 - [The generated code](#the-generated-code)
 - [The summary](#the-summary)
 - [Checks after the hooks](#checks-after-the-hooks)
+- [Require help text](#require-help-text)
 - [Translation flags](#translation-flags)
 - [Precedence](#precedence)
 - [Exit codes](#exit-codes)
@@ -188,8 +189,8 @@ Table columns are `commandspec.Column{Title, Path, Func, Width}`; `commandspec.C
 | `Name` | the argument (`key`), or `input.title` for a field | Name used by `c.Arg`, hooks and `--dry-run`. |
 | `Var`, `Field` | the variable and the input field path | Where the value goes in the variables. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `duration`, `json`, `object` (the whole input object). |
-| `Required` | non-null with no default | Missing: exit 2. |
-| `Default`, `SendDefault` | the schema default, not sent | A default a hook sets with `SendDefault: true` is sent when the flag is not given. |
+| `Required` | non-null with no default | Missing: exit 2. Help, `describe` and llms.txt say "required" only when nothing else covers it (`a.Needed()`): no default, no value or lookup. |
+| `Default`, `SendDefault` | the schema default, not sent | A default a hook sets with `SendDefault: true` is sent when the flag is not given. A default on a `Required` argument is always sent (the server has none for it), so the argument is neither marked required nor refused: `apply: Boolean!` with `Default: true` and `Invert{Flag: "preview"}` runs without `--preview`. |
 | `Choices` | enum values | Allowed values. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias. `""` means no flag. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
@@ -322,10 +323,13 @@ Data goes to stdout only; notes, warnings and errors go to stderr. `--jq` runs b
 |---|---|
 | `a.Secret = true` | The argument is read only from `--<flag>-stdin` or a no-echo prompt. `--<flag> VALUE` is refused with exit 2, and the value is not echoed. |
 | `m.Secrets.Fields` | `Type.field` names whose values are secret in answers (`[]string{"RevealedValue.value"}`); each command's `SecretPaths` is computed from its document after the hooks. |
+| `m.Secrets.When` | Makes a secret field conditional: `map[string]string{"ExportedValue.value": "secret"}` masks `value` only in objects whose Boolean field `secret` is true or missing; a row whose `secret` is false prints as it is. Each command's `SecretWhen` is computed with its `SecretPaths`. The key must also be in `Fields`. |
 | `m.Secrets.Mask` | What replaces a secret value in `json`, `yaml` and `table` (`••••••`). |
 | `c.Secrets = commandspec.SecretsShow` | This command prints its secret fields (an export made to hand values to other programs). |
 
 A secret answer field is masked in `json`, `yaml` and `table` unless `--show-secrets` is given; `keyvalue`, `lines`, `template` and `go` formats exist to hand values to other programs, so they always get real values. Nothing is secret unless a hook says so; the summary hints at string arguments named like `password`, `secret` or `token`.
+
+An app can add a mask mode for AI agents with the runner's `Options.MaskSecrets` (a `func() bool` the app answers from its own flag or environment variable): while it returns true, every secret field is masked in every format, over `--show-secrets` and `SecretsShow`, and fields named like a secret field are masked in `api graphql` answers. Custom commands ask `ctx.MaskSecrets()` and print `ctx.Mask()`. See [agents.md](agents.md#secrets).
 
 ## Paging
 
@@ -483,6 +487,22 @@ After the last hook the generator fills defaults and checks the whole list; ever
 - flags: duplicates are renamed with a note (never a failure); a short form used twice is dropped with a note;
 - documents: every command, lookup and fallback document is valid against the schema (`invalid document`);
 - the closed sets (`commandspec.ValidateList`): one-letter shorts, a secret that is positional or not a single string, `Source` values and lookups that exist, format kinds and their fields, paging styles, `NoFlags` names, exit codes in range, `Secrets` mode, custom modes and flag types.
+
+## Require help text
+
+`commandgen.RequireHelp()` fails generation when a visible command has no summary or shows a flag, a positional argument or a custom flag with no help of its own, and names each one:
+
+```
+commandgen: RequireHelp: 2 without help (describe the argument in the schema or set Doc in a hook):
+  note set: --note has no help
+  widget sync: --force has no help
+```
+
+Fix it where the words belong: a description on the schema argument (`"A note for people." note: String`), or `a.Doc` / `CustomFlag.Doc` in a hook (an inverted or mapped flag usually needs its own words, since the schema describes the API's argument). Hidden commands, arguments filled by a value or lookup, hidden flags, a secret's `--<flag>-stdin` and the global `--limit` (the runner writes their help) are not checked. Without the option nothing fails; `commandgen.MissingHelp(list)` returns the same list for a report of your own.
+
+```go
+sum, err := commandgen.Generate(cfg, commandgen.Hook(app), commandgen.RequireHelp())
+```
 
 ## Translation flags
 

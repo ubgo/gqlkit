@@ -141,12 +141,14 @@ type env struct {
 	flags map[string]FlagName
 	// edit changes the decoded list before Mount: Go functions (a
 	// column's Func, a confirm's If) do not travel through the JSON.
-	edit func(l *commandspec.List)
+	edit  func(l *commandspec.List)
 	setup func(a *App)
 	// sent counts the app's Send calls.
 	sent int
 	// sendHost records the app's --host flag as Send saw it.
 	sendHost string
+	// maskSecrets is Options.MaskSecrets.
+	maskSecrets func() bool
 }
 
 func newEnv(t *testing.T, list []byte) *env {
@@ -201,13 +203,14 @@ func (e *env) run(stdin string, args ...string) result {
 			v, ok := e.appValues[name]
 			return v, ok, nil
 		},
-		Flags:    e.flags,
-		Version:  "v1.2.3",
-		Stdin:    strings.NewReader(stdin),
-		Stdout:   &out,
-		Stderr:   &errOut,
-		Terminal: &Terminal{e.tty[0], e.tty[1], e.tty[2]},
-		Now:      func() time.Time { return now },
+		Flags:       e.flags,
+		MaskSecrets: e.maskSecrets,
+		Version:     "v1.2.3",
+		Stdin:       strings.NewReader(stdin),
+		Stdout:      &out,
+		Stderr:      &errOut,
+		Terminal:    &Terminal{e.tty[0], e.tty[1], e.tty[2]},
+		Now:         func() time.Time { return now },
 	})
 	if err != nil {
 		return result{code: -1, stderr: err.Error()}

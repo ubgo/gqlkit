@@ -194,6 +194,13 @@ func FillList(l *List) {
 		if c.Secrets == "" {
 			c.Secrets = SecretsMask
 		}
+		for _, a := range c.Args {
+			// The schema requires it, so the server has no default for it:
+			// a default a hook gave is sent, else the call is refused.
+			if a.Required && a.Default != nil {
+				a.SendDefault = true
+			}
+		}
 		if c.Output != nil {
 			for name, f := range c.Output.Define {
 				fillFormat(name, f)
@@ -227,6 +234,13 @@ func ValidateList(l *List) error {
 		}
 		if len(v.Short) > 1 {
 			bad("Values[%q].Short %q must be one letter", name, v.Short)
+		}
+	}
+	for _, k := range sortedMapKeys(l.Secrets.When) {
+		if !slices.Contains(l.Secrets.Fields, k) {
+			bad("Secrets.When[%q]: not in Secrets.Fields", k)
+		} else if l.Secrets.When[k] == "" {
+			bad("Secrets.When[%q]: names no field", k)
 		}
 	}
 	value := func(key, name string) {
@@ -407,4 +421,14 @@ func checkFormat(key string, f *Format, oneOf func(string, string, []string), ba
 			bad("%s: template needs Text", key)
 		}
 	}
+}
+
+// sortedMapKeys is a map's keys in order (stable error lists).
+func sortedMapKeys(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	slices.Sort(out)
+	return out
 }

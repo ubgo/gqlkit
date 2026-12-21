@@ -91,6 +91,7 @@ type options struct {
 	fieldFilter []func(*ast.Definition, *ast.FieldDefinition) bool
 	hooks       []func(*Model) error
 	templates   []string
+	requireHelp bool
 }
 
 // Filter keeps the operations f returns true for; the others get no

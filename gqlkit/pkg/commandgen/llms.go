@@ -228,7 +228,7 @@ func docSuffix(doc string) string {
 // positionalDoc describes an argument taken by position.
 func positionalDoc(a *commandspec.Arg) string {
 	s := "`" + commandspec.EnvName(a.Name) + "` (position " + strconv.Itoa(a.Positional) + ") " + a.Kind
-	if a.Required {
+	if a.Needed() {
 		s += ", required"
 	}
 	if len(a.Choices) > 0 {
@@ -254,7 +254,7 @@ func argDoc(a *commandspec.Arg) string {
 		kind = commandspec.ArgBool
 	}
 	s += " " + kind
-	if a.Required {
+	if a.Needed() {
 		s += ", required"
 	}
 	if len(a.Choices) > 0 {

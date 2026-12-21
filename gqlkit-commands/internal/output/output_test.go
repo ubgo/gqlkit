@@ -187,3 +187,26 @@ func TestTableOfMixedTypes(t *testing.T) {
 		t.Fatalf("got\n%s\nwant\n%s", b.String(), want)
 	}
 }
+
+// TestMaskWhen: a conditional secret field is masked where its condition
+// field is true or missing, and left where it is false; MaskKeysWhen (the
+// --select fallback) does the same by field name.
+func TestMaskWhen(t *testing.T) {
+	t.Parallel()
+	const in = `{"values":[{"key":"A","value":"plain","secret":false},{"key":"B","value":"hidden","secret":true},{"key":"C","value":"unknown"}]}`
+	want := `{"values":[{"key":"A","value":"plain","secret":false},{"key":"B","value":"***","secret":true},{"key":"C","value":"***"}]}` + "\n"
+	data := decode(t, in)
+	MaskWhen(data, []string{".values[].value"}, map[string]string{".values[].value": "secret"}, "***")
+	var b bytes.Buffer
+	_ = WriteJSONLine(&b, data)
+	if b.String() != want {
+		t.Errorf("MaskWhen:\n got %s\nwant %s", b.String(), want)
+	}
+	keyed := decode(t, in)
+	MaskKeysWhen(keyed, LeafNames([]string{".values[].value"}), LeafWhen(map[string]string{".values[].value": "secret"}), "***")
+	b.Reset()
+	_ = WriteJSONLine(&b, keyed)
+	if b.String() != want {
+		t.Errorf("MaskKeysWhen:\n got %s\nwant %s", b.String(), want)
+	}
+}

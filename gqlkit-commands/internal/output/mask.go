@@ -5,10 +5,25 @@ import "strings"
 // Mask replaces the values at the given paths with mask, in place. Paths
 // are the generator's secret paths: ".field", ".list[].field", ".[].field".
 // A missing or null value is left alone, so null stays null.
-func Mask(v any, paths []string, mask string) {
+func Mask(v any, paths []string, mask string) { MaskWhen(v, paths, nil, mask) }
+
+// MaskWhen is Mask with conditions: when maps a path to the Boolean field
+// beside it (the generator's SecretWhen); a value whose object has that
+// field false is left as it is. A missing or non-false field masks.
+func MaskWhen(v any, paths []string, when map[string]string, mask string) {
 	for _, p := range paths {
-		maskPath(v, splitPath(p), mask)
+		maskPath(v, splitPath(p), when[p], mask)
 	}
+}
+
+// plainRow reports whether an object's condition field says its value is
+// not secret: present and false.
+func plainRow(o *Object, when string) bool {
+	if when == "" {
+		return false
+	}
+	b, ok := o.Values[when].(bool)
+	return ok && !b
 }
 
 // splitPath turns ".a[].b" into ["a", "[]", "b"] and ".[].x" into ["[]", "x"].
@@ -33,7 +48,7 @@ func splitPath(p string) []string {
 	return out
 }
 
-func maskPath(v any, segs []string, mask string) {
+func maskPath(v any, segs []string, when, mask string) {
 	if len(segs) == 0 {
 		return
 	}
@@ -42,7 +57,7 @@ func maskPath(v any, segs []string, mask string) {
 	case []any:
 		if seg != "[]" {
 			for _, x := range t {
-				maskPath(x, segs, mask)
+				maskPath(x, segs, when, mask)
 			}
 			return
 		}
@@ -53,11 +68,11 @@ func maskPath(v any, segs []string, mask string) {
 				}
 				continue
 			}
-			maskPath(x, rest, mask)
+			maskPath(x, rest, when, mask)
 		}
 	case *Object:
 		if seg == "[]" {
-			maskPath(v, rest, mask)
+			maskPath(v, rest, when, mask)
 			return
 		}
 		x, ok := t.Values[seg]
@@ -65,36 +80,59 @@ func maskPath(v any, segs []string, mask string) {
 			return
 		}
 		if len(rest) == 0 {
-			if x != nil {
+			if x != nil && !plainRow(t, when) {
 				t.Values[seg] = mask
 			}
 			return
 		}
-		maskPath(x, rest, mask)
+		maskPath(x, rest, when, mask)
 	}
 }
 
 // MaskKeys replaces the value of every object key named in keys, at any
 // depth. It is the fallback when --select replaced the selection the
 // generator computed secret paths for.
-func MaskKeys(v any, keys map[string]bool, mask string) {
+func MaskKeys(v any, keys map[string]bool, mask string) { MaskKeysWhen(v, keys, nil, mask) }
+
+// MaskKeysWhen is MaskKeys with conditions: when maps a key to the Boolean
+// field beside it (LeafWhen); a value whose object has that field false
+// is left as it is.
+func MaskKeysWhen(v any, keys map[string]bool, when map[string]string, mask string) {
 	switch t := v.(type) {
 	case []any:
 		for _, x := range t {
-			MaskKeys(x, keys, mask)
+			MaskKeysWhen(x, keys, when, mask)
 		}
 	case *Object:
 		for _, k := range t.Keys {
 			x := t.Values[k]
 			if keys[k] {
 				if _, composite := x.(*Object); !composite && x != nil {
-					t.Values[k] = mask
+					if !plainRow(t, when[k]) {
+						t.Values[k] = mask
+					}
 					continue
 				}
 			}
-			MaskKeys(x, keys, mask)
+			MaskKeysWhen(x, keys, when, mask)
 		}
 	}
+}
+
+// LeafWhen is the condition of each path's last field name (for
+// MaskKeysWhen), from the paths' conditions.
+func LeafWhen(when map[string]string) map[string]string {
+	out := map[string]string{}
+	for p, w := range when {
+		segs := splitPath(p)
+		for i := len(segs) - 1; i >= 0; i-- {
+			if segs[i] != "[]" {
+				out[segs[i]] = w
+				break
+			}
+		}
+	}
+	return out
 }
 
 // LeafNames is the last field name of each path.

@@ -77,6 +77,13 @@ type Options struct {
 	// whose own API argument takes that name (the argument keeps it):
 	// "cli-" by default, so the runner's --output there is --cli-output.
 	ClashPrefix string
+	// MaskSecrets, when it returns true, masks every secret field in every
+	// output format for this run, over --show-secrets and a command's
+	// "secrets": "show" (an export that prints values on purpose), and
+	// fields named like a secret field in raw API answers. The app decides
+	// when (an environment variable, a flag of its own): an agent's mode
+	// that never puts a secret into its transcript. Nil: off.
+	MaskSecrets func() bool
 	// Version is shown by describe.
 	Version string
 	// Stdin, Stdout and Stderr default to the process's.
