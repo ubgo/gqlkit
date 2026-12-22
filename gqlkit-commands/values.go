@@ -35,18 +35,29 @@ type resolvedValue struct {
 // its fallback query. With required, a missing value is exit 2
 // naming every source tried.
 func (inv *invocation) value(name string, required bool) (resolvedValue, error) {
-	if rv, ok := inv.values[name]; ok && (rv.set || !required) {
-		return rv, nil
+	rv, tried, err := inv.findValue(name, required)
+	if err != nil || rv.set || !required {
+		return rv, err
+	}
+	return rv, usage("%s is not set; give it with %s", name, strings.Join(tried, ", or "))
+}
+
+// findValue is value without the not-set error: rv.set is false when no
+// source gave the value, and tried names the sources asked. The fallback
+// lookup runs only withFallback. An error is a real failure (the app's
+// Value failed, the lookup failed).
+func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedValue, tried []string, err error) {
+	if rv, ok := inv.values[name]; ok && (rv.set || !withFallback) {
+		return rv, nil, nil
 	}
 	v := inv.list.Values[name]
 	if v == nil {
-		return resolvedValue{}, internal("the list has no value %q", name)
+		return resolvedValue{}, nil, internal("the list has no value %q", name)
 	}
-	var tried []string
-	set := func(val, src string) (resolvedValue, error) {
+	set := func(val, src string) (resolvedValue, []string, error) {
 		rv := resolvedValue{v: val, source: src, set: true}
 		inv.values[name] = rv
-		return rv, nil
+		return rv, tried, nil
 	}
 	if f := commandspec.OrDefault(v.Flag, ""); f != "" {
 		tried = append(tried, "--"+f)
@@ -62,9 +73,9 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 			// The app looked it up with Query: listed, not sent.
 			rv := resolvedValue{v: "$lookup:" + name, source: ValueFromApp, set: true, pending: true}
 			inv.values[name] = rv
-			return rv, nil
+			return rv, tried, nil
 		case err != nil:
-			return resolvedValue{}, err
+			return resolvedValue{}, tried, err
 		case ok && s != "":
 			return set(s, ValueFromApp)
 		}
@@ -72,28 +83,24 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 	if v.Default != nil {
 		return set(*v.Default, ValueFromDefault)
 	}
-	if v.Fallback != nil && required {
+	if v.Fallback != nil && withFallback {
 		tried = append(tried, "a lookup")
 		if inv.g.dryRun {
 			inv.lookups = append(inv.lookups, map[string]any{"fallback": name, "document": v.Fallback.Query})
 			rv := resolvedValue{v: "$fallback", source: ValueFromFallback, set: true, pending: true}
 			inv.values[name] = rv
-			return rv, nil
+			return rv, tried, nil
 		}
 		s, ok, err := inv.runFallback(v.Fallback)
 		if err != nil {
-			return resolvedValue{}, err
+			return resolvedValue{}, tried, err
 		}
 		if ok {
 			return set(s, ValueFromFallback)
 		}
 	}
-	rv := resolvedValue{}
-	inv.values[name] = rv
-	if required {
-		return rv, usage("%s is not set; give it with %s", name, strings.Join(tried, ", or "))
-	}
-	return rv, nil
+	inv.values[name] = resolvedValue{}
+	return resolvedValue{}, tried, nil
 }
 
 // scalarString renders a jq result as a value string; "" for null and for

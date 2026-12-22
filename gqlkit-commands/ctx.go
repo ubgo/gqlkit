@@ -57,14 +57,17 @@ func (inv *invocation) newCtx(cc *cobra.Command, c *commandspec.Command, args []
 	return ctx
 }
 
-// Value resolves a named value (List.Values) and says
-// where it came from; "" when it is not set. Fallback lookups run.
-func (c *Ctx) Value(name string) (string, string) {
-	rv, err := c.inv.value(name, c.inv.list.Values[name] != nil && c.inv.list.Values[name].Fallback != nil)
+// Value resolves a named value (List.Values) and says where it came from
+// (ValueFromFlag, ValueFromApp, ValueFromDefault, ValueFromFallback); both
+// are "" when no source gives it. The fallback lookup runs. err is a real
+// failure, never "not set": the app's Options.Value failed, the lookup
+// failed, or the list has no such value (code internal).
+func (c *Ctx) Value(name string) (value, source string, err error) {
+	rv, _, err := c.inv.findValue(name, true)
 	if err != nil || !rv.set {
-		return "", ""
+		return "", "", err
 	}
-	return rv.v, rv.source
+	return rv.v, rv.source, nil
 }
 
 // RequireValue resolves a value or fails with exit 2 naming its sources.

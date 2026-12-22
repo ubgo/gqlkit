@@ -388,7 +388,7 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Stdin`, `c.Stdout`, `c.Stderr` | The app's streams. Data to `c.Stdout`, notes to `c.Stderr`. |
 | `c.Context` | The run's `context.Context`; cancelled on Ctrl-C. |
 | `c.Name()` | The running command's name. |
-| `c.Value(name) (value, source string)` | A [value](generator.md#values-and-lookups) and where it came from (`flag`, `app`, `default`, `fallback`); `"", ""` when unset. |
+| `c.Value(name) (value, source string, err error)` | A [value](generator.md#values-and-lookups) and where it came from (`flag`, `app`, `default`, `fallback`); `"", "", nil` when unset; `err` when the app's `Value` or the lookup failed. |
 | `c.RequireValue(name) (string, error)` | A value, or the exit-2 error that names every source tried. |
 | `c.Call(command, vars) (*Result, error)` | Run a generated command by name, through the app's `Send`, with the same values, resolvers, hooks and error mapping. `vars` are keyed by argument name and may leave out bound and resolved arguments. No confirmation is asked. Under `--dry-run` it prints the request and returns `nil, nil`. |
 | `c.Query(doc, vars, &out) error` | Send any GraphQL document through the app's `Send`, with the same hooks and errors; decodes `data` into `out` (when not nil). |

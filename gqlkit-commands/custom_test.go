@@ -260,9 +260,10 @@ func TestGoMistakesAreInternal(t *testing.T) {
 		handler Handler
 		want    string
 	}{
-		"command":  {func(c *Ctx) error { _, err := c.Call("order nope", nil); return err }, `"order nope" is not a generated command`},
-		"argument": {func(c *Ctx) error { _, err := c.Call("order show", map[string]any{"identifier": "o_1"}); return err }, `order show has no argument "identifier"`},
-		"value":    {func(c *Ctx) error { _, err := c.RequireValue("nope"); return err }, `no value "nope"`},
+		"command":   {func(c *Ctx) error { _, err := c.Call("order nope", nil); return err }, `"order nope" is not a generated command`},
+		"argument":  {func(c *Ctx) error { _, err := c.Call("order show", map[string]any{"identifier": "o_1"}); return err }, `order show has no argument "identifier"`},
+		"value":     {func(c *Ctx) error { _, err := c.RequireValue("nope"); return err }, `no value "nope"`},
+		"Ctx.Value": {func(c *Ctx) error { _, _, err := c.Value("nope"); return err }, `no value "nope"`},
 	} {
 		e := customEnv(t)
 		e.setup = func(a *App) {
@@ -273,6 +274,38 @@ func TestGoMistakesAreInternal(t *testing.T) {
 		if r.code != commandspec.ExitAPIError || !strings.Contains(r.stderr, `"code":"internal"`) || !strings.Contains(r.stderr, strings.ReplaceAll(tc.want, `"`, `\"`)) || len(e.fake.requests()) != 0 {
 			t.Errorf("%s: exit %d, %d requests, %s", name, r.code, len(e.fake.requests()), r.stderr)
 		}
+	}
+}
+
+// TestCtxValueReportsFailures (regression): Ctx.Value returned "" for a
+// value the app's Options.Value failed to give, so a handler read a server
+// that was down as "not set". A value nothing gives is still "", "", nil.
+func TestCtxValueReportsFailures(t *testing.T) {
+	t.Parallel()
+	down := Exit(commandspec.ExitUnavailable, commandspec.CodeUnavailable, "the settings service is down")
+	e := customEnv(t)
+	e.value = func(_ context.Context, _ *cobra.Command, name string) (string, bool, error) {
+		if name == "workspaceId" {
+			return "", false, down
+		}
+		return "", false, nil
+	}
+	var got [3]any
+	e.setup = func(a *App) {
+		register(a)
+		a.Handle("var rotate", func(c *Ctx) error {
+			_, _, err := c.Value("workspaceId")
+			v, src, unsetErr := c.Value("project")
+			got = [3]any{v, src, unsetErr}
+			return err
+		})
+	}
+	r := e.run("", "var", "rotate", "K")
+	if r.code != commandspec.ExitUnavailable || !strings.Contains(r.stderr, "the settings service is down") {
+		t.Fatalf("a failing Options.Value: exit %d, %s", r.code, r.stderr)
+	}
+	if got != [3]any{"", "", nil} {
+		t.Fatalf("an unset value: %v", got)
 	}
 }
 

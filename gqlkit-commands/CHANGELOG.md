@@ -13,6 +13,7 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - `App.Check` also parses every jq path and template of the list (columns, `From`, format paths, paging, `Confirm.When`, lookups, `CodePath`), so a test finds a broken one. `Run` still compares only the registrations.
 
 ### Changed (breaking, before the first tag)
+- `Ctx.Value(name)` returns `(value, source string, err error)`: an error from the app's `Options.Value`, a failed fallback lookup or an unknown value name comes back instead of reading as "not set".
 - The runner no longer imports `pkg/commandgen`: an app binary stops linking the generator and its dependencies. `commands.FlagName` is now an alias of `commandspec.FlagSetting` (same fields), and llms.txt and `describe` read the shared `commandspec` helpers.
 - `App.Handle(name, handler)` replaces `App.Add` and `App.Replace`, which did the same: the list says whether the command is new or takes over a generated one.
 - The error code names (`CodeUsage`, `CodeNotFound`...) are in `commandspec` beside the exit codes; the copies here are gone.
