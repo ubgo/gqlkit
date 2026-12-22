@@ -60,7 +60,7 @@ Nothing is switched on from names. A command is paged, asks for confirmation, ha
 | `Schema` | `[]string` | required | SDL files, as globs (`schema/**/*.graphql`, doublestar). A glob that matches no file fails. Relative to the current folder: run `go run ./gen` from the folder your paths are written for. |
 | `Output` | `string` | required | Folder the files are written to (created when missing). |
 | `Package` | `string` | base name of `Output` | Go package name of the generated code. |
-| `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: `commandspec.ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDuration` or `ArgJSON` (`{"DateTime": commandspec.ArgTime}`). |
+| `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: `commandspec.ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime` or `ArgJSON` (`{"DateTime": commandspec.ArgTime}`). |
 | `Naming` | `commandgen.Naming` | kebab case | How names become command and flag names; see below. |
 | `InputObjects` | `commandgen.InputObjects` | one flag per field, `--<arg>-json` for the whole | How input-object arguments become flags; see below. |
 
@@ -198,7 +198,7 @@ Table columns are `commandspec.Column{Title, Path, Func, Width}`; `commandspec.C
 |---|---|---|
 | `Name` | the argument (`key`), or `input.title` for a field | Name used by `c.Arg`, hooks and `--dry-run`. |
 | `Var`, `Field` | the variable and the input field path | Where the value goes in the variables. |
-| `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `duration`, `json`, `object` (the whole input object). |
+| `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object` (the whole input object). |
 | `Required` | non-null with no default | Missing: exit 2. Help, `describe` and llms.txt say "required" only when nothing else covers it (`a.Needed()`): no default, no value or lookup. |
 | `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (the generator sets `SendDefault`); set `SendDefault: true` yourself to send the schema's default too. A default on a `Required` argument is always sent (the server has none for it), so the argument is neither marked required nor refused: `apply: Boolean!` with `Default: true` and `Invert{Flag: "preview"}` runs without `--preview`. |
 | `Choices` | enum values | Allowed values. |

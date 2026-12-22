@@ -20,22 +20,21 @@ var KindValues = []string{KindQuery, KindMutation, KindCustom}
 
 // Argument kinds: how a flag value is parsed.
 const (
-	ArgString   = "string"
-	ArgInt      = "int"
-	ArgFloat    = "float"
-	ArgBool     = "bool"
-	ArgEnum     = "enum"
-	ArgTime     = "time"
-	ArgDuration = "duration"
-	ArgJSON     = "json"
-	ArgObject   = "object"
+	ArgString = "string"
+	ArgInt    = "int"
+	ArgFloat  = "float"
+	ArgBool   = "bool"
+	ArgEnum   = "enum"
+	ArgTime   = "time"
+	ArgJSON   = "json"
+	ArgObject = "object"
 )
 
 // ArgKindValues lists every argument kind.
-var ArgKindValues = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgEnum, ArgTime, ArgDuration, ArgJSON, ArgObject}
+var ArgKindValues = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgEnum, ArgTime, ArgJSON, ArgObject}
 
 // ScalarKinds are the kinds a custom scalar may map to (commandgen.Config.Scalars).
-var ScalarKinds = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgTime, ArgDuration, ArgJSON}
+var ScalarKinds = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgTime, ArgJSON}
 
 // Built-in commands the runner mounts beside the generated ones (List.Agents):
 // describe and the raw api.

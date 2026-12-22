@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"context"
+	"strings"
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -31,5 +33,26 @@ func TestDocumentKind(t *testing.T) {
 	replace := &commandspec.Command{Kind: commandspec.KindCustom, Document: "mutation { cancelOrder }"}
 	if got := commandKind(replace); got != commandspec.KindMutation {
 		t.Errorf("a replace entry keeps its document's kind, got %s", got)
+	}
+}
+
+// TestEveryKindIsParsed: every argument kind but a plain string checks the
+// text it is given. The "duration" kind was listed and documented but had
+// no parser, so a scalar mapped to it took any text.
+func TestEveryKindIsParsed(t *testing.T) {
+	t.Parallel()
+	inv := inputInv(context.Background(), strings.NewReader(""))
+	commandspec.FillList(inv.list)
+	for _, kind := range commandspec.ArgKindValues {
+		if kind == commandspec.ArgString {
+			continue
+		}
+		a := &commandspec.Arg{Name: "x", Flag: "x", Kind: kind}
+		if kind == commandspec.ArgEnum {
+			a.Choices = []string{"A"}
+		}
+		if _, _, err := inv.parse(a, "not a value"); err == nil {
+			t.Errorf("kind %s took %q", kind, "not a value")
+		}
 	}
 }
