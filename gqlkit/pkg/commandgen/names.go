@@ -1,6 +1,7 @@
 package commandgen
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -203,7 +204,7 @@ func (g *generator) checkNames() error {
 	}
 	if len(errs) > 0 {
 		slices.Sort(errs)
-		return fmt.Errorf("%s", strings.Join(slices.Compact(errs), "\n"))
+		return errors.New(strings.Join(slices.Compact(errs), "\n"))
 	}
 	return nil
 }

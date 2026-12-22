@@ -13,6 +13,9 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
+// pflagString is pflag's type name of a string flag.
+const pflagString = "string"
+
 // Flags reads a command's flags by name; an unknown name, or no command
 // (Ctx.Call), gives the zero value.
 type Flags struct{ cc *cobra.Command }
@@ -31,7 +34,7 @@ func (f Flags) String(name string) string {
 	if fl == nil {
 		return ""
 	}
-	if _, ok := fl.Value.(*typedText); ok || fl.Value.Type() == "string" {
+	if _, ok := fl.Value.(*typedText); ok || fl.Value.Type() == pflagString {
 		return fl.Value.String()
 	}
 	return ""

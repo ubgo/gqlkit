@@ -68,7 +68,7 @@ func senderResponse(res *graphqlclient.Response, err error) (*Response, error) {
 		if code, msg := restError([]byte(status.Body)); code != "" || msg != "" {
 			e := GraphQLError{Message: msg}
 			if code != "" {
-				e.Extensions = map[string]any{"code": code}
+				e.Extensions = map[string]any{codeExtension: code}
 			}
 			out.Errors = []GraphQLError{e}
 		}

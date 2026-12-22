@@ -18,6 +18,23 @@ import (
 // redacted replaces secrets in --dry-run and hook copies.
 const redacted = "[redacted]"
 
+// Keys of a GraphQL error's extensions the runner reads or writes.
+const (
+	// requestIDExtension is read as the request id when the sender gave
+	// none.
+	requestIDExtension = "requestId"
+	// codeExtension carries the code of a non-GraphQL error body, where
+	// commandspec.DefaultCodePath reads it.
+	codeExtension = "code"
+)
+
+// stdinPath is the argument that means "read stdin" (a file, JSON or
+// api graphql --file).
+const stdinPath = "-"
+
+// apiGraphQL is the raw-document command's name.
+const apiGraphQL = commandspec.BuiltinAPI + " graphql"
+
 // Request is one GraphQL request the runner asks the app to send.
 type Request struct {
 	// Command is the running command's name ("todo list"), "lookup" for a
@@ -187,7 +204,7 @@ func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
 	}
 	exit := errmap.Code(inv.list.Errors, code, status)
 	reqID := resp.RequestID
-	if rid, ok := first.Extensions["requestId"].(string); ok && reqID == "" {
+	if rid, ok := first.Extensions[requestIDExtension].(string); ok && reqID == "" {
 		reqID = rid
 	}
 	if code == "" {

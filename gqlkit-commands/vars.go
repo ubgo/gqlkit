@@ -334,7 +334,7 @@ func parseAge(s string) (time.Duration, bool) {
 
 // readFileArg reads a file argument: a path, "@path", or "-" for stdin.
 func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error) {
-	if s == "-" {
+	if s == stdinPath {
 		return inv.readStdin(argLabel(a))
 	}
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" {
@@ -350,7 +350,7 @@ func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error)
 // readRef reads JSON flag text: inline, "@path", a path to an existing
 // file (whole-object flags), or "-" for stdin.
 func (inv *invocation) readRef(a *commandspec.Arg, s string) (string, error) {
-	if s == "-" {
+	if s == stdinPath {
 		return inv.readStdin(argLabel(a))
 	}
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" && strings.HasPrefix(s, ref) {

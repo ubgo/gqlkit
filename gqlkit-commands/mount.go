@@ -35,9 +35,12 @@ type Renderer = output.Renderer
 // HookOption changes how a hook is registered.
 type HookOption int
 
-// NeedsSecrets gives a hook the real secret variables instead of a
-// redacted copy.
-const NeedsSecrets HookOption = 1
+// Hook options.
+const (
+	// NeedsSecrets gives a hook the real secret variables instead of a
+	// redacted copy.
+	NeedsSecrets HookOption = iota + 1
+)
 
 // Sender sends one GraphQL request and returns the answer. It is the app's:
 // the server address, the token, headers, retries and timeouts are its
@@ -128,7 +131,8 @@ type hookReg struct {
 // and api commands, under the app's own root command. The root keeps its
 // own flags and commands (sign-in, --host, --profile); a name or flag of
 // the list that clashes with one of them fails here, naming both, so it is
-// renamed in a generator hook or in Options.Flags. A list with no
+// renamed in a generator hook or in Options.Flags. The list is filled
+// with its defaults in place (commandspec.FillList), and one with no
 // App.Name takes the root's name. Run the app with App.Run.
 func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, error) {
 	if root == nil {
@@ -140,12 +144,11 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	if opts.Send == nil {
 		return nil, errors.New(errPrefix + "Options.Send is required: the app sends every request")
 	}
-	l := list
-	if l.App.Name == "" {
-		l.App.Name = root.Name()
+	if list.App.Name == "" {
+		list.App.Name = root.Name()
 	}
-	commandspec.FillList(l)
-	if err := commandspec.ValidateList(l); err != nil {
+	commandspec.FillList(list)
+	if err := commandspec.ValidateList(list); err != nil {
 		return nil, fmt.Errorf(errPrefix+"command list: %w", err)
 	}
 	for k := range opts.Flags {
@@ -154,7 +157,7 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 		}
 	}
 	a := &App{
-		list: l, root: root, opts: opts,
+		list: list, root: root, opts: opts,
 		in: opts.Stdin, out: opts.Stdout, errOut: opts.Stderr, now: opts.Now,
 		handlers:  map[string]Handler{},
 		wrappers:  map[string]Wrapper{},

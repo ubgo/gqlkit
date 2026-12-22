@@ -1,6 +1,7 @@
 package commandgen
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -199,7 +200,7 @@ type rootField struct {
 }
 
 func (g *generator) buildCommands() error {
-	var errs []string
+	var errs []error
 	for _, rf := range g.rootFields() {
 		op := g.operation(rf)
 		keep := true
@@ -211,15 +212,12 @@ func (g *generator) buildCommands() error {
 		}
 		cmd, err := g.command(rf, op)
 		if err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, err)
 			continue
 		}
 		g.list.Commands = append(g.list.Commands, cmd)
 	}
-	if len(errs) > 0 {
-		return fmt.Errorf("%s", strings.Join(errs, "\n"))
-	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // operation describes a root field for filters, naming and hooks: its

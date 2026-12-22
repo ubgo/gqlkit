@@ -2,6 +2,7 @@ package commandgen
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -58,12 +59,7 @@ func MissingHelp(l *commandspec.List) []string {
 			}
 		}
 		if c.Custom != nil {
-			names := make([]string, 0, len(c.Custom.Flags))
-			for n := range c.Custom.Flags {
-				names = append(names, n)
-			}
-			slices.Sort(names)
-			for _, n := range names {
+			for _, n := range slices.Sorted(maps.Keys(c.Custom.Flags)) {
 				if f := c.Custom.Flags[n]; f != nil && strings.TrimSpace(f.Doc) == "" {
 					add("%s: --%s has no help", c.Name, n)
 				}

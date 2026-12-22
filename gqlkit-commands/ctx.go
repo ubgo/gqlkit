@@ -182,7 +182,6 @@ func (c *Ctx) MaskSecrets() bool { return c.inv.forceMask() }
 // Mask is the text a masked value prints as (List.Secrets.Mask).
 func (c *Ctx) Mask() string { return c.inv.list.Secrets.Mask }
 
-
 // ReadSecret reads a secret: from stdin when the flag named stdinFlag is
 // set, else from a no-echo prompt on a terminal, else exit 2 naming the
 // flag. It never takes a secret from argv.

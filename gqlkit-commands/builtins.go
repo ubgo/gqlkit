@@ -48,7 +48,7 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 			if file != "" {
 				var b []byte
 				var err error
-				if file == "-" {
+				if file == stdinPath {
 					s, rerr := inv.readStdin("--file")
 					b, err = []byte(s), rerr
 				} else {
@@ -75,7 +75,7 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 				}
 			}
 			inv.written = doc
-			cl := &call{command: "api graphql", kind: documentKind(doc), doc: doc, vars: vars}
+			cl := &call{command: apiGraphQL, kind: documentKind(doc), doc: doc, vars: vars}
 			if inv.g.dryRun {
 				return inv.printDryRun(&commandspec.Command{}, cl)
 			}
@@ -95,7 +95,7 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 	g.Flags().StringArrayVar(&rawVars, "var", nil, "variable NAME=VALUE (repeatable)")
 	// The output flags of a generated command (no --select: the document
 	// is the selection).
-	if err := inv.translationFlags(inv.app.root, g, &commandspec.Command{Name: "api graphql", Kind: commandspec.KindCustom}); err != nil {
+	if err := inv.translationFlags(inv.app.root, g, &commandspec.Command{Name: apiGraphQL, Kind: commandspec.KindCustom}); err != nil {
 		return nil, err
 	}
 	api.AddCommand(g)

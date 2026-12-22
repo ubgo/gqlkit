@@ -233,7 +233,7 @@ func build(cfg Config, opts []Option) (*Result, error) {
 		opt(&o)
 	}
 	if len(cfg.Schema) == 0 {
-		return nil, fmt.Errorf("Config.Schema names no schema file")
+		return nil, errors.New("Config.Schema names no schema file")
 	}
 	pkg := cfg.Package
 	if pkg == "" {
