@@ -53,8 +53,9 @@ func Code(e commandspec.Errors, code string, status int) int {
 	return commandspec.ExitAPIError
 }
 
-// Message applies errors.messages: a friendlier text for a code, where
-// {message} keeps the server's text.
+// Message is the text of an error with this code: List.Errors.Messages[code]
+// when the list has one, with {message} standing for the server's text;
+// else the server's text.
 func Message(e commandspec.Errors, code, msg string) string {
 	if m, ok := e.Messages[code]; ok {
 		return strings.ReplaceAll(m, "{message}", msg)

@@ -59,7 +59,8 @@ func (inv *invocation) checkOutput(c *commandspec.Command) error {
 	return nil
 }
 
-// pretty applies output.pretty.
+// pretty reports whether JSON is indented (List.Output.Pretty: always,
+// never, or only on a terminal).
 func (inv *invocation) pretty() bool {
 	switch inv.list.Output.Pretty {
 	case commandspec.PrettyAlways:

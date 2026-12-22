@@ -23,13 +23,13 @@ func masks(f commandspec.Format) bool {
 func (inv *invocation) showSecrets(c *commandspec.Command, f commandspec.Format) bool {
 	if inv.forceMask() {
 		// The app's mask mode (an agent at the keyboard) masks in every
-		// format, over --show-secrets and "secrets": "show".
+		// format, over --show-secrets and Command.Secrets SecretsShow.
 		return false
 	}
 	if inv.g.showSecrets || !masks(f) {
 		return true
 	}
-	// "secrets": "show" shows real values in the formats made to hand values
+	// SecretsShow shows real values in the formats made to hand values
 	// over; the table still masks.
 	return c != nil && c.Secrets == commandspec.SecretsShow && f.Kind != commandspec.FormatTable
 }

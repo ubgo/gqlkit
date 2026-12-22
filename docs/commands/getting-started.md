@@ -224,7 +224,7 @@ $ ./acme todo get 1
 }
 ```
 
-The default selection is every scalar field plus object fields two levels deep (`output.select.depth`).
+The default selection is every scalar field plus object fields two levels deep.
 
 ## Step 6: send a token
 

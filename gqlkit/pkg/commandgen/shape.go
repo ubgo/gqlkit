@@ -107,7 +107,7 @@ func (g *generator) argDropped(op *Operation, a *ast.ArgumentDefinition) bool {
 
 // scalarColumns are the default table columns of an item type: its
 // selectable fields that are neither objects nor lists, up to
-// output.table.maxColumns.
+// List.Output.Table.MaxColumns.
 func (g *generator) scalarColumns(item *ast.Definition) []commandspec.Column {
 	var cols []commandspec.Column
 	for _, f := range g.selectable(item) {
@@ -126,7 +126,7 @@ func (g *generator) scalarColumns(item *ast.Definition) []commandspec.Column {
 }
 
 // connectionItems finds the items of a connection-shaped object by the
-// paging.relay.items paths ("nodes", "edges.node"): the jq path that lists
+// List.Paging.Relay.Items paths ("nodes", "edges.node"): the jq path that lists
 // them and their type; nil when def is not a connection.
 func (g *generator) connectionItems(def *ast.Definition) (string, *ast.Definition) {
 	if def.Kind != ast.Object {

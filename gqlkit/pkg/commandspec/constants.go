@@ -96,7 +96,7 @@ const (
 // FormatKindValues lists every format kind.
 var FormatKindValues = []string{FormatJSON, FormatYAML, FormatTable, FormatKeyValue, FormatLines, FormatTemplate, FormatGo}
 
-// Key-value styles (output.formats.<name>.style for kind keyvalue).
+// Key-value styles (Format.Style of a FormatKeyValue format).
 const (
 	KVDotenv = "dotenv"
 	KVPlain  = "plain"

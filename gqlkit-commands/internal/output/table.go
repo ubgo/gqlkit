@@ -192,7 +192,7 @@ func cell(v any, o Options) string {
 	return string(b)
 }
 
-// timeCell renders an RFC 3339 time per output.table.time; other strings
+// timeCell renders an RFC 3339 time per Options.TimeMode; other strings
 // are returned as they are.
 func timeCell(s string, o Options) string {
 	if len(s) < 20 || s[10] != 'T' || o.TimeMode == commandspec.TimeRFC3339 || o.TimeMode == "" {

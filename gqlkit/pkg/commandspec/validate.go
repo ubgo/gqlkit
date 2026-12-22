@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// appNamePattern is the allowed shape of app.name.
+// appNamePattern is the allowed shape of List.App.Name.
 var appNamePattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 // flagPattern is a flag name a shell and pflag take: no blank, no "=".

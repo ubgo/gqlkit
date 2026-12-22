@@ -33,7 +33,7 @@ type invocation struct {
 	// written is the document when the person wrote (part of) it: api
 	// graphql, --select. Masking follows its aliases.
 	written    string
-	stdin      *bufio.Reader // over app.in, made on first use (reader)
+	stdin      *bufio.Reader // over the app's stdin, made on first use (reader)
 	stdinTaken string        // the input that read all of stdin, so a second one is refused
 	stdinText  string        // what it read
 

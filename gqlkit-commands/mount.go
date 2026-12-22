@@ -81,8 +81,8 @@ type Options struct {
 	// "cli-" by default, so the runner's --output there is --cli-output.
 	ClashPrefix string
 	// MaskSecrets, when it returns true, masks every secret field in every
-	// output format for this run, over --show-secrets and a command's
-	// "secrets": "show" (an export that prints values on purpose), and
+	// output format for this run, over --show-secrets and a command whose
+	// Secrets is SecretsShow (an export that prints values on purpose), and
 	// fields named like a secret field in raw API answers. The app decides
 	// when (an environment variable, a flag of its own): an agent's mode
 	// that never puts a secret into its transcript. Nil: off.
@@ -216,7 +216,7 @@ func (a *App) Hook(name string, h Hook, opts ...HookOption) {
 	a.hooks[name] = hookReg{fn: h, secrets: slices.Contains(opts, NeedsSecrets)}
 }
 
-// Format registers a renderer for a {"kind": "go"} output format.
+// Format registers the renderer of a FormatGo output format by its Name.
 func (a *App) Format(name string, r Renderer) { a.renderers[name] = r }
 
 func isTTY(v any) bool {

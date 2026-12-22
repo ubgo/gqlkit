@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Source and docs guards for the command-line packages (task commands:lint).
+
+Why this exists: the command list was once a JSON config file, and its key
+paths (output.pretty, errors.messages, "secrets": "show") outlived it in
+comments, messages and docs long after the API became Go types. A literal
+list of old keys missed most of them, so the checks below match the shape
+of a config key instead.
+
+Checks:
+  stale     - no dotted lower-case config key path (output.table.time,
+              secrets.when) and no JSON "key": "value" phrasing of a list
+              setting, in Go code and comments or in the docs and changelogs
+              of the scope; also the --no-input flag that does not exist and
+              spec tags (S3) with no document behind them
+  code      - no commented-out Go code (a godoc example block, a comment line
+              that starts with a tab, is allowed)
+
+Exit code is 1 if any check fails.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+
+GO_DIRS = ["gqlkit/pkg/commandspec", "gqlkit/pkg/commandgen", "gqlkit-commands", "example-commands"]
+DOC_FILES = sorted((REPO / "docs/commands").glob("*.md")) + [
+    REPO / p
+    for p in [
+        "gqlkit-commands/README.md",
+        "gqlkit-commands/CHANGELOG.md",
+        "gqlkit-commands/REGRESSIONS.md",
+        "example-commands/README.md",
+        "gqlkit/CHANGELOG.md",
+    ]
+]
+
+# The sections and settings the old config file had. A lower-case one
+# followed by ".field" is a key path; Go code spells them List.Output.Pretty.
+SECTIONS = "app|values|arguments|flags|output|secrets|paging|errors|hooks|agents|groups|lists|enums|table|formats|custom|confirm|resolve|fallback|relay|cursor|offset"
+NOT_A_KEY = r"(?:md|go|png|txt|json|graphqls?|tmpl|yml|yaml|golden)\b"
+STALE_KEY = re.compile(
+    rf"\b(?:{SECTIONS})\.(?!{NOT_A_KEY})[a-z][A-Za-z<>]*"  # output.pretty, secrets.when
+    r"|no-input|\bS[0-9]+:|\(S[0-9]+\)"
+)
+# In Go comments a setting is a Go field (Command.Secrets = SecretsShow),
+# never JSON. In the docs the same phrasing is describe's real output.
+STALE_JSON = re.compile(r'"(?:secrets|kind|style|mode|pretty|default|cache|comma)":\s*"')
+
+# Go identifiers that look like a key path but are packages of the scope.
+GO_PACKAGES = re.compile(r"\b(?:output|errors|flags|table)\.[A-Z]")
+
+COMMENTED_CODE = re.compile(
+    r"^\s*//(?!\t) ?("
+    r"[A-Za-z_][\w.]*\(.*\)"  # a call on its own
+    r"|[A-Za-z_][\w.]*(?:\s*,\s*[A-Za-z_][\w.]*)*\s*:?=(?!.*\b[A-Za-z]+ [A-Za-z]+ [A-Za-z]+\b)\s*\S.*[^.,:;]"  # an assignment, not prose
+    r"|(?:if|for|switch)\b.*\{"  # a block opener
+    r"|\}"  # a block closer
+    r")\s*$"
+)
+
+def rel(p: Path) -> str:
+    return str(p.relative_to(REPO))
+
+
+def strip_fences(text: str) -> str:
+    return re.sub(r"```.*?```", "", text, flags=re.S)
+
+
+def check_stale_go() -> list[str]:
+    errs = []
+    for d in GO_DIRS:
+        for f in sorted((REPO / d).rglob("*.go")):
+            if f.name.endswith("_gen.go") or "testdata" in f.parts:
+                continue
+            for i, line in enumerate(f.read_text().splitlines(), 1):
+                # Comments are where the old wording lingers; code reads
+                # fields such as inv.app.out, which only look like keys.
+                comment = re.search(r"(?<!:)//(.*)$", line)
+                if not comment:
+                    continue
+                text = GO_PACKAGES.sub("", comment.group(1))
+                m = STALE_KEY.search(text) or STALE_JSON.search(text)
+                if m:
+                    errs.append(f"{rel(f)}:{i}: stale config wording {m.group(0)!r}")
+                if COMMENTED_CODE.match(line):
+                    errs.append(f"{rel(f)}:{i}: commented-out code")
+    return errs
+
+
+def check_docs() -> list[str]:
+    errs = []
+    for f in DOC_FILES:
+        text = f.read_text()
+        lines = text.splitlines()
+        if f.name == "CHANGELOG.md":
+            # Released entries are history; only what is unreleased must
+            # describe the API as it is.
+            start = next((n for n, l in enumerate(lines) if l.startswith("## [Unreleased]")), 0)
+            end = next((n for n, l in enumerate(lines) if n > start and l.startswith("## [")), len(lines))
+            lines = [""] * start + lines[start:end]
+        for i, line in enumerate(lines, 1):
+            if line.startswith("    ") or line.startswith("\t"):
+                continue
+            m = STALE_KEY.search(line)
+            if m and "```" not in line:
+                errs.append(f"{rel(f)}:{i}: stale config wording {m.group(0)!r}")
+    return errs
+
+
+def main() -> int:
+    errs = check_stale_go() + check_docs()
+    for e in errs:
+        print(e)
+    return 1 if errs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

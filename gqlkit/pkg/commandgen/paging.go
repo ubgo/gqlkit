@@ -201,18 +201,18 @@ func checkPagingParts(cmd *commandspec.Command, field string, spec *commandspec.
 	switch spec.Style {
 	case commandspec.PagingCursor, commandspec.PagingRelay:
 		if spec.Cursor == "" || spec.Next == "" {
-			return fmt.Errorf("Page %s: style %s needs cursor and next", field, spec.Style)
+			return fmt.Errorf("Page %s: style %s needs Cursor and Next", field, spec.Style)
 		}
 	case commandspec.PagingOffset:
 		if spec.Offset == "" || spec.Limit == "" {
-			return fmt.Errorf("Page %s: style offset needs offset and limit (a short page ends it)", field)
+			return fmt.Errorf("Page %s: style offset needs Offset and Limit (a short page ends it)", field)
 		}
 	case commandspec.PagingPage:
 		if spec.Page == "" {
-			return fmt.Errorf("Page %s: style page needs page (the argument that takes the page number)", field)
+			return fmt.Errorf("Page %s: style page needs Page (the argument that takes the page number)", field)
 		}
 		if spec.HasNext == "" && spec.TotalPages == "" && spec.Limit == "" {
-			return fmt.Errorf("Page %s: style page needs hasNext, totalPages or limit (a short page ends it) to know where the pages end", field)
+			return fmt.Errorf("Page %s: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end", field)
 		}
 	}
 	return nil

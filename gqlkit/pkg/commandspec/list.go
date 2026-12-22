@@ -190,7 +190,7 @@ type CommandOutput struct {
 	FormatShort string   `json:"formatShort,omitempty"`
 	Formats     []string `json:"formats,omitempty"`
 	// Define holds formats for this command only; they win over
-	// output.formats and the built-ins of the same name (an export whose
+	// List.Output.Formats and the built-ins of the same name (an export whose
 	// "json" is one object of its values, while every other command keeps
 	// plain json).
 	Define  map[string]*Format `json:"define,omitempty"`

@@ -98,7 +98,7 @@ func TestGenerateErrors(t *testing.T) {
 		})}, `does not have the relay shape`},
 		{"page style without an end", []Option{Hook(func(m *Model) error {
 			return page(m, "thing", commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "id"})
-		})}, `needs hasNext, totalPages or limit`},
+		})}, `needs HasNext, TotalPages or Limit`},
 		{"bad select", []Option{only("things"), Hook(func(m *Model) error { return m.Select(m.Field("things"), "nope") })}, `invalid document`},
 		{"secret positional", []Option{only("thing"), Hook(func(m *Model) error {
 			c := m.Field("thing")
