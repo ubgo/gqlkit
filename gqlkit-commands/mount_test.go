@@ -133,6 +133,26 @@ func TestMountRefusesClashes(t *testing.T) {
 	}
 }
 
+// TestHTTPSenderKeepsTheRequestID: the id is in the error line also when the
+// body is no GraphQL answer at all, where it helps most.
+func TestHTTPSenderKeepsTheRequestID(t *testing.T) {
+	t.Parallel()
+	for body, message := range map[string]string{
+		`<h1>Welcome</h1>`: "the answer is not a GraphQL response",
+		`{}`:               "the answer is not a GraphQL response",
+		`{"errors":[{"message":"boom","extensions":{"code":"x"}}]}`: "boom",
+	} {
+		e := shopEnv(t)
+		e.fake.handlers["order"] = func(gqlReq) (int, string, map[string]string) {
+			return 200, body, map[string]string{"X-Request-Id": "req_7"}
+		}
+		r := e.run("", "order", "get", "o_1")
+		if got := r.errLine(t); r.code != commandspec.ExitAPIError || got.Message != message || got.RequestID != "req_7" {
+			t.Errorf("%s: exit %d %+v", body, r.code, got)
+		}
+	}
+}
+
 // TestSendErrors: a Sender's *Error keeps its exit; any other error is
 // exit 8 with its message; a non-GraphQL error body sent through
 // HTTPSender keeps its code and message.

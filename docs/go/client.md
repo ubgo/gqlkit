@@ -11,7 +11,7 @@ You want this page when you point the SDK at a real API: one that needs a token,
 
 ## Step 1 — Create the client with its options
 
-`NewClient(endpoint, opts...)` applies each option in order. There are four:
+`NewClient(endpoint, opts...)` applies each option in order. There are five:
 
 | Option | What it does |
 | --- | --- |
@@ -19,8 +19,9 @@ You want this page when you point the SDK at a real API: one that needs a token,
 | `WithHeader(key, value)` | Sets one header on every request |
 | `WithHeaders(map[string]string)` | Sets several headers on every request |
 | `WithHTTPClient(*http.Client)` | Replaces `http.DefaultClient`: timeouts, proxies, TLS, custom transports |
+| `WithRequestFunc(func(*http.Request) error)` | Calls a function on every request just before it is sent, after the headers above are set: a token that is fetched or refreshed at that moment. An error stops the request and is returned as it is |
 
-The options only write into the client's header map or swap its `*http.Client`, so a later option with the same header key wins. This is the whole of [`cmd/client-options/main.go`](../../example-go-mockapi/cmd/client-options/main.go)'s `run` function:
+The header options write into one map, so a later option with the same header key wins. This is the whole of [`cmd/client-options/main.go`](../../example-go-mockapi/cmd/client-options/main.go)'s `run` function:
 
 ```go
 func run(ctx context.Context, w *strings.Builder, endpoint string) error {

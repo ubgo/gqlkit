@@ -14,42 +14,49 @@ import (
 // Client sends GraphQL requests over HTTP to a single endpoint. It holds
 // persistent headers (e.g. auth tokens) and an optional custom http.Client.
 type Client struct {
-	endpoint   string
-	httpClient *http.Client
-	headers    map[string]string
+	endpoint   string            // full URL of the GraphQL endpoint
+	httpClient *http.Client      // underlying HTTP transport; defaults to http.DefaultClient
+	headers    map[string]string // headers attached to every outgoing request
+	prepare    []func(*http.Request) error
 }
 
 // ClientOption is a functional option for configuring a Client at creation time.
 type ClientOption func(*Client)
 
 // NewClient creates a new GraphQL client pointed at the given endpoint.
+// Any number of ClientOption values can be passed to customise the client.
 func NewClient(endpoint string, opts ...ClientOption) *Client {
 	c := &Client{
 		endpoint:   endpoint,
 		httpClient: http.DefaultClient,
 		headers:    make(map[string]string),
 	}
+
 	for _, opt := range opts {
 		opt(c)
 	}
+
 	return c
 }
 
-// WithHTTPClient sets the HTTP client
+// WithHTTPClient replaces http.DefaultClient — use it for timeouts, proxies,
+// TLS settings or a test transport.
 func WithHTTPClient(httpClient *http.Client) ClientOption {
 	return func(c *Client) {
 		c.httpClient = httpClient
 	}
 }
 
-// WithHeader adds a header to all requests
+// WithHeader sets one header on every request (later options with the same
+// key overwrite earlier ones).
 func WithHeader(key, value string) ClientOption {
 	return func(c *Client) {
 		c.headers[key] = value
 	}
 }
 
-// WithHeaders adds multiple headers to all requests
+// WithHeaders sets every key/value in headers on every request, with the
+// same last-wins semantics as WithHeader.
 func WithHeaders(headers map[string]string) ClientOption {
 	return func(c *Client) {
 		for key, value := range headers {
@@ -58,13 +65,24 @@ func WithHeaders(headers map[string]string) ClientOption {
 	}
 }
 
-// WithAuthToken adds an authorization bearer token
+// WithAuthToken sets `Authorization: Bearer <token>` on every request,
+// overwriting any Authorization header set by an earlier option.
 func WithAuthToken(token string) ClientOption {
 	return func(c *Client) {
 		c.headers["Authorization"] = "Bearer " + token
 	}
 }
 
+// WithRequestFunc calls f on every request just before it is sent, after the
+// headers of the other options are set: for what is only known then, such as
+// a fresh token. An error from f stops the request and is returned as it is.
+func WithRequestFunc(f func(*http.Request) error) ClientOption {
+	return func(c *Client) {
+		c.prepare = append(c.prepare, f)
+	}
+}
+
+// graphQLRequest is the JSON body sent to the GraphQL endpoint.
 type graphQLRequest struct {
 	Query     string                 `json:"query"`
 	Variables map[string]interface{} `json:"variables,omitempty"`
@@ -84,20 +102,18 @@ type GraphQLErrorLocation struct {
 	Column int `json:"column"`
 }
 
-// Error implements the error interface
+// Error implements the error interface; the message alone, without
+// locations or path.
 func (e GraphQLError) Error() string {
 	return e.Message
 }
 
-type graphQLResponse struct {
-	Data   json.RawMessage `json:"data"`
-	Errors []GraphQLError  `json:"errors,omitempty"`
-}
-
-// GraphQLErrors is a slice of GraphQLError that implements the error interface.
+// GraphQLErrors is a slice of GraphQLError that implements the error interface,
+// joining all messages when there are multiple errors.
 type GraphQLErrors []GraphQLError
 
-// Error implements the error interface
+// Error implements the error interface: "" for none, the single message for
+// one, and all messages joined for several.
 func (e GraphQLErrors) Error() string {
 	if len(e) == 0 {
 		return ""
@@ -131,27 +147,40 @@ func (e *HTTPError) Error() string {
 	return fmt.Sprintf("unexpected status code: %d, body: %s", e.StatusCode, e.Body)
 }
 
-// isGraphQLBody reports whether a decoded response actually carries GraphQL
-// content: errors, or a data member that is not JSON null.
-func isGraphQLBody(r graphQLResponse) bool {
+// Response is one answer of the endpoint: the GraphQL envelope with the HTTP
+// status and headers it came with (a request id, a rate limit).
+type Response struct {
+	Data       json.RawMessage        `json:"data"`
+	Errors     GraphQLErrors          `json:"errors,omitempty"`
+	Extensions map[string]interface{} `json:"extensions,omitempty"`
+	StatusCode int                    `json:"-"`
+	Header     http.Header            `json:"-"`
+}
+
+// isGraphQL reports whether the body carried GraphQL content: errors, or a
+// data member that is not JSON null.
+func (r *Response) isGraphQL() bool {
 	return len(r.Errors) > 0 || (len(r.Data) > 0 && string(r.Data) != "null")
 }
 
-// do sends one GraphQL request and decodes the response envelope.
+// Do sends one GraphQL request and returns the whole answer. GraphQL errors
+// are in Response.Errors, not in the returned error.
 //
-// Decision order (shared by Execute and ExecuteWithPartialData so the two can
-// never disagree): a body that decodes as a GraphQL response is returned
-// whatever the HTTP status; otherwise a non-200 status becomes *HTTPError;
-// otherwise (200 with an undecodable body) a decode error is returned.
-func (c *Client) do(ctx context.Context, query string, variables map[string]interface{}) (graphQLResponse, error) {
+// Decision order (Execute, RawQuery and ExecuteWithPartialData use Do, so
+// they can never disagree): a body that decodes as a GraphQL response is
+// returned whatever the HTTP status; otherwise a non-200 status becomes
+// *HTTPError; otherwise (200 with an undecodable body) a decode error is
+// returned. Once the whole answer has arrived the Response is not nil: it has
+// the status and headers, also beside an error.
+func (c *Client) Do(ctx context.Context, query string, variables map[string]interface{}) (*Response, error) {
 	body, err := json.Marshal(graphQLRequest{Query: query, Variables: variables})
 	if err != nil {
-		return graphQLResponse{}, fmt.Errorf("failed to marshal request: %w", err)
+		return nil, fmt.Errorf("failed to marshal request: %w", err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, bytes.NewReader(body))
 	if err != nil {
-		return graphQLResponse{}, fmt.Errorf("failed to create request: %w", err)
+		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -159,9 +188,15 @@ func (c *Client) do(ctx context.Context, query string, variables map[string]inte
 		req.Header.Set(key, value)
 	}
 
+	for _, f := range c.prepare {
+		if err := f(req); err != nil {
+			return nil, err
+		}
+	}
+
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return graphQLResponse{}, fmt.Errorf("failed to execute request: %w", err)
+		return nil, fmt.Errorf("failed to execute request: %w", err)
 	}
 	// The body is read in full below; a Close error cannot change what was
 	// already read.
@@ -169,19 +204,21 @@ func (c *Client) do(ctx context.Context, query string, variables map[string]inte
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return graphQLResponse{}, fmt.Errorf("failed to read response body: %w", err)
+		return nil, fmt.Errorf("failed to read response body: %w", err)
 	}
 
-	var gqlResp graphQLResponse
-	decodeErr := json.Unmarshal(respBody, &gqlResp)
-	if decodeErr == nil && isGraphQLBody(gqlResp) {
+	gqlResp := &Response{StatusCode: resp.StatusCode, Header: resp.Header}
+	decodeErr := json.Unmarshal(respBody, gqlResp)
+	if decodeErr == nil && gqlResp.isGraphQL() {
 		return gqlResp, nil
 	}
+	// What a failed decode left behind is not an answer.
+	answered := &Response{StatusCode: resp.StatusCode, Header: resp.Header}
 	if resp.StatusCode != http.StatusOK {
-		return graphQLResponse{}, &HTTPError{StatusCode: resp.StatusCode, Body: string(respBody)}
+		return answered, &HTTPError{StatusCode: resp.StatusCode, Body: string(respBody)}
 	}
 	if decodeErr != nil {
-		return graphQLResponse{}, fmt.Errorf("failed to unmarshal response: %w", decodeErr)
+		return answered, fmt.Errorf("failed to unmarshal response: %w", decodeErr)
 	}
 	return gqlResp, nil
 }
@@ -192,12 +229,12 @@ func (c *Client) do(ctx context.Context, query string, variables map[string]inte
 // sends with a non-200 status such as 422 — are returned as GraphQLErrors;
 // a non-GraphQL non-200 response is returned as *HTTPError.
 func (c *Client) Execute(ctx context.Context, query string, variables map[string]interface{}, result interface{}) error {
-	gqlResp, err := c.do(ctx, query, variables)
+	gqlResp, err := c.Do(ctx, query, variables)
 	if err != nil {
 		return err
 	}
 	if len(gqlResp.Errors) > 0 {
-		return GraphQLErrors(gqlResp.Errors)
+		return gqlResp.Errors
 	}
 	if result != nil && gqlResp.Data != nil {
 		if err := json.Unmarshal(gqlResp.Data, result); err != nil {
@@ -233,9 +270,9 @@ func (c *Client) ExecuteWithPartialData(
 	query string,
 	variables map[string]interface{},
 ) (json.RawMessage, GraphQLErrors, error) {
-	gqlResp, err := c.do(ctx, query, variables)
+	gqlResp, err := c.Do(ctx, query, variables)
 	if err != nil {
 		return nil, nil, err
 	}
-	return gqlResp.Data, GraphQLErrors(gqlResp.Errors), nil
+	return gqlResp.Data, gqlResp.Errors, nil
 }

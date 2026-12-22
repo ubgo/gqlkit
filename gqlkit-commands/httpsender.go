@@ -1,15 +1,15 @@
 package commands
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"io"
+	"errors"
 	"net/http"
 	"strconv"
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/graphqlclient"
 )
 
 // HTTPSender is a small default Sender for an app that only needs a plain
@@ -29,61 +29,50 @@ var requestIDHeaders = []string{"X-Request-Id", "Request-Id", "X-Amzn-Requestid"
 
 // HTTPSenderWith is HTTPSender with a given client.
 func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request) error) Sender {
+	opts := []graphqlclient.ClientOption{graphqlclient.WithHTTPClient(client)}
+	if prepare != nil {
+		opts = append(opts, graphqlclient.WithRequestFunc(prepare))
+	}
+	c := graphqlclient.NewClient(url, opts...)
 	return func(ctx context.Context, _ *cobra.Command, req Request) (*Response, error) {
-		return postGraphQL(ctx, client, url, prepare, req)
+		res, err := c.Do(ctx, req.Document, req.Variables)
+		if res == nil {
+			return nil, err
+		}
+		return senderResponse(res, err)
 	}
 }
 
-func postGraphQL(ctx context.Context, client *http.Client, url string, prepare func(*http.Request) error, req Request) (*Response, error) {
-	body := map[string]any{"query": req.Document, "variables": nonNil(req.Variables)}
-	b, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	hr, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
-	if err != nil {
-		return nil, err
-	}
-	hr.Header.Set("Content-Type", "application/json")
-	hr.Header.Set("Accept", "application/json")
-	if prepare != nil {
-		if err := prepare(hr); err != nil {
-			return nil, err
-		}
-	}
-	res, err := client.Do(hr)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = res.Body.Close() }()
-	raw, err := io.ReadAll(res.Body)
-	if err != nil {
-		return nil, err
-	}
-	out := &Response{Status: res.StatusCode}
+// senderResponse is the runner's view of an answer; err is what the client
+// made of a body that is not GraphQL.
+func senderResponse(res *graphqlclient.Response, err error) (*Response, error) {
+	out := &Response{Data: res.Data, Extensions: res.Extensions, Status: res.StatusCode}
 	for _, k := range requestIDHeaders {
 		if v := res.Header.Get(k); v != "" {
 			out.RequestID = v
 			break
 		}
 	}
-	if json.Unmarshal(raw, out) == nil && (len(out.Errors) > 0 || (len(out.Data) > 0 && string(out.Data) != "null")) {
+	for _, e := range res.Errors {
+		out.Errors = append(out.Errors, GraphQLError{Message: e.Message, Path: e.Path, Extensions: e.Extensions})
+	}
+	answered := len(out.Errors) > 0 || len(out.Data) > 0 && string(out.Data) != "null"
+	var status *graphqlclient.HTTPError
+	switch {
+	case answered:
+		return out, nil
+	case errors.As(err, &status):
+		// List.Errors.HTTP maps the status; the body may say more.
+		if code, msg := restError([]byte(status.Body)); code != "" || msg != "" {
+			e := GraphQLError{Message: msg}
+			if code != "" {
+				e.Extensions = map[string]any{"code": code}
+			}
+			out.Errors = []GraphQLError{e}
+		}
 		return out, nil
 	}
-	if res.StatusCode == http.StatusOK {
-		return nil, &Error{Code: commandspec.CodeAPIError, Message: "the answer is not a GraphQL response", Exit: commandspec.ExitAPIError, RequestID: out.RequestID}
-	}
-	code, msg := restError(raw)
-	e := GraphQLError{Message: msg}
-	if code != "" {
-		e.Extensions = map[string]any{"code": code}
-	}
-	if msg == "" && code == "" {
-		out.Errors = nil
-		return out, nil
-	}
-	out.Errors = []GraphQLError{e}
-	return out, nil
+	return nil, &Error{Code: commandspec.CodeAPIError, Message: "the answer is not a GraphQL response", Exit: commandspec.ExitAPIError, RequestID: out.RequestID}
 }
 
 // restError reads the code and message of the usual non-GraphQL error

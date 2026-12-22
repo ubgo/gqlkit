@@ -18,6 +18,7 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - The error code names (`CodeUsage`, `CodeNotFound`...) are in `commandspec` beside the exit codes; the copies here are gone.
 - The hook phases are `PhaseBefore` and `PhaseAfter` (were `Before` and `After`).
 - The hidden `commands` command, a second name for `describe`, is gone, so an API field called `commands` keeps its name.
+- `HTTPSender` sends through `graphqlclient.Client.Do` of the gqlkit module in place of a second HTTP client of its own. A request with no variables leaves `variables` out of the body.
 
 ### Fixed
 - An unknown `-o` format and a `--jq` expression that does not parse are refused before anything is sent. A mutation used to run first and the command then failed with exit 2.

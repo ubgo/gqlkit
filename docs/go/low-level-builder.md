@@ -162,6 +162,15 @@ func partial(ctx context.Context, w *strings.Builder, client *graphqlclient.Clie
 }
 ```
 
+When you also need what came with the answer, `Client.Do(ctx, query, variables)` returns a `*graphqlclient.Response`: `Data`, `Errors` and `Extensions` of the GraphQL body, the HTTP `StatusCode` and the `Header` (a request id, a rate limit). GraphQL errors are in `Response.Errors`; the returned error is for a request that got no GraphQL answer, and the response beside it still has the status and headers when the server did answer.
+
+```go
+res, err := client.Do(ctx, "{ ping }", nil)
+if res != nil {
+	log.Printf("status %d, request %s", res.StatusCode, res.Header.Get("X-Request-Id"))
+}
+```
+
 ## Try it
 
 ```bash
