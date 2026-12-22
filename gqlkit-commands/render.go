@@ -283,7 +283,7 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool
 	stream := mayStream && !inv.app.tty(stdout) && commandspec.IsTrue(inv.list.Output.ListStream) && f.def.Kind == commandspec.FormatJSON
 	limitArg, cursorArg, offsetArg, pageArg := c.Arg(spec.Limit), c.Arg(spec.Cursor), c.Arg(spec.Offset), c.Arg(spec.Page)
 	var all []any
-	count, offset, page := 0, 0, spec.Start
+	count, offset, page := 0, 0, spec.FirstPage()
 	var cursor any
 	seen := map[string]bool{}
 	for n := 1; ; n++ {
@@ -352,7 +352,7 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool
 		default:
 			key := fmt.Sprint(next)
 			if seen[key] {
-				return nil, &Error{Code: CodePagingLoop, Message: fmt.Sprintf("%s: page %d gave a next cursor the server already gave; stopped instead of reading the same pages again", c.Name, n), Exit: commandspec.ExitAPIError}
+				return nil, &Error{Code: commandspec.CodePagingLoop, Message: fmt.Sprintf("%s: page %d gave a next cursor the server already gave; stopped instead of reading the same pages again", c.Name, n), Exit: commandspec.ExitAPIError}
 			}
 			seen[key] = true
 			cursor = next
@@ -405,8 +405,8 @@ func nextPage(data any, spec *commandspec.PagingSpec, got, size, page int) (any,
 		case spec.TotalPages != "":
 			v, ok, _ := jqx.One(spec.TotalPages, plain, nil)
 			total, isNum := toInt(v)
-			// Pages count from spec.Start: the last one is Start+total-1.
-			return nil, ok && isNum && page < spec.Start+total-1
+			// Pages count from FirstPage: the last one is FirstPage+total-1.
+			return nil, ok && isNum && page < spec.FirstPage()+total-1
 		}
 		return nil, spec.Limit != "" && got >= size
 	}

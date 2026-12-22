@@ -175,7 +175,7 @@ Every user-facing feature of gqlkit, grouped by area, with the page that explain
 | Confirmations (`--yes`, exit 10 without a terminal) and `--dry-run` | `gqlkit-commands` | [Agents and scripts](../commands/agents.md#preview-with---dry-run) | [`example-commands/`](../../example-commands/README.md) |
 | Secret arguments only from `--<flag>-stdin` or a hidden prompt; refused in argv without echo; translation flags renamable or off (`Options.Flags`, per command `NoFlags`), clashes refused at Mount | `gqlkit-commands` | [Agents and scripts](../commands/agents.md) | [`example-commands/`](../../example-commands/README.md) |
 | `describe --json`, `describe --llms`, `api graphql` for agents | `gqlkit-commands` | [Agents and scripts](../commands/agents.md#discover-commands-with-describe) | [`example-commands/`](../../example-commands/README.md) |
-| Custom commands in Go (`App.Add`, `Replace`, `Wrap`), `Ctx`, hooks, Go formats, the start-up `Check` | `gqlkit-commands` | [Custom commands, hooks and formats](../commands/custom-commands.md) | [`example-commands/`](../../example-commands/README.md) (`todo stats`, `trace`) |
+| Custom commands in Go (`App.Handle`, `Wrap`), `Ctx`, hooks, Go formats, the start-up `Check` | `gqlkit-commands` | [Custom commands, hooks and formats](../commands/custom-commands.md) | [`example-commands/`](../../example-commands/README.md) (`todo stats`, `trace`) |
 
 ## Tooling and workflows
 

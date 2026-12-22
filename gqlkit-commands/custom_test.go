@@ -15,7 +15,7 @@ import (
 
 // register wires every Go piece customSettings declares.
 func register(a *App) {
-	a.Add("order summary", func(c *Ctx) error {
+	a.Handle("order summary", func(c *Ctx) error {
 		vars := map[string]any{}
 		if s := c.Flags.Strings("status"); len(s) > 0 {
 			vars["status"] = s
@@ -36,7 +36,7 @@ func register(a *App) {
 		}
 		return c.Print(counts)
 	})
-	a.Add("var rotate", func(c *Ctx) error {
+	a.Handle("var rotate", func(c *Ctx) error {
 		if len(c.Args) != 1 {
 			return fmt.Errorf("usage: var rotate KEY")
 		}
@@ -57,7 +57,7 @@ func register(a *App) {
 		}
 		return c.Print(res)
 	})
-	a.Replace("order show", func(c *Ctx) error {
+	a.Handle("order show", func(c *Ctx) error {
 		res, err := c.Call("order show", map[string]any{"id": c.Args[0]})
 		if err != nil || res == nil {
 			return err
@@ -214,7 +214,7 @@ func TestCheckBothWays(t *testing.T) {
 	// Registered but not declared.
 	a = New(list)
 	register(a)
-	a.Add("order export", func(*Ctx) error { return nil })
+	a.Handle("order export", func(*Ctx) error { return nil })
 	a.Hook("nobody", func(*HookCtx) error { return nil })
 	if err := a.Check(); err == nil || !strings.Contains(err.Error(), "registered but not declared: [add order export hook nobody]") {
 		t.Fatalf("extra: %v", err)

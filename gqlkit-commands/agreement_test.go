@@ -35,10 +35,10 @@ type Mutation {
 // a secret field and a custom command whose flags take runner names.
 func clashList(t *testing.T) []byte {
 	return genList(t, clashSDL, commandgen.Hook(func(m *commandgen.Model) error {
-		if err := m.Page(m.Field("items"), commandspec.PagingOverride{Style: commandspec.PagingCursor, Limit: "first", Cursor: "after", Next: ".next", Items: ".items"}); err != nil {
+		if err := m.Page(m.Field("items"), commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "first", Cursor: "after", Next: ".next", Items: ".items"}); err != nil {
 			return err
 		}
-		if err := m.Page(m.Field("products"), commandspec.PagingOverride{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"}); err != nil {
+		if err := m.Page(m.Field("products"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"}); err != nil {
 			return err
 		}
 		m.Field("approve").Confirm = &commandspec.Confirm{Message: "Approve {id}?"}
@@ -123,7 +123,7 @@ func TestFlagNamesAgreeAcrossHelpDescribeAndLlms(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				a.Add("item stats", func(*Ctx) error { return nil })
+				a.Handle("item stats", func(*Ctx) error { return nil })
 				if code := a.Run(args); code != 0 {
 					t.Fatalf("%v: exit %d", args, code)
 				}

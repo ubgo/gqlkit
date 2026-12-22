@@ -252,7 +252,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 		if msg == "" {
 			msg = fmt.Sprintf("nothing found for %s", key)
 		}
-		return nil, &Error{Code: CodeNotFound, Message: fill(msg, uses), Exit: commandspec.ExitNotFound}
+		return nil, &Error{Code: commandspec.CodeNotFound, Message: fill(msg, uses), Exit: commandspec.ExitNotFound}
 	}
 	inv.resolved[key] = res[0]
 	return res[0], nil

@@ -14,13 +14,13 @@ type Phase int
 
 // Hook phases.
 const (
-	Before Phase = iota + 1
-	After
+	PhaseBefore Phase = iota + 1
+	PhaseAfter
 )
 
-// HookCtx is what a hook sees. Before runs ahead of the app's Send: a
-// hook may change Variables (other than redacted secret ones, which stay
-// as they are unless it was registered with NeedsSecrets). After runs on
+// HookCtx is what a hook sees. A before hook runs ahead of the app's Send: it
+// may change Variables (other than redacted secret ones, which stay
+// as they are unless it was registered with NeedsSecrets). An after hook runs on
 // the answer: Data may be replaced and Errors read.
 type HookCtx struct {
 	Phase     Phase
@@ -80,7 +80,7 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 		if reg.secrets {
 			v = redactVars(*vars, nil)
 		}
-		hc := &HookCtx{Phase: Before, Command: c.command, Document: c.doc, Variables: v}
+		hc := &HookCtx{Phase: PhaseBefore, Command: c.command, Document: c.doc, Variables: v}
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)
 		}
@@ -100,7 +100,7 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 // runAfterHooks runs the after hooks on the answer.
 func (inv *invocation) runAfterHooks(c *call, resp *Response) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.After, c.command) {
-		hc := &HookCtx{Phase: After, Command: c.command, Document: c.doc, Variables: redactVars(c.vars, c.secretVars), Data: resp.Data, Errors: resp.Errors}
+		hc := &HookCtx{Phase: PhaseAfter, Command: c.command, Document: c.doc, Variables: redactVars(c.vars, c.secretVars), Data: resp.Data, Errors: resp.Errors}
 		if reg.secrets {
 			hc.Variables = redactVars(c.vars, nil)
 		}
@@ -119,5 +119,5 @@ func hookError(err error) error {
 	if errors.As(err, &e) {
 		return err
 	}
-	return &Error{Code: CodeHook, Message: err.Error(), Exit: commandspec.ExitAPIError}
+	return &Error{Code: commandspec.CodeHook, Message: err.Error(), Exit: commandspec.ExitAPIError}
 }

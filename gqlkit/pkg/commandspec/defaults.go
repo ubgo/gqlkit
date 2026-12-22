@@ -200,8 +200,8 @@ func FillList(l *List) {
 				fillFormat(name, f)
 			}
 		}
-		if c.Paging != nil && c.Paging.Style == PagingPage && c.Paging.Start == 0 {
-			c.Paging.Start = DefaultPageStart
+		if c.Paging != nil && c.Paging.Style == PagingPage && c.Paging.Start == nil {
+			c.Paging.Start = Ptr(DefaultPageStart)
 		}
 	}
 }

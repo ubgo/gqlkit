@@ -46,6 +46,7 @@ The generator is a Go library. Your project calls it from a small program of its
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -66,17 +67,21 @@ func main() {
 		commandgen.Filter(func(op *commandgen.Operation) bool { return keep[op.Name] }),
 		commandgen.Hook(func(m *commandgen.Model) error {
 			m.App = commandspec.App{Name: "acme", Summary: "Todos and users of the mock API"}
-			if err := m.Page(m.Field("todos"), commandspec.PagingOverride{Style: commandspec.PagingOffset}); err != nil {
-				return err
-			}
-			m.Field("deleteTodo").Confirm = &commandspec.Confirm{}
-			m.Field("requestHeader").Name = "request-header"
 			for field, arg := range map[string]string{"todo": "id", "updateTodo": "id", "deleteTodo": "id", "requestHeader": "name"} {
-				if err := m.Positional(m.Field(field), arg); err != nil {
+				if err := m.Edit(field, func(c *commandspec.Command) error { return m.Positional(c, arg) }); err != nil {
 					return err
 				}
 			}
-			return nil
+			return errors.Join(
+				m.Rename("requestHeader", "request-header"),
+				m.Edit("todos", func(c *commandspec.Command) error {
+					return m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingOffset})
+				}),
+				m.Edit("deleteTodo", func(c *commandspec.Command) error {
+					c.Confirm = &commandspec.Confirm{}
+					return nil
+				}),
+			)
 		}),
 	)
 	if err != nil {
@@ -102,7 +107,7 @@ Every option, every field a hook can change and every default are in the [genera
 ```
 $ go run ./gen
 paged:
-  todo list (todos): offset, from hook
+  todo list (todos): offset
 not paged (fetched once, as the server answers):
   user list (users)
 ```

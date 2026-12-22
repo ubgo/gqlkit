@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -40,22 +41,22 @@ func catalogSettings(m *commandgen.Model) error {
 	m.App = commandspec.App{Name: "catalog", Summary: "A synthetic shop with every paging shape"}
 	m.Paging.PageSize, m.Paging.MaxItems = 500, 2000
 	return do(
-		pageBy(m, "products", commandspec.PagingOverride{Style: commandspec.PagingRelay, Max: 250}),
-		pageBy(m, "customers", commandspec.PagingOverride{Style: commandspec.PagingCursor}),
-		pageBy(m, "orders", commandspec.PagingOverride{Style: commandspec.PagingOffset}),
-		name(m, "reports", "report list"),
-		pageBy(m, "reports", commandspec.PagingOverride{Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize", TotalPages: ".totalPages", Items: ".rows"}),
-		name(m, "logs", "log list"),
-		pageBy(m, "logs", commandspec.PagingOverride{Style: commandspec.PagingPage, Page: "page", Limit: "perPage", HasNext: ".hasMore", Items: ".entries"}),
-		name(m, "events", "event list"),
-		pageBy(m, "events", commandspec.PagingOverride{Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"}),
-		name(m, "searchProducts", "product search"),
-		name(m, "rateLimit", "quota get"),
-		name(m, "exportProducts", "product export"),
-		name(m, "renderDocument", "document render"),
+		pageBy(m, "products", commandspec.PagingSpec{Style: commandspec.PagingRelay, Max: 250}),
+		pageBy(m, "customers", commandspec.PagingSpec{Style: commandspec.PagingCursor}),
+		pageBy(m, "orders", commandspec.PagingSpec{Style: commandspec.PagingOffset}),
+		m.Rename("reports", "report list"),
+		pageBy(m, "reports", commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize", TotalPages: ".totalPages", Items: ".rows"}),
+		m.Rename("logs", "log list"),
+		pageBy(m, "logs", commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "page", Limit: "perPage", HasNext: ".hasMore", Items: ".entries"}),
+		m.Rename("events", "event list"),
+		pageBy(m, "events", commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"}),
+		m.Rename("searchProducts", "product search"),
+		m.Rename("rateLimit", "quota get"),
+		m.Rename("exportProducts", "product export"),
+		m.Rename("renderDocument", "document render"),
 		pos(m, "deleteProduct", "id"),
 		confirm(m, "deleteProduct", "", ""),
-		name(m, "approveRefund", "refund approve"),
+		m.Rename("approveRefund", "refund approve"),
 		pos(m, "approveRefund", "id"),
 		confirm(m, "approveRefund", "Approve refund {id}?", ""),
 	)
@@ -445,9 +446,9 @@ func TestCatalogConfiguredPaging(t *testing.T) {
 	small := listFrom(t, func(m *commandgen.Model) error {
 		m.App.Name, m.Paging.PageSize = "catalog", 4
 		return do(
-			pageBy(m, "customers", commandspec.PagingOverride{Style: commandspec.PagingCursor}),
-			pageBy(m, "orders", commandspec.PagingOverride{Style: commandspec.PagingOffset}),
-			pageBy(m, "events", commandspec.PagingOverride{Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"}),
+			pageBy(m, "customers", commandspec.PagingSpec{Style: commandspec.PagingCursor}),
+			pageBy(m, "orders", commandspec.PagingSpec{Style: commandspec.PagingOffset}),
+			pageBy(m, "events", commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"}),
 		)
 	})
 	for _, tc := range []struct {
@@ -542,7 +543,7 @@ func TestCatalogPagingSafety(t *testing.T) {
 	cfg := func(m *commandgen.Model) error {
 		m.App.Name, m.Paging.PageSize, m.Paging.MaxItems = "catalog", 10, 25
 		m.Errors.Exact = map[string]int{"RATE_LIMITED": 7}
-		return pageBy(m, "products", commandspec.PagingOverride{Style: commandspec.PagingRelay})
+		return pageBy(m, "products", commandspec.PagingSpec{Style: commandspec.PagingRelay})
 	}
 	list := listFrom(t, cfg)
 	srv := newGQLServer(t, catalogHandler)
@@ -582,5 +583,36 @@ func TestCatalogPagingSafety(t *testing.T) {
 	s = failing()
 	if r = runBin(t, list, s.url, "product", "list", "--all"); r.code != commandspec.ExitRateLimited || ndjson(t, r.stdout) != 20 {
 		t.Fatalf("error on page 3, streamed: exit %d, %d lines (want the 20 of pages 1 and 2)", r.code, ndjson(t, r.stdout))
+	}
+}
+
+// An API that counts pages from 0: --all starts at page 0 and stops at the
+// last page by totalPages. Start 0 was read as "not set" and became 1, so
+// the first page was never fetched.
+func TestCatalogPagesFromZero(t *testing.T) {
+	t.Parallel()
+	s := newGQLServer(t, func(field string, vars map[string]any, _ int) (any, []map[string]any) {
+		page := intVar(vars["pageNo"], 0)
+		return map[string]any{"rows": items(page*2+1, page*2+2, func(i int) map[string]any {
+			return map[string]any{"id": "r" + strconv.Itoa(i), "name": "Report " + strconv.Itoa(i)}
+		}), "totalPages": 3}, nil
+	})
+	list := listFrom(t, func(m *commandgen.Model) error {
+		m.App.Name = "catalog"
+		return m.Edit("reports", func(c *commandspec.Command) error {
+			c.Name = "report list"
+			return m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "pageNo", TotalPages: ".totalPages", Items: ".rows", Start: commandspec.Ptr(0)})
+		})
+	})
+	r := runBin(t, list, s.url, "report", "list", "--all")
+	if n := ndjson(t, r.stdout); r.code != 0 || n != 6 {
+		t.Fatalf("exit %d, %d items, want 6 from pages 0 to 2:\n%s%s", r.code, n, r.stdout, r.stderr)
+	}
+	var pages []int
+	for _, v := range sent(s, "reports") {
+		pages = append(pages, intVar(v["pageNo"], -1))
+	}
+	if !slices.Equal(pages, []int{0, 1, 2}) {
+		t.Fatalf("pages fetched: %v, want 0, 1, 2", pages)
 	}
 }

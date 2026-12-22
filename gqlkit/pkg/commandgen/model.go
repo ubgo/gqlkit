@@ -34,7 +34,8 @@ func (m *Model) Command(name string) *commandspec.Command {
 }
 
 // Field returns the command generated from a root field (setVariable), or
-// nil when the field has none (filtered out, removed or not a field).
+// nil when the field has none (filtered out, removed or not a field); Edit
+// turns that nil into an error.
 func (m *Model) Field(field string) *commandspec.Command {
 	for _, c := range m.Commands {
 		if c.Field == field && c.Custom == nil {
@@ -47,6 +48,25 @@ func (m *Model) Field(field string) *commandspec.Command {
 		}
 	}
 	return nil
+}
+
+// Edit runs f on the command generated from a root field. A field with no
+// command (renamed in the schema, filtered out) is an error that names it,
+// where changing the nil Field gives would panic.
+func (m *Model) Edit(field string, f func(c *commandspec.Command) error) error {
+	c := m.Field(field)
+	if c == nil {
+		return fmt.Errorf("Edit: no command for the field %q (is it in the schema, and kept by the filters?)", field)
+	}
+	if err := f(c); err != nil {
+		return fmt.Errorf("Edit %s: %w", field, err)
+	}
+	return nil
+}
+
+// Rename names the command generated from a root field ("todo page").
+func (m *Model) Rename(field, name string) error {
+	return m.Edit(field, func(c *commandspec.Command) error { c.Name = name; return nil })
 }
 
 // Operation returns the operation a command was generated from, or nil for
@@ -67,9 +87,12 @@ func (m *Model) Remove(c *commandspec.Command) {
 // style's names in List.Paging and fails when the answer does not have
 // that shape; naming the parts (Limit, Cursor, Offset, Page, Next,
 // HasNext, TotalPages, Items) states them all, and the page style needs
-// them. A zero PagingOverride turns paging off. The document, the item
+// them. A zero PagingSpec turns paging off. The document, the item
 // selection and the default columns follow the new shape.
-func (m *Model) Page(c *commandspec.Command, p commandspec.PagingOverride) error {
+func (m *Model) Page(c *commandspec.Command, p commandspec.PagingSpec) error {
+	if c == nil {
+		return errNoCommand("Page")
+	}
 	g := m.g
 	op := g.ops[c]
 	if op == nil {
@@ -83,7 +106,7 @@ func (m *Model) Page(c *commandspec.Command, p commandspec.PagingOverride) error
 	case !slices.Contains(commandspec.PagingStyleValues, p.Style):
 		return fmt.Errorf("Page %s: style %q is not one of %s", c.Name, p.Style, strings.Join(commandspec.PagingStyleValues, ", "))
 	case p.NamesParts() || p.Style == commandspec.PagingPage:
-		got, err := g.overrideShape(c, f, def, sh, &p)
+		got, err := g.overrideShape(c, f, def, sh, p)
 		if err != nil {
 			return err
 		}
@@ -105,6 +128,9 @@ func (m *Model) Page(c *commandspec.Command, p commandspec.PagingOverride) error
 // kept around it): the fields printed by default, and what --select
 // replaces. "" goes back to the generated default.
 func (m *Model) Select(c *commandspec.Command, selection string) error {
+	if c == nil {
+		return errNoCommand("Select")
+	}
 	g := m.g
 	if g.ops[c] == nil {
 		return fmt.Errorf("Select %s: not a generated command", c.Name)
@@ -119,6 +145,9 @@ func (m *Model) Select(c *commandspec.Command, selection string) error {
 // value's default and fallback in List.Values). The value is added to
 // List.Values (with no flag of its own) when it is not there.
 func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
+	if c == nil {
+		return errNoCommand("Fill")
+	}
 	a := c.Arg(arg)
 	if a == nil {
 		return fmt.Errorf("Fill %s: no argument %q", c.Name, arg)
@@ -151,6 +180,9 @@ func (m *Model) FillAll(arg, value string) error {
 // Positional makes arguments positional, in order: they take no flag. A
 // name ending in "..." is a variadic list and must be last.
 func (m *Model) Positional(c *commandspec.Command, names ...string) error {
+	if c == nil {
+		return errNoCommand("Positional")
+	}
 	for i, p := range names {
 		variadic := strings.HasSuffix(p, "...")
 		name := strings.TrimSuffix(p, "...")
@@ -165,4 +197,10 @@ func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 		a.Flag, a.Short = "", ""
 	}
 	return nil
+}
+
+// errNoCommand is a helper called with the nil m.Field or m.Command gives
+// for a name that has no command: an error instead of a panic.
+func errNoCommand(helper string) error {
+	return fmt.Errorf("%s: no such command (m.Field or m.Command found none; m.Edit names the missing field)", helper)
 }

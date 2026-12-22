@@ -75,8 +75,11 @@ There is no server address and no sign-in: those are in `main.go`. `root` is the
 ```go
 func app(m *commandgen.Model) error {
 	m.App = commandspec.App{Name: "acme", Summary: "Todos and users of the mock API"}
-	m.Errors.Exact = map[string]int{"MOCK_FAILURE": 1, "UNAUTHENTICATED": 3, "FORBIDDEN": 4, "CONFLICT": 6, "RATE_LIMITED": 7}
-	m.Errors.Segment = map[string]int{"NOT_FOUND": 5}
+	m.Errors.Exact = map[string]int{
+		"MOCK_FAILURE": commandspec.ExitAPIError, "UNAUTHENTICATED": commandspec.ExitUnauthenticated, "FORBIDDEN": commandspec.ExitForbidden,
+		"CONFLICT": commandspec.ExitConflict, "RATE_LIMITED": commandspec.ExitRateLimited,
+	}
+	m.Errors.Segment = map[string]int{"NOT_FOUND": commandspec.ExitNotFound}
 	m.Hooks.Before = []commandspec.HookRef{{Hook: "trace", Commands: []string{"*"}}}
 	m.Add(&commandspec.Command{
 		Name: "todo stats", Kind: commandspec.KindCustom,
@@ -100,13 +103,16 @@ func names(m *commandgen.Model) error {
 		"sum": "sum", "serverInfo": "server-info", "requestHeader": "request-header",
 		"upsertUser": "user upsert", "completeAllTodos": "todo complete-all",
 	} {
-		m.Field(field).Name = name
+		// Rename fails on a field the schema no longer has, naming it.
+		if err := m.Rename(field, name); err != nil {
+			return err
+		}
 	}
 	for field, args := range map[string][]string{
 		"todo": {"id"}, "user": {"id"}, "search": {"term"}, "sum": {"a", "b"},
 		"requestHeader": {"name"}, "updateTodo": {"id"}, "deleteTodo": {"id"},
 	} {
-		if err := m.Positional(m.Field(field), args...); err != nil {
+		if err := m.Edit(field, func(c *commandspec.Command) error { return m.Positional(c, args...) }); err != nil {
 			return err
 		}
 	}
@@ -121,21 +127,32 @@ func names(m *commandgen.Model) error {
 
 ```go
 func behaviour(m *commandgen.Model) error {
-	todos := m.Field("todos")
-	if err := m.Page(todos, commandspec.PagingOverride{Style: commandspec.PagingOffset}); err != nil {
-		return err
+	confirm := func(field, message string) error {
+		return m.Edit(field, func(c *commandspec.Command) error {
+			c.Confirm = &commandspec.Confirm{Message: message}
+			return nil
+		})
 	}
-	todos.Output.Columns = columns("id", "text", "done", "priority", "USER=.user.name")
-
-	page := m.Field("todosConnection")
-	page.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: columns("id", "text", "done", "priority", "createdAt", "metadata")}
-
-	m.Field("deleteTodo").Confirm = &commandspec.Confirm{Message: "Delete todo {id}?"}
-	m.Field("completeAllTodos").Confirm = &commandspec.Confirm{Message: "Mark every todo done?"}
-
-	message := m.Field("echo").Arg("message")
-	message.Secret, message.Doc = true, "the message, read from stdin"
-	return nil
+	return errors.Join(
+		m.Edit("todos", func(c *commandspec.Command) error {
+			if err := m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingOffset}); err != nil {
+				return err
+			}
+			c.Output.Columns = commandspec.Columns("id", "text", "done", "priority", "USER=.user.name")
+			return nil
+		}),
+		m.Edit("todosConnection", func(c *commandspec.Command) error {
+			c.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: commandspec.Columns("id", "text", "done", "priority", "createdAt", "metadata")}
+			return nil
+		}),
+		confirm("deleteTodo", "Delete todo {id}?"),
+		confirm("completeAllTodos", "Mark every todo done?"),
+		m.Edit("echo", func(c *commandspec.Command) error {
+			message := c.Arg("message")
+			message.Secret, message.Doc = true, "the message, read from stdin"
+			return nil
+		}),
+	)
 }
 ```
 
@@ -186,7 +203,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	opts.Send = sender(getenv)
 	opts.Version = version
 	app := commands.MustMount(root, cmdlist.List(), opts)
-	app.Add("todo stats", todoStats)
+	app.Handle("todo stats", todoStats)
 	app.Hook("trace", trace(getenv, app))
 	return app
 }
@@ -373,7 +390,7 @@ $ acme todo get 99
 
 ## Paging
 
-`todos` takes a `pagination: { limit, offset }` input and a hook pages it in the offset style (`m.Page(todos, commandspec.PagingOverride{Style: commandspec.PagingOffset})`; the parts are found by the offset names, `pagination.limit` and `pagination.offset`). See [Paging](paging.md) for the other styles. Without `--all` one page comes back; with `--all` the runner follows the pages and, in a pipe, prints one JSON object per line:
+`todos` takes a `pagination: { limit, offset }` input and a hook pages it in the offset style (`m.Page(todos, commandspec.PagingSpec{Style: commandspec.PagingOffset})`; the parts are found by the offset names, `pagination.limit` and `pagination.offset`). See [Paging](paging.md) for the other styles. Without `--all` one page comes back; with `--all` the runner follows the pages and, in a pipe, prints one JSON object per line:
 
 ```
 $ acme todo list --all

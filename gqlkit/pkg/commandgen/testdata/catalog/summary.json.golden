@@ -3,38 +3,32 @@
     {
       "command": "customer list",
       "field": "customers",
-      "style": "cursor",
-      "from": "hook"
+      "style": "cursor"
     },
     {
       "command": "event list",
       "field": "events",
-      "style": "cursor",
-      "from": "hook"
+      "style": "cursor"
     },
     {
       "command": "log list",
       "field": "logs",
-      "style": "page",
-      "from": "hook"
+      "style": "page"
     },
     {
       "command": "order list",
       "field": "orders",
-      "style": "offset",
-      "from": "hook"
+      "style": "offset"
     },
     {
       "command": "product list",
       "field": "products",
-      "style": "relay",
-      "from": "hook"
+      "style": "relay"
     },
     {
       "command": "report list",
       "field": "reports",
-      "style": "page",
-      "from": "hook"
+      "style": "page"
     }
   ],
   "unpaged": [
@@ -64,7 +58,7 @@
       "kind": "paging",
       "command": "featured-product list",
       "field": "featuredProducts",
-      "text": "featured-product list: featuredProducts looks like relay paging; page it in a hook: m.Page(m.Field(\"featuredProducts\"), commandspec.PagingOverride{Style: \"relay\"})"
+      "text": "featured-product list: featuredProducts looks like relay paging; page it in a hook: m.Page(m.Field(\"featuredProducts\"), commandspec.PagingSpec{Style: \"relay\"})"
     }
   ],
   "notes": [

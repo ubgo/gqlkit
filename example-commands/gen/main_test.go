@@ -9,6 +9,7 @@ import (
 	"example-commands/cmdlist"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // TestGeneratedCodeIsFresh fails when cmdlist is stale (run `task
@@ -25,7 +26,7 @@ func TestGeneratedCodeIsFresh(t *testing.T) {
 			t.Errorf("cmdlist/%s is stale: run `task example-commands:generate`", name)
 		}
 	}
-	if got := cmdlist.List(); !commandgen.SameList(got, res.Model.List) {
+	if got := cmdlist.List(); !commandspec.Equal(got, res.Model.List) {
 		t.Error("cmdlist.List() differs from the generated model")
 	}
 }

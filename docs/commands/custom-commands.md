@@ -43,7 +43,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	opts.Send = sender(getenv)
 	opts.Version = version
 	app := commands.MustMount(root, cmdlist.List(), opts)
-	app.Add("todo stats", todoStats)
+	app.Handle("todo stats", todoStats)
 	app.Hook("trace", trace(getenv, app))
 	return app
 }
@@ -95,8 +95,8 @@ A GraphQL error belongs in `Response.Errors`, where the list's `Errors` mapping 
 
 | Kind | Declared in a generator hook | Registered in Go | Use it for |
 |---|---|---|---|
-| Add | `m.Add(&commandspec.Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeAdd}})` | `app.Add(name, Handler)` | A new command: `todo stats`, `init`, `run -- cmd`. |
-| Replace | `c.Custom = &CustomSpec{Mode: ModeReplace, Replaces: "<field>"}` on the generated command, renamed | `app.Replace(name, Handler)` | Take over a generated command (new name, extra steps), keeping its flags and document. |
+| Add | `m.Add(&commandspec.Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeAdd}})` | `app.Handle(name, Handler)` | A new command: `todo stats`, `init`, `run -- cmd`. |
+| Replace | `c.Custom = &CustomSpec{Mode: ModeReplace, Replaces: "<field>"}` on the generated command, renamed | `app.Handle(name, Handler)` | Take over a generated command (new name, extra steps), keeping its flags and document. |
 | Wrap | `c.Custom = &CustomSpec{Mode: ModeWrap, Wraps: "<command>"}` on the generated command | `app.Wrap(command, Wrapper)` | Run code before and after a generated command, which still runs. |
 | Hook | `m.Hooks.Before` / `m.Hooks.After` | `app.Hook(name, Hook)` | Look at or change every request or answer of a set of commands (variables, data). |
 
@@ -162,7 +162,7 @@ func todoStats(c *commands.Ctx) error {
 Registered in `main.go`:
 
 ```go
-app.Add("todo stats", todoStats)
+app.Handle("todo stats", todoStats)
 ```
 
 ```
@@ -230,7 +230,7 @@ show.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace, Replaces: "
 ```
 
 ```go
-app.Replace("todo show", func(c *commands.Ctx) error {
+app.Handle("todo show", func(c *commands.Ctx) error {
 	// Calling the replaced name runs the original operation.
 	res, err := c.Call("todo show", map[string]any{"id": c.Args[0]})
 	if err != nil || res == nil {
@@ -318,7 +318,7 @@ What a hook sees (`*commands.HookCtx`):
 
 | Field or method | Meaning |
 |---|---|
-| `Phase` | `commands.Before` or `commands.After`. |
+| `Phase` | `commands.PhaseBefore` or `commands.PhaseAfter`. |
 | `Command` | The command's name (`todo list`). |
 | `Document` | The GraphQL document. |
 | `Variables` | A copy of the variables with secret ones as `[redacted]`. In a before hook, changes to non-secret variables are sent. |

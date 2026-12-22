@@ -195,9 +195,9 @@ func (g *generator) offsetShape(cmd *commandspec.Command, f *ast.FieldDefinition
 	}}
 }
 
-// overrideShape applies a PagingOverride that names the parts.
-func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefinition, def *ast.Definition, sh shape, o *commandspec.PagingOverride) (shape, error) {
-	spec := &commandspec.PagingSpec{Style: o.Style, Limit: o.Limit, Cursor: o.Cursor, Offset: o.Offset, Page: o.Page, Next: o.Next, HasNext: o.HasNext, TotalPages: o.TotalPages, Items: o.Items, Max: o.Max}
+// overrideShape applies a paging spec that names its parts.
+func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefinition, def *ast.Definition, sh shape, given commandspec.PagingSpec) (shape, error) {
+	spec := &given
 	if spec.Items == "" {
 		spec.Items = "."
 	}
@@ -211,10 +211,10 @@ func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefiniti
 			return sh, fmt.Errorf("Page %s: %q is not a jq path (it starts with . or [)", f.Name, p)
 		}
 	}
-	switch o.Style {
+	switch spec.Style {
 	case commandspec.PagingCursor, commandspec.PagingRelay:
 		if spec.Cursor == "" || spec.Next == "" {
-			return sh, fmt.Errorf("Page %s: style %s needs cursor and next", f.Name, o.Style)
+			return sh, fmt.Errorf("Page %s: style %s needs cursor and next", f.Name, spec.Style)
 		}
 	case commandspec.PagingOffset:
 		if spec.Offset == "" || spec.Limit == "" {
@@ -226,10 +226,6 @@ func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefiniti
 		}
 		if spec.HasNext == "" && spec.TotalPages == "" && spec.Limit == "" {
 			return sh, fmt.Errorf("Page %s: style page needs hasNext, totalPages or limit (a short page ends it) to know where the pages end", f.Name)
-		}
-		spec.Start = commandspec.DefaultPageStart
-		if o.Start != nil {
-			spec.Start = *o.Start
 		}
 	}
 	sh.paging = spec

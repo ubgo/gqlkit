@@ -128,7 +128,7 @@ func TestA3OneJSONErrorLine(t *testing.T) {
 	}
 	// Usage errors use the same line.
 	r = e.run("", "order", "get")
-	if r.code != commandspec.ExitUsage || r.errLine(t).Code != CodeUsage || strings.Count(r.stderr, "\n") != 1 {
+	if r.code != commandspec.ExitUsage || r.errLine(t).Code != commandspec.CodeUsage || strings.Count(r.stderr, "\n") != 1 {
 		t.Fatalf("usage: exit %d %q", r.code, r.stderr)
 	}
 }
@@ -166,10 +166,6 @@ func TestA5DescribeGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 	golden(t, "describe.golden.json", pretty.Bytes())
-	// commands --json is the same.
-	if r2 := e.run("", "commands", "--json"); r2.stdout != r.stdout {
-		t.Fatal("commands --json differs from describe --json")
-	}
 	// One command; hidden commands are described when named.
 	for _, args := range [][]string{{"describe", "--json", "order", "cancel"}, {"describe", "--json", "key", "current"}} {
 		if r := e.run("", args...); r.code != 0 || !strings.Contains(r.stdout, `"command":{`) {

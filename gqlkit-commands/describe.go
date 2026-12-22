@@ -26,15 +26,6 @@ func (inv *invocation) describeCommand() *cobra.Command {
 	return cmd
 }
 
-// commandsAlias is `commands --json`, the same as describe.
-func (inv *invocation) commandsAlias() *cobra.Command {
-	c := inv.describeCommand()
-	c.Use = "commands [COMMAND]"
-	c.Short = "Same as describe"
-	c.Hidden = true
-	return c
-}
-
 func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	l := inv.list
 	if llms {

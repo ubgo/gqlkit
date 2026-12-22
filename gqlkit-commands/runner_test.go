@@ -65,7 +65,7 @@ func TestResolverNotFound(t *testing.T) {
 	if r.code != commandspec.ExitNotFound {
 		t.Fatalf("exit %d: %s", r.code, r.stderr)
 	}
-	if got := r.errLine(t); got.Message != "Project shop-api has no environment staging." || got.Code != CodeNotFound {
+	if got := r.errLine(t); got.Message != "Project shop-api has no environment staging." || got.Code != commandspec.CodeNotFound {
 		t.Fatalf("error = %+v", got)
 	}
 }
@@ -129,7 +129,7 @@ func TestConfirmation(t *testing.T) {
 	if r.code != commandspec.ExitConfirmationRequired {
 		t.Fatalf("exit %d: %s", r.code, r.stderr)
 	}
-	if got := r.errLine(t); got.Code != CodeConfirmationRequired || got.Message != "var delete changes data; pass --yes to run it without a terminal." {
+	if got := r.errLine(t); got.Code != commandspec.CodeConfirmationRequired || got.Message != "var delete changes data; pass --yes to run it without a terminal." {
 		t.Fatalf("error %+v", got)
 	}
 	for _, q := range e.fake.requests() {
@@ -417,8 +417,9 @@ func TestDescribe(t *testing.T) {
 	if r = e.run("", "describe", "--llms"); !strings.HasPrefix(r.stdout, "# acme\n") || strings.Contains(r.stdout, "key current") {
 		t.Fatalf("llms: %q", r.stdout[:min(200, len(r.stdout))])
 	}
-	if r = e.run("", "commands", "--json"); r.code != 0 || !strings.Contains(r.stdout, `"commands":[`) {
-		t.Fatalf("commands alias: %d", r.code)
+	// describe has no second name: "commands" is free for an API's own field.
+	if r = e.run("", "commands", "--json"); r.code != commandspec.ExitUsage {
+		t.Fatalf("commands: exit %d, want the unknown-command usage error", r.code)
 	}
 }
 
@@ -469,12 +470,12 @@ type Query { key: Key items(ws: ID!, project: String!, env: String!): [Item!]! }
 			"env":     {Flag: commandspec.Ptr("env"), Fallback: fb(".key.env")},
 		}
 		for _, a := range []string{"ws", "project", "env"} {
-			if err := fillAll(m, a); err != nil {
+			if err := m.FillAll(a, a); err != nil {
 				return err
 			}
 		}
 		m.Field("key").Hidden = true
-		return name(m, "items", "item list")
+		return m.Rename("items", "item list")
 	})))
 	e.fake.on("key", `{"ws":"w1","project":"p1","env":"dev"}`)
 	e.fake.on("items", `[{"id":"i1"}]`)

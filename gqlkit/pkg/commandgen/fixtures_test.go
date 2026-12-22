@@ -1,9 +1,6 @@
 package commandgen
 
 import (
-	"fmt"
-	"strings"
-
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -19,33 +16,19 @@ type fixture struct {
 	opts    []Option
 }
 
-// edit runs f on the command of a root field, failing when there is none.
-func edit(m *Model, field string, f func(c *commandspec.Command) error) error {
-	c := m.Field(field)
-	if c == nil {
-		return fmt.Errorf("no command for %s", field)
-	}
-	return f(c)
-}
-
-// rename names the command of a root field.
-func rename(m *Model, field, name string) error {
-	return edit(m, field, func(c *commandspec.Command) error { c.Name = name; return nil })
-}
-
 // page pages the command of a root field.
-func page(m *Model, field string, p commandspec.PagingOverride) error {
-	return edit(m, field, func(c *commandspec.Command) error { return m.Page(c, p) })
+func page(m *Model, field string, p commandspec.PagingSpec) error {
+	return m.Edit(field, func(c *commandspec.Command) error { return m.Page(c, p) })
 }
 
 // positional makes arguments of a root field's command positional.
 func positional(m *Model, field string, names ...string) error {
-	return edit(m, field, func(c *commandspec.Command) error { return m.Positional(c, names...) })
+	return m.Edit(field, func(c *commandspec.Command) error { return m.Positional(c, names...) })
 }
 
 // confirm asks before a root field's command runs.
 func confirm(m *Model, field, message string) error {
-	return edit(m, field, func(c *commandspec.Command) error { c.Confirm = &commandspec.Confirm{Message: message}; return nil })
+	return m.Edit(field, func(c *commandspec.Command) error { c.Confirm = &commandspec.Confirm{Message: message}; return nil })
 }
 
 // steps runs hook steps in order, stopping at the first error.
@@ -74,24 +57,24 @@ var fixtures = []fixture{
 			m.Secrets.Fields = []string{"ApiKey.secret"}
 			m.Errors.Exact = map[string]int{"ORDER_ALREADY_SHIPPED": 6}
 			return steps(
-				page(m, "customers", commandspec.PagingOverride{Style: commandspec.PagingCursor}),
-				page(m, "products", commandspec.PagingOverride{Style: commandspec.PagingOffset}),
-				rename(m, "orders", "order list"),
-				page(m, "orders", commandspec.PagingOverride{Style: commandspec.PagingRelay}),
-				edit(m, "orders", func(c *commandspec.Command) error {
-					c.Output.Columns = columns("number", "status", "total", "CUSTOMER=.customer.email", "createdAt")
+				page(m, "customers", commandspec.PagingSpec{Style: commandspec.PagingCursor}),
+				page(m, "products", commandspec.PagingSpec{Style: commandspec.PagingOffset}),
+				m.Rename("orders", "order list"),
+				page(m, "orders", commandspec.PagingSpec{Style: commandspec.PagingRelay}),
+				m.Edit("orders", func(c *commandspec.Command) error {
+					c.Output.Columns = commandspec.Columns("number", "status", "total", "CUSTOMER=.customer.email", "createdAt")
 					return nil
 				}),
-				rename(m, "cancelOrder", "order cancel"),
+				m.Rename("cancelOrder", "order cancel"),
 				positional(m, "cancelOrder", "id"),
 				confirm(m, "cancelOrder", "Cancel order {id}?"),
 				positional(m, "order", "id"),
 				positional(m, "deleteProduct", "id"),
 				confirm(m, "deleteProduct", ""),
-				rename(m, "revealApiKey", "api-key reveal"),
+				m.Rename("revealApiKey", "api-key reveal"),
 				positional(m, "revealApiKey", "id"),
-				rename(m, "createApiKey", "api-key create"),
-				edit(m, "createApiKey", func(c *commandspec.Command) error {
+				m.Rename("createApiKey", "api-key create"),
+				m.Edit("createApiKey", func(c *commandspec.Command) error {
 					a := c.Arg("seed")
 					a.Secret, a.Doc = true, "Extra entropy for the key, read from stdin"
 					return nil
@@ -118,15 +101,15 @@ var fixtures = []fixture{
 				m.Errors.Exact = map[string]int{"MOCK_FAILURE": 1}
 				m.Errors.Segment = map[string]int{"NOT_FOUND": 5}
 				for field, name := range map[string]string{"todosConnection": "todo page", "search": "search", "echo": "echo", "sum": "sum", "ping": "ping", "serverInfo": "server-info", "fail": "fail", "requestHeader": "request-header", "upsertUser": "user upsert", "completeAllTodos": "todo complete-all"} {
-					if err := rename(m, field, name); err != nil {
+					if err := m.Rename(field, name); err != nil {
 						return err
 					}
 				}
 				return steps(
 					positional(m, "todo", "id"),
-					page(m, "todos", commandspec.PagingOverride{Style: commandspec.PagingOffset}),
-					edit(m, "todosConnection", func(c *commandspec.Command) error {
-						c.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: columns("id", "text", "done", "priority", "createdAt", "metadata")}
+					page(m, "todos", commandspec.PagingSpec{Style: commandspec.PagingOffset}),
+					m.Edit("todosConnection", func(c *commandspec.Command) error {
+						c.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: commandspec.Columns("id", "text", "done", "priority", "createdAt", "metadata")}
 						return nil
 					}),
 					positional(m, "user", "id"),
@@ -168,15 +151,15 @@ func shapesHook(m *Model) error {
 	app(m, "shapes", "Widgets and gadgets of a synthetic API")
 	m.Secrets.Fields = []string{"Owner.token"}
 	for field, name := range map[string]string{"named": "named list", "node": "node get", "widgetCount": "widget count", "serverTime": "server-time", "settings": "settings", "viewer": "viewer", "clash": "widget clash", "setOwnerToken": "owner set-token", "archiveAllWidgets": "widget archive-all", "ping": "ping", "widgetsByOffset": "widget page", "gadgetPage": "gadget pages"} {
-		if err := rename(m, field, name); err != nil {
+		if err := m.Rename(field, name); err != nil {
 			return err
 		}
 	}
 	return steps(
 		positional(m, "things", "term"),
 		positional(m, "node", "id"),
-		edit(m, "setOwnerToken", func(c *commandspec.Command) error { c.Arg("token").Flag = "new-token"; return nil }),
-		page(m, "gadgetPage", commandspec.PagingOverride{Style: commandspec.PagingCursor, Limit: "limit", Cursor: "cursor", Next: ".nextCursor", Items: ".items"}),
+		m.Edit("setOwnerToken", func(c *commandspec.Command) error { c.Arg("token").Flag = "new-token"; return nil }),
+		page(m, "gadgetPage", commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "limit", Cursor: "cursor", Next: ".nextCursor", Items: ".items"}),
 	)
 }
 
@@ -187,37 +170,24 @@ func catalogHook(m *Model) error {
 	return steps(
 		// A Relay API like many e-commerce platforms: the parts are found
 		// by the relay names; the server takes at most 250 a page.
-		page(m, "products", commandspec.PagingOverride{Style: commandspec.PagingRelay, Max: 250}),
-		page(m, "customers", commandspec.PagingOverride{Style: commandspec.PagingCursor}),
-		page(m, "orders", commandspec.PagingOverride{Style: commandspec.PagingOffset}),
+		page(m, "products", commandspec.PagingSpec{Style: commandspec.PagingRelay, Max: 250}),
+		page(m, "customers", commandspec.PagingSpec{Style: commandspec.PagingCursor}),
+		page(m, "orders", commandspec.PagingSpec{Style: commandspec.PagingOffset}),
 		// Odd names, stated in full.
-		rename(m, "reports", "report list"),
-		page(m, "reports", commandspec.PagingOverride{Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize", TotalPages: ".totalPages", Items: ".rows"}),
-		rename(m, "logs", "log list"),
-		page(m, "logs", commandspec.PagingOverride{Style: commandspec.PagingPage, Page: "page", Limit: "perPage", HasNext: ".hasMore", Items: ".entries"}),
-		rename(m, "events", "event list"),
-		page(m, "events", commandspec.PagingOverride{Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"}),
-		rename(m, "searchProducts", "product search"),
-		rename(m, "rateLimit", "quota get"),
-		rename(m, "exportProducts", "product export"),
-		rename(m, "renderDocument", "document render"),
+		m.Rename("reports", "report list"),
+		page(m, "reports", commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize", TotalPages: ".totalPages", Items: ".rows"}),
+		m.Rename("logs", "log list"),
+		page(m, "logs", commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "page", Limit: "perPage", HasNext: ".hasMore", Items: ".entries"}),
+		m.Rename("events", "event list"),
+		page(m, "events", commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"}),
+		m.Rename("searchProducts", "product search"),
+		m.Rename("rateLimit", "quota get"),
+		m.Rename("exportProducts", "product export"),
+		m.Rename("renderDocument", "document render"),
 		positional(m, "deleteProduct", "id"),
 		confirm(m, "deleteProduct", ""),
-		rename(m, "approveRefund", "refund approve"),
+		m.Rename("approveRefund", "refund approve"),
 		positional(m, "approveRefund", "id"),
 		confirm(m, "approveRefund", "Approve refund {id}?"),
 	)
-}
-
-// columns builds table columns from field names or "TITLE=.path".
-func columns(specs ...string) []commandspec.Column {
-	var out []commandspec.Column
-	for _, s := range specs {
-		if title, path, ok := strings.Cut(s, "="); ok {
-			out = append(out, commandspec.Column{Title: title, Path: path})
-			continue
-		}
-		out = append(out, commandspec.ColumnFromPath(s))
-	}
-	return out
 }

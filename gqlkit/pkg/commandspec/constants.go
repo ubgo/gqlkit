@@ -175,21 +175,46 @@ const (
 	ExitAppMax = 113
 )
 
+// Error codes the runner itself gives: the "code" of its JSON error line. An
+// API error keeps the server's own code.
+const (
+	CodeOK                   = "ok"
+	CodeAPIError             = "api_error"
+	CodeUsage                = "usage"
+	CodeUnauthenticated      = "unauthenticated"
+	CodeForbidden            = "forbidden"
+	CodeNotFound             = "not_found"
+	CodeConflict             = "conflict"
+	CodeRateLimited          = "rate_limited"
+	CodeUnavailable          = "unavailable"
+	CodeSchemaMismatch       = "schema_mismatch"
+	CodeConfirmationRequired = "confirmation_required"
+	CodePartial              = "partial"
+	CodeInterrupted          = "interrupted"
+	// CodeHook: a hook failed with an error of no exit code of its own.
+	CodeHook = "hook_failed"
+	// CodeInternal: the app's Go code used the runner wrongly (Ctx.Call of
+	// a command that does not exist).
+	CodeInternal = "internal"
+	// CodePagingLoop: the server gave a next cursor it had already given.
+	CodePagingLoop = "paging_loop"
+)
+
 // ExitNames names every base exit code, as printed by describe and llms.txt.
 var ExitNames = map[int]string{
-	ExitOK:                   "ok",
-	ExitAPIError:             "api_error",
-	ExitUsage:                "usage",
-	ExitUnauthenticated:      "unauthenticated",
-	ExitForbidden:            "forbidden",
-	ExitNotFound:             "not_found",
-	ExitConflict:             "conflict",
-	ExitRateLimited:          "rate_limited",
-	ExitUnavailable:          "unavailable",
-	ExitSchemaMismatch:       "schema_mismatch",
-	ExitConfirmationRequired: "confirmation_required",
-	ExitPartial:              "partial",
-	ExitInterrupted:          "interrupted",
+	ExitOK:                   CodeOK,
+	ExitAPIError:             CodeAPIError,
+	ExitUsage:                CodeUsage,
+	ExitUnauthenticated:      CodeUnauthenticated,
+	ExitForbidden:            CodeForbidden,
+	ExitNotFound:             CodeNotFound,
+	ExitConflict:             CodeConflict,
+	ExitRateLimited:          CodeRateLimited,
+	ExitUnavailable:          CodeUnavailable,
+	ExitSchemaMismatch:       CodeSchemaMismatch,
+	ExitConfirmationRequired: CodeConfirmationRequired,
+	ExitPartial:              CodePartial,
+	ExitInterrupted:          CodeInterrupted,
 }
 
 // Translation flag names: the only flags the runner adds to a generated

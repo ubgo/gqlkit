@@ -46,7 +46,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	opts.Send = sender(getenv)
 	opts.Version = version
 	app := commands.MustMount(root, cmdlist.List(), opts)
-	app.Add("todo stats", todoStats)
+	app.Handle("todo stats", todoStats)
 	app.Hook("trace", trace(getenv, app))
 	return app
 }

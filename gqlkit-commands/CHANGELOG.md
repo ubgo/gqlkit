@@ -13,8 +13,13 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 
 ### Changed (breaking, before the first tag)
 - The runner no longer imports `pkg/commandgen`: an app binary stops linking the generator and its dependencies. `commands.FlagName` is now an alias of `commandspec.FlagSetting` (same fields), and llms.txt and `describe` read the shared `commandspec` helpers.
+- `App.Handle(name, handler)` replaces `App.Add` and `App.Replace`, which did the same: the list says whether the command is new or takes over a generated one.
+- The error code names (`CodeUsage`, `CodeNotFound`...) are in `commandspec` beside the exit codes; the copies here are gone.
+- The hook phases are `PhaseBefore` and `PhaseAfter` (were `Before` and `After`).
+- The hidden `commands` command, a second name for `describe`, is gone, so an API field called `commands` keeps its name.
 
 ### Fixed
+- `--all` on a page-number API whose first page is 0 starts at page 0 (`PagingSpec.Start: commandspec.Ptr(0)`); it became 1 and the first page was never fetched.
 - An argument the schema requires but a hook gives a default (`apply: Boolean!`, true unless `--preview`) showed "(required)" in help and "required" in `describe` and llms.txt, though the person never passes it; with only `Default` set (no `SendDefault`), the call was refused. It is marked required only when nothing covers it (`Arg.Needed`), and its default is always sent.
 - A hook, wrapper or Sender that wraps a `commands.Exit` error with `%w` keeps its exit code (it was exit 1, `hook_failed`, for a hook).
 - A custom command that prints a partial `Ctx.Call` result with `Ctx.Print` exits 11, as a generated command does (it exited 0).
@@ -35,7 +40,7 @@ First release. Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.2 or newer, the fi
 - One JSON error line on stderr and fixed, documented exit codes, mapped from GraphQL error codes and HTTP statuses; `Exit`, `PassExit` and `SilentExit` for custom commands.
 - Confirmations for commands that change data (`--yes`, exit 10 without a terminal), `--dry-run` (prints the request with secrets redacted, sends nothing), and secret arguments that never travel in argv.
 - `describe --json`, `describe --llms` and `api graphql` for AI agents and for calls the list does not cover.
-- Custom commands and hooks in Go: `App.Add`, `Replace`, `Wrap`, `Hook`, and `App.Check` as a start-up check.
+- Custom commands and hooks in Go: `App.Handle`, `Wrap`, `Hook`, and `App.Check` as a start-up check.
 - Translation flags only where they fit, renameable or switched off through `Options.Flags`; an API argument with the same name keeps it, and a clash with the app's own flags or commands fails at `Mount`.
 
 ### Documentation

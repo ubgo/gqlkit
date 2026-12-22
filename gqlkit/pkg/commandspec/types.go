@@ -5,7 +5,10 @@
 // every setting the runner needs; ValidateList checks the closed sets.
 package commandspec
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 // App is List.App: the name and one-line summary describe and
 // llms.txt show. The app itself (its root command, flags, sign-in and how
@@ -104,14 +107,27 @@ type Column struct {
 // ColumnFunc computes one table cell from a row.
 type ColumnFunc func(row map[string]any) string
 
-// Columns builds columns from field names or jq paths (ColumnFromPath each).
-func Columns(paths ...string) []Column {
-	out := make([]Column, len(paths))
-	for i, p := range paths {
-		out[i] = ColumnFromPath(p)
+// Columns builds columns, each from a field name ("updatedAt"), a jq path
+// (".customer.email") or a title and a path ("USER=.user.name"). A spec that
+// starts with "." is always a path, so a jq path may hold an "=".
+func Columns(specs ...string) []Column {
+	out := make([]Column, len(specs))
+	for i, s := range specs {
+		title, path, ok := strings.Cut(s, "=")
+		if !ok || strings.HasPrefix(s, ".") {
+			out[i] = ColumnFromPath(s)
+			continue
+		}
+		if fieldName.MatchString(path) {
+			path = "." + path
+		}
+		out[i] = Column{Title: title, Path: path}
 	}
 	return out
 }
+
+// fieldName matches a bare field name, which as a jq path needs a dot.
+var fieldName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // ColumnFromFunc builds a computed column.
 func ColumnFromFunc(title string, f ColumnFunc) Column {
@@ -131,35 +147,6 @@ func ColumnFromPath(s string) Column {
 		words = words[:len(words)-1]
 	}
 	return Column{Title: strings.ToUpper(strings.Join(words, " ")), Path: path}
-}
-
-// PagingOverride is what a hook hands Model.Page to page a command.
-//
-// With a style alone (and max) the parts are found by that style's names
-// (List.Paging); naming any part (limit, cursor, offset, page, next,
-// hasNext, totalPages, items) states them all instead.
-type PagingOverride struct {
-	Style  string `json:"style,omitempty"`
-	Limit  string `json:"limit,omitempty"`
-	Cursor string `json:"cursor,omitempty"`
-	Offset string `json:"offset,omitempty"`
-	// Page is the argument that takes the page number (style page).
-	Page string `json:"page,omitempty"`
-	Next string `json:"next,omitempty"`
-	// HasNext is a jq path to a boolean that says another page follows.
-	HasNext string `json:"hasNext,omitempty"`
-	// TotalPages is a jq path to the number of pages (style page).
-	TotalPages string `json:"totalPages,omitempty"`
-	// Start is the number of the first page (style page; default 1).
-	Start *int   `json:"start,omitempty"`
-	Items string `json:"items,omitempty"`
-	Max   int    `json:"max,omitempty"`
-}
-
-// NamesParts reports whether the override names any part of the paging
-// (else the parts are found by the style's names).
-func (p *PagingOverride) NamesParts() bool {
-	return p.Limit != "" || p.Cursor != "" || p.Offset != "" || p.Page != "" || p.Next != "" || p.HasNext != "" || p.TotalPages != "" || p.Items != ""
 }
 
 // Flags is List.Flags: how arguments become flags.

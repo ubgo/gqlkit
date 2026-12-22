@@ -95,13 +95,13 @@ func TestGenerateErrors(t *testing.T) {
 		want string
 	}{
 		{"collision of hook names", []Option{Hook(func(m *Model) error {
-			return steps(rename(m, "createThing", "x y"), rename(m, "thingCreate", "x y"))
+			return steps(m.Rename("createThing", "x y"), m.Rename("thingCreate", "x y"))
 		})}, `"x y" is given by both`},
 		{"paging style alone, wrong shape", []Option{Hook(func(m *Model) error {
-			return page(m, "things", commandspec.PagingOverride{Style: commandspec.PagingRelay})
+			return page(m, "things", commandspec.PagingSpec{Style: commandspec.PagingRelay})
 		})}, `does not have the relay shape`},
 		{"page style without an end", []Option{Hook(func(m *Model) error {
-			return page(m, "thing", commandspec.PagingOverride{Style: commandspec.PagingPage, Page: "id"})
+			return page(m, "thing", commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "id"})
 		})}, `needs hasNext, totalPages or limit`},
 		{"bad select", []Option{only("things"), Hook(func(m *Model) error { return m.Select(m.Field("things"), "nope") })}, `invalid document`},
 		{"secret positional", []Option{only("thing"), Hook(func(m *Model) error {
@@ -111,7 +111,7 @@ func TestGenerateErrors(t *testing.T) {
 		})}, `cannot be positional`},
 		{"hook error", []Option{Hook(func(m *Model) error { return os.ErrNotExist })}, `hook: file does not exist`},
 		{"dropping a required argument", []Option{FilterArgs(func(op *Operation, a *ast.ArgumentDefinition) bool { return a.Name != "id" })}, `drops id, which is required`},
-		{"unnamed command", []Option{Hook(func(m *Model) error { return rename(m, "things", " ") })}, `has no name`},
+		{"unnamed command", []Option{Hook(func(m *Model) error { return m.Rename("things", " ") })}, `has no name`},
 		{"bad scalar kind", nil, `Config.Scalars`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -203,12 +203,9 @@ func (a *App) List() *commandspec.List { return a.list }
 // Root is the app's root command.
 func (a *App) Root() *cobra.Command { return a.root }
 
-// Add registers the handler of a custom command declared with mode "add".
-func (a *App) Add(name string, h Handler) { a.handlers[name] = h }
-
-// Replace registers the handler of a custom command declared with mode
-// "replace"; name is the custom command's name.
-func (a *App) Replace(name string, h Handler) { a.handlers[name] = h }
+// Handle registers the handler of a custom command (mode add or replace, as
+// the list declares it) by the command's name.
+func (a *App) Handle(name string, h Handler) { a.handlers[name] = h }
 
 // Wrap registers a wrapper around the generated command name, declared
 // with mode "wrap".
@@ -366,7 +363,7 @@ func (a *App) Run(args []string) int {
 		err = argsError(cmd, err)
 	}
 	if ctx.Err() != nil {
-		err = &Error{Code: CodeInterrupted, Message: "interrupted", Exit: commandspec.ExitInterrupted}
+		err = &Error{Code: commandspec.CodeInterrupted, Message: "interrupted", Exit: commandspec.ExitInterrupted}
 	}
 	e, code := toError(err)
 	if e != nil {

@@ -58,7 +58,7 @@ func TestWrappedErrorKeepsExitCode(t *testing.T) {
 		})...))
 		e.setup = func(a *App) { a.Hook("gate", func(*HookCtx) error { return fmt.Errorf("plain") }) }
 		r := e.run("", "order", "get", "o_1")
-		if r.code != commandspec.ExitAPIError || r.errLine(t).Code != CodeHook {
+		if r.code != commandspec.ExitAPIError || r.errLine(t).Code != commandspec.CodeHook {
 			t.Fatalf("exit %d %s", r.code, r.stderr)
 		}
 	})
@@ -75,7 +75,7 @@ func TestPartialAnswerEveryPath(t *testing.T) {
 	e := shopEnv(t)
 	e.fake.handlers["order"] = partial
 	e.setup = func(a *App) {
-		a.Add("order show", func(c *Ctx) error {
+		a.Handle("order show", func(c *Ctx) error {
 			res, err := c.Call("order get", map[string]any{"id": "o_1"})
 			if err != nil {
 				return err
@@ -92,7 +92,7 @@ func TestPartialAnswerEveryPath(t *testing.T) {
 		{"order", "show"},
 	} {
 		r := e.run("", args...)
-		if r.code != commandspec.ExitPartial || r.errLine(t).Code != CodePartial {
+		if r.code != commandspec.ExitPartial || r.errLine(t).Code != commandspec.CodePartial {
 			t.Fatalf("%v: exit %d out %q err %q", args, r.code, r.stdout, r.stderr)
 		}
 		if want := `"o_1"`; !strings.Contains(r.stdout, want) {

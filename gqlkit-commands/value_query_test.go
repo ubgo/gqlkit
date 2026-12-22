@@ -24,12 +24,12 @@ func keyEnv(t *testing.T) *env {
 		m.App.Name = "acme"
 		m.Errors.Prefix = map[string]int{"auth.": commandspec.ExitUnauthenticated}
 		for _, a := range []string{"ws", "project", "env"} {
-			if err := fillAll(m, a); err != nil {
+			if err := m.FillAll(a, a); err != nil {
 				return err
 			}
 		}
 		m.Field("key").Hidden = true
-		return name(m, "items", "item list")
+		return m.Rename("items", "item list")
 	})))
 	e.value = func(ctx context.Context, _ *cobra.Command, name string) (string, bool, error) {
 		data, err := Query(ctx, "query { key { ws project env } }", nil)
@@ -81,7 +81,7 @@ func TestValueLooksUpWithQuery(t *testing.T) {
 
 	broken := keyEnv(t)
 	broken.value = func(context.Context, *cobra.Command, string) (string, bool, error) {
-		return "", false, &Error{Code: CodeNotFound, Message: "no such project", Exit: commandspec.ExitNotFound}
+		return "", false, &Error{Code: commandspec.CodeNotFound, Message: "no such project", Exit: commandspec.ExitNotFound}
 	}
 	if r := broken.run("", "item", "list"); r.code != commandspec.ExitNotFound || r.errLine(t).Message != "no such project" {
 		t.Fatalf("Value error: exit %d %s", r.code, r.stderr)

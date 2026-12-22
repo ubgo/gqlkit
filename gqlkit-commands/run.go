@@ -107,7 +107,7 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 		// A get that answers null found nothing: exit 5, as a not-found
 		// error would, not an empty success a script cannot tell apart.
 		// The arguments are not echoed (a pasted secret stays out of logs).
-		return nil, &Error{Code: CodeNotFound, Message: c.Name + " found nothing", Exit: commandspec.ExitNotFound}
+		return nil, &Error{Code: commandspec.CodeNotFound, Message: c.Name + " found nothing", Exit: commandspec.ExitNotFound}
 	}
 	return newResult(c, data, partial)
 }
@@ -604,7 +604,7 @@ func (inv *invocation) askYes(msg, noTTY string) error {
 		return nil
 	}
 	if inv.noInput() {
-		return &Error{Code: CodeConfirmationRequired, Message: noTTY, Exit: commandspec.ExitConfirmationRequired}
+		return &Error{Code: commandspec.CodeConfirmationRequired, Message: noTTY, Exit: commandspec.ExitConfirmationRequired}
 	}
 	ans, err := inv.promptLine(msg + " [y/N]")
 	if err != nil {
@@ -613,7 +613,7 @@ func (inv *invocation) askYes(msg, noTTY string) error {
 	if a := strings.ToLower(ans); a == "y" || a == "yes" {
 		return nil
 	}
-	return &Error{Code: CodeConfirmationRequired, Message: "not confirmed; nothing was sent", Exit: commandspec.ExitConfirmationRequired}
+	return &Error{Code: commandspec.CodeConfirmationRequired, Message: "not confirmed; nothing was sent", Exit: commandspec.ExitConfirmationRequired}
 }
 
 // confirmMessage is the filled confirmation text and whether one is needed.

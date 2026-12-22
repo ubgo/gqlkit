@@ -169,7 +169,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "LINE", Path: ".line"}}},
 				Secrets: "mask",
-				Paging:  &commandspec.PagingSpec{Style: "page", Limit: "perPage", Page: "page", HasNext: ".hasMore", Start: 1, Items: ".entries"},
+				Paging:  &commandspec.PagingSpec{Style: "page", Limit: "perPage", Page: "page", HasNext: ".hasMore", Start: commandspec.Ptr(1), Items: ".entries"},
 			},
 			{
 				Name:              "order list",
@@ -402,7 +402,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "NAME", Path: ".name"}}},
 				Secrets: "mask",
-				Paging:  &commandspec.PagingSpec{Style: "page", Limit: "pageSize", Page: "pageNo", TotalPages: ".totalPages", Start: 1, Items: ".rows"},
+				Paging:  &commandspec.PagingSpec{Style: "page", Limit: "pageSize", Page: "pageNo", TotalPages: ".totalPages", Start: commandspec.Ptr(1), Items: ".rows"},
 			},
 			{
 				Name:     "tag list",

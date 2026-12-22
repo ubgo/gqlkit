@@ -11,24 +11,6 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// Error codes the runner itself gives (an API error keeps the server's).
-const (
-	CodeUsage                = "usage"
-	CodeUnauthenticated      = "unauthenticated"
-	CodeForbidden            = "forbidden"
-	CodeNotFound             = "not_found"
-	CodeRateLimited          = "rate_limited"
-	CodeUnavailable          = "unavailable"
-	CodeConfirmationRequired = "confirmation_required"
-	CodeAPIError             = "api_error"
-	CodePartial              = "partial"
-	CodeInterrupted          = "interrupted"
-	CodeHook                 = "hook_failed"
-	CodeInternal             = "internal"
-	// CodePagingLoop: the server gave a next cursor it had already given.
-	CodePagingLoop = "paging_loop"
-)
-
 // Error is a failure with its exit code, written as one JSON line on
 // stderr. Message never holds a secret: no variables, headers or bodies.
 type Error struct {
@@ -49,7 +31,7 @@ func Exit(code int, errCode, msg string) error {
 
 // usage is an exit-2 error.
 func usage(format string, args ...any) *Error {
-	return &Error{Code: CodeUsage, Message: fmt.Sprintf(format, args...), Exit: commandspec.ExitUsage}
+	return &Error{Code: commandspec.CodeUsage, Message: fmt.Sprintf(format, args...), Exit: commandspec.ExitUsage}
 }
 
 // exitError is returned by PassExit: it carries a child's exit code and
@@ -90,7 +72,7 @@ func toError(err error) (*Error, int) {
 	if errors.As(err, &e) {
 		return e, e.Exit
 	}
-	return &Error{Code: CodeAPIError, Message: err.Error(), Exit: commandspec.ExitAPIError}, commandspec.ExitAPIError
+	return &Error{Code: commandspec.CodeAPIError, Message: err.Error(), Exit: commandspec.ExitAPIError}, commandspec.ExitAPIError
 }
 
 // writeError writes the error: a short human line first when stderr is a

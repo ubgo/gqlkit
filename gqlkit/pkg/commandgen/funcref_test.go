@@ -79,24 +79,3 @@ func TestImportAlias(t *testing.T) {
 		}
 	}
 }
-
-// TestSameList: lists that differ only in which Go function a column uses
-// are different; the same function is the same; other fields compare as
-// reflect.DeepEqual does.
-func TestSameList(t *testing.T) {
-	mk := func(f commandspec.ColumnFunc, title string) *commandspec.List {
-		return &commandspec.List{Commands: []*commandspec.Command{{Name: "x", Output: &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.ColumnFromFunc(title, f)}}}}}
-	}
-	if !SameList(mk(TitleCell, "T"), mk(TitleCell, "T")) {
-		t.Error("same function: not the same")
-	}
-	if SameList(mk(TitleCell, "T"), mk(lowerCell, "T")) {
-		t.Error("other function: the same")
-	}
-	if SameList(mk(TitleCell, "T"), mk(TitleCell, "U")) {
-		t.Error("other title: the same")
-	}
-	if SameList(mk(TitleCell, "T"), mk(nil, "T")) {
-		t.Error("nil function: the same")
-	}
-}

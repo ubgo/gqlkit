@@ -2,10 +2,8 @@ package commands
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
@@ -69,15 +67,6 @@ func decodeList(t testing.TB, b []byte) *commandspec.List {
 // hook is commandgen.Hook.
 func hook(f func(m *commandgen.Model) error) commandgen.Option { return commandgen.Hook(f) }
 
-// field runs f on the command of a root field.
-func field(m *commandgen.Model, name string, f func(c *commandspec.Command) error) error {
-	c := m.Field(name)
-	if c == nil {
-		return fmt.Errorf("no command for %s", name)
-	}
-	return f(c)
-}
-
 // do runs steps in order, stopping at the first error.
 func do(steps ...error) error {
 	for _, err := range steps {
@@ -88,40 +77,22 @@ func do(steps ...error) error {
 	return nil
 }
 
-// name renames a root field's command.
-func name(m *commandgen.Model, f, n string) error {
-	return field(m, f, func(c *commandspec.Command) error { c.Name = n; return nil })
-}
-
 // pos makes a root field's arguments positional.
 func pos(m *commandgen.Model, f string, args ...string) error {
-	return field(m, f, func(c *commandspec.Command) error { return m.Positional(c, args...) })
+	return m.Edit(f, func(c *commandspec.Command) error { return m.Positional(c, args...) })
 }
 
 // pageBy pages a root field's command in a style.
-func pageBy(m *commandgen.Model, f string, p commandspec.PagingOverride) error {
-	return field(m, f, func(c *commandspec.Command) error { return m.Page(c, p) })
+func pageBy(m *commandgen.Model, f string, p commandspec.PagingSpec) error {
+	return m.Edit(f, func(c *commandspec.Command) error { return m.Page(c, p) })
 }
 
 // confirm asks before a root field's command runs.
 func confirm(m *commandgen.Model, f, message, when string) error {
-	return field(m, f, func(c *commandspec.Command) error {
+	return m.Edit(f, func(c *commandspec.Command) error {
 		c.Confirm = &commandspec.Confirm{Message: message, When: when}
 		return nil
 	})
-}
-
-// fillAll fills the argument arg of every command that has it from the
-// app's value of the same name.
-func fillAll(m *commandgen.Model, arg string) error {
-	for _, c := range m.Commands {
-		if c.Arg(arg) != nil {
-			if err := m.Fill(c, arg, arg); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }
 
 // resolveAll fills the argument arg of every command that has it by a
@@ -135,19 +106,6 @@ func resolveAll(m *commandgen.Model, arg string, r *commandspec.Resolve) {
 			c.Values = append(c.Values, r.Uses...)
 		}
 	}
-}
-
-// columnsOf builds columns from field names or "TITLE=.path".
-func columnsOf(specs ...string) []commandspec.Column {
-	var out []commandspec.Column
-	for _, s := range specs {
-		if title, path, ok := strings.Cut(s, "="); ok {
-			out = append(out, commandspec.Column{Title: title, Path: path})
-			continue
-		}
-		out = append(out, commandspec.ColumnFromPath(s))
-	}
-	return out
 }
 
 // shopSettings is the shop app: its values, lookups, names, paging,
@@ -168,7 +126,7 @@ func shopSettings(m *commandgen.Model) error {
 	m.Secrets.Fields = []string{"Variable.value", "Entry.value"}
 	m.Errors.Exact = map[string]int{"ORDER_ALREADY_SHIPPED": 6, "record.not_found": 5}
 	m.Errors.Prefix = map[string]int{"auth.": 3}
-	if err := fillAll(m, "workspaceId"); err != nil {
+	if err := m.FillAll("workspaceId", "workspaceId"); err != nil {
 		return err
 	}
 	resolveAll(m, "environmentId", &commandspec.Resolve{
@@ -178,27 +136,27 @@ func shopSettings(m *commandgen.Model) error {
 		NotFound: "Project {project} has no environment {environment}.",
 	})
 	return do(
-		name(m, "orders", "order list"),
-		pageBy(m, "orders", commandspec.PagingOverride{Style: commandspec.PagingRelay}),
-		field(m, "orders", func(c *commandspec.Command) error {
-			c.Output = &commandspec.CommandOutput{Columns: columnsOf("number", "status", "CUSTOMER=.customer.email")}
+		m.Rename("orders", "order list"),
+		pageBy(m, "orders", commandspec.PagingSpec{Style: commandspec.PagingRelay}),
+		m.Edit("orders", func(c *commandspec.Command) error {
+			c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns("number", "status", "CUSTOMER=.customer.email")}
 			return nil
 		}),
 		pos(m, "order", "id"),
-		pageBy(m, "customers", commandspec.PagingOverride{Style: commandspec.PagingCursor}),
-		pageBy(m, "products", commandspec.PagingOverride{Style: commandspec.PagingOffset}),
-		name(m, "cancelOrder", "order cancel"),
+		pageBy(m, "customers", commandspec.PagingSpec{Style: commandspec.PagingCursor}),
+		pageBy(m, "products", commandspec.PagingSpec{Style: commandspec.PagingOffset}),
+		m.Rename("cancelOrder", "order cancel"),
 		pos(m, "cancelOrder", "id"),
 		confirm(m, "cancelOrder", "Cancel order {id}?", ""),
-		name(m, "variables", "var list"),
-		name(m, "setVariable", "var set"),
+		m.Rename("variables", "var list"),
+		m.Rename("setVariable", "var set"),
 		pos(m, "setVariable", "key"),
-		field(m, "setVariable", func(c *commandspec.Command) error { c.Arg("value").Secret = true; return nil }),
-		name(m, "deleteVariable", "var delete"),
+		m.Edit("setVariable", func(c *commandspec.Command) error { c.Arg("value").Secret = true; return nil }),
+		m.Rename("deleteVariable", "var delete"),
 		pos(m, "deleteVariable", "key"),
 		confirm(m, "deleteVariable", "Delete {key} from {project}/{environment}?", ""),
-		name(m, "exportEnvironment", "export"),
-		field(m, "exportEnvironment", func(c *commandspec.Command) error {
+		m.Rename("exportEnvironment", "export"),
+		m.Edit("exportEnvironment", func(c *commandspec.Command) error {
 			if err := do(m.Fill(c, "project", "project"), m.Fill(c, "environment", "environment")); err != nil {
 				return err
 			}
@@ -206,9 +164,9 @@ func shopSettings(m *commandgen.Model) error {
 			c.Output = &commandspec.CommandOutput{Default: "env", FormatFlag: "format", Formats: []string{"env", "docker", "json", "yaml", "table"}, From: ".values"}
 			return nil
 		}),
-		name(m, "importEnv", "import"),
+		m.Rename("importEnv", "import"),
 		pos(m, "importEnv", "text"),
-		field(m, "importEnv", func(c *commandspec.Command) error {
+		m.Edit("importEnv", func(c *commandspec.Command) error {
 			c.Arg("text").File = true
 			mode := c.Arg("mode")
 			mode.Bool, mode.Flag = &commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}, "replace"
@@ -218,9 +176,9 @@ func shopSettings(m *commandgen.Model) error {
 			return nil
 		}),
 		confirm(m, "importEnv", "Replace every key?", `.mode == "replace" and .apply`),
-		field(m, "project", func(c *commandspec.Command) error { c.Hidden = true; return nil }),
-		name(m, "me", "key current"),
-		field(m, "me", func(c *commandspec.Command) error { c.Hidden = true; return nil }),
+		m.Edit("project", func(c *commandspec.Command) error { c.Hidden = true; return nil }),
+		m.Rename("me", "key current"),
+		m.Edit("me", func(c *commandspec.Command) error { c.Hidden = true; return nil }),
 	)
 }
 

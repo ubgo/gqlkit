@@ -76,7 +76,7 @@ func TestMaskSecretsMode(t *testing.T) {
 	e := newEnv(t, list)
 	e.fake.on("export", vaultAnswer)
 	e.maskSecrets = func() bool { return on }
-	e.setup = func(a *App) { a.Add("get", vaultGet) }
+	e.setup = func(a *App) { a.Handle("get", vaultGet) }
 
 	type check struct {
 		args       []string

@@ -19,10 +19,6 @@ const (
 	HintTable   = "table"
 )
 
-// PagingFromHook is where a command's paging came from: every paging is a
-// hook's (Model.Page or Command.Paging).
-const PagingFromHook = "hook"
-
 // Summary is what a generation reports, for the caller to print (Text), so
 // a wrong guess shows at once: the paged commands and their style, the
 // list-like commands left unpaged (each fetches once, as the server
@@ -42,8 +38,6 @@ type SummaryPaged struct {
 	Command string `json:"command"`
 	Field   string `json:"field"`
 	Style   string `json:"style"`
-	// From is what pages it (PagingFromHook).
-	From string `json:"from"`
 }
 
 // SummaryCommand names a command.
@@ -68,7 +62,7 @@ func (s Summary) Text() string {
 	} else {
 		b.WriteString("paged:\n")
 		for _, p := range s.Paged {
-			fmt.Fprintf(&b, "  %s (%s): %s, from %s\n", p.Command, p.Field, p.Style, p.From)
+			fmt.Fprintf(&b, "  %s (%s): %s\n", p.Command, p.Field, p.Style)
 		}
 	}
 	if len(s.Unpaged) > 0 {
@@ -123,13 +117,13 @@ func (g *generator) finishSummary() {
 		sh := g.plainShape(op.Field)
 		switch {
 		case c.Paging != nil:
-			s.Paged = append(s.Paged, SummaryPaged{Command: c.Name, Field: c.Field, Style: c.Paging.Style, From: PagingFromHook})
+			s.Paged = append(s.Paged, SummaryPaged{Command: c.Name, Field: c.Field, Style: c.Paging.Style})
 		case op.ListLike || g.pageLike(c, sh):
 			s.Unpaged = append(s.Unpaged, SummaryCommand{Command: c.Name, Field: c.Field})
 		}
 		switch {
 		case c.Paging == nil && op.Paging != "":
-			hint(c, HintPaging, fmt.Sprintf("%s looks like %s paging; page it in a hook: m.Page(m.Field(%q), commandspec.PagingOverride{Style: %q})", op.Name, op.Paging, op.Name, op.Paging))
+			hint(c, HintPaging, fmt.Sprintf("%s looks like %s paging; page it in a hook: m.Page(m.Field(%q), commandspec.PagingSpec{Style: %q})", op.Name, op.Paging, op.Name, op.Paging))
 		case c.Paging == nil && sh.itemType != nil && g.isConnection(sh.itemType) && (c.Output == nil || c.Output.From == ""):
 			from, _ := g.connectionItems(sh.itemType)
 			hint(c, HintTable, fmt.Sprintf("%s returns a connection; table its items in a hook: set Output.From to %q", op.Name, from))
@@ -189,7 +183,7 @@ func (g *generator) pagedLimit(cmd *commandspec.Command) {
 // reservedWords are top-level words a generated command may not take:
 // cobra's own help and completion, and the runner's built-ins.
 func (g *generator) reservedWords() []string {
-	out := []string{commandspec.FlagHelp, "completion", "commands"}
+	out := []string{commandspec.FlagHelp, "completion"}
 	if commandspec.IsTrue(g.list.Agents.Describe) {
 		out = append(out, commandspec.BuiltinDescribe)
 	}

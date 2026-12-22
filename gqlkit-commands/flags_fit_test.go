@@ -19,15 +19,15 @@ func fitSettings(m *commandgen.Model) error {
 	m.App.Name = "acme"
 	m.Secrets.Fields = []string{"Document.body"}
 	return do(
-		pageBy(m, "products", commandspec.PagingOverride{Style: commandspec.PagingRelay, Max: 250}),
-		pageBy(m, "customers", commandspec.PagingOverride{Style: commandspec.PagingCursor}),
-		name(m, "searchProducts", "product search"),
-		name(m, "rateLimit", "quota get"),
-		name(m, "exportProducts", "product export"),
-		name(m, "renderDocument", "document render"),
+		pageBy(m, "products", commandspec.PagingSpec{Style: commandspec.PagingRelay, Max: 250}),
+		pageBy(m, "customers", commandspec.PagingSpec{Style: commandspec.PagingCursor}),
+		m.Rename("searchProducts", "product search"),
+		m.Rename("rateLimit", "quota get"),
+		m.Rename("exportProducts", "product export"),
+		m.Rename("renderDocument", "document render"),
 		pos(m, "deleteProduct", "id"),
 		confirm(m, "deleteProduct", "", ""),
-		name(m, "approveRefund", "refund approve"),
+		m.Rename("approveRefund", "refund approve"),
 		pos(m, "approveRefund", "id"),
 		confirm(m, "approveRefund", "", ""),
 	)

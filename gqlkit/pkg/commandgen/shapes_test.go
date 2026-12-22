@@ -128,11 +128,11 @@ func TestShapes(t *testing.T) {
 	if c := command(t, out, "widget list"); c.Paging != nil || c.Output != nil {
 		t.Errorf("relay shape paged or tabled with no hook: %+v %+v", c.Paging, c.Output)
 	}
-	if !hasHint(out, HintPaging, "widget list", `widgets looks like relay paging; page it in a hook: m.Page(m.Field("widgets"), commandspec.PagingOverride{Style: "relay"})`) {
+	if !hasHint(out, HintPaging, "widget list", `widgets looks like relay paging; page it in a hook: m.Page(m.Field("widgets"), commandspec.PagingSpec{Style: "relay"})`) {
 		t.Errorf("relay hint missing: %+v", out.Summary.Hints)
 	}
 	o, err := gen(t, `type N { id: ID! name: String } type E { node: N! cursor: String! } type C { edges: [E!]! totalCount: Int! }
-		type Query { ns(offset: Int): C }`, Hook(named), Hook(func(m *Model) error { return rename(m, "ns", "n list") }))
+		type Query { ns(offset: Int): C }`, Hook(named), Hook(func(m *Model) error { return m.Rename("ns", "n list") }))
 	if err != nil {
 		t.Fatal(err)
 	}

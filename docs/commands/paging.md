@@ -28,13 +28,13 @@ An argument name alone never makes a shape. `searchProducts(limit: Int)` (a pric
 ```
 $ go run ./gen
 paged:
-  product list (products): relay, from hook
+  product list (products): relay
 not paged (fetched once, as the server answers):
   customer list (customers)
   tag list (tags)
   top-product list (topProducts)
 hints (nothing changed; a hook can switch these on):
-  customer list: customers looks like cursor paging; page it in a hook: m.Page(m.Field("customers"), commandspec.PagingOverride{Style: "cursor"})
+  customer list: customers looks like cursor paging; page it in a hook: m.Page(m.Field("customers"), commandspec.PagingSpec{Style: "cursor"})
   product delete: deleteProduct looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
 notes:
   command customer list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
@@ -48,12 +48,12 @@ With a style alone, the parts are found by that style's names in `m.Paging` (def
 
 ```go
 commandgen.Hook(func(m *commandgen.Model) error {
-	for field, p := range map[string]commandspec.PagingOverride{
+	for field, p := range map[string]commandspec.PagingSpec{
 		"products":  {Style: commandspec.PagingRelay, Max: 250},
 		"customers": {Style: commandspec.PagingCursor},
 		"orders":    {Style: commandspec.PagingOffset},
 	} {
-		if err := m.Page(m.Field(field), p); err != nil {
+		if err := m.Edit(field, func(c *commandspec.Command) error { return m.Page(c, p) }); err != nil {
 			return err
 		}
 	}
@@ -61,14 +61,14 @@ commandgen.Hook(func(m *commandgen.Model) error {
 })
 ```
 
-A style alone fails generation when the field does not have that whole shape, naming what is missing. Naming any part (`Limit`, `Cursor`, `Offset`, `Page`, `Next`, `HasNext`, `TotalPages`, `Items`) states them all instead, for APIs with their own names (below). A zero `PagingOverride` turns paging off again.
+A style alone fails generation when the field does not have that whole shape, naming what is missing. Naming any part (`Limit`, `Cursor`, `Offset`, `Page`, `Next`, `HasNext`, `TotalPages`, `Items`) states them all instead, for APIs with their own names (below). A zero `PagingSpec` turns paging off again.
 
 To page every query whose whole shape matches a style, loop over the hints:
 
 ```go
 for _, c := range m.Commands {
 	if op := m.Operation(c); op != nil && op.Paging == commandspec.PagingRelay {
-		if err := m.Page(c, commandspec.PagingOverride{Style: op.Paging}); err != nil {
+		if err := m.Page(c, commandspec.PagingSpec{Style: op.Paging}); err != nil {
 			return err
 		}
 	}
@@ -100,7 +100,7 @@ type ProductConnection { nodes: [Product!]! edges: [ProductEdge!]! pageInfo: Pag
 type PageInfo { hasNextPage: Boolean! endCursor: String }
 ```
 
-With no hook, `catalog product list` has `--first`, `--after` and `--query` (the API's own) and no `--limit` or `--all`; the summary hints `products looks like relay paging`. With `m.Page(m.Field("products"), commandspec.PagingOverride{Style: commandspec.PagingRelay, Max: 250})`:
+With no hook, `catalog product list` has `--first`, `--after` and `--query` (the API's own) and no `--limit` or `--all`; the summary hints `products looks like relay paging`. With `m.Page(m.Field("products"), commandspec.PagingSpec{Style: commandspec.PagingRelay, Max: 250})`:
 
 - `catalog product list --limit 50` sends `first: 50` once;
 - `catalog product list --all` sends `first: 250` (the page size, capped by `max`), then `first: 250, after: "<endCursor>"`, until `hasNextPage` is false, and prints every product (one JSON line each in a pipe);
@@ -111,7 +111,7 @@ With no hook, `catalog product list` has `--first`, `--after` and `--query` (the
 A page-number API answering `{ rows, totalPages }`:
 
 ```go
-m.Page(m.Field("reports"), commandspec.PagingOverride{Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize", TotalPages: ".totalPages", Items: ".rows"})
+m.Page(m.Field("reports"), commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize", TotalPages: ".totalPages", Items: ".rows"})
 ```
 
 The same with a `hasMore` flag: `{Style: commandspec.PagingPage, Page: "page", Limit: "perPage", HasNext: ".hasMore", Items: ".entries"}`.
@@ -119,7 +119,7 @@ The same with a `hasMore` flag: `{Style: commandspec.PagingPage, Page: "page", L
 A token API (`maxResults`, `nextToken`, answering `{ items, nextToken }`) is the cursor style with its names:
 
 ```go
-m.Page(m.Field("events"), commandspec.PagingOverride{Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"})
+m.Page(m.Field("events"), commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"})
 ```
 
 `Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.pageInfo.hasNextPage`, `.meta.totalPages`) is selected in the document for you.

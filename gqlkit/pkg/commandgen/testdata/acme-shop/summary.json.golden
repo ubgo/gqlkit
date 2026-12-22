@@ -3,20 +3,17 @@
     {
       "command": "customer list",
       "field": "customers",
-      "style": "cursor",
-      "from": "hook"
+      "style": "cursor"
     },
     {
       "command": "order list",
       "field": "orders",
-      "style": "relay",
-      "from": "hook"
+      "style": "relay"
     },
     {
       "command": "product list",
       "field": "products",
-      "style": "offset",
-      "from": "hook"
+      "style": "offset"
     }
   ],
   "unpaged": [],

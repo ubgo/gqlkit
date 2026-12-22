@@ -10,13 +10,12 @@ import (
 )
 
 // builtins are the commands the runner adds beside the generated ones, as
-// the list's Agents settings turn them on: describe (and its hidden
-// alias commands) and api graphql. Version, completion and sign-in are the
+// the list's Agents settings turn them on: describe and api graphql. Version, completion and sign-in are the
 // app's own.
 func (inv *invocation) builtins() []*cobra.Command {
 	var out []*cobra.Command
 	if commandspec.IsTrue(inv.list.Agents.Describe) {
-		out = append(out, inv.describeCommand(), inv.commandsAlias())
+		out = append(out, inv.describeCommand())
 	}
 	if commandspec.IsTrue(inv.list.Agents.RawAPI) {
 		out = append(out, inv.apiCommand())

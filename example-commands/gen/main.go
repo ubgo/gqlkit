@@ -9,10 +9,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -57,8 +57,11 @@ func options() []commandgen.Option {
 // and the custom command.
 func app(m *commandgen.Model) error {
 	m.App = commandspec.App{Name: "acme", Summary: "Todos and users of the mock API"}
-	m.Errors.Exact = map[string]int{"MOCK_FAILURE": 1, "UNAUTHENTICATED": 3, "FORBIDDEN": 4, "CONFLICT": 6, "RATE_LIMITED": 7}
-	m.Errors.Segment = map[string]int{"NOT_FOUND": 5}
+	m.Errors.Exact = map[string]int{
+		"MOCK_FAILURE": commandspec.ExitAPIError, "UNAUTHENTICATED": commandspec.ExitUnauthenticated, "FORBIDDEN": commandspec.ExitForbidden,
+		"CONFLICT": commandspec.ExitConflict, "RATE_LIMITED": commandspec.ExitRateLimited,
+	}
+	m.Errors.Segment = map[string]int{"NOT_FOUND": commandspec.ExitNotFound}
 	m.Hooks.Before = []commandspec.HookRef{{Hook: "trace", Commands: []string{"*"}}}
 	m.Add(&commandspec.Command{
 		Name: "todo stats", Kind: commandspec.KindCustom,
@@ -80,13 +83,16 @@ func names(m *commandgen.Model) error {
 		"sum": "sum", "serverInfo": "server-info", "requestHeader": "request-header",
 		"upsertUser": "user upsert", "completeAllTodos": "todo complete-all",
 	} {
-		m.Field(field).Name = name
+		// Rename fails on a field the schema no longer has, naming it.
+		if err := m.Rename(field, name); err != nil {
+			return err
+		}
 	}
 	for field, args := range map[string][]string{
 		"todo": {"id"}, "user": {"id"}, "search": {"term"}, "sum": {"a", "b"},
 		"requestHeader": {"name"}, "updateTodo": {"id"}, "deleteTodo": {"id"},
 	} {
-		if err := m.Positional(m.Field(field), args...); err != nil {
+		if err := m.Edit(field, func(c *commandspec.Command) error { return m.Positional(c, args...) }); err != nil {
 			return err
 		}
 	}
@@ -96,34 +102,32 @@ func names(m *commandgen.Model) error {
 // behaviour switches on what is never guessed from names: offset paging
 // for todo list, confirmations, a secret argument and table columns.
 func behaviour(m *commandgen.Model) error {
-	todos := m.Field("todos")
-	if err := m.Page(todos, commandspec.PagingOverride{Style: commandspec.PagingOffset}); err != nil {
-		return err
+	confirm := func(field, message string) error {
+		return m.Edit(field, func(c *commandspec.Command) error {
+			c.Confirm = &commandspec.Confirm{Message: message}
+			return nil
+		})
 	}
-	todos.Output.Columns = columns("id", "text", "done", "priority", "USER=.user.name")
-
-	page := m.Field("todosConnection")
-	page.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: columns("id", "text", "done", "priority", "createdAt", "metadata")}
-
-	m.Field("deleteTodo").Confirm = &commandspec.Confirm{Message: "Delete todo {id}?"}
-	m.Field("completeAllTodos").Confirm = &commandspec.Confirm{Message: "Mark every todo done?"}
-
-	message := m.Field("echo").Arg("message")
-	message.Secret, message.Doc = true, "the message, read from stdin"
-	return nil
-}
-
-// columns builds table columns from field names or "TITLE=.path".
-func columns(specs ...string) []commandspec.Column {
-	var out []commandspec.Column
-	for _, s := range specs {
-		if title, path, ok := strings.Cut(s, "="); ok {
-			out = append(out, commandspec.Column{Title: title, Path: path})
-			continue
-		}
-		out = append(out, commandspec.ColumnFromPath(s))
-	}
-	return out
+	return errors.Join(
+		m.Edit("todos", func(c *commandspec.Command) error {
+			if err := m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingOffset}); err != nil {
+				return err
+			}
+			c.Output.Columns = commandspec.Columns("id", "text", "done", "priority", "USER=.user.name")
+			return nil
+		}),
+		m.Edit("todosConnection", func(c *commandspec.Command) error {
+			c.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: commandspec.Columns("id", "text", "done", "priority", "createdAt", "metadata")}
+			return nil
+		}),
+		confirm("deleteTodo", "Delete todo {id}?"),
+		confirm("completeAllTodos", "Mark every todo done?"),
+		m.Edit("echo", func(c *commandspec.Command) error {
+			message := c.Arg("message")
+			message.Secret, message.Doc = true, "the message, read from stdin"
+			return nil
+		}),
+	)
 }
 
 // header replaces the built-in "header" block to give the generated

@@ -83,7 +83,7 @@ func (inv *invocation) send(c *call) (*Response, error) {
 		return nil, inv.sendError(err)
 	}
 	if resp == nil {
-		return nil, &Error{Code: CodeAPIError, Message: "the sender returned no answer", Exit: commandspec.ExitAPIError}
+		return nil, &Error{Code: commandspec.CodeAPIError, Message: "the sender returned no answer", Exit: commandspec.ExitAPIError}
 	}
 	return inv.finish(c, resp)
 }
@@ -114,13 +114,13 @@ func (inv *invocation) sendError(err error) error {
 		return e
 	}
 	if inv.ctx.Err() != nil {
-		return &Error{Code: CodeInterrupted, Message: "interrupted", Exit: commandspec.ExitInterrupted}
+		return &Error{Code: commandspec.CodeInterrupted, Message: "interrupted", Exit: commandspec.ExitInterrupted}
 	}
 	msg := err.Error()
 	if errors.Is(err, context.DeadlineExceeded) {
 		msg = "the request timed out"
 	}
-	return &Error{Code: CodeUnavailable, Message: msg, Exit: commandspec.ExitUnavailable}
+	return &Error{Code: commandspec.CodeUnavailable, Message: msg, Exit: commandspec.ExitUnavailable}
 }
 
 func nonNil(m map[string]any) map[string]any {
@@ -143,7 +143,7 @@ func (inv *invocation) finish(c *call, resp *Response) (*Response, error) {
 	}
 	e := inv.mapError(resp, resp.Errors[0])
 	if inv.rootValue(c, resp) {
-		e.Exit, e.Code = commandspec.ExitPartial, CodePartial
+		e.Exit, e.Code = commandspec.ExitPartial, commandspec.CodePartial
 		return resp, e
 	}
 	return nil, e
@@ -313,7 +313,7 @@ func postGraphQL(ctx context.Context, client *http.Client, url string, prepare f
 		return out, nil
 	}
 	if res.StatusCode == http.StatusOK {
-		return nil, &Error{Code: CodeAPIError, Message: "the answer is not a GraphQL response", Exit: commandspec.ExitAPIError, RequestID: out.RequestID}
+		return nil, &Error{Code: commandspec.CodeAPIError, Message: "the answer is not a GraphQL response", Exit: commandspec.ExitAPIError, RequestID: out.RequestID}
 	}
 	code, msg := restError(raw)
 	e := GraphQLError{Message: msg}

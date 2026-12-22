@@ -102,3 +102,26 @@ func TestCamelWords(t *testing.T) {
 		}
 	}
 }
+
+// Columns takes field names, jq paths (an "=" in one included) and
+// "TITLE=path" pairs.
+func TestColumns(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]Column{
+		"key":                     {Title: "KEY", Path: ".key"},
+		"updatedAt":               {Title: "UPDATED", Path: ".updatedAt"},
+		".user.name":              {Title: "NAME", Path: ".user.name"},
+		"USER=.user.name":         {Title: "USER", Path: ".user.name"},
+		"USER=name":               {Title: "USER", Path: ".name"},
+		`PAID=.status == "PAID"`:  {Title: "PAID", Path: `.status == "PAID"`},
+		`TAGS=[.tags[].name]|add`: {Title: "TAGS", Path: "[.tags[].name]|add"},
+	} {
+		got := Columns(in)
+		if len(got) != 1 || got[0].Title != want.Title || got[0].Path != want.Path {
+			t.Errorf("Columns(%q) = %+v, want %+v", in, got, want)
+		}
+	}
+	if c := Columns(".a=.b")[0]; c.Path != ".a=.b" {
+		t.Errorf("a spec that starts with a dot is a path, got %+v", c)
+	}
+}

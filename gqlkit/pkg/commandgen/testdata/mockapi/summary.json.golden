@@ -3,8 +3,7 @@
     {
       "command": "todo list",
       "field": "todos",
-      "style": "offset",
-      "from": "hook"
+      "style": "offset"
     }
   ],
   "unpaged": [
@@ -26,7 +25,7 @@
       "kind": "paging",
       "command": "todo page",
       "field": "todosConnection",
-      "text": "todo page: todosConnection looks like offset paging; page it in a hook: m.Page(m.Field(\"todosConnection\"), commandspec.PagingOverride{Style: \"offset\"})"
+      "text": "todo page: todosConnection looks like offset paging; page it in a hook: m.Page(m.Field(\"todosConnection\"), commandspec.PagingSpec{Style: \"offset\"})"
     }
   ],
   "notes": [

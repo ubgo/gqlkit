@@ -139,7 +139,7 @@ func TestSendErrors(t *testing.T) {
 	}
 	if code, e := run(func(context.Context, *cobra.Command, Request) (*Response, error) {
 		return nil, errors.New("dial tcp: connection refused")
-	}); code != commandspec.ExitUnavailable || e.Code != CodeUnavailable || !strings.Contains(e.Message, "connection refused") {
+	}); code != commandspec.ExitUnavailable || e.Code != commandspec.CodeUnavailable || !strings.Contains(e.Message, "connection refused") {
 		t.Fatalf("plain error: %d %+v", code, e)
 	}
 	e := shopEnv(t)

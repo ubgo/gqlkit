@@ -124,10 +124,12 @@ Helpers do the changes that need the schema or touch several fields at once:
 | Method | Does |
 |---|---|
 | `m.Field(name)` | The command generated from a root field (`m.Field("setVariable")`), or nil. |
+| `m.Edit(name, func(c) error)` | Changes that command, and fails naming the field when it has none (a renamed schema field), where changing a nil `m.Field` would panic. |
+| `m.Rename(name, "todo page")` | Names that command. |
 | `m.Command(name)` | The command with that name (`m.Command("var set")`), or nil. |
 | `m.Operation(c)` | The `*Operation` a command was generated from (nil for one a hook added). |
 | `m.Add(c)`, `m.Remove(c)` | Add a command (usually a custom one) or take one out. |
-| `m.Page(c, commandspec.PagingOverride{...})` | Page a command; the document, item selection and default columns follow the new shape. A zero override turns paging off. See [Paging](#paging). |
+| `m.Page(c, commandspec.PagingSpec{...})` | Page a command; the document, item selection and default columns follow the new shape. A zero `PagingSpec` turns paging off. See [Paging](#paging). |
 | `m.Select(c, "id key value")` | Set the item selection (the fields printed by default, and what `--select` replaces); for a paged or connection answer, the selection of one item, with the page's own fields kept around it. `""` goes back to the default. |
 | `m.Fill(c, "workspaceId", "workspaceId")` | The argument is filled by the app: no flag, and its value comes from the named value (the app's `Options.Value`, then the value's default and fallback). The value is added to `m.Values` with no flag of its own when missing. |
 | `m.FillAll("workspaceId", "workspaceId")` | `Fill` on every command that has the argument. |
@@ -178,7 +180,7 @@ Every field of `commandspec.Command` is written into the generated code, so a ho
 | `NoFlags` | none | Translation flags (by default name: `commandspec.FlagJQ`, `FlagDryRun`...) the runner does not add to this command, beside the ones that do not fit it. |
 | `Custom` | nil | Makes it a command written in Go; see [custom commands](#custom-commands-and-runner-hooks). |
 
-Table columns are `commandspec.Column{Title, Path, Func, Width}`; `commandspec.ColumnFromPath("updatedAt")` gives `{UPDATED, .updatedAt}` (the words in upper case, a trailing `At` dropped) and `commandspec.Columns("key", "updatedAt")` does it for each. A cell that needs computing is a Go function, not a jq string: `commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments)`, where `columns.Environments` is a `func(row map[string]any) string` over the item as plain JSON values (objects `map[string]any`, numbers `float64`). The generator writes a reference to the function into the generated code and imports its package, so it must be an exported top-level function of a package the generated code can import (not `main`, not a closure or a method value); anything else fails `Generate`. A replaced `header` template must import `.Imports`. A confirmation on a terminal asks `[y/N]`; `--yes` (`-y`) skips it. **Without a terminal and without `--yes`, nothing is sent and the exit code is 10.**
+Table columns are `commandspec.Column{Title, Path, Func, Width}`; `commandspec.ColumnFromPath("updatedAt")` gives `{UPDATED, .updatedAt}` (the words in upper case, a trailing `At` dropped) and `commandspec.Columns("key", "updatedAt", "USER=.user.name")` does it for each, with `TITLE=.path` where the title is yours. A cell that needs computing is a Go function, not a jq string: `commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments)`, where `columns.Environments` is a `func(row map[string]any) string` over the item as plain JSON values (objects `map[string]any`, numbers `float64`). The generator writes a reference to the function into the generated code and imports its package, so it must be an exported top-level function of a package the generated code can import (not `main`, not a closure or a method value); anything else fails `Generate`. A replaced `header` template must import `.Imports`. A confirmation on a terminal asks `[y/N]`; `--yes` (`-y`) skips it. **Without a terminal and without `--yes`, nothing is sent and the exit code is 10.**
 
 ## Argument fields
 
@@ -234,7 +236,7 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `Paging` | the style names below, page size 100, at most 10000 items | See [paging](#paging). |
 | `Errors` | code path `.extensions.code`, HTTP statuses mapped | See [errors](#errors). |
 | `Hooks.Before`, `Hooks.After` | none | Runner hooks switched on per command; see below. |
-| `Agents.Describe` | true | Mount `describe [--json] [--llms] [COMMAND]` (and its hidden alias `commands`). |
+| `Agents.Describe` | true | Mount `describe [--json] [--llms] [COMMAND]`. |
 | `Agents.LlmsTxt` | `llms.txt` | File name of the agent page written beside the code; `""` turns it off. |
 | `Agents.RawAPI` | true | Mount `api graphql` for calls the list does not cover, sent through the same `Send`. |
 | `Values`, `Arguments` | none | See [values and lookups](#values-and-lookups). |
@@ -333,13 +335,13 @@ An app can add a mask mode for AI agents with the runner's `Options.MaskSecrets`
 
 ## Paging
 
-Nothing is paged unless a hook pages it with `m.Page(c, commandspec.PagingOverride{...})`:
+Nothing is paged unless a hook pages it with `m.Page(c, commandspec.PagingSpec{...})`:
 
 - **A style alone** (`{Style: "relay", Max: 250}`, `cursor`, `offset`) finds the parts by the names in `m.Paging.Relay`, `m.Paging.Cursor` and `m.Paging.Offset`, and fails, naming what is missing, when the answer lacks that whole shape. A name alone never matches: each style needs its arguments and its answer shape together.
-- **Naming the parts** states them all: `{Style: "cursor", Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"}`, `{Style: "page", Page: "pageNo", Limit: "pageSize", TotalPages: ".totalPages", Items: ".rows", Start: 1}` (or `HasNext: ".hasMore"`), `{Style: "offset", Limit: "limit", Offset: "offset"}`. Argument names may be dotted input fields (`pagination.limit`); `Next`, `HasNext`, `TotalPages` and `Items` are jq paths.
-- **A zero override** turns paging off.
+- **Naming the parts** states them all: `{Style: "cursor", Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"}`, `{Style: "page", Page: "pageNo", Limit: "pageSize", TotalPages: ".totalPages", Items: ".rows"}` (or `HasNext: ".hasMore"`; `Start: commandspec.Ptr(0)` for an API whose first page is 0), `{Style: "offset", Limit: "limit", Offset: "offset"}`. Argument names may be dotted input fields (`pagination.limit`); `Next`, `HasNext`, `TotalPages` and `Items` are jq paths.
+- **A zero `PagingSpec`** turns paging off.
 
-To page every query that has a shape, loop over the hints: `if op := m.Operation(c); op != nil && op.Paging != "" { err = m.Page(c, commandspec.PagingOverride{Style: op.Paging}) }`.
+To page every query that has a shape, loop over the hints: `if op := m.Operation(c); op != nil && op.Paging != "" { err = m.Page(c, commandspec.PagingSpec{Style: op.Paging}) }`.
 
 `m.Paging.PageSize` (100) is what `--all` asks for per page (capped by a command's `Max`); `m.Paging.MaxItems` (10000) stops `--all` with a note on stderr and exit 0. Without `--all` one page is fetched with the server's defaults; `--all` follows every page; `--limit N` stops after N items. The whole story: [Paging](paging.md).
 
@@ -361,7 +363,7 @@ Matching order: `Exact`, `Segment`, the longest `Prefix`, the HTTP status, then 
 
 ## Custom commands and runner hooks
 
-A command written in Go is declared in a hook, so it appears in the list, `--help`, `describe` and `llms.txt`, and registered at run time with `app.Add`, `app.Replace` or `app.Wrap` ([custom commands](custom-commands.md)):
+A command written in Go is declared in a hook, so it appears in the list, `--help`, `describe` and `llms.txt`, and registered at run time with `app.Handle` or `app.Wrap` ([custom commands](custom-commands.md)):
 
 ```go
 m.Add(&commandspec.Command{
@@ -451,10 +453,10 @@ A freshness test keeps the committed files current (see [example-commands/gen/ma
 ```go
 res, err := commandgen.Build(config(".."), options()...)
 // compare res.Files with the files in cmdlist, and cmdlist.List() with res.Model.List:
-if !commandgen.SameList(cmdlist.List(), res.Model.List) { /* stale */ }
+if !commandspec.Equal(cmdlist.List(), res.Model.List) { /* stale */ }
 ```
 
-`commandgen.SameList` is `reflect.DeepEqual` except that two Go functions (a column's `Func`, a confirm's `If`) are the same when they are the same function; `reflect.DeepEqual` never finds two non-nil functions equal.
+`commandspec.Equal` is `reflect.DeepEqual` except that two Go functions (a column's `Func`, a confirm's `If`) are the same when they are the same function; `reflect.DeepEqual` never finds two non-nil functions equal.
 
 ## The summary
 
@@ -462,19 +464,19 @@ if !commandgen.SameList(cmdlist.List(), res.Model.List) { /* stale */ }
 
 ```
 paged:
-  todo list (todos): offset, from hook
+  todo list (todos): offset
 not paged (fetched once, as the server answers):
   search (search)
   todo page (todosConnection)
 hints (nothing changed; a hook can switch these on):
-  todo page: todosConnection looks like offset paging; page it in a hook: m.Page(m.Field("todosConnection"), commandspec.PagingOverride{Style: "offset"})
+  todo page: todosConnection looks like offset paging; page it in a hook: m.Page(m.Field("todosConnection"), commandspec.PagingSpec{Style: "offset"})
 notes:
   command todo page: --limit is the API's argument pagination.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
 ```
 
 | Part | Lists |
 |---|---|
-| `Paged` | Paged commands, their style and `From` (`hook`). |
+| `Paged` | Paged commands and their style. |
 | `Unpaged` | List-like commands left unpaged: each fetches once, as the server answers. |
 | `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`); a hint disappears once a hook acts on it. |
 | `Notes` | Renames (a flag or command whose name was taken), API arguments that keep a translation flag's name, skipped subscriptions. |

@@ -113,7 +113,7 @@ func TestHookFieldsReachTheCode(t *testing.T) {
 			c.Output = &commandspec.CommandOutput{Default: "yaml", FormatFlag: "format", FormatShort: "f"}
 		}), []string{`Output: &commandspec.CommandOutput{Default: "yaml", FormatFlag: "format", FormatShort: "f"},`}},
 		{"paging", on("variables", func(m *Model, c *commandspec.Command) error {
-			return m.Page(c, commandspec.PagingOverride{Style: commandspec.PagingRelay, Max: 50})
+			return m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingRelay, Max: 50})
 		}), []string{`Paging: &commandspec.PagingSpec{Style: "relay", Limit: "first", Cursor: "after", Next: ".pageInfo.endCursor", HasNext: ".pageInfo.hasNextPage", Items: "[.edges[].node]", Max: 50},`}},
 		{"confirm", set("deleteVariable", func(c *commandspec.Command) { c.Confirm = &commandspec.Confirm{Message: "Sure?"} }), []string{`Confirm: &commandspec.Confirm{Message: "Sure?"},`}},
 		{"masking", func(m *Model) error {
@@ -309,13 +309,48 @@ func TestFillAll(t *testing.T) {
 	}
 }
 
-// TestColumns: Columns is ColumnFromPath for each path.
-func TestColumns(t *testing.T) {
-	got := commandspec.Columns("key", "updatedAt", ".user.name")
-	want := []commandspec.Column{{Title: "KEY", Path: ".key"}, {Title: "UPDATED", Path: ".updatedAt"}, {Title: "NAME", Path: ".user.name"}}
-	for i := range want {
-		if got[i].Title != want[i].Title || got[i].Path != want[i].Path {
-			t.Errorf("column %d = %+v, want %+v", i, got[i], want[i])
+// TestEditNamesAMissingField: a hook that touches a field the schema does
+// not have (renamed, filtered out) fails generation with that field's name.
+// Changing the nil m.Field gives panicked with no hint.
+func TestEditNamesAMissingField(t *testing.T) {
+	t.Parallel()
+	const sdl = `type T { id: ID! } type Query { thing(id: ID!): T }`
+	for _, tc := range []struct {
+		name string
+		hook func(m *Model) error
+		want string
+	}{
+		{"Edit", func(m *Model) error { return m.Edit("thng", func(*commandspec.Command) error { return nil }) }, `no command for the field "thng"`},
+		{"Rename", func(m *Model) error { return m.Rename("thng", "x") }, `no command for the field "thng"`},
+		{"Edit's own error", func(m *Model) error {
+			return m.Edit("thing", func(c *commandspec.Command) error { return m.Positional(c, "nope") })
+		}, `Edit thing: Positional thing get: "nope"`},
+		{"Page", func(m *Model) error { return m.Page(m.Field("thng"), commandspec.PagingSpec{}) }, "Page: no such command"},
+		{"Positional", func(m *Model) error { return m.Positional(m.Field("thng"), "id") }, "Positional: no such command"},
+		{"Fill", func(m *Model) error { return m.Fill(m.Field("thng"), "id", "id") }, "Fill: no such command"},
+		{"Select", func(m *Model) error { return m.Select(m.Command("thng"), "id") }, "Select: no such command"},
+	} {
+		_, err := gen(t, sdl, Hook(named), Hook(tc.hook))
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want %q", tc.name, err, tc.want)
+		}
+	}
+}
+
+// TestPageFromZero: an API whose first page is 0 keeps 0 through the
+// defaults and the generated code (it became 1, so page 0 was skipped).
+func TestPageFromZero(t *testing.T) {
+	t.Parallel()
+	const sdl = `type T { id: ID! } type P { rows: [T!]! more: Boolean! } type Query { things(page: Int): P! }`
+	for name, start := range map[string]*int{"Start: commandspec.Ptr(0)": commandspec.Ptr(0), "Start: commandspec.Ptr(1)": nil} {
+		res, err := gen(t, sdl, Hook(named), Hook(func(m *Model) error {
+			return m.Page(m.Field("things"), commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "page", HasNext: ".more", Items: ".rows", Start: start})
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if code := string(res.Files["commands_gen.go"]); !strings.Contains(code, name) {
+			t.Errorf("generated code has no %s:\n%s", name, code)
 		}
 	}
 }

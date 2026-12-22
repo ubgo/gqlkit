@@ -118,20 +118,45 @@ type ArgSource struct {
 	Resolve string `json:"resolve,omitempty"`
 }
 
-// PagingSpec is a command's resolved paging: which arguments carry the page
-// size and position, and jq paths into the answer.
+// PagingSpec is how a command is paged: which arguments carry the page
+// size and position, and jq paths into the answer. A hook hands one to
+// Model.Page and the runner reads the finished one.
+//
+// With a Style alone (and Max), Model.Page finds the parts by that style's
+// names (List.Paging); naming any part (Limit, Cursor, Offset, Page, Next,
+// HasNext, TotalPages, Items) states them all instead.
 type PagingSpec struct {
-	Style      string `json:"style"`
-	Limit      string `json:"limit,omitempty"`
-	Cursor     string `json:"cursor,omitempty"`
-	Offset     string `json:"offset,omitempty"`
-	Page       string `json:"page,omitempty"`
-	Next       string `json:"next,omitempty"`
-	HasNext    string `json:"hasNext,omitempty"`
+	Style  string `json:"style"`
+	Limit  string `json:"limit,omitempty"`
+	Cursor string `json:"cursor,omitempty"`
+	Offset string `json:"offset,omitempty"`
+	// Page is the argument that takes the page number (style page).
+	Page string `json:"page,omitempty"`
+	Next string `json:"next,omitempty"`
+	// HasNext is a jq path to a boolean that says another page follows.
+	HasNext string `json:"hasNext,omitempty"`
+	// TotalPages is a jq path to the number of pages (style page).
 	TotalPages string `json:"totalPages,omitempty"`
-	Start      int    `json:"start,omitempty"`
-	Items      string `json:"items"`
-	Max        int    `json:"max,omitempty"`
+	// Start is the number of the first page (style page); nil means
+	// DefaultPageStart. A pointer, because an API may count from 0.
+	Start *int   `json:"start,omitempty"`
+	Items string `json:"items"`
+	// Max is the largest page the server allows (0: no known limit).
+	Max int `json:"max,omitempty"`
+}
+
+// NamesParts reports whether the spec names any part of the paging (else
+// Model.Page finds the parts by the style's names).
+func (p *PagingSpec) NamesParts() bool {
+	return p.Limit != "" || p.Cursor != "" || p.Offset != "" || p.Page != "" || p.Next != "" || p.HasNext != "" || p.TotalPages != "" || p.Items != ""
+}
+
+// FirstPage is the number of the first page (style page).
+func (p *PagingSpec) FirstPage() int {
+	if p.Start == nil {
+		return DefaultPageStart
+	}
+	return *p.Start
 }
 
 // Command returns the entry with the given name, or nil.
