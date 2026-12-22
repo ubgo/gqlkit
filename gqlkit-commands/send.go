@@ -203,7 +203,7 @@ func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
 }
 
 // unwrap decodes the answer's data (ordered) and returns the root field's
-// value, or the whole data object when List.Output.Unwrap is off or no field.
+// value, or the whole data object when there is no field.
 func (inv *invocation) unwrap(c *call, resp *Response) (any, error) {
 	if resp == nil || len(resp.Data) == 0 {
 		return nil, nil
@@ -212,7 +212,7 @@ func (inv *invocation) unwrap(c *call, resp *Response) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if c.field == "" || !commandspec.IsTrue(inv.list.Output.Unwrap) {
+	if c.field == "" {
 		return data, nil
 	}
 	if o, ok := data.(*output.Object); ok {
@@ -231,22 +231,25 @@ func redactVars(vars map[string]any, secret map[string]bool) map[string]any {
 		out[k] = output.Clone(v)
 	}
 	for name := range secret {
-		parts := strings.Split(name, ".")
-		var cur any = out
-		for i, p := range parts {
-			m, ok := cur.(map[string]any)
-			if !ok {
-				break
-			}
-			if _, has := m[p]; !has {
-				break
-			}
-			if i == len(parts)-1 {
-				m[p] = redacted
-				break
-			}
-			cur = m[p]
+		if obj, key, ok := varAt(out, name); ok {
+			obj[key] = redacted
 		}
 	}
 	return out
+}
+
+// varAt finds a variable, or a field inside an input-object one, by its
+// argument name: the object that holds it and its key there. ok is false
+// when it was not given.
+func varAt(vars map[string]any, name string) (obj map[string]any, key string, ok bool) {
+	parts := strings.Split(name, ".")
+	obj = vars
+	for _, p := range parts[:len(parts)-1] {
+		if obj, ok = obj[p].(map[string]any); !ok {
+			return nil, "", false
+		}
+	}
+	key = parts[len(parts)-1]
+	_, ok = obj[key]
+	return obj, key, ok
 }

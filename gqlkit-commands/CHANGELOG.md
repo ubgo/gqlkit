@@ -19,6 +19,11 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - The hidden `commands` command, a second name for `describe`, is gone, so an API field called `commands` keeps its name.
 
 ### Fixed
+- Secrets that could print unmasked: with `--select`, a secret field under an alias, one the default selection does not have, or one whose value is an object; in the mask mode, an aliased field in `api graphql`; with `Output.Unwrap` off, every secret field; an answer that is itself a secret string.
+- A before hook that ran on a command with a secret inside an input object (`input.password`) made the runner send the text `[redacted]` in place of the secret.
+- A secret typed at the prompt is sent as typed; spaces around it were cut.
+- `--select` works on a generated command whose handler replaces it (it was in the help and ignored), and a selection that does not parse is refused before anything is sent.
+- With `Output.Unwrap` off, `--all` prints the items (it found none), and tables and named formats read the value as they do with it on.
 - `--all` on a page-number API whose first page is 0 starts at page 0 (`PagingSpec.Start: commandspec.Ptr(0)`); it became 1 and the first page was never fetched.
 - An argument the schema requires but a hook gives a default (`apply: Boolean!`, true unless `--preview`) showed "(required)" in help and "required" in `describe` and llms.txt, though the person never passes it; with only `Default` set (no `SendDefault`), the call was refused. It is marked required only when nothing covers it (`Arg.Needed`), and its default is always sent.
 - A hook, wrapper or Sender that wraps a `commands.Exit` error with `%w` keeps its exit code (it was exit 1, `hook_failed`, for a hook).

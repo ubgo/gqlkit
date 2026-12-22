@@ -9,6 +9,8 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // Result is the answer of a generated command: the unwrapped root field.
@@ -122,14 +124,27 @@ func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args [
 	if err != nil {
 		return nil, err
 	}
-	doc := c.Document
-	if inv.g.selectSet != "" {
-		if c.SelectPlaceholder == "" {
-			return nil, usage("%s returns a scalar; --select does not apply", c.Name)
-		}
-		doc = strings.Replace(doc, "{ "+c.SelectPlaceholder+" }", "{ "+inv.g.selectSet+" }", 1)
+	doc, err := inv.document(c)
+	if err != nil {
+		return nil, err
 	}
 	return &call{command: c.Name, field: c.Field, kind: commandKind(c), doc: doc, vars: vars, secretVars: secret, sensitive: c.Sensitive}, nil
+}
+
+// document is a command's document with --select applied. A selection that
+// does not parse is refused here: nothing is sent.
+func (inv *invocation) document(c *commandspec.Command) (string, error) {
+	if inv.g.selectSet == "" {
+		return c.Document, nil
+	}
+	if c.SelectPlaceholder == "" {
+		return "", usage("%s returns a scalar; --select does not apply", c.Name)
+	}
+	if _, err := parser.ParseQuery(&ast.Source{Input: "{ " + inv.g.selectSet + " }"}); err != nil {
+		return "", usage("--select is not a GraphQL selection: %v", err)
+	}
+	inv.written = strings.Replace(c.Document, "{ "+c.SelectPlaceholder+" }", "{ "+inv.g.selectSet+" }", 1)
+	return inv.written, nil
 }
 
 // commandKind is a command's operation kind. A custom entry that

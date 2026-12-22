@@ -68,7 +68,10 @@ type Command struct {
 	// SecretWhen maps a secret path to the Boolean field beside it that
 	// decides it (Secrets.When): masked only where that field is not false.
 	SecretWhen map[string]string `json:"secretWhen,omitempty"`
-	Paging     *PagingSpec       `json:"paging,omitempty"`
+	// SelectSecrets are the secret fields (Secrets.Fields entries) that
+	// --select could ask for, at any depth of the answer's type.
+	SelectSecrets []string    `json:"selectSecrets,omitempty"`
+	Paging        *PagingSpec `json:"paging,omitempty"`
 	// NoFlags are translation flags (by their default names:
 	// commandspec.FlagJQ, FlagDryRun...) the runner does not add to this
 	// command, beside the ones that do not fit it.

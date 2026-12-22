@@ -85,7 +85,7 @@ func (p *pager) next() (bool, error) {
 		return false, err
 	}
 	if !p.inv.showSecrets(p.c, p.f.def) {
-		p.inv.mask(p.c, data)
+		data = p.inv.mask(p.c, data)
 	}
 	items := orderedItems(data, p.spec.Items)
 	if err := p.take(items); err != nil {
@@ -93,7 +93,7 @@ func (p *pager) next() (bool, error) {
 	}
 	if p.count >= p.max {
 		if !p.limited {
-			fmt.Fprintf(p.inv.app.errOut, "stopped at %d items, the most one run collects; pass --limit to choose a lower stop\n", p.count)
+			_, _ = fmt.Fprintf(p.inv.app.errOut, "stopped at %d items, the most one run collects; pass --limit to choose a lower stop\n", p.count)
 		}
 		return false, nil
 	}

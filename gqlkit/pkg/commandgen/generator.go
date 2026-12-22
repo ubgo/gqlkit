@@ -107,6 +107,9 @@ func (g *generator) finish() error {
 	if err := g.checkNames(); err != nil {
 		return err
 	}
+	if err := g.checkSecrets(); err != nil {
+		return err
+	}
 	if err := g.validateDocuments(); err != nil {
 		return err
 	}

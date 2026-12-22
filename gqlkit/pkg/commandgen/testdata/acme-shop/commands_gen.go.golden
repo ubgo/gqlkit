@@ -50,8 +50,9 @@ func List() *commandspec.List {
 						Doc:      "Extra entropy for the key, read from stdin",
 					},
 				},
-				Secrets:     "mask",
-				SecretPaths: []string{".secret"},
+				Secrets:       "mask",
+				SecretPaths:   []string{".secret"},
+				SelectSecrets: []string{"ApiKey.secret"},
 			},
 			{
 				Name:              "api-key reveal",
@@ -73,8 +74,9 @@ func List() *commandspec.List {
 						Positional: 1,
 					},
 				},
-				Secrets:     "mask",
-				SecretPaths: []string{".secret"},
+				Secrets:       "mask",
+				SecretPaths:   []string{".secret"},
+				SelectSecrets: []string{"ApiKey.secret"},
 			},
 			{
 				Name:              "customer list",

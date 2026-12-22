@@ -37,7 +37,7 @@ func (g *generator) applyShape(cmd *commandspec.Command, sh shape, sel string) {
 	g.shapes[cmd] = sh
 	itemSel := sel
 	if itemSel == "" && sh.itemType != nil {
-		itemSel = g.defaultSelection(sh.itemType, "").text
+		itemSel = g.defaultSelection(sh.itemType)
 	}
 	fullSel := itemSel
 	if sh.wrap != nil {

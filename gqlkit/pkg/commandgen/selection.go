@@ -1,7 +1,6 @@
 package commandgen
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -14,25 +13,16 @@ const selectDepth = 2
 // unions so the output says which member each item is.
 const typenameField = "__typename"
 
-// selection is a generated selection set and the jq paths of the secret
-// fields it holds.
-type selection struct {
-	text        string
-	secretPaths []string
-}
-
 // defaultSelection builds the default selection of a type: every scalar and
 // enum field, plus object fields down to selectDepth levels. A type
 // already on the path is skipped (cycle guard), fields that need an argument
 // and fields FilterFields drops are left out, and unions select
-// __typename plus each member's leaves. base is the jq path of the value.
-func (g *generator) defaultSelection(def *ast.Definition, base string) selection {
-	var sel selection
-	sel.text = g.selectionOf(def, 0, map[string]bool{def.Name: true}, base, &sel.secretPaths)
-	return sel
+// __typename plus each member's leaves.
+func (g *generator) defaultSelection(def *ast.Definition) string {
+	return g.selectionOf(def, 0, map[string]bool{def.Name: true})
 }
 
-func (g *generator) selectionOf(def *ast.Definition, level int, onPath map[string]bool, path string, secrets *[]string) string {
+func (g *generator) selectionOf(def *ast.Definition, level int, onPath map[string]bool) string {
 	if def.Kind == ast.Union {
 		parts := []string{typenameField}
 		for _, m := range def.Types {
@@ -40,7 +30,7 @@ func (g *generator) selectionOf(def *ast.Definition, level int, onPath map[strin
 			if md == nil {
 				continue
 			}
-			if inner := g.leaves(md, path, secrets); inner != "" {
+			if inner := g.leaves(md); inner != "" {
 				parts = append(parts, "... on "+m+" { "+inner+" }")
 			}
 		}
@@ -52,20 +42,15 @@ func (g *generator) selectionOf(def *ast.Definition, level int, onPath map[strin
 	}
 	for _, f := range g.selectable(def) {
 		fd := g.schema.Types[f.Type.Name()]
-		fpath := path + "." + f.Name
-		if f.Type.Elem != nil {
-			fpath += "[]"
-		}
 		if fd == nil || !isComposite(fd) {
 			parts = append(parts, f.Name)
-			g.noteSecret(def.Name, f.Name, fpath, secrets)
 			continue
 		}
 		if level+1 > selectDepth || onPath[fd.Name] {
 			continue
 		}
 		onPath[fd.Name] = true
-		inner := g.selectionOf(fd, level+1, onPath, fpath, secrets)
+		inner := g.selectionOf(fd, level+1, onPath)
 		delete(onPath, fd.Name)
 		if inner != "" {
 			parts = append(parts, f.Name+" { "+inner+" }")
@@ -75,26 +60,15 @@ func (g *generator) selectionOf(def *ast.Definition, level int, onPath map[strin
 }
 
 // leaves is a type's scalar and enum fields only.
-func (g *generator) leaves(def *ast.Definition, path string, secrets *[]string) string {
+func (g *generator) leaves(def *ast.Definition) string {
 	var out []string
 	for _, f := range g.selectable(def) {
 		if fd := g.schema.Types[f.Type.Name()]; fd != nil && isComposite(fd) {
 			continue
 		}
 		out = append(out, f.Name)
-		p := path + "." + f.Name
-		if f.Type.Elem != nil {
-			p += "[]"
-		}
-		g.noteSecret(def.Name, f.Name, p, secrets)
 	}
 	return strings.Join(out, " ")
-}
-
-func (g *generator) noteSecret(typeName, field, path string, secrets *[]string) {
-	if slices.Contains(g.list.Secrets.Fields, typeName+"."+field) && !slices.Contains(*secrets, path) {
-		*secrets = append(*secrets, path)
-	}
 }
 
 // selectable is the fields a default selection may name: no introspection
@@ -128,35 +102,6 @@ func (g *generator) keepField(d *ast.Definition, f *ast.FieldDefinition) bool {
 		}
 	}
 	return true
-}
-
-// secretPathsOf walks a command's selection to find the secret fields in
-// it (List.Secrets.Fields).
-func (g *generator) secretPathsOf(def *ast.Definition, set ast.SelectionSet, path string, out *[]string, when map[string]string) {
-	for _, s := range set {
-		switch v := s.(type) {
-		case *ast.Field:
-			fd := def.Fields.ForName(v.Name)
-			if fd == nil {
-				continue
-			}
-			p := path + "." + v.Alias
-			if fd.Type.Elem != nil {
-				p += "[]"
-			}
-			g.noteSecret(def.Name, v.Name, p, out)
-			if w, ok := g.list.Secrets.When[def.Name+"."+v.Name]; ok && slices.Contains(*out, p) {
-				when[p] = w
-			}
-			if inner := g.schema.Types[fd.Type.Name()]; inner != nil && len(v.SelectionSet) > 0 {
-				g.secretPathsOf(inner, v.SelectionSet, p, out, when)
-			}
-		case *ast.InlineFragment:
-			if inner := g.schema.Types[v.TypeCondition]; inner != nil {
-				g.secretPathsOf(inner, v.SelectionSet, path, out, when)
-			}
-		}
-	}
 }
 
 func isComposite(d *ast.Definition) bool {

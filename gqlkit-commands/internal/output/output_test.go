@@ -105,11 +105,21 @@ func TestMask(t *testing.T) {
 		t.Fatalf("list mask: %s", b.String())
 	}
 	keyed := decode(t, `{"a":{"secret":"x"}}`)
-	MaskKeys(keyed, LeafNames([]string{".secret"}), "***")
+	MaskKeysWhen(keyed, map[string]bool{"secret": true}, nil, "***")
 	b.Reset()
 	_ = WriteJSONLine(&b, keyed)
 	if !strings.Contains(b.String(), `"***"`) {
 		t.Fatalf("key mask: %s", b.String())
+	}
+}
+
+// TestMaskWholeAnswer: the path "." is an answer that is itself secret.
+func TestMaskWholeAnswer(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]any{`"tok_1"`: "***", `null`: nil} {
+		if got := Mask(decode(t, in), []string{"."}, "***"); got != want {
+			t.Errorf("%s masked as %v, want %v", in, got, want)
+		}
 	}
 }
 
@@ -203,7 +213,7 @@ func TestMaskWhen(t *testing.T) {
 		t.Errorf("MaskWhen:\n got %s\nwant %s", b.String(), want)
 	}
 	keyed := decode(t, in)
-	MaskKeysWhen(keyed, LeafNames([]string{".values[].value"}), LeafWhen(map[string]string{".values[].value": "secret"}), "***")
+	MaskKeysWhen(keyed, map[string]bool{"value": true}, map[string]string{"value": "secret"}, "***")
 	b.Reset()
 	_ = WriteJSONLine(&b, keyed)
 	if b.String() != want {

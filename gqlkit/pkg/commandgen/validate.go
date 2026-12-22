@@ -12,7 +12,7 @@ import (
 )
 
 // validateDocuments checks every command, resolver and fallback document
-// against the schema, and computes secret paths from the real selection.
+// against the schema, and finds the secret fields of each command's real selection.
 func (g *generator) validateDocuments() error {
 	var errs []string
 	check := func(where, doc string) *ast.QueryDocument {
@@ -24,41 +24,12 @@ func (g *generator) validateDocuments() error {
 		return q
 	}
 	for _, c := range g.list.Commands {
-		c.SecretPaths, c.SecretWhen = nil, nil
+		c.SecretPaths, c.SecretWhen, c.SelectSecrets = nil, nil, nil
 		if c.Document == "" {
 			continue
 		}
-		q := check("command "+c.Name, c.Document)
-		if q == nil || len(q.Operations) == 0 {
-			continue
-		}
-		root, ok := q.Operations[0].SelectionSet[0].(*ast.Field)
-		if !ok {
-			continue
-		}
-		def := g.schema.Types[root.Definition.Type.Name()]
-		if def == nil || len(root.SelectionSet) == 0 {
-			continue
-		}
-		base := ""
-		if root.Definition.Type.Elem != nil {
-			base = "[]"
-		}
-		var paths []string
-		when := map[string]string{}
-		g.secretPathsOf(def, root.SelectionSet, base, &paths, when)
-		for i, p := range paths {
-			if strings.HasPrefix(p, "[]") {
-				paths[i] = "." + p
-				if w, ok := when[p]; ok {
-					delete(when, p)
-					when[paths[i]] = w
-				}
-			}
-		}
-		c.SecretPaths = paths
-		if len(when) > 0 {
-			c.SecretWhen = when
+		if q := check("command "+c.Name, c.Document); q != nil && len(q.Operations) > 0 {
+			g.findSecrets(c, q.Operations[0])
 		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(g.list.Arguments)) {

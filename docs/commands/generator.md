@@ -184,7 +184,7 @@ Every field of `commandspec.Command` is written into the generated code, so a ho
 | `Confirm` | nil | `&commandspec.Confirm{Message: "Delete todo {id}?"}` asks before running; `If: app.ReplaceAndApply` (a Go `func(vars map[string]any) bool` over the request's variables) asks only when it returns true (`When` is the same as a jq expression; `If` wins). Without a message the question is `Run <command>?`. |
 | `Output` | default columns for a list of objects | `Default` (format), `FormatFlag` (an extra flag that sets `-o`), `FormatShort` (its one-letter alias), `Formats` (allowed names; others exit 2), `Define` (formats for this command only), `Columns`, `From` (jq to the list a table shows). |
 | `Secrets` | `mask` | `mask` or `show` for this command's secret answer fields. |
-| `SecretPaths` | computed after the hooks | jq paths of secret fields in the selection, from `m.Secrets.Fields`. |
+| `SecretPaths`, `SelectSecrets` | computed after the hooks | Paths of the secret fields in the selection, and the secret fields `--select` could ask for, from `m.Secrets.Fields`. |
 | `Paging` | nil | Set with `m.Page`; see [Paging](#paging). |
 | `NoFlags` | none | Translation flags (by default name: `commandspec.FlagJQ`, `FlagDryRun`...) the runner does not add to this command, beside the ones that do not fit it. |
 | `Custom` | nil | Makes it a command written in Go; see [custom commands](#custom-commands-and-runner-hooks). |
@@ -233,7 +233,7 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `Output.Default.TTY` | table for lists, json otherwise | Format on a terminal. |
 | `Output.Default.Pipe` | `json` | Format when stdout is not a terminal; always compact, one line. |
 | `Output.Pretty` | `tty` | Indent JSON on a terminal; `always` or `never`. |
-| `Output.Unwrap` | true | Print the root field's value, not `{"data":{"field":...}}`. |
+| `Output.Unwrap` | true | Print the root field's value (`{"id":...}`); off, JSON and YAML keep the field's name around it (`{"todo":{"id":...}}`). |
 | `Output.ListStream` | true | With `--all` in a pipe: NDJSON instead of one array. |
 | `Output.Table.MaxColumns` | 8 | Most default columns; columns a hook sets are not cut. |
 | `Output.Table.Time` | `relative` | Times in tables: `relative` (`3h ago`), `local` or `rfc3339`. JSON keeps the server's text. |
@@ -331,12 +331,12 @@ Data goes to stdout only; notes, warnings and errors go to stderr. `--jq` runs b
 | Setting | Meaning |
 |---|---|
 | `a.Secret = true` | The argument is read only from `--<flag>-stdin` or a no-echo prompt. `--<flag> VALUE` is refused with exit 2, and the value is not echoed. |
-| `m.Secrets.Fields` | `Type.field` names whose values are secret in answers (`[]string{"RevealedValue.value"}`); each command's `SecretPaths` is computed from its document after the hooks. |
+| `m.Secrets.Fields` | `Type.field` names whose values are secret in answers (`[]string{"RevealedValue.value"}`); a name the schema does not have fails generation. A field is secret through an interface too (`Item.value` when `Vault.value` is), and a root field can be named (`Mutation.rollToken`) when its whole answer is secret. Each command's `SecretPaths` is computed from its document after the hooks. |
 | `m.Secrets.When` | Makes a secret field conditional: `map[string]string{"ExportedValue.value": "secret"}` masks `value` only in objects whose Boolean field `secret` is true or missing; a row whose `secret` is false prints as it is. Each command's `SecretWhen` is computed with its `SecretPaths`. The key must also be in `Fields`. |
 | `m.Secrets.Mask` | What replaces a secret value in `json`, `yaml` and `table` (`••••••`). |
 | `c.Secrets = commandspec.SecretsShow` | This command prints its secret fields (an export made to hand values to other programs). |
 
-A secret answer field is masked in `json`, `yaml` and `table` unless `--show-secrets` is given; `keyvalue`, `lines`, `template` and `go` formats exist to hand values to other programs, so they always get real values. Nothing is secret unless a hook says so; the summary hints at string arguments named like `password`, `secret` or `token`.
+A secret answer field is masked in `json`, `yaml` and `table` unless `--show-secrets` is given, also when `--select` asks for it under an alias or at a depth the default selection does not reach; `keyvalue`, `lines`, `template` and `go` formats exist to hand values to other programs, so they always get real values. Nothing is secret unless a hook says so; the summary hints at string arguments named like `password`, `secret` or `token`.
 
 An app can add a mask mode for AI agents with the runner's `Options.MaskSecrets` (a `func() bool` the app answers from its own flag or environment variable): while it returns true, every secret field is masked in every format, over `--show-secrets` and `SecretsShow`, and fields named like a secret field are masked in `api graphql` answers. Custom commands ask `ctx.MaskSecrets()` and print `ctx.Mask()`. See [agents.md](agents.md#secrets).
 
@@ -527,7 +527,7 @@ The runner adds these flags to each generated command (and to a bare group that 
 | `--all` | paged commands | Follow every page. |
 | `--limit N` | paged commands | Stop after N items (and the page size). |
 | `-y, --yes` | commands that confirm, custom commands | Answer yes to confirmations. |
-| `--show-secrets` | commands with secret fields, custom commands | Print secret fields unmasked. |
+| `--show-secrets` | commands whose answer has secret fields or whose `--select` can ask for one, custom commands | Print secret fields unmasked. |
 | `--no-headers` | commands that can print a table, custom commands | Tables without a header row. |
 
 Each one appears only where it fits, and never where the command's `NoFlags` names it. **The API's own arguments keep their names**: on a command whose argument already takes one of these names (`searchProducts(limit: Int)` as a price cap, `approveRefund(yes: Boolean)`), the argument keeps the flag and its value is sent as given; the runner adds its own there as `--cli-<name>` (no short form) only where it needs one, and the summary notes it. A paged command whose page-size argument's flag is `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix (lowercase letters, digits and hyphens, starting with a letter); `describe --json` and `describe --llms` use it too. The generator's summary notes name the default prefix, since the prefix is the app's run-time choice.

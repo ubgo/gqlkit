@@ -6,6 +6,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -73,26 +74,34 @@ func globMatch(glob, name string) bool {
 }
 
 // runBeforeHooks runs the before hooks of a call on a copy of its
-// variables; non-redacted variable changes are kept.
+// variables and keeps their changes, except to a secret the hook did not
+// see (it got [redacted]): that one keeps its real value, at the top level
+// or inside an input object.
 func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.Before, c.command) {
-		v := redactVars(*vars, c.secretVars)
+		hidden := c.secretVars
 		if reg.secrets {
-			v = redactVars(*vars, nil)
+			hidden = nil
 		}
-		hc := &HookCtx{Phase: PhaseBefore, Command: c.command, Document: c.doc, Variables: v}
+		hc := &HookCtx{Phase: PhaseBefore, Command: c.command, Document: c.doc, Variables: redactVars(*vars, hidden)}
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)
 		}
+		next := redactVars(*vars, nil)
 		for k, x := range hc.Variables {
-			if !reg.secrets && c.secretVars[k] {
-				continue
-			}
-			if *vars == nil {
-				*vars = map[string]any{}
-			}
-			(*vars)[k] = x
+			next[k] = output.Clone(x)
 		}
+		for name := range hidden {
+			from, key, given := varAt(*vars, name)
+			to, _, there := varAt(next, name)
+			switch {
+			case given && there:
+				to[key] = from[key]
+			case there:
+				delete(to, key) // the hook made up a secret nobody gave
+			}
+		}
+		*vars = next
 	}
 	return nil
 }

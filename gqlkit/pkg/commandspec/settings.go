@@ -104,6 +104,11 @@ type Secrets struct {
 	// the same object ("secret"), and the field is masked only where that
 	// field is true or missing. A row whose flag is false prints as it is.
 	When map[string]string `json:"when,omitempty"`
+	// AlwaysMask is computed by the generator: the field names whose
+	// condition cannot be read from an answer alone, because another
+	// secret field of that name has no such condition while its type has a
+	// field called like it. Selections written by hand mask them always.
+	AlwaysMask []string `json:"alwaysMask,omitempty"`
 }
 
 // Errors is List.Errors: how errors map to exit codes.

@@ -56,74 +56,13 @@ func (inv *invocation) pretty() bool {
 	return inv.app.tty(stdout)
 }
 
-// masks reports whether a format masks secret fields.
-func masks(f commandspec.Format) bool {
-	switch f.Kind {
-	case commandspec.FormatJSON, commandspec.FormatYAML, commandspec.FormatTable:
-		return true
-	}
-	return false
-}
-
-// showSecrets reports whether secrets print unmasked for a command.
-func (inv *invocation) showSecrets(c *commandspec.Command, f commandspec.Format) bool {
-	if inv.forceMask() {
-		// The app's mask mode (an agent at the keyboard) masks in every
-		// format, over --show-secrets and "secrets": "show".
-		return false
-	}
-	if inv.g.showSecrets || !masks(f) {
-		return true
-	}
-	// "secrets": "show" shows real values in the formats made to hand values
-	// over; the table still masks.
-	return c != nil && c.Secrets == commandspec.SecretsShow && f.Kind != commandspec.FormatTable
-}
-
-// mask masks secret fields of an answer in place.
-func (inv *invocation) mask(c *commandspec.Command, data any) {
-	if c == nil {
-		if inv.forceMask() {
-			// No command (api graphql): every field named like a secret
-			// field, under its condition.
-			keys, when := inv.secretFieldNames()
-			output.MaskKeysWhen(data, keys, when, inv.list.Secrets.Mask)
-		}
-		return
-	}
-	if inv.g.selectSet != "" {
-		output.MaskKeysWhen(data, output.LeafNames(c.SecretPaths), output.LeafWhen(c.SecretWhen), inv.list.Secrets.Mask)
-		return
-	}
-	output.MaskWhen(data, c.SecretPaths, c.SecretWhen, inv.list.Secrets.Mask)
-}
-
-// forceMask reports whether the app turned its mask mode on for this run
-// (Options.MaskSecrets).
-func (inv *invocation) forceMask() bool {
-	return inv.app.opts.MaskSecrets != nil && inv.app.opts.MaskSecrets()
-}
-
-// secretFieldNames is the field names of List.Secrets.Fields ("value" of
-// "RevealedValue.value") with their conditions.
-func (inv *invocation) secretFieldNames() (map[string]bool, map[string]string) {
-	keys, when := map[string]bool{}, map[string]string{}
-	for _, f := range inv.list.Secrets.Fields {
-		_, name, ok := strings.Cut(f, ".")
-		if !ok {
-			continue
-		}
-		keys[name] = true
-		if w := inv.list.Secrets.When[f]; w != "" {
-			when[name] = w
-		}
-	}
-	return keys, when
-}
-
 // printResult writes a command's answer: mask, --jq, --limit, format.
 func (inv *invocation) printResult(c *commandspec.Command, r *Result) error {
-	if err := inv.print(c, output.Clone(r.data), c != nil && c.List); err != nil {
+	field := ""
+	if c != nil && !commandspec.IsTrue(inv.list.Output.Unwrap) {
+		field = c.Field
+	}
+	if err := inv.print(c, output.Clone(r.data), c != nil && c.List, field); err != nil {
 		return err
 	}
 	if r.partial != nil {
@@ -133,17 +72,24 @@ func (inv *invocation) printResult(c *commandspec.Command, r *Result) error {
 }
 
 // print writes one value through the selected format, masked and cut to
-// --limit.
-func (inv *invocation) print(c *commandspec.Command, data any, isList bool) error {
+// --limit. A field (List.Output.Unwrap off) puts the value back under its
+// root field in JSON and YAML; the other formats read their paths from the
+// value itself.
+func (inv *invocation) print(c *commandspec.Command, data any, isList bool, field string) error {
 	f, err := inv.formatFor(c, isList)
 	if err != nil {
 		return err
 	}
 	if !inv.showSecrets(c, f.def) {
-		inv.mask(c, data)
+		data = inv.mask(c, data)
 	}
 	if inv.g.limit > 0 {
 		data = truncate(data, inv.g.limit)
+	}
+	if field != "" && (f.def.Kind == commandspec.FormatJSON || f.def.Kind == commandspec.FormatYAML) {
+		o := newObject()
+		o.Set(field, data)
+		data = o
 	}
 	return inv.printAs(c, data, f)
 }

@@ -68,6 +68,7 @@ func (inv *invocation) apiCommand() *cobra.Command {
 				}
 				vars[k] = x
 			}
+			inv.written = doc
 			cl := &call{command: "api graphql", kind: documentKind(doc), doc: doc, vars: vars}
 			if inv.g.dryRun {
 				return inv.printDryRun(&commandspec.Command{}, cl)

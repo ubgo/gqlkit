@@ -28,7 +28,10 @@ type invocation struct {
 	list *commandspec.List
 	g    globals
 	// cmd is the running cobra command, handed to Send and Value.
-	cmd        *cobra.Command
+	cmd *cobra.Command
+	// written is the document when the person wrote (part of) it: api
+	// graphql, --select. Masking follows its aliases.
+	written    string
 	stdinTaken string // the flag that read stdin, so a second reader is refused
 
 	flags Flags // the running command's flags

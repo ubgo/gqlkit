@@ -35,10 +35,10 @@ func FlagFor(set map[string]FlagSetting, flag string) (name, short string, on bo
 
 // RunnerAdds reports whether the runner adds a translation flag to a
 // command: --all and --limit on paged commands, --yes where it confirms,
-// --show-secrets where the answer has secret fields, --select where the
-// answer has fields, --no-headers where a table is possible (Tableable);
-// custom commands get all but --select, the rest everywhere; never one in
-// the command's NoFlags. The runner mounts by it and llms.txt and describe
+// --show-secrets where the answer has secret fields or --select can ask for
+// one, --select where the answer has fields, --no-headers where a table is
+// possible (Tableable); a new custom command gets all but --select, the
+// rest everywhere; never one in the command's NoFlags. The runner mounts by it and llms.txt and describe
 // list by it, so they cannot disagree.
 func RunnerAdds(l *List, c *Command, flag string) bool {
 	if slices.Contains(c.NoFlags, flag) {
@@ -52,7 +52,7 @@ func RunnerAdds(l *List, c *Command, flag string) bool {
 	case FlagYes:
 		return c.Confirm != nil || custom
 	case FlagShowSecrets:
-		return len(c.SecretPaths) > 0 || custom
+		return len(c.SecretPaths) > 0 || custom || (len(c.SelectSecrets) > 0 && RunnerAdds(l, c, FlagSelect))
 	case FlagSelect:
 		return c.Field != "" && fields
 	case FlagNoHeaders:

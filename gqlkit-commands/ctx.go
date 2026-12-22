@@ -89,7 +89,14 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	cl := &call{command: cmd.Name, field: cmd.Field, kind: commandKind(cmd), doc: cmd.Document, vars: v, secretVars: secret, sensitive: cmd.Sensitive}
+	doc := cmd.Document
+	if cmd == c.command {
+		// The command this handler replaces: --select is about its answer.
+		if doc, err = c.inv.document(cmd); err != nil {
+			return nil, err
+		}
+	}
+	cl := &call{command: cmd.Name, field: cmd.Field, kind: commandKind(cmd), doc: doc, vars: v, secretVars: secret, sensitive: cmd.Sensitive}
 	if c.inv.g.dryRun {
 		return nil, c.inv.printDryRun(cmd, cl)
 	}
@@ -152,7 +159,7 @@ func (c *Ctx) Print(v any) error {
 		data = d
 	}
 	_, isList := data.([]any)
-	return c.inv.print(c.command, data, isList)
+	return c.inv.print(c.command, data, isList, "")
 }
 
 // IsTerminal reports whether stdin is a terminal.

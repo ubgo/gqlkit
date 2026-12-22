@@ -38,13 +38,13 @@ func (inv *invocation) readSecretPrompt(what, prompt, stdinFlag string) (string,
 	if f, ok := inv.app.in.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
 		b, err := term.ReadPassword(int(f.Fd()))
 		fmt.Fprintln(inv.app.errOut)
-		return strings.TrimSpace(string(b)), err
+		return string(b), err
 	}
 	line, err := bufio.NewReader(inv.app.in).ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
 		return "", err
 	}
-	return strings.TrimSpace(line), nil
+	return trimNewline(line), nil
 }
 
 // promptLine asks a question on stderr and reads one line.
