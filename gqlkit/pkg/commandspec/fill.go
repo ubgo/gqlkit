@@ -1,6 +1,9 @@
 package commandspec
 
-import "maps"
+import (
+	"maps"
+	"slices"
+)
 
 // Defaults that are not a closed set of choices.
 const (
@@ -33,8 +36,10 @@ var HintConfirmVerbs = []string{"delete", "remove", "revoke"}
 var DefaultHTTPExits = map[string]int{"401": ExitUnauthenticated, "403": ExitForbidden, "404": ExitNotFound, "409": ExitConflict, "429": ExitRateLimited, HTTP5xx: ExitUnavailable}
 
 // FillList sets every default of the list's settings, values, resolvers
-// and commands, in place. It is idempotent.
+// and commands, in place, and drops nil entries: setting one to nil is how
+// a hook removes it. It is idempotent.
 func FillList(l *List) {
+	dropNil(l)
 	fillValues(l)
 	fillFlags(&l.Flags)
 	fillOutput(&l.Output)
@@ -46,6 +51,26 @@ func FillList(l *List) {
 	for _, c := range l.Commands {
 		fillCommand(c)
 	}
+}
+
+func dropNil(l *List) {
+	dropNilEntries(l.Values)
+	dropNilEntries(l.Arguments)
+	dropNilEntries(l.Output.Formats)
+	l.Commands = slices.DeleteFunc(l.Commands, func(c *Command) bool { return c == nil })
+	for _, c := range l.Commands {
+		c.Args = slices.DeleteFunc(c.Args, func(a *Arg) bool { return a == nil })
+		if c.Custom != nil {
+			dropNilEntries(c.Custom.Flags)
+		}
+		if c.Output != nil {
+			dropNilEntries(c.Output.Define)
+		}
+	}
+}
+
+func dropNilEntries[T any](m map[string]*T) {
+	maps.DeleteFunc(m, func(_ string, v *T) bool { return v == nil })
 }
 
 // fillValues fills Values and Arguments.

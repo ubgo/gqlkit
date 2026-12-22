@@ -238,7 +238,6 @@ func (g *generator) checkFlags(cmd *commandspec.Command) {
 		}
 		return !a.Secret || !seen[flag+"-stdin"]
 	}
-	shorts := map[string]bool{}
 	for _, a := range cmd.Args {
 		if a.Flag == "" {
 			continue
@@ -268,14 +267,6 @@ func (g *generator) checkFlags(cmd *commandspec.Command) {
 		seen[a.Flag] = true
 		if a.Secret {
 			seen[a.Flag+"-stdin"] = true
-		}
-		if a.Short != "" {
-			if shorts[a.Short] {
-				note(fmt.Sprintf("-%s (argument %s) is already a short flag of the command; dropped", a.Short, a.Name))
-				a.Short = ""
-			} else {
-				shorts[a.Short] = true
-			}
 		}
 		if isGlobalFlag(a.Flag) {
 			note(fmt.Sprintf("--%s is the API's argument %s, sent as given; the runner adds no --%s here (where it needs one, it is --%s%s)", a.Flag, a.Name, a.Flag, commandspec.ClashPrefix, a.Flag))

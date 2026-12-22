@@ -89,10 +89,10 @@ List clash results
 
 - `--filter-limit` int
 - `--filter-name` string
-- `--filter-json` object: The whole LimitFilter; field flags override its fields
+- `--filter-json` JSON, @file or -: The whole LimitFilter; field flags override its fields
 - `--other-limit` int
 - `--other-name` string
-- `--other-json` object: The whole LimitFilter; field flags override its fields
+- `--other-json` JSON, @file or -: The whole LimitFilter; field flags override its fields
 
 ### `shapes widget count`
 
@@ -108,8 +108,8 @@ Create a widget
 - `--count` int
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
 - `--tags` list of string
-- `--meta` json
-- `--input-json` object: The whole WidgetInput; field flags override its fields
+- `--meta` JSON, @file or -
+- `--input-json` JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 ### `shapes widget delete`
 
@@ -133,7 +133,7 @@ Widgets in Relay pages.
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
 - `--tags` list of string
 - `--filter-after` time: Created after this time.
-- `--filter-json` object: The whole WidgetFilter; field flags override its fields
+- `--filter-json` JSON, @file or -: The whole WidgetFilter; field flags override its fields
 
 ### `shapes widget page`
 
@@ -141,7 +141,7 @@ List widgets by offset
 
 - `--limit` int
 - `--offset` int
-- `--page-json` object: The whole PageInput; field flags override its fields
+- `--page-json` JSON, @file or -: The whole PageInput; field flags override its fields
 
 `--limit` is the API's argument.
 
@@ -154,8 +154,8 @@ Update a widget
 - `--count` int
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
 - `--tags` list of string
-- `--meta` json
-- `--input-json` object: The whole WidgetInput; field flags override its fields
+- `--meta` JSON, @file or -
+- `--input-json` JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 ## Output
 

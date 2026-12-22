@@ -73,7 +73,7 @@ Create a product.
 - `--title` string, required
 - `--price-cents` int, required
 - `--tags` list of string
-- `--input-json` object: The whole ProductInput; field flags override its fields
+- `--input-json` JSON, @file or -: The whole ProductInput; field flags override its fields
 
 ### `acme-shop product delete ID`
 

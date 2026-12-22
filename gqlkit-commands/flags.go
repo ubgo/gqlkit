@@ -93,6 +93,13 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 		return ""
 	}
 	var errs []string
+	// A flag of the command with the name of the app's own would hide it
+	// here: Send would read the command's --host as the app's.
+	fs.VisitAll(func(f *pflag.Flag) {
+		if t := inApp(f.Name, f.Shorthand); t != "" {
+			errs = append(errs, fmt.Sprintf("%s: %s clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags)", c.Name, t))
+		}
+	})
 	add := func(flag string, define func(name, short string)) {
 		name, short, on := inv.flag(flag)
 		if !on || slices.Contains(c.NoFlags, flag) {
@@ -191,10 +198,10 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 		if a.Flag == "" || a.Positional > 0 || fs.Lookup(a.Flag) != nil {
 			continue
 		}
-		doc := argHelp(a)
+		doc := inv.argHelp(a)
 		switch {
 		case a.Secret:
-			fs.Bool(a.Flag+"-stdin", false, "read "+a.Name+" from stdin (secret)")
+			fs.BoolP(a.Flag+"-stdin", a.Short, false, "read "+a.Name+" from stdin (secret)")
 			fs.String(a.Flag, "", "")
 			_ = fs.MarkHidden(a.Flag)
 		case a.Bool != nil || a.Invert != nil || (a.Kind == commandspec.ArgBool && !a.List):
@@ -214,28 +221,13 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 	}
 }
 
-func argHelp(a *commandspec.Arg) string {
-	doc := a.Doc
-	var notes []string
-	if a.Needed() {
-		notes = append(notes, "required")
+// argHelp is an argument's description with its notes after it.
+func (inv *invocation) argHelp(a *commandspec.Arg) string {
+	notes := commandspec.ArgNotes(inv.list, a)
+	if len(notes) == 0 {
+		return a.Doc
 	}
-	if len(a.Choices) > 0 {
-		notes = append(notes, "one of "+strings.Join(a.Choices, "|"))
-	}
-	if a.File {
-		notes = append(notes, "a file path, or - for stdin")
-	}
-	if a.Kind == commandspec.ArgObject || a.Kind == commandspec.ArgJSON {
-		notes = append(notes, "JSON, @file or -")
-	}
-	if len(notes) > 0 {
-		if doc != "" {
-			doc += " "
-		}
-		doc += "(" + strings.Join(notes, "; ") + ")"
-	}
-	return doc
+	return strings.TrimSpace(a.Doc + " (" + strings.Join(notes, "; ") + ")")
 }
 
 // flagValueInError matches pflag's `invalid argument "VALUE" for` so a flag

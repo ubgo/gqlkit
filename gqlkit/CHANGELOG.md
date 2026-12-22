@@ -24,6 +24,9 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - The summary no longer says that every paging comes "from hook": `PagingFromHook` and `SummaryPaged.From` are gone.
 
 ### Fixed
+- `pkg/commandspec`: `ValidateList` refuses flags the runner could not mount, naming the setting: two flags or two short forms with one name (an argument, a value, a custom flag, the format flag), `--help` and `-h`, a name with a blank or `=`, positions with a gap or a double. Some made the app panic at start-up, others dropped one of the two. It also refuses `Positional` and `Passthrough` on a wrapped command, which takes the generated command's own arguments.
+- `pkg/commandspec`: an entry a hook sets to nil (a value, a format, an argument, a custom flag) is removed, as a nil command already was; it was a panic.
+- `pkg/commandspec`: llms.txt no longer tells the reader to pass `--` for a translation flag the app turned off, and it says how JSON is given (`JSON, @file or -`), as the help does. The new `Usage` and `ArgNotes` write those lines for both.
 - `pkg/commandgen`: every error of `Generate` and `Build` starts with `commandgen: `, once; only some did. `Generate` refuses an empty `Config.Output` before it reads the schema and runs the hooks.
 - `pkg/commandgen`: a page-size, offset or page-number argument the schema requires (`limit: Int!`) gets the first page's value as its default. It showed "(required)", and even `--all` failed without it.
 - `pkg/commandgen`: a `Secrets.Fields` or `Secrets.When` entry the schema does not have fails `Generate`; a misspelt one masked nothing. A secret field read through an interface, and a root field that is itself secret (`Mutation.rollToken`), are masked. The new `Command.SelectSecrets` lists the secret fields `--select` could ask for.

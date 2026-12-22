@@ -58,3 +58,7 @@ Every bug found in the generator or the runner, and the test that rebuilds it fr
 | `--limit 0` and `--limit -1` printed every item. | The flag takes 1 or more. | `TestLimitTakesOneOrMore` |
 | A paged command whose schema requires the page size or the position asked the person for it, `--all` included. | The generator gives those arguments the first page's value. | `TestRequiredPagingArguments` |
 | `Ctx.Call` ignored an argument name the command does not have, so a misspelt filter returned everything. | It fails with code `internal`, naming the argument. | `TestGoMistakesAreInternal` |
+| With a translation flag turned off, llms.txt told the reader to pass `--`. | A flag that is off is left out of every sentence. | `gqlkit/pkg/commandspec` `TestLlmsWithoutAFlag` |
+| Two flags with one name or short form, `-h`, a two-letter short on a custom flag, or a nil entry generated fine; the app then panicked in pflag at start-up. | `ValidateList` checks the flags of every command as the runner mounts them; `FillList` drops nil entries. | `gqlkit/pkg/commandspec` `TestValidate`, `TestNilEntries` |
+| An API argument named like the app's own persistent flag (`host`) hid it on that command, and the app's `Send` read the argument as its server address. | `Mount` fails, naming both. | `TestMountRefusesClashes` |
+| A wrapped command's declared flags and a secret's short form were in llms.txt and `describe` but not on the command. | Both are mounted. | `TestWrapperFlags` |

@@ -83,7 +83,7 @@ Create a todo
 - `--user-id` string, required
 - `--priority` int
 - `--tags` list of string
-- `--input-json` object: The whole NewTodo; field flags override its fields
+- `--input-json` JSON, @file or -: The whole NewTodo; field flags override its fields
 
 ### `acme todo delete ID`
 
@@ -107,9 +107,9 @@ List todos
 - `--done` bool
 - `--min-priority` int
 - `--has-tag` string
-- `--filter-json` object: The whole TodoFilter; field flags override its fields
+- `--filter-json` JSON, @file or -: The whole TodoFilter; field flags override its fields
 - `--offset` int
-- `--pagination-json` object: The whole PaginationInput; field flags override its fields
+- `--pagination-json` JSON, @file or -: The whole PaginationInput; field flags override its fields
 
 Paged: --all follows every page, --limit N stops after N items.
 
@@ -121,10 +121,10 @@ List todos
 - `--done` bool
 - `--min-priority` int
 - `--has-tag` string
-- `--filter-json` object: The whole TodoFilter; field flags override its fields
+- `--filter-json` JSON, @file or -: The whole TodoFilter; field flags override its fields
 - `--limit` int
 - `--offset` int
-- `--pagination-json` object: The whole PaginationInput; field flags override its fields
+- `--pagination-json` JSON, @file or -: The whole PaginationInput; field flags override its fields
 
 `--limit` is the API's argument.
 
@@ -153,7 +153,7 @@ Update a todo
 - `--done` bool
 - `--priority` int
 - `--tags` list of string
-- `--input-json` object: The whole UpdateTodoInput; field flags override its fields
+- `--input-json` JSON, @file or -: The whole UpdateTodoInput; field flags override its fields
 
 ### `acme user get ID`
 

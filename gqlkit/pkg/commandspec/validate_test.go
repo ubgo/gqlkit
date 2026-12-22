@@ -76,6 +76,17 @@ func TestValidate(t *testing.T) {
 		{"command: default format", cmd(Command{Output: &CommandOutput{Default: "envv"}}), `Output.Default: "envv" is not one of json, table, yaml`},
 		{"command: formats without a default", cmd(Command{Output: &CommandOutput{Formats: []string{FormatYAML}}}), "Output.Default is needed: json"},
 		{"command: custom flag", cmd(Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeAdd, Flags: map[string]*CustomFlag{"n": {Type: "float"}}}}), "Custom.Flags.n.Type"},
+		{"command: custom short", cmd(Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeAdd, Flags: map[string]*CustomFlag{"n": {Type: CustomFlagBool, Short: "nn"}}}}), `Custom.Flags.n.Short "nn" must be one letter`},
+		{"command: wrap positional", cmd(Command{Document: "{x}", Custom: &CustomSpec{Mode: ModeWrap, Positional: []string{"A"}}}), "a wrapped command takes the arguments of the generated one"},
+		{"command: flag name", arg(Arg{Flag: "a b"}), `argument v: "a b" is not a flag name`},
+		{"command: flag taken", cmd(Command{Args: []*Arg{{Name: "a", Kind: ArgString, Flag: "f"}}, Output: &CommandOutput{FormatFlag: "f"}}), "Output.FormatFlag: the flag --f is taken by argument a"},
+		{"command: secret stdin taken", cmd(Command{Args: []*Arg{{Name: "a", Kind: ArgString, Flag: "p", Secret: true}, {Name: "b", Kind: ArgString, Flag: "p-stdin"}}}), "argument b: the flag --p-stdin is taken by argument a"},
+		{"command: help taken", arg(Arg{Flag: "help"}), "the flag --help is taken by cobra's help"},
+		{"command: short taken", cmd(Command{Args: []*Arg{{Name: "a", Kind: ArgString, Flag: "a", Short: "x"}, {Name: "b", Kind: ArgString, Flag: "b", Short: "x"}}}), "argument b: the short flag -x is taken by argument a"},
+		{"command: short h", arg(Arg{Flag: "f", Short: "h"}), "the short flag -h is taken by cobra's help"},
+		{"command: position gap", arg(Arg{Positional: 2}), "no argument at position 1 of 1"},
+		{"command: position twice", cmd(Command{Args: []*Arg{{Name: "a", Kind: ArgString, Positional: 1}, {Name: "b", Kind: ArgString, Positional: 1}}}), "arguments a and b have the same position 1"},
+		{"command: variadic", arg(Arg{Positional: 1, Variadic: true}), "a variadic argument must be a list"},
 		{"command: values", cmd(Command{Values: []string{"nope"}}), `Values: no value named "nope"`},
 		{"command: secrets", cmd(Command{Secrets: "hide"}), "command x: Secrets"},
 		{"command: no flags", cmd(Command{NoFlags: []string{"color"}}), "command x: NoFlags"},
@@ -181,5 +192,29 @@ func TestClosedSets(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// TestNilEntries: a hook removes an entry by setting it to nil; Mount and
+// the generator used to panic on one.
+func TestNilEntries(t *testing.T) {
+	t.Parallel()
+	l := &List{
+		Values:    map[string]*Value{"v": nil},
+		Arguments: map[string]*ListBinding{"a": nil},
+		Output:    Output{Formats: map[string]*Format{"f": nil}},
+		Commands: []*Command{nil, {
+			Name: "x", Kind: KindCustom, Args: []*Arg{nil},
+			Custom: &CustomSpec{Mode: ModeAdd, Flags: map[string]*CustomFlag{"n": nil}},
+			Output: &CommandOutput{Define: map[string]*Format{"d": nil}},
+		}},
+	}
+	FillList(l)
+	if err := ValidateList(l); err != nil {
+		t.Fatal(err)
+	}
+	c := l.Commands[0]
+	if n := len(l.Values) + len(l.Arguments) + len(l.Output.Formats) + len(c.Args) + len(c.Custom.Flags) + len(c.Output.Define); n != 0 || len(l.Commands) != 1 {
+		t.Fatalf("%d nil entries left, %d commands", n, len(l.Commands))
 	}
 }

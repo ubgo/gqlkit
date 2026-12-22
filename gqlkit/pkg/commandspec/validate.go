@@ -12,6 +12,12 @@ import (
 // appNamePattern is the allowed shape of app.name.
 var appNamePattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
+// flagPattern is a flag name a shell and pflag take: no blank, no "=".
+var flagPattern = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]*$`)
+
+// helpShort is cobra's -h.
+const helpShort = "h"
+
 // ValidateList checks the list against the closed sets and rules (a
 // one-letter short flag, a known format kind, an exit code in range). It
 // expects FillList to have run; every problem is reported, by where it is.
@@ -243,6 +249,8 @@ func (ck *checker) command(c *Command) {
 	for _, a := range c.Args {
 		ck.arg(key+": argument "+a.Name, a)
 	}
+	ck.positionals(key, c)
+	ck.commandFlags(key, c)
 	if o := c.Output; o != nil {
 		ck.short(key+": Output.FormatShort", o.FormatShort)
 		if o.FormatShort != "" && o.FormatFlag == "" {
@@ -261,14 +269,61 @@ func (ck *checker) command(c *Command) {
 	}
 }
 
+// commandFlags checks the names and short forms of the flags a command
+// mounts: pflag panics on a taken one, at start-up, on every run.
+func (ck *checker) commandFlags(key string, c *Command) {
+	names, shorts := map[string]string{FlagHelp: "cobra's help"}, map[string]string{helpShort: "cobra's help"}
+	for _, f := range ownFlags(ck.list, c) {
+		if !flagPattern.MatchString(f.name) {
+			ck.bad("%s: %s: %q is not a flag name", key, f.from, f.name)
+		}
+		if by, taken := names[f.name]; taken {
+			ck.bad("%s: %s: the flag --%s is taken by %s", key, f.from, f.name, by)
+		}
+		names[f.name] = f.from
+		if by, taken := shorts[f.short]; taken && f.short != "" {
+			ck.bad("%s: %s: the short flag -%s is taken by %s", key, f.from, f.short, by)
+		}
+		shorts[f.short] = f.from
+	}
+}
+
+// positionals checks that positions count from 1 with no gap, and that
+// only the last takes the rest.
+func (ck *checker) positionals(key string, c *Command) {
+	at := map[int]*Arg{}
+	for _, a := range c.Args {
+		if a.Positional == 0 {
+			continue
+		}
+		if by := at[a.Positional]; by != nil {
+			ck.bad("%s: arguments %s and %s have the same position %d", key, by.Name, a.Name, a.Positional)
+		}
+		at[a.Positional] = a
+	}
+	n := len(at)
+	for i := 1; i <= n; i++ {
+		switch a := at[i]; {
+		case a == nil:
+			ck.bad("%s: no argument at position %d of %d", key, i, n)
+		case a.Variadic && (i != n || !a.List):
+			ck.bad("%s: argument %s: a variadic argument must be a list and the last positional", key, a.Name)
+		}
+	}
+}
+
 func (ck *checker) custom(key string, c *Command) {
 	cu := c.Custom
 	ck.oneOf(key+".Mode", cu.Mode, ModeValues)
 	if (cu.Mode == ModeWrap || cu.Mode == ModeReplace) && c.Document == "" {
 		ck.bad("%s: mode %s is for a generated command (one with a Document); a new command is mode %s", key, cu.Mode, ModeAdd)
 	}
+	if cu.Mode == ModeWrap && (cu.Passthrough || len(cu.Positional) > 0) {
+		ck.bad("%s: a wrapped command takes the arguments of the generated one; Positional and Passthrough are for modes %s and %s", key, ModeAdd, ModeReplace)
+	}
 	for name, f := range cu.Flags {
 		ck.oneOf(key+".Flags."+name+".Type", f.Type, CustomFlagValues)
+		ck.short(key+".Flags."+name+".Short", f.Short)
 	}
 }
 

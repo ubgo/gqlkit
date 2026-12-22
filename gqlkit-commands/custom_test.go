@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -272,5 +273,33 @@ func TestGoMistakesAreInternal(t *testing.T) {
 		if r.code != commandspec.ExitAPIError || !strings.Contains(r.stderr, `"code":"internal"`) || !strings.Contains(r.stderr, strings.ReplaceAll(tc.want, `"`, `\"`)) || len(e.fake.requests()) != 0 {
 			t.Errorf("%s: exit %d, %d requests, %s", name, r.code, len(e.fake.requests()), r.stderr)
 		}
+	}
+}
+
+// TestWrapperFlags (regression): the flags a wrapped command declares were
+// in llms.txt and describe and not on the command; so was the short form of
+// a secret.
+func TestWrapperFlags(t *testing.T) {
+	t.Parallel()
+	list := genList(t, `type Mutation { addKey(name: String!, secret: String!): Boolean! } type Query { ping: Boolean }`,
+		commandgen.Hook(func(m *commandgen.Model) error {
+			m.App.Name = "acme"
+			c := m.Field("addKey")
+			c.Arg("secret").Secret, c.Arg("secret").Short = true, "s"
+			c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap, Flags: map[string]*commandspec.CustomFlag{"quiet": {Type: commandspec.CustomFlagBool, Short: "q"}}}
+			return nil
+		}))
+	e := newEnv(t, list)
+	e.fake.on("addKey", "true")
+	quiet := false
+	e.setup = func(a *App) {
+		a.Wrap("key add", func(c *Ctx, next func() (*Result, error)) (*Result, error) {
+			quiet = c.Flags.Bool("quiet")
+			return next()
+		})
+	}
+	r := e.run("k1", "key", "add", "--name", "n", "-q", "-s")
+	if r.code != 0 || !quiet || e.fake.requests()[0].Variables["secret"] != "k1" {
+		t.Fatalf("exit %d, quiet %v, %s", r.code, quiet, r.stderr)
 	}
 }

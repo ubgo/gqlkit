@@ -112,6 +112,19 @@ func TestMountRefusesClashes(t *testing.T) {
 			t.Errorf("%s: %v, want %q", c.name, err, c.want)
 		}
 	}
+	// A flag of the command's own.
+	for _, edit := range []func(c *commandspec.Command){
+		func(c *commandspec.Command) { c.Args[0].Flag, c.Args[0].Positional = "host", 0 },
+		func(c *commandspec.Command) { c.Args[0].Flag, c.Args[0].Short, c.Args[0].Positional = "id", "H", 0 },
+	} {
+		l := decodeList(t, list)
+		edit(l.Command("order get"))
+		r := appRoot()
+		r.PersistentFlags().BoolP("human", "H", false, "the app's own -H")
+		if _, err := Mount(r, l, Options{Send: send}); err == nil || !strings.Contains(err.Error(), "clashes with a flag of the app; rename one") {
+			t.Errorf("own flag: %v", err)
+		}
+	}
 	// Renaming the clashing flag fixes it.
 	r := appRoot()
 	r.PersistentFlags().StringP("out", "o", "", "the app's own -o")

@@ -83,7 +83,6 @@ func (g *generator) build(pkg string) (*Model, error) {
 // the commands by name.
 func (g *generator) finish() error {
 	l := g.list
-	l.Commands = slices.DeleteFunc(l.Commands, func(c *commandspec.Command) bool { return c == nil })
 	commandspec.FillList(l)
 	for _, c := range l.Commands {
 		if c.Name = strings.Join(strings.Fields(c.Name), " "); c.Name == "" {

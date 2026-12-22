@@ -153,24 +153,6 @@ func (inv *invocation) listVerb() string {
 
 // commandFor builds the cobra command of one list entry.
 func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Command {
-	use := leaf
-	for _, a := range c.Args {
-		if a.Positional > 0 {
-			p := commandspec.EnvName(a.Name)
-			if a.Variadic {
-				p += "..."
-			}
-			use += " " + p
-		}
-	}
-	if c.Custom != nil {
-		for _, p := range c.Custom.Positional {
-			use += " " + p
-		}
-		if c.Custom.Passthrough {
-			use += " [-- ARGS...]"
-		}
-	}
 	long := c.Doc
 	if long == "" {
 		long = c.Summary
@@ -180,7 +162,7 @@ func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Co
 		aliases = append(aliases, al[strings.LastIndex(al, " ")+1:])
 	}
 	cmd := &cobra.Command{
-		Use:     use,
+		Use:     commandspec.Usage(leaf, c),
 		Short:   c.Summary,
 		Long:    long,
 		Aliases: aliases,
@@ -197,7 +179,7 @@ func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Co
 		if c.Output != nil && c.Output.FormatFlag != "" {
 			fs.StringP(c.Output.FormatFlag, c.Output.FormatShort, "", "output format (same as -o)")
 		}
-		if c.Custom != nil && c.Custom.Mode == commandspec.ModeReplace {
+		if c.Custom != nil {
 			inv.customFlags(fs, c.Custom)
 		}
 	}

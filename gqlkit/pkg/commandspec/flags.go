@@ -1,6 +1,7 @@
 package commandspec
 
 import (
+	"maps"
 	"slices"
 )
 
@@ -94,41 +95,48 @@ func TranslationFlags(set map[string]FlagSetting) [][2]string {
 	return out
 }
 
-// OwnFlags are the long flags a command mounts before the translation
-// flags: its arguments' flags (a secret's -stdin form included), its
-// values' flags, its custom flags and its format flag. A translation flag
-// whose name is taken here gets the clash prefix on this command.
-func OwnFlags(l *List, c *Command) map[string]bool {
-	own := map[string]bool{}
-	add := func(name string) {
-		if name != "" {
-			own[name] = true
+// ownFlag is one flag a command mounts itself, and the setting it is from.
+type ownFlag struct{ from, name, short string }
+
+// ownFlags are the flags a command mounts before the translation flags, in
+// the runner's order: its values' flags, its arguments' (a secret's -stdin
+// form included), its format flag and its custom flags.
+func ownFlags(l *List, c *Command) []ownFlag {
+	var out []ownFlag
+	for _, v := range c.Values {
+		if val := l.Values[v]; val != nil && OrDefault(val.Flag, "") != "" {
+			out = append(out, ownFlag{"value " + v, *val.Flag, val.Short})
 		}
 	}
-	for _, v := range c.Values {
-		if val := l.Values[v]; val != nil {
-			add(OrDefault(val.Flag, ""))
+	if c.Custom == nil || c.Custom.Mode != ModeAdd {
+		for _, a := range c.Args {
+			switch {
+			case a.Positional > 0 || a.Flag == "":
+			case a.Secret:
+				out = append(out, ownFlag{"argument " + a.Name, a.Flag, ""}, ownFlag{"argument " + a.Name, a.Flag + "-stdin", a.Short})
+			default:
+				out = append(out, ownFlag{"argument " + a.Name, a.Flag, a.Short})
+			}
+		}
+		if c.Output != nil && c.Output.FormatFlag != "" {
+			out = append(out, ownFlag{"Output.FormatFlag", c.Output.FormatFlag, c.Output.FormatShort})
 		}
 	}
 	if c.Custom != nil {
-		for name := range c.Custom.Flags {
-			add(name)
-		}
-		if c.Custom.Mode == ModeAdd {
-			return own
+		for _, name := range slices.Sorted(maps.Keys(c.Custom.Flags)) {
+			out = append(out, ownFlag{"Custom.Flags." + name, name, c.Custom.Flags[name].Short})
 		}
 	}
-	for _, a := range c.Args {
-		if a.Positional > 0 {
-			continue
-		}
-		add(a.Flag)
-		if a.Secret && a.Flag != "" {
-			add(a.Flag + "-stdin")
-		}
-	}
-	if c.Output != nil {
-		add(c.Output.FormatFlag)
+	return out
+}
+
+// OwnFlags are the names of the flags a command mounts itself. A
+// translation flag whose name is taken here gets the clash prefix on this
+// command.
+func OwnFlags(l *List, c *Command) map[string]bool {
+	own := map[string]bool{}
+	for _, f := range ownFlags(l, c) {
+		own[f.name] = true
 	}
 	return own
 }

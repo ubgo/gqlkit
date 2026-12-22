@@ -24,6 +24,8 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - `--dry-run` of a command whose number, Boolean or enum argument comes from a lookup prints the request; it failed with "takes a whole number".
 - `--limit` takes 1 or more; 0 and negative numbers were ignored and printed everything. A number flag refuses `NaN` and `Inf`, which JSON cannot carry.
 - `Ctx.Call` with an argument the command does not have fails; it left the argument out of the request without a word. That, an unknown command in `Ctx.Call` and an unknown value name end with the code `internal`, not `api_error`: they are mistakes in the app's Go code.
+- `Mount` refuses a command whose own flag has the name or short form of one of the app's persistent flags (an API argument `host` beside the app's `--host`). The command's flag hid the app's, so a `Send` that reads `--host` got the argument's value; a shared short form panicked at run time.
+- The flags a wrapped command declares (`CustomSpec.Flags`) and the short form of a secret argument are mounted. The help left them out while llms.txt and `describe` named them.
 - Secrets that could print unmasked: with `--select`, a secret field under an alias, one the default selection does not have, or one whose value is an object; in the mask mode, an aliased field in `api graphql`; with `Output.Unwrap` off, every secret field; an answer that is itself a secret string.
 - A before hook that ran on a command with a secret inside an input object (`input.password`) made the runner send the text `[redacted]` in place of the secret.
 - A secret typed at the prompt is sent as typed; spaces around it were cut.
