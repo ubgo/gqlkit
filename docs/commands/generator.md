@@ -445,7 +445,7 @@ Every setting a hook made is a plain field in the generated code, and a Go funct
 - **Settings the hooks cannot change** are in `Config`: `Naming` and `InputObjects` act before the first hook runs, so a hook that wants other flag names sets `Arg.Flag` itself.
 - **Custom scalars are string flags** unless `Config.Scalars` gives their kind; the summary hints at each one.
 - **Go functions in the list** (`Confirm.If`, `ColumnFromFunc`) must be exported top-level functions of an importable package, and two packages of one name fail ("move one").
-- **A hook's own `Document`** must keep the text `{ <SelectPlaceholder> }`, or `--select` stops working without an error ([why](hooks.md#pitfalls)).
+- **A hook's own `Document`** must keep the text `{ <SelectPlaceholder> }`, or generation fails ([why](hooks.md#pitfalls)).
 - **`Generate` writes, `Build` does not.** Only the freshness test notices a `cmdlist/` that no longer matches the hooks, so keep it in every app's tests.
 
 ## Related

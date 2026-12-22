@@ -335,10 +335,10 @@ $ ./acme todo list -o yaml --limit 1
     source: seed
 ```
 
-`--jq` runs a jq expression over the answer (no `jq` binary needed). With a list on a terminal, add `--json` ([why](#pitfalls)):
+`--jq` runs a jq expression over the answer (no `jq` binary needed) and prints the results as JSON unless you name a format, on a terminal too:
 
 ```console
-$ ./acme todo list --json --jq '.[] | .text'
+$ ./acme todo list --jq '.[] | .text'
 "Try the ping query"
 "Create your first todo"
 $ ./acme todo list --jq length | cat
@@ -383,7 +383,7 @@ $ go run . user list | cat
 
 ## Pitfalls
 
-- **`--jq` on a list, on a terminal.** A list's default format on a terminal is a table, and the jq results still go through the table's columns, so `./acme todo list --jq '.[] | .text'` fails with `jq ".id": expected an object but got: string`. Add `--json` (or `-o json`), or pipe the output.
+- **`--jq` with `-o table`.** A table named on the line keeps the command's columns, so a filter that changes the rows' shape (`.[] | .text`) fails there; leave `-o` out and the results print as JSON.
 - **A terminal and a pipe print differently.** A single object is indented on a terminal and compact in a pipe; an error adds a line for people (`acme: ...`) before the JSON line on a terminal. A script reads stdout as JSON and the last line of stderr.
 - **Stale generated code.** `cmdlist/` is written only by `go run ./gen`. After the schema changes, regenerate and commit; the example's freshness test (`gen/main_test.go`) fails until you do. Copy the test.
 - **A rename or edit that names a missing field.** `m.Edit`, `m.Rename` and `m.Positional` fail the run when the schema no longer has the field or argument, naming it. Read the error; do not wrap it away.

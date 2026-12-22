@@ -19,9 +19,11 @@ type format struct {
 
 // formatFor resolves the output format: -o / --json / the command's
 // format flag, the command's default, then the terminal
-// or pipe default.
+// or pipe default. With --jq and no format named, a default that is a
+// table prints JSON: the jq results have their own shape, which the
+// command's columns do not fit (one value per line, as in a pipe).
 func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, error) {
-	name, compact := "", false
+	name, compact, jqJSON := "", false, false
 	if c != nil && c.Output != nil && c.Output.FormatFlag != "" {
 		name = inv.flags.String(c.Output.FormatFlag)
 	}
@@ -35,8 +37,11 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 		tty := inv.app.tty(stdout)
 		name = commandspec.DefaultFormat(inv.list, c, isList, tty)
 		compact = !tty && (c == nil || c.Output == nil || c.Output.Default == "")
+		if f, ok := commandspec.FormatDef(inv.list, c, name); ok && f.Kind == commandspec.FormatTable && inv.g.jq != "" {
+			name, jqJSON = commandspec.FormatJSON, true
+		}
 	}
-	if c != nil && c.Output != nil && len(c.Output.Formats) > 0 && !slices.Contains(c.Output.Formats, name) {
+	if c != nil && c.Output != nil && len(c.Output.Formats) > 0 && !jqJSON && !slices.Contains(c.Output.Formats, name) {
 		return format{}, usage("%s: format %q is not one of %s", c.Name, name, strings.Join(c.Output.Formats, ", "))
 	}
 	if f, ok := commandspec.FormatDef(inv.list, c, name); ok {
@@ -53,7 +58,7 @@ func (inv *invocation) checkOutput(c *commandspec.Command) error {
 	}
 	if inv.g.jq != "" {
 		if err := jqx.Check(inv.g.jq); err != nil {
-			return usage("--jq: %v", err)
+			return usage("%s: %v", inv.flagName(commandspec.FlagJQ), err)
 		}
 	}
 	return nil
@@ -116,7 +121,7 @@ func (inv *invocation) printAs(c *commandspec.Command, data any, f format) error
 	}
 	res, err := jqx.Run(inv.g.jq, output.Plain(data), nil)
 	if err != nil {
-		return usage("--jq: %v", err)
+		return usage("%s: %v", inv.flagName(commandspec.FlagJQ), err)
 	}
 	for _, x := range res {
 		if err := inv.write(c, x, f); err != nil {
@@ -139,6 +144,11 @@ func (inv *invocation) write(c *commandspec.Command, data any, f format) error {
 	}
 	if c != nil && c.Output != nil {
 		o.Columns, o.From = c.Output.Columns, c.Output.From
+	}
+	if inv.g.selectSet != "" {
+		// --select chose the fields: the table shows them (every row's
+		// scalar fields), not the columns of the command's own selection.
+		o.Columns = nil
 	}
 	if o.From == "" && c != nil && c.Paging != nil && inv.g.jq == "" {
 		o.From = c.Paging.Items

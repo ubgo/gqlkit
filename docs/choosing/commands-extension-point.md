@@ -31,7 +31,7 @@ The table above is about Go code that runs when a command runs. Much of what peo
 | The shape of the generated Go code, or an extra generated file (a command table for the repository, a names file) | `commandgen.Templates` with a `{{define}}` of a built-in block (`header`, `list`, `settings`, `command`, `arg`) or named like a file | At generation | [Step 8](../commands/hooks.md#step-8--write-an-extra-file), [Generator reference: templates](../commands/generator.md#templates) | `CommandsMarkdown` in [`shape/hooks.go`](../../example-commands-shaping/shape/hooks.go) |
 | A command the API has no operation for | `m.Add` in a hook plus `app.Handle` in Go (the table above) | At run time | [Add a command](../commands/runner.md#add-a-command) | [`handlers.go`](../../example-commands-custom/handlers.go) |
 | Inside a handler, run a generated command and use its answer | `c.Call(name, vars)` | At run time, with the list's values, lookups, hooks and error mapping; prints the request and returns `nil, nil` under `--dry-run` | [Step 4](../commands/runner.md#step-4--take-over-a-generated-command), [Step 9](../commands/runner.md#step-9--prompt-confirm-and-print-from-a-handler) | `showWidget`, `rotateKey` in [`handlers.go`](../../example-commands-custom/handlers.go); `todoStats` in [`example-commands/main.go`](../../example-commands/main.go) |
-| Inside a handler, send a document no command has | `c.Query(doc, vars, &out)` | At run time, through `Send` and the hooks; it sends under `--dry-run` too, so check `c.DryRun()` first | [Step 3](../commands/runner.md#step-3--write-the-handler) | `whereami`, `widgetExists` in [`handlers.go`](../../example-commands-custom/handlers.go) |
+| Inside a handler, send a document no command has | `c.Query(doc, vars, &out)` | At run time, through `Send` and the hooks; under `--dry-run` it prints the request and leaves `out` untouched, so check `c.DryRun()` before reading `out` | [Step 3](../commands/runner.md#step-3--write-the-handler) | `whereami`, `widgetExists` in [`handlers.go`](../../example-commands-custom/handlers.go) |
 
 Prefer a hook to Go whenever the change is the same on every run: it shows in `--help`, `describe` and `llms.txt`, it is reviewed as a diff of `commands_gen.go`, and it costs nothing at run time. Prefer `c.Call` to `c.Query` inside a handler: it keeps the command's selection, values, lookups and dry run.
 
@@ -47,7 +47,7 @@ Prefer a hook to Go whenever the change is the same on every run: it shows in `-
 
 - A name declared in `gen/main.go` and not registered in Go (or the other way round) panics at `app.Run`; keep the names in one package of constants and call `app.Check()` in a test.
 - Replace and wrap are for generated commands only: the generator refuses them on a command added with `m.Add`.
-- Hooks do not run in a dry run, and `c.Query` sends even in one: see the [runner's pitfalls](../commands/runner.md#pitfalls).
+- Hooks do not run in a dry run, and `c.Query` fills nothing in one: see the [runner's pitfalls](../commands/runner.md#pitfalls).
 
 ## Related
 

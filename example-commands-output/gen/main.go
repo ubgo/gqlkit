@@ -138,15 +138,12 @@ func export(m *commandgen.Model) error {
 
 // tokens keeps the token itself out of token list's default fields (it is
 // fetched only when --select asks for it, and then masked), and lets
-// token create print the new token, which is shown only once. Select does
-// not change the default columns, so the hook sets them as well.
+// token create print the new token, which is shown only once. The table's
+// default columns follow the selection.
 // ds:def id=tokens-82rkm42g
 func tokens(m *commandgen.Model) error {
 	return errors.Join(
-		m.Edit("tokens", func(c *commandspec.Command) error {
-			c.Output.Columns = commandspec.Columns("id", "name", "createdAt")
-			return m.Select(c, "id name createdAt")
-		}),
+		m.Edit("tokens", func(c *commandspec.Command) error { return m.Select(c, "id name createdAt") }),
 		m.Edit("createToken", func(c *commandspec.Command) error {
 			c.Secrets = commandspec.SecretsShow
 			c.Sensitive = true

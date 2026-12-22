@@ -192,7 +192,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 ## Pitfalls
 
 - **A pseudo-terminal is a terminal.** An agent harness that runs commands in a pty gets tables, indented JSON and a human error line before the JSON one. Pass `--json` and read the last line of stderr.
-- **`--jq` on a list, on a terminal.** The jq results go through the table's columns and fail (`jq ".id": expected an object`); with `--json`, or piped, it works.
+- **`--jq` with `-o table`.** The jq results print as JSON unless a format is named; with `-o table` they go through the command's columns, so keep the rows' shape or leave `-o` out.
 - **`--dry-run` ignores `--jq`.** It always prints the whole request line; filter it with a `jq` of your own.
 - **Exit 11 still prints data.** On `partial`, stdout holds the data and stderr the error; check the exit code before you throw stdout away.
 - **The generated `llms.txt` shows default flag names.** An app that renames translation flags (`Options.Flags`) shows its names only in `describe --llms` of the installed binary; read that one.

@@ -70,7 +70,7 @@ An unknown format or a `--jq` that does not parse is exit 2 before anything is s
 Three list-wide settings change JSON and YAML for every command. `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always (`PrettyAlways`) or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`. `commandspec.Ptr` gives the pointer the optional settings take.
 
 <!-- ds:block id=jsonlook-v7v4j4ud -->
-**jsonLook** · [`example-commands-output/gen/main.go:180-185`](../../example-commands-output/gen/main.go#L180-L185)
+**jsonLook** · [`example-commands-output/gen/main.go:177-182`](../../example-commands-output/gen/main.go#L177-L182)
 
 ```go
 func jsonLook(m *commandgen.Model) error {
@@ -113,7 +113,7 @@ Masks, `--all` and table columns still work on the field's value with `Unwrap` o
 
 ## Step 3 — Choose table columns
 
-The generator gives a list command default columns: its item's scalar fields, at most `Output.Table.MaxColumns` of them (8 by default). A hook sets its own with `CommandOutput.Columns`: `commandspec.Columns` takes field names (`updatedAt` is titled `UPDATED`), jq paths (`.user.name`) or `TITLE=.path`. A cell no path can express is a Go function, `commandspec.ColumnFromFunc(title, f)`, with `f` a `func(row map[string]any) string`:
+The generator gives a list command default columns: its item's scalar fields, or after `Model.Select` the selection's top-level scalar fields (an alias names its column), at most `Output.Table.MaxColumns` of them (8 by default). A hook sets its own with `CommandOutput.Columns`: `commandspec.Columns` takes field names (`updatedAt` is titled `UPDATED`), jq paths (`.user.name`) or `TITLE=.path`. A cell no path can express is a Go function, `commandspec.ColumnFromFunc(title, f)`, with `f` a `func(row map[string]any) string`:
 
 <!-- ds:block id=variabletable-7rmspu3p -->
 **variableTable** · [`example-commands-output/gen/main.go:101-107`](../../example-commands-output/gen/main.go#L101-L107)
@@ -181,18 +181,15 @@ When the rows are not the answer itself (a connection's `edges[].node`, a report
 
 ## Step 4 — Choose the fields a command prints
 
-A command asks for its item type's scalar fields and their objects' ids, and prints them. `Model.Select(c, "...")` sets that selection; `--select` replaces it for one run (`""` restores the default). `acme-env` keeps the token itself out of `token list`, so it is not even fetched unless someone asks:
+A command asks for its item type's scalar fields and their objects' ids, and prints them. `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows the fields it asked for (`""` restores the default). `acme-env` keeps the token itself out of `token list`, so it is not even fetched unless someone asks; the table's default columns follow the selection, so `token list` has no `TOKEN` column:
 
 <!-- ds:block id=tokens-82rkm42g -->
-**tokens** · [`example-commands-output/gen/main.go:144-156`](../../example-commands-output/gen/main.go#L144-L156)
+**tokens** · [`example-commands-output/gen/main.go:144-153`](../../example-commands-output/gen/main.go#L144-L153)
 
 ```go
 func tokens(m *commandgen.Model) error {
 	return errors.Join(
-		m.Edit("tokens", func(c *commandspec.Command) error {
-			c.Output.Columns = commandspec.Columns("id", "name", "createdAt")
-			return m.Select(c, "id name createdAt")
-		}),
+		m.Edit("tokens", func(c *commandspec.Command) error { return m.Select(c, "id name createdAt") }),
 		m.Edit("createToken", func(c *commandspec.Command) error {
 			c.Secrets = commandspec.SecretsShow
 			c.Sensitive = true
@@ -201,7 +198,7 @@ func tokens(m *commandgen.Model) error {
 	)
 }
 ```
-<!-- /ds:block hash=da493d -->
+<!-- /ds:block hash=bcec52 -->
 
 ```console
 $ acme-env token list --jq '.[0] | keys' --json
@@ -512,7 +509,7 @@ log: variable export: answer not logged (sensitive)
 - **Formats that hand values over print real secrets.** `lines`, `template`, `keyvalue` and `go` formats are not masked outside the agent's mode. A template that prints `.value`, or a Go renderer that prints every field, shows a secret on screen; `acme-env`'s `report` and `markdown` print no value at all.
 - **`Secrets.Fields` names output fields as `Type.field`.** An input field, a missing field or a `When` that is not a Boolean field of the same type fails generation. A field read through an interface counts for the interface and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret.
 - **A condition is skipped where it could be faked.** When two types have a secret field of one name, only one has a `When`, and the other also has a field of the condition's name, or an alias in `--select` puts another field under the condition's name, the field is masked on every row.
-- **`Model.Select` does not change default columns.** The default columns come from the item type's fields, not from the selection, so a table can keep a column for a field no longer fetched (empty cells) and lose one you kept. Set `CommandOutput.Columns` with the selection, as `tokens` does.
+- **`--select` drops the command's columns.** A table run with `--select` shows the fields it asked for, so a hook's computed column or custom titles do not apply to it; set the fields for good with `Model.Select` instead.
 - **`MaxColumns` cuts default columns only.** Columns a hook set are never cut, and a hook that changes `MaxColumns` gets the default columns made again after the hooks.
 - **A column function must be exported, top-level and outside `main`.** A closure, a method or a function in `package main` fails generation: the generated code cannot name it.
 - **A misspelt format name fails generation.** `Output.Default`, `CommandOutput.Default` and `Formats` are checked, and `Formats` must include the format of a plain run.

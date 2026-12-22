@@ -114,7 +114,7 @@ $ widgets widget paint w2 blue -n
 A handler reads a value with `c.Value(name)`, which returns the value, where it came from (`commands.ValueFromFlag`, `ValueFromApp`, `ValueFromDefault` or `ValueFromFallback`, the strings `flag`, `app`, `default`, `fallback`) and an error only for a real failure. Both strings are empty when no source gives it. `c.RequireValue(name)` returns the exit-2 error instead, naming every source tried (`workspaceId is not set; give it with --workspace, or the app's settings, or a lookup`). The example's `whereami` prints both values with their sources:
 
 <!-- ds:block id=custom-whereami-mbdsmfs7 -->
-**whereami** · [`example-commands-custom/handlers.go:34-57`](../../example-commands-custom/handlers.go#L34-L57)
+**whereami** · [`example-commands-custom/handlers.go:35-58`](../../example-commands-custom/handlers.go#L35-L58)
 
 ```go
 func whereami(c *commands.Ctx) error {

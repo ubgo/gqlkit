@@ -98,6 +98,7 @@ func (g *generator) finish() error {
 		c.Values = slices.Compact(c.Values)
 		g.pagedArgs(c)
 		for _, a := range c.Args {
+			flagFromMapping(a)
 			if err := g.settleDefault(a); err != nil {
 				return fmt.Errorf("command %s: argument %s: Default: %w", c.Name, a.Name, err)
 			}
@@ -121,6 +122,23 @@ func (g *generator) finish() error {
 	}
 	sort.SliceStable(l.Commands, func(i, j int) bool { return l.Commands[i].Name < l.Commands[j].Name })
 	return nil
+}
+
+// flagFromMapping makes the flag of an argument with an Invert or a Bool
+// mapping the one the mapping names: m.Arg("done").Invert =
+// &commandspec.Invert{Flag: "open"} gives the flag --open, which sends
+// done: false. An argument with no flag of its own (filled, or
+// positional) keeps none; ValidateList reports the mismatch.
+func flagFromMapping(a *commandspec.Arg) {
+	if a.Source != nil || a.Positional > 0 {
+		return
+	}
+	switch {
+	case a.Invert != nil && a.Invert.Flag != "":
+		a.Flag = a.Invert.Flag
+	case a.Bool != nil && a.Bool.Flag != "":
+		a.Flag = a.Bool.Flag
+	}
 }
 
 // settleDefault turns a default into plain JSON values. One that is not the
@@ -150,11 +168,8 @@ func (g *generator) limitColumns(c *commandspec.Command) {
 	if len(def) == 0 || c.Output == nil || g.list.Output.Table.MaxColumns == commandspec.DefaultMaxColumns {
 		return
 	}
-	same := slices.EqualFunc(def, c.Output.Columns, func(a, b commandspec.Column) bool {
-		return a.Title == b.Title && a.Path == b.Path && a.Width == b.Width && b.Func == nil
-	})
-	if same {
-		c.Output.Columns = g.scalarColumns(g.shapes[c].itemType)
+	if sameColumns(def, c.Output.Columns) {
+		c.Output.Columns = g.defaultColumns(g.shapes[c].itemType, g.selects[c])
 	}
 }
 

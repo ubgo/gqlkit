@@ -150,10 +150,9 @@ func inputs(m *commandgen.Model) error {
 			return nil
 		}),
 		m.Edit("todos", func(c *commandspec.Command) error {
-			// The runner reads the argument's Flag; Invert.Flag only
-			// records it, so both are set.
+			// --open sends done: false.
 			done := c.Arg("filter.done")
-			done.Invert, done.Flag, done.Doc = &commandspec.Invert{Flag: "open"}, "open", "only todos not done"
+			done.Invert, done.Doc = &commandspec.Invert{Flag: "open"}, "only todos not done"
 			return nil
 		}),
 		m.Edit("upsertUser", func(c *commandspec.Command) error {
@@ -204,7 +203,7 @@ func noAgents(m *commandgen.Model) error {
 func adminSwitch(m *commandgen.Model) error {
 	return m.Edit("upsertUser", func(c *commandspec.Command) error {
 		role := c.Arg("role")
-		role.Bool, role.Flag = &commandspec.BoolMap{Flag: "admin", True: "ADMIN", False: "USER"}, "admin"
+		role.Bool = &commandspec.BoolMap{Flag: "admin", True: "ADMIN", False: "USER"}
 		role.Doc = "make the user an admin"
 		return nil
 	})

@@ -114,6 +114,10 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 			short = ""
 		}
 		define(name, short)
+		if inv.mounted[cc] == nil {
+			inv.mounted[cc] = map[string]string{}
+		}
+		inv.mounted[cc][flag] = name
 	}
 	add(commandspec.FlagOutput, func(n, s string) {
 		fs.StringVarP(&g.output, n, s, "", "output format: "+strings.Join(commandspec.FormatNames(inv.list, c), ", "))

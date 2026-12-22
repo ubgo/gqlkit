@@ -90,6 +90,11 @@ func (c *Command) Arg(name string) *Arg {
 	return nil
 }
 
+// SelectionText is the text of Document that --select replaces:
+// "{ " + SelectPlaceholder + " }". A Document a hook writes must contain it
+// (ValidateList checks), or --select would change nothing.
+func (c *Command) SelectionText() string { return "{ " + c.SelectPlaceholder + " }" }
+
 // CustomSpec is the custom part of a command entry.
 type CustomSpec struct {
 	Mode        string                 `json:"mode"`

@@ -491,7 +491,7 @@ func badNoFlag(m *commandgen.Model) error {
 
 ## Pitfalls
 
-- **A hook's own document must keep the selection text.** `--select` replaces `{ <SelectPlaceholder> }` in the document as written. A hook that writes another selection (`{ id name }`) makes `--select` do nothing, with no error: the command sends the hook's selection and exits 0. Build the selection from `c.SelectPlaceholder` as in [step 7](#step-7--send-your-own-document).
+- **A hook's own document must keep the selection text.** `--select` replaces `{ <SelectPlaceholder> }` in the document as written. A hook that writes another selection (`{ id name }`) fails generation (`Document does not contain the text "{ id name }"`), and `Mount` refuses a list made by hand with one. Build the selection from `c.SelectPlaceholder` as in [step 7](#step-7--send-your-own-document), or change the selection with `m.Select`.
 - **`m.Field` returns nil** when the schema renames a field, and a hook that uses the result panics in `go run ./gen`. Use `m.Edit` and `m.Rename`, which fail naming the field.
 - **Names from `Naming` fall back; names from a hook fail.** A generated name that is taken becomes the field's kebab name, then with its kind, then a number, with a note. A hook's name that clashes fails generation, as does a `Groups` entry for a group no command is in.
 - **`Naming.Flag` does not touch the runner's flags**, and the default whole-object flag is `<arg>-json` whatever the style: set `WholeFlag` too.

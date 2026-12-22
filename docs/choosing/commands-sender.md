@@ -10,7 +10,7 @@ What every option shares, because the runner does it around the sender:
 
 - `req` holds the running command's name (`"lookup"` for a value's fallback or a `commands.Query` lookup, `"resolve <key>"` for a list lookup, `"api graphql"` for a raw document), the root field, `Kind` (`query` or `mutation`), the document, the real variables and `Sensitive`.
 - `ctx` is the run's context, cancelled on Ctrl-C.
-- A generated command's `--dry-run` never reaches the sender: it prints the request and sends nothing. A custom command's `c.Query` is the exception (see [Pitfalls](#pitfalls)).
+- `--dry-run` never reaches the sender: a generated command, `c.Call` and `c.Query` print the request and send nothing.
 - Paging calls the sender once per page; a lookup once per document and variables per run (the default cache).
 
 ## Decision table
@@ -48,7 +48,7 @@ When you need more, wrap it rather than rewrite it: build the `HTTPSender` insid
 - **Any plain error from `Send` is exit 8 (`unavailable`).** Return a `*commands.Error` (`commands.Exit`) for anything else, such as "not signed in". After Ctrl-C it is 130.
 - **`http.DefaultClient` never times out.** `HTTPSender` uses it; a server that hangs keeps the command waiting until Ctrl-C.
 - **`Send` sees real values and raw answers.** Variables hold secrets and answers are not masked yet; a log of everything would hold them. Skip `req.Sensitive` answers and log only while debugging.
-- **`c.Query` sends even under `--dry-run`.** Unlike `c.Call`, it does not check the flag; a custom command checks `c.DryRun()` before it ([runner pitfalls](../commands/runner.md#pitfalls)).
+- **A dry run fills nothing.** Under `--dry-run` `c.Call` returns a nil `Result` and `c.Query` leaves `out` untouched; a custom command checks `c.DryRun()` before it reads either ([runner pitfalls](../commands/runner.md#pitfalls)).
 - **A sender that answers in Go must honour the document.** `--select` and hooks change the document, not the root field; the shaping example's store selects the fields the document asks for.
 
 ## Related

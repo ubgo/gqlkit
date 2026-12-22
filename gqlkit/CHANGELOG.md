@@ -26,6 +26,9 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - The summary no longer says that every paging comes "from hook": `PagingFromHook` and `SummaryPaged.From` are gone.
 
 ### Fixed
+- `pkg/commandgen`: `Model.Select` now sets a list command's default table columns from the selection (its top-level scalar fields, an alias naming its column). Before, the columns stayed the item type's, so a table kept an empty column for a field no longer fetched and had none for a selected one. Columns a hook set stay as they are.
+- `pkg/commandgen`: `Invert.Flag` and `BoolMap.Flag` now name the argument's flag (the generator copies them into `Arg.Flag`). Before, they were never read: `Invert{Flag: "open"}` left the flag `--done`, which then sent the opposite of what its name said. `commandspec.ValidateList` refuses a list whose `Invert.Flag` or `Bool.Flag` differs from `Flag`.
+- `pkg/commandspec`: `ValidateList` refuses a command whose `Document` does not contain its selection text (`Command.SelectionText()`, `{ <SelectPlaceholder> }`), so a hook that writes its own selection fails generation instead of making `--select` a silent no-op.
 - `commandspec.ValidateList` accepts every base exit code in an error map; it refused `ExitInterrupted` (130).
 - `pkg/commandgen`: a union whose members answer one field name with two types generates: the later one is asked for as `<Member>_<field>`. The document was invalid and generation failed.
 - `pkg/commandgen`: a list-of-lists argument takes one inner list as JSON per use of its flag; it could not be given.

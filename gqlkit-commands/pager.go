@@ -165,7 +165,11 @@ func (p *pager) next() (bool, error) {
 	}
 	if p.count >= p.max {
 		if !p.limited {
-			_, _ = fmt.Fprintf(p.inv.app.errOut, "stopped at %d items, the most one run collects; pass --limit to choose a lower stop\n", p.count)
+			note := fmt.Sprintf("stopped at %d items, the most one run collects", p.count)
+			if flag, ok := p.inv.flagText(commandspec.FlagLimit); ok {
+				note += "; pass " + flag + " to choose a lower stop"
+			}
+			_, _ = fmt.Fprintln(p.inv.app.errOut, note)
 		}
 		return false, nil
 	}
@@ -297,7 +301,7 @@ func (inv *invocation) streamItem(it any) error {
 	}
 	res, err := jqx.Run(inv.g.jq, output.Plain(it), nil)
 	if err != nil {
-		return usage("--jq: %v", err)
+		return usage("%s: %v", inv.flagName(commandspec.FlagJQ), err)
 	}
 	for _, x := range res {
 		if err := output.WriteJSONLine(inv.app.out, x); err != nil {

@@ -32,6 +32,12 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - `HTTPSender` sends through `graphqlclient.Client.Do` of the gqlkit module in place of a second HTTP client of its own. A request with no variables leaves `variables` out of the body.
 
 ### Fixed
+- `Ctx.Query` sent its request under `--dry-run`, a mutation included. It now prints the request like `Ctx.Call`, sends nothing and leaves `out` untouched.
+- `Ctx.Call` on a query for one object that answers `null` returned a `Result` of `null` and exit 0. It now returns the same exit-5 `not_found` error as the generated command.
+- `--jq` on a list on a terminal pushed each jq result through the table's columns and failed. With no format named, a default table now prints the results as JSON, as in a pipe; `-o table` still uses the command's columns.
+- A table run with `--select` kept the command's own columns, with empty cells for fields not fetched; it now shows the fields `--select` asked for.
+- Messages that name a translation flag (the exit-10 confirmation from a generated command and `Ctx.Confirm`, `--jq`, `--select`, `--all` and the `--limit` hint) said its default name; they now name it as `Options.Flags` renamed it, and the confirmation says to run on a terminal when `--yes` is turned off.
+- `--select` on a command whose document lacks the selection text is an error instead of sending the old selection (`Mount` already refuses such a list).
 - `Mount` fails when a translation flag of `api graphql` clashes with one of the app's persistent flags; the clash was ignored and the command half-mounted.
 - A time given as an age refuses `NaNd`, `Infw` and numbers too large for a duration (`1e300d`); they gave an arbitrary time.
 - An app command with a persistent pre-run of its own that failed was reported as "invalid arguments for ..." with exit 2; it now prints its own error (exit 1, or the exit of a returned `*Error`).

@@ -48,14 +48,36 @@ type invocation struct {
 	// ours are the group commands the runner made (an app's own command
 	// of the same name is a clash).
 	ours map[*cobra.Command]bool
+	// mounted is the name each translation flag got on each command
+	// (renamed by Options.Flags, or moved aside by a clash), so messages
+	// name the flag as the person types it.
+	mounted map[*cobra.Command]map[string]string
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
-	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, ours: map[*cobra.Command]bool{}}
+	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, ours: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}}
 }
 
 // flag is a translation flag's name and short form; on is false when the
 // app turned it off.
 func (inv *invocation) flag(name string) (string, string, bool) {
 	return commandspec.FlagFor(inv.app.opts.Flags, name)
+}
+
+// flagText is a translation flag as the running command mounted it
+// ("--force" for a renamed --yes); ok is false when the command does not
+// have it (turned off, or not added there).
+func (inv *invocation) flagText(flag string) (string, bool) {
+	name, ok := inv.mounted[inv.cmd][flag]
+	if !ok {
+		return "--" + flag, false
+	}
+	return "--" + name, true
+}
+
+// flagName is flagText without the ok, for messages about a flag that was
+// given (so it is mounted).
+func (inv *invocation) flagName(flag string) string {
+	s, _ := inv.flagText(flag)
+	return s
 }

@@ -1,0 +1,10 @@
+func tokens(m *commandgen.Model) error {
+	return errors.Join(
+		m.Edit("tokens", func(c *commandspec.Command) error { return m.Select(c, "id name createdAt") }),
+		m.Edit("createToken", func(c *commandspec.Command) error {
+			c.Secrets = commandspec.SecretsShow
+			c.Sensitive = true
+			return nil
+		}),
+	)
+}

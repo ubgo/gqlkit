@@ -249,6 +249,9 @@ func (ck *checker) command(c *Command) {
 	for _, a := range c.Args {
 		ck.arg(key+": argument "+a.Name, a)
 	}
+	if c.SelectPlaceholder != "" && c.Document != "" && !strings.Contains(c.Document, c.SelectionText()) {
+		ck.bad("%s: Document does not contain the text %q, so --select would send the document unchanged; build the selection from SelectPlaceholder (\"{ \" + c.SelectPlaceholder + \" }\") or use Model.Select", key, c.SelectionText())
+	}
 	ck.positionals(key, c)
 	ck.commandFlags(key, c)
 	if o := c.Output; o != nil {
@@ -335,6 +338,14 @@ func (ck *checker) arg(key string, a *Arg) {
 	}
 	if a.Secret && (a.Kind != ArgString || a.List) {
 		ck.bad("%s: only a single string argument can be secret", key)
+	}
+	// The runner mounts and reads the flag named by Flag; a different name
+	// here would be a flag that does not exist.
+	if a.Invert != nil && a.Invert.Flag != "" && a.Invert.Flag != a.Flag {
+		ck.bad("%s: Invert.Flag %q differs from Flag %q (the generator copies it into Flag; a list made by hand sets both)", key, a.Invert.Flag, a.Flag)
+	}
+	if a.Bool != nil && a.Bool.Flag != "" && a.Bool.Flag != a.Flag {
+		ck.bad("%s: Bool.Flag %q differs from Flag %q (the generator copies it into Flag; a list made by hand sets both)", key, a.Bool.Flag, a.Flag)
 	}
 	s := a.Source
 	if s == nil {

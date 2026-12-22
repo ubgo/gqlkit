@@ -135,7 +135,7 @@ func custom(m *commandgen.Model) error {
 A handler is a `func(c *commands.Ctx) error`. `widget exists` answers with its exit code only, so a script can write `widgets widget exists w1 && ...`. It sends its own document with `c.Query` and ends with `commands.SilentExit` when the widget is missing:
 
 <!-- ds:block id=custom-widgetexists-f7n2ddwx -->
-**widgetExists** · [`example-commands-custom/handlers.go:94-111`](../../example-commands-custom/handlers.go#L94-L111)
+**widgetExists** · [`example-commands-custom/handlers.go:96-113`](../../example-commands-custom/handlers.go#L96-L113)
 
 ```go
 func widgetExists(c *commands.Ctx) error {
@@ -171,7 +171,7 @@ exit 5
 `exec` runs another program with the workspace and project in its environment, and hands back the program's exit code with `commands.PassExit`. Pass `c.Context` where a `context.Context` is needed: it is cancelled on Ctrl-C.
 
 <!-- ds:block id=custom-execprogram-une5amye -->
-**execProgram** · [`example-commands-custom/handlers.go:149-168`](../../example-commands-custom/handlers.go#L149-L168)
+**execProgram** · [`example-commands-custom/handlers.go:151-170`](../../example-commands-custom/handlers.go#L151-L170)
 
 ```go
 func execProgram(c *commands.Ctx) error {
@@ -225,16 +225,17 @@ The dry run prints the stand-in `$fallback:workspaceId`: a dry run sends no look
 `replace` hands a generated command to Go under its name, keeping its flags, positional arguments and document. Calling the replaced name with `c.Call` runs the original operation. The hook ([`gen/main.go`](../../example-commands-custom/gen/main.go), `extensions`) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds the widget's web address:
 
 <!-- ds:block id=custom-showwidget-wubjchvn -->
-**showWidget** · [`example-commands-custom/handlers.go:76-89`](../../example-commands-custom/handlers.go#L76-L89)
+**showWidget** · [`example-commands-custom/handlers.go:77-91`](../../example-commands-custom/handlers.go#L77-L91)
 
 ```go
 func showWidget(c *commands.Ctx) error {
 	res, err := c.Call(names.CommandShow, map[string]any{"id": c.Args[0]})
+	var e *commands.Error
+	if errors.As(err, &e) && e.Code == commandspec.CodeNotFound { // a null answer: exit 5
+		return commands.Exit(commandspec.ExitNotFound, commandspec.CodeNotFound, "no widget "+c.Args[0])
+	}
 	if err != nil || res == nil { // res is nil on --dry-run
 		return err
-	}
-	if string(res.Raw) == "null" { // Call does not turn a null answer into exit 5
-		return commands.Exit(commandspec.ExitNotFound, commandspec.CodeNotFound, "no widget "+c.Args[0])
 	}
 	var w widget
 	if err := res.Decode(&w); err != nil {
@@ -243,7 +244,7 @@ func showWidget(c *commands.Ctx) error {
 	return c.Print(shown{widget: w, URL: webBase + w.ID})
 }
 ```
-<!-- /ds:block hash=1a1575 -->
+<!-- /ds:block hash=332b4f -->
 
 <!-- ds:block id=custom-out-show-kr6w22xy title="output" -->
 **output** · [`example-commands-custom/tryit/show.txt:1-2`](../../example-commands-custom/tryit/show.txt#L1-L2)
@@ -271,7 +272,7 @@ exit 5
 `wrap` keeps the generated command (it parses its flags, asks its confirmation and sends its request in `next`) and runs Go code before and after it. The hook sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeWrap}` on `deleteWidget`:
 
 <!-- ds:block id=custom-deletewidget-nq7jstpu -->
-**deleteWidget** · [`example-commands-custom/handlers.go:173-186`](../../example-commands-custom/handlers.go#L173-L186)
+**deleteWidget** · [`example-commands-custom/handlers.go:175-188`](../../example-commands-custom/handlers.go#L175-L188)
 
 ```go
 func deleteWidget(c *commands.Ctx, next func() (*commands.Result, error)) (*commands.Result, error) {
@@ -443,7 +444,7 @@ A format the built-in kinds cannot express is a Go function: declared with kind 
 `widget rotate-key` reads the new key from stdin or a no-echo prompt (never from argv), asks before it changes anything, sets the key through the generated `widget set-key` with `c.Call`, and prints when and by which command:
 
 <!-- ds:block id=custom-rotatekey-389qb98a -->
-**rotateKey** · [`example-commands-custom/handlers.go:123-144`](../../example-commands-custom/handlers.go#L123-L144)
+**rotateKey** · [`example-commands-custom/handlers.go:125-146`](../../example-commands-custom/handlers.go#L125-L146)
 
 ```go
 func rotateKey(c *commands.Ctx) error {
@@ -501,13 +502,13 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Context` | The run's `context.Context`; cancelled on Ctrl-C. |
 | `c.Name()` | The running command's name. |
 | `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming every source tried. |
-| `c.Call(command, vars) (*Result, error)` | Run a generated command by name, with the same `Send`, values, lookups, hooks and error mapping. `vars` are keyed by argument name and may leave out filled arguments. No confirmation. Under `--dry-run` it prints the request and returns `nil, nil`. |
-| `c.Query(doc, vars, &out) error` | Send any document through `Send` and the hooks; decodes `data` into `out` (when not nil). |
+| `c.Call(command, vars) (*Result, error)` | Run a generated command by name, with the same `Send`, values, lookups, hooks and error mapping. `vars` are keyed by argument name and may leave out filled arguments. No confirmation. Under `--dry-run` it prints the request and returns `nil, nil`. A query for one object that answers `null` returns the exit-5 `not_found` error, as the generated command does. |
+| `c.Query(doc, vars, &out) error` | Send any document through `Send` and the hooks; decodes `data` into `out` (when not nil). Under `--dry-run` it prints the request, sends nothing and leaves `out` untouched. |
 | `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking. A `*Result` of a partial answer prints its data and returns the exit-11 error. |
 | `c.DryRun() bool` | Whether `--dry-run` was given. |
 | `c.IsTerminal() bool` | Whether stdin is a terminal. |
 | `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal, else exit 2. |
-| `c.Confirm(msg) error` | `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error. |
+| `c.Confirm(msg) error` | `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error, which names `--yes` as the app renamed it in `Options.Flags`. |
 | `c.MaskSecrets() bool`, `c.Mask() string` | Whether the app's [mask mode](agents.md#secrets) is on, and the text a masked value prints as. |
 | `c.Now()` | The app's clock (`Options.Now` in tests). |
 
@@ -661,9 +662,8 @@ ok  	example-commands-custom/gen	0.205s
 
 ## Pitfalls
 
-- **`c.Call` does not turn a `null` answer into exit 5.** A generated `widget show w9` ends with `not_found`; `c.Call` returns a `Result` whose `Raw` is `null`, and decoding it gives a zero struct. Check `Raw` as `showWidget` does.
-- **`c.Query` sends in a dry run.** Unlike `c.Call`, it does not look at `--dry-run`; check `c.DryRun()` before it, as `whereami` and `widget exists` do, above all for a mutation.
-- **The confirmation message always says `--yes`.** With `--yes` renamed in `Options.Flags`, the exit-10 message still names `--yes`; say the right flag in your help text.
+- **`c.Call` of a missing object is an error.** A query for one object that answers `null` returns the exit-5 `not_found` error (`widget show found nothing`), never a `Result` of `null`; `showWidget` turns it into its own message with `errors.As`.
+- **A dry run fills nothing.** Under `--dry-run` `c.Query` prints the request and leaves `out` untouched, and `c.Call` returns a nil `Result`. Check `c.DryRun()` before reading either, as `whereami` and `widget exists` do.
 - **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` without it would measure the 10 characters of `[redacted]` and refuse every key.
 - **Hooks do not run in a dry run.** A check written as a before hook does not check a `--dry-run`.
 - **An after hook that decodes into a map sorts the keys.** Decode into a struct, or accept the new order.

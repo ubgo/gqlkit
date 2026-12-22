@@ -82,8 +82,11 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 // Call runs a generated command by name with the same auth, values,
 // resolvers, retries, hooks and error mapping. vars are keyed by argument
 // name and may leave out bound and resolved arguments. No confirmation is
-// asked: the custom command decides that (Confirm). A command or an
-// argument the list does not have is an "internal" error.
+// asked: the custom command decides that (Confirm). A query for one
+// object that answers null returns the exit-5 not_found error, as the
+// generated command does (errors.As to an *Error with Code
+// commandspec.CodeNotFound tells it apart). A command or an argument the
+// list does not have is an "internal" error.
 func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	cmd := c.inv.list.Command(name)
 	if cmd == nil || cmd.Kind == commandspec.KindCustom && cmd.Field == "" {
@@ -109,21 +112,24 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	if c.inv.g.dryRun {
 		return nil, c.inv.printDryRun(cmd, cl)
 	}
-	data, partial, err := c.inv.call(cl)
-	if err != nil {
-		return nil, err
-	}
-	return newResult(cmd, data, partial)
+	return c.inv.callResult(cmd, cl)
 }
 
-// DryRun reports whether --dry-run was given; Call then prints the request
-// instead of sending it and returns a nil Result.
+// DryRun reports whether --dry-run was given; Call and Query then print the
+// request instead of sending it (Call returns a nil Result, Query leaves
+// out untouched).
 func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
 
 // Query runs a raw GraphQL document with the app's auth and errors and
-// decodes the data object into out (when not nil).
+// decodes the data object into out (when not nil). Under --dry-run it
+// prints the request, sends nothing, leaves out untouched and returns nil,
+// as Call does: a mutation never runs in a dry run.
 func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
-	ans, err := c.inv.send(&call{command: c.Name(), kind: documentKind(doc), doc: doc, vars: vars})
+	cl := &call{command: c.Name(), kind: documentKind(doc), doc: doc, vars: vars}
+	if c.inv.g.dryRun {
+		return c.inv.printDryRun(&commandspec.Command{}, cl)
+	}
+	ans, err := c.inv.send(cl)
 	if err != nil {
 		return err
 	}
@@ -204,9 +210,10 @@ func trimNewline(s string) string {
 }
 
 // Confirm asks [y/N] on a terminal; --yes skips it; without a terminal and
-// no --yes it returns the exit-10 error.
+// no --yes it returns the exit-10 error, which names --yes as the app
+// mounted it (Options.Flags).
 func (c *Ctx) Confirm(msg string) error {
-	return c.inv.askYes(msg, c.Name()+" changes data; pass --yes to run it without a terminal.")
+	return c.inv.askYes(msg, c.inv.noTerminalYes(c.Name()))
 }
 
 // Now is the app's clock.

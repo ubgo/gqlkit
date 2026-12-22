@@ -87,7 +87,7 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 	}
 	if inv.g.all {
 		if c.Paging == nil {
-			return nil, usage("%s is not paged; --all applies to paged list commands", c.Name)
+			return nil, usage("%s is not paged; %s applies to paged list commands", c.Name, inv.flagName(commandspec.FlagAll))
 		}
 		return nil, inv.runPaged(c, cl, mayStream)
 	}
@@ -99,14 +99,20 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 			setVar(cl.vars, a, inv.g.limit)
 		}
 	}
+	return inv.callResult(c, cl)
+}
+
+// callResult sends a generated command's call and makes its Result. A get
+// that answers null found nothing: exit 5, as a not-found error would, not
+// an empty success a script cannot tell apart. The arguments are not
+// echoed (a pasted secret stays out of logs). The generated command and
+// Ctx.Call share it, so both end the same way.
+func (inv *invocation) callResult(c *commandspec.Command, cl *call) (*Result, error) {
 	data, partial, err := inv.call(cl)
 	if err != nil {
 		return nil, err
 	}
 	if data == nil && partial == nil && foundNothing(c) {
-		// A get that answers null found nothing: exit 5, as a not-found
-		// error would, not an empty success a script cannot tell apart.
-		// The arguments are not echoed (a pasted secret stays out of logs).
 		return nil, &Error{Code: commandspec.CodeNotFound, Message: c.Name + " found nothing", Exit: commandspec.ExitNotFound}
 	}
 	return newResult(c, data, partial)
@@ -140,12 +146,17 @@ func (inv *invocation) document(c *commandspec.Command) (string, error) {
 		return c.Document, nil
 	}
 	if c.SelectPlaceholder == "" {
-		return "", usage("%s returns a scalar; --select does not apply", c.Name)
+		return "", usage("%s returns a scalar; %s does not apply", c.Name, inv.flagName(commandspec.FlagSelect))
 	}
 	if _, err := parser.ParseQuery(&ast.Source{Input: "{ " + inv.g.selectSet + " }"}); err != nil {
-		return "", usage("--select is not a GraphQL selection: %v", err)
+		return "", usage("%s is not a GraphQL selection: %v", inv.flagName(commandspec.FlagSelect), err)
 	}
-	inv.written = strings.Replace(c.Document, "{ "+c.SelectPlaceholder+" }", "{ "+inv.g.selectSet+" }", 1)
+	if !strings.Contains(c.Document, c.SelectionText()) {
+		// Mount refuses such a list (ValidateList); never send the old
+		// selection as if --select had applied.
+		return "", internal("%s: its document does not contain the selection text; %s cannot apply", c.Name, inv.flagName(commandspec.FlagSelect))
+	}
+	inv.written = strings.Replace(c.Document, c.SelectionText(), "{ "+inv.g.selectSet+" }", 1)
 	return inv.written, nil
 }
 
@@ -187,7 +198,18 @@ func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
 	if err != nil || !need || inv.g.yes {
 		return err
 	}
-	return inv.askYes(msg, c.Name+" changes data; pass --yes to run it without a terminal.")
+	return inv.askYes(msg, inv.noTerminalYes(c.Name))
+}
+
+// noTerminalYes is the exit-10 message of a confirmation with no terminal
+// to ask on: it names the flag that answers yes as this command mounted it
+// (renamed in Options.Flags, or --cli-yes after a clash), or, with the
+// flag turned off, says a terminal is needed.
+func (inv *invocation) noTerminalYes(name string) string {
+	if flag, ok := inv.flagText(commandspec.FlagYes); ok {
+		return name + " changes data; pass " + flag + " to run it without a terminal."
+	}
+	return name + " changes data and asks first; run it on a terminal."
 }
 
 // askYes asks [y/N] on a terminal; exit 10 without one or on "no".

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -75,11 +76,12 @@ type shown struct {
 // ds:def id=custom-showwidget-wubjchvn
 func showWidget(c *commands.Ctx) error {
 	res, err := c.Call(names.CommandShow, map[string]any{"id": c.Args[0]})
+	var e *commands.Error
+	if errors.As(err, &e) && e.Code == commandspec.CodeNotFound { // a null answer: exit 5
+		return commands.Exit(commandspec.ExitNotFound, commandspec.CodeNotFound, "no widget "+c.Args[0])
+	}
 	if err != nil || res == nil { // res is nil on --dry-run
 		return err
-	}
-	if string(res.Raw) == "null" { // Call does not turn a null answer into exit 5
-		return commands.Exit(commandspec.ExitNotFound, commandspec.CodeNotFound, "no widget "+c.Args[0])
 	}
 	var w widget
 	if err := res.Decode(&w); err != nil {

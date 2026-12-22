@@ -6,6 +6,7 @@ import (
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // shape is what a root field's answer looks like for output and paging:
@@ -47,11 +48,11 @@ func (g *generator) applyShape(cmd *commandspec.Command, sh shape, sel string) {
 	cmd.Document = g.document(cmd.Kind, g.ops[cmd], fullSel)
 	cmd.List = sh.list
 	cmd.Paging = sh.paging
-	if sh.list && sh.itemType != nil && (cmd.Output == nil || (len(cmd.Output.Columns) == 0 && cmd.Output.From == "")) {
+	if sh.list && sh.itemType != nil && (cmd.Output == nil || (len(cmd.Output.Columns) == 0 && cmd.Output.From == "") || g.defaultColumnsKept(cmd)) {
 		if cmd.Output == nil {
 			cmd.Output = &commandspec.CommandOutput{}
 		}
-		cmd.Output.Columns = g.scalarColumns(sh.itemType)
+		cmd.Output.Columns = g.defaultColumns(sh.itemType, sel)
 		if len(cmd.Output.Columns) == 0 {
 			cmd.Output.Columns = nil
 		}
@@ -103,6 +104,67 @@ func (g *generator) argDropped(op *Operation, a *ast.ArgumentDefinition) bool {
 		}
 	}
 	return false
+}
+
+// defaultColumns are a list command's default table columns: those of
+// the item selection a hook set with Model.Select (sel), else those of the
+// item type. A table then has a column for every scalar field it asks for
+// and none for a field it no longer fetches.
+func (g *generator) defaultColumns(item *ast.Definition, sel string) []commandspec.Column {
+	if sel == "" {
+		return g.scalarColumns(item)
+	}
+	return g.selectionColumns(item, sel)
+}
+
+// selectionColumns are the columns of an item selection: its top-level
+// fields that are neither objects nor lists, under the key they answer as
+// (an alias names its column), up to List.Output.Table.MaxColumns.
+// Fragments are skipped: their fields are not on every row.
+func (g *generator) selectionColumns(item *ast.Definition, sel string) []commandspec.Column {
+	q, err := parser.ParseQuery(&ast.Source{Input: "{ " + sel + " }"})
+	if err != nil || len(q.Operations) == 0 {
+		// The document check reports a selection that does not parse.
+		return nil
+	}
+	var cols []commandspec.Column
+	for _, s := range q.Operations[0].SelectionSet {
+		f, ok := s.(*ast.Field)
+		if !ok || len(f.SelectionSet) > 0 {
+			continue
+		}
+		def := item.Fields.ForName(f.Name)
+		if def == nil || def.Type.Elem != nil {
+			continue
+		}
+		if d := g.schema.Types[def.Type.Name()]; d != nil && isComposite(d) {
+			continue
+		}
+		key := f.Name
+		if f.Alias != "" {
+			key = f.Alias
+		}
+		cols = append(cols, commandspec.ColumnFromPath(key))
+		if len(cols) == g.list.Output.Table.MaxColumns {
+			break
+		}
+	}
+	return cols
+}
+
+// defaultColumnsKept reports whether a command still has the default
+// columns the generator gave it, so a new selection may replace them.
+// Columns a hook set stay.
+func (g *generator) defaultColumnsKept(c *commandspec.Command) bool {
+	def, ok := g.columns[c]
+	return ok && c.Output != nil && c.Output.From == "" && sameColumns(def, c.Output.Columns)
+}
+
+// sameColumns reports whether b are the generated columns a, untouched.
+func sameColumns(a, b []commandspec.Column) bool {
+	return slices.EqualFunc(a, b, func(x, y commandspec.Column) bool {
+		return x.Title == y.Title && x.Path == y.Path && x.Width == y.Width && y.Func == nil
+	})
 }
 
 // scalarColumns are the default table columns of an item type: its

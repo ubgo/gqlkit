@@ -536,8 +536,9 @@ func (c matrixCase) runner(l *commandspec.List) matrixRun {
 	if c.is("output", "default-yaml") {
 		r.kind = commandspec.FormatYAML
 	}
+	named := false // a format was named on the line
 	if f, ok := formats[c.at["format"]]; ok {
-		r.kind = f[1]
+		r.kind, named = f[1], true
 		if c.is("output", "format-flag") {
 			r.args = append(r.args, "--format", f[0])
 		} else {
@@ -545,9 +546,13 @@ func (c matrixCase) runner(l *commandspec.List) matrixRun {
 		}
 	}
 	if c.is("format", "--json") && give(commandspec.FlagJSON) {
-		r.kind, r.compact = commandspec.FormatJSON, true
+		r.kind, r.compact, named = commandspec.FormatJSON, true, true
 	}
 	r.jq = c.is("jq", "yes") && give(commandspec.FlagJQ, ".")
+	if r.jq && !named && r.kind == commandspec.FormatTable {
+		// --jq results have their own shape: a default table prints JSON.
+		r.kind = commandspec.FormatJSON
+	}
 	r.sel = c.is("select", "yes") && c.op.sel != "" && give(commandspec.FlagSelect, c.op.sel)
 	r.dry = c.is("dry-run", "yes") && give(commandspec.FlagDryRun)
 	r.show = c.is("show-secrets", "yes") && give(commandspec.FlagShowSecrets)

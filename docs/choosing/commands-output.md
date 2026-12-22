@@ -44,7 +44,7 @@ Formats for every command go in `List.Output.Formats`; formats for one command (
 
 - **If scripts must never parse a table,** change nothing: in a pipe every command prints JSON. Change `List.Output.Default.Pipe` only for a command line whose scripts all want another format.
 - **If one command has one obvious output** (an export), give it `CommandOutput.Default`, its own formats in `Define`, and a short `FormatFlag` such as `-f`.
-- **If a table shows the wrong columns,** set `CommandOutput.Columns` together with `Model.Select`; the default columns come from the item type, not the selection.
+- **If a table shows the wrong columns,** set the fields with `Model.Select` (the default columns follow the selection), or set `CommandOutput.Columns` for titles, paths or computed cells.
 - **If a value must leave the tool for another program,** prefer a command that runs that program with the values in its environment (`Passthrough`) over printing them, above all in the agent's mode.
 - **If the app has an agent mode,** switch `MaskSecrets` on from something the agent's setup sets (an env var), not from a flag the agent could leave out.
 
@@ -52,7 +52,7 @@ Formats for every command go in `List.Output.Formats`; formats for one command (
 
 - **`lines`, `template`, `keyvalue` and `go` formats print real secrets** outside the agent's mode; write templates and renderers that print no secret field.
 - **A pseudo-terminal is a terminal.** An agent harness that uses a pty gets tables and indented JSON; tell the agent to pass `--json`.
-- **`--jq` on a list, on a terminal, fails** (`jq ".id": expected an object`), because each result goes through the table's columns; with `--json` or in a pipe it works.
+- **`--jq` prints JSON unless a format is named.** On a terminal a list's default table gives way to JSON, as in a pipe; `-o table --jq '...'` keeps the command's columns, so the filter must keep the rows' shape.
 - **Masking happens before `--jq`,** so a filter cannot read a masked value back; `--dry-run` ignores `--jq`.
 - **An unknown `-o` or a `--jq` that does not parse is exit 2 before sending,** so nothing runs; a misspelt format name in a hook fails generation.
 - **Only `json`, `yaml` and `table` are built in.** A Go format with no renderer registered fails `App.Check` and panics at `app.Run`.
