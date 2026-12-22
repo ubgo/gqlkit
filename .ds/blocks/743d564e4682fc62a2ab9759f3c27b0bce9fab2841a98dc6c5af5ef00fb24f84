@@ -1,0 +1,7 @@
+func Positions(m *commandgen.Model) error {
+	return errors.Join(
+		m.Edit("widget", func(c *commandspec.Command) error { return m.Positional(c, "id") }),
+		m.Edit("deleteWidget", func(c *commandspec.Command) error { return m.Positional(c, "id") }),
+		m.Edit("tagWidgets", func(c *commandspec.Command) error { return m.Positional(c, "tag", "ids...") }),
+	)
+}

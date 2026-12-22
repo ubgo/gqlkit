@@ -29,7 +29,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-GO_DIRS = ["gqlkit/pkg/commandspec", "gqlkit/pkg/commandgen", "gqlkit-commands", "example-commands"]
+GO_DIRS = ["gqlkit/pkg/commandspec", "gqlkit/pkg/commandgen", "gqlkit-commands", "example-commands", "example-commands-custom", "example-commands-output", "example-commands-paging", "example-commands-shaping", "example-commands-start", "internal/tryit"]
 DOC_FILES = sorted((REPO / "docs/commands").glob("*.md")) + [
     REPO / p
     for p in [
@@ -37,6 +37,12 @@ DOC_FILES = sorted((REPO / "docs/commands").glob("*.md")) + [
         "gqlkit-commands/CHANGELOG.md",
         "gqlkit-commands/REGRESSIONS.md",
         "example-commands/README.md",
+        "example-commands-custom/README.md",
+        "example-commands-output/README.md",
+        "example-commands-paging/README.md",
+        "example-commands-shaping/README.md",
+        "example-commands-start/README.md",
+        "internal/tryit/README.md",
         "gqlkit/CHANGELOG.md",
     ]
 ]
@@ -68,13 +74,16 @@ COMMENTED_CODE = re.compile(
 # Words per page of docs/commands (code included): a page that outgrows its
 # budget gets cut or split, so each topic keeps one home.
 WORD_BUDGET = {
-    "README.md": 1100,
-    "getting-started.md": 1700,
+    "README.md": 1120,
+    "getting-started.md": 2300,
     "generator.md": 4600,
-    "runner.md": 2700,
-    "paging.md": 1300,
-    "agents.md": 1700,
-    "example-walkthrough.md": 1700,
+    "hooks.md": 3200,
+    "output.md": 3400,
+    "runner.md": 4300,
+    "values.md": 2200,
+    "paging.md": 3200,
+    "agents.md": 2100,
+    "example-walkthrough.md": 3400,
 }
 REPEAT_MIN_WORDS = 12
 

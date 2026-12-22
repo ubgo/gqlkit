@@ -1,0 +1,3 @@
+func dropDeleteID(op *commandgen.Operation, arg *ast.ArgumentDefinition) bool {
+	return op.Name != "deleteWidget" || arg.Name != "id"
+}

@@ -1,0 +1,21 @@
+func Trim(m *commandgen.Model) error {
+	var undescribed []*commandspec.Command
+	for _, c := range m.Commands {
+		if op := m.Operation(c); op != nil && op.Kind == commandspec.KindMutation && op.Field.Description == "" {
+			undescribed = append(undescribed, c)
+		}
+	}
+	for _, c := range undescribed { // collected first: Remove changes m.Commands
+		m.Remove(c)
+	}
+	return errors.Join(
+		m.Edit("resetDemo", func(c *commandspec.Command) error {
+			c.Hidden = true
+			return nil
+		}),
+		m.Edit("salesReport", func(c *commandspec.Command) error {
+			c.NoFlags = []string{commandspec.FlagJQ, commandspec.FlagJSON}
+			return nil
+		}),
+	)
+}

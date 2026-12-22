@@ -11,13 +11,16 @@ package main
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
+// ds:def id=thecall-74qrwg3s span=+22
 func main() {
 	sum, err := commandgen.Generate(config("."), options()...)
 	if err != nil {
@@ -25,6 +28,20 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Print(sum.Text())
+}
+
+// options are acme's filter, hooks and template.
+func options() []commandgen.Option {
+	return []commandgen.Option{
+		// node(id) is Relay plumbing, not a command anyone types.
+		commandgen.Filter(func(op *commandgen.Operation) bool { return op.Name != "node" }),
+		commandgen.Hook(app),
+		commandgen.Hook(names),
+		commandgen.Hook(behaviour),
+		commandgen.Hook(inputs),
+		commandgen.Hook(errorCodes),
+		commandgen.Templates(header),
+	}
 }
 
 // config is acme's generator config; root is the example-commands folder.
@@ -36,18 +53,6 @@ func config(root string) commandgen.Config {
 		Scalars: map[string]string{"DateTime": commandspec.ArgTime, "Metadata": commandspec.ArgJSON},
 		// "todo create", "user list": the noun is the group.
 		Naming: commandgen.Naming{Command: commandgen.GroupVerb()},
-	}
-}
-
-// options are acme's filter, hooks and template.
-func options() []commandgen.Option {
-	return []commandgen.Option{
-		// node(id) is Relay plumbing, not a command anyone types.
-		commandgen.Filter(func(op *commandgen.Operation) bool { return op.Name != "node" }),
-		commandgen.Hook(app),
-		commandgen.Hook(names),
-		commandgen.Hook(behaviour),
-		commandgen.Templates(header),
 	}
 }
 
@@ -101,6 +106,7 @@ func names(m *commandgen.Model) error {
 
 // behaviour switches on what is never guessed from names: offset paging
 // for todo list, confirmations, a secret argument and table columns.
+// ds:def id=behaviour-smk5f986
 func behaviour(m *commandgen.Model) error {
 	confirm := func(field, message string) error {
 		return m.Edit(field, func(c *commandspec.Command) error {
@@ -130,8 +136,83 @@ func behaviour(m *commandgen.Model) error {
 	)
 }
 
+// inputs shapes how arguments become flags: a file argument, an
+// inverted switch, a default the app sends, a short flag, a flag kept out
+// of help, and list flags that also split at commas.
+// ds:def id=inputs-5a9zjvkd
+func inputs(m *commandgen.Model) error {
+	// --tags docs,demo is two tags (by default only enum lists split).
+	m.Flags.Lists.Comma = commandspec.CommaAll
+	return errors.Join(
+		m.Edit("updateTodo", func(c *commandspec.Command) error {
+			text := c.Arg("input.text")
+			text.File, text.Flag, text.Doc = true, "text-file", "the new text, read from a file"
+			return nil
+		}),
+		m.Edit("todos", func(c *commandspec.Command) error {
+			// The runner reads the argument's Flag; Invert.Flag only
+			// records it, so both are set.
+			done := c.Arg("filter.done")
+			done.Invert, done.Flag, done.Doc = &commandspec.Invert{Flag: "open"}, "open", "only todos not done"
+			return nil
+		}),
+		m.Edit("upsertUser", func(c *commandspec.Command) error {
+			// A default a hook sets is sent (the generator sets
+			// SendDefault); the schema's USER was only shown.
+			c.Arg("role").Default = "GUEST"
+			c.Arg("name").Short = "n"
+			// --id still updates a user; help shows only what a new
+			// user needs.
+			c.Arg("id").HiddenFlag = true
+			return nil
+		}),
+	)
+}
+
+// exitWrongEndpoint is acme's own exit code: the address answered, but
+// with no GraphQL API behind it (HTTP 404).
+const exitWrongEndpoint = 70
+
+// errorCodes maps what the mock API cannot say in a GraphQL error: an HTTP
+// status to an app exit code with its name, and friendlier messages.
+// ds:def id=errorcodes-acz8vdjd
+func errorCodes(m *commandgen.Model) error {
+	// Setting Errors.HTTP replaces the default map, so start from it.
+	m.Errors.HTTP = maps.Clone(commandspec.DefaultHTTPExits)
+	m.Errors.HTTP["404"] = exitWrongEndpoint
+	m.Errors.Exits = map[string]string{strconv.Itoa(exitWrongEndpoint): "wrong_endpoint"}
+	m.Errors.Messages = map[string]string{
+		"wrong_endpoint": "no GraphQL API at this address ({message}); check --host or ACME_HOST",
+		"RATE_LIMITED":   "the API is busy, try again in a minute ({message})",
+	}
+	return nil
+}
+
+// noAgents turns off describe and api graphql: for an app that publishes
+// no agent surface. acme keeps both; the test builds this variant.
+// ds:def id=noagents-hw4jmegh
+func noAgents(m *commandgen.Model) error {
+	m.Agents.Describe = commandspec.Ptr(false)
+	m.Agents.RawAPI = commandspec.Ptr(false)
+	return nil
+}
+
+// adminSwitch gives user upsert a switch instead of --role: --admin sends
+// ADMIN and --admin=false USER; without the flag the default is sent, as
+// for any argument. acme keeps --role; the test builds this variant.
+// ds:def id=adminswitch-nfgm6yc6
+func adminSwitch(m *commandgen.Model) error {
+	return m.Edit("upsertUser", func(c *commandspec.Command) error {
+		role := c.Arg("role")
+		role.Bool, role.Flag = &commandspec.BoolMap{Flag: "admin", True: "ADMIN", False: "USER"}, "admin"
+		role.Doc = "make the user an admin"
+		return nil
+	})
+}
+
 // header replaces the built-in "header" block to give the generated
 // package its doc comment.
+// ds:def id=header-686qr8zv
 const header = `{{define "header"}}// Code generated by gqlkit commandgen. DO NOT EDIT.
 
 // Package {{.Package}} is acme's command list, generated by ../gen from the

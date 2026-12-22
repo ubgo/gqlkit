@@ -1,0 +1,10 @@
+func spelling(h *commands.HookCtx) error {
+	var data any
+	if err := json.Unmarshal(h.Data, &data); err != nil {
+		return err
+	}
+	respell(data)
+	b, err := json.Marshal(data)
+	h.Data = b
+	return err
+}

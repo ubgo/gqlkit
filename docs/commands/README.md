@@ -61,12 +61,17 @@ The schema is read at generation time: the binary does not introspect the server
 
 | Page | Covers |
 |---|---|
-| [Getting started](getting-started.md) | From zero to a working CLI against the mock API. |
-| [Generator reference](generator.md) | `Config`, filters, hooks, every field a hook can change, values and lookups, output formats, errors, templates, translation flags, precedence. |
-| [Paging](paging.md) | The summary, the styles, APIs with their own names, the safety stops. |
+| [Getting started](getting-started.md) | From zero to a working CLI against the mock API ([`example-commands-start/`](../../example-commands-start/README.md)). |
+| [Shape the generated commands](hooks.md) | Flag names, filters, aliases, positional arguments, confirmations, hidden commands, templates ([`example-commands-shaping/`](../../example-commands-shaping/README.md)). |
+| [Generator reference](generator.md) | `Config`, filters, hooks, every field a hook can change, templates, translation flags, precedence. |
+| [Output and secrets](output.md) | Formats, tables, key-value lines, templates, a Go renderer, secret fields, mask mode ([`example-commands-output/`](../../example-commands-output/README.md)). |
+| [Values and lookups](values.md) | Values from a flag, a default, a fallback query or `Options.Value`; lookups from a slug to an id; precedence. |
+| [Paging](paging.md) | Every style, own names, safety stops ([`example-commands-paging/`](../../example-commands-paging/README.md)). |
 | [Agents and scripts](agents.md) | No prompts, stable JSON, the error line, exit codes, `describe`, `--dry-run`, `llms.txt`, secrets. |
-| [The runner in Go](runner.md) | `Mount` and its options, `Send`, custom commands, hooks, Go formats, `Ctx`, the start-up check and the freshness test. |
+| [The runner in Go](runner.md) | `Mount`, `Send`, commands added, replaced and wrapped in Go, hooks, `Ctx`, tests ([`example-commands-custom/`](../../example-commands-custom/README.md)). |
 | [Example walkthrough](example-walkthrough.md) | The `acme` app in [`example-commands/`](../../example-commands/README.md), with real output. |
+| [Which extension point?](../choosing/commands-extension-point.md) | Add, replace, wrap, hook, `Options.Value` or a Go format: which when. |
+| Choosing: [sending](../choosing/commands-sender.md), [paging](../choosing/commands-paging-style.md), [values](../choosing/commands-values.md), [output](../choosing/commands-output.md), [secrets](../choosing/commands-secrets.md) | Which option fits which situation. |
 
 ## Install
 

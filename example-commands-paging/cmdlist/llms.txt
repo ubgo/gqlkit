@@ -1,0 +1,140 @@
+# shop
+
+> Products, orders and reports of the widgets shop.
+
+Sign-in, the server address and the app's own flags are described by `shop --help`.
+Every command prints JSON when piped; errors are one JSON line on stderr; exit codes are listed at the end.
+Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+
+## Flags of every generated command
+
+- `-o, --output`: output format
+- `--json`: compact JSON (same as -o json)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+- `--all`: follow every page (paged commands)
+- `--limit`: stop after N items (paged commands)
+- `-y, --yes`: answer yes to confirmations (commands that confirm)
+- `--dry-run`: print the request, send nothing
+- `--show-secrets`: print secret fields unmasked (commands with secret fields)
+- `--no-headers`: tables without a header row (commands with tables)
+
+## Commands
+
+### `shop activity list`
+
+Activity in cursor pages; this fake server repeats a cursor on page 2.
+
+- `--after` string
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shop collection list`
+
+Collections in Relay pages.
+
+- `--first` int
+- `--after` string
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shop customer list`
+
+Customers in cursor pages.
+
+- `--after` string
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shop event list`
+
+Events in token pages.
+
+- `--max-results` int
+- `--next-token` string
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shop featured-product list`
+
+The three featured products: a Relay connection that is never long.
+
+- `--first` int
+- `--after` string
+
+### `shop invoice list`
+
+Invoices in offset pages; this fake server fails one invoice on page 2.
+
+- `--offset` int
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shop log list`
+
+Logs in numbered pages from 0 that say whether more follow.
+
+- `--page` int
+- `--per-page` int
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shop order list`
+
+Orders in offset pages.
+
+- `--offset` int
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shop product list`
+
+Products in Relay pages (at most 250 a page).
+
+- `--first` int: Items a page, 250 at most.
+- `--after` string: Read after this cursor.
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shop report list`
+
+Reports in numbered pages from 1, with a page count.
+
+- `--page-no` int
+- `--page-size` int
+
+Paged: --all follows every page, --limit N stops after N items.
+
+### `shop review list`
+
+Reviews in cursor pages with their own names.
+
+- `--page-size` int
+- `--page-token` string
+
+Paged: --all follows every page, --limit N stops after N items.
+
+## Output
+
+- Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line.
+- --output FORMAT: json, table, yaml.
+- --jq EXPR filters the JSON answer; --select FIELDS replaces the selection.
+- Secret fields are masked (••••••) unless --show-secrets is given.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial
+- 130: interrupted

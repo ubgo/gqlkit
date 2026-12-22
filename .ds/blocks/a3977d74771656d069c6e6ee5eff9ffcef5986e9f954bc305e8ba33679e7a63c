@@ -1,0 +1,6 @@
+func pageByStyle(m *commandgen.Model) error {
+	return errors.Join(
+		m.Page(m.Field("customers"), commandspec.PagingSpec{Style: commandspec.PagingCursor}),
+		m.Page(m.Field("orders"), commandspec.PagingSpec{Style: commandspec.PagingOffset}),
+	)
+}

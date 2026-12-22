@@ -1,0 +1,34 @@
+func main() {
+	sum, err := commandgen.Generate(config("."), options()...)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gen:", err)
+		os.Exit(1)
+	}
+	fmt.Print(sum.Text())
+}
+
+// config is acme's generator config; root is the example-commands folder.
+func config(root string) commandgen.Config {
+	return commandgen.Config{
+		Schema:  []string{filepath.Join(root, "../mockapi/graph/schema.graphqls")},
+		Output:  filepath.Join(root, "cmdlist"),
+		Package: "cmdlist",
+		Scalars: map[string]string{"DateTime": commandspec.ArgTime, "Metadata": commandspec.ArgJSON},
+		// "todo create", "user list": the noun is the group.
+		Naming: commandgen.Naming{Command: commandgen.GroupVerb()},
+	}
+}
+
+// options are acme's filter, hooks and template.
+func options() []commandgen.Option {
+	return []commandgen.Option{
+		// node(id) is Relay plumbing, not a command anyone types.
+		commandgen.Filter(func(op *commandgen.Operation) bool { return op.Name != "node" }),
+		commandgen.Hook(app),
+		commandgen.Hook(names),
+		commandgen.Hook(behaviour),
+		commandgen.Hook(inputs),
+		commandgen.Hook(errorCodes),
+		commandgen.Templates(header),
+	}
+}

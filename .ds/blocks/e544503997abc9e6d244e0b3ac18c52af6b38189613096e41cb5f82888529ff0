@@ -1,0 +1,2 @@
+$ widgets widget list
+[{"color":"red","id":"w1","name":"Sprocket","paintedBy":null},{"color":"gray","id":"w2","name":"Gear","paintedBy":null}]

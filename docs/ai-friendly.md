@@ -1,6 +1,6 @@
 # Why GQLKit Is AI-Friendly
 
-AI coding assistants (Copilot, Cursor, Claude) are increasingly writing the majority of application code. GQLKit's architecture is a natural fit for this workflow, while query-first tools like genqlient and GraphQL Code Generator create friction that breaks AI-assisted development.
+AI coding assistants (Copilot, Cursor and others) are increasingly writing the majority of application code. GQLKit's architecture is a natural fit for this workflow, while query-first tools like genqlient and GraphQL Code Generator create friction that breaks AI-assisted development.
 
 
 ## The problem with query-first tools + AI

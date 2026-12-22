@@ -2,7 +2,7 @@
 
 `commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. You call it from a program of your own, `gen/main.go`, run with `go run ./gen`. There is no config file: the config is Go, and so is every change to the generated commands.
 
-Paging, exit codes and the Go side have their own pages: [Paging](paging.md), [Agents and scripts](agents.md#exit-codes), [The runner in Go](runner.md).
+This page is the reference: every option, field and check. To learn the hooks step by step on a runnable example, read [Shape the generated commands](hooks.md) first. Paging, values, output, exit codes and the Go side have their own pages: [Paging](paging.md), [Values and lookups](values.md), [Output and secrets](output.md), [Agents and scripts](agents.md#exit-codes), [The runner in Go](runner.md).
 
 ## Contents
 
@@ -26,30 +26,47 @@ Paging, exit codes and the Go side have their own pages: [Paging](paging.md), [A
 - [Require help text](#require-help-text)
 - [Translation flags](#translation-flags)
 - [Precedence](#precedence)
+- [Try it](#try-it)
+- [Pitfalls](#pitfalls)
+- [Related](#related)
 
 ## The call
 
+acme's [`gen/main.go`](../../example-commands/gen/main.go); its `config` sets the fields under [Config](#config):
+
+<!-- ds:block id=thecall-74qrwg3s -->
+**main** · [`example-commands/gen/main.go:24-46`](../../example-commands/gen/main.go#L24-L46)
+
 ```go
-sum, err := commandgen.Generate(commandgen.Config{
-	Schema:  []string{"../api/schema/*.graphql"},
-	Output:  "cmdlist",
-	Package: "cmdlist",
-},
-	commandgen.Filter(func(op *commandgen.Operation) bool { return op.Name != "node" }),
-	commandgen.Hook(func(m *commandgen.Model) error {
-		m.App.Name = "acme"
-		return m.Edit("todo", func(c *commandspec.Command) error { return m.Positional(c, "id") })
-	}),
-)
-if err != nil {
-	log.Fatal(err)
+func main() {
+	sum, err := commandgen.Generate(config("."), options()...)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gen:", err)
+		os.Exit(1)
+	}
+	fmt.Print(sum.Text())
 }
-fmt.Print(sum.Text())
+
+// options are acme's filter, hooks and template.
+func options() []commandgen.Option {
+	return []commandgen.Option{
+		// node(id) is Relay plumbing, not a command anyone types.
+		commandgen.Filter(func(op *commandgen.Operation) bool { return op.Name != "node" }),
+		commandgen.Hook(app),
+		commandgen.Hook(names),
+		commandgen.Hook(behaviour),
+		commandgen.Hook(inputs),
+		commandgen.Hook(errorCodes),
+		commandgen.Templates(header),
+	}
+}
+
 ```
+<!-- /ds:block hash=904e66 -->
 
 `Generate(cfg, options...) (*Summary, error)` builds one command per Query and Mutation field, runs the options, checks the result and writes the files to `cfg.Output`. `Build(cfg, options...) (*Result, error)` does the same without writing (`Result.Model`, `Result.Files`, `Result.Summary`).
 
-Nothing is switched on from names: a command is paged, confirmed, has a secret argument or gets a value from the app only when a hook says so. What the generator recognises (a paging shape, a delete-like mutation, a password-like argument, a custom scalar) shows as a hint in the [summary](#the-summary).
+Nothing is switched on from names: paging, a confirmation, a secret argument or a value from the app comes only from a hook. What the generator recognises (a paging shape, a delete-like mutation, a password-like argument) shows as a hint in the [summary](#the-summary).
 
 ## Config
 
@@ -112,20 +129,42 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 | `m.Positional(c, "key", "files...")` | Take arguments by position, in order; they lose their flag. A name ending in `...` is a list and must be last. |
 | `c.Arg(name)` | A command's argument (a flattened input field is `"input.title"`), or nil. |
 
+acme's `behaviour` hook:
+
+<!-- ds:block id=behaviour-smk5f986 -->
+**behaviour** · [`example-commands/gen/main.go:110-137`](../../example-commands/gen/main.go#L110-L137)
+
 ```go
-commandgen.Hook(func(m *commandgen.Model) error {
-	set := m.Field("setVariable")
-	set.Name = "var set"
-	set.Arg("value").Secret = true
-	if err := m.Positional(set, "key"); err != nil {
-		return err
+func behaviour(m *commandgen.Model) error {
+	confirm := func(field, message string) error {
+		return m.Edit(field, func(c *commandspec.Command) error {
+			c.Confirm = &commandspec.Confirm{Message: message}
+			return nil
+		})
 	}
-	del := m.Field("deleteVariable")
-	del.Name = "var delete"
-	del.Confirm = &commandspec.Confirm{Message: "Delete {key}?"}
-	return m.Positional(del, "key")
-})
+	return errors.Join(
+		m.Edit("todos", func(c *commandspec.Command) error {
+			if err := m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingOffset}); err != nil {
+				return err
+			}
+			c.Output.Columns = commandspec.Columns("id", "text", "done", "priority", "USER=.user.name")
+			return nil
+		}),
+		m.Edit("todosConnection", func(c *commandspec.Command) error {
+			c.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: commandspec.Columns("id", "text", "done", "priority", "createdAt", "metadata")}
+			return nil
+		}),
+		confirm("deleteTodo", "Delete todo {id}?"),
+		confirm("completeAllTodos", "Mark every todo done?"),
+		m.Edit("echo", func(c *commandspec.Command) error {
+			message := c.Arg("message")
+			message.Secret, message.Doc = true, "the message, read from stdin"
+			return nil
+		}),
+	)
+}
 ```
+<!-- /ds:block hash=41223c -->
 
 ## Command fields
 
@@ -196,7 +235,7 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `Flags.Lists.Comma` | `enums` | A list flag repeats (`--tag a --tag b`); which also split at commas: `enums`, `all`, `none`. |
 | `Flags.Enums.CaseInsensitive` | true | `--role admin` is `ADMIN`. |
 | `Flags.Time.Relative` | true | Time arguments also take ages (`24h`, `7d`). |
-| `Flags.FileRef` | `@` | `--text @notes.txt` reads a file; `""` turns it off. |
+| `Flags.FileRef` | `@` | `@path` reads a file in JSON flags and file arguments only; `""` turns it off. |
 | `Output.Default.TTY` | table for lists, json otherwise | Format on a terminal. |
 | `Output.Default.Pipe` | `json` | Format in a pipe (compact). |
 | `Output.Pretty` | `tty` | Indent JSON on a terminal; `always` or `never`. |
@@ -219,83 +258,15 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 
 ## Values and lookups
 
-**Values** are named settings many commands share (a workspace id, a project slug). An argument filled by a value has no flag of its own; the value may have one. `m.Values[name]` is a `*commandspec.Value`:
-
-| Field | Default | Meaning |
-|---|---|---|
-| `Flag` | kebab case of the name; `m.Fill` creates values with `Ptr("")` | Flag added to every command that uses the value; `Ptr("")` means none. |
-| `Short` | none | One-letter alias. |
-| `Default` | none | Fixed fallback. |
-| `Fallback` | none | `&commandspec.Fallback{Query, Pick}`: a query run through `Send` when nothing else gave a value; `Pick` is jq that must yield one value. Values sharing a query send it once per run. |
-| `Doc` | `""` | Flag help. |
-
-Sources are tried in [precedence](#precedence) order; a missing required value is exit 2, naming every source tried. The simplest design leaves values flag-less (`m.FillAll("workspaceId", "workspaceId")`) and answers them in the app's `Options.Value`, which looks things up with `commands.Query(ctx, document, vars)`: through `Send`, with the runner's hooks and error mapping, one request per document and variables per run. In `--dry-run`, `Query` returns `commands.ErrDryRun`, which `Value` returns as it is. A `*commands.Error` from `Value` stops the command with its exit.
-
-```go
-Value: func(ctx context.Context, cmd *cobra.Command, name string) (string, bool, error) {
-	if name != "workspaceId" {
-		return "", false, nil
-	}
-	data, err := commands.Query(ctx, "query { currentAccessKey { workspaceId } }", nil)
-	if err != nil {
-		return "", false, err // ErrDryRun included
-	}
-	var a struct{ CurrentAccessKey struct{ WorkspaceID string } }
-	if err := json.Unmarshal(data, &a); err != nil {
-		return "", false, err
-	}
-	return a.CurrentAccessKey.WorkspaceID, true, nil
-},
-```
-
-The list can also hold lookups itself. A **list lookup** fills an argument from values: put `&commandspec.ListBinding{Resolve: &commandspec.Resolve{Uses, Query, Pick, NotFound, Cache}}` in `m.Arguments[key]` and set the argument's `Source = &commandspec.ArgSource{Resolve: key}` (with `HiddenFlag = true` the id can still be given directly). `Query` is validated against the schema; `Pick` is jq over the answer with the values as `$vars`; `NotFound` (exit 5) may use `{value}` placeholders; `Cache` is `run` (one lookup per process, the default) or `none`.
-
-A lookup request reaches `Send` and the hooks with `Request.Command` `"lookup"` (a fallback or a `Query` from `Value`) or `"resolve <key>"` (a list lookup). In `--dry-run` no lookup is sent: each is listed under `lookups`, and the variables carry a stand-in, `$fallback:<value>`, `$lookup:<value>` or `$resolved:<key>`.
+Values are named settings many commands share (a workspace id): `m.Values`, filled into arguments with `m.Fill` and `m.FillAll`, with a flag, a `Default` or a `Fallback` query. List lookups (`m.Arguments` with a `Resolve`) turn a value into the id an argument needs, and the app's `Options.Value` with `commands.Query` answers values in Go. All of it, with the order the sources are tried in, is in [Values and lookups](values.md): [values](values.md#values), [list lookups](values.md#list-lookups), [precedence](values.md#precedence).
 
 ## Output formats
 
-`m.Output.Formats[name]` (every command) and `c.Output.Define[name]` (one command) are `*commandspec.Format`. A name is looked up in the command's `Define`, then `Output.Formats`, then the built-ins; only `Define` may reuse a built-in name.
-
-| `Kind` | Fields | Writes |
-|---|---|---|
-| `json` | none | The answer. |
-| `yaml` | none | The answer as YAML. |
-| `table` | `Columns`, `From` | Aligned columns with a header row (`--no-headers` drops it). A single object is one row; a map of objects is one row per key with a `KEY` column first. |
-| `keyvalue` | `From` (jq to a list), `Key`, `Value` (jq over each item), `Style` | One line per item. `Style`: `dotenv` (default; quoted when needed, readable by dotenv and compose `env_file`), `plain` (`KEY=value`; refuses a line break), `json`, `yaml` or `shell` (`export KEY='value'`). A key the style cannot hold is exit 2 and nothing is printed. |
-| `lines` | `Path` (jq over each item) | One value per line, for `xargs`. |
-| `template` | `Text` (Go `text/template`) | Anything; the answer is `.`. |
-| `go` | `Name` (default: the format's name) | A [renderer registered in Go](runner.md#format-a-go-renderer). |
-
-```go
-m.Output.Formats = map[string]*commandspec.Format{
-	"ids":     {Kind: commandspec.FormatLines, Path: ".id"},
-	"summary": {Kind: commandspec.FormatTemplate, Text: "{{len .}} todos\n"},
-}
-todos := m.Field("todos")
-todos.Output.FormatFlag, todos.Output.FormatShort = "format", "f"
-```
-
-```
-$ acme todo list -o ids
-1
-2
-$ acme todo list -f summary
-2 todos
-```
-
-`--jq` runs before the format.
+`m.Output.Formats` (every command) and a command's `Output.Define` (one command) add named formats beside the built-ins (`json`, `yaml`, `table`), of the kinds `keyvalue`, `lines`, `template` and `go`; a command's `Output` also sets its default format, its own format flag and its table columns. Each kind, with its fields and real output, is in [Output and secrets](output.md): [the built-in formats](output.md#step-1--know-the-built-in-formats-and-their-defaults), [tables](output.md#step-3--choose-table-columns), [formats for every command](output.md#step-5--add-formats-every-command-can-use), [one command's formats](output.md#step-6--give-one-command-formats-of-its-own).
 
 ## Secrets
 
-| Setting | Meaning |
-|---|---|
-| `a.Secret = true` | The argument is read only from `--<flag>-stdin` or a no-echo prompt; `--<flag> VALUE` is exit 2. |
-| `m.Secrets.Fields` | `Type.field` names whose answer values are secret (`[]string{"RevealedValue.value"}`); an unknown name fails. Secret through an interface too; a root field (`Mutation.rollToken`) makes the whole answer secret. |
-| `m.Secrets.When` | A secret field per row: `map[string]string{"ExportedValue.value": "secret"}` masks `value` only where the Boolean `secret` beside it is true or missing. The key must also be in `Fields`. |
-| `m.Secrets.Mask` | What a masked value prints as (`••••••`). |
-| `c.Secrets = commandspec.SecretsShow` | This command prints its secret fields (an export). |
-
-Secret fields are masked in `json`, `yaml` and `table` unless `--show-secrets` is given; `keyvalue`, `lines`, `template` and `go` get real values. The runner's mask mode for agents and the other guarantees are in [Agents and scripts](agents.md#secrets).
+A secret argument (`a.Secret = true`) is read only from `--<flag>-stdin` or a no-echo prompt. Secret answer fields (`m.Secrets.Fields`, per row with `m.Secrets.When`), the mask, `--show-secrets`, a command that shows them on purpose (`SecretsShow`) and the app's mask mode are in [Output and secrets](output.md#step-7--mark-secret-answer-fields), with [mask mode](output.md#step-8--mask-every-secret-in-an-agents-mode); what agents can rely on is in [Agents and scripts](agents.md#secrets).
 
 ## Paging
 
@@ -384,14 +355,20 @@ After the last hook the generator fills defaults and checks the whole list; ever
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
 - custom commands: `replace` and `wrap` only on a generated command, no `Positional` or `Passthrough` on a wrap.
 
+A misspelt `NoFlags` name in the shaping example ([`go run ./gen -mistake bad-noflag`](hooks.md#try-it)):
+
+```
+gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, json, jq, select, all, limit, yes, dry-run, show-secrets, no-headers
+```
+
 ## Require help text
 
 `commandgen.RequireHelp()` fails generation when a visible command has no summary or shows a flag, positional argument or custom flag with no help, naming each:
 
 ```
-commandgen: RequireHelp: 2 without help (describe the argument in the schema or set Doc in a hook):
-  note set: --note has no help
-  widget sync: --force has no help
+$ go run ./gen -mistake no-help
+gen: commandgen: RequireHelp: 1 without help (describe the argument in the schema or set Doc in a hook):
+  widget import: --file has no help
 ```
 
 Fix it in the schema (`"A note for people." note: String`) or with `a.Doc` / `CustomFlag.Doc` in a hook. Hidden commands, filled arguments, hidden flags, `--<flag>-stdin` and the global `--limit` are not checked. `commandgen.MissingHelp(list)` returns the same list.
@@ -439,3 +416,42 @@ A clash with a flag of the app's root fails at `Mount`. `describe` shows the nam
 | output format | the command's `FormatFlag`, then `-o`, then `--json` | `Output.Default` of the command | `Output.Default.TTY` or `.Pipe` of the list | | |
 
 A generated command runs: parse flags, resolve values, run lookups (cached per run), build variables, read secret and file arguments, check `Confirm`, run before hooks, `Send`, run after hooks, map errors, mask secrets, apply `--jq`, write the format.
+
+## Try it
+
+The shaping example uses most of this page; its tests check every output quoted here and in [the guide](hooks.md):
+
+```
+$ cd example-commands-shaping
+$ go run ./gen
+paged: none (nothing is paged unless a hook says so)
+not paged (fetched once, as the server answers):
+  widget ls (widgets)
+  widget tag (tagWidgets)
+$ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
+79:				NoFlags: []string{"jq", "json"},
+88:				Hidden:   true,
+124:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
+247:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete},
+```
+
+Every setting a hook made is a plain field in the generated code, and a Go function (`shape.ForcedDelete`) is a reference the generated file imports. `go run ./gen -bare` prints the summary of the config alone, before any hook.
+
+## Pitfalls
+
+- **Paths are relative to the folder you run in.** `Schema` globs and `Output` are read from the current folder, so the shaping example builds them from a root (`shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in the test under `gen/`). A glob that matches nothing fails rather than writing an empty list.
+- **`Package` defaults to the base name of `Output`** and must be a Go package name: an output folder such as `cmd-list` fails until `Package` is set.
+- **Nothing is switched on from names.** A `delete` mutation is not confirmed, a `password` argument is not secret and a connection is not paged until a hook says so; the summary's hints list what the generator noticed.
+- **Settings the hooks cannot change** are in `Config`: `Naming` and `InputObjects` act before the first hook runs, so a hook that wants other flag names sets `Arg.Flag` itself.
+- **Custom scalars are string flags** unless `Config.Scalars` gives their kind; the summary hints at each one.
+- **Go functions in the list** (`Confirm.If`, `ColumnFromFunc`) must be exported top-level functions of an importable package, and two packages of one name fail ("move one").
+- **A hook's own `Document`** must keep the text `{ <SelectPlaceholder> }`, or `--select` stops working without an error ([why](hooks.md#pitfalls)).
+- **`Generate` writes, `Build` does not.** Only the freshness test notices a `cmdlist/` that no longer matches the hooks, so keep it in every app's tests.
+
+## Related
+
+- [Shape the generated commands](hooks.md): the hooks step by step.
+- [Getting started](getting-started.md): the first generator program.
+- [Paging](paging.md), [Values and lookups](values.md), [Output and secrets](output.md).
+- [The runner in Go](runner.md): custom commands, runner hooks, `Options`.
+- [Agents and scripts](agents.md): exit codes and the error line.

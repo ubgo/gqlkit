@@ -214,6 +214,12 @@ tasks:
   commands:test:example:
     cmds:
       - cd example-commands && GOWORK=off go test -count=1 ./...
+      - cd example-commands-custom && GOWORK=off go test -count=1 ./...
+      - cd example-commands-output && GOWORK=off go test -count=1 ./...
+      - cd example-commands-paging && GOWORK=off go test -count=1 ./...
+      - cd example-commands-shaping && GOWORK=off go test -count=1 ./...
+      - cd example-commands-start && GOWORK=off go test -count=1 ./...
+      - cd internal/tryit && GOWORK=off go test -count=1 ./...
 
   commands:lint:
     desc: Lint the command-line packages with stricter rules than task lint (wrapped errors, unused parameters, long or branching functions, duplicate blocks; rules in .golangci.commands.yml) and check their comments and docs for the removed config's wording, commented-out code, docs word budgets and repeated paragraphs (scripts/check-commands-source.py)
@@ -222,6 +228,12 @@ tasks:
       - cd gqlkit && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./pkg/commandspec/... ./pkg/commandgen/... ./pkg/graphqlclient/...
       - cd gqlkit-commands && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./...
       - cd example-commands && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./...
+      - cd example-commands-custom && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./...
+      - cd example-commands-output && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./...
+      - cd example-commands-paging && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./...
+      - cd example-commands-shaping && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./...
+      - cd example-commands-start && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./...
+      - cd internal/tryit && GOWORK=off golangci-lint run --allow-parallel-runners -c ../../.golangci.commands.yml ./...
 
   docs:commands-screenshots:
     desc: "Re-make docs/commands/screenshots from real runs of the acme example against mockapi (needs Python 3 with Pillow)"
@@ -282,6 +294,103 @@ tasks:
     dir: ./example-commands
     cmds:
       - GOWORK=off go run . {{.CLI_ARGS}}
+
+  example-commands-custom:generate:
+    desc: Regenerate example-commands-custom/cmdlist (the widgets command list and llms.txt) from its schema with example-commands-custom/gen/main.go
+    dir: ./example-commands-custom
+    cmds:
+      - GOWORK=off go run ./gen
+
+  example-commands-custom:test:
+    desc: End-to-end test of the widgets example (docs/commands/values.md and runner.md; values, lookups, every Go extension point) against its in-process fake API; -- -update rewrites tryit/
+    cmds:
+      - "{{.TESTLOCK}} task example-commands-custom:test:run -- {{.CLI_ARGS}}"
+
+  # Hidden twin for testlock, as example-commands:test:run.
+  example-commands-custom:test:run:
+    dir: ./example-commands-custom
+    cmds:
+      - GOWORK=off go test -count=1 ./... {{.CLI_ARGS}}
+
+  example-commands-output:generate:
+    desc: Regenerate example-commands-output/cmdlist from its fake API schema with example-commands-output/gen/main.go
+    dir: ./example-commands-output
+    cmds:
+      - GOWORK=off go run ./gen
+
+  example-commands-output:test:
+    desc: End-to-end test of the acme-env output example (builds the binary, serves the fake API in-process, runs every transcript of docs/commands/output.md)
+    cmds:
+      - "{{.TESTLOCK}} task example-commands-output:test:run"
+
+  # Hidden twin for testlock, as example-commands:test:run.
+  example-commands-output:test:run:
+    dir: ./example-commands-output
+    cmds:
+      - GOWORK=off go test -count=1 ./...
+
+  example-commands-output:serve:
+    desc: Serve the acme-env example's fake API on http://localhost:8094 for trying the commands by hand
+    dir: ./example-commands-output
+    cmds:
+      - GOWORK=off go run ./fakeapi/serve
+
+  example-commands-paging:generate:
+    desc: Regenerate example-commands-paging/cmdlist from its schema with example-commands-paging/gen/main.go (prints the paging summary)
+    dir: ./example-commands-paging
+    cmds:
+      - GOWORK=off go run ./gen
+
+  example-commands-paging:test:
+    desc: End-to-end test of the shop paging example (docs/commands/paging.md; builds the binary, the fake shop runs in-process, no live server needed)
+    cmds:
+      - "{{.TESTLOCK}} task example-commands-paging:test:run"
+
+  # Hidden twin for testlock, as example-commands:test:run.
+  example-commands-paging:test:run:
+    dir: ./example-commands-paging
+    cmds:
+      - GOWORK=off go test -count=1 ./...
+
+  example-commands-paging:serve:
+    desc: Serve the fake shop API for the paging example at http://localhost:8082/query (logs each request), for trying docs/commands/paging.md by hand
+    dir: ./example-commands-paging
+    cmds:
+      - GOWORK=off go run ./fakeshop
+
+  example-commands-shaping:generate:
+    desc: Regenerate example-commands-shaping/cmdlist (the shop's command list, llms.txt and COMMANDS.md) with example-commands-shaping/gen/main.go
+    dir: ./example-commands-shaping
+    cmds:
+      - GOWORK=off go run ./gen
+
+  example-commands-shaping:test:
+    desc: Test the shaping example (docs/commands/hooks.md) in-process against its in-memory store; no server needed
+    cmds:
+      - "{{.TESTLOCK}} task example-commands-shaping:test:run"
+
+  # Hidden twin for testlock, as example-commands:test:run.
+  example-commands-shaping:test:run:
+    dir: ./example-commands-shaping
+    cmds:
+      - GOWORK=off go test -count=1 ./...
+
+  example-commands-start:generate:
+    desc: Regenerate example-commands-start/cmdlist (the getting-started program) with its gen/main.go
+    dir: ./example-commands-start
+    cmds:
+      - GOWORK=off go run ./gen
+
+  example-commands-start:test:
+    desc: Test the getting-started program (runs every command of docs/commands/getting-started.md against mockapi in-process)
+    cmds:
+      - "{{.TESTLOCK}} task example-commands-start:test:run"
+
+  # Hidden twin for testlock, as example-commands:test:run.
+  example-commands-start:test:run:
+    dir: ./example-commands-start
+    cmds:
+      - GOWORK=off go test -count=1 ./...
 
   mockapi:require:
     desc: Fail unless mockapi answers at http://localhost:8081/query
@@ -379,6 +488,12 @@ tasks:
       - cd mockapi && go test ./... -race
       - cd gqlkit-commands && GOWORK=off go test ./... -race -cover
       - cd example-commands && GOWORK=off go test -count=1 ./...
+      - cd example-commands-custom && GOWORK=off go test -count=1 ./...
+      - cd example-commands-output && GOWORK=off go test -count=1 ./...
+      - cd example-commands-paging && GOWORK=off go test -count=1 ./...
+      - cd example-commands-shaping && GOWORK=off go test -count=1 ./...
+      - cd example-commands-start && GOWORK=off go test -count=1 ./...
+      - cd internal/tryit && GOWORK=off go test -count=1 ./...
       - cd gqlkit-ts && npm run typecheck && npm test
       - task: docs:check
       - task: examples:test:run

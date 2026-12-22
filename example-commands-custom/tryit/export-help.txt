@@ -1,0 +1,13 @@
+$ widgets widget export --help
+A widget's data in a file format (csv or json).
+
+Usage:
+  widgets widget export ID [flags]
+
+Flags:
+  -n, --dry-run            print the request and send nothing
+  -h, --help               help for export
+      --jq string          jq expression over the answer
+      --output string      (required)
+  -w, --workspace string   workspace id (default: the API key's workspace)
+      --x-output string    output format: json, table, yaml

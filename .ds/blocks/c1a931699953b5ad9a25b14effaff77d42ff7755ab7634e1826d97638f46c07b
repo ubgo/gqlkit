@@ -1,0 +1,5 @@
+func secrets(m *commandgen.Model) error {
+	m.Secrets.Fields = []string{"Variable.value", "Token.token"}
+	m.Secrets.When = map[string]string{"Variable.value": "secret"}
+	return nil
+}

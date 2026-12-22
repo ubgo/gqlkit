@@ -1,0 +1,14 @@
+func pageRelay(m *commandgen.Model) error {
+	for _, c := range m.Commands {
+		if op := m.Operation(c); op != nil && op.Paging == commandspec.PagingRelay {
+			if err := m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingRelay}); err != nil {
+				return err
+			}
+		}
+	}
+	return errors.Join(
+		m.Page(m.Field("products"), commandspec.PagingSpec{Style: commandspec.PagingRelay, Max: 250}),
+		// A zero PagingSpec turns paging off: one request, as the server answers.
+		m.Page(m.Field("featuredProducts"), commandspec.PagingSpec{}),
+	)
+}

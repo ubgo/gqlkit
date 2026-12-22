@@ -3,11 +3,17 @@ go 1.25.5
 use (
 	./example-cli/programmatic
 	./example-commands
+	./example-commands-custom
+	./example-commands-output
+	./example-commands-paging
+	./example-commands-shaping
+	./example-commands-start
 	./example-go-chat
 	./example-go-mockapi
 	./example-ts
 	./gqlkit
 	./gqlkit-commands
 	./gqlkit-sdl
+	./internal/tryit
 	./mockapi
 )

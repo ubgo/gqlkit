@@ -1,0 +1,2 @@
+$ widgets widget list --project-id prj_docs
+[{"color":"blue","id":"w3","name":"Cog","paintedBy":null}]

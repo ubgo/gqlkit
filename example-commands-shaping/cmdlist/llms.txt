@@ -1,0 +1,114 @@
+# shop
+
+> Widgets of the shop API.
+
+Sign-in, the server address and the app's own flags are described by `shop --help`.
+Every command prints JSON when piped; errors are one JSON line on stderr; exit codes are listed at the end.
+Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+
+## Flags of every generated command
+
+- `-o, --output`: output format
+- `--json`: compact JSON (same as -o json)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+- `--all`: follow every page (paged commands)
+- `--limit`: stop after N items (paged commands)
+- `-y, --yes`: answer yes to confirmations (commands that confirm)
+- `--dry-run`: print the request, send nothing
+- `--show-secrets`: print secret fields unmasked (commands with secret fields)
+- `--no-headers`: tables without a header row (commands with tables)
+
+## Commands
+
+### `shop help-topic`
+
+Show the shop's help text for a topic.
+
+- `--topic` string: The topic.
+
+### `shop report sales`
+
+Report sales for a period.
+
+- `--period` string, required: The period, like 7d.
+- `--explain` bool: Add a line that explains each number.
+
+### `shop widget archive`
+
+Archive the widgets of one color.
+
+- `--color` enum, required, one of RED|GREEN|BLUE: The color to archive.
+- `--older_than_days` int: Only widgets older than this many days; 0 archives every one.
+
+Asks before running; pass --yes without a terminal (else exit 10).
+
+### `shop widget count`
+
+Run the widget count query (deprecated: count the rows of widget list)
+
+### `shop widget create`
+
+Create a widget.
+
+- `--name` string, required: The widget's display name.
+- `--color` enum, one of RED|GREEN|BLUE: The widget's color.
+- `--tags` list of string: Labels to find the widget by.
+- `--price_cents` int, required: Price in cents.
+- `--width` int: Width in millimetres.
+- `--height` int: Height in millimetres.
+- `--input_json` JSON, @file or -: The whole WidgetInput; field flags override its fields
+
+### `shop widget delete ID`
+
+Delete a widget.
+
+- `ID` (position 1) string, required: The widget's id.
+- `--force` bool: Delete it even when orders still name it.
+
+Asks before running; pass --yes without a terminal (else exit 10).
+
+### `shop widget get ID`
+
+Get one widget by its id.
+
+- `ID` (position 1) string, required: The widget's id.
+
+### `shop widget ls`
+
+List the widgets.
+
+- `--color` enum, one of RED|GREEN|BLUE: Only widgets of this color.
+- `--sort` enum, one of NAME|NEWEST: Sort order.
+
+### `shop widget tag TAG IDS...`
+
+Add a tag to widgets.
+
+- `TAG` (position 1) string, required: The tag to add.
+- `IDS` (position 2) list of string, required: The widgets' ids.
+
+## Output
+
+- Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line.
+- --output FORMAT: json, table, yaml.
+- --jq EXPR filters the JSON answer; --select FIELDS replaces the selection.
+- Secret fields are masked (••••••) unless --show-secrets is given.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial
+- 130: interrupted

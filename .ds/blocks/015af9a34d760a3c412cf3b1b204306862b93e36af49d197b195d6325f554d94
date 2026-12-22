@@ -1,0 +1,24 @@
+func whereami(c *commands.Ctx) error {
+	var w whereabouts
+	for _, v := range []struct {
+		name string
+		into *origin
+	}{{names.ValueWorkspace, &w.Workspace}, {names.ValueProject, &w.Project}} {
+		value, source, err := c.Value(v.name)
+		if err != nil {
+			return err
+		}
+		*v.into = origin{Value: value, Source: source}
+	}
+	if !c.DryRun() && w.Workspace.Value != "" {
+		var answer struct{ Workspace *struct{ Name string } }
+		doc := "query($id: ID!) { workspace(id: $id) { name } }"
+		if err := c.Query(doc, map[string]any{"id": w.Workspace.Value}, &answer); err != nil {
+			return err
+		}
+		if answer.Workspace != nil {
+			w.WorkspaceName = answer.Workspace.Name
+		}
+	}
+	return c.Print(w)
+}

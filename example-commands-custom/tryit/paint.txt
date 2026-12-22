@@ -1,0 +1,2 @@
+$ widgets widget paint w2 blue
+{"color":"blue","id":"w2","name":"Gear","paintedBy":"usr_alice"}

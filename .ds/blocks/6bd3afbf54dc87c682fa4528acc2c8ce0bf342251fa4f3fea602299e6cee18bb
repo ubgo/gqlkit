@@ -1,0 +1,10 @@
+func importWithoutHelp(m *commandgen.Model) error {
+	m.Add(&commandspec.Command{
+		Name: "widget import", Kind: commandspec.KindCustom,
+		Summary: "Create widgets from a CSV file",
+		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{
+			"file": {Type: commandspec.CustomFlagString},
+		}},
+	})
+	return nil
+}

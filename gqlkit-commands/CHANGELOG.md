@@ -6,6 +6,14 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 
 ## [Unreleased]
 
+### Documentation
+- A step-by-step guide for every part of a generated command line, so it can be learned from the repository alone: [getting started](../docs/commands/getting-started.md), [shaping the commands with hooks](../docs/commands/hooks.md), [output and secrets](../docs/commands/output.md), [values and lookups](../docs/commands/values.md), [paging](../docs/commands/paging.md), [agents and scripts](../docs/commands/agents.md), [the runner in Go](../docs/commands/runner.md) and the [example walkthrough](../docs/commands/example-walkthrough.md). Each guide goes from what the feature is for, through numbered steps with complete code, to the real output and the traps to avoid.
+- A [commands learning path](../docs/README.md#commands-learning-path) of twelve steps, from a first generated command to a production command line with its own sign-in and `Send`, values and lookups, paging, output and secrets, the agent mode, release and the regression and matrix tests.
+- Decision pages for the choices an app makes: [Send or HTTPSender](../docs/choosing/commands-sender.md), [which paging style](../docs/choosing/commands-paging-style.md), [flags, values or lookups](../docs/choosing/commands-values.md), [output format and masking](../docs/choosing/commands-output.md), [secrets](../docs/choosing/commands-secrets.md) and [which extension point](../docs/choosing/commands-extension-point.md).
+- Five new example modules, each with a README and a test that runs every command its guide shows against an in-process fake API: `example-commands-start`, `example-commands-shaping`, `example-commands-output`, `example-commands-custom` and `example-commands-paging`. `example-commands` now also checks every transcript of the agents page and the walkthrough.
+- The code snippets in the guides are bound to the example programs with `docsync` (`ds check`), so a snippet that drifts from the code fails the check; the transcripts are compared with real runs by the examples' tests.
+- Every command-line row of the [feature reference](../docs/reference/features.md#command-lines-commandgen-gqlkit-commands) links a guide step and a runnable example.
+
 ### Added
 - Table columns computed by a Go function (`commandspec.Column.Func`) and confirmations decided by a Go condition (`commandspec.Confirm.If`), in place of jq strings.
 - `Options.MaskSecrets`: a mask mode an app switches on from its own flag or environment variable, for AI agents. While it is on, every secret field prints as the mask in every format (key-value exports and `--show-secrets` included), `api graphql` masks fields named like a secret field, and custom commands ask `Ctx.MaskSecrets()` and print `Ctx.Mask()`. A tool that hands values to other programs (an `export`) can then run in an agent's session without putting a secret into its transcript.

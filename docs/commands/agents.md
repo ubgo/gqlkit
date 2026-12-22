@@ -1,8 +1,10 @@
 # Agents and scripts
 
-What a CI job, a shell script or an AI agent can rely on from the generated commands of every app, with the default settings. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`). How a request reaches the server is the app's own code; these promises hold whatever it does.
+What a CI job, a shell script or an AI agent can rely on from the generated commands of every app, with the default settings. Read it when you write a script or an agent prompt around such an app, or when you publish one and want to know what its callers get. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`). How a request reaches the server is the app's own code; these promises hold whatever it does.
 
-The examples use `acme`, the app in [`example-commands/`](../../example-commands/README.md), against mockapi with `ACME_TOKEN` set and stdout piped, as an agent runs it. Every output block is real.
+## Before you start
+
+The examples use `acme`, the app in [`example-commands/`](../../example-commands/README.md), against mockapi with `ACME_TOKEN=tok_demo` set and stdout piped, as an agent runs it. Every output block is real: the example's test (`guide_test.go`) runs each command on this page and compares the output with the page.
 
 ## Contents
 
@@ -16,6 +18,9 @@ The examples use `acme`, the app in [`example-commands/`](../../example-commands
 - [Preview with --dry-run](#preview-with---dry-run)
 - [Secrets](#secrets)
 - [Calls the commands do not cover](#calls-the-commands-do-not-cover)
+- [Try it](#try-it)
+- [Pitfalls](#pitfalls)
+- [Related](#related)
 
 ## The short version
 
@@ -31,14 +36,14 @@ The examples use `acme`, the app in [`example-commands/`](../../example-commands
 
 When stdin is not a terminal, nothing prompts: what would need a prompt is exit 2, naming the flag to pass:
 
-```
+```console
 $ acme echo < /dev/null
 {"code":"usage","message":"no terminal to ask for the message; pass it with --message-stdin","exit":2}
 ```
 
 A command that asks for confirmation sends nothing and exits 10 without `--yes`:
 
-```
+```console
 $ acme todo delete 1 < /dev/null
 {"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
 ```
@@ -51,7 +56,7 @@ When stdout is not a terminal, every command prints compact JSON of the answer, 
 
 With `--all`, a [paged](paging.md) list prints one JSON object per line (NDJSON); `--limit N` stops after N items:
 
-```
+```console
 $ acme todo list --all --limit 1
 {"id":"1","text":"Try the ping query","done":false,"priority":null,"tags":["demo","ping"],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2025-01-15T09:30:00Z","metadata":{"priority_label":"low","source":"seed"}}
 ```
@@ -62,14 +67,14 @@ The shape changes only when the schema or `--select` changes it; `--jq` filters 
 
 Every failure, the app's own commands included, writes one JSON line on stderr, last: `{"code","message","exit","path","requestId"}` (`path` and `requestId` only when known). `code` is the server's error code when there is one, else the runner's own (`usage`, `confirmation_required`, ...):
 
-```
+```console
 $ acme fail --code todo.NOT_FOUND --message "no such todo"
 {"code":"todo.NOT_FOUND","message":"no such todo","exit":5,"path":["fail"]}
 ```
 
 On a terminal a short human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2 and name the flag or command, never the values given:
 
-```
+```console
 $ acme --bogus-flag secretvalue ping
 {"code":"usage","message":"unknown flag: --bogus-flag","exit":2}
 $ acme todo get 1 2 extra
@@ -96,8 +101,8 @@ The same in every app (the app maps its error codes to them with [`Errors`](gene
 | 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
 | 10 | `confirmation_required` | No `--yes` without a terminal, or the answer was no. | Re-run with `--yes` if intended. |
 | 11 | `partial` | Data and errors came back; the data is printed. | Use the data, report the errors. |
-| 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors)). | See `describe --json`. |
-| 130 | `interrupted` | Ctrl-C, also at a prompt. | |
+| 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
+| 130 | `interrupted` | Ctrl-C, also at a prompt ([output](example-walkthrough.md#errors-and-exit-codes)). | |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
 The runner itself does not retry; retries belong to the app's sender.
@@ -106,9 +111,9 @@ The runner itself does not retry; retries belong to the app's sender.
 
 `describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags (as the app named them), values and exit codes. `describe --json COMMAND` prints one:
 
-```
+```console
 $ acme describe --json todo stats
-{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","130":"interrupted"}}
+{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","130":"interrupted","70":"wrong_endpoint"}}
 ```
 
 A secret argument shows as its `--<flag>-stdin` flag with `"secret": true`. Positional arguments are under `positional`; hidden commands have `"hidden": true`.
@@ -117,8 +122,8 @@ A secret argument shows as its `--<flag>-stdin` flag with `"secret": true`. Posi
 
 The generator writes `llms.txt` beside the command list, and `describe --llms` prints it: the translation flags, every visible command with its flags and examples, the output and error rules and the exit codes. Publish it with the binary so an agent can read it first. The start of the example's page:
 
-```
-$ acme describe --llms
+```console
+$ acme describe --llms | head -n 7
 # acme
 
 > Todos and users of the mock API.
@@ -136,7 +141,7 @@ The full page: [`example-commands/cmdlist/llms.txt`](../../example-commands/cmdl
 
 Each lookup a real run would send (a value's fallback, a lookup the app's `Value` makes with `commands.Query`, a list lookup) is listed under `lookups` with its `document`, and the variable it would fill carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 
-```
+```console
 $ acme todo complete-all --dry-run
 {"operation":"completeAllTodos","kind":"mutation","document":"mutation { completeAllTodos }","variables":{},"confirm":"Mark every todo done?"}
 ```
@@ -164,9 +169,39 @@ These hold in every app, whatever its generator hooks set:
 
 `api graphql` sends any document through the same `Send`, error mapping and `--dry-run`:
 
-```
+```console
 $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var id=2
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
 `--var NAME=VALUE` is repeatable (JSON when it parses, else text); `--file` reads the document from a file or `-`.
+
+An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
+
+## Try it
+
+Ask for something that is not there, and branch on the exit code (5), not on the message:
+
+```console
+$ acme user get 7
+{"code":"not_found","message":"user get found nothing","exit":5}
+$ acme todo list --select 'id text' --jq 'map(.id)'
+["1","2"]
+```
+
+## Pitfalls
+
+- **A pseudo-terminal is a terminal.** An agent harness that runs commands in a pty gets tables, indented JSON and a human error line before the JSON one. Pass `--json` and read the last line of stderr.
+- **`--jq` on a list, on a terminal.** The jq results go through the table's columns and fail (`jq ".id": expected an object`); with `--json`, or piped, it works.
+- **`--dry-run` ignores `--jq`.** It always prints the whole request line; filter it with a `jq` of your own.
+- **Exit 11 still prints data.** On `partial`, stdout holds the data and stderr the error; check the exit code before you throw stdout away.
+- **The generated `llms.txt` shows default flag names.** An app that renames translation flags (`Options.Flags`) shows its names only in `describe --llms` of the installed binary; read that one.
+- **Hidden flags are not listed.** `describe` and `llms.txt` leave out a command's `HiddenFlag` arguments and hidden commands, so an agent never learns them.
+- **A custom command can end without a JSON line.** One that runs another program ends with that program's exit code.
+
+## Related
+
+- [Getting started](getting-started.md): build an app like acme.
+- [Example walkthrough](example-walkthrough.md): acme's code and every output.
+- [Generator reference](generator.md#errors): mapping an API's error codes to exits.
+- [The runner in Go](runner.md): `Options.MaskSecrets`, `commands.Exit` and custom commands.

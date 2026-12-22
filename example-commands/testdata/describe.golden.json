@@ -315,10 +315,11 @@
           "kind": "string"
         },
         {
-          "flag": "done",
+          "flag": "open",
           "arg": "filter.done",
           "type": "Boolean",
-          "kind": "bool"
+          "kind": "bool",
+          "doc": "only todos not done"
         },
         {
           "flag": "min-priority",
@@ -538,10 +539,12 @@
       ],
       "flags": [
         {
-          "flag": "text",
+          "flag": "text-file",
           "arg": "input.text",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "file": true,
+          "doc": "the new text, read from a file"
         },
         {
           "flag": "done",
@@ -643,10 +646,12 @@
           "flag": "id",
           "arg": "id",
           "type": "ID",
-          "kind": "string"
+          "kind": "string",
+          "hidden": true
         },
         {
           "flag": "name",
+          "short": "n",
           "arg": "name",
           "type": "String",
           "kind": "string",
@@ -668,7 +673,7 @@
             "USER",
             "GUEST"
           ],
-          "default": "USER"
+          "default": "GUEST"
         }
       ],
       "confirm": null,
@@ -695,7 +700,8 @@
     "9": "schema_mismatch",
     "10": "confirmation_required",
     "11": "partial",
-    "130": "interrupted"
+    "130": "interrupted",
+    "70": "wrong_endpoint"
   }
 }
 

@@ -1,0 +1,28 @@
+func behaviour(m *commandgen.Model) error {
+	confirm := func(field, message string) error {
+		return m.Edit(field, func(c *commandspec.Command) error {
+			c.Confirm = &commandspec.Confirm{Message: message}
+			return nil
+		})
+	}
+	return errors.Join(
+		m.Edit("todos", func(c *commandspec.Command) error {
+			if err := m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingOffset}); err != nil {
+				return err
+			}
+			c.Output.Columns = commandspec.Columns("id", "text", "done", "priority", "USER=.user.name")
+			return nil
+		}),
+		m.Edit("todosConnection", func(c *commandspec.Command) error {
+			c.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: commandspec.Columns("id", "text", "done", "priority", "createdAt", "metadata")}
+			return nil
+		}),
+		confirm("deleteTodo", "Delete todo {id}?"),
+		confirm("completeAllTodos", "Mark every todo done?"),
+		m.Edit("echo", func(c *commandspec.Command) error {
+			message := c.Arg("message")
+			message.Secret, message.Doc = true, "the message, read from stdin"
+			return nil
+		}),
+	)
+}

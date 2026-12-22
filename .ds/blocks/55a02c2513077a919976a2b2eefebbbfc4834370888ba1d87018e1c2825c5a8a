@@ -1,0 +1,2 @@
+$ echo the-new-key-1234567 | widgets widget rotate-key w1 --key-stdin --yes
+{"widget":"w1","rotatedAt":"2026-01-02T03:04:05Z","command":"widget rotate-key"}

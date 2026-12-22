@@ -1,0 +1,18 @@
+func widgetExists(c *commands.Ctx) error {
+	if len(c.Args) != 1 {
+		return usage("widget exists takes one widget id")
+	}
+	ws, err := c.RequireValue(names.ValueWorkspace)
+	if err != nil || c.DryRun() {
+		return err
+	}
+	var answer struct{ Widget *struct{ ID string } }
+	doc := "query($workspaceId: ID!, $id: ID!) { widget(workspaceId: $workspaceId, id: $id) { id } }"
+	if err := c.Query(doc, map[string]any{"workspaceId": ws, "id": c.Args[0]}, &answer); err != nil {
+		return err
+	}
+	if answer.Widget == nil {
+		return commands.SilentExit(commandspec.ExitNotFound)
+	}
+	return nil
+}

@@ -1,0 +1,2 @@
+$ widgets widget exists w9; echo "exit $?"
+exit 5

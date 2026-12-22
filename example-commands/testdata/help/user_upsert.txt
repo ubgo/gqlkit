@@ -7,10 +7,9 @@ Flags:
       --dry-run         print the request and send nothing
       --email string    
   -h, --help            help for upsert
-      --id string       
       --jq string       jq expression over the answer
       --json            compact JSON (same as -o json)
-      --name string     (required)
+  -n, --name string     (required)
       --no-headers      tables without a header row
   -o, --output string   output format: json, table, yaml
       --role string     (one of ADMIN|USER|GUEST)

@@ -1,0 +1,3 @@
+func nameClash(m *commandgen.Model) error {
+	return m.Rename("widgetCount", "widget ls")
+}

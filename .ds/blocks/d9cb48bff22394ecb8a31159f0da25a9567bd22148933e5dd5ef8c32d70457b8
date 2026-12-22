@@ -1,0 +1,9 @@
+func app(m *commandgen.Model) error {
+	m.App = commandspec.App{Name: "shop", Summary: "Products, orders and reports of the widgets shop"}
+	m.Paging.PageSize = 500
+	m.Paging.MaxItems = 1000
+	return errors.Join(
+		m.Rename("reports", "report list"), m.Rename("logs", "log list"),
+		m.Rename("events", "event list"), m.Rename("reviews", "review list"),
+	)
+}

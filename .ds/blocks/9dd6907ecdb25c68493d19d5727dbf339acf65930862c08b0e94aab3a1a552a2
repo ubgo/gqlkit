@@ -1,0 +1,11 @@
+func errorCodes(m *commandgen.Model) error {
+	// Setting Errors.HTTP replaces the default map, so start from it.
+	m.Errors.HTTP = maps.Clone(commandspec.DefaultHTTPExits)
+	m.Errors.HTTP["404"] = exitWrongEndpoint
+	m.Errors.Exits = map[string]string{strconv.Itoa(exitWrongEndpoint): "wrong_endpoint"}
+	m.Errors.Messages = map[string]string{
+		"wrong_endpoint": "no GraphQL API at this address ({message}); check --host or ACME_HOST",
+		"RATE_LIMITED":   "the API is busy, try again in a minute ({message})",
+	}
+	return nil
+}

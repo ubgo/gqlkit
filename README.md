@@ -52,7 +52,7 @@ Then follow [Getting started — Go](./docs/getting-started-go.md) or [Getting s
 - [Documentation](./docs/README.md): [learning path](./docs/README.md#learning-path), [choosing guides](./docs/README.md#choosing-guides), [feature reference](./docs/reference/features.md)
 - [Quick Start — Go](#quick-start--go)
 - [Quick Start — TypeScript](#quick-start--typescript)
-- [Command lines from a schema](#command-lines-from-a-schema)
+- [Command lines from a schema](#command-lines-from-a-schema): [commands learning path](./docs/README.md#commands-learning-path)
 - [Why GQLKit?](#why-gqlkit)
 - [CLI reference](./docs/cli-reference.md)
 - [Recipes](./docs/recipes.md)
@@ -164,7 +164,13 @@ $ acme todo delete 1 < /dev/null
 {"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
 ```
 
-Start with [the overview](./docs/commands/README.md) and [getting started](./docs/commands/getting-started.md); the worked example is [`example-commands/`](./example-commands/README.md).
+![How a command line is built: gen/main.go and commandgen write the command list at build time; the app mounts it with gqlkit-commands and sends each request through its own Send](docs/assets/commands-architecture.svg)
+
+Start with [the overview](./docs/commands/README.md) and [getting started](./docs/commands/getting-started.md); the worked example is [`example-commands/`](./example-commands/README.md). Then:
+
+- [Commands learning path](./docs/README.md#commands-learning-path): twelve steps from a first generated command to a production command line, each with a guide and a runnable example module.
+- Choosing guides: [Send or HTTPSender](./docs/choosing/commands-sender.md), [which paging style](./docs/choosing/commands-paging-style.md), [flags, values or lookups](./docs/choosing/commands-values.md), [output format and masking](./docs/choosing/commands-output.md), [secrets](./docs/choosing/commands-secrets.md), [which extension point](./docs/choosing/commands-extension-point.md).
+- [Feature reference: command lines](./docs/reference/features.md#command-lines-commandgen-gqlkit-commands): every feature with its guide and example.
 
 ## Why GQLKit?
 
@@ -262,7 +268,7 @@ For a decision table with the cases where a query-first tool is the better fit, 
 
 ### AI-friendly by design
 
-GQLKit's builder pattern works naturally with AI coding assistants (Copilot, Cursor, Claude). With query-first tools, the AI has to write raw GraphQL strings in a separate file, then you manually run codegen before the types exist — breaking the AI's flow. With GQLKit, the AI just writes code:
+GQLKit's builder pattern works naturally with AI coding assistants (Copilot, Cursor and others). With query-first tools, the AI has to write raw GraphQL strings in a separate file, then you manually run codegen before the types exist — breaking the AI's flow. With GQLKit, the AI just writes code:
 
 ```
 "fetch todos with user names" →

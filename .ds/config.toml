@@ -5,10 +5,10 @@ prefix = "ds"
 code = ["**"]
 docs = ["docs/**", "README.md"]
 exclude = ["**/testdata/**", "**/node_modules/**", "**/vendor/**", "dist/**", "public/**"]
-generated = ["**/*.pb.go", "**/gen/**", "**/*_gen.go", "**/*_gen.ts"]
+generated = ["**/*.pb.go", "**/*_gen.go", "**/*_gen.ts"]
 
 [include]
-mode = "build"
+mode = "repo"
 max_lines = 40
 
 [check]

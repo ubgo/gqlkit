@@ -1,0 +1,6 @@
+func pageFaulty(m *commandgen.Model) error {
+	return errors.Join(
+		m.Page(m.Field("activity"), commandspec.PagingSpec{Style: commandspec.PagingCursor, Max: 10}),
+		m.Page(m.Field("invoices"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Max: 10}),
+	)
+}

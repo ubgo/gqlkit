@@ -1,0 +1,5 @@
+func noAgents(m *commandgen.Model) error {
+	m.Agents.Describe = commandspec.Ptr(false)
+	m.Agents.RawAPI = commandspec.Ptr(false)
+	return nil
+}

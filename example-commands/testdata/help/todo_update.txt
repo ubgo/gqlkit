@@ -15,7 +15,7 @@ Flags:
       --priority int        
       --select string       GraphQL selection that replaces the default
       --tags stringArray    
-      --text string
+      --text-file string    the new text, read from a file (a file path, or - for stdin)
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)

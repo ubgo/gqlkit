@@ -1,0 +1,6 @@
+func jsonLook(m *commandgen.Model) error {
+	m.Output.Pretty = commandspec.PrettyAlways
+	m.Output.Unwrap = commandspec.Ptr(false)
+	m.Output.YAML = commandspec.Ptr(false)
+	return nil
+}

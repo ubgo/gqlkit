@@ -1,0 +1,4 @@
+$ echo the-new-key-1234567 | WIDGETS_AUDIT=1 widgets widget set-key w1 --key-stdin
+audit: {"command":"lookup","variables":{}}
+audit: {"command":"widget set-key","variables":{"id":"w1","key":"[redacted]","workspaceId":"ws_acme"}}
+true

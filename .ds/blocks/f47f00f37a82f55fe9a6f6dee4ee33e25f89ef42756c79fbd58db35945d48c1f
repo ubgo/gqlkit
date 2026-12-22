@@ -1,0 +1,6 @@
+func Documents(m *commandgen.Model) error {
+	return m.Edit("widget", func(c *commandspec.Command) error {
+		c.Document = "query WidgetGet($id: ID!) { widget(id: $id) { " + c.SelectPlaceholder + " } }"
+		return nil
+	})
+}

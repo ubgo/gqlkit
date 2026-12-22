@@ -8,6 +8,7 @@ require (
 	github.com/ubgo/gqlkit/gqlkit v0.14.2
 	github.com/ubgo/gqlkit/gqlkit-commands v0.1.0
 	mockapi v0.0.0
+	tryit v0.0.0
 )
 
 require (
@@ -34,4 +35,5 @@ replace (
 	github.com/ubgo/gqlkit/gqlkit => ../gqlkit
 	github.com/ubgo/gqlkit/gqlkit-commands => ../gqlkit-commands
 	mockapi => ../mockapi
+	tryit => ../internal/tryit
 )
