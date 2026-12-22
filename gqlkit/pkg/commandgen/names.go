@@ -2,6 +2,7 @@ package commandgen
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -64,7 +65,7 @@ func GroupVerb(verbs ...string) func(op *Operation) string {
 // reservedWords are top-level words a generated command may not take:
 // cobra's own help and completion, and the runner's built-ins.
 func (g *generator) reservedWords() []string {
-	out := []string{commandspec.FlagHelp, "completion"}
+	out := []string{commandspec.FlagHelp, completionWord}
 	if commandspec.IsTrue(g.list.Agents.Describe) {
 		out = append(out, commandspec.BuiltinDescribe)
 	}
@@ -73,6 +74,9 @@ func (g *generator) reservedWords() []string {
 	}
 	return out
 }
+
+// completionWord is the command cobra adds to every root that has none.
+const completionWord = "completion"
 
 // resolveNames renames a command that still has the name Naming gave it
 // when that name is taken: by a name a hook set, by an earlier generated
@@ -106,9 +110,8 @@ func (g *generator) resolveNames() {
 	auto := func(c *commandspec.Command) bool { return c.Custom == nil && g.generated[c] == c.Name }
 	for _, c := range g.list.Commands {
 		if !auto(c) {
-			add(c.Name)
-			for _, a := range c.Aliases {
-				add(a)
+			for _, p := range namePaths(c) {
+				add(p)
 			}
 		}
 	}
@@ -136,43 +139,66 @@ func (g *generator) resolveNames() {
 	}
 }
 
-// checkNames fails when two commands (or aliases, or a built-in) share a
-// path, naming both.
+// namePaths is every path a command answers to: its name and its aliases,
+// a one-word alias standing beside the name in its group ("ls" of "var
+// list" is "var ls").
+func namePaths(c *commandspec.Command) []string {
+	paths := []string{c.Name}
+	group := parentPath(c.Name)
+	for _, a := range c.Aliases {
+		if group != "" && !strings.Contains(a, " ") {
+			a = group + " " + a
+		}
+		paths = append(paths, a)
+	}
+	return paths
+}
+
+// parentPath is the group a path is in ("" at the top level).
+func parentPath(p string) string {
+	return p[:max(strings.LastIndex(p, " "), 0)]
+}
+
+// checkNames fails when two commands, aliases, group aliases or built-ins
+// share a path, or a command is also a group, naming both.
 func (g *generator) checkNames() error {
-	owner := map[string]string{}
-	if commandspec.IsTrue(g.list.Agents.Describe) {
-		owner[commandspec.BuiltinDescribe] = "built-in describe"
-	}
-	if commandspec.IsTrue(g.list.Agents.RawAPI) {
-		owner[commandspec.BuiltinAPI] = "built-in api"
-	}
+	owner := map[string]string{}  // path -> who has it
+	groups := map[string]string{} // group path -> a command in it
 	var errs []string
-	for _, c := range g.list.Commands {
-		paths := []string{c.Name}
-		group := ""
-		if i := strings.LastIndex(c.Name, " "); i >= 0 {
-			group = c.Name[:i]
-		}
-		for _, a := range c.Aliases {
-			if group != "" && !strings.Contains(a, " ") {
-				a = group + " " + a
-			}
-			paths = append(paths, a)
-		}
-		for _, p := range paths {
-			if prev, ok := owner[p]; ok {
-				errs = append(errs, fmt.Sprintf("command %q is given by both %s and %s; rename one in a hook", p, prev, describeCmd(c)))
-				continue
-			}
-			owner[p] = describeCmd(c)
+	bad := func(format string, args ...any) { errs = append(errs, fmt.Sprintf(format, args...)) }
+	// An app may bring its own completion command: cobra then adds none.
+	reserved := slices.DeleteFunc(g.reservedWords(), func(w string) bool { return w == completionWord })
+	take := func(path, who string) {
+		if word, _, _ := strings.Cut(path, " "); slices.Contains(reserved, word) {
+			bad("command %q (%s) takes the name of the built-in %s; rename it in a hook", path, who, word)
+		} else if prev, ok := owner[path]; ok {
+			bad("command %q is given by both %s and %s; rename one in a hook", path, prev, who)
+		} else {
+			owner[path] = who
 		}
 	}
-	// A leaf command cannot also be a group.
 	for _, c := range g.list.Commands {
-		for _, d := range g.list.Commands {
-			if strings.HasPrefix(d.Name, c.Name+" ") {
-				errs = append(errs, fmt.Sprintf("command %q (%s) is also the group of %q (%s)", c.Name, describeCmd(c), d.Name, describeCmd(d)))
+		for _, p := range namePaths(c) {
+			take(p, describeCmd(c))
+		}
+		for p := parentPath(c.Name); p != ""; p = parentPath(p) {
+			if groups[p] == "" {
+				groups[p] = fmt.Sprintf("%q (%s)", c.Name, describeCmd(c))
 			}
+		}
+	}
+	for _, group := range slices.Sorted(maps.Keys(g.list.Groups)) {
+		if groups[group] == "" {
+			bad("Groups[%q]: no command is in the group %q", group, group)
+			continue
+		}
+		for _, a := range g.list.Groups[group] {
+			take(strings.TrimSpace(parentPath(group)+" "+a), fmt.Sprintf("Groups[%q]", group))
+		}
+	}
+	for path, member := range groups {
+		if who, ok := owner[path]; ok {
+			bad("command %q (%s) is also the group of %s", path, who, member)
 		}
 	}
 	if len(errs) > 0 {

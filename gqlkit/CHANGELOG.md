@@ -24,6 +24,7 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - The summary no longer says that every paging comes "from hook": `PagingFromHook` and `SummaryPaged.From` are gone.
 
 ### Fixed
+- `pkg/commandgen`: a command, alias or `Groups` alias a hook gives a taken name (another command's, a group's, a built-in's, `help`) fails `Generate`; some of these failed only at `Mount`, and an alias of a group that has no command did nothing.
 - `pkg/commandgen`: `Output.Table.MaxColumns` set in a hook changes the generated default columns; they were picked before the hooks ran and stayed at 8.
 - `pkg/commandspec`: llms.txt could name a `--cli-no-headers` on a command that cannot print a table; it now uses the same `--no-headers` rule as the runner.
 - `pkg/commandspec`: `FillList` sets `SendDefault` on a required argument that a hook gave a default, so the runner sends it; `pkg/commandgen`'s llms.txt marks such an argument required no more.
