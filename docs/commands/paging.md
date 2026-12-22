@@ -86,7 +86,7 @@ On a paged command `--all` follows every page and `--limit N` stops after N item
 | `offset` | one of `m.Paging.Offset.Limit` (`limit`), one of `.Offset` (`offset`, `skip`) | a list, or an object with one | a page shorter than asked |
 | `page` | `Page` (the page number) and optionally `Limit` (the page size), named by the hook | `items`, plus `hasNext` or `totalPages` | `hasNext` false, the last page by `totalPages`, else a short page |
 
-Argument names may be fields of an input object (`pagination.limit`). `page` is never recognised from a schema: the hook names it in full; `Start` is the first page's number (default 1). A hook may change the names in `m.Paging` before it calls `m.Page`.
+Argument names may be fields of an input object (`pagination.limit`). `page` is never recognised from a schema: the hook names it in full; `Start` is the first page's number (default 1; `Start: commandspec.Ptr(0)` for an API that counts from 0). A hook may change the names in `m.Paging` before it calls `m.Page`.
 
 ## A Relay API like many e-commerce platforms
 

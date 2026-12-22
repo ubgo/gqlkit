@@ -109,10 +109,10 @@ The `commandgen` library, called from a project's own `gen/main.go`, reads a sch
 | Page | Covers |
 | --- | --- |
 | [Getting started](commands/getting-started.md) | a copyable `gen/main.go`, `go run ./gen`, a short `main.go`, a token, commands, output formats, `--dry-run` |
-| [Generator reference](commands/generator.md) | `Config`, filters, hooks, templates, every field a hook can change, the generated code, translation flags, precedence, exit codes |
+| [Generator reference](commands/generator.md) | `Config`, filters, hooks, templates, every field a hook can change, the generated code, translation flags, precedence |
 | [Paging](commands/paging.md) | nothing paged unless a hook says so, the summary and hints, every style, APIs with their own names, arguments named like runner flags, safety stops |
 | [Agents and scripts](commands/agents.md) | no prompts, stable JSON, the error line, exit codes, `describe`, `--dry-run`, `llms.txt`, secrets |
-| [Custom commands, hooks and formats](commands/custom-commands.md) | `Handle`, `Wrap`, `Hook`, `Format`, `Ctx`, `Value` and `Query`, the start-up check and the freshness test |
+| [The runner in Go](commands/runner.md) | `Mount` and its options, `Send`, `Handle`, `Wrap`, `Hook`, `Format`, `Ctx`, `Value` and `Query`, the start-up check and the freshness test |
 | [Example walkthrough](commands/example-walkthrough.md) | the `acme` app in `example-commands/` with real output |
 
 ## Choosing guides

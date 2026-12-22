@@ -344,7 +344,7 @@ A name of the list that clashes with one of the app's commands or flags fails at
 
 ## Where to go next
 
-- [Generator reference](generator.md): the Config, filters, hooks, templates, every field a hook can change, the precedence table and the exit codes.
-- [Agents and scripts](agents.md): what an AI agent or a CI job can rely on.
-- [Custom commands and hooks](custom-commands.md): add commands written in Go next to the generated ones.
+- [Generator reference](generator.md): the Config, filters, hooks, templates, every field a hook can change and the precedence table.
+- [Agents and scripts](agents.md): what an AI agent or a CI job can rely on, and the exit codes.
+- [The runner in Go](runner.md): `Mount`, `Send`, and commands written in Go next to the generated ones.
 - [Example walkthrough](example-walkthrough.md): the bigger `acme` app in [`example-commands/`](../../example-commands/README.md), with its own `--host` flag and Send, a custom command, a hook, a secret argument and error mapping.

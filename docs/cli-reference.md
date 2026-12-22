@@ -277,4 +277,4 @@ Both binaries follow the same convention.
 
 There are no distinct codes per failure class. Scripts should branch on the exit code for success versus failure and read stderr for the reason; the message always names the operation that failed (`failed to create generator: failed to parse schema: ...`).
 
-A command line built with gqlkit-commands is different: it has a fixed table of exit codes per failure class, listed in the [generator reference](./commands/generator.md#exit-codes).
+A command line built with gqlkit-commands is different: it has a fixed table of exit codes per failure class, listed in [Agents and scripts](./commands/agents.md#exit-codes).

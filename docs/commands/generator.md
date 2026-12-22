@@ -2,7 +2,7 @@
 
 `commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. You call it from a small program of your own, `gen/main.go`, and run it with `go run ./gen`, the way ent projects run `entc.go`. There is no config file and no subcommand: the config is Go, and so is every change to the generated commands.
 
-This page lists everything: the `Config`, the options (`Filter`, `FilterArgs`, `FilterFields`, `Hook`, `Templates`), the `Model` hooks change and every field of it, the generated code, the translation flags, the precedence rules and the exit codes.
+This page lists everything: the `Config`, the options (`Filter`, `FilterArgs`, `FilterFields`, `Hook`, `Templates`), the `Model` hooks change and every field of it, the generated code, the translation flags and the precedence rules. Paging, the exit codes and the Go side have pages of their own: [Paging](paging.md), [Agents and scripts](agents.md#exit-codes), [The runner in Go](runner.md).
 
 ## Contents
 
@@ -26,7 +26,6 @@ This page lists everything: the `Config`, the options (`Filter`, `FilterArgs`, `
 - [Require help text](#require-help-text)
 - [Translation flags](#translation-flags)
 - [Precedence](#precedence)
-- [Exit codes](#exit-codes)
 
 ## The call
 
@@ -305,7 +304,7 @@ The list can also hold lookups itself, with no Go. A value's `Fallback` is one. 
 | `keyvalue` | `From` (jq to a list), `Key`, `Value` (jq over each item), `Style` | One line per item. `Style`: `dotenv` (default; bare when safe, single quotes when there is no `'`, else double quotes with `\ " $ \r \n` escaped; readable by dotenv and compose `env_file`), `plain` (`KEY=value`; refuses a line break), `json` (one object), `yaml` or `shell` (`export KEY='value'`). A key the style could not hold as a name (a shell variable, a dotenv name) is refused with exit 2 and nothing is printed; `yaml` and `json` take any key. |
 | `lines` | `Path` (jq over each item) | One value per line, for `xargs`. |
 | `template` | `Text` (Go `text/template`) | Anything; the answer is `.`. |
-| `go` | `Name` (default: the format's name) | A renderer registered with `app.Format(name, fn)`; see [custom commands](custom-commands.md#format-a-go-renderer). |
+| `go` | `Name` (default: the format's name) | A renderer registered with `app.Format(name, fn)`; see [custom commands](runner.md#format-a-go-renderer). |
 
 ```go
 m.Output.Formats = map[string]*commandspec.Format{
@@ -342,19 +341,17 @@ An app can add a mask mode for AI agents with the runner's `Options.MaskSecrets`
 
 ## Paging
 
-Nothing is paged unless a hook pages it with `m.Page(c, commandspec.PagingSpec{...})`:
+A hook pages a command with `m.Page(c, commandspec.PagingSpec{Style: ...})`; nothing is paged otherwise. The styles, the fields of `PagingSpec`, APIs with their own names and what `--all` and `--limit` do are in [Paging](paging.md).
 
-- **A style alone** (`{Style: "relay", Max: 250}`, `cursor`, `offset`) finds the parts by the names in `m.Paging.Relay`, `m.Paging.Cursor` and `m.Paging.Offset`, and fails, naming what is missing, when the answer lacks that whole shape. A name alone never matches: each style needs its arguments and its answer shape together.
-- **Naming the parts** states them all: `{Style: "cursor", Limit: "maxResults", Cursor: "nextToken", Next: ".nextToken", Items: ".items"}`, `{Style: "page", Page: "pageNo", Limit: "pageSize", TotalPages: ".totalPages", Items: ".rows"}` (or `HasNext: ".hasMore"`; `Start: commandspec.Ptr(0)` for an API whose first page is 0), `{Style: "offset", Limit: "limit", Offset: "offset"}`. Argument names may be dotted input fields (`pagination.limit`); `Next`, `HasNext`, `TotalPages` and `Items` are jq paths.
-- **A zero `PagingSpec`** turns paging off.
-
-To page every query that has a shape, loop over the hints: `if op := m.Operation(c); op != nil && op.Paging != "" { err = m.Page(c, commandspec.PagingSpec{Style: op.Paging}) }`.
-
-`m.Paging.PageSize` (100) is what `--all` asks for per page (capped by a command's `Max`); `m.Paging.MaxItems` (10000) stops `--all` with a note on stderr and exit 0. Without `--all` one page is fetched with the server's defaults; `--all` follows every page; `--limit N` stops after N items. The whole story: [Paging](paging.md).
+| Field of `m.Paging` | Default | Meaning |
+|---|---|---|
+| `Relay`, `Cursor`, `Offset` | the [styles](paging.md#styles) table | The argument and answer names each style is recognised by. |
+| `PageSize` | 100 | What `--all` asks for per page, capped by a command's `Max`. |
+| `MaxItems` | 10000 | Where `--all` stops, with a note on stderr and exit 0. |
 
 ## Errors
 
-Every error is one JSON line on stderr: `{"code","message","exit","path","requestId"}` (`path` and `requestId` only when known). On a terminal a short human line comes first.
+`m.Errors` says which exit code an error of your API gets. The error line and the exit codes themselves are in [Agents and scripts](agents.md#errors-are-one-json-line).
 
 | Field of `m.Errors` | Default | Meaning |
 |---|---|---|
@@ -366,11 +363,11 @@ Every error is one JSON line on stderr: `{"code","message","exit","path","reques
 | `Exits` | none | Names of the app's own exit codes, 64 to 113: `{"70": "key_expired"}`. |
 | `Messages` | none | Code to a friendlier message; `{message}` keeps the server's text. |
 
-Matching order: `Exact`, `Segment`, the longest `Prefix`, the HTTP status, then exit 1. With `commands.HTTPSender`, an answer that is not GraphQL keeps its code and message when the body is `{"error":{"code","message"}}`, `{"error":"message"}`, `{"code","message"}` or `{"message"}`, so these maps apply to it too. A mapping to an exit code that is neither a [base code](#exit-codes) nor named in `Exits` fails generation.
+Matching order: `Exact`, `Segment`, the longest `Prefix`, the HTTP status, then exit 1. With `commands.HTTPSender`, an answer that is not GraphQL keeps its code and message when the body is `{"error":{"code","message"}}`, `{"error":"message"}`, `{"code","message"}` or `{"message"}`, so these maps apply to it too. A mapping to an exit code that is neither a [base code](agents.md#exit-codes) nor named in `Exits` fails generation.
 
 ## Custom commands and runner hooks
 
-A command written in Go is declared in a hook, so it appears in the list, `--help`, `describe` and `llms.txt`, and registered at run time with `app.Handle` or `app.Wrap` ([custom commands](custom-commands.md)):
+A command written in Go is declared in a hook, so it appears in the list, `--help`, `describe` and `llms.txt`, and registered at run time with `app.Handle` or `app.Wrap` ([custom commands](runner.md)):
 
 ```go
 m.Add(&commandspec.Command{
@@ -492,10 +489,12 @@ notes:
 
 After the last hook the generator fills defaults and checks the whole list; every problem fails `Generate`, naming the command:
 
-- names: two commands, aliases or a built-in on one path; a command that is also a group;
-- flags: duplicates are renamed with a note (never a failure); a short form used twice is dropped with a note;
+- names: two commands, aliases or a built-in on one path; a command that is also a group; a hook, value or format name that is empty;
+- flags: a flag or short form used twice, `help` or `-h` taken, a name a command line cannot hold, a short form that is not one letter (names the generator picked itself are kept apart with a note);
+- positions: a gap in the positions, a required one after an optional one, a secret that is positional;
 - documents: every command, lookup and fallback document is valid against the schema (`invalid document`);
-- the closed sets (`commandspec.ValidateList`): one-letter shorts, a secret that is positional or not a single string, `Source` values and lookups that exist, format kinds and their fields, paging styles, `NoFlags` names, exit codes in range, `Secrets` mode, custom modes and flag types.
+- the closed sets (`commandspec.ValidateList`): kinds, `Source` values and lookups that exist, format kinds and their fields, paging styles, `NoFlags` names, exit codes in range, the `Secrets` mode, custom modes and flag types;
+- custom commands: `replace` and `wrap` only on a generated command, and no `Positional` or `Passthrough` on a wrap, which keeps the generated command's own.
 
 ## Require help text
 
@@ -558,34 +557,3 @@ Highest first.
 | output format | the command's `FormatFlag`, then `-o`, then `--json` | `Output.Default` of the command | `Output.Default.TTY` or `.Pipe` of the list | | |
 
 One generated command runs in this order: parse flags, resolve values, run lookups (cached per run), build variables, read secret and file arguments, check `Confirm`, run `before` hooks, hand the request to the app's `Send`, run `after` hooks, map errors, mask secrets, apply `--jq`, write the format, exit.
-
-## Exit codes
-
-The same for every app. `describe --json` lists them under `exitCodes`, and `llms.txt` at the end.
-
-| Exit | Name | When |
-|---|---|---|
-| 0 | `ok` | Success. |
-| 1 | `api_error` | The API refused the request and no mapping is more specific; a hook failed; the answer is not GraphQL. |
-| 2 | `usage` | An unknown flag or command, a wrong number of arguments, a bad or missing value, a prompt needed without a terminal, a secret given on the command line. The message never repeats the arguments' values. |
-| 3 | `unauthenticated` | HTTP 401, mapped codes, or a `*commands.Error` with exit 3 from the app's `Send`. |
-| 4 | `forbidden` | HTTP 403, mapped codes. |
-| 5 | `not_found` | Mapped codes, a lookup found nothing, a single nullable object answered `null`. |
-| 6 | `conflict` | HTTP 409, mapped codes. |
-| 7 | `rate_limited` | HTTP 429, mapped codes. |
-| 8 | `unavailable` | The app's `Send` returned an error that is not a `*commands.Error` (server unreachable, timeout), HTTP 5xx. |
-| 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`). |
-| 10 | `confirmation_required` | A confirmation was needed and `--yes` was missing without a terminal, or the answer was no. |
-| 11 | `partial` | The answer has both `data` and `errors`; the data is printed. |
-| 64 to 113 | app | The app's own codes, named in `Errors.Exits`. |
-| 130 | `interrupted` | Ctrl-C. |
-| 128+n | | A custom command passed on the exit of a child killed by signal n (`commands.PassExit`). |
-
-Every failure writes the one-line JSON error, except a custom command that ends with `commands.SilentExit(code)` or passes on a child's exit with `commands.PassExit`. Command-line mistakes are exit 2 and name the flag or command, never the values given:
-
-```
-$ acme --bogus-flag secretvalue ping
-{"code":"usage","message":"unknown flag: --bogus-flag","exit":2}
-$ acme sum 2
-{"code":"usage","message":"sum: B is required","exit":2}
-```

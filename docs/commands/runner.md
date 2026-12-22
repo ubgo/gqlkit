@@ -1,8 +1,8 @@
-# Custom commands, hooks and formats
+# The runner in Go
 
 The generated commands cover one GraphQL operation each. When a command needs more (several calls, a file on disk, a child process, a friendlier output), write it in Go and register it on the app. It gets the same `Send`, values, hooks, error mapping, output formats and exit codes as the generated ones.
 
-This page is about the Go side of the runner: what `commands.Mount` takes, custom commands, hooks and Go formats. The app's own commands (sign-in, version, anything that is not about the command list) are plain cobra commands on the app's root and need none of this.
+This page is the reference for the runner's Go side, the `commands` package: `Mount` and its options, `Send`, custom commands, hooks, Go formats and `Ctx`. The app's own commands (sign-in, version, anything that is not about the command list) are plain cobra commands on the app's root and need none of this.
 
 Every piece written in Go is also declared in a generator hook (in the app's `gen/main.go`), so it is in the command list and shows up in `--help`, `describe --json` and `llms.txt`, and so the app can check at start-up that the two sides agree.
 
@@ -413,7 +413,7 @@ Sign-in state, profiles and tokens are not on `Ctx`: they are the app's, and a h
 
 | Call | Meaning |
 |---|---|
-| `commands.Exit(code, errCode, message)` | Return from a handler or hook to end with that exit code and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](generator.md#exit-codes) or one of the app's codes (64 to 113, named in `Errors.Exits`). |
+| `commands.Exit(code, errCode, message)` | Return from a handler or hook to end with that exit code and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](agents.md#exit-codes) or one of the app's codes (64 to 113, named in `Errors.Exits`). |
 | `commands.PassExit(err)` | Turn a child process's `*exec.ExitError` into the same exit code, printing nothing (the child already spoke). A child killed by signal n gives 128+n, as in a shell (SIGTERM gives 143). `nil` stays `nil`; other errors pass through. |
 | `commands.SilentExit(code)` | End with `code` and print no error line, for a command whose own output (or a program it ran) already explained the failure. |
 
@@ -421,7 +421,7 @@ Any other error from a handler ends with exit 1 and code `api_error`. A name you
 
 ## Mount options
 
-`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root command; `commands.MustMount` panics on an error instead (the list is generated code, so a failure is a build error a test catches). The list is `cmdlist.List()`, the function the generator writes. Mount fails, naming the clash, when a generated command or group, or a translation flag, clashes with one of the app's commands or flags.
+`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root command; `commands.MustMount` panics on an error instead (the list is generated code, so a failure is a build error a test catches). The list is `cmdlist.List()`, the function the generator writes. Mount fails, naming the clash, when a generated command or group, or one of its own flags or a translation flag, clashes with one of the app's commands or flags.
 
 | Option | Meaning |
 |---|---|

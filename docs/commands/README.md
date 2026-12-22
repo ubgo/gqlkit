@@ -55,10 +55,10 @@ The app adds what it needs around them: `--host` or `--profile` flags, a `login`
 | Page | Covers |
 |---|---|
 | [Getting started](getting-started.md) | From zero to a working CLI against the mock API: a copyable `gen/main.go`, generate, a short `main.go` with a token from an env var, commands, output formats, `--dry-run`. |
-| [Generator reference](generator.md) | `Config`, `Filter`, `FilterArgs`, `FilterFields`, `Hook`, `Templates`; every field a hook can change, with its default; the generated code; the translation flags, the precedence table and exit codes. |
+| [Generator reference](generator.md) | `Config`, `Filter`, `FilterArgs`, `FilterFields`, `Hook`, `Templates`; every field a hook can change, with its default; the generated code; the translation flags and the precedence table. |
 | [Paging](paging.md) | Nothing paged unless a hook says so; the generator's summary and hints; relay, cursor, offset and page styles; APIs with their own names; arguments named like the runner's flags; the safety stops. |
 | [Agents and scripts](agents.md) | What a script or an AI agent can rely on: no prompts, stable JSON, the error line, exit codes, `describe`, `--dry-run`, `llms.txt`, secrets. |
-| [Custom commands, hooks and formats](custom-commands.md) | `Mount` and its options, `Send` and `HTTPSender`, `Value` and `Query`, `Handle`, `Wrap`, `Hook`, `Format`, every `Ctx` method, the start-up check and the freshness test. |
+| [The runner in Go](runner.md) | `Mount` and its options, `Send` and `HTTPSender`, `Value` and `Query`, `Handle`, `Wrap`, `Hook`, `Format`, every `Ctx` method, the start-up check and the freshness test. |
 | [Example walkthrough](example-walkthrough.md) | The `acme` app in [`example-commands/`](../../example-commands/README.md), with real output for every feature it uses. |
 
 ## Install

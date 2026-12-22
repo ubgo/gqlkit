@@ -62,14 +62,14 @@ $ acme todo get 99
 {"code":"not_found","message":"todo get found nothing","exit":5}
 ```
 
- `--json` forces the same on a terminal.
+`--json` forces the same on a terminal:
 
 ```
 $ acme ping
 "pong from gqlgenapi"
 ```
 
-With `--all`, a list prints one JSON object per line (NDJSON), so a caller can stream it; `--limit N` stops after N items:
+With `--all`, a [paged](paging.md) list prints one JSON object per line (NDJSON), so a caller can stream it; `--limit N` stops after N items:
 
 ```
 $ acme todo list --all --limit 1
@@ -113,35 +113,35 @@ $ acme todo get 1 2 extra
 
 When a proxy or gateway answers with a non-GraphQL error body and the app sends through `commands.HTTPSender` (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}` or `{"message"}`), its code and message are kept in the error line, and the app's `errors` mappings apply to that code.
 
-A custom command that runs another program may end with that program's exit code and print no JSON line (the program already wrote to stderr); a program killed by signal n gives 128+n.
+A custom command that runs another program may end with that program's exit code and print no JSON line (the program already wrote to stderr).
 
 ## Exit codes
 
-The same in every app, listed by `describe --json` (`exitCodes`) and at the end of `llms.txt`:
+The same in every app (this is the one table; the app maps its error codes to these exits with [`Errors`](generator.md#errors)), listed by `describe --json` (`exitCodes`) and at the end of `llms.txt`:
 
-| Exit | Name | Typical cause | What a caller does |
+| Exit | Name | When | What a caller does |
 |---|---|---|---|
 | 0 | `ok` | Success. | Read stdout. |
-| 1 | `api_error` | The API refused the request. | Read `message`; do not retry blindly. |
-| 2 | `usage` | Bad flag, missing argument, a prompt needed, a secret on the command line. | Fix the command line; `message` names the flag. |
-| 3 | `unauthenticated` | No token, token refused. | Sign in the way the app says (`--help`). |
-| 4 | `forbidden` | No permission. | Stop. |
-| 5 | `not_found` | The thing does not exist (a mapped code, or a single object answered `null`). | Treat as absent. |
-| 6 | `conflict` | Already exists, version mismatch. | Re-read, then retry. |
+| 1 | `api_error` | The API refused the request and no mapping is more specific, or the answer is not GraphQL. Code `hook_failed`: a hook of the app failed. Code `internal`: the app's own Go code is wrong. | Read `message`; do not retry blindly. |
+| 2 | `usage` | An unknown flag or command, a wrong number of arguments, a bad or missing value, a prompt needed without a terminal, a secret on the command line. | Fix the command line; `message` names the flag. |
+| 3 | `unauthenticated` | No token, token refused (HTTP 401 or a mapped code). | Sign in the way the app says (`--help`). |
+| 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |
+| 5 | `not_found` | The thing does not exist: a mapped code, a lookup that found nothing, or a single nullable object answered `null`. | Treat as absent. |
+| 6 | `conflict` | Already exists, version mismatch (HTTP 409 or a mapped code). | Re-read, then retry. |
 | 7 | `rate_limited` | Rate limited (HTTP 429 or a mapped code). | Wait and retry later. |
-| 8 | `unavailable` | Server unreachable, timeout, 5xx. | Retry later. |
-| 9 | `schema_mismatch` | The server does not know a field (old or new binary, or a bad `--select`). | Update the binary. |
-| 10 | `confirmation_required` | A confirmation was needed. | Re-run with `--yes` if the change is intended. |
+| 8 | `unavailable` | Server unreachable, timeout, HTTP 5xx. | Retry later. |
+| 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`: an old or new binary, or a bad `--select`). | Update the binary. |
+| 10 | `confirmation_required` | A confirmation was needed and `--yes` was missing without a terminal, or the answer was no. | Re-run with `--yes` if the change is intended. |
 | 11 | `partial` | Data and errors both came back; the data is printed. | Use the data, report the errors. |
-| 64 to 113 | app | The app's own codes (`errors.exits`). | See `describe --json`. |
-| 130 | `interrupted` | Ctrl-C. | |
+| 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors)). | See `describe --json`. |
+| 130 | `interrupted` | Ctrl-C, also at a prompt. | |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
 The runner itself does not retry: retries belong to the app's sender, so check the app's docs before adding a retry loop of your own. A server that cannot be reached is exit 8:
 
 ```
 $ ACME_HOST=http://127.0.0.1:1 acme ping
-{"code":"unavailable","message":"Post \"http://127.0.0.1:1/query\": dial tcp 127.0.0.1:1: connect: connection refused","exit":8}
+{"code":"unavailable","message":"failed to execute request: Post \"http://127.0.0.1:1/query\": dial tcp 127.0.0.1:1: connect: connection refused","exit":8}
 ```
 
 ## Discover commands with describe
@@ -153,7 +153,7 @@ $ acme describe --json todo stats
 {"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","130":"interrupted"}}
 ```
 
-A secret argument shows up as its `--<flag>-stdin` flag with `"secret": true`, never as a value flag. Positional arguments are listed under `positional`, not `flags`. Hidden commands are included with `"hidden": true`. `commands --json` is the same as `describe --json`.
+A secret argument shows up as its `--<flag>-stdin` flag with `"secret": true`, never as a value flag. Positional arguments are listed under `positional`, not `flags`. Hidden commands are included with `"hidden": true`.
 
 ## llms.txt
 
