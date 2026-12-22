@@ -9,7 +9,7 @@ linters:
     dupl:
       threshold: 50
     funlen:
-      lines: 80
+      lines: 60
       statements: -1
     gocyclo:
       min-complexity: 25

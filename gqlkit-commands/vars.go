@@ -28,15 +28,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 		preset = given[0]
 	}
 	fs := Flags{cc}
-
-	// Positionals.
-	var positional []*commandspec.Arg
-	for _, a := range c.Args {
-		if a.Positional > 0 {
-			positional = append(positional, a)
-		}
-	}
-	slices.SortFunc(positional, func(x, y *commandspec.Arg) int { return x.Positional - y.Positional })
+	positional := positionals(c)
 	variadic := len(positional) > 0 && positional[len(positional)-1].Variadic
 	if cc != nil && !variadic && len(args) > len(positional) {
 		return nil, nil, usage("%s takes %d argument(s), got %d", c.Name, len(positional), len(args))
@@ -74,16 +66,36 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 			setVar(vars, a, val)
 		}
 	}
+	if err := checkRequired(c, vars); err != nil {
+		return nil, nil, err
+	}
+	return vars, secret, nil
+}
+
+// positionals are a command's positional arguments in order.
+func positionals(c *commandspec.Command) []*commandspec.Arg {
+	var out []*commandspec.Arg
+	for _, a := range c.Args {
+		if a.Positional > 0 {
+			out = append(out, a)
+		}
+	}
+	slices.SortFunc(out, func(x, y *commandspec.Arg) int { return x.Positional - y.Positional })
+	return out
+}
+
+// checkRequired refuses a call that leaves out a required argument (an
+// input object is checked through its fields).
+func checkRequired(c *commandspec.Command, vars map[string]any) error {
 	for _, a := range c.Args {
 		if !a.Required || a.Kind == commandspec.ArgObject {
 			continue
 		}
-		if _, ok := getVar(vars, a); ok {
-			continue
+		if _, ok := getVar(vars, a); !ok {
+			return usage("%s: %s is required", c.Name, argLabel(a))
 		}
-		return nil, nil, usage("%s: %s is required", c.Name, argLabel(a))
 	}
-	return vars, secret, nil
+	return nil
 }
 
 func boolInt(b bool) int {

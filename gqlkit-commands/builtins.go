@@ -40,54 +40,7 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 		Example: "  " + name + " api graphql --query 'query { __typename }'\n" +
 			"  " + name + " api graphql --file op.graphql --var id=42",
 		RunE: func(cc *cobra.Command, _ []string) error {
-			inv.cmd = cc
-			if err := inv.checkOutput(nil); err != nil {
-				return err
-			}
-			doc := query
-			if file != "" {
-				var b []byte
-				var err error
-				if file == stdinPath {
-					s, rerr := inv.readStdin("--file")
-					b, err = []byte(s), rerr
-				} else {
-					b, err = os.ReadFile(file)
-				}
-				if err != nil {
-					return usage("--file: cannot read %s", file)
-				}
-				doc = string(b)
-			}
-			if strings.TrimSpace(doc) == "" {
-				return usage("api graphql needs --query or --file")
-			}
-			vars := map[string]any{}
-			for _, kv := range rawVars {
-				k, v, ok := strings.Cut(kv, "=")
-				if !ok {
-					return usage("--var takes NAME=VALUE (a JSON value, or text)")
-				}
-				if x, err := decodeJSON([]byte(v)); err == nil {
-					vars[k] = x
-				} else {
-					vars[k] = v
-				}
-			}
-			inv.written = doc
-			cl := &call{command: apiGraphQL, kind: documentKind(doc), doc: doc, vars: vars}
-			if inv.g.dryRun {
-				return inv.printDryRun(&commandspec.Command{}, cl)
-			}
-			data, partial, err := inv.call(cl)
-			if err != nil {
-				return err
-			}
-			res, err := newResult(nil, data, partial)
-			if err != nil {
-				return err
-			}
-			return inv.printResult(nil, res)
+			return inv.runAPI(cc, query, file, rawVars)
 		},
 	}
 	g.Flags().StringVar(&query, "query", "", "GraphQL document")
@@ -100,4 +53,77 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 	}
 	api.AddCommand(g)
 	return api, nil
+}
+
+// runAPI sends the document of --query or --file with the --var
+// variables, as api graphql.
+func (inv *invocation) runAPI(cc *cobra.Command, query, file string, rawVars []string) error {
+	inv.cmd = cc
+	if err := inv.checkOutput(nil); err != nil {
+		return err
+	}
+	doc, err := inv.apiDocument(query, file)
+	if err != nil {
+		return err
+	}
+	vars, err := apiVars(rawVars)
+	if err != nil {
+		return err
+	}
+	inv.written = doc
+	cl := &call{command: apiGraphQL, kind: documentKind(doc), doc: doc, vars: vars}
+	if inv.g.dryRun {
+		return inv.printDryRun(&commandspec.Command{}, cl)
+	}
+	data, partial, err := inv.call(cl)
+	if err != nil {
+		return err
+	}
+	res, err := newResult(nil, data, partial)
+	if err != nil {
+		return err
+	}
+	return inv.printResult(nil, res)
+}
+
+// apiDocument is the document of --query, or of the --file it names ("-"
+// for stdin).
+func (inv *invocation) apiDocument(query, file string) (string, error) {
+	doc := query
+	if file != "" {
+		var b []byte
+		var err error
+		if file == stdinPath {
+			s, rerr := inv.readStdin("--file")
+			b, err = []byte(s), rerr
+		} else {
+			b, err = os.ReadFile(file)
+		}
+		if err != nil {
+			return "", usage("--file: cannot read %s", file)
+		}
+		doc = string(b)
+	}
+	if strings.TrimSpace(doc) == "" {
+		return "", usage("api graphql needs --query or --file")
+	}
+	return doc, nil
+}
+
+// apiVars reads --var NAME=VALUE pairs: a value that is JSON is sent as
+// that JSON value, any other as text.
+func apiVars(raw []string) (map[string]any, error) {
+	vars := map[string]any{}
+	for _, kv := range raw {
+		k, v, ok := strings.Cut(kv, "=")
+		if !ok {
+			return nil, usage("--var takes NAME=VALUE (a JSON value, or text)")
+		}
+		if x, err := decodeJSON([]byte(v)); err == nil {
+			vars[k] = x
+		} else {
+			vars[k] = v
+		}
+	}
+	return vars, nil
 }

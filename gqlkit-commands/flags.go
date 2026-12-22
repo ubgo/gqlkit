@@ -91,23 +91,8 @@ func (f Flags) Changed(name string) bool {
 func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.Command) error {
 	g := &inv.g
 	fs := cc.Flags()
-	inApp := func(name, short string) string {
-		if root.PersistentFlags().Lookup(name) != nil {
-			return "--" + name
-		}
-		if short != "" && root.PersistentFlags().ShorthandLookup(short) != nil {
-			return "-" + short
-		}
-		return ""
-	}
-	var errs []string
-	// A flag of the command with the name of the app's own would hide it
-	// here: Send would read the command's --host as the app's.
-	fs.VisitAll(func(f *pflag.Flag) {
-		if t := inApp(f.Name, f.Shorthand); t != "" {
-			errs = append(errs, fmt.Sprintf("%s: %s clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags)", c.Name, t))
-		}
-	})
+	inApp := func(name, short string) string { return appFlag(root, name, short) }
+	errs := ownFlagClashes(root, fs, c.Name)
 	add := func(flag string, define func(name, short string)) {
 		name, short, on := inv.flag(flag)
 		if !on || slices.Contains(c.NoFlags, flag) {
@@ -163,6 +148,31 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 		return errors.New(strings.Join(errs, "; "))
 	}
 	return nil
+}
+
+// appFlag is how one of the app's persistent flags is spelled when name or
+// short is one of them ("--host", "-o"); "" when neither is.
+func appFlag(root *cobra.Command, name, short string) string {
+	if root.PersistentFlags().Lookup(name) != nil {
+		return "--" + name
+	}
+	if short != "" && root.PersistentFlags().ShorthandLookup(short) != nil {
+		return "-" + short
+	}
+	return ""
+}
+
+// ownFlagClashes are the command's own flags that take a name or short
+// form of the app's persistent flags. Such a flag would hide the app's on
+// that command: Send would read the command's --host as the app's.
+func ownFlagClashes(root *cobra.Command, fs *pflag.FlagSet, command string) []string {
+	var errs []string
+	fs.VisitAll(func(f *pflag.Flag) {
+		if t := appFlag(root, f.Name, f.Shorthand); t != "" {
+			errs = append(errs, fmt.Sprintf("%s: %s clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags)", command, t))
+		}
+	})
+	return errs
 }
 
 // valueFlags mounts the flags of the values a command uses.

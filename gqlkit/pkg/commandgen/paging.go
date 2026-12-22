@@ -81,48 +81,58 @@ func (g *generator) relayShape(cmd *commandspec.Command, f *ast.FieldDefinition,
 	}
 	pageInfoSel := r.PageInfo + " { " + r.HasNext + " " + r.End + " }"
 	for _, it := range r.Items {
-		parts := strings.Split(it, ".")
-		lf := def.Fields.ForName(parts[0])
-		if lf == nil || lf.Type.Elem == nil {
-			continue
-		}
-		ld := g.schema.Types[lf.Type.Name()]
-		if ld == nil {
-			continue
-		}
-		sh := &shape{list: true, paging: &commandspec.PagingSpec{
+		spec := commandspec.PagingSpec{
 			Style: commandspec.PagingRelay, Limit: first, Cursor: after,
 			HasNext: "." + r.PageInfo + "." + r.HasNext, Next: "." + r.PageInfo + "." + r.End,
-		}}
-		switch {
-		case len(parts) == 1 && isComposite(ld):
-			sh.itemType = ld
-			sh.paging.Items = "." + parts[0]
-			sh.wrap = func(s string) string { return parts[0] + " { " + s + " } " + pageInfoSel }
-		case len(parts) == 2:
-			nf := ld.Fields.ForName(parts[1])
-			if nf == nil {
-				continue
-			}
-			nd := g.schema.Types[nf.Type.Name()]
-			if nd == nil || !isComposite(nd) {
-				continue
-			}
-			sh.itemType = nd
-			sh.paging.Items = "[." + parts[0] + "[]." + parts[1] + "]"
-			cursor := ""
-			if ld.Fields.ForName(relayCur) != nil {
-				cursor = " " + relayCur
-			}
-			sh.wrap = func(s string) string {
-				return parts[0] + " { " + parts[1] + " { " + s + " }" + cursor + " } " + pageInfoSel
-			}
-		default:
-			continue
 		}
-		return sh
+		if sh := g.relayItems(def, it, spec, pageInfoSel); sh != nil {
+			return sh
+		}
 	}
 	return nil
+}
+
+// relayItems is the Relay shape whose items sit at one of the
+// List.Paging.Relay.Items paths ("nodes", "edges.node") of def; nil when
+// def has no list of objects there.
+func (g *generator) relayItems(def *ast.Definition, itemsPath string, spec commandspec.PagingSpec, pageInfoSel string) *shape {
+	parts := strings.Split(itemsPath, ".")
+	lf := def.Fields.ForName(parts[0])
+	if lf == nil || lf.Type.Elem == nil {
+		return nil
+	}
+	ld := g.schema.Types[lf.Type.Name()]
+	if ld == nil {
+		return nil
+	}
+	sh := &shape{list: true, paging: &spec}
+	switch {
+	case len(parts) == 1 && isComposite(ld):
+		sh.itemType = ld
+		spec.Items = "." + parts[0]
+		sh.wrap = func(s string) string { return parts[0] + " { " + s + " } " + pageInfoSel }
+	case len(parts) == 2:
+		nf := ld.Fields.ForName(parts[1])
+		if nf == nil {
+			return nil
+		}
+		nd := g.schema.Types[nf.Type.Name()]
+		if nd == nil || !isComposite(nd) {
+			return nil
+		}
+		sh.itemType = nd
+		spec.Items = "[." + parts[0] + "[]." + parts[1] + "]"
+		cursor := ""
+		if ld.Fields.ForName(relayCur) != nil {
+			cursor = " " + relayCur
+		}
+		sh.wrap = func(s string) string {
+			return parts[0] + " { " + parts[1] + " { " + s + " }" + cursor + " } " + pageInfoSel
+		}
+	default:
+		return nil
+	}
+	return sh
 }
 
 func (g *generator) cursorShape(cmd *commandspec.Command, f *ast.FieldDefinition, def *ast.Definition) *shape {
