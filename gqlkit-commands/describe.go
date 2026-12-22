@@ -37,20 +37,20 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 		if c == nil {
 			return usage("no command %q; run `%s describe` for the list", name, l.App.Name)
 		}
-		out := &output.Object{Values: map[string]any{}}
+		out := newObject()
 		out.Set("app", l.App.Name)
 		out.Set("version", inv.app.opts.Version)
 		out.Set("command", inv.describeOne(c))
 		out.Set("exitCodes", inv.exitCodes())
 		return inv.describeWrite(out, asJSON)
 	}
-	out := &output.Object{Values: map[string]any{}}
+	out := newObject()
 	out.Set("app", l.App.Name)
 	out.Set("version", inv.app.opts.Version)
 	out.Set("summary", l.App.Summary)
 	var globals []any
 	for _, f := range commandspec.TranslationFlags(inv.app.opts.Flags) {
-		o := &output.Object{Values: map[string]any{}}
+		o := newObject()
 		o.Set("flag", f[0])
 		o.Set("doc", f[1])
 		globals = append(globals, o)
@@ -102,9 +102,12 @@ func (inv *invocation) findCommand(name string) *commandspec.Command {
 	return nil
 }
 
+// newObject is an empty object that prints its keys in the order set.
+func newObject() *output.Object { return &output.Object{Values: map[string]any{}} }
+
 func (inv *invocation) describeValue(n string) *output.Object {
 	v := inv.list.Values[n]
-	o := &output.Object{Values: map[string]any{}}
+	o := newObject()
 	o.Set("name", n)
 	if f := commandspec.OrDefault(v.Flag, ""); f != "" {
 		o.Set("flag", f)
@@ -129,7 +132,7 @@ func (inv *invocation) describeValue(n string) *output.Object {
 
 // describeOne is one command's description.
 func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
-	o := &output.Object{Values: map[string]any{}}
+	o := newObject()
 	o.Set("name", c.Name)
 	if len(c.Aliases) > 0 {
 		o.Set("aliases", c.Aliases)
@@ -151,90 +154,9 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 	if len(c.Examples) > 0 {
 		o.Set("examples", c.Examples)
 	}
-	var positional []any
-	var flags []any
-	for _, a := range c.Args {
-		if a.Positional > 0 {
-			positional = append(positional, a.Name)
-			continue
-		}
-		if a.Flag == "" && a.Global == "" {
-			continue
-		}
-		// An argument the runner's flag fills (the page size of a paged
-		// command) is given by that flag, under the name the app chose.
-		global, _, globalOn := inv.flag(a.Global)
-		if a.Global != "" && !globalOn {
-			continue
-		}
-		f := &output.Object{Values: map[string]any{}}
-		switch {
-		case a.Global != "":
-			f.Set("flag", global)
-		case a.Secret:
-			f.Set("flag", a.Flag+"-stdin")
-		default:
-			f.Set("flag", a.Flag)
-		}
-		if a.Short != "" {
-			f.Set("short", a.Short)
-		}
-		f.Set("arg", a.Name)
-		f.Set("type", strings.TrimSuffix(a.Type, "!"))
-		f.Set("kind", a.Kind)
-		if a.List {
-			f.Set("list", true)
-		}
-		if a.Needed() {
-			f.Set("required", true)
-		}
-		if len(a.Choices) > 0 {
-			f.Set("choices", a.Choices)
-		}
-		if a.Default != nil {
-			f.Set("default", a.Default)
-		}
-		if a.Secret {
-			f.Set("secret", true)
-		}
-		if a.File {
-			f.Set("file", true)
-		}
-		if a.HiddenFlag {
-			f.Set("hidden", true)
-		}
-		if a.Source != nil {
-			f.Set("source", a.Source)
-		}
-		if a.Doc != "" {
-			f.Set("doc", a.Doc)
-		}
-		flags = append(flags, f)
-	}
-	if c.Custom != nil {
-		for _, p := range c.Custom.Positional {
-			positional = append(positional, p)
-		}
-		for _, n := range sortedKeys(c.Custom.Flags) {
-			d := c.Custom.Flags[n]
-			f := &output.Object{Values: map[string]any{}}
-			f.Set("flag", n)
-			if d.Short != "" {
-				f.Set("short", d.Short)
-			}
-			f.Set("kind", d.Type)
-			if d.Doc != "" {
-				f.Set("doc", d.Doc)
-			}
-			flags = append(flags, f)
-		}
-	}
-	flags = append(flags, inv.clashFlags(c)...)
+	positional, flags := inv.describeInput(c)
 	if positional != nil {
 		o.Set("positional", positional)
-	}
-	if flags == nil {
-		flags = []any{}
 	}
 	o.Set("flags", flags)
 	var values []any
@@ -251,19 +173,7 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 	} else {
 		o.Set("confirm", nil)
 	}
-	out := &output.Object{Values: map[string]any{}}
-	out.Set("formats", commandspec.FormatNames(inv.list, c))
-	if c.Output != nil && len(c.Output.Columns) > 0 {
-		out.Set("columns", c.Output.Columns)
-	}
-	if c.Output != nil && c.Output.FormatFlag != "" {
-		out.Set("formatFlag", c.Output.FormatFlag)
-	}
-	if len(c.SecretPaths) > 0 {
-		out.Set("secretPaths", c.SecretPaths)
-		out.Set("secrets", c.Secrets)
-	}
-	o.Set("output", out)
+	o.Set("output", inv.describeOutput(c))
 	if c.Paging != nil {
 		o.Set("paging", c.Paging)
 	}
@@ -273,9 +183,115 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 	return o
 }
 
+// describeInput is a command's positional arguments (nil when it has none)
+// and its flags.
+func (inv *invocation) describeInput(c *commandspec.Command) (positional, flags []any) {
+	flags = []any{}
+	for _, a := range c.Args {
+		if a.Positional > 0 {
+			positional = append(positional, a.Name)
+		} else if f := inv.describeArg(a); f != nil {
+			flags = append(flags, f)
+		}
+	}
+	if c.Custom != nil {
+		for _, p := range c.Custom.Positional {
+			positional = append(positional, p)
+		}
+		for _, n := range sortedKeys(c.Custom.Flags) {
+			d := c.Custom.Flags[n]
+			f := newObject()
+			f.Set("flag", n)
+			if d.Short != "" {
+				f.Set("short", d.Short)
+			}
+			f.Set("kind", d.Type)
+			if d.Doc != "" {
+				f.Set("doc", d.Doc)
+			}
+			flags = append(flags, f)
+		}
+	}
+	return positional, append(flags, inv.clashFlags(c)...)
+}
+
+// describeArg is the flag of an argument; nil when no flag gives it.
+func (inv *invocation) describeArg(a *commandspec.Arg) *output.Object {
+	if a.Flag == "" && a.Global == "" {
+		return nil
+	}
+	f := newObject()
+	switch {
+	case a.Global != "":
+		// The runner's flag fills it (the page size of a paged command),
+		// under the name the app chose.
+		name, _, on := inv.flag(a.Global)
+		if !on {
+			return nil
+		}
+		f.Set("flag", name)
+	case a.Secret:
+		f.Set("flag", a.Flag+"-stdin")
+	default:
+		f.Set("flag", a.Flag)
+	}
+	if a.Short != "" {
+		f.Set("short", a.Short)
+	}
+	f.Set("arg", a.Name)
+	f.Set("type", strings.TrimSuffix(a.Type, "!"))
+	f.Set("kind", a.Kind)
+	if a.List {
+		f.Set("list", true)
+	}
+	if a.Needed() {
+		f.Set("required", true)
+	}
+	if len(a.Choices) > 0 {
+		f.Set("choices", a.Choices)
+	}
+	if a.Default != nil {
+		f.Set("default", a.Default)
+	}
+	if a.Secret {
+		f.Set("secret", true)
+	}
+	if a.File {
+		f.Set("file", true)
+	}
+	if a.HiddenFlag {
+		f.Set("hidden", true)
+	}
+	if a.Source != nil {
+		f.Set("source", a.Source)
+	}
+	if a.Doc != "" {
+		f.Set("doc", a.Doc)
+	}
+	return f
+}
+
+// describeOutput is how a command prints: its formats, columns and secret
+// fields.
+func (inv *invocation) describeOutput(c *commandspec.Command) *output.Object {
+	o := newObject()
+	o.Set("formats", commandspec.FormatNames(inv.list, c))
+	if c.Output != nil && len(c.Output.Columns) > 0 {
+		o.Set("columns", c.Output.Columns)
+	}
+	if c.Output != nil && c.Output.FormatFlag != "" {
+		o.Set("formatFlag", c.Output.FormatFlag)
+	}
+	if len(c.SecretPaths) > 0 {
+		o.Set("secretPaths", c.SecretPaths)
+		o.Set("secrets", c.Secrets)
+	}
+	return o
+}
+
 // exitCodes is the base and app exit codes by number.
 func (inv *invocation) exitCodes() *output.Object {
-	o := &output.Object{Values: map[string]any{}}
+	o := newObject()
 	for _, e := range commandspec.ExitCodes(inv.list) {
 		o.Set(e[0], e[1])
 	}
@@ -300,7 +316,7 @@ func (inv *invocation) clashFlags(c *commandspec.Command) []any {
 		if pf == nil {
 			continue
 		}
-		f := &output.Object{Values: map[string]any{}}
+		f := newObject()
 		f.Set("flag", pf.Name)
 		f.Set("runner", name)
 		f.Set("doc", pf.Usage)

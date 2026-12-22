@@ -4,6 +4,7 @@
 package errmap
 
 import (
+	"net/http"
 	"strconv"
 	"strings"
 
@@ -43,7 +44,7 @@ func Code(e commandspec.Errors, code string, status int) int {
 		if x, ok := e.HTTP[strconv.Itoa(status)]; ok {
 			return x
 		}
-		if status >= 500 {
+		if status >= http.StatusInternalServerError {
 			if x, ok := e.HTTP[commandspec.HTTP5xx]; ok {
 				return x
 			}

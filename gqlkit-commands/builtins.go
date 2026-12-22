@@ -10,8 +10,8 @@ import (
 )
 
 // builtins are the commands the runner adds beside the generated ones, as
-// the list's Agents settings turn them on: describe and api graphql. Version, completion and sign-in are the
-// app's own.
+// the list's Agents settings turn them on: describe and api graphql. Version, completion
+// and sign-in are the app's own.
 func (inv *invocation) builtins() []*cobra.Command {
 	var out []*cobra.Command
 	if commandspec.IsTrue(inv.list.Agents.Describe) {
@@ -76,13 +76,11 @@ func (inv *invocation) apiCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := inv.print(nil, data, false); err != nil {
+			res, err := newResult(nil, data, partial)
+			if err != nil {
 				return err
 			}
-			if partial != nil {
-				return partial
-			}
-			return nil
+			return inv.printResult(nil, res)
 		},
 	}
 	g.Flags().StringVar(&query, "query", "", "GraphQL document")

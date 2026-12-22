@@ -34,53 +34,6 @@ type Ctx struct {
 	cobra   *cobra.Command
 }
 
-// Flags reads a command's flags by name; unknown names give zero values.
-type Flags struct{ cc *cobra.Command }
-
-// String is a string flag's value.
-func (f Flags) String(name string) string {
-	if f.cc == nil {
-		return ""
-	}
-	return flagText(f.cc.Flags(), name)
-}
-
-// Bool is a bool flag's value.
-func (f Flags) Bool(name string) bool {
-	if f.cc == nil {
-		return false
-	}
-	v, _ := f.cc.Flags().GetBool(name)
-	return v
-}
-
-// Int is an int flag's value.
-func (f Flags) Int(name string) int {
-	if f.cc == nil {
-		return 0
-	}
-	v, _ := f.cc.Flags().GetInt(name)
-	return v
-}
-
-// Strings is a list flag's values.
-func (f Flags) Strings(name string) []string {
-	if f.cc == nil {
-		return nil
-	}
-	v, _ := f.cc.Flags().GetStringArray(name)
-	return v
-}
-
-// Changed reports whether a flag was given.
-func (f Flags) Changed(name string) bool {
-	if f.cc == nil {
-		return false
-	}
-	fl := f.cc.Flags().Lookup(name)
-	return fl != nil && fl.Changed
-}
-
 func (inv *invocation) newCtx(cc *cobra.Command, c *commandspec.Command, args []string) *Ctx {
 	ctx := &Ctx{
 		Context: inv.ctx,

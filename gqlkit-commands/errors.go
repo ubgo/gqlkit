@@ -40,6 +40,10 @@ type exitError struct{ code int }
 
 func (e *exitError) Error() string { return fmt.Sprintf("exit status %d", e.code) }
 
+// signalExitBase is what a shell adds to the number of the signal that
+// ended a program.
+const signalExitBase = 128
+
 // PassExit turns a child process's *exec.ExitError into the same exit code
 // of the app, silently (a child killed by signal n gives 128+n, as in a
 // shell); nil stays nil and other errors are returned as they are (a
@@ -51,7 +55,7 @@ func PassExit(err error) error {
 	var ee *exec.ExitError
 	if errors.As(err, &ee) {
 		if ws, ok := ee.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
-			return &exitError{code: 128 + int(ws.Signal())}
+			return &exitError{code: signalExitBase + int(ws.Signal())}
 		}
 		return &exitError{code: ee.ExitCode()}
 	}

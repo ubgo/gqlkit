@@ -1,0 +1,260 @@
+package commands
+
+import (
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// Flags reads a command's flags by name; an unknown name, or no command
+// (Ctx.Call), gives the zero value.
+type Flags struct{ cc *cobra.Command }
+
+func (f Flags) lookup(name string) *pflag.Flag {
+	if f.cc == nil {
+		return nil
+	}
+	return f.cc.Flags().Lookup(name)
+}
+
+// String is the text of a string flag, or of a number argument's flag (its
+// text is parsed with the other values).
+func (f Flags) String(name string) string {
+	fl := f.lookup(name)
+	if fl == nil {
+		return ""
+	}
+	if _, ok := fl.Value.(*typedText); ok || fl.Value.Type() == "string" {
+		return fl.Value.String()
+	}
+	return ""
+}
+
+// Bool is a bool flag's value.
+func (f Flags) Bool(name string) bool {
+	if f.lookup(name) == nil {
+		return false
+	}
+	v, _ := f.cc.Flags().GetBool(name)
+	return v
+}
+
+// Int is an int flag's value.
+func (f Flags) Int(name string) int {
+	if f.lookup(name) == nil {
+		return 0
+	}
+	v, _ := f.cc.Flags().GetInt(name)
+	return v
+}
+
+// Strings is a list flag's values.
+func (f Flags) Strings(name string) []string {
+	if f.lookup(name) == nil {
+		return nil
+	}
+	v, _ := f.cc.Flags().GetStringArray(name)
+	return v
+}
+
+// Changed reports whether a flag was given.
+func (f Flags) Changed(name string) bool {
+	fl := f.lookup(name)
+	return fl != nil && fl.Changed
+}
+
+// translationFlags adds the translation flags a command needs, under the
+// names the app chose. Each is added only where it fits: --all and --limit
+// on paged commands, --yes on commands that confirm, --show-secrets where
+// the answer has secret fields, --no-headers where a table is possible
+// (custom commands get every one, as their code decides). The API's own
+// arguments always keep their flag names: a translation flag whose name a
+// command's argument already takes is added as --cli-<name> (no short
+// form) on that command. --select is added only where the answer has a
+// selection. A flag in the command's NoFlags is never added. A clash with
+// the app's persistent flags fails.
+func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.Command) error {
+	g := &inv.g
+	fs := cc.Flags()
+	inApp := func(name, short string) string {
+		if root.PersistentFlags().Lookup(name) != nil {
+			return "--" + name
+		}
+		if short != "" && root.PersistentFlags().ShorthandLookup(short) != nil {
+			return "-" + short
+		}
+		return ""
+	}
+	var errs []string
+	add := func(flag string, define func(name, short string)) {
+		name, short, on := inv.flag(flag)
+		if !on || slices.Contains(c.NoFlags, flag) {
+			return
+		}
+		if t := inApp(name, short); t != "" {
+			errs = append(errs, fmt.Sprintf("%s: translation flag %s clashes with a flag of the app; rename or turn it off with Options.Flags[%q]", c.Name, t, flag))
+			return
+		}
+		if fs.Lookup(name) != nil {
+			// The command's own (API) argument keeps the name.
+			name, short = inv.app.clashPrefix+name, ""
+			if fs.Lookup(name) != nil || inApp(name, "") != "" {
+				errs = append(errs, fmt.Sprintf("%s: translation flag --%s and its clash name --%s are both taken; rename it with Options.Flags[%q]", c.Name, strings.TrimPrefix(name, inv.app.clashPrefix), name, flag))
+				return
+			}
+		}
+		if short != "" && fs.ShorthandLookup(short) != nil {
+			short = ""
+		}
+		define(name, short)
+	}
+	add(commandspec.FlagOutput, func(n, s string) {
+		fs.StringVarP(&g.output, n, s, "", "output format: "+strings.Join(commandspec.FormatNames(inv.list, c), ", "))
+	})
+	add(commandspec.FlagJSON, func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (same as -o json)") })
+	add(commandspec.FlagJQ, func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") })
+	// Where each fitting flag goes is commandspec.RunnerAdds, which
+	// llms.txt and describe read too.
+	fits := func(flag string) bool { return commandspec.RunnerAdds(inv.list, c, flag) }
+	if fits(commandspec.FlagSelect) {
+		add(commandspec.FlagSelect, func(n, s string) {
+			fs.StringVarP(&g.selectSet, n, s, "", "GraphQL selection that replaces the default")
+		})
+	}
+	if fits(commandspec.FlagAll) {
+		add(commandspec.FlagAll, func(n, s string) { fs.BoolVarP(&g.all, n, s, false, "follow every page") })
+	}
+	if fits(commandspec.FlagLimit) {
+		add(commandspec.FlagLimit, func(n, s string) { fs.IntVarP(&g.limit, n, s, 0, "stop after N items") })
+	}
+	if fits(commandspec.FlagYes) {
+		add(commandspec.FlagYes, func(n, s string) { fs.BoolVarP(&g.yes, n, s, false, "answer yes to confirmations") })
+	}
+	add(commandspec.FlagDryRun, func(n, s string) { fs.BoolVarP(&g.dryRun, n, s, false, "print the request and send nothing") })
+	if fits(commandspec.FlagShowSecrets) {
+		add(commandspec.FlagShowSecrets, func(n, s string) { fs.BoolVarP(&g.showSecrets, n, s, false, "print secret fields unmasked") })
+	}
+	if fits(commandspec.FlagNoHeaders) {
+		add(commandspec.FlagNoHeaders, func(n, s string) { fs.BoolVarP(&g.noHeaders, n, s, false, "tables without a header row") })
+	}
+	if len(errs) > 0 {
+		return errors.New(strings.Join(errs, "; "))
+	}
+	return nil
+}
+
+// valueFlags mounts the flags of the values a command uses.
+func (inv *invocation) valueFlags(fs *pflag.FlagSet, values []string) {
+	for _, name := range values {
+		v := inv.list.Values[name]
+		if v == nil || commandspec.OrDefault(v.Flag, "") == "" || fs.Lookup(*v.Flag) != nil {
+			continue
+		}
+		doc := v.Doc
+		if doc == "" {
+			doc = name
+		}
+		fs.StringP(*v.Flag, v.Short, "", doc)
+	}
+}
+
+// customFlags mounts the flags a custom command declares.
+func (inv *invocation) customFlags(fs *pflag.FlagSet, c *commandspec.CustomSpec) {
+	for _, name := range sortedKeys(c.Flags) {
+		if fs.Lookup(name) != nil {
+			continue
+		}
+		d := c.Flags[name]
+		switch d.Type {
+		case commandspec.CustomFlagBool:
+			fs.BoolP(name, d.Short, false, d.Doc)
+		case commandspec.CustomFlagInt:
+			fs.IntP(name, d.Short, 0, d.Doc)
+		case commandspec.CustomFlagList:
+			fs.StringArrayP(name, d.Short, nil, d.Doc)
+		default:
+			fs.StringP(name, d.Short, "", d.Doc)
+		}
+	}
+}
+
+// argFlags mounts the flags of a generated command's arguments.
+func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command) {
+	for _, a := range c.Args {
+		if a.Flag == "" || a.Positional > 0 || fs.Lookup(a.Flag) != nil {
+			continue
+		}
+		doc := argHelp(a)
+		switch {
+		case a.Secret:
+			fs.Bool(a.Flag+"-stdin", false, "read "+a.Name+" from stdin (secret)")
+			fs.String(a.Flag, "", "")
+			_ = fs.MarkHidden(a.Flag)
+		case a.Bool != nil || a.Invert != nil || (a.Kind == commandspec.ArgBool && !a.List):
+			fs.BoolP(a.Flag, a.Short, false, doc)
+		case a.List:
+			fs.StringArrayP(a.Flag, a.Short, nil, doc)
+		case a.Kind == commandspec.ArgInt || a.Kind == commandspec.ArgFloat:
+			// The text is parsed later with the other values; the type
+			// only names the flag's kind in help ("--limit int").
+			fs.VarP(&typedText{kind: a.Kind}, a.Flag, a.Short, doc)
+		default:
+			fs.StringP(a.Flag, a.Short, "", doc)
+		}
+		if a.HiddenFlag {
+			_ = fs.MarkHidden(a.Flag)
+		}
+	}
+}
+
+func argHelp(a *commandspec.Arg) string {
+	doc := a.Doc
+	var notes []string
+	if a.Needed() {
+		notes = append(notes, "required")
+	}
+	if len(a.Choices) > 0 {
+		notes = append(notes, "one of "+strings.Join(a.Choices, "|"))
+	}
+	if a.File {
+		notes = append(notes, "a file path, or - for stdin")
+	}
+	if a.Kind == commandspec.ArgObject || a.Kind == commandspec.ArgJSON {
+		notes = append(notes, "JSON, @file or -")
+	}
+	if len(notes) > 0 {
+		if doc != "" {
+			doc += " "
+		}
+		doc += "(" + strings.Join(notes, "; ") + ")"
+	}
+	return doc
+}
+
+// flagValueInError matches pflag's `invalid argument "VALUE" for` so a flag
+// error never echoes a value.
+var flagValueInError = regexp.MustCompile(`invalid argument ".*" for`)
+
+func safeFlagError(err error) string {
+	return flagValueInError.ReplaceAllString(err.Error(), "invalid value for")
+}
+
+// typedText is a string flag whose help names another kind (int, float):
+// the runner parses the text with the rest of the values, so a wrong value
+// is a usage error that names the flag, but help still says "int".
+type typedText struct {
+	text string
+	kind string
+}
+
+func (t *typedText) String() string { return t.text }
+
+func (t *typedText) Set(v string) error { t.text = v; return nil }
+
+func (t *typedText) Type() string { return t.kind }

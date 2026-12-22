@@ -351,6 +351,13 @@ func timeCell(s string, o Options) string {
 	return Relative(now().Sub(t))
 }
 
+// Units of a relative time, rounded as people say them.
+const (
+	day   = 24 * time.Hour
+	month = 30 * day
+	year  = 365 * day
+)
+
 // Relative renders an age: "just now", "5m ago", "3h ago", "2d ago", or
 // "in 3h" for a time ahead.
 func Relative(d time.Duration) string {
@@ -367,14 +374,14 @@ func Relative(d time.Duration) string {
 		return "just now"
 	case d < time.Hour:
 		return prefix + strconv.Itoa(int(d/time.Minute)) + "m" + suffix
-	case d < 48*time.Hour:
+	case d < 2*day:
 		return prefix + strconv.Itoa(int(d/time.Hour)) + "h" + suffix
-	case d < 60*24*time.Hour:
-		return prefix + strconv.Itoa(int(d/(24*time.Hour))) + "d" + suffix
-	case d < 2*365*24*time.Hour:
-		return prefix + strconv.Itoa(int(d/(30*24*time.Hour))) + "mo" + suffix
+	case d < 2*month:
+		return prefix + strconv.Itoa(int(d/day)) + "d" + suffix
+	case d < 2*year:
+		return prefix + strconv.Itoa(int(d/month)) + "mo" + suffix
 	}
-	return prefix + strconv.Itoa(int(d/(365*24*time.Hour))) + "y" + suffix
+	return prefix + strconv.Itoa(int(d/year)) + "y" + suffix
 }
 
 // field reads a key-value item's key or value: a field name, or a jq path
