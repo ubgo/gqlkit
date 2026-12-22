@@ -116,7 +116,9 @@ type Arg struct {
 	Kind     string `json:"kind"`
 	List     bool   `json:"list,omitempty"`
 	Required bool   `json:"required,omitempty"`
-	Default  any    `json:"default,omitempty"`
+	// Default is a plain JSON value: string, float64, bool, []any,
+	// map[string]any, or int64 for a whole number a float64 would round.
+	Default any `json:"default,omitempty"`
 	// SendDefault makes the runner send Default when the argument is not
 	// given. The generator sets it on every default a hook changed; a
 	// schema default is shown only, since the server applies it.

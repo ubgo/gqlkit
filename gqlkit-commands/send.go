@@ -66,7 +66,8 @@ type Response struct {
 
 // GraphQLError is one error of an answer.
 type GraphQLError struct {
-	Message    string         `json:"message"`
+	Message string `json:"message"`
+	// Path holds field names (string) and list indexes (a number).
 	Path       []any          `json:"path,omitempty"`
 	Extensions map[string]any `json:"extensions,omitempty"`
 }

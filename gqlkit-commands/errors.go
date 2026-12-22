@@ -14,9 +14,11 @@ import (
 // Error is a failure with its exit code, written as one JSON line on
 // stderr. Message never holds a secret: no variables, headers or bodies.
 type Error struct {
-	Code      string `json:"code"`
-	Message   string `json:"message"`
-	Exit      int    `json:"exit"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Exit    int    `json:"exit"`
+	// Path is the GraphQL error's path to the field that failed: field
+	// names (string) and list indexes (float64 as decoded from JSON).
 	Path      []any  `json:"path,omitempty"`
 	RequestID string `json:"requestId,omitempty"`
 }
