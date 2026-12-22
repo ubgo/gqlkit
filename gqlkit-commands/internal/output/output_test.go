@@ -167,34 +167,29 @@ func TestQuoteDotenv(t *testing.T) {
 	}
 }
 
-// TestTableOfKeyedObjects: one object of objects (counts per user) prints
-// one row per key instead of empty lines.
-func TestTableOfKeyedObjects(t *testing.T) {
+// TestTableWithoutColumns: what a table shows when nobody chose columns.
+func TestTableWithoutColumns(t *testing.T) {
 	t.Parallel()
-	data := decode(t, `{"alice":{"open":2,"done":1},"bob":{"open":0,"done":3}}`)
-	var b bytes.Buffer
-	if err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatTable}}); err != nil {
-		t.Fatal(err)
-	}
-	want := "KEY    OPEN  DONE\nalice  2     1\nbob    0     3\n"
-	if b.String() != want {
-		t.Fatalf("got\n%q\nwant\n%q", b.String(), want)
-	}
-}
-
-// TestTableOfMixedTypes (regression: a union list tabled only the first
-// row's fields, so a User row after a Todo row showed empty cells): the
-// columns are every row's scalar fields in the order they first appear.
-func TestTableOfMixedTypes(t *testing.T) {
-	t.Parallel()
-	data := decode(t, `[{"__typename":"Todo","id":"1","text":"Buy milk"},{"__typename":"User","id":"2","name":"Ann","tags":["x"]}]`)
-	var b bytes.Buffer
-	if err := Write(&b, data, Options{Format: commandspec.Format{Kind: commandspec.FormatTable}}); err != nil {
-		t.Fatal(err)
-	}
-	want := "TYPENAME  ID  TEXT      NAME\nTodo      1   Buy milk\nUser      2             Ann\n"
-	if b.String() != want {
-		t.Fatalf("got\n%s\nwant\n%s", b.String(), want)
+	for name, tc := range map[string]struct{ data, want string }{
+		// Counts per user printed empty lines.
+		"an object of objects is a row per key": {
+			`{"alice":{"open":2,"done":1},"bob":{"open":0,"done":3}}`,
+			"KEY    OPEN  DONE\nalice  2     1\nbob    0     3\n",
+		},
+		// A union list had only the first row's fields, so a User row after
+		// a Todo row showed empty cells.
+		"a mixed list has every row's fields, as they first appear": {
+			`[{"__typename":"Todo","id":"1","text":"Buy milk"},{"__typename":"User","id":"2","name":"Ann","tags":["x"]}]`,
+			"TYPENAME  ID  TEXT      NAME\nTodo      1   Buy milk\nUser      2             Ann\n",
+		},
+	} {
+		var b bytes.Buffer
+		if err := Write(&b, decode(t, tc.data), Options{Format: commandspec.Format{Kind: commandspec.FormatTable}}); err != nil {
+			t.Fatal(err)
+		}
+		if b.String() != tc.want {
+			t.Errorf("%s:\n%s\nwant\n%s", name, b.String(), tc.want)
+		}
 	}
 }
 

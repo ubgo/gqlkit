@@ -14,6 +14,10 @@ type fixture struct {
 	schema  string
 	scalars map[string]string
 	opts    []Option
+	// code pins the generated Go code too. It mostly repeats the template,
+	// so two fixtures with every setting between them do; the example's own
+	// test pins its generated code as well.
+	code bool
 }
 
 // page pages the command of a root field.
@@ -50,7 +54,7 @@ var fixtures = []fixture{
 	{
 		// acme-shop: Relay paging, an enum list, an input object, a
 		// confirmation, a secret argument and field, and an app format.
-		name: "acme-shop", schema: "testdata/acme-shop/schema.graphql",
+		name: "acme-shop", schema: "testdata/acme-shop/schema.graphql", code: true,
 		opts: []Option{Hook(func(m *Model) error {
 			app(m, "acme-shop", "Orders and products of an Acme shop")
 			m.Output.Formats = map[string]*commandspec.Format{"emails": {Kind: commandspec.FormatLines, Path: ".customer.email"}}
@@ -90,46 +94,10 @@ var fixtures = []fixture{
 		})},
 	},
 	{
-		// The mockapi test server as a command line (example-commands
-		// uses the same).
-		name: "mockapi", schema: "../../../mockapi/graph/schema.graphqls",
-		scalars: map[string]string{"DateTime": commandspec.ArgTime, "Metadata": commandspec.ArgJSON, "Cursor": commandspec.ArgString},
-		opts: []Option{
-			Filter(func(op *Operation) bool { return op.Name != "node" }),
-			Hook(func(m *Model) error {
-				app(m, "acme", "Todos and users of the mock API")
-				m.Errors.Exact = map[string]int{"MOCK_FAILURE": 1}
-				m.Errors.Segment = map[string]int{"NOT_FOUND": 5}
-				for field, name := range map[string]string{"todosConnection": "todo page", "search": "search", "echo": "echo", "sum": "sum", "ping": "ping", "serverInfo": "server-info", "fail": "fail", "requestHeader": "request-header", "upsertUser": "user upsert", "completeAllTodos": "todo complete-all"} {
-					if err := m.Rename(field, name); err != nil {
-						return err
-					}
-				}
-				return steps(
-					positional(m, "todo", "id"),
-					page(m, "todos", commandspec.PagingSpec{Style: commandspec.PagingOffset}),
-					m.Edit("todosConnection", func(c *commandspec.Command) error {
-						c.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: commandspec.Columns("id", "text", "done", "priority", "createdAt", "metadata")}
-						return nil
-					}),
-					positional(m, "user", "id"),
-					positional(m, "search", "term"),
-					positional(m, "echo", "message"),
-					positional(m, "sum", "a", "b"),
-					positional(m, "requestHeader", "name"),
-					positional(m, "updateTodo", "id"),
-					positional(m, "deleteTodo", "id"),
-					confirm(m, "deleteTodo", ""),
-					confirm(m, "completeAllTodos", "Mark every todo done?"),
-				)
-			}),
-		},
-	},
-	{
 		// shapes: every GraphQL shape with the generator's defaults, so the
 		// golden files show what each shape becomes. Only what the defaults
 		// cannot name is set.
-		name: "shapes", schema: "testdata/shapes/schema.graphql",
+		name: "shapes", schema: "testdata/shapes/schema.graphql", code: true,
 		scalars: map[string]string{"Time": commandspec.ArgTime, "JSON": commandspec.ArgJSON, "Cursor": commandspec.ArgString},
 		opts:    []Option{Hook(shapesHook)},
 	},

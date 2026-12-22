@@ -3,7 +3,6 @@ package commandgen
 import (
 	"bytes"
 	"encoding/json"
-	"flag"
 	"maps"
 	"os"
 	"path/filepath"
@@ -14,12 +13,10 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-// update rewrites the golden files: go test ./pkg/commandgen -update
-var update = flag.Bool("update", false, "rewrite golden files")
-
-// TestGolden pins the generated Go code, llms.txt and summary of every
-// fixture.
+// TestGolden pins what every fixture generates: the summary and llms.txt,
+// and the Go code where it shows something the other fixtures do not.
 func TestGolden(t *testing.T) {
+	written := map[string]bool{}
 	for _, fx := range fixtures {
 		t.Run(fx.name, func(t *testing.T) {
 			res, err := Build(Config{Schema: []string{fx.schema}, Output: t.TempDir(), Package: "cmdlist", Scalars: fx.scalars, Naming: Naming{Command: GroupVerb()}}, fx.opts...)
@@ -32,26 +29,25 @@ func TestGolden(t *testing.T) {
 			}
 			files := maps.Clone(res.Files)
 			files["summary.json"] = append(summary, '\n')
-			for name, got := range files {
-				golden := filepath.Join("testdata", fx.name, name+".golden")
-				if *update {
-					if err := os.WriteFile(golden, got, 0o644); err != nil {
-						t.Fatal(err)
-					}
-					continue
-				}
-				want, err := os.ReadFile(golden)
-				if err != nil {
-					t.Fatalf("%v (run with -update)", err)
-				}
-				if !bytes.Equal(got, want) {
-					t.Errorf("%s differs from %s (run with -update and review the diff)", name, golden)
-				}
-			}
-			if !bytes.HasPrefix(res.Files["commands_gen.go"], []byte(GeneratedHeader+"\n")) {
+			if !bytes.HasPrefix(files["commands_gen.go"], []byte(GeneratedHeader+"\n")) {
 				t.Error("commands_gen.go does not start with the generated-code line")
 			}
+			if !fx.code {
+				delete(files, "commands_gen.go")
+			}
+			for name, got := range files {
+				name = filepath.Join(fx.name, name+".golden")
+				written[filepath.Join("testdata", name)] = true
+				golden(t, name, got)
+			}
 		})
+	}
+	// A golden file no fixture writes would never fail again.
+	have, _ := filepath.Glob("testdata/*/*.golden")
+	for _, f := range have {
+		if !written[f] {
+			t.Errorf("%s: no fixture writes it; remove it", f)
+		}
 	}
 }
 

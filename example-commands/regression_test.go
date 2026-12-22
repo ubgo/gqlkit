@@ -3,10 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"flag"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -24,9 +22,6 @@ import (
 // every command with every output, and the exit-code table, all through
 // the built binary against mockapi in-process (see e2e_test.go).
 
-// update rewrites testdata/: go test ./... -update, then review the diff.
-var update = flag.Bool("update", false, "rewrite the golden files in testdata/")
-
 // countingMockapi is mockapi with a request counter, so a test can tell
 // that --dry-run sent nothing.
 func countingMockapi(t *testing.T) (string, *atomic.Int64) {
@@ -42,28 +37,6 @@ func countingMockapi(t *testing.T) (string, *atomic.Int64) {
 	ts := httptest.NewServer(mux)
 	t.Cleanup(ts.Close)
 	return ts.URL, &n
-}
-
-// golden compares got with testdata/<name>, or rewrites it with -update.
-func golden(t *testing.T, name string, got []byte) {
-	t.Helper()
-	path := filepath.Join("testdata", name)
-	if *update {
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, got, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		return
-	}
-	want, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("%v (run with -update and review the diff)", err)
-	}
-	if !bytes.Equal(got, want) {
-		t.Errorf("%s differs from the golden file (run with -update and review the diff):\n%s", path, got)
-	}
 }
 
 // describe is the binary's describe --json.

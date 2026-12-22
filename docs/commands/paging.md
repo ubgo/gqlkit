@@ -146,7 +146,7 @@ When a command is paged and its page-size argument's flag is literally `--limit`
 
 ## Where it is tested
 
-- Generator goldens (the generated Go code and the summary) for the synthetic catalog schema with no hook and with its paging stated: [`gqlkit/pkg/commandgen/testdata/catalog`](../../gqlkit/pkg/commandgen/testdata/catalog) and `catalog-bare`, built by [`fixtures_test.go`](../../gqlkit/pkg/commandgen/fixtures_test.go).
+- Generator goldens (`llms.txt` and the summary) for the synthetic catalog schema with no hook and with its paging stated: [`gqlkit/pkg/commandgen/testdata/catalog`](../../gqlkit/pkg/commandgen/testdata/catalog) and `catalog-bare`, built by [`fixtures_test.go`](../../gqlkit/pkg/commandgen/fixtures_test.go).
 - The built test app against a GraphQL server in the test process: [`gqlkit-commands/catalog_e2e_test.go`](../../gqlkit-commands/catalog_e2e_test.go) (no hook pages nothing; every style followed; API arguments keep their names; maxItems, a repeated cursor, an error on page 3).
 - Each runner flag only where it fits, renamed or off by the app, and help goldens: [`gqlkit-commands/flags_fit_test.go`](../../gqlkit-commands/flags_fit_test.go).
 - The never-breaks gate over a schema corpus and random schemas: [`gqlkit-commands/robust_test.go`](../../gqlkit-commands/robust_test.go).

@@ -2,7 +2,6 @@ package commands
 
 import (
 	"encoding/json"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -181,23 +180,7 @@ func TestHelpGoldenPerKind(t *testing.T) {
 		{"quota", "get"}, {"refund", "approve"}, {"product", "search"},
 	} {
 		r := e.run("", append(cmd, "--help")...)
-		golden := filepath.Join("testdata", "help", strings.Join(cmd, "_")+".txt")
-		if *update {
-			if err := os.MkdirAll(filepath.Dir(golden), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(golden, []byte(r.stdout), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			continue
-		}
-		want, err := os.ReadFile(golden)
-		if err != nil {
-			t.Fatalf("%v (run with -update)", err)
-		}
-		if string(want) != r.stdout {
-			t.Errorf("%s differs (run with -update and review the diff):\n%s", golden, r.stdout)
-		}
+		golden(t, filepath.Join("help", strings.Join(cmd, "_")+".txt"), []byte(r.stdout))
 	}
 }
 
