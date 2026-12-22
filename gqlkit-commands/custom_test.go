@@ -66,7 +66,7 @@ func register(a *App) {
 		return c.Print(res)
 	})
 	a.Wrap("var list", func(c *Ctx, next func() (*Result, error)) (*Result, error) {
-		fmt.Fprintln(c.Stderr, "listing variables")
+		_, _ = fmt.Fprintln(c.Stderr, "listing variables")
 		return next()
 	})
 	a.Hook("stamp", func(h *HookCtx) error {

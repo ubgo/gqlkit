@@ -20,6 +20,7 @@ import (
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/validator"
+	"github.com/vektah/gqlparser/v2/validator/rules"
 )
 
 // The robustness gate: whatever schema it is given, the generator with no
@@ -185,7 +186,7 @@ func checkNeverBreaksWith(t testing.TB, files []string, naming commandgen.Naming
 			t.Errorf("%s --dry-run printed no request: %v\n%s", c.Name, err, r.stdout)
 			continue
 		}
-		doc, gerr := gqlparser.LoadQuery(schema, dry.Document)
+		doc, gerr := gqlparser.LoadQueryWithRules(schema, dry.Document, rules.NewDefaultRules())
 		if gerr != nil {
 			t.Errorf("%s: the schema rejects the document: %v\n%s", c.Name, gerr, dry.Document)
 			continue

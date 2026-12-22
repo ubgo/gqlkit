@@ -184,38 +184,48 @@ func (g *generator) offsetShape(cmd *commandspec.Command, f *ast.FieldDefinition
 	}}
 }
 
+// checkPagingParts checks the parts a paging spec names: arguments the
+// command has, paths that are jq, and what the style needs to know where
+// the pages end.
+func checkPagingParts(cmd *commandspec.Command, field string, spec *commandspec.PagingSpec) error {
+	for _, n := range []string{spec.Limit, spec.Cursor, spec.Offset, spec.Page} {
+		if n != "" && slices.IndexFunc(cmd.Args, func(a *commandspec.Arg) bool { return a.Name == n && a.Kind != commandspec.ArgObject }) < 0 {
+			return fmt.Errorf("Page %s: %q is not an argument", field, n)
+		}
+	}
+	for _, p := range []string{spec.Next, spec.HasNext, spec.TotalPages, spec.Items} {
+		if p != "" && !strings.HasPrefix(p, ".") && !strings.HasPrefix(p, "[") {
+			return fmt.Errorf("Page %s: %q is not a jq path (it starts with . or [)", field, p)
+		}
+	}
+	switch spec.Style {
+	case commandspec.PagingCursor, commandspec.PagingRelay:
+		if spec.Cursor == "" || spec.Next == "" {
+			return fmt.Errorf("Page %s: style %s needs cursor and next", field, spec.Style)
+		}
+	case commandspec.PagingOffset:
+		if spec.Offset == "" || spec.Limit == "" {
+			return fmt.Errorf("Page %s: style offset needs offset and limit (a short page ends it)", field)
+		}
+	case commandspec.PagingPage:
+		if spec.Page == "" {
+			return fmt.Errorf("Page %s: style page needs page (the argument that takes the page number)", field)
+		}
+		if spec.HasNext == "" && spec.TotalPages == "" && spec.Limit == "" {
+			return fmt.Errorf("Page %s: style page needs hasNext, totalPages or limit (a short page ends it) to know where the pages end", field)
+		}
+	}
+	return nil
+}
+
 // overrideShape applies a paging spec that names its parts.
 func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefinition, def *ast.Definition, sh shape, given commandspec.PagingSpec) (shape, error) {
 	spec := &given
 	if spec.Items == "" {
 		spec.Items = "."
 	}
-	for _, n := range []string{spec.Limit, spec.Cursor, spec.Offset, spec.Page} {
-		if n != "" && slices.IndexFunc(cmd.Args, func(a *commandspec.Arg) bool { return a.Name == n && a.Kind != commandspec.ArgObject }) < 0 {
-			return sh, fmt.Errorf("Page %s: %q is not an argument", f.Name, n)
-		}
-	}
-	for _, p := range []string{spec.Next, spec.HasNext, spec.TotalPages, spec.Items} {
-		if p != "" && !strings.HasPrefix(p, ".") && !strings.HasPrefix(p, "[") {
-			return sh, fmt.Errorf("Page %s: %q is not a jq path (it starts with . or [)", f.Name, p)
-		}
-	}
-	switch spec.Style {
-	case commandspec.PagingCursor, commandspec.PagingRelay:
-		if spec.Cursor == "" || spec.Next == "" {
-			return sh, fmt.Errorf("Page %s: style %s needs cursor and next", f.Name, spec.Style)
-		}
-	case commandspec.PagingOffset:
-		if spec.Offset == "" || spec.Limit == "" {
-			return sh, fmt.Errorf("Page %s: style offset needs offset and limit (a short page ends it)", f.Name)
-		}
-	case commandspec.PagingPage:
-		if spec.Page == "" {
-			return sh, fmt.Errorf("Page %s: style page needs page (the argument that takes the page number)", f.Name)
-		}
-		if spec.HasNext == "" && spec.TotalPages == "" && spec.Limit == "" {
-			return sh, fmt.Errorf("Page %s: style page needs hasNext, totalPages or limit (a short page ends it) to know where the pages end", f.Name)
-		}
+	if err := checkPagingParts(cmd, f.Name, spec); err != nil {
+		return sh, err
 	}
 	sh.paging = spec
 	sh.list = true

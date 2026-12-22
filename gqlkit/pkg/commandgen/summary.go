@@ -121,27 +121,12 @@ func (g *generator) finishSummary() {
 		case op.ListLike || g.pageLike(c, sh):
 			s.Unpaged = append(s.Unpaged, SummaryCommand{Command: c.Name, Field: c.Field})
 		}
-		switch {
-		case c.Paging == nil && op.Paging != "":
-			hint(c, HintPaging, fmt.Sprintf("%s looks like %s paging; page it in a hook: m.Page(m.Field(%q), commandspec.PagingSpec{Style: %q})", op.Name, op.Paging, op.Name, op.Paging))
-		case c.Paging == nil && sh.itemType != nil && g.isConnection(sh.itemType) && (c.Output == nil || c.Output.From == ""):
-			from, _ := g.connectionItems(sh.itemType)
-			hint(c, HintTable, fmt.Sprintf("%s returns a connection; table its items in a hook: set Output.From to %q", op.Name, from))
-		}
+		g.hintShape(op, c, sh, hint)
 		_, verb := g.commandName(op)
 		if op.Kind == commandspec.KindMutation && c.Confirm == nil && slices.Contains(commandspec.HintConfirmVerbs, verb) {
 			hint(c, HintConfirm, fmt.Sprintf("%s looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}", op.Name))
 		}
-		for _, a := range c.Args {
-			if a.Secret || a.Source != nil || a.Kind != commandspec.ArgString || a.List {
-				continue
-			}
-			words := commandspec.CamelWords(a.Name)
-			pageToken := len(words) > 1 && slices.Contains([]string{"next", "page", "continuation", "cursor"}, words[len(words)-2])
-			if len(words) > 0 && !pageToken && slices.Contains(commandspec.HintSecretWords, words[len(words)-1]) {
-				hint(c, HintSecret, fmt.Sprintf("argument %s may be secret; read it only from stdin or a prompt in a hook: c.Arg(%q).Secret = true", a.Name, a.Name))
-			}
-		}
+		hintSecrets(c, hint)
 	}
 	slices.SortFunc(s.Unpaged, func(a, b SummaryCommand) int { return strings.Compare(a.Command, b.Command) })
 	for _, name := range slices.Sorted(maps.Keys(g.scalarsSeen)) {
@@ -152,6 +137,36 @@ func (g *generator) finishSummary() {
 		s.Notes = []string{}
 	}
 	g.summary = s
+}
+
+// hintFunc adds one hint of a kind about a command.
+type hintFunc func(c *commandspec.Command, kind, text string)
+
+// hintShape hints at an answer that looks paged, or at a connection whose
+// items a table could show.
+func (g *generator) hintShape(op *Operation, c *commandspec.Command, sh shape, hint hintFunc) {
+	switch {
+	case c.Paging == nil && op.Paging != "":
+		hint(c, HintPaging, fmt.Sprintf("%s looks like %s paging; page it in a hook: m.Page(m.Field(%q), commandspec.PagingSpec{Style: %q})", op.Name, op.Paging, op.Name, op.Paging))
+	case c.Paging == nil && sh.itemType != nil && g.isConnection(sh.itemType) && (c.Output == nil || c.Output.From == ""):
+		from, _ := g.connectionItems(sh.itemType)
+		hint(c, HintTable, fmt.Sprintf("%s returns a connection; table its items in a hook: set Output.From to %q", op.Name, from))
+	}
+}
+
+// hintSecrets hints at arguments named like a secret. A paging token
+// (nextToken, pageToken) is not one.
+func hintSecrets(c *commandspec.Command, hint hintFunc) {
+	for _, a := range c.Args {
+		if a.Secret || a.Source != nil || a.Kind != commandspec.ArgString || a.List {
+			continue
+		}
+		words := commandspec.CamelWords(a.Name)
+		pageToken := len(words) > 1 && slices.Contains([]string{"next", "page", "continuation", "cursor"}, words[len(words)-2])
+		if len(words) > 0 && !pageToken && slices.Contains(commandspec.HintSecretWords, words[len(words)-1]) {
+			hint(c, HintSecret, fmt.Sprintf("argument %s may be secret; read it only from stdin or a prompt in a hook: c.Arg(%q).Secret = true", a.Name, a.Name))
+		}
+	}
 }
 
 // noteSkipped notes the subscriptions, which never become commands.

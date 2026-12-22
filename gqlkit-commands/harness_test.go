@@ -169,6 +169,13 @@ func appRoot() *cobra.Command {
 	return root
 }
 
+// withCommand is appRoot with one more command of the app's own.
+func withCommand(use string) *cobra.Command {
+	root := appRoot()
+	root.AddCommand(&cobra.Command{Use: use, RunE: func(*cobra.Command, []string) error { return nil }})
+	return root
+}
+
 // result is one run's outcome.
 type result struct {
 	code           int

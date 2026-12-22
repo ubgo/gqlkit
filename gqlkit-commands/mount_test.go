@@ -93,14 +93,10 @@ func TestMountRefusesClashes(t *testing.T) {
 			return r
 		}, Options{Send: send}, `translation flag --json clashes`},
 		{"own command", func() *cobra.Command {
-			r := appRoot()
-			r.AddCommand(&cobra.Command{Use: "export", RunE: func(*cobra.Command, []string) error { return nil }})
-			return r
+			return withCommand("export")
 		}, Options{Send: send}, `command "export" of the list clashes with the app's own command`},
 		{"own group", func() *cobra.Command {
-			r := appRoot()
-			r.AddCommand(&cobra.Command{Use: "var", RunE: func(*cobra.Command, []string) error { return nil }})
-			return r
+			return withCommand("var")
 		}, Options{Send: send}, `group "var" of the list clashes`},
 		{"unknown flag key", appRoot, Options{Send: send, Flags: map[string]FlagName{"host": {Off: true}}}, `not a translation flag`},
 		{"no sender", appRoot, Options{}, `Options.Send is required`},

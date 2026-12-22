@@ -42,7 +42,9 @@ func importAlias(path string) string {
 	last := path[strings.LastIndex(path, "/")+1:]
 	b := []rune(last)
 	for i, r := range b {
-		if !(r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' && i > 0) {
+		letter := r == '_' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z'
+		digit := r >= '0' && r <= '9'
+		if !letter && (!digit || i == 0) {
 			b[i] = '_'
 		}
 	}

@@ -105,58 +105,55 @@ func fieldAny(name string, v any) string {
 	return name + ": " + goLit(reflect.ValueOf(v), true) + ",\n"
 }
 
+// numberLit is a number's digits, inside a conversion when the literal
+// alone would get another type.
+func numberLit(v reflect.Value, digits string, typed bool) string {
+	if typed {
+		return typeName(v.Type()) + "(" + digits + ")"
+	}
+	return digits
+}
+
+func isNil(v reflect.Value) bool {
+	switch v.Kind() {
+	case reflect.Interface, reflect.Pointer, reflect.Slice, reflect.Map, reflect.Func:
+		return v.IsNil()
+	default:
+		return false
+	}
+}
+
 // goLit renders a value as a Go literal: structs with their non-zero
 // fields, maps with sorted keys, pointers to basic values through
 // commandspec.Ptr. inAny is true when the value sits in an `any` (a
 // default, a JSON array), where a number needs its type spelled.
 func goLit(v reflect.Value, inAny bool) string {
-	if !v.IsValid() {
+	if !v.IsValid() || isNil(v) {
 		return "nil"
 	}
 	switch v.Kind() {
 	case reflect.Interface:
-		if v.IsNil() {
-			return "nil"
-		}
 		return goLit(v.Elem(), true)
 	case reflect.Pointer:
-		if v.IsNil() {
-			return "nil"
-		}
 		if v.Elem().Kind() == reflect.Struct {
 			return "&" + goLit(v.Elem(), false)
 		}
 		return "commandspec.Ptr(" + goLit(v.Elem(), true) + ")"
 	case reflect.Struct:
-		var b strings.Builder
-		b.WriteString(typeName(v.Type()) + "{")
-		n := 0
-		for i := 0; i < v.NumField(); i++ {
-			f := v.Type().Field(i)
-			if !f.IsExported() || v.Field(i).IsZero() {
-				continue
+		var fields []string
+		for i := range v.NumField() {
+			if f := v.Type().Field(i); f.IsExported() && !v.Field(i).IsZero() {
+				fields = append(fields, f.Name+": "+goLit(v.Field(i), false))
 			}
-			if n > 0 {
-				b.WriteString(", ")
-			}
-			b.WriteString(f.Name + ": " + goLit(v.Field(i), false))
-			n++
 		}
-		b.WriteString("}")
-		return b.String()
+		return typeName(v.Type()) + "{" + strings.Join(fields, ", ") + "}"
 	case reflect.Slice:
-		if v.IsNil() {
-			return "nil"
-		}
 		parts := make([]string, v.Len())
 		for i := range parts {
 			parts[i] = goLit(v.Index(i), v.Type().Elem().Kind() == reflect.Interface)
 		}
 		return typeName(v.Type()) + "{" + strings.Join(parts, ", ") + "}"
 	case reflect.Map:
-		if v.IsNil() {
-			return "nil"
-		}
 		keys := v.MapKeys()
 		slices.SortFunc(keys, func(a, b reflect.Value) int {
 			return strings.Compare(fmt.Sprint(a.Interface()), fmt.Sprint(b.Interface()))
@@ -175,21 +172,10 @@ func goLit(v reflect.Value, inAny bool) string {
 	case reflect.Bool:
 		return strconv.FormatBool(v.Bool())
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		s := strconv.FormatInt(v.Int(), 10)
-		if inAny && v.Kind() != reflect.Int {
-			return typeName(v.Type()) + "(" + s + ")"
-		}
-		return s
+		return numberLit(v, strconv.FormatInt(v.Int(), 10), inAny && v.Kind() != reflect.Int)
 	case reflect.Float32, reflect.Float64:
-		s := strconv.FormatFloat(v.Float(), 'g', -1, 64)
-		if inAny {
-			return typeName(v.Type()) + "(" + s + ")"
-		}
-		return s
+		return numberLit(v, strconv.FormatFloat(v.Float(), 'g', -1, 64), inAny)
 	case reflect.Func:
-		if v.IsNil() {
-			return "nil"
-		}
 		// Imports checked the function and imports its package.
 		path, name, err := funcRef(v)
 		if err != nil {

@@ -197,9 +197,17 @@ tasks:
   # Hidden twin for testlock: every module with GOWORK=off, as CI runs them.
   commands:test:run:
     cmds:
+      - task: commands:lint
       - cd gqlkit && GOWORK=off go test -count=1 -p 2 ./pkg/commandspec/ ./pkg/commandgen/ ./cmd/gqlkit/
       - cd gqlkit-commands && GOWORK=off go test -count=1 -p 2 -race ./...
       - cd example-commands && GOWORK=off go test -count=1 ./...
+
+  commands:lint:
+    desc: Lint the command-line packages with stricter rules than task lint (wrapped errors, unused parameters, long or branching functions, duplicate blocks); rules in .golangci.commands.yml
+    cmds:
+      - cd gqlkit && GOWORK=off golangci-lint run -c ../.golangci.commands.yml ./pkg/commandspec/... ./pkg/commandgen/... ./pkg/graphqlclient/...
+      - cd gqlkit-commands && GOWORK=off golangci-lint run -c ../.golangci.commands.yml ./...
+      - cd example-commands && GOWORK=off golangci-lint run -c ../.golangci.commands.yml ./...
 
   docs:commands-screenshots:
     desc: "Re-make docs/commands/screenshots from real runs of the acme example against mockapi (needs Python 3 with Pillow)"
@@ -213,17 +221,6 @@ tasks:
     cmds:
       - cd gqlkit-commands && GOWORK=off {{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}go test . -run '^$' -fuzz FuzzArgs -fuzztime {{.FUZZTIME}} -parallel 2
       - cd gqlkit-commands && GOWORK=off {{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}go test . -run '^$' -fuzz FuzzSchemas -fuzztime {{.FUZZTIME}} -parallel 2
-
-  gqlkit-commands:test:
-    desc: Run the gqlkit-commands runner tests (fake server, no network)
-    cmds:
-      - "{{.TESTLOCK}} task gqlkit-commands:test:run"
-
-  # Hidden twin for testlock, as example-go-mockapi:test:run.
-  gqlkit-commands:test:run:
-    dir: ./gqlkit-commands
-    cmds:
-      - GOWORK=off go test -count=1 -race ./...
 
   example-commands:generate:
     desc: Regenerate example-commands/cmdlist (the generated Go command list and llms.txt) from the mockapi schema with example-commands/gen/main.go
@@ -345,6 +342,7 @@ tasks:
   check:run:
     cmds:
       - task: lint:run
+      - task: commands:lint
       - cd gqlkit && GOWORK=off go test ./... -race -cover
       - cd gqlkit-sdl && GOWORK=off go test ./... -race -cover
       - cd mockapi && go test ./... -race

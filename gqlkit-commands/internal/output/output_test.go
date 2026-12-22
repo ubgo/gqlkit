@@ -2,6 +2,7 @@ package output
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -213,5 +214,22 @@ func TestMaskWhen(t *testing.T) {
 	_ = WriteJSONLine(&b, keyed)
 	if b.String() != want {
 		t.Errorf("MaskKeysWhen:\n got %s\nwant %s", b.String(), want)
+	}
+}
+
+// fullDisk refuses every write, like a full disk or a closed pipe.
+type fullDisk struct{}
+
+func (fullDisk) Write([]byte) (int, error) { return 0, errors.New("no space left") }
+
+// The lines format ignored a failed write, so a run into a full disk ended
+// with exit 0, and printed an empty line for a value JSON cannot hold.
+func TestLinesReportsFailures(t *testing.T) {
+	if err := writeLines(fullDisk{}, decode(t, `[{"id":"a"}]`), ".id"); err == nil {
+		t.Error("a failed write was ignored")
+	}
+	var out bytes.Buffer
+	if err := writeLines(&out, decode(t, `[{"id":"a"}]`), "[nan]"); err == nil {
+		t.Errorf("printed %q for a value JSON cannot hold", out.String())
 	}
 }

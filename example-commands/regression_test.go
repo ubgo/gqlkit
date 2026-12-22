@@ -89,9 +89,7 @@ func TestHelpGolden(t *testing.T) {
 			t.Errorf("%s has no summary", c.Name)
 		}
 	}
-	for _, b := range [][]string{{"describe"}, {"version"}, {"api"}, {"api", "graphql"}} {
-		paths = append(paths, b)
-	}
+	paths = append(paths, []string{"describe"}, []string{"version"}, []string{"api"}, []string{"api", "graphql"})
 	for _, p := range paths {
 		r := s.run("", append(slices.Clone(p), "--help")...)
 		if r.code != 0 || r.stderr != "" {

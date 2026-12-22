@@ -518,7 +518,7 @@ func TestWithRequestFunc(t *testing.T) {
 	refused := errors.New("no token")
 	got = capturedRequest{}
 	c = NewClient(srv.URL, WithRequestFunc(func(*http.Request) error { return refused }))
-	if res, err := c.Do(context.Background(), "{ a }", nil); err != refused || res != nil || got.method != "" {
+	if res, err := c.Do(context.Background(), "{ a }", nil); !errors.Is(err, refused) || res != nil || got.method != "" {
 		t.Errorf("res %v, err %v, sent %q", res, err, got.method)
 	}
 }

@@ -93,8 +93,8 @@ func trace(getenv func(string) string, app *commands.App) commands.Hook {
 	}
 }
 
-// todo is the part of a todo the stats command reads.
-type todo struct {
+// item is what the stats command reads of a todo.
+type item struct {
 	Done bool `json:"done"`
 	User struct {
 		Name string `json:"name"`
@@ -111,14 +111,17 @@ type counts struct {
 // through `todo list` with the same Send, hooks and errors as the
 // generated commands.
 func todoStats(c *commands.Ctx) error {
+	// Ctx.Call sends one request, as `todo list` without --all, so a handler
+	// that needs every row asks page by page. 50 is only the size of a
+	// request; a page shorter than that is the last one.
 	const pageSize = 50
-	var all []todo
+	var all []item
 	for offset := 0; ; offset += pageSize {
 		res, err := c.Call("todo list", map[string]any{"pagination": map[string]any{"limit": pageSize, "offset": offset}})
 		if err != nil || res == nil { // res is nil on --dry-run
 			return err
 		}
-		var page []todo
+		var page []item
 		if err := res.Decode(&page); err != nil {
 			return err
 		}

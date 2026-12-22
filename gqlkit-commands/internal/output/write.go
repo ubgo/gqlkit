@@ -157,15 +157,20 @@ func writeLines(w io.Writer, data any, path string) error {
 			return err
 		}
 		for _, x := range res {
-			if s, ok := x.(string); ok {
-				fmt.Fprintln(w, s)
-				continue
-			}
 			if x == nil {
 				continue
 			}
-			b, _ := marshal(x)
-			fmt.Fprintln(w, string(b))
+			line, ok := x.(string)
+			if !ok {
+				b, err := marshal(x)
+				if err != nil {
+					return err
+				}
+				line = string(b)
+			}
+			if _, err := fmt.Fprintln(w, line); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
