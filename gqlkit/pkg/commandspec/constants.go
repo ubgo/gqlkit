@@ -53,24 +53,6 @@ const (
 // CacheValues lists every resolver cache mode.
 var CacheValues = []string{CacheRun, CacheNone}
 
-// Flag cases (List.Flags.Case).
-const (
-	CaseKebab = "kebab"
-	CaseCamel = "camel"
-)
-
-// CaseValues lists every flag case.
-var CaseValues = []string{CaseKebab, CaseCamel}
-
-// Input-object flag prefixes (List.Flags.InputObjects.Prefix).
-const (
-	PrefixArg  = "arg"
-	PrefixNone = "none"
-)
-
-// PrefixValues lists every input-object flag prefix.
-var PrefixValues = []string{PrefixArg, PrefixNone}
-
 // List comma-splitting rules (List.Flags.Lists.Comma).
 const (
 	CommaEnums = "enums"

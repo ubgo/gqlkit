@@ -33,7 +33,7 @@ func TestWrappedErrorKeepsExitCode(t *testing.T) {
 		t.Parallel()
 		e := shopEnv(t)
 		e.edit = func(l *commandspec.List) {
-			l.Command("order get").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap, Wraps: "order get"}
+			l.Command("order get").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap}
 		}
 		e.setup = func(a *App) {
 			a.Wrap("order get", func(*Ctx, func() (*Result, error)) (*Result, error) { return nil, wrapped(4) })

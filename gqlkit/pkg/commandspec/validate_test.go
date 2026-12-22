@@ -44,12 +44,14 @@ func TestValidate(t *testing.T) {
 		{"arguments: no query", resolver(Resolve{}), `Arguments["id"].Resolve needs Query and Pick`},
 		{"arguments: uses", resolver(Resolve{Query: "q", Pick: ".", Uses: []string{"nope"}}), `Arguments["id"].Resolve.Uses: no value named "nope"`},
 		{"arguments: cache", resolver(Resolve{Query: "q", Pick: ".", Cache: "disk"}), `Arguments["id"].Resolve.Cache: "disk" is not one of run, none`},
-		{"flags: case", &List{Flags: Flags{Case: "snake"}}, `Flags.Case: "snake" is not one of kebab, camel`},
-		{"flags: flatten", &List{Flags: Flags{InputObjects: InputObjects{Flatten: Ptr(-1)}}}, "Flatten must be 0 or more"},
-		{"flags: prefix", &List{Flags: Flags{InputObjects: InputObjects{Prefix: "x"}}}, "Flags.InputObjects.Prefix"},
 		{"flags: comma", &List{Flags: Flags{Lists: Lists{Comma: "some"}}}, "Flags.Lists.Comma"},
 		{"output: pretty", &List{Output: Output{Pretty: "yes"}}, "Output.Pretty"},
 		{"output: time", &List{Output: Output{Table: TableConfig{Time: "utc"}}}, "Output.Table.Time"},
+		{"output: max columns", &List{Output: Output{Table: TableConfig{MaxColumns: -1}}}, "Output.Table.MaxColumns is -1"},
+		{"output: default tty", &List{Output: Output{Default: OutputDefault{TTY: "tabel"}}}, `Output.Default.TTY: "tabel" is not one of json, table, yaml`},
+		{"output: default pipe", &List{Output: Output{Default: OutputDefault{Pipe: "csv"}}}, `Output.Default.Pipe: "csv"`},
+		{"paging: page size", &List{Paging: Paging{PageSize: -1}}, "Paging.PageSize is -1"},
+		{"paging: max items", &List{Paging: Paging{MaxItems: -5}}, "Paging.MaxItems is -5"},
 		{"output: built-in name", &List{Output: Output{Formats: map[string]*Format{"json": {Kind: FormatJSON}}}}, "would replace the built-in json format"},
 		{"output: format kind", format(Format{Kind: "csv"}), `Output.Formats.x.Kind: "csv"`},
 		{"output: keyvalue", format(Format{Kind: FormatKeyValue}), "keyvalue needs Key and Value"},
@@ -68,7 +70,11 @@ func TestValidate(t *testing.T) {
 		{"command: kind", cmd(Command{Kind: "subscription"}), `command x: Kind: "subscription" is not one of query, mutation, custom`},
 		{"command: custom missing", cmd(Command{Kind: KindCustom}), "a custom command needs Custom"},
 		{"command: custom mode", cmd(Command{Kind: KindCustom, Custom: &CustomSpec{Mode: "patch"}}), "Custom.Mode"},
-		{"command: wrap", cmd(Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeWrap}}), "mode wrap needs Wraps"},
+		{"command: wrap", cmd(Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeWrap}}), "mode wrap is for a generated command"},
+		{"command: replace", cmd(Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeReplace}}), "mode replace is for a generated command"},
+		{"command: unknown format", cmd(Command{Output: &CommandOutput{Default: FormatJSON, Formats: []string{FormatJSON, "envv"}}}), `Output.Formats: no format named "envv"`},
+		{"command: default format", cmd(Command{Output: &CommandOutput{Default: "envv"}}), `Output.Default: "envv" is not one of json, table, yaml`},
+		{"command: formats without a default", cmd(Command{Output: &CommandOutput{Formats: []string{FormatYAML}}}), "Output.Default is needed: json"},
 		{"command: custom flag", cmd(Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeAdd, Flags: map[string]*CustomFlag{"n": {Type: "float"}}}}), "Custom.Flags.n.Type"},
 		{"command: values", cmd(Command{Values: []string{"nope"}}), `Values: no value named "nope"`},
 		{"command: secrets", cmd(Command{Secrets: "hide"}), "command x: Secrets"},
@@ -119,7 +125,11 @@ func TestClosedSets(t *testing.T) {
 	ast.Inspect(parse("validate.go"), func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.CompositeLit:
-			if _, ok := n.Type.(*ast.ArrayType); ok {
+			a, ok := n.Type.(*ast.ArrayType)
+			if !ok {
+				break
+			}
+			if e, ok := a.Elt.(*ast.Ident); ok && e.Name == "string" {
 				t.Error("validate.go has an inline set: make it a *Values slice in constants.go")
 			}
 		case *ast.Ident:
@@ -149,7 +159,7 @@ func TestClosedSets(t *testing.T) {
 		}
 		blocks = append(blocks, block)
 	}
-	if len(sets) < 15 {
+	if len(sets) < 13 {
 		t.Fatalf("found only %d *Values slices: %v", len(sets), sets)
 	}
 	for name := range sets {

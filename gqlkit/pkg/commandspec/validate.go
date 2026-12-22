@@ -23,6 +23,8 @@ func ValidateList(l *List) error {
 	ck.flags()
 	ck.output()
 	ck.secrets()
+	ck.positive("Paging.PageSize", ck.list.Paging.PageSize)
+	ck.positive("Paging.MaxItems", ck.list.Paging.MaxItems)
 	ck.errors()
 	ck.hooks()
 	for _, c := range l.Commands {
@@ -64,6 +66,13 @@ func (ck *checker) short(key, s string) {
 	}
 }
 
+// positive records a count below 1 (0 was replaced by the default).
+func (ck *checker) positive(key string, n int) {
+	if n < 1 {
+		ck.bad("%s is %d; it must be 1 or more", key, n)
+	}
+}
+
 func (ck *checker) app() {
 	// An empty App.Name is the app's root command's name (commands.Mount).
 	if name := ck.list.App.Name; name != "" && !appNamePattern.MatchString(name) {
@@ -96,25 +105,49 @@ func (ck *checker) arguments() {
 }
 
 func (ck *checker) flags() {
-	f := &ck.list.Flags
-	ck.oneOf("Flags.Case", f.Case, CaseValues)
-	if *f.InputObjects.Flatten < 0 {
-		ck.bad("Flags.InputObjects.Flatten must be 0 or more")
-	}
-	ck.oneOf("Flags.InputObjects.Prefix", f.InputObjects.Prefix, PrefixValues)
-	ck.oneOf("Flags.Lists.Comma", f.Lists.Comma, CommaValues)
+	ck.oneOf("Flags.Lists.Comma", ck.list.Flags.Lists.Comma, CommaValues)
 }
 
 func (ck *checker) output() {
 	o := &ck.list.Output
 	ck.oneOf("Output.Pretty", o.Pretty, PrettyValues)
 	ck.oneOf("Output.Table.Time", o.Table.Time, TimeValues)
+	ck.positive("Output.Table.MaxColumns", o.Table.MaxColumns)
+	for key, name := range map[string]string{"TTY": o.Default.TTY, "Pipe": o.Default.Pipe} {
+		if _, ok := FormatDef(ck.list, nil, name); name != "" && !ok {
+			ck.oneOf("Output.Default."+key, name, FormatNames(ck.list, nil))
+		}
+	}
 	for name, f := range o.Formats {
 		key := "Output.Formats." + name
 		if slices.Contains(BuiltinFormatNames, name) {
 			ck.bad("%s would replace the built-in %s format for every command; define it for one command in its Output.Define", key, name)
 		}
 		ck.format(key, f)
+	}
+}
+
+// commandFormats checks the format names of a command: each one exists, and
+// the ones used when nobody names a format are among those it allows
+// (otherwise the command fails on every plain run).
+func (ck *checker) commandFormats(key string, c *Command) {
+	o := c.Output
+	for _, name := range o.Formats {
+		if _, ok := FormatDef(ck.list, c, name); !ok {
+			ck.bad("%s.Formats: no format named %q", key, name)
+		}
+	}
+	allowed := FormatNames(ck.list, c)
+	if o.Default != "" {
+		ck.oneOf(key+".Default", o.Default, allowed)
+		return
+	}
+	for _, tty := range []bool{true, false} {
+		name := DefaultFormat(ck.list, c, c.List, tty)
+		if !slices.Contains(allowed, name) {
+			ck.bad("%s.Default is needed: %s, the format of a plain run, is not one of Formats (%s)", key, name, strings.Join(allowed, ", "))
+			return
+		}
 	}
 }
 
@@ -198,7 +231,7 @@ func (ck *checker) command(c *Command) {
 		ck.bad("%s: a custom command needs Custom", key)
 	}
 	if c.Custom != nil {
-		ck.custom(key+": Custom", c.Custom)
+		ck.custom(key+": Custom", c)
 	}
 	for _, v := range c.Values {
 		ck.valueName(key+": Values", v)
@@ -218,6 +251,7 @@ func (ck *checker) command(c *Command) {
 		for name, f := range o.Define {
 			ck.format(key+": Output.Define."+name, f)
 		}
+		ck.commandFormats(key+": Output", c)
 	}
 	if p := c.Paging; p != nil {
 		ck.oneOf(key+": Paging.Style", p.Style, PagingStyleValues)
@@ -227,10 +261,11 @@ func (ck *checker) command(c *Command) {
 	}
 }
 
-func (ck *checker) custom(key string, cu *CustomSpec) {
+func (ck *checker) custom(key string, c *Command) {
+	cu := c.Custom
 	ck.oneOf(key+".Mode", cu.Mode, ModeValues)
-	if cu.Mode == ModeWrap && cu.Wraps == "" {
-		ck.bad("%s: mode wrap needs Wraps", key)
+	if (cu.Mode == ModeWrap || cu.Mode == ModeReplace) && c.Document == "" {
+		ck.bad("%s: mode %s is for a generated command (one with a Document); a new command is mode %s", key, cu.Mode, ModeAdd)
 	}
 	for name, f := range cu.Flags {
 		ck.oneOf(key+".Flags."+name+".Type", f.Type, CustomFlagValues)

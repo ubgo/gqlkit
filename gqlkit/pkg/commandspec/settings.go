@@ -38,25 +38,15 @@ type Resolve struct {
 
 // Flags is List.Flags: how arguments become flags.
 type Flags struct {
-	Case         string       `json:"case,omitempty"`
-	InputObjects InputObjects `json:"inputObjects"`
-	Lists        Lists        `json:"lists"`
-	Enums        Enums        `json:"enums"`
-	Time         TimeFlags    `json:"time"`
-	FileRef      *string      `json:"fileRef,omitempty"`
-}
-
-// InputObjects is List.Flags.InputObjects.
-type InputObjects struct {
-	Flatten   *int   `json:"flatten,omitempty"`
-	Prefix    string `json:"prefix,omitempty"`
-	WholeFlag string `json:"wholeFlag,omitempty"`
+	Lists   Lists     `json:"lists"`
+	Enums   Enums     `json:"enums"`
+	Time    TimeFlags `json:"time"`
+	FileRef *string   `json:"fileRef,omitempty"`
 }
 
 // Lists is List.Flags.Lists.
 type Lists struct {
-	Repeat *bool  `json:"repeat,omitempty"`
-	Comma  string `json:"comma,omitempty"`
+	Comma string `json:"comma,omitempty"`
 }
 
 // Enums is List.Flags.Enums.

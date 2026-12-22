@@ -35,18 +35,10 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 		name = inv.g.output
 	case inv.g.json:
 		name, compact = commandspec.FormatJSON, true
-	case c != nil && c.Output != nil && c.Output.Default != "":
-		name = c.Output.Default
-	case inv.app.tty(stdout):
-		name = inv.list.Output.Default.TTY
-		if name == "" {
-			name = commandspec.FormatJSON
-			if isList {
-				name = commandspec.FormatTable
-			}
-		}
 	default:
-		name, compact = inv.list.Output.Default.Pipe, true
+		tty := inv.app.tty(stdout)
+		name = commandspec.DefaultFormat(inv.list, c, isList, tty)
+		compact = !tty && (c == nil || c.Output == nil || c.Output.Default == "")
 	}
 	if c != nil && c.Output != nil && len(c.Output.Formats) > 0 && !slices.Contains(c.Output.Formats, name) {
 		return format{}, usage("%s: format %q is not one of %s", c.Name, name, strings.Join(c.Output.Formats, ", "))

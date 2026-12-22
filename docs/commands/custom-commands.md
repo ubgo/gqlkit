@@ -96,8 +96,8 @@ A GraphQL error belongs in `Response.Errors`, where the list's `Errors` mapping 
 | Kind | Declared in a generator hook | Registered in Go | Use it for |
 |---|---|---|---|
 | Add | `m.Add(&commandspec.Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeAdd}})` | `app.Handle(name, Handler)` | A new command: `todo stats`, `init`, `run -- cmd`. |
-| Replace | `c.Custom = &CustomSpec{Mode: ModeReplace, Replaces: "<field>"}` on the generated command, renamed | `app.Handle(name, Handler)` | Take over a generated command (new name, extra steps), keeping its flags and document. |
-| Wrap | `c.Custom = &CustomSpec{Mode: ModeWrap, Wraps: "<command>"}` on the generated command | `app.Wrap(command, Wrapper)` | Run code before and after a generated command, which still runs. |
+| Replace | `c.Custom = &CustomSpec{Mode: ModeReplace}` on the generated command, renamed | `app.Handle(name, Handler)` | Take over a generated command (new name, extra steps), keeping its flags and document. |
+| Wrap | `c.Custom = &CustomSpec{Mode: ModeWrap}` on the generated command | `app.Wrap(command, Wrapper)` | Run code before and after a generated command, which still runs. |
 | Hook | `m.Hooks.Before` / `m.Hooks.After` | `app.Hook(name, Hook)` | Look at or change every request or answer of a set of commands (variables, data). |
 
 Plus `app.Format(name, Renderer)` for an output format written in Go.
@@ -226,7 +226,7 @@ Pass `c.Context` where a `context.Context` is needed: `*Ctx` is not one itself, 
 ```go
 show := m.Field("todo")
 show.Name, show.Summary = "todo show", "Show a todo, with its user's name in upper case"
-show.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace, Replaces: "todo"}
+show.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace}
 ```
 
 ```go
@@ -255,7 +255,7 @@ $ acme todo get 2
 
 ```go
 bulk := m.Command("todo complete-all")
-bulk.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap, Wraps: bulk.Name}
+bulk.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap}
 ```
 
 ```go

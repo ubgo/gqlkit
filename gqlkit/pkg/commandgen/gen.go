@@ -30,6 +30,9 @@ type generator struct {
 	ops     map[*commandspec.Command]*Operation
 	shapes  map[*commandspec.Command]shape
 	selects map[*commandspec.Command]string
+	// columns are the default columns given to a command, so finish can
+	// tell them from ones a hook set.
+	columns map[*commandspec.Command][]commandspec.Column
 	summary Summary
 	// scalarsSeen are the custom scalars that arguments use with no
 	// Config.Scalars kind, for the hints.
@@ -48,6 +51,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		schema: schema, cfg: cfg, opts: o, list: l,
 		generated: map[*commandspec.Command]string{}, ops: map[*commandspec.Command]*Operation{},
 		shapes: map[*commandspec.Command]shape{}, selects: map[*commandspec.Command]string{}, scalarsSeen: map[string]bool{},
+		columns: map[*commandspec.Command][]commandspec.Column{},
 	}
 }
 
@@ -97,6 +101,7 @@ func (g *generator) finish() error {
 			}
 			a.Default = d
 		}
+		g.limitColumns(c)
 		g.pagedLimit(c)
 		g.checkFlags(c)
 	}
@@ -113,6 +118,22 @@ func (g *generator) finish() error {
 	}
 	sort.SliceStable(l.Commands, func(i, j int) bool { return l.Commands[i].Name < l.Commands[j].Name })
 	return nil
+}
+
+// limitColumns makes a command's default columns again when a hook changed
+// Output.Table.MaxColumns: they were picked before the hooks ran. Columns a
+// hook set stay as they are.
+func (g *generator) limitColumns(c *commandspec.Command) {
+	def := g.columns[c]
+	if len(def) == 0 || c.Output == nil || g.list.Output.Table.MaxColumns == commandspec.DefaultMaxColumns {
+		return
+	}
+	same := slices.EqualFunc(def, c.Output.Columns, func(a, b commandspec.Column) bool {
+		return a.Title == b.Title && a.Path == b.Path && a.Width == b.Width && b.Func == nil
+	})
+	if same {
+		c.Output.Columns = g.scalarColumns(g.shapes[c].itemType)
+	}
 }
 
 // flushPending turns the pending notes into notes, by the command of each
@@ -281,6 +302,7 @@ func (g *generator) applyShape(cmd *commandspec.Command, sh shape, sel string) {
 		if len(cmd.Output.Columns) == 0 {
 			cmd.Output.Columns = nil
 		}
+		g.columns[cmd] = slices.Clone(cmd.Output.Columns)
 	}
 	if o := cmd.Output; o != nil && o.Columns == nil && o.Default == "" && o.FormatFlag == "" && o.Formats == nil && o.From == "" && o.Define == nil {
 		cmd.Output = nil

@@ -17,8 +17,6 @@ func TestFillDefaults(t *testing.T) {
 		got, want any
 	}{
 		{"value flag", *l.Values["workspaceId"].Flag, "workspace-id"},
-		{"flatten", *l.Flags.InputObjects.Flatten, 1},
-		{"prefix", l.Flags.InputObjects.Prefix, PrefixNone},
 		{"fileRef", *l.Flags.FileRef, "@"},
 		{"pipe", l.Output.Default.Pipe, FormatJSON},
 		{"mask", l.Secrets.Mask, DefaultMask},

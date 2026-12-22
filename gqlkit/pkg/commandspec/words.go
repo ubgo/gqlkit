@@ -40,23 +40,6 @@ func CamelWords(s string) []string {
 // Kebab turns "environmentId" into "environment-id".
 func Kebab(s string) string { return strings.Join(CamelWords(s), "-") }
 
-// LowerCamel turns "environment-id" or "EnvironmentID" into "environmentId".
-func LowerCamel(s string) string {
-	words := CamelWords(s)
-	for i := 1; i < len(words); i++ {
-		words[i] = strings.ToUpper(words[i][:1]) + words[i][1:]
-	}
-	return strings.Join(words, "")
-}
-
 // EnvName turns "workspaceId" into "WORKSPACE_ID" and "acme-shop" into
 // "ACME_SHOP".
 func EnvName(s string) string { return strings.ToUpper(strings.Join(CamelWords(s), "_")) }
-
-// FlagName renders a name in the configured flag case.
-func FlagName(name, flagCase string) string {
-	if flagCase == CaseCamel {
-		return LowerCamel(name)
-	}
-	return Kebab(name)
-}

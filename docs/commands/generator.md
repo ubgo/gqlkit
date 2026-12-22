@@ -63,6 +63,7 @@ Nothing is switched on from names. A command is paged, asks for confirmation, ha
 | `Package` | `string` | base name of `Output` | Go package name of the generated code. |
 | `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: `commandspec.ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDuration` or `ArgJSON` (`{"DateTime": commandspec.ArgTime}`). |
 | `Naming` | `commandgen.Naming` | kebab case | How names become command and flag names; see below. |
+| `InputObjects` | `commandgen.InputObjects` | one flag per field, `--<arg>-json` for the whole | How input-object arguments become flags; see below. |
 
 GraphQL's own `String` and `ID` are string flags, `Int` int, `Float` float, `Boolean` bool. Every custom scalar (`DateTime`, `JSON`, `Int64`, `Upload`...) is a string flag unless `Scalars` names its kind; the summary hints at each one an argument uses.
 
@@ -72,6 +73,14 @@ GraphQL's own `String` and `ID` are string flags, `Int` int, `Float` float, `Boo
 |---|---|---|
 | `Command func(op *Operation) string` | the field in kebab case (`setVariable` is `set-variable`) | The command's name. Words separated by spaces make groups: `"var set"` is the command `set` in the group `var`. |
 | `Flag func(name string) string` | kebab case (`userId` is `--user-id`) | The flag of an argument or input field, applied to each dash-separated part. |
+
+`InputObjects` is here and not in a hook because the flags are made before the hooks run:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `Flatten *int` | 1 | How many levels of an input object get a flag per field. Deeper objects are given through the whole-object flag; `commandspec.Ptr(0)` leaves only that flag. |
+| `Prefix bool` | false | Put the argument's name before every field's flag (`--input-title`). Without it a field has it only where its own flag would clash. |
+| `WholeFlag string` | `<arg>-json` | Name of the flag that takes the whole object as JSON; `<arg>` is the argument's flag name. |
 
 `commandgen.GroupVerb(verbs...)` is a ready `Naming.Command` that names commands "noun verb": a verb at the start or end of the field is the verb and the rest, made singular, the group (`createTodo` is `todo create`, `messageSend` is `message send`, `todosConnection` is `todo list`). A query with no verb is `noun list` when it reads as a list, else `noun get`; a mutation with no verb keeps its kebab-case name (`completeAllTodos` is `complete-all-todos`). With no verbs given it uses `commandspec.DefaultVerbs` (create, update, delete, set, add, remove, get, list, import, export, restore, reveal, roll, revoke, enable, disable, send, start, stop, cancel, move, copy).
 
@@ -217,18 +226,16 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `App.Summary` | `""` | One line for `describe` and `llms.txt`. |
 | `Groups` | none | Group aliases: `map[string][]string{"var": {"vars"}}`. |
 | `ListVerb` | `""` (`list`) | The verb a bare group (`acme todo`) runs. |
-| `Flags.Lists.Repeat` | true | List flags repeat: `--tag a --tag b`. |
-| `Flags.Lists.Comma` | `enums` | Comma-splitting of list values: `enums`, `all` or `none`. |
+| `Flags.Lists.Comma` | `enums` | A list flag repeats (`--tag a --tag b`); `Comma` says which also split one value at commas: `enums`, `all` or `none`. |
 | `Flags.Enums.CaseInsensitive` | true | `--role admin` is `ADMIN`. |
 | `Flags.Time.Relative` | true | Time arguments also take ages (`24h`, `7d`) as "now minus". |
 | `Flags.FileRef` | `@` | `--text @notes.txt` reads a file for a `File` argument. `""` turns the prefix off. |
-| `Flags.InputObjects` | flatten 1, prefix `none`, whole flag `<arg>-json` | Read while the commands are built, before the hooks: shown for reference. |
 | `Output.Default.TTY` | table for lists, json otherwise | Format on a terminal. |
 | `Output.Default.Pipe` | `json` | Format when stdout is not a terminal; always compact, one line. |
 | `Output.Pretty` | `tty` | Indent JSON on a terminal; `always` or `never`. |
 | `Output.Unwrap` | true | Print the root field's value, not `{"data":{"field":...}}`. |
 | `Output.ListStream` | true | With `--all` in a pipe: NDJSON instead of one array. |
-| `Output.Table.MaxColumns` | 8 | Most default columns. |
+| `Output.Table.MaxColumns` | 8 | Most default columns; columns a hook sets are not cut. |
 | `Output.Table.Time` | `relative` | Times in tables: `relative` (`3h ago`), `local` or `rfc3339`. JSON keeps the server's text. |
 | `Output.Formats` | none | Named formats for every command; see [output formats](#output-formats). |
 | `Output.YAML` | true | Mount `-o yaml`. |
@@ -284,7 +291,7 @@ Value: func(ctx context.Context, cmd *cobra.Command, name string) (string, bool,
 },
 ```
 
-The list can also hold lookups itself, with no Go. A value's `Fallback` is one. A **list lookup** fills an argument from values by a query: put `&commandspec.ListBinding{Resolve: &commandspec.Resolve{Uses, Query, Pick, NotFound, Cache}, FlagOverride: true}` in `m.Arguments[key]` and set the argument's `Source = &commandspec.ArgSource{Resolve: key}` (and `HiddenFlag = true` to keep its flag, hidden, so the id can be given directly). `Query` is validated against the schema; `Pick` is jq over the answer with the values as `$vars`; `NotFound` (exit 5) may use `{value}` placeholders; `Cache` is `run` (one lookup per process, the default) or `none`. In `--dry-run` a lookup is listed under `lookups` and not sent.
+The list can also hold lookups itself, with no Go. A value's `Fallback` is one. A **list lookup** fills an argument from values by a query: put `&commandspec.ListBinding{Resolve: &commandspec.Resolve{Uses, Query, Pick, NotFound, Cache}}` in `m.Arguments[key]` and set the argument's `Source = &commandspec.ArgSource{Resolve: key}` (and `HiddenFlag = true` to keep its flag, hidden, so the id can be given directly). `Query` is validated against the schema; `Pick` is jq over the answer with the values as `$vars`; `NotFound` (exit 5) may use `{value}` placeholders; `Cache` is `run` (one lookup per process, the default) or `none`. In `--dry-run` a lookup is listed under `lookups` and not sent.
 
 ## Output formats
 
@@ -377,7 +384,7 @@ m.Add(&commandspec.Command{
 
 | `CustomSpec` field | Meaning |
 |---|---|
-| `Mode` | `add` (a new command), `replace` (set on a generated command, which keeps its document for `ctx.Call`; `Replaces` names its field) or `wrap` (set on a generated command; `Wraps` names it). |
+| `Mode` | `add` (a new command), `replace` (set on a generated command, which keeps its document for `ctx.Call`) or `wrap` (set on a generated command, which still runs). `replace` and `wrap` on a command that is not generated are refused. |
 | `Positional` | Positional argument names for help and `describe`. |
 | `Flags` | `map[string]*CustomFlag{Type: string, bool, int or strings; Doc; Short}`; read them with `ctx.Flags`. |
 | `Passthrough` | Everything after `--` is handed over untouched (`ctx.Passthrough`). |

@@ -99,7 +99,7 @@ func confirm(m *commandgen.Model, f, message, when string) error {
 // lookup (keyed by the argument's name); its flag stays, hidden, to give
 // the id directly.
 func resolveAll(m *commandgen.Model, arg string, r *commandspec.Resolve) {
-	m.Arguments[arg] = &commandspec.ListBinding{Resolve: r, FlagOverride: true}
+	m.Arguments[arg] = &commandspec.ListBinding{Resolve: r}
 	for _, c := range m.Commands {
 		if a := c.Arg(arg); a != nil {
 			a.Source, a.HiddenFlag = &commandspec.ArgSource{Resolve: arg}, true
@@ -207,8 +207,8 @@ func customSettings(m *commandgen.Model) error {
 	})
 	show := m.Field("order")
 	show.Name = "order show"
-	show.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace, Replaces: "order", Positional: []string{"ID"}}
-	m.Command("var list").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap, Wraps: "var list"}
+	show.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace, Positional: []string{"ID"}}
+	m.Command("var list").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap}
 	m.Hooks.Before = []commandspec.HookRef{{Hook: "stamp", Commands: []string{"*", "!var *"}}}
 	m.Hooks.After = []commandspec.HookRef{{Hook: "upper", Commands: []string{"order show"}}}
 	m.Output.Formats["count"] = &commandspec.Format{Kind: commandspec.FormatGo}

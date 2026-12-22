@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -50,7 +51,47 @@ type Config struct {
 	// Naming is how operation and argument names become command and flag
 	// names; the zero value is the default.
 	Naming Naming
+	// InputObjects is how input-object arguments become flags; the zero
+	// value is the default.
+	InputObjects InputObjects
 }
+
+// InputObjects is how an input-object argument (input: CreateTodoInput!)
+// becomes flags. It is part of Config because the flags are made before
+// the hooks run.
+type InputObjects struct {
+	// Flatten is how many levels of the object get a flag per field; nil
+	// is DefaultFlatten (--title, but a nested object only through
+	// --input-json), 0 leaves only the whole-object flag.
+	Flatten *int
+	// Prefix puts the argument's name before every field's flag
+	// (--input-title). Without it a field has it only where its own flag
+	// would clash with another.
+	Prefix bool
+	// WholeFlag names the flag that takes the whole object as JSON, with
+	// <arg> for the argument's flag name; "" is DefaultWholeFlag.
+	WholeFlag string
+}
+
+// Defaults of InputObjects.
+const (
+	DefaultFlatten   = 1
+	DefaultWholeFlag = wholeArgPlaceholder + "-json"
+)
+
+// check refuses settings that cannot work.
+func (in InputObjects) check() error {
+	if in.Flatten != nil && *in.Flatten < 0 {
+		return fmt.Errorf("commandgen: Config.InputObjects.Flatten is %d; it must be 0 or more", *in.Flatten)
+	}
+	if in.WholeFlag != "" && !wholeFlagPattern.MatchString(strings.ReplaceAll(in.WholeFlag, wholeArgPlaceholder, "x")) {
+		return fmt.Errorf("commandgen: Config.InputObjects.WholeFlag %q is not a flag name (%s stands for the argument's name)", in.WholeFlag, wholeArgPlaceholder)
+	}
+	return nil
+}
+
+// wholeFlagPattern is what a flag name may be made of.
+var wholeFlagPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*$`)
 
 // Naming turns names into command and flag names. A nil function is the
 // default.
@@ -187,6 +228,9 @@ func Build(cfg Config, opts ...Option) (*Result, error) {
 		if !slices.Contains(commandspec.ScalarKinds, kind) {
 			return nil, fmt.Errorf("commandgen: Config.Scalars[%q]: %q is not one of %s", k, kind, strings.Join(commandspec.ScalarKinds, ", "))
 		}
+	}
+	if err := cfg.InputObjects.check(); err != nil {
+		return nil, err
 	}
 	schema, err := loadSchema(cfg.Schema)
 	if err != nil {

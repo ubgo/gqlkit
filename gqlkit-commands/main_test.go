@@ -34,12 +34,12 @@ func TestMain(m *testing.M) {
 func sharedState() map[string]any {
 	return map[string]any{
 		"ArgKindValues": commandspec.ArgKindValues, "BuiltinFormatNames": commandspec.BuiltinFormatNames, "CacheValues": commandspec.CacheValues,
-		"CaseValues": commandspec.CaseValues, "CommaValues": commandspec.CommaValues, "CustomFlagValues": commandspec.CustomFlagValues,
+		"CommaValues": commandspec.CommaValues, "CustomFlagValues": commandspec.CustomFlagValues,
 		"DefaultHTTPExits": commandspec.DefaultHTTPExits, "DefaultVerbs": commandspec.DefaultVerbs, "ExitNames": commandspec.ExitNames,
 		"FormatKindValues": commandspec.FormatKindValues, "GlobalFlagValues": commandspec.GlobalFlagValues, "HintConfirmVerbs": commandspec.HintConfirmVerbs,
 		"HintSecretWords": commandspec.HintSecretWords, "KVStyleValues": commandspec.KVStyleValues, "KindValues": commandspec.KindValues,
 		"ModeValues": commandspec.ModeValues, "PagingStyleValues": commandspec.PagingStyleValues, "PagingValues": commandspec.PagingValues,
-		"PrefixValues": commandspec.PrefixValues, "PrettyValues": commandspec.PrettyValues, "ScalarKinds": commandspec.ScalarKinds,
+		"PrettyValues": commandspec.PrettyValues, "ScalarKinds": commandspec.ScalarKinds,
 		"SecretsValues": commandspec.SecretsValues, "TimeValues": commandspec.TimeValues,
 	}
 }

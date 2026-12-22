@@ -40,8 +40,7 @@ func (l *List) Command(name string) *Command {
 // ListBinding is a resolver in the list, keyed by its name (the argument
 // name it fills, or "<field>.<arg>" for a per-command one).
 type ListBinding struct {
-	Resolve      *Resolve `json:"resolve"`
-	FlagOverride bool     `json:"flagOverride"`
+	Resolve *Resolve `json:"resolve"`
 }
 
 // Command is one entry of the list.
@@ -91,8 +90,6 @@ func (c *Command) Arg(name string) *Arg {
 // CustomSpec is the custom part of a command entry.
 type CustomSpec struct {
 	Mode        string                 `json:"mode"`
-	Replaces    string                 `json:"replaces,omitempty"`
-	Wraps       string                 `json:"wraps,omitempty"`
 	Passthrough bool                   `json:"passthrough,omitempty"`
 	Positional  []string               `json:"positional,omitempty"`
 	Flags       map[string]*CustomFlag `json:"flags,omitempty"`
@@ -133,8 +130,8 @@ type Arg struct {
 	// Global names the global flag that fills this argument: an int
 	// argument named like the global --limit takes its value from it.
 	Global string `json:"global,omitempty"`
-	// HiddenFlag is set for a resolved argument whose flag still exists
-	// (flagOverride) but is left out of help.
+	// HiddenFlag keeps the flag of a resolved argument but leaves it out
+	// of help.
 	HiddenFlag bool   `json:"hiddenFlag,omitempty"`
 	Doc        string `json:"doc,omitempty"`
 }

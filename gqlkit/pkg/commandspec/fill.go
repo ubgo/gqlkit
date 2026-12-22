@@ -6,14 +6,12 @@ import "maps"
 const (
 	DefaultQueryList  = "list"
 	DefaultQueryGet   = "get"
-	DefaultFlatten    = 1
 	DefaultMaxColumns = 8
 	DefaultFileRef    = "@"
 	DefaultMask       = "••••••"
 	DefaultPageSize   = 100
 	DefaultMaxItems   = 10000
 	DefaultCodePath   = ".extensions.code"
-	DefaultWholeFlag  = "<arg>-json"
 	// HTTP5xx is the List.Errors.HTTP key that matches every 5xx status.
 	HTTP5xx = "5xx"
 )
@@ -71,11 +69,6 @@ func fillValues(l *List) {
 }
 
 func fillFlags(f *Flags) {
-	setDefault(&f.Case, CaseKebab)
-	setOptional(&f.InputObjects.Flatten, DefaultFlatten)
-	setDefault(&f.InputObjects.Prefix, PrefixNone)
-	setDefault(&f.InputObjects.WholeFlag, DefaultWholeFlag)
-	setOptional(&f.Lists.Repeat, true)
 	setDefault(&f.Lists.Comma, CommaEnums)
 	setOptional(&f.Enums.CaseInsensitive, true)
 	setOptional(&f.Time.Relative, true)

@@ -1,6 +1,7 @@
 package commandgen
 
 import (
+	"cmp"
 	"fmt"
 	"path"
 	"slices"
@@ -25,7 +26,7 @@ var builtinScalarKinds = map[string]string{
 var builtinScalars = []string{"String", "ID", "Int", "Float", "Boolean"}
 
 // wholeArgPlaceholder is replaced by the argument's flag name in
-// flags.inputObjects.wholeFlag.
+// Config.InputObjects.WholeFlag.
 const wholeArgPlaceholder = "<arg>"
 
 // kindOf maps a named GraphQL type to how its flag is parsed.
@@ -61,7 +62,7 @@ func (g *generator) buildArgs(cmd *commandspec.Command, op *Operation) error {
 			continue
 		}
 		def := g.schema.Types[a.Type.Name()]
-		if def != nil && def.Kind == ast.InputObject && a.Type.Elem == nil && *g.list.Flags.InputObjects.Flatten > 0 {
+		if def != nil && def.Kind == ast.InputObject && a.Type.Elem == nil && g.inputLevels() > 0 {
 			cmd.Args = append(cmd.Args, g.flattenInput(a, def)...)
 		} else {
 			cmd.Args = append(cmd.Args, g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description))
@@ -96,7 +97,7 @@ func (g *generator) scalarArg(name, varName, field string, t *ast.Type, def *ast
 		}
 	}
 	flagBase := name
-	if field != "" && g.list.Flags.InputObjects.Prefix == commandspec.PrefixArg {
+	if field != "" && g.cfg.InputObjects.Prefix {
 		flagBase = strings.ReplaceAll(name, ".", "-")
 	} else if field != "" {
 		flagBase = path.Ext("." + name)[1:]
@@ -113,30 +114,27 @@ func (g *generator) scalarArg(name, varName, field string, t *ast.Type, def *ast
 // flagName renders a dotted or camel name as a flag with Naming.Flag (each
 // dash-separated part), else in kebab case.
 func (g *generator) flagName(name string) string {
-	if g.cfg.Naming.Flag != nil {
-		parts := strings.Split(strings.ReplaceAll(name, ".", "-"), "-")
-		for i, p := range parts {
-			parts[i] = g.cfg.Naming.Flag(p)
-		}
-		return strings.Join(parts, "-")
+	render := g.cfg.Naming.Flag
+	if render == nil {
+		render = commandspec.Kebab
 	}
-	return flagName(name, commandspec.CaseKebab)
-}
-
-// flagName renders a dotted or camel name as a flag in a case.
-func flagName(name, flagCase string) string {
 	parts := strings.Split(strings.ReplaceAll(name, ".", "-"), "-")
 	for i, p := range parts {
-		parts[i] = commandspec.FlagName(p, flagCase)
-	}
-	if flagCase == commandspec.CaseCamel {
-		return commandspec.LowerCamel(strings.Join(parts, "-"))
+		parts[i] = render(p)
 	}
 	return strings.Join(parts, "-")
 }
 
+// inputLevels is how many levels of an input object become flags.
+func (g *generator) inputLevels() int {
+	if f := g.cfg.InputObjects.Flatten; f != nil {
+		return *f
+	}
+	return DefaultFlatten
+}
+
 // flattenInput turns an input-object argument into a whole-object flag plus
-// one flag per field, down to flags.inputObjects.flatten levels.
+// one flag per field, down to Config.InputObjects.Flatten levels.
 func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition) []*commandspec.Arg {
 	whole := g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
 	whole.Kind = commandspec.ArgObject
@@ -146,7 +144,7 @@ func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition)
 	if strings.Trim(base, "-") == "" {
 		base = a.Name // "_": see scalarArg
 	}
-	whole.Flag = strings.ReplaceAll(g.list.Flags.InputObjects.WholeFlag, wholeArgPlaceholder, base)
+	whole.Flag = strings.ReplaceAll(cmp.Or(g.cfg.InputObjects.WholeFlag, DefaultWholeFlag), wholeArgPlaceholder, base)
 	if whole.Doc == "" {
 		whole.Doc = "The whole " + def.Name + "; field flags override its fields"
 	}
@@ -164,7 +162,7 @@ func (g *generator) inputFields(varName, prefix, fieldPrefix string, def *ast.De
 		}
 		fd := g.schema.Types[fl.Type.Name()]
 		if fd != nil && fd.Kind == ast.InputObject {
-			if fl.Type.Elem == nil && level < *g.list.Flags.InputObjects.Flatten {
+			if fl.Type.Elem == nil && level < g.inputLevels() {
 				out = append(out, g.inputFields(varName, name, field, fd, level+1, parentRequired && fl.Type.NonNull)...)
 			}
 			continue // deeper objects and lists of objects: only through the whole flag
@@ -177,13 +175,13 @@ func (g *generator) inputFields(varName, prefix, fieldPrefix string, def *ast.De
 }
 
 // applyPrefixNone names flattened field flags after the field alone when
-// Flags.InputObjects.Prefix is "none". A field flag that would clash with
+// Config.InputObjects.Prefix is off. A field flag that would clash with
 // another flag of the command or a value's flag keeps its argument as a
 // prefix (--filter-limit), and the generator says so in its notes
 // (Output.Notes), naming the clash. A translation flag's name is no clash:
 // the API's argument keeps it (checkFlags).
 func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
-	if g.list.Flags.InputObjects.Prefix != commandspec.PrefixNone {
+	if g.cfg.InputObjects.Prefix {
 		return
 	}
 	owners := map[string][]string{}

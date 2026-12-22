@@ -54,6 +54,23 @@ func FormatDef(l *List, c *Command, name string) (Format, bool) {
 	return f, ok
 }
 
+// DefaultFormat is the format of a run that names none: the command's own
+// default, else the app's for a terminal (tty) or a pipe; on a terminal
+// with no default a list is a table and anything else JSON.
+func DefaultFormat(l *List, c *Command, isList, tty bool) string {
+	switch {
+	case c != nil && c.Output != nil && c.Output.Default != "":
+		return c.Output.Default
+	case !tty:
+		return l.Output.Default.Pipe
+	case l.Output.Default.TTY != "":
+		return l.Output.Default.TTY
+	case isList:
+		return FormatTable
+	}
+	return FormatJSON
+}
+
 // Tableable reports whether a command can print a table: its answer has
 // rows (an object, a list of objects, or a configured table source) and
 // one of its formats is a table.
