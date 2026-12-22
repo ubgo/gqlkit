@@ -5,9 +5,9 @@ import (
 	"slices"
 )
 
-// BuiltinFormats are the formats every app of l has (yaml only when
+// builtinFormats are the formats every app of l has (yaml only when
 // List.Output.YAML is on).
-func BuiltinFormats(l *List) map[string]Format {
+func builtinFormats(l *List) map[string]Format {
 	m := map[string]Format{
 		FormatJSON:  {Kind: FormatJSON},
 		FormatTable: {Kind: FormatTable},
@@ -25,7 +25,7 @@ func FormatNames(l *List, c *Command) []string {
 		return c.Output.Formats
 	}
 	names := map[string]bool{}
-	for n := range BuiltinFormats(l) {
+	for n := range builtinFormats(l) {
 		names[n] = true
 	}
 	for n := range l.Output.Formats {
@@ -50,7 +50,7 @@ func FormatDef(l *List, c *Command, name string) (Format, bool) {
 	if f, ok := l.Output.Formats[name]; ok && f != nil {
 		return *f, true
 	}
-	f, ok := BuiltinFormats(l)[name]
+	f, ok := builtinFormats(l)[name]
 	return f, ok
 }
 
@@ -71,10 +71,10 @@ func DefaultFormat(l *List, c *Command, isList, tty bool) string {
 	return FormatJSON
 }
 
-// Tableable reports whether a command can print a table: its answer has
+// tableable reports whether a command can print a table: its answer has
 // rows (an object, a list of objects, or a configured table source) and
 // one of its formats is a table.
-func Tableable(l *List, c *Command) bool {
+func tableable(l *List, c *Command) bool {
 	rows := c.SelectPlaceholder != "" || (c.Output != nil && (c.Output.From != "" || len(c.Output.Columns) > 0))
 	if !rows {
 		return false

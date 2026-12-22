@@ -92,14 +92,14 @@ func TestTable(t *testing.T) {
 func TestMask(t *testing.T) {
 	t.Parallel()
 	data := decode(t, `{"values":[{"key":"A","value":"s1"},{"key":"B","value":null}],"secret":"top"}`)
-	Mask(data, []string{".values[].value", ".secret"}, "***")
+	MaskWhen(data, []string{".values[].value", ".secret"}, nil, "***")
 	var b bytes.Buffer
 	_ = WriteJSONLine(&b, data)
 	if got := b.String(); got != `{"values":[{"key":"A","value":"***"},{"key":"B","value":null}],"secret":"***"}`+"\n" {
 		t.Fatalf("got %s", got)
 	}
 	list := decode(t, `[{"id":1,"secret":"x"}]`)
-	Mask(list, []string{".[].secret"}, "***")
+	MaskWhen(list, []string{".[].secret"}, nil, "***")
 	b.Reset()
 	_ = WriteJSONLine(&b, list)
 	if !strings.Contains(b.String(), `"secret":"***"`) {
@@ -118,7 +118,7 @@ func TestMask(t *testing.T) {
 func TestMaskWholeAnswer(t *testing.T) {
 	t.Parallel()
 	for in, want := range map[string]any{`"tok_1"`: "***", `null`: nil} {
-		if got := Mask(decode(t, in), []string{"."}, "***"); got != want {
+		if got := MaskWhen(decode(t, in), []string{"."}, nil, "***"); got != want {
 			t.Errorf("%s masked as %v, want %v", in, got, want)
 		}
 	}

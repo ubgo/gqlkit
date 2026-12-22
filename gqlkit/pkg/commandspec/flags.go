@@ -38,7 +38,7 @@ func FlagFor(set map[string]FlagSetting, flag string) (name, short string, on bo
 // command: --all and --limit on paged commands, --yes where it confirms,
 // --show-secrets where the answer has secret fields or --select can ask for
 // one, --select where the answer has fields, --no-headers where a table is
-// possible (Tableable); a new custom command gets all but --select, the
+// possible (tableable); a new custom command gets all but --select, the
 // rest everywhere; never one in the command's NoFlags. The runner mounts by it and llms.txt and describe
 // list by it, so they cannot disagree.
 func RunnerAdds(l *List, c *Command, flag string) bool {
@@ -57,7 +57,7 @@ func RunnerAdds(l *List, c *Command, flag string) bool {
 	case FlagSelect:
 		return c.Field != "" && fields
 	case FlagNoHeaders:
-		return custom || Tableable(l, c)
+		return custom || tableable(l, c)
 	}
 	return true
 }

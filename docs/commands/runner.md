@@ -395,7 +395,6 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected output format, with `--jq` and masking. For a `*Result` of a partial answer (data and errors) it prints the data and returns the exit-11 error, so `return c.Print(res)` exits 11 as a generated command does. |
 | `c.DryRun() bool` | Whether `--dry-run` was given. |
 | `c.IsTerminal() bool` | Whether stdin is a terminal. |
-| `c.NoInput() bool` | Whether prompts are off (stdin is not a terminal). |
 | `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal, else exit 2 naming the flag. Never from argv. |
 | `c.Confirm(msg) error` | `[y/N]` on a terminal; `--yes` skips it; without a terminal and `--yes`, the exit-10 error. |
 | `c.Now()` | The app's clock (replaceable in tests with `Options.Now`). |
@@ -434,7 +433,7 @@ Any other error from a handler ends with exit 1 and code `api_error`. A name you
 | `Terminal` | `&commands.Terminal{In, Out, Err}`: say which streams are terminals instead of asking the OS (tests). |
 | `Now` | Replace the clock (tests). |
 
-`app.Run(args) int` runs the root command and returns the exit code; `main` passes it to `os.Exit`. `app.Root()` is the root command, `app.List()` the parsed command list.
+`app.Run(args) int` runs the root command and returns the exit code; `main` passes it to `os.Exit`. `app.Root()` is the root command.
 
 ## The start-up check and the freshness test
 

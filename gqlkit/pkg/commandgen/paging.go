@@ -9,12 +9,9 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-// relayEdges and relayNode are the parts of an "edges.node" items path.
-const (
-	relayEdges = "edges"
-	relayNode  = "node"
-	relayCur   = "cursor"
-)
+// relayCur is the cursor field of a Relay edge, selected beside the node
+// when the edge type has one.
+const relayCur = "cursor"
 
 // matchArg finds a flag-taking argument by one of the names, directly or as
 // the last part of a flattened input field ("pagination.limit").

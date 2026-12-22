@@ -197,9 +197,6 @@ func MustMount(root *cobra.Command, list *commandspec.List, opts Options) *App {
 	return a
 }
 
-// List returns the mounted command list (read-only).
-func (a *App) List() *commandspec.List { return a.list }
-
 // Root is the app's root command.
 func (a *App) Root() *cobra.Command { return a.root }
 

@@ -13,6 +13,7 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - `App.Check` also parses every jq path and template of the list (columns, `From`, format paths, paging, `Confirm.When`, lookups, `CodePath`), so a test finds a broken one. `Run` still compares only the registrations.
 
 ### Changed (breaking, before the first tag)
+- `App.List` and `Ctx.NoInput` are gone: nothing called the first, and the second was `!Ctx.IsTerminal()`.
 - A dry run's stand-in for a value its fallback would look up is `$fallback:<value>` (was `$fallback`), like `$lookup:<value>` and `$resolved:<resolver>`.
 - `Ctx.Value(name)` returns `(value, source string, err error)`: an error from the app's `Options.Value`, a failed fallback lookup or an unknown value name comes back instead of reading as "not set".
 - The runner no longer imports `pkg/commandgen`: an app binary stops linking the generator and its dependencies. `commands.FlagName` is now an alias of `commandspec.FlagSetting` (same fields), and llms.txt and `describe` read the shared `commandspec` helpers.

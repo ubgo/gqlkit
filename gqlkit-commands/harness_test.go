@@ -69,7 +69,6 @@ type fakeServer struct {
 	mu       sync.Mutex
 	reqs     []gqlReq
 	handlers map[string]func(r gqlReq) (status int, body string, hdr map[string]string)
-	paths    map[string]http.HandlerFunc // non-GraphQL routes (device login)
 	srv      *httptest.Server
 }
 
@@ -77,12 +76,8 @@ type fakeServer struct {
 var rootFieldRe = regexp.MustCompile(`^\s*(?:query|mutation)?\s*(?:\([^)]*\))?\s*\{\s*(\w+)`)
 
 func newFake(t *testing.T) *fakeServer {
-	f := &fakeServer{t: t, handlers: map[string]func(gqlReq) (int, string, map[string]string){}, paths: map[string]http.HandlerFunc{}}
+	f := &fakeServer{t: t, handlers: map[string]func(gqlReq) (int, string, map[string]string){}}
 	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if h, ok := f.paths[r.URL.Path]; ok {
-			h(w, r)
-			return
-		}
 		var req gqlReq
 		b, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(b, &req)

@@ -2,15 +2,13 @@ package output
 
 import "strings"
 
-// Mask replaces the values at the given paths with mask, in place. Paths
-// are the generator's secret paths: ".field", ".list[].field", ".[].field".
-// A missing or null value is left alone, so null stays null.
-func Mask(v any, paths []string, mask string) any { return MaskWhen(v, paths, nil, mask) }
-
-// MaskWhen is Mask with conditions: when maps a path to the Boolean field
-// beside it (the generator's SecretWhen); a value whose object has that
-// field false is left as it is. A missing or non-false field masks. The path
-// "." is the whole answer; that is why the masked value is returned.
+// MaskWhen replaces the values at the given paths with mask, in place.
+// Paths are the generator's secret paths: ".field", ".list[].field",
+// ".[].field"; "." is the whole answer, which is why the masked value is
+// returned. A missing or null value is left alone, so null stays null.
+// when maps a path to the Boolean field beside it (the generator's
+// SecretWhen): a value whose object has that field false is left as it is;
+// a missing or non-false field masks.
 func MaskWhen(v any, paths []string, when map[string]string, mask string) any {
 	for _, p := range paths {
 		segs := splitPath(p)

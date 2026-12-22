@@ -131,13 +131,13 @@ func TestFlagNamesAgreeAcrossHelpDescribeAndLlms(t *testing.T) {
 			}
 			llms, a := run("describe", "--llms")
 			clashes := 0
-			for _, c := range a.List().Commands {
+			for _, c := range a.list.Commands {
 				cc, rest, err := a.Root().Find(strings.Fields(c.Name))
 				if err != nil || len(rest) > 0 {
 					t.Fatalf("%s is not mounted", c.Name)
 				}
 				have := mountedFlags(cc)
-				section := llmsSection(llms, a.List().App.Name, c.Name)
+				section := llmsSection(llms, a.list.App.Name, c.Name)
 				if section == "" {
 					t.Fatalf("llms.txt has no section for %s", c.Name)
 				}
