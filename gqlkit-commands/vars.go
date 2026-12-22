@@ -165,7 +165,7 @@ func (inv *invocation) positionalValue(a *commandspec.Arg, i int, args []string)
 func (inv *invocation) secretValue(fs Flags, a *commandspec.Arg) (any, bool, error) {
 	stdinFlag := a.Flag + "-stdin"
 	if fs.Bool(stdinFlag) {
-		s, err := inv.readStdin(stdinFlag)
+		s, err := inv.readStdin("--" + stdinFlag)
 		if err != nil {
 			return nil, false, err
 		}
@@ -326,7 +326,7 @@ func parseAge(s string) (time.Duration, bool) {
 // readFileArg reads a file argument: a path, "@path", or "-" for stdin.
 func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error) {
 	if s == "-" {
-		return inv.readStdin(a.Flag)
+		return inv.readStdin(argLabel(a))
 	}
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" {
 		s = strings.TrimPrefix(s, ref)
@@ -342,7 +342,7 @@ func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error)
 // file (whole-object flags), or "-" for stdin.
 func (inv *invocation) readRef(a *commandspec.Arg, s string) (string, error) {
 	if s == "-" {
-		return inv.readStdin(a.Flag)
+		return inv.readStdin(argLabel(a))
 	}
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" && strings.HasPrefix(s, ref) {
 		b, err := os.ReadFile(strings.TrimPrefix(s, ref))

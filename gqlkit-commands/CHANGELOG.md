@@ -29,6 +29,10 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - The flags a wrapped command declares (`CustomSpec.Flags`) and the short form of a secret argument are mounted. The help left them out while llms.txt and `describe` named them.
 - A table whose rows are at a path (`Output.From: ".rows"`) prints them with `--all` and with `--jq .rows`; both have the rows already, and the table was empty.
 - A table of 1,000 rows takes 4 ms in place of 10: a jq expression is compiled once per process.
+- The `shell` key-value style wrote any key as it came, so `eval "$(acme env export)"` could run a command hidden in an answer's key. A key the chosen style (`shell`, `dotenv`, `plain`) cannot hold is now refused with exit 2 and nothing is printed; `yaml` quotes it.
+- Table cells keep to their line: line breaks and tabs in a value print as spaces, and other control characters (terminal escape codes) are dropped, there and in the readable error line.
+- Ctrl-C at a prompt, or while a command waits for stdin, ends the run at once with exit 130; it waited for Enter. A second Ctrl-C always kills the program.
+- Two prompts in one run each read their own line when stdin is not a real terminal, and `Ctx.ReadSecret` for the same flag twice gives the same text; the second read was empty.
 - Secrets that could print unmasked: with `--select`, a secret field under an alias, one the default selection does not have, or one whose value is an object; in the mask mode, an aliased field in `api graphql`; with `Output.Unwrap` off, every secret field; an answer that is itself a secret string.
 - A before hook that ran on a command with a secret inside an input object (`input.password`) made the runner send the text `[redacted]` in place of the secret.
 - A secret typed at the prompt is sent as typed; spaces around it were cut.

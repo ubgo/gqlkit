@@ -92,7 +92,7 @@ func toError(err error) (*Error, int) {
 // terminal, then always one JSON line.
 func writeError(w io.Writer, appName string, e *Error, human bool) {
 	if human {
-		fmt.Fprintf(w, "%s: %s\n", appName, e.Message)
+		_, _ = fmt.Fprintf(w, "%s: %s\n", appName, output.Printable(e.Message))
 	}
 	_ = output.WriteJSONLine(w, e)
 }

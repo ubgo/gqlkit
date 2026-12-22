@@ -45,7 +45,7 @@ func (inv *invocation) apiCommand() *cobra.Command {
 				var b []byte
 				var err error
 				if file == "-" {
-					s, rerr := inv.readStdin("file")
+					s, rerr := inv.readStdin("--file")
 					b, err = []byte(s), rerr
 				} else {
 					b, err = os.ReadFile(file)

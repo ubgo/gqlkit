@@ -10,6 +10,7 @@ import (
 	"strings"
 	"text/tabwriter"
 	"time"
+	"unicode"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -72,12 +73,27 @@ func writeTable(w io.Writer, data any, o Options) error {
 	return nil
 }
 
+// Printable is text on one line of a terminal: line breaks and tabs are
+// spaces, and other control characters are dropped, so an answer can
+// neither break a table's rows nor send the terminal commands.
+func Printable(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\n' || r == '\r' || r == '\t':
+			return ' '
+		case unicode.IsControl(r):
+			return -1
+		}
+		return r
+	}, s)
+}
+
 // columnCell is one cell: the column's Go function over the row, else its
 // jq path, several results joined with commas.
 func columnCell(c commandspec.Column, row any, o Options) (string, error) {
 	if c.Func != nil {
 		m, _ := row.(map[string]any)
-		return c.Func(m), nil
+		return Printable(c.Func(m)), nil
 	}
 	res, err := jqx.Run(c.Path, row, nil)
 	if err != nil {
@@ -87,7 +103,7 @@ func columnCell(c commandspec.Column, row any, o Options) (string, error) {
 	for _, x := range res {
 		parts = append(parts, cell(x, o))
 	}
-	return strings.Join(parts, ","), nil
+	return Printable(strings.Join(parts, ",")), nil
 }
 
 // keyedRows turns one object whose every value is an object (counts per

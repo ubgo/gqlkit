@@ -253,6 +253,9 @@ func (a *App) Run(args []string) int {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	// The first Ctrl-C ends the run in order (exit 130). A second one kills
+	// the program, should a hook or a --jq loop not stop.
+	defer context.AfterFunc(ctx, stop)()
 	inv := a.inv
 	inv.ctx = ctx
 	root := a.root

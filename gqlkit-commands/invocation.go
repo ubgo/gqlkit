@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bufio"
 	"context"
 
 	"github.com/spf13/cobra"
@@ -32,7 +33,9 @@ type invocation struct {
 	// written is the document when the person wrote (part of) it: api
 	// graphql, --select. Masking follows its aliases.
 	written    string
-	stdinTaken string // the flag that read stdin, so a second reader is refused
+	stdin      *bufio.Reader // over app.in, made on first use (reader)
+	stdinTaken string        // the input that read all of stdin, so a second one is refused
+	stdinText  string        // what it read
 
 	flags Flags // the running command's flags
 

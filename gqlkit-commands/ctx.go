@@ -187,7 +187,7 @@ func (c *Ctx) NoInput() bool { return c.inv.noInput() }
 // flag. It never takes a secret from argv.
 func (c *Ctx) ReadSecret(prompt, stdinFlag string) (string, error) {
 	if c.Flags.Bool(stdinFlag) {
-		s, err := c.inv.readStdin(stdinFlag)
+		s, err := c.inv.readStdin("--" + stdinFlag)
 		return trimNewline(s), err
 	}
 	return c.inv.readSecretPrompt(strings.TrimSuffix(strings.TrimSpace(prompt), ":"), prompt, stdinFlag)

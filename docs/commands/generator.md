@@ -302,7 +302,7 @@ The list can also hold lookups itself, with no Go. A value's `Fallback` is one. 
 | `json` | none | The answer. |
 | `yaml` | none | The answer as YAML. |
 | `table` | `Columns`, `From` | Aligned columns with a header row (`--no-headers` drops it). A single object is one row; a map of objects is one row per key with a `KEY` column first. |
-| `keyvalue` | `From` (jq to a list), `Key`, `Value` (jq over each item), `Style` | One line per item. `Style`: `dotenv` (default; bare when safe, single quotes when there is no `'`, else double quotes with `\ " $ \r \n` escaped; readable by dotenv and compose `env_file`), `plain` (`KEY=value`; refuses a line break), `json` (one object), `yaml` or `shell` (`export KEY='value'`). |
+| `keyvalue` | `From` (jq to a list), `Key`, `Value` (jq over each item), `Style` | One line per item. `Style`: `dotenv` (default; bare when safe, single quotes when there is no `'`, else double quotes with `\ " $ \r \n` escaped; readable by dotenv and compose `env_file`), `plain` (`KEY=value`; refuses a line break), `json` (one object), `yaml` or `shell` (`export KEY='value'`). A key the style could not hold as a name (a shell variable, a dotenv name) is refused with exit 2 and nothing is printed; `yaml` and `json` take any key. |
 | `lines` | `Path` (jq over each item) | One value per line, for `xargs`. |
 | `template` | `Text` (Go `text/template`) | Anything; the answer is `.`. |
 | `go` | `Name` (default: the format's name) | A renderer registered with `app.Format(name, fn)`; see [custom commands](custom-commands.md#format-a-go-renderer). |

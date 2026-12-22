@@ -3,6 +3,7 @@ package output
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -81,6 +82,33 @@ func BenchmarkTable(b *testing.B) {
 		buf.Reset()
 		if err := Write(&buf, data, o); err != nil {
 			b.Fatal(err)
+		}
+	}
+}
+
+// TestKeysOfEachStyle: a key that would be read back as something else is
+// refused; json and yaml quote it.
+func TestKeysOfEachStyle(t *testing.T) {
+	t.Parallel()
+	for key, takes := range map[string]string{
+		"A_1":     "dotenv shell plain yaml json",
+		"app.url": "dotenv plain yaml json",
+		"a b":     "plain yaml json",
+		"a=b":     "yaml json",
+		"a\nb":    "yaml json",
+		"$(id)":   "plain yaml json",
+		"1a":      "plain yaml json",
+		"":        "yaml json",
+	} {
+		for _, style := range commandspec.KVStyleValues {
+			row := &Object{Values: map[string]any{}}
+			row.Set("k", key)
+			row.Set("v", "x")
+			var b bytes.Buffer
+			err := Write(&b, []any{row}, Options{Format: commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "k", Value: "v", Style: style}})
+			if want := slices.Contains(strings.Fields(takes), style); (err == nil) != want {
+				t.Errorf("%s with key %q: %q, %v; accepted should be %v", style, key, b.String(), err, want)
+			}
 		}
 	}
 }

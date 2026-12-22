@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
@@ -37,6 +38,33 @@ func field(item any, name string) (string, error) {
 	return string(b), err
 }
 
+// Names a key may have. A shell runs what an export prints
+// (eval "$(acme env export --format shell)"), so any other name could be a
+// command.
+var (
+	shellKey  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	dotenvKey = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]*$`)
+)
+
+// checkKey refuses a key the style cannot write so that it is read back as
+// the same key and nothing else.
+func checkKey(style, key string) error {
+	ok := true
+	switch style {
+	case commandspec.KVJSON, commandspec.KVYAML:
+	case commandspec.KVShell:
+		ok = shellKey.MatchString(key)
+	case commandspec.KVPlain:
+		ok = key != "" && !strings.ContainsAny(key, "=\r\n")
+	default:
+		ok = dotenvKey.MatchString(key)
+	}
+	if !ok {
+		return fmt.Errorf("%w: %q is not a name the %s style can write; use the json style", ErrUsage, key, style)
+	}
+	return nil
+}
+
 func writeKeyValue(w io.Writer, data any, f commandspec.Format) error {
 	rows, err := Items(data, f.From)
 	if err != nil {
@@ -54,6 +82,11 @@ func writeKeyValue(w io.Writer, data any, f commandspec.Format) error {
 			return err
 		}
 		pairs = append(pairs, kv{k, v})
+	}
+	for _, p := range pairs {
+		if err := checkKey(f.Style, p.k); err != nil {
+			return err
+		}
 	}
 	var b strings.Builder
 	switch f.Style {
@@ -73,7 +106,12 @@ func writeKeyValue(w io.Writer, data any, f commandspec.Format) error {
 	case commandspec.KVYAML:
 		for _, p := range pairs {
 			q, _ := marshal(p.v)
-			b.WriteString(p.k + ": " + string(q) + "\n")
+			k := p.k
+			if !dotenvKey.MatchString(k) {
+				quoted, _ := marshal(k)
+				k = string(quoted)
+			}
+			b.WriteString(k + ": " + string(q) + "\n")
 		}
 	case commandspec.KVShell:
 		for _, p := range pairs {
