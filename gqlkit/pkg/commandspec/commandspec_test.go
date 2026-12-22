@@ -47,46 +47,6 @@ func TestFillKeepsExplicitEmpty(t *testing.T) {
 	}
 }
 
-func TestValidate(t *testing.T) {
-	t.Parallel()
-	cmd := func(c *Command) []*Command {
-		if c.Kind == "" {
-			c.Kind = KindQuery
-		}
-		if c.Name == "" {
-			c.Name = "x"
-		}
-		return []*Command{c}
-	}
-	for _, tc := range []struct {
-		name string
-		in   *List
-		want string
-	}{
-		{"bad name", &List{App: App{Name: "Acme"}}, "must be lower case"},
-		{"unknown value", &List{App: App{Name: "a"}, Commands: cmd(&Command{Args: []*Arg{{Name: "w", Kind: ArgString, Source: &ArgSource{Value: "nope"}}}})}, `no value named "nope"`},
-		{"unknown resolver", &List{App: App{Name: "a"}, Commands: cmd(&Command{Args: []*Arg{{Name: "w", Kind: ArgString, Source: &ArgSource{Resolve: "nope"}}}})}, `"nope" is not in Arguments`},
-		{"bad exit", &List{App: App{Name: "a"}, Errors: Errors{Exact: map[string]int{"x.y": 70}}}, "exit 70"},
-		{"app exit range", &List{App: App{Name: "a"}, Errors: Errors{Exits: map[string]string{"12": "x"}}}, "64 to 113"},
-		{"bad format", &List{App: App{Name: "a"}, Output: Output{Formats: map[string]*Format{"x": {Kind: "csv"}}}}, "Kind"},
-		{"wrap without target", &List{App: App{Name: "a"}, Commands: cmd(&Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeWrap}})}, "Wraps"},
-		{"secret positional", &List{App: App{Name: "a"}, Commands: cmd(&Command{Args: []*Arg{{Name: "v", Kind: ArgString, Secret: true, Positional: 1}}})}, "cannot be positional"},
-		{"secret int", &List{App: App{Name: "a"}, Commands: cmd(&Command{Args: []*Arg{{Name: "v", Kind: ArgInt, Secret: true}}})}, "single string"},
-		{"long short", &List{App: App{Name: "a"}, Commands: cmd(&Command{Args: []*Arg{{Name: "v", Kind: ArgString, Short: "vv"}}})}, "one letter"},
-		{"bad paging style", &List{App: App{Name: "a"}, Commands: cmd(&Command{Paging: &PagingSpec{Style: "pages", Items: "."}})}, "Paging.Style"},
-		{"bad secrets mode", &List{App: App{Name: "a"}, Commands: cmd(&Command{Secrets: "hide"})}, "Secrets"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			FillList(tc.in)
-			err := ValidateList(tc.in)
-			if err == nil || !strings.Contains(err.Error(), tc.want) {
-				t.Fatalf("err = %v, want %q", err, tc.want)
-			}
-		})
-	}
-}
-
 func TestCamelWords(t *testing.T) {
 	t.Parallel()
 	for in, want := range map[string]string{

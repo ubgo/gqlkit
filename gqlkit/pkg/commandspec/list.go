@@ -1,3 +1,8 @@
+// Package commandspec holds the command list shared by the command
+// generator (package commandgen) and the runner (module gqlkit-commands):
+// the settings and commands the generated Go code builds and hands to
+// commands.Mount. FillList sets every default, so a list always carries
+// every setting the runner needs; ValidateList checks the closed sets.
 package commandspec
 
 // List is the command list: the run-time settings (every default filled)
@@ -20,6 +25,16 @@ type List struct {
 	// "list".
 	ListVerb string     `json:"listVerb,omitempty"`
 	Commands []*Command `json:"commands"`
+}
+
+// Command returns the entry with the given name, or nil.
+func (l *List) Command(name string) *Command {
+	for _, c := range l.Commands {
+		if c.Name == name {
+			return c
+		}
+	}
+	return nil
 }
 
 // ListBinding is a resolver in the list, keyed by its name (the argument
@@ -61,6 +76,18 @@ type Command struct {
 	NoFlags []string `json:"noFlags,omitempty"`
 }
 
+// Arg returns the command's argument with the given name (a GraphQL
+// argument, or a flattened input field such as "input.title"), or nil.
+// The whole-object flag of an input argument is not returned.
+func (c *Command) Arg(name string) *Arg {
+	for _, a := range c.Args {
+		if a.Name == name && a.Kind != ArgObject {
+			return a
+		}
+	}
+	return nil
+}
+
 // CustomSpec is the custom part of a command entry.
 type CustomSpec struct {
 	Mode        string                 `json:"mode"`
@@ -69,6 +96,14 @@ type CustomSpec struct {
 	Passthrough bool                   `json:"passthrough,omitempty"`
 	Positional  []string               `json:"positional,omitempty"`
 	Flags       map[string]*CustomFlag `json:"flags,omitempty"`
+}
+
+// CustomFlag is one declared flag of a custom command, for help and
+// describe.
+type CustomFlag struct {
+	Type  string `json:"type"`
+	Doc   string `json:"doc,omitempty"`
+	Short string `json:"short,omitempty"`
 }
 
 // Arg is one argument of a command: a GraphQL argument, one flattened
@@ -118,65 +153,46 @@ type ArgSource struct {
 	Resolve string `json:"resolve,omitempty"`
 }
 
-// PagingSpec is how a command is paged: which arguments carry the page
-// size and position, and jq paths into the answer. A hook hands one to
-// Model.Page and the runner reads the finished one.
-//
-// With a Style alone (and Max), Model.Page finds the parts by that style's
-// names (List.Paging); naming any part (Limit, Cursor, Offset, Page, Next,
-// HasNext, TotalPages, Items) states them all instead.
-type PagingSpec struct {
-	Style  string `json:"style"`
-	Limit  string `json:"limit,omitempty"`
-	Cursor string `json:"cursor,omitempty"`
-	Offset string `json:"offset,omitempty"`
-	// Page is the argument that takes the page number (style page).
-	Page string `json:"page,omitempty"`
-	Next string `json:"next,omitempty"`
-	// HasNext is a jq path to a boolean that says another page follows.
-	HasNext string `json:"hasNext,omitempty"`
-	// TotalPages is a jq path to the number of pages (style page).
-	TotalPages string `json:"totalPages,omitempty"`
-	// Start is the number of the first page (style page); nil means
-	// DefaultPageStart. A pointer, because an API may count from 0.
-	Start *int   `json:"start,omitempty"`
-	Items string `json:"items"`
-	// Max is the largest page the server allows (0: no known limit).
-	Max int `json:"max,omitempty"`
+// BoolMap maps a bool flag to two string values of an argument.
+type BoolMap struct {
+	Flag  string `json:"flag"`
+	True  string `json:"true"`
+	False string `json:"false"`
 }
 
-// NamesParts reports whether the spec names any part of the paging (else
-// Model.Page finds the parts by the style's names).
-func (p *PagingSpec) NamesParts() bool {
-	return p.Limit != "" || p.Cursor != "" || p.Offset != "" || p.Page != "" || p.Next != "" || p.HasNext != "" || p.TotalPages != "" || p.Items != ""
+// Invert is a bool flag that sends the opposite of its value.
+type Invert struct {
+	Flag string `json:"flag"`
 }
 
-// FirstPage is the number of the first page (style page).
-func (p *PagingSpec) FirstPage() int {
-	if p.Start == nil {
-		return DefaultPageStart
-	}
-	return *p.Start
+// Confirm asks before a command runs.
+type Confirm struct {
+	Message string `json:"message,omitempty"`
+	// When is a jq expression over the request's variables; the question
+	// is asked only when it is truthy.
+	When string `json:"when,omitempty"`
+	// If is When as a Go function over the request's variables (the
+	// argument names as keys): the question is asked only when it returns
+	// true. It wins over When. It must be a top-level function of an
+	// importable package: the generator writes a reference to it.
+	If ConfirmFunc `json:"-"`
 }
 
-// Command returns the entry with the given name, or nil.
-func (l *List) Command(name string) *Command {
-	for _, c := range l.Commands {
-		if c.Name == name {
-			return c
-		}
-	}
-	return nil
-}
+// ConfirmFunc decides from a command's variables whether to ask.
+type ConfirmFunc func(vars map[string]any) bool
 
-// Arg returns the command's argument with the given name (a GraphQL
-// argument, or a flattened input field such as "input.title"), or nil.
-// The whole-object flag of an input argument is not returned.
-func (c *Command) Arg(name string) *Arg {
-	for _, a := range c.Args {
-		if a.Name == name && a.Kind != ArgObject {
-			return a
-		}
-	}
-	return nil
+// CommandOutput is how one command prints its answer.
+type CommandOutput struct {
+	Default    string `json:"default,omitempty"`
+	FormatFlag string `json:"formatFlag,omitempty"`
+	// FormatShort is a one-letter alias of FormatFlag ("f" gives -f).
+	FormatShort string   `json:"formatShort,omitempty"`
+	Formats     []string `json:"formats,omitempty"`
+	// Define holds formats for this command only; they win over
+	// output.formats and the built-ins of the same name (an export whose
+	// "json" is one object of its values, while every other command keeps
+	// plain json).
+	Define  map[string]*Format `json:"define,omitempty"`
+	Columns []Column           `json:"columns,omitempty"`
+	From    string             `json:"from,omitempty"`
 }

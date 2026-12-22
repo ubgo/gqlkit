@@ -2,7 +2,11 @@ package commandspec
 
 // Rule: no bare strings for any value with a closed set of choices. Every
 // switch, map key or comparison over one of these picks from the constants
-// below, so a typo is a compile error and a rename is one place.
+// below, so a typo is a compile error and a rename is one place. Every set
+// ValidateList checks is one of the exported *Values slices.
+//
+// The exported slices and maps of this package are read-only: they are
+// shared by every list in the program. Clone one before changing it.
 
 // Operation kinds of a command.
 const (
@@ -10,6 +14,9 @@ const (
 	KindMutation = "mutation"
 	KindCustom   = "custom"
 )
+
+// KindValues lists every operation kind.
+var KindValues = []string{KindQuery, KindMutation, KindCustom}
 
 // Argument kinds: how a flag value is parsed.
 const (
@@ -23,6 +30,9 @@ const (
 	ArgJSON     = "json"
 	ArgObject   = "object"
 )
+
+// ArgKindValues lists every argument kind.
+var ArgKindValues = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgEnum, ArgTime, ArgDuration, ArgJSON, ArgObject}
 
 // ScalarKinds are the kinds a custom scalar may map to (commandgen.Config.Scalars).
 var ScalarKinds = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgTime, ArgDuration, ArgJSON}
@@ -40,17 +50,26 @@ const (
 	CacheNone = "none"
 )
 
+// CacheValues lists every resolver cache mode.
+var CacheValues = []string{CacheRun, CacheNone}
+
 // Flag cases (List.Flags.Case).
 const (
 	CaseKebab = "kebab"
 	CaseCamel = "camel"
 )
 
+// CaseValues lists every flag case.
+var CaseValues = []string{CaseKebab, CaseCamel}
+
 // Input-object flag prefixes (List.Flags.InputObjects.Prefix).
 const (
 	PrefixArg  = "arg"
 	PrefixNone = "none"
 )
+
+// PrefixValues lists every input-object flag prefix.
+var PrefixValues = []string{PrefixArg, PrefixNone}
 
 // List comma-splitting rules (List.Flags.Lists.Comma).
 const (
@@ -59,6 +78,9 @@ const (
 	CommaNone  = "none"
 )
 
+// CommaValues lists every comma-splitting rule.
+var CommaValues = []string{CommaEnums, CommaAll, CommaNone}
+
 // Pretty-printing rules (List.Output.Pretty).
 const (
 	PrettyTTY    = "tty"
@@ -66,12 +88,18 @@ const (
 	PrettyNever  = "never"
 )
 
+// PrettyValues lists every pretty-printing rule.
+var PrettyValues = []string{PrettyTTY, PrettyAlways, PrettyNever}
+
 // Table time rendering (List.Output.Table.Time).
 const (
 	TimeRelative = "relative"
 	TimeLocal    = "local"
 	TimeRFC3339  = "rfc3339"
 )
+
+// TimeValues lists every table time rendering.
+var TimeValues = []string{TimeRelative, TimeLocal, TimeRFC3339}
 
 // Output format kinds (Format.Kind).
 const (
@@ -104,6 +132,9 @@ const (
 	SecretsMask = "mask"
 	SecretsShow = "show"
 )
+
+// SecretsValues lists every secret display rule.
+var SecretsValues = []string{SecretsMask, SecretsShow}
 
 // Paging styles.
 const (

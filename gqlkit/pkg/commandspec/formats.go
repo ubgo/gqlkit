@@ -69,3 +69,7 @@ func Tableable(l *List, c *Command) bool {
 	}
 	return false
 }
+
+// BuiltinFormatNames are the formats every app has; Output.Formats may not
+// reuse them (a command's Output.Define may, for that command).
+var BuiltinFormatNames = []string{FormatJSON, FormatYAML, FormatTable}

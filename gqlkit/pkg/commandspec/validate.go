@@ -1,0 +1,263 @@
+package commandspec
+
+import (
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// appNamePattern is the allowed shape of app.name.
+var appNamePattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
+// ValidateList checks the list against the closed sets and rules (a
+// one-letter short flag, a known format kind, an exit code in range). It
+// expects FillList to have run; every problem is reported, by where it is.
+func ValidateList(l *List) error {
+	ck := &checker{list: l}
+	ck.app()
+	ck.values()
+	ck.arguments()
+	ck.flags()
+	ck.output()
+	ck.secrets()
+	ck.errors()
+	ck.hooks()
+	for _, c := range l.Commands {
+		ck.command(c)
+	}
+	slices.SortFunc(ck.errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
+	return errors.Join(ck.errs...)
+}
+
+// checker collects the problems of one list, a method per section.
+type checker struct {
+	list *List
+	errs []error
+}
+
+// bad records a problem.
+func (ck *checker) bad(format string, args ...any) {
+	ck.errs = append(ck.errs, fmt.Errorf(format, args...))
+}
+
+// oneOf records a value outside its closed set.
+func (ck *checker) oneOf(key, v string, set []string) {
+	if !slices.Contains(set, v) {
+		ck.bad("%s: %q is not one of %s", key, v, strings.Join(set, ", "))
+	}
+}
+
+// valueName records a name that is not in List.Values.
+func (ck *checker) valueName(key, name string) {
+	if _, ok := ck.list.Values[name]; !ok {
+		ck.bad("%s: no value named %q in Values", key, name)
+	}
+}
+
+// short records a short flag longer than one letter.
+func (ck *checker) short(key, s string) {
+	if len(s) > 1 {
+		ck.bad("%s %q must be one letter", key, s)
+	}
+}
+
+func (ck *checker) app() {
+	// An empty App.Name is the app's root command's name (commands.Mount).
+	if name := ck.list.App.Name; name != "" && !appNamePattern.MatchString(name) {
+		ck.bad("App.Name %q must be lower case, [a-z][a-z0-9-]*", name)
+	}
+}
+
+func (ck *checker) values() {
+	for name, v := range ck.list.Values {
+		if v.Fallback != nil && (v.Fallback.Query == "" || v.Fallback.Pick == "") {
+			ck.bad("Values[%q].Fallback needs Query and Pick", name)
+		}
+		ck.short(fmt.Sprintf("Values[%q].Short", name), v.Short)
+	}
+}
+
+func (ck *checker) arguments() {
+	for name, b := range ck.list.Arguments {
+		key := fmt.Sprintf("Arguments[%q].Resolve", name)
+		r := b.Resolve
+		if r == nil || r.Query == "" || r.Pick == "" {
+			ck.bad("%s needs Query and Pick", key)
+			continue
+		}
+		for _, u := range r.Uses {
+			ck.valueName(key+".Uses", u)
+		}
+		ck.oneOf(key+".Cache", r.Cache, CacheValues)
+	}
+}
+
+func (ck *checker) flags() {
+	f := &ck.list.Flags
+	ck.oneOf("Flags.Case", f.Case, CaseValues)
+	if *f.InputObjects.Flatten < 0 {
+		ck.bad("Flags.InputObjects.Flatten must be 0 or more")
+	}
+	ck.oneOf("Flags.InputObjects.Prefix", f.InputObjects.Prefix, PrefixValues)
+	ck.oneOf("Flags.Lists.Comma", f.Lists.Comma, CommaValues)
+}
+
+func (ck *checker) output() {
+	o := &ck.list.Output
+	ck.oneOf("Output.Pretty", o.Pretty, PrettyValues)
+	ck.oneOf("Output.Table.Time", o.Table.Time, TimeValues)
+	for name, f := range o.Formats {
+		key := "Output.Formats." + name
+		if slices.Contains(BuiltinFormatNames, name) {
+			ck.bad("%s would replace the built-in %s format for every command; define it for one command in its Output.Define", key, name)
+		}
+		ck.format(key, f)
+	}
+}
+
+func (ck *checker) format(key string, f *Format) {
+	ck.oneOf(key+".Kind", f.Kind, FormatKindValues)
+	switch f.Kind {
+	case FormatKeyValue:
+		if f.Key == "" || f.Value == "" {
+			ck.bad("%s: keyvalue needs Key and Value", key)
+		}
+		ck.oneOf(key+".Style", f.Style, KVStyleValues)
+	case FormatLines:
+		if f.Path == "" {
+			ck.bad("%s: lines needs Path", key)
+		}
+	case FormatTemplate:
+		if f.Text == "" {
+			ck.bad("%s: template needs Text", key)
+		}
+	}
+}
+
+func (ck *checker) secrets() {
+	s := &ck.list.Secrets
+	for k, flag := range s.When {
+		if !slices.Contains(s.Fields, k) {
+			ck.bad("Secrets.When[%q]: not in Secrets.Fields", k)
+		} else if flag == "" {
+			ck.bad("Secrets.When[%q]: names no field", k)
+		}
+	}
+}
+
+func (ck *checker) errors() {
+	e := &ck.list.Errors
+	ck.exits("Errors.Exact", e.Exact)
+	ck.exits("Errors.Prefix", e.Prefix)
+	ck.exits("Errors.Segment", e.Segment)
+	ck.exits("Errors.HTTP", e.HTTP)
+	for status := range e.HTTP {
+		if status == HTTP5xx {
+			continue
+		}
+		if n, err := strconv.Atoi(status); err != nil || n < 100 || n > 599 {
+			ck.bad("Errors.HTTP.%s: not an HTTP status or \"5xx\"", status)
+		}
+	}
+	for code := range e.Exits {
+		n, err := strconv.Atoi(code)
+		if err != nil || n < ExitAppMin || n > ExitAppMax {
+			ck.bad("Errors.Exits.%s: app exit codes are %d to %d", code, ExitAppMin, ExitAppMax)
+		}
+	}
+}
+
+// exits checks that a map gives only base exit codes and the app's own
+// named ones.
+func (ck *checker) exits(key string, exits map[string]int) {
+	for code, exit := range exits {
+		if exit >= ExitOK && exit <= ExitPartial {
+			continue
+		}
+		if _, ok := ck.list.Errors.Exits[strconv.Itoa(exit)]; !ok {
+			ck.bad("%s.%s: exit %d is neither a base exit code nor named in Errors.Exits", key, code, exit)
+		}
+	}
+}
+
+func (ck *checker) hooks() {
+	for i, h := range slices.Concat(ck.list.Hooks.Before, ck.list.Hooks.After) {
+		if h.Hook == "" {
+			ck.bad("Hooks entry %d: hook name is required", i)
+		}
+	}
+}
+
+func (ck *checker) command(c *Command) {
+	key := "command " + c.Name
+	ck.oneOf(key+": Kind", c.Kind, KindValues)
+	if c.Kind == KindCustom && c.Custom == nil {
+		ck.bad("%s: a custom command needs Custom", key)
+	}
+	if c.Custom != nil {
+		ck.custom(key+": Custom", c.Custom)
+	}
+	for _, v := range c.Values {
+		ck.valueName(key+": Values", v)
+	}
+	ck.oneOf(key+": Secrets", c.Secrets, SecretsValues)
+	for _, f := range c.NoFlags {
+		ck.oneOf(key+": NoFlags", f, GlobalFlagValues)
+	}
+	for _, a := range c.Args {
+		ck.arg(key+": argument "+a.Name, a)
+	}
+	if o := c.Output; o != nil {
+		ck.short(key+": Output.FormatShort", o.FormatShort)
+		if o.FormatShort != "" && o.FormatFlag == "" {
+			ck.bad("%s: Output.FormatShort needs Output.FormatFlag", key)
+		}
+		for name, f := range o.Define {
+			ck.format(key+": Output.Define."+name, f)
+		}
+	}
+	if p := c.Paging; p != nil {
+		ck.oneOf(key+": Paging.Style", p.Style, PagingStyleValues)
+		if p.Items == "" {
+			ck.bad("%s: Paging.Items is required (a jq path, \".\" for the answer itself)", key)
+		}
+	}
+}
+
+func (ck *checker) custom(key string, cu *CustomSpec) {
+	ck.oneOf(key+".Mode", cu.Mode, ModeValues)
+	if cu.Mode == ModeWrap && cu.Wraps == "" {
+		ck.bad("%s: mode wrap needs Wraps", key)
+	}
+	for name, f := range cu.Flags {
+		ck.oneOf(key+".Flags."+name+".Type", f.Type, CustomFlagValues)
+	}
+}
+
+func (ck *checker) arg(key string, a *Arg) {
+	ck.oneOf(key+": Kind", a.Kind, ArgKindValues)
+	ck.short(key+": Short", a.Short)
+	if a.Secret && a.Positional > 0 {
+		ck.bad("%s: a secret cannot be positional (a secret never comes from argv)", key)
+	}
+	if a.Secret && (a.Kind != ArgString || a.List) {
+		ck.bad("%s: only a single string argument can be secret", key)
+	}
+	s := a.Source
+	if s == nil {
+		return
+	}
+	switch {
+	case s.Value != "" && s.Resolve != "":
+		ck.bad("%s: Source.Value and Source.Resolve are exclusive", key)
+	case s.Value != "":
+		ck.valueName(key+": Source.Value", s.Value)
+	case s.Resolve != "":
+		if _, ok := ck.list.Arguments[s.Resolve]; !ok {
+			ck.bad("%s: Source.Resolve %q is not in Arguments", key, s.Resolve)
+		}
+	}
+}
