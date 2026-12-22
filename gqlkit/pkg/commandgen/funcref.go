@@ -50,7 +50,8 @@ func importAlias(path string) string {
 }
 
 // Imports lists the packages of the Go functions in the list (column
-// functions, confirm conditions), sorted by path. Two packages with the
+// functions, confirm conditions), sorted by path. It is exported for the
+// templates (the built-in one and Templates overrides), not for hooks. Two packages with the
 // same alias, or one named like the generated package's own imports,
 // fail.
 func (m *Model) Imports() ([]GoImport, error) {

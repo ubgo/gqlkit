@@ -286,3 +286,27 @@ func (g *generator) checkFlags(cmd *commandspec.Command) {
 func isGlobalFlag(f string) bool {
 	return slices.Contains(commandspec.GlobalFlagValues, f)
 }
+
+// pagedLimit maps --limit to a paged command's page-size argument when
+// that argument's own flag would be --limit: one flag, filled by the
+// runner (page size and stop). Any other argument keeps its flag.
+func (g *generator) pagedLimit(cmd *commandspec.Command) {
+	if cmd.Paging == nil || cmd.Paging.Limit == "" {
+		return
+	}
+	for _, a := range cmd.Args {
+		if a.Name == cmd.Paging.Limit && a.Flag == commandspec.FlagLimit && a.Kind == commandspec.ArgInt && !a.List && a.Source == nil && a.Positional == 0 {
+			a.Flag, a.Short, a.Global = "", "", commandspec.FlagLimit
+		}
+	}
+}
+
+// customScalar records an argument type that is a custom scalar with no
+// Config.Scalars kind, for the hints.
+func (g *generator) customScalar(def *ast.Definition) {
+	if def != nil && def.Kind == ast.Scalar && !slices.Contains(builtinScalars, def.Name) {
+		if _, ok := g.cfg.Scalars[def.Name]; !ok {
+			g.scalarsSeen[def.Name] = true
+		}
+	}
+}

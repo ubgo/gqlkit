@@ -16,17 +16,6 @@ const (
 	relayCur   = "cursor"
 )
 
-// shape is what a root field's answer looks like for output and paging:
-// where the items are, their type, and the selection to send.
-type shape struct {
-	paging   *commandspec.PagingSpec
-	itemType *ast.Definition // nil when the answer is not a list of objects
-	list     bool
-	// wrap builds the full selection around the item selection; nil means
-	// the item selection is the whole selection.
-	wrap func(itemSel string) string
-}
-
 // matchArg finds a flag-taking argument by one of the names, directly or as
 // the last part of a flattened input field ("pagination.limit").
 func matchArg(args []*commandspec.Arg, names []string) string {
