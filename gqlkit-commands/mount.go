@@ -268,18 +268,7 @@ func (a *App) Run(args []string) int {
 		return usage("%s", safeFlagError(err))
 	})
 	started := false
-	pre := root.PersistentPreRunE
-	preRun := root.PersistentPreRun
-	root.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
-		started = true
-		switch {
-		case pre != nil:
-			return pre(cmd, args)
-		case preRun != nil:
-			preRun(cmd, args)
-		}
-		return nil
-	}
+	markStarted(root, &started)
 	cmd, err := root.ExecuteContextC(ctx)
 	if err == nil {
 		return commandspec.ExitOK
@@ -299,6 +288,33 @@ func (a *App) Run(args []string) int {
 		writeError(a.errOut, root.Name(), e, a.tty(stderr))
 	}
 	return code
+}
+
+// markStarted sets *started when cobra gets past the command line and runs
+// a command's persistent pre-run, which comes after its argument checks.
+// Cobra runs only the nearest persistent pre-run of the command it runs, so
+// every command that has one is wrapped, and the root always: otherwise an
+// app command with its own would have its errors read as a refused command
+// line.
+func markStarted(c *cobra.Command, started *bool) {
+	for _, sub := range c.Commands() {
+		markStarted(sub, started)
+	}
+	pre, preRun := c.PersistentPreRunE, c.PersistentPreRun
+	if c.HasParent() && pre == nil && preRun == nil {
+		return
+	}
+	c.PersistentPreRun = nil
+	c.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
+		*started = true
+		switch {
+		case pre != nil:
+			return pre(cmd, args)
+		case preRun != nil:
+			preRun(cmd, args)
+		}
+		return nil
+	}
 }
 
 // argsError rewrites cobra's argument errors without the arguments.

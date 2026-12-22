@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"strings"
@@ -34,6 +35,33 @@ func TestMountUnderTheAppsRoot(t *testing.T) {
 		if !strings.Contains(r.stdout, want) {
 			t.Fatalf("--help lacks %q:\n%s", want, r.stdout)
 		}
+	}
+}
+
+// TestOwnPreRunKeepsTheCommandsError: an app command with a persistent
+// pre-run of its own (cobra then skips the root's) that fails prints its
+// own error with exit 1, not "invalid arguments" with exit 2; a wrong
+// argument count on it is still a usage error that echoes nothing.
+func TestOwnPreRunKeepsTheCommandsError(t *testing.T) {
+	t.Parallel()
+	root := &cobra.Command{Use: "acme"}
+	ran := false
+	login := &cobra.Command{
+		Use:               "login",
+		Args:              cobra.NoArgs,
+		PersistentPreRunE: func(*cobra.Command, []string) error { ran = true; return nil },
+		RunE:              func(*cobra.Command, []string) error { return errors.New("connection refused") },
+	}
+	root.AddCommand(login)
+	var out, errOut bytes.Buffer
+	send := func(context.Context, *cobra.Command, Request) (*Response, error) { return nil, errors.New("unused") }
+	app := MustMount(root, &commandspec.List{}, Options{Send: send, Stdout: &out, Stderr: &errOut})
+	if code := app.Run([]string{"login"}); code != commandspec.ExitAPIError || !ran || !strings.Contains(errOut.String(), "connection refused") {
+		t.Fatalf("login: exit %d, pre-run ran %v, stderr %s", code, ran, errOut.String())
+	}
+	errOut.Reset()
+	if code := app.Run([]string{"login", "hunter2"}); code != commandspec.ExitUsage || strings.Contains(errOut.String(), "hunter2") {
+		t.Fatalf("login with an argument: exit %d, stderr %s", code, errOut.String())
 	}
 }
 
