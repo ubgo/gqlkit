@@ -1,8 +1,8 @@
 # Example walkthrough: example-commands
 
-[`example-commands/`](../../example-commands/README.md) is `acme`, a command line for the mock GraphQL API in [`mockapi/`](../../mockapi/README.md), built with gqlkit-commands. It shows more than the [getting started](getting-started.md) app: the app's own root command with a `--host` flag, its own `Send` and `version` command, commands renamed and taken by position, a secret argument, confirmations, error mapping, a custom command written in Go and a hook. It is also the module's end-to-end test.
+[`example-commands/`](../../example-commands/README.md) is `acme`, a command line for the mock API in [`mockapi/`](../../mockapi/README.md). Beyond the [getting started](getting-started.md) app it has a `--host` flag, its own `Send` and `version` command, a secret argument, error mapping, a custom command and a hook. It is also the module's end-to-end test.
 
-Every output below was captured from the built binary against mockapi, with stdout piped (so commands print JSON) and `ACME_TOKEN=tok_demo` set. Run the same yourself:
+Every output below is from the built binary against mockapi, with stdout piped and `ACME_TOKEN=tok_demo` set:
 
 ```sh
 task mockapi:run                      # in another terminal
@@ -12,7 +12,7 @@ export ACME_TOKEN=tok_demo            # acme's token; ACME_HOST or --host picks 
 ./acme todo list -o table
 ```
 
-Or through the Taskfile: `task example-commands:run -- todo list -o table`.
+Or `task example-commands:run -- todo list -o table`.
 
 ## Contents
 
@@ -35,24 +35,24 @@ Or through the Taskfile: `task example-commands:run -- todo list -o table`.
 | File | What it is |
 |---|---|
 | [`gen/main.go`](../../example-commands/gen/main.go) | The generator program: `Config`, a `Filter`, three hooks and one template override. |
-| [`gen/main_test.go`](../../example-commands/gen/main_test.go) | Fails when `cmdlist` is stale, and checks the compiled `List()` equals the model the hooks built. |
-| [`cmdlist/commands_gen.go`](../../example-commands/cmdlist/commands_gen.go) | The command list, generated Go (`cmdlist.List()`); mounted by `main.go`. |
-| [`cmdlist/llms.txt`](../../example-commands/cmdlist/llms.txt) | The agent page, generated; also printed by `acme describe --llms`. |
-| [`main.go`](../../example-commands/main.go) | The app: its root command with `--host`, its `version` command and `Send`; mounts the list, registers `todo stats` and the `trace` hook. |
+| [`gen/main_test.go`](../../example-commands/gen/main_test.go) | The freshness test. |
+| [`cmdlist/commands_gen.go`](../../example-commands/cmdlist/commands_gen.go) | The generated command list. |
+| [`cmdlist/llms.txt`](../../example-commands/cmdlist/llms.txt) | The generated agent page. |
+| [`main.go`](../../example-commands/main.go) | The app. |
 | [`e2e_test.go`](../../example-commands/e2e_test.go) | Builds the binary and runs it against mockapi served in-process. |
-| [`regression_test.go`](../../example-commands/regression_test.go) | The regression suite: help and describe goldens (`testdata/`), every command as JSON, table and `--dry-run`, the exit-code table. |
+| [`regression_test.go`](../../example-commands/regression_test.go) | Help and describe goldens, every command in every output, the exit codes. |
 
-Regenerate after editing `gen/main.go` or the schema with `task example-commands:generate`, which runs `go run ./gen` in `example-commands/` and prints the summary.
+Regenerate after editing `gen/main.go` or the schema with `task example-commands:generate` (`go run ./gen`).
 
 ## gen/main.go, part by part
 
-[`gen/main.go`](../../example-commands/gen/main.go) has the shape of [the one in getting started](getting-started.md#step-2-write-genmaingo), split into three hooks. What it decides, and why:
+[`gen/main.go`](../../example-commands/gen/main.go) has the shape of [the one in getting started](getting-started.md#step-2-write-genmaingo), split into three hooks:
 
-- **Config.** `Naming` is `GroupVerb`, so the noun is the group ("todo create"). `Scalars` tells the flag parser what mockapi's `DateTime` and `Metadata` are. The config takes the folder as an argument: `.` when `go run ./gen` runs, `..` from the freshness test in `gen/`.
+- **Config.** `GroupVerb` naming; `Scalars` maps mockapi's `DateTime` and `Metadata`. The config takes the folder as an argument: `.` for `go run ./gen`, `..` from the freshness test in `gen/`.
 - **Filter.** `node(id)` is Relay plumbing, not a command anyone types.
-- **Hook `app`**, the list-wide settings: the name and summary, the error mappings (`fail --code CODE` answers with any code, so every exit can be shown; `MOCK_FAILURE` stays exit 1, a few exact codes get their exits, and any code with a `NOT_FOUND` part such as `todo.NOT_FOUND` is exit 5), the `trace` hook switched on for every command, and the custom command `todo stats`.
-- **Hook `names`.** Fields with no noun to group under (`ping`, `echo`, `sum`) are named as top-level commands. `todosConnection` would also be `todo list`, so it is `todo page`. `upsertUser` and `completeAllTodos` start with no known verb; without a name they would be top-level `upsert-user` and `complete-all-todos`. Ids, search terms and numbers are taken by position (`acme sum 2 3`).
-- **Hook `behaviour`.** `todos` is paged in the offset style and gets table columns, one of them a nested path (`USER=.user.name`). `todo page` stays unpaged and its table reads the connection's nodes (`Output.From`): the generator never guesses either. `echo`'s `message` is secret, so it can only come from stdin. `deleteTodo` and `completeAllTodos` ask first because the hook says so; nothing asks by its name.
+- **Hook `app`**, the list-wide settings: the name and summary, the error mappings (`MOCK_FAILURE` stays exit 1, a few exact codes get their exits, any code with a `NOT_FOUND` part is exit 5), the `trace` hook on every command, and the custom command `todo stats`.
+- **Hook `names`.** `ping`, `echo` and `sum` are top-level commands. `todosConnection` would also be `todo list`, so it is `todo page`. `upsertUser` and `completeAllTodos` have no known verb, so they are named `user upsert` and `todo complete-all`. Ids, search terms and numbers are taken by position (`acme sum 2 3`).
+- **Hook `behaviour`.** `todos` is paged (offset style) with table columns, one a nested path (`USER=.user.name`). `todo page` stays unpaged and its table reads the connection's nodes (`Output.From`). `echo`'s `message` is secret. `deleteTodo` and `completeAllTodos` ask first.
 
 The template override replaces the built-in `header` block, so the generated file gets a package comment:
 
@@ -69,9 +69,7 @@ import "github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 
 ## main.go
 
-[`main.go`](../../example-commands/main.go) is one screen: `newApp` builds the root command with the app's `--host` flag and `version` command, mounts the list, and registers the `todo stats` handler and the `trace` hook; `main` runs it. It is split from `main` so the tests can build the same app with test streams and env. The code is shown and explained in [the runner in Go](runner.md#mount-the-app-and-the-runner), which uses it as its example.
-
-What is acme's own choice there: the host comes from `--host`, else `ACME_HOST`, else `http://localhost:8081`; the token comes only from `ACME_TOKEN`, so there is no token flag; every request carries an `X-Acme-Client` header with the build's version.
+[`main.go`](../../example-commands/main.go) is one screen: `newApp` builds the root command with `--host` and `version`, mounts the list, and registers the `todo stats` handler and the `trace` hook; tests build the same app with their own streams. Its code is in [the runner in Go](runner.md#mount-the-app-and-the-runner). The host comes from `--host`, else `ACME_HOST`, else `http://localhost:8081`; the token only from `ACME_TOKEN`; every request carries an `X-Acme-Client` header.
 
 ## Commands it gives
 
@@ -106,46 +104,9 @@ Flags:
 Use "acme [command] --help" for more information about a command.
 ```
 
-`describe` and `api` come from the runner; `version`, `--host` and `--version` are the app's; `completion` and `help` are cobra's. The root has no translation flags: they are on each generated command.
+`describe` and `api` come from the runner; `version`, `--host` and `--version` are the app's; `completion` and `help` are cobra's. A summary is the first sentence of the schema description, else built from the name ("Run the sum query").
 
-A summary is the first sentence of the field's description in the schema, with wrapped lines joined; a field without a description gets one built from its name and kind ("Run the sum query", "List search results", "Create a todo"). Set `m.Field("<field>").Summary` in a generator hook to write your own.
-
-```
-$ acme todo --help
-Commands for todo
-
-Usage:
-  acme todo [flags]
-  acme todo [command]
-
-Available Commands:
-  complete-all Complete all todos
-  create       Create a todo
-  delete       Delete a todo
-  get          Get a todo
-  list         List todos
-  page         List todos
-  stats        Count open and done todos
-  update       Update a todo
-
-Flags:
-      --all             follow every page
-      --dry-run         print the request and send nothing
-  -h, --help            help for todo
-      --jq string       jq expression over the answer
-      --json            compact JSON (same as -o json)
-      --limit int       stop after N items
-      --no-headers      tables without a header row
-  -o, --output string   output format: json, table, yaml
-      --select string   GraphQL selection that replaces the default
-
-Global Flags:
-      --host string   server URL (also ACME_HOST; default http://localhost:8081)
-
-Use "acme todo [command] --help" for more information about a command.
-```
-
-A bare group runs its list command (the `naming.queryList` verb), so `acme todo` is the same as `acme todo list` and takes its translation flags. The app's `--host` shows under "Global Flags". Flags show their kind in help, and input objects are flattened into one flag per field, without the argument's name:
+A bare group runs its list command (`ListVerb`): `acme todo` is `acme todo list`. Input objects are flattened into one flag per field:
 
 ```
 $ acme todo list --help
@@ -176,35 +137,9 @@ Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)
 ```
 
-`pagination.limit` is the page size of a paged command whose flag would be `--limit`, so `--limit` fills it: one flag. On `todo page` (not paged) the same field is the API's own `--limit`, sent as given.
+`pagination.limit` is the page size, so `--limit` fills it. On `todo page` (not paged) the same field is the API's own `--limit`.
 
-An enum argument lists its choices in help:
-
-```
-$ acme user upsert --help
-Upsert a user
-
-Usage:
-  acme user upsert [flags]
-
-Flags:
-      --dry-run         print the request and send nothing
-      --email string    
-  -h, --help            help for upsert
-      --id string       
-      --jq string       jq expression over the answer
-      --json            compact JSON (same as -o json)
-      --name string     (required)
-      --no-headers      tables without a header row
-  -o, --output string   output format: json, table, yaml
-      --role string     (one of ADMIN|USER|GUEST)
-      --select string   GraphQL selection that replaces the default
-
-Global Flags:
-      --host string   server URL (also ACME_HOST; default http://localhost:8081)
-```
-
-`--all` and `--limit` are only on paged commands, `--yes` on commands that confirm, `--show-secrets` where the answer has secret fields, `--no-headers` and `--select` where the answer has fields (`ping` has neither). Every help page is pinned in [`testdata/help/`](../../example-commands/testdata/help).
+An enum argument lists its choices in help (`--role string   (one of ADMIN|USER|GUEST)`). `--all` and `--limit` are only on paged commands, `--yes` on commands that confirm, `--show-secrets` where the answer has secret fields, `--no-headers` and `--select` where the answer has fields (`ping` has neither). Every help page is pinned in [`testdata/help/`](../../example-commands/testdata/help).
 
 ## Reading data
 
@@ -241,7 +176,7 @@ $ acme search alice
 [{"__typename":"User","id":"1","name":"Alice","email":null,"role":"USER"}]
 ```
 
-`search` returns a union; the generated selection asks for `__typename` and each member's fields. When two members have a field of one name and different types, GraphQL refuses both under one name, so the later member's is asked for as `<Member>_<field>`.
+`search` returns a union; the selection asks for `__typename` and each member's fields (a field two members type differently is aliased `<Member>_<field>`).
 
 A single nullable object that comes back `null` is exit 5:
 
@@ -252,7 +187,7 @@ $ acme todo get 99
 
 ## Paging
 
-A hook pages `todos` in the offset style, by its `pagination: { limit, offset }` input ([Paging](paging.md) has the styles and what the flags do). In a pipe `--all` prints one JSON object per line:
+A hook pages `todos` in the offset style ([Paging](paging.md)). In a pipe `--all` prints one JSON object per line:
 
 ```
 $ acme todo list --all
@@ -262,7 +197,7 @@ $ acme todo list --all
 
 ## The custom command
 
-`todo stats` pages through `todo list` with `c.Call` (through the same `Send`) and prints through the selected format:
+`todo stats` pages through `todo list` with `c.Call` ([its code](runner.md#add-a-command)) and prints through the selected format:
 
 ```
 $ acme todo stats
@@ -279,7 +214,7 @@ Bob:
   done: 0
 ```
 
-A table of an object whose values are objects prints one row per key, with a `KEY` column:
+As a table, an object of objects is one row per key:
 
 ```
 $ acme todo stats --by-user -o table
@@ -292,7 +227,7 @@ It is listed like any generated command, with `"kind": "custom"` ([describe outp
 
 ## The hook and the token
 
-mockapi's `requestHeader` field echoes a request header, which makes acme's `Send` visible. The token from `ACME_TOKEN` arrives as a bearer token, and the client header carries the build's version:
+mockapi's `requestHeader` echoes a request header, which makes acme's `Send` visible:
 
 ```
 $ acme request-header Authorization
@@ -304,7 +239,7 @@ $ acme request-header X-Acme-Client
 "acme-cli/dev"
 ```
 
-The `trace` hook prints each request's command, document and variables on stderr when `ACME_TRACE=1` is set. A hook gets a redacted copy of the variables, so the secret never shows:
+With `ACME_TRACE=1` the `trace` hook prints each request on stderr; a hook gets a redacted copy of the variables:
 
 ```
 $ echo s3cret | ACME_TRACE=1 acme echo --message-stdin
@@ -312,7 +247,7 @@ $ echo s3cret | ACME_TRACE=1 acme echo --message-stdin
 "s3cret"
 ```
 
-The first line went to stderr, the answer to stdout. A server that cannot be reached is exit 8:
+The first line went to stderr; the server got the real value. A server that cannot be reached is exit 8:
 
 ```
 $ acme --host http://127.0.0.1:1 ping
@@ -332,14 +267,14 @@ A value on the command line is refused; see [Secrets](agents.md#secrets).
 
 ## Errors and exit codes
 
-mockapi's `fail` field always fails, with a code you choose, so it can show every row of the [exit-code table](agents.md#exit-codes). The default code `MOCK_FAILURE` maps to exit 1:
+mockapi's `fail` always fails with a code you choose, so it can show every [exit code](agents.md#exit-codes). `MOCK_FAILURE` is exit 1:
 
 ```
 $ acme fail
 {"code":"MOCK_FAILURE","message":"fail called","exit":1,"path":["fail"]}
 ```
 
-`todo.NOT_FOUND` matches the `NOT_FOUND` segment mapping, so the exit is 5:
+`todo.NOT_FOUND` matches the `NOT_FOUND` segment mapping:
 
 ```
 $ acme fail --code todo.NOT_FOUND --message "no such todo"
@@ -355,7 +290,7 @@ $ acme todo list --select 'id nope'
 
 ## Confirmations and dry runs
 
-Without a terminal and without `--yes`, `todo delete` and `todo complete-all` send nothing and exit 10, and `--dry-run` shows the request and the question; both are shown in [Agents and scripts](agents.md#it-never-waits-for-input). Nothing is deleted until `--yes`:
+Without a terminal and `--yes`, `todo delete` and `todo complete-all` exit 10 ([Agents and scripts](agents.md#it-never-waits-for-input)). Nothing is deleted until `--yes`:
 
 ```
 $ acme todo list --jq length
@@ -368,18 +303,15 @@ $ acme todo list --jq length
 
 ## For agents
 
-`acme describe --json` lists every command above with its flags and the exit codes, and `acme describe --llms` prints [`llms.txt`](../../example-commands/cmdlist/llms.txt). The rules an agent can rely on are in [Agents and scripts](agents.md).
+`acme describe --json` lists every command with its flags, and `acme describe --llms` prints [`llms.txt`](../../example-commands/cmdlist/llms.txt); see [Agents and scripts](agents.md).
 
 ## The tests
 
-`task example-commands:test` runs the example's tests; `task commands:test` (from the repo root) runs the whole commands regression suite: the generator goldens (of the generated Go code), the hook, filter and template tests, the runner tests, the acme tests below and short fuzz runs. `task commands:matrix` runs more combinations of schema shapes, hooks, flags and failures, and `task commands:fuzz FUZZTIME=5m` fuzzes longer. No live server is needed: the tests serve mockapi in-process on a random port.
+`task example-commands:test` runs the example's tests; `task commands:test` (from the repo root) runs the whole commands suite, `task commands:matrix` more combinations and `task commands:fuzz FUZZTIME=5m` longer fuzzing. The tests serve mockapi in-process.
 
-- `TestEndToEnd` builds the binary (with `-ldflags -X main.version=v9.9.9`) and runs it: ping, the token and client headers from `Send`, paging with `--all` and `--limit`, `todo stats` against `todo list`, the secret from stdin and the refused one, the error mappings, exit 10, `--dry-run`, delete with `--yes`, `describe --json` and `describe --llms` against the committed `llms.txt`.
-- `TestHelpGolden` pins `--help` of the root, every group, every command and every built-in in [`testdata/help/`](../../example-commands/testdata/help); no command may be without a summary.
+- `TestEndToEnd` builds the binary and runs every feature above, including `describe --llms` against the committed `llms.txt`.
+- `TestHelpGolden` pins every `--help` in [`testdata/help/`](../../example-commands/testdata/help).
 - `TestDescribeGolden` pins `describe --json`, the contract agents read.
-- `TestEveryCommandEveryOutput` runs every command as JSON, as a table and with `--dry-run` (nothing sent, no token in the output) on a fresh mockapi.
-- `TestTables` pins table shapes, and `TestExitCodes` is the exit-code table: each documented exit with a command that produces it.
-- `TestGeneratedCodeIsFresh` (in `gen/`) fails when `cmdlist/commands_gen.go` or `cmdlist/llms.txt` is stale, and checks the compiled `List()` equals the model the hooks built.
-- `TestRegistrations` runs the start-up check: every custom command and hook the generator's hooks declare is registered in Go, and nothing else is.
-
-The last two are the pattern every app should copy; see [the start-up check and the freshness test](runner.md#the-start-up-check-and-the-freshness-test).
+- `TestEveryCommandEveryOutput` runs every command as JSON, as a table and with `--dry-run`.
+- `TestTables` pins table shapes; `TestExitCodes` produces each documented exit.
+- `TestGeneratedCodeIsFresh` (in `gen/`) and `TestRegistrations` are the pattern every app should copy: [the start-up check and the freshness test](runner.md#the-start-up-check-and-the-freshness-test).

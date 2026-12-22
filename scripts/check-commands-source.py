@@ -15,6 +15,8 @@ Checks:
               spec tags (S3) with no document behind them
   code      - no commented-out Go code (a godoc example block, a comment line
               that starts with a tab, is allowed)
+  budget    - each page of docs/commands stays under its word budget
+  repeat    - no paragraph of 12 words or more appears twice in docs/commands
 
 Exit code is 1 if any check fails.
 """
@@ -63,6 +65,20 @@ COMMENTED_CODE = re.compile(
     r")\s*$"
 )
 
+# Words per page of docs/commands (code included): a page that outgrows its
+# budget gets cut or split, so each topic keeps one home.
+WORD_BUDGET = {
+    "README.md": 1100,
+    "getting-started.md": 1700,
+    "generator.md": 4600,
+    "runner.md": 2700,
+    "paging.md": 1300,
+    "agents.md": 1700,
+    "example-walkthrough.md": 1700,
+}
+REPEAT_MIN_WORDS = 12
+
+
 def rel(p: Path) -> str:
     return str(p.relative_to(REPO))
 
@@ -92,6 +108,28 @@ def check_stale_go() -> list[str]:
     return errs
 
 
+def check_budgets() -> list[str]:
+    errs = []
+    paragraphs: dict[str, str] = {}
+    for f in sorted((REPO / "docs/commands").glob("*.md")):
+        text = f.read_text()
+        words = len(text.split())
+        budget = WORD_BUDGET.get(f.name)
+        if budget is None:
+            errs.append(f"{rel(f)}: no word budget (add it to WORD_BUDGET)")
+        elif words > budget:
+            errs.append(f"{rel(f)}: {words} words, over its budget of {budget}")
+        for para in re.split(r"\n\s*\n", strip_fences(text)):
+            norm = " ".join(re.findall(r"[a-z0-9']+", para.lower()))
+            if len(norm.split()) < REPEAT_MIN_WORDS or para.lstrip().startswith(("|", "#")):
+                continue
+            if norm in paragraphs:
+                errs.append(f"{rel(f)}: paragraph repeated from {paragraphs[norm]}: {para.strip()[:60]!r}")
+            else:
+                paragraphs[norm] = rel(f)
+    return errs
+
+
 def check_docs() -> list[str]:
     errs = []
     for f in DOC_FILES:
@@ -113,7 +151,7 @@ def check_docs() -> list[str]:
 
 
 def main() -> int:
-    errs = check_stale_go() + check_docs()
+    errs = check_stale_go() + check_docs() + check_budgets()
     for e in errs:
         print(e)
     return 1 if errs else 0
