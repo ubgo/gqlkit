@@ -21,6 +21,7 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - `HTTPSender` sends through `graphqlclient.Client.Do` of the gqlkit module in place of a second HTTP client of its own. A request with no variables leaves `variables` out of the body.
 
 ### Fixed
+- A time given as an age refuses `NaNd`, `Infw` and numbers too large for a duration (`1e300d`); they gave an arbitrary time.
 - An app command with a persistent pre-run of its own that failed was reported as "invalid arguments for ..." with exit 2; it now prints its own error (exit 1, or the exit of a returned `*Error`).
 - An unknown `-o` format and a `--jq` expression that does not parse are refused before anything is sent. A mutation used to run first and the command then failed with exit 2.
 - Numbers print and travel in full. An id above 2^53 was rounded in tables, `--jq`, YAML, key-value, lines and template output, in lookups, in JSON arguments and in `api graphql --var`; a smaller one could print as `1.23456789e+08`, and a lookup that answered a number of a million or more failed with "takes a whole number".

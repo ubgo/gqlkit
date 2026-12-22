@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -53,6 +54,22 @@ func TestEveryKindIsParsed(t *testing.T) {
 		}
 		if _, _, err := inv.parse(a, "not a value"); err == nil {
 			t.Errorf("kind %s took %q", kind, "not a value")
+		}
+	}
+}
+
+// TestAgesAreFinite: an age's number of days or weeks must be a finite
+// time.Duration; "NaNd" or "1e300d" were converted to an arbitrary time.
+func TestAgesAreFinite(t *testing.T) {
+	t.Parallel()
+	for _, s := range []string{"NaNd", "Infw", "-Infd", "1e300d", "nand"} {
+		if d, ok := parseAge(s); ok {
+			t.Errorf("parseAge(%q) = %v, want refused", s, d)
+		}
+	}
+	for s, want := range map[string]time.Duration{"7d": 7 * day, "2w": 2 * week, "1.5d": 36 * time.Hour, "90m": 90 * time.Minute} {
+		if d, ok := parseAge(s); !ok || d != want {
+			t.Errorf("parseAge(%q) = %v, %v; want %v", s, d, ok, want)
 		}
 	}
 }

@@ -308,17 +308,26 @@ const (
 	week = 7 * day
 )
 
+// ageUnits are the suffixes of an age that time.ParseDuration does not know.
+var ageUnits = map[string]time.Duration{"d": day, "w": week}
+
 // parseAge reads a Go duration or a number of days ("7d") or weeks ("2w").
+// A number of days that is not finite or does not fit a time.Duration is
+// refused: converting it would give an arbitrary time.
 func parseAge(s string) (time.Duration, bool) {
 	if d, err := time.ParseDuration(s); err == nil {
 		return d, true
 	}
-	for suffix, unit := range map[string]time.Duration{"d": day, "w": week} {
-		if n, ok := strings.CutSuffix(s, suffix); ok {
-			if v, err := strconv.ParseFloat(n, 64); err == nil {
-				return time.Duration(v * float64(unit)), true
-			}
+	for suffix, unit := range ageUnits {
+		n, ok := strings.CutSuffix(s, suffix)
+		if !ok {
+			continue
 		}
+		v, err := strconv.ParseFloat(n, 64)
+		if err != nil || math.IsNaN(v) || math.Abs(v*float64(unit)) > math.MaxInt64 {
+			return 0, false
+		}
+		return time.Duration(v * float64(unit)), true
 	}
 	return 0, false
 }
