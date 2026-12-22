@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"math"
 	"regexp"
 	"slices"
 	"strconv"
@@ -69,7 +70,7 @@ func Write(w io.Writer, data any, o Options) error {
 		if err != nil {
 			return fmt.Errorf("template format: %w", err)
 		}
-		return t.Execute(w, Plain(data))
+		return t.Execute(w, templateValue(Plain(data)))
 	case commandspec.FormatGo:
 		r, ok := o.Renderers[o.Format.Name]
 		if !ok {
@@ -78,6 +79,27 @@ func Write(w io.Writer, data any, o Options) error {
 		return r(w, data)
 	}
 	return fmt.Errorf("unknown output format kind %q", o.Format.Kind)
+}
+
+// templateValue makes whole numbers ints, in place: text/template prints
+// the float64 123456789 as 1.23456789e+08.
+func templateValue(v any) any {
+	switch t := v.(type) {
+	case map[string]any:
+		for k, x := range t {
+			t[k] = templateValue(x)
+		}
+	case []any:
+		for i, x := range t {
+			t[i] = templateValue(x)
+		}
+	case float64:
+		// jqx.Number gives larger whole numbers as ints already.
+		if t == math.Trunc(t) && math.Abs(t) <= jqx.MaxExact {
+			return int(t)
+		}
+	}
+	return v
 }
 
 // yamlValue turns ordered objects into map slices and JSON numbers into Go
@@ -97,8 +119,11 @@ func yamlValue(v any) any {
 		}
 		return out
 	case json.Number:
-		if i, err := t.Int64(); err == nil {
+		if i, err := strconv.ParseInt(t.String(), 10, 64); err == nil {
 			return i
+		}
+		if u, err := strconv.ParseUint(t.String(), 10, 64); err == nil {
+			return u
 		}
 		if f, err := t.Float64(); err == nil {
 			return f

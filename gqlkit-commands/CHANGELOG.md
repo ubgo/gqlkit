@@ -19,6 +19,10 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - The hidden `commands` command, a second name for `describe`, is gone, so an API field called `commands` keeps its name.
 
 ### Fixed
+- An unknown `-o` format and a `--jq` expression that does not parse are refused before anything is sent. A mutation used to run first and the command then failed with exit 2.
+- Numbers print and travel in full. An id above 2^53 was rounded in tables, `--jq`, YAML, key-value, lines and template output, in lookups, in JSON arguments and in `api graphql --var`; a smaller one could print as `1.23456789e+08`, and a lookup that answered a number of a million or more failed with "takes a whole number".
+- `--dry-run` of a command whose number, Boolean or enum argument comes from a lookup prints the request; it failed with "takes a whole number".
+- `--limit` takes 1 or more; 0 and negative numbers were ignored and printed everything. A number flag refuses `NaN` and `Inf`, which JSON cannot carry.
 - Secrets that could print unmasked: with `--select`, a secret field under an alias, one the default selection does not have, or one whose value is an object; in the mask mode, an aliased field in `api graphql`; with `Output.Unwrap` off, every secret field; an answer that is itself a secret string.
 - A before hook that ran on a command with a secret inside an input object (`input.password`) made the runner send the text `[redacted]` in place of the secret.
 - A secret typed at the prompt is sent as typed; spaces around it were cut.

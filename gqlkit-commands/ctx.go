@@ -64,7 +64,7 @@ func (c *Ctx) Value(name string) (string, string) {
 	if err != nil || !rv.set {
 		return "", ""
 	}
-	return rv.str(), rv.source
+	return rv.v, rv.source
 }
 
 // RequireValue resolves a value or fails with exit 2 naming its sources.
@@ -73,7 +73,7 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return rv.str(), nil
+	return rv.v, nil
 }
 
 // Call runs a generated command by name with the same auth, values,

@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"encoding/json"
 	"os"
 	"strings"
 
@@ -38,6 +37,9 @@ func (inv *invocation) apiCommand() *cobra.Command {
 			"  " + name + " api graphql --file op.graphql --var id=42",
 		RunE: func(cc *cobra.Command, _ []string) error {
 			inv.cmd = cc
+			if err := inv.checkOutput(nil); err != nil {
+				return err
+			}
 			doc := query
 			if file != "" {
 				var b []byte
@@ -62,11 +64,11 @@ func (inv *invocation) apiCommand() *cobra.Command {
 				if !ok {
 					return usage("--var takes NAME=VALUE (a JSON value, or text)")
 				}
-				var x any
-				if json.Unmarshal([]byte(v), &x) != nil {
-					x = v
+				if x, err := decodeJSON([]byte(v)); err == nil {
+					vars[k] = x
+				} else {
+					vars[k] = v
 				}
-				vars[k] = x
 			}
 			inv.written = doc
 			cl := &call{command: "api graphql", kind: documentKind(doc), doc: doc, vars: vars}

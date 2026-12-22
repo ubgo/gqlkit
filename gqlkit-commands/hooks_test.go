@@ -24,6 +24,22 @@ func genResult(t testing.TB, sdl string, opts ...commandgen.Option) *commandgen.
 	return genFrom(t, []string{p}, nil, opts...)
 }
 
+// genListWith is genList with the generator settings of cfg (Schema and
+// Output are filled here).
+func genListWith(t testing.TB, sdl string, cfg commandgen.Config, opts ...commandgen.Option) []byte {
+	t.Helper()
+	dir := t.TempDir()
+	cfg.Schema, cfg.Output, cfg.Package = []string{filepath.Join(dir, "schema.graphql")}, filepath.Join(dir, "cmdlist"), "cmdlist"
+	if err := os.WriteFile(cfg.Schema[0], []byte(sdl), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	res, err := commandgen.Build(cfg, opts...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return listJSON(t, res.Model.List)
+}
+
 // genFrom runs the generator on schema files.
 func genFrom(t testing.TB, schema []string, scalars map[string]string, opts ...commandgen.Option) *commandgen.Result {
 	t.Helper()

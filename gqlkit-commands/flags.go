@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -131,7 +132,7 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 		add(commandspec.FlagAll, func(n, s string) { fs.BoolVarP(&g.all, n, s, false, "follow every page") })
 	}
 	if fits(commandspec.FlagLimit) {
-		add(commandspec.FlagLimit, func(n, s string) { fs.IntVarP(&g.limit, n, s, 0, "stop after N items") })
+		add(commandspec.FlagLimit, func(n, s string) { fs.VarP((*itemCount)(&g.limit), n, s, "stop after N items") })
 	}
 	if fits(commandspec.FlagYes) {
 		add(commandspec.FlagYes, func(n, s string) { fs.BoolVarP(&g.yes, n, s, false, "answer yes to confirmations") })
@@ -244,6 +245,23 @@ var flagValueInError = regexp.MustCompile(`invalid argument ".*" for`)
 func safeFlagError(err error) string {
 	return flagValueInError.ReplaceAllString(err.Error(), "invalid value for")
 }
+
+// itemCount is the --limit flag: 1 or more, so "--limit 0" is an error and
+// not silently every item.
+type itemCount int
+
+func (n *itemCount) String() string { return strconv.Itoa(int(*n)) }
+
+func (n *itemCount) Set(s string) error {
+	v, err := strconv.Atoi(s)
+	if err != nil || v < 1 {
+		return errors.New("it takes a whole number, 1 or more")
+	}
+	*n = itemCount(v)
+	return nil
+}
+
+func (n *itemCount) Type() string { return commandspec.ArgInt }
 
 // typedText is a string flag whose help names another kind (int, float):
 // the runner parses the text with the rest of the values, so a wrong value

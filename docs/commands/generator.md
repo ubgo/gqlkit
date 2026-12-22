@@ -525,7 +525,7 @@ The runner adds these flags to each generated command (and to a bare group that 
 | `--select FIELDS` | generated commands whose answer has fields | GraphQL selection that replaces the default. |
 | `--dry-run` | every command | Print the request; send nothing. |
 | `--all` | paged commands | Follow every page. |
-| `--limit N` | paged commands | Stop after N items (and the page size). |
+| `--limit N` | paged commands | Stop after N items, 1 or more (and the page size). |
 | `-y, --yes` | commands that confirm, custom commands | Answer yes to confirmations. |
 | `--show-secrets` | commands whose answer has secret fields or whose `--select` can ask for one, custom commands | Print secret fields unmasked. |
 | `--no-headers` | commands that can print a table, custom commands | Tables without a header row. |

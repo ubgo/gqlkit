@@ -45,6 +45,20 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 	return format{}, usage("unknown output format %q; use one of %s", name, strings.Join(commandspec.FormatNames(inv.list, c), ", "))
 }
 
+// checkOutput refuses an unknown format or a broken --jq before anything is
+// sent: after a mutation it is too late.
+func (inv *invocation) checkOutput(c *commandspec.Command) error {
+	if _, err := inv.formatFor(c, c != nil && c.List); err != nil {
+		return err
+	}
+	if inv.g.jq != "" {
+		if err := jqx.Check(inv.g.jq); err != nil {
+			return usage("--jq: %v", err)
+		}
+	}
+	return nil
+}
+
 // pretty applies output.pretty.
 func (inv *invocation) pretty() bool {
 	switch inv.list.Output.Pretty {

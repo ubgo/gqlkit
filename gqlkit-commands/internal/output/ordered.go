@@ -11,6 +11,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 )
 
 // Object is a JSON object that keeps its key order.
@@ -129,8 +131,8 @@ func decodeValue(dec *json.Decoder) (any, error) {
 	}
 }
 
-// Plain turns an ordered value into plain maps and float64 numbers, the
-// shape gojq and text/template take.
+// Plain turns an ordered value into plain maps and numbers (jqx.Number),
+// the shape gojq and column functions take.
 func Plain(v any) any {
 	switch t := v.(type) {
 	case *Object:
@@ -146,10 +148,7 @@ func Plain(v any) any {
 		}
 		return out
 	case json.Number:
-		if f, err := t.Float64(); err == nil {
-			return f
-		}
-		return t.String()
+		return jqx.Number(t)
 	}
 	return v
 }

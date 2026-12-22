@@ -51,3 +51,9 @@ Every bug found in the generator or the runner, and the test that rebuilds it fr
 | A before hook made the runner send `[redacted]` as the password when the secret was inside an input object. | Secrets a hook did not see are put back at any depth. | `TestHookKeepsHiddenSecret` |
 | A secret typed at the prompt lost the spaces around it. | Only the line end is cut. | `TestPromptKeepsSecretAsTyped` |
 | `--select` was in the help of a command whose handler replaces a generated one, and did nothing. | `Ctx.Call` of the command itself applies it. | `TestReplacedCommandTakesSelect` |
+| An unknown `-o` format or a `--jq` that does not parse was found when the answer was printed: the mutation had already run, and the command failed with exit 2. | Both are checked before the first request, for generated and custom commands and `api graphql`. | `TestBadOutputSendsNothing` |
+| Numbers read for jq, a table, a template or a lookup were float64s: ids above 2^53 were rounded, and 123456789 printed as `1.23456789e+08`, which a number argument filled by a lookup then refused. | One exact number reader (`jqx.Number`) and one way to write a number as text. | `TestNumbersPrintInFull` |
+| A number inside a JSON argument or an `api graphql --var` was sent rounded; `--near NaN` failed while encoding the request. | JSON input goes through the same exact reader; NaN and infinities are a usage error. | `TestNumbersSentInFull` |
+| `--dry-run` parsed the stand-in for a value it does not look up (`$fallback`) as the argument's number and failed. | A stand-in is printed as it is. | `TestNumbersPrintInFull` |
+| `--limit 0` and `--limit -1` printed every item. | The flag takes 1 or more. | `TestLimitTakesOneOrMore` |
+| A paged command whose schema requires the page size or the position asked the person for it, `--all` included. | The generator gives those arguments the first page's value. | `TestRequiredPagingArguments` |

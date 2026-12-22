@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -24,15 +26,9 @@ type resolvedValue struct {
 	v      string
 	source string
 	set    bool
-	// pending is set in a dry run when the value would come from a lookup.
+	// pending marks a dry run's stand-in ("$fallback") for a value a real run
+	// looks up. It is printed as it is, never read as the argument's kind.
 	pending bool
-}
-
-func (r resolvedValue) str() string {
-	if r.pending {
-		return "$fallback"
-	}
-	return r.v
 }
 
 // value resolves a named value: its flag, the app's Value, its default,
@@ -64,7 +60,9 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 		switch {
 		case errors.Is(err, ErrDryRun):
 			// The app looked it up with Query: listed, not sent.
-			return set("$lookup:"+name, ValueFromApp)
+			rv := resolvedValue{v: "$lookup:" + name, source: ValueFromApp, set: true, pending: true}
+			inv.values[name] = rv
+			return rv, nil
 		case err != nil:
 			return resolvedValue{}, err
 		case ok && s != "":
@@ -78,7 +76,7 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 		tried = append(tried, "a lookup")
 		if inv.g.dryRun {
 			inv.lookups = append(inv.lookups, map[string]any{"fallback": name, "document": v.Fallback.Query})
-			rv := resolvedValue{source: ValueFromFallback, set: true, pending: true}
+			rv := resolvedValue{v: "$fallback", source: ValueFromFallback, set: true, pending: true}
 			inv.values[name] = rv
 			return rv, nil
 		}
@@ -98,17 +96,23 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 	return rv, nil
 }
 
-// scalarString renders a jq result as a value string.
+// scalarString renders a jq result as a value string; "" for null and for
+// anything that is not one value.
 func scalarString(x any) string {
-	switch t := x.(type) {
-	case nil:
+	switch x.(type) {
+	case nil, map[string]any, []any:
 		return ""
-	case string:
-		return t
-	case float64, bool, json.Number:
-		return fmt.Sprint(t)
 	}
-	return ""
+	return textOf(x)
+}
+
+// textOf is a value as text in messages and values: a number in full,
+// where fmt writes the float64 123456789 as 1.23456789e+08.
+func textOf(x any) string {
+	if f, ok := x.(float64); ok {
+		return strconv.FormatFloat(f, 'f', -1, 64)
+	}
+	return fmt.Sprint(x)
 }
 
 // valueVars is every value already resolved, for $vars in jq and
@@ -117,7 +121,7 @@ func (inv *invocation) valueVars() map[string]any {
 	out := map[string]any{}
 	for k, rv := range inv.values {
 		if rv.set {
-			out[k] = rv.str()
+			out[k] = rv.v
 		}
 	}
 	return out
@@ -158,12 +162,31 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var data any
-	if err := json.Unmarshal(ans.Data, &data); err != nil {
+	data, err := plainData(ans)
+	if err != nil {
 		return nil, err
 	}
 	inv.answers[key] = data
 	return data, nil
+}
+
+// plainData is an answer's data for jq.
+func plainData(ans *Response) (any, error) {
+	data, err := decodeJSON(ans.Data)
+	if err != nil {
+		return nil, fmt.Errorf("the lookup's answer: %w", err)
+	}
+	return data, nil
+}
+
+// decodeJSON reads JSON with every whole number exact: encoding/json makes
+// each number a float64, which rounds an id above 2^53.
+func decodeJSON(raw []byte) (any, error) {
+	v, err := output.Decode(raw)
+	if err != nil {
+		return nil, err
+	}
+	return output.Plain(v), nil
 }
 
 // ErrDryRun is what Query returns in a dry run: the lookup is listed under

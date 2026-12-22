@@ -45,6 +45,9 @@ func newResult(c *commandspec.Command, data any, partial *Error) (*Result, error
 func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args []string) error {
 	inv.flags = Flags{cc}
 	inv.cmd = cc
+	if err := inv.checkOutput(c); err != nil {
+		return err
+	}
 	if c.Custom != nil && c.Custom.Mode != commandspec.ModeWrap {
 		h := inv.app.handlers[c.Name]
 		ctx := inv.newCtx(cc, c, args)

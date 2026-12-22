@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"encoding/json"
 	"fmt"
 	"regexp"
 
@@ -45,7 +44,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		uses[u] = rv.str()
+		uses[u] = rv.v
 	}
 	vars, err := inv.docVars(r.Query, uses)
 	if err != nil {
@@ -59,8 +58,8 @@ func (inv *invocation) resolve(key string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var data any
-	if err := json.Unmarshal(ans.Data, &data); err != nil {
+	data, err := plainData(ans)
+	if err != nil {
 		return nil, err
 	}
 	res, err := jqx.Run(r.Pick, data, uses)
@@ -98,7 +97,7 @@ func (inv *invocation) docVars(doc string, from map[string]any) (map[string]any,
 					return nil, err
 				}
 				if rv.set {
-					vars[vd.Variable] = rv.str()
+					vars[vd.Variable] = rv.v
 				}
 			}
 		}
@@ -113,7 +112,7 @@ var placeholder = regexp.MustCompile(`\{[A-Za-z0-9_:.-]+\}`)
 func fill(msg string, vars map[string]any) string {
 	return placeholder.ReplaceAllStringFunc(msg, func(m string) string {
 		if x, ok := vars[m[1:len(m)-1]]; ok {
-			return fmt.Sprint(x)
+			return textOf(x)
 		}
 		return m
 	})

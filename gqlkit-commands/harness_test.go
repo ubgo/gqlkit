@@ -59,6 +59,8 @@ type gqlReq struct {
 	Query     string         `json:"query"`
 	Variables map[string]any `json:"variables"`
 	Header    http.Header    `json:"-"`
+	// Raw is the body as sent; Variables rounds big numbers to float64.
+	Raw string `json:"-"`
 }
 
 // fakeServer answers GraphQL requests by root field name.
@@ -84,7 +86,7 @@ func newFake(t *testing.T) *fakeServer {
 		var req gqlReq
 		b, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(b, &req)
-		req.Header = r.Header.Clone()
+		req.Header, req.Raw = r.Header.Clone(), string(b)
 		f.mu.Lock()
 		f.reqs = append(f.reqs, req)
 		f.mu.Unlock()

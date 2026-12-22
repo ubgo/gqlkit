@@ -91,6 +91,7 @@ func (g *generator) finish() error {
 		}
 		slices.Sort(c.Values)
 		c.Values = slices.Compact(c.Values)
+		g.pagedArgs(c)
 		for _, a := range c.Args {
 			d, err := plainValue(a.Default)
 			if err != nil {
@@ -99,7 +100,6 @@ func (g *generator) finish() error {
 			a.Default = d
 		}
 		g.limitColumns(c)
-		g.pagedLimit(c)
 		g.checkFlags(c)
 	}
 	g.resolveNames()

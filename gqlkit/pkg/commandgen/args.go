@@ -287,16 +287,27 @@ func isGlobalFlag(f string) bool {
 	return slices.Contains(commandspec.GlobalFlagValues, f)
 }
 
-// pagedLimit maps --limit to a paged command's page-size argument when
-// that argument's own flag would be --limit: one flag, filled by the
-// runner (page size and stop). Any other argument keeps its flag.
-func (g *generator) pagedLimit(cmd *commandspec.Command) {
-	if cmd.Paging == nil || cmd.Paging.Limit == "" {
+// pagedArgs settles the arguments the runner pages with. The page-size
+// argument whose own flag would be --limit is filled by the runner's: one
+// flag, page size and stop. A required one starts at the first page when
+// it is not given, as --all does, so nobody has to type --page 1.
+func (g *generator) pagedArgs(cmd *commandspec.Command) {
+	p := cmd.Paging
+	if p == nil {
 		return
 	}
+	size := g.list.Paging.PageSize
+	if p.Max > 0 {
+		size = min(size, p.Max)
+	}
+	first := map[string]int{p.Limit: size, p.Offset: 0, p.Page: p.FirstPage()}
+	delete(first, "") // a part the style does not have
 	for _, a := range cmd.Args {
-		if a.Name == cmd.Paging.Limit && a.Flag == commandspec.FlagLimit && a.Kind == commandspec.ArgInt && !a.List && a.Source == nil && a.Positional == 0 {
+		if a.Name == p.Limit && a.Flag == commandspec.FlagLimit && a.Kind == commandspec.ArgInt && !a.List && a.Source == nil && a.Positional == 0 {
 			a.Flag, a.Short, a.Global = "", "", commandspec.FlagLimit
+		}
+		if start, ok := first[a.Name]; ok && a.Needed() && a.Kind == commandspec.ArgInt {
+			a.Default, a.SendDefault = start, true
 		}
 	}
 }

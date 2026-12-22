@@ -178,7 +178,7 @@ func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
 		_ = json.Unmarshal(b, &plain)
 	}
 	if v, ok, _ := jqx.One(inv.list.Errors.CodePath, plain, nil); ok {
-		code = fmt.Sprint(v)
+		code = textOf(v)
 	}
 	status := 0
 	if resp.Status != 0 && resp.Status != http.StatusOK {

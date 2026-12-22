@@ -1,7 +1,7 @@
 package commands
 
 import (
-	"encoding/json"
+	"math"
 	"os"
 	"slices"
 	"strconv"
@@ -117,7 +117,10 @@ func (inv *invocation) argValue(fs Flags, a *commandspec.Arg, positional []*comm
 		if err != nil || !rv.set {
 			return nil, false, err
 		}
-		return inv.parse(a, rv.str())
+		if rv.pending {
+			return rv.v, true, nil
+		}
+		return inv.parse(a, rv.v)
 	case a.Source != nil && a.Source.Resolve != "":
 		return inv.resolvedValue(fs, a)
 	case a.Global == commandspec.FlagLimit:
@@ -246,7 +249,7 @@ func (inv *invocation) parse(a *commandspec.Arg, s string) (any, bool, error) {
 		return n, true, nil
 	case commandspec.ArgFloat:
 		f, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
-		if err != nil {
+		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
 			return nil, false, usage("%s takes a number", label)
 		}
 		return f, true, nil
@@ -270,8 +273,8 @@ func (inv *invocation) parse(a *commandspec.Arg, s string) (any, bool, error) {
 		if err != nil {
 			return nil, false, err
 		}
-		var v any
-		if err := json.Unmarshal([]byte(text), &v); err != nil {
+		v, err := decodeJSON([]byte(text))
+		if err != nil {
 			return nil, false, usage("%s takes JSON: %v", label, err)
 		}
 		return v, true, nil
