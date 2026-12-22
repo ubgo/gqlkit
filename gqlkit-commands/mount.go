@@ -219,80 +219,6 @@ func (a *App) Hook(name string, h Hook, opts ...HookOption) {
 // Format registers a renderer for a {"kind": "go"} output format.
 func (a *App) Format(name string, r Renderer) { a.renderers[name] = r }
 
-// Check compares the custom commands, wrappers, hooks and go formats the
-// list declares with the ones registered in Go, both ways. Run calls it
-// first and panics on a mismatch; call it from a test to catch one early.
-func (a *App) Check() error {
-	var declared, registered []string
-	for _, c := range a.list.Commands {
-		if c.Custom == nil {
-			continue
-		}
-		switch c.Custom.Mode {
-		case commandspec.ModeWrap:
-			declared = append(declared, "wrap "+c.Name)
-		default:
-			declared = append(declared, c.Custom.Mode+" "+c.Name)
-		}
-	}
-	for name := range a.handlers {
-		mode := commandspec.ModeAdd
-		if c := a.list.Command(name); c != nil && c.Custom != nil {
-			mode = c.Custom.Mode
-		}
-		registered = append(registered, mode+" "+name)
-	}
-	for name := range a.wrappers {
-		registered = append(registered, "wrap "+name)
-	}
-	hookNames := map[string]bool{}
-	for _, h := range append(slices.Clone(a.list.Hooks.Before), a.list.Hooks.After...) {
-		hookNames[h.Hook] = true
-	}
-	for name := range hookNames {
-		declared = append(declared, "hook "+name)
-	}
-	for name := range a.hooks {
-		registered = append(registered, "hook "+name)
-	}
-	for _, f := range a.list.Output.Formats {
-		if f.Kind == commandspec.FormatGo {
-			declared = append(declared, "format "+f.Name)
-		}
-	}
-	for _, c := range a.list.Commands {
-		if c.Output == nil {
-			continue
-		}
-		for _, f := range c.Output.Define {
-			if f.Kind == commandspec.FormatGo {
-				declared = append(declared, "format "+f.Name)
-			}
-		}
-	}
-	for name := range a.renderers {
-		registered = append(registered, "format "+name)
-	}
-	slices.Sort(declared)
-	slices.Sort(registered)
-	declared = slices.Compact(declared)
-	if slices.Equal(declared, registered) {
-		return nil
-	}
-	var missing, extra []string
-	for _, d := range declared {
-		if !slices.Contains(registered, d) {
-			missing = append(missing, d)
-		}
-	}
-	for _, r := range registered {
-		if !slices.Contains(declared, r) {
-			extra = append(extra, r)
-		}
-	}
-	return fmt.Errorf(errPrefix+"the command list and the Go registrations differ; declared but not registered: %v; registered but not declared: %v", missing, extra)
-}
-
 func isTTY(v any) bool {
 	f, ok := v.(*os.File)
 	return ok && term.IsTerminal(int(f.Fd()))
@@ -322,7 +248,7 @@ func (a *App) tty(s stream) bool {
 // refused command line never echoes its arguments (a pasted secret stays
 // out of logs). Run once per Mount.
 func (a *App) Run(args []string) int {
-	if err := a.Check(); err != nil {
+	if err := a.registrations(); err != nil {
 		panic(err)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)

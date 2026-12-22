@@ -3,7 +3,6 @@ package commands
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -87,7 +86,10 @@ func (p *pager) next() (bool, error) {
 	if !p.inv.showSecrets(p.c, p.f.def) {
 		data = p.inv.mask(p.c, data)
 	}
-	items := orderedItems(data, p.spec.Items)
+	items, err := output.Items(data, p.spec.Items)
+	if err != nil {
+		return false, err
+	}
 	if err := p.take(items); err != nil {
 		return false, err
 	}
@@ -210,53 +212,6 @@ func toInt(v any) (int, bool) {
 		return int(i), err == nil
 	}
 	return 0, false
-}
-
-// orderedItems extracts page items keeping key order, for the item paths
-// the generator writes: ".", ".field", "[.a[].b]". Other paths go through
-// jq (keys then print sorted).
-func orderedItems(data any, path string) []any {
-	switch {
-	case path == "." || path == "":
-		if arr, ok := data.([]any); ok {
-			return arr
-		}
-		return []any{data}
-	case strings.HasPrefix(path, "[.") && strings.HasSuffix(path, "]") && strings.Count(path, "[]") == 1:
-		inner := strings.TrimSuffix(strings.TrimPrefix(path, "[."), "]")
-		listField, itemField, _ := strings.Cut(inner, "[].")
-		var out []any
-		for _, x := range listAt(data, listField) {
-			if o, ok := x.(*output.Object); ok {
-				if v, ok := o.Get(itemField); ok {
-					out = append(out, v)
-				}
-			}
-		}
-		return out
-	case strings.HasPrefix(path, ".") && !strings.ContainsAny(path[1:], ".[]|( "):
-		return listAt(data, path[1:])
-	}
-	res, err := jqx.Run(path, output.Plain(data), nil)
-	if err != nil {
-		return nil
-	}
-	if len(res) == 1 {
-		if arr, ok := res[0].([]any); ok {
-			return arr
-		}
-	}
-	return res
-}
-
-func listAt(data any, field string) []any {
-	o, ok := data.(*output.Object)
-	if !ok {
-		return nil
-	}
-	v, _ := o.Get(field)
-	arr, _ := v.([]any)
-	return arr
 }
 
 // streamItem writes one item as a JSON line (with --jq applied).

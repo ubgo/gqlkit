@@ -10,6 +10,8 @@ import (
 	"maps"
 	"math/big"
 	"slices"
+	"strings"
+	"sync"
 
 	"github.com/itchyny/gojq"
 )
@@ -17,20 +19,14 @@ import (
 // Run evaluates expr over v with the given $variables and returns every
 // result.
 func Run(expr string, v any, vars map[string]any) ([]any, error) {
-	q, err := gojq.Parse(expr)
-	if err != nil {
-		return nil, fmt.Errorf("jq %q: %w", expr, err)
-	}
 	names := slices.Sorted(maps.Keys(vars))
-	dollar := make([]string, len(names))
 	values := make([]any, len(names))
 	for i, n := range names {
-		dollar[i] = "$" + n
 		values[i] = Normalize(vars[n])
 	}
-	code, err := gojq.Compile(q, gojq.WithVariables(dollar))
+	code, err := compile(expr, names)
 	if err != nil {
-		return nil, fmt.Errorf("jq %q: %w", expr, err)
+		return nil, err
 	}
 	iter := code.Run(Normalize(v), values...)
 	var out []any
@@ -48,6 +44,34 @@ func Run(expr string, v any, vars map[string]any) ([]any, error) {
 		}
 		out = append(out, r)
 	}
+}
+
+// compiled holds every expression compiled so far, by its variables' names
+// and its text. A table runs each column's path once per row, and parsing
+// costs far more than running. The code is read-only once compiled, and a
+// process only ever sees the few expressions of its command list.
+var compiled sync.Map // string to *gojq.Code
+
+// compile parses and compiles expr with the given variable names, once.
+func compile(expr string, names []string) (*gojq.Code, error) {
+	key := strings.Join(names, " ") + "\x00" + expr
+	if c, ok := compiled.Load(key); ok {
+		return c.(*gojq.Code), nil
+	}
+	q, err := gojq.Parse(expr)
+	if err != nil {
+		return nil, fmt.Errorf("jq %q: %w", expr, err)
+	}
+	dollar := make([]string, len(names))
+	for i, n := range names {
+		dollar[i] = "$" + n
+	}
+	code, err := gojq.Compile(q, gojq.WithVariables(dollar))
+	if err != nil {
+		return nil, fmt.Errorf("jq %q: %w", expr, err)
+	}
+	compiled.Store(key, code)
+	return code, nil
 }
 
 // One evaluates expr and returns its single result; ok is false when it
@@ -68,16 +92,11 @@ func Truthy(v any) bool {
 	return v != nil && v != false
 }
 
-// Check reports whether expr is valid jq, without running it.
-func Check(expr string) error {
-	q, err := gojq.Parse(expr)
-	if err == nil {
-		_, err = gojq.Compile(q)
-	}
-	if err != nil {
-		return fmt.Errorf("jq %q: %w", expr, err)
-	}
-	return nil
+// Check reports whether expr is valid jq that uses no $variables but vars,
+// without running it.
+func Check(expr string, vars ...string) error {
+	_, err := compile(expr, slices.Sorted(slices.Values(vars)))
+	return err
 }
 
 // Normalize turns any Go value into the types gojq accepts (maps, slices,

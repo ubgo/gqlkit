@@ -139,10 +139,8 @@ func (inv *invocation) write(c *commandspec.Command, data any, f format) error {
 	if c != nil && c.Output != nil {
 		o.Columns, o.From = c.Output.Columns, c.Output.From
 	}
-	if o.From == "" && c != nil && c.Paging != nil && f.def.Kind == commandspec.FormatTable && inv.g.jq == "" {
-		if _, isList := data.([]any); !isList {
-			data = orderedItems(data, c.Paging.Items)
-		}
+	if o.From == "" && c != nil && c.Paging != nil && inv.g.jq == "" {
+		o.From = c.Paging.Items
 	}
 	err := output.Write(inv.app.out, data, o)
 	if errors.Is(err, output.ErrUsage) {

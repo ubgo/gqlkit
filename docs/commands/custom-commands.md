@@ -440,7 +440,7 @@ Any other error from a handler ends with exit 1 and code `api_error`. A name you
 
 Two things can drift: the Go registrations against the list, and the committed generated code against the schema and `gen/main.go`.
 
-`app.Run` first compares every custom command, wrapper, hook and `go` format the list declares with what Go registered, both ways, and panics with both lists when they differ. `app.Check()` runs the same comparison and returns the error, so a test catches the mistake before a user does. From [`example-commands/e2e_test.go`](../../example-commands/e2e_test.go):
+`app.Run` first compares every custom command, wrapper, hook and `go` format the list declares with what Go registered, both ways, and panics with both lists when they differ. `app.Check()` runs the same comparison and returns the error, so a test catches the mistake before a user does; it also parses every jq path and template of the list, since a broken one shows only when its command prints, after the request. From [`example-commands/e2e_test.go`](../../example-commands/e2e_test.go):
 
 ```go
 // TestRegistrations runs the start-up check: every custom command and hook

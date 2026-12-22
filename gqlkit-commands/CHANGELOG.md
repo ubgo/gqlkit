@@ -10,6 +10,7 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - Table columns computed by a Go function (`commandspec.Column.Func`) and confirmations decided by a Go condition (`commandspec.Confirm.If`), in place of jq strings.
 - `Options.MaskSecrets`: a mask mode an app switches on from its own flag or environment variable, for AI agents. While it is on, every secret field prints as the mask in every format (key-value exports and `--show-secrets` included), `api graphql` masks fields named like a secret field, and custom commands ask `Ctx.MaskSecrets()` and print `Ctx.Mask()`. A tool that hands values to other programs (an `export`) can then run in an agent's session without putting a secret into its transcript.
 - Conditional secret fields (`secrets.when`, a command's `secretWhen`): a value is masked only where the Boolean field beside it is true or missing, so an export masks its secret values and prints its plain ones.
+- `App.Check` also parses every jq path and template of the list (columns, `From`, format paths, paging, `Confirm.When`, lookups, `CodePath`), so a test finds a broken one. `Run` still compares only the registrations.
 
 ### Changed (breaking, before the first tag)
 - The runner no longer imports `pkg/commandgen`: an app binary stops linking the generator and its dependencies. `commands.FlagName` is now an alias of `commandspec.FlagSetting` (same fields), and llms.txt and `describe` read the shared `commandspec` helpers.
@@ -26,6 +27,8 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - `Ctx.Call` with an argument the command does not have fails; it left the argument out of the request without a word. That, an unknown command in `Ctx.Call` and an unknown value name end with the code `internal`, not `api_error`: they are mistakes in the app's Go code.
 - `Mount` refuses a command whose own flag has the name or short form of one of the app's persistent flags (an API argument `host` beside the app's `--host`). The command's flag hid the app's, so a `Send` that reads `--host` got the argument's value; a shared short form panicked at run time.
 - The flags a wrapped command declares (`CustomSpec.Flags`) and the short form of a secret argument are mounted. The help left them out while llms.txt and `describe` named them.
+- A table whose rows are at a path (`Output.From: ".rows"`) prints them with `--all` and with `--jq .rows`; both have the rows already, and the table was empty.
+- A table of 1,000 rows takes 4 ms in place of 10: a jq expression is compiled once per process.
 - Secrets that could print unmasked: with `--select`, a secret field under an alias, one the default selection does not have, or one whose value is an object; in the mask mode, an aliased field in `api graphql`; with `Output.Unwrap` off, every secret field; an answer that is itself a secret string.
 - A before hook that ran on a command with a secret inside an input object (`input.password`) made the runner send the text `[redacted]` in place of the secret.
 - A secret typed at the prompt is sent as typed; spaces around it were cut.

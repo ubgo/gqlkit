@@ -303,3 +303,47 @@ func TestWrapperFlags(t *testing.T) {
 		t.Fatalf("exit %d, quiet %v, %s", r.code, quiet, r.stderr)
 	}
 }
+
+// TestCheckParsesPaths: Check names every jq path and template of the list
+// that does not parse. Such a path used to fail when its command printed,
+// after the request was sent.
+func TestCheckParsesPaths(t *testing.T) {
+	t.Parallel()
+	const bad = ".["
+	l := decodeList(t, genList(t, `type Todo { id: ID! } type Query { todos(limit: Int, offset: Int): [Todo!]! }`,
+		commandgen.Hook(func(m *commandgen.Model) error { m.App.Name = "acme"; return nil })))
+	c := l.Commands[0]
+	column := []commandspec.Column{{Title: "ID", Path: bad}}
+	l.Values = map[string]*commandspec.Value{"team": {Fallback: &commandspec.Fallback{Query: "{todos{id}}", Pick: ".todos[] | select(.id == $nope)"}}}
+	l.Arguments = map[string]*commandspec.ListBinding{"teamId": {Resolve: &commandspec.Resolve{Query: "{todos{id}}", Uses: []string{"team"}, Pick: ".todos[] | select(.id == $team) |"}}}
+	l.Errors.CodePath = bad
+	l.Output.Formats = map[string]*commandspec.Format{
+		"wide": {Kind: commandspec.FormatTable, Columns: column, From: bad},
+		"env":  {Kind: commandspec.FormatKeyValue, Key: "id", Value: bad},
+		"ids":  {Kind: commandspec.FormatLines, Path: bad},
+		"line": {Kind: commandspec.FormatTemplate, Text: "{{.id"},
+	}
+	c.Output = &commandspec.CommandOutput{Columns: column, From: bad, Define: map[string]*commandspec.Format{"mine": {Kind: commandspec.FormatLines, Path: bad}}}
+	c.Confirm = &commandspec.Confirm{When: bad}
+	c.Paging = &commandspec.PagingSpec{Style: commandspec.PagingOffset, Items: bad, Next: bad, HasNext: bad, TotalPages: bad}
+	a := MustMount(appRoot(), l, Options{Send: func(context.Context, *cobra.Command, Request) (*Response, error) { return nil, nil }})
+	err := a.Check()
+	if err == nil {
+		t.Fatal("nothing found")
+	}
+	at := "command " + c.Name + ": "
+	want := []string{
+		"value team: Fallback.Pick: ", "resolver teamId: Pick: ", "Errors.CodePath: ",
+		"format wide: column ID: ", "format wide: From: ", "format env: ", "format ids: Path: ", "format line: ",
+		at + "Output: column ID: ", at + "Output.From: ", at + "format mine: Path: ", at + "Confirm.When: ",
+		at + "Paging.Items: ", at + "Paging.Next: ", at + "Paging.HasNext: ", at + "Paging.TotalPages: ",
+	}
+	for _, w := range want {
+		if !strings.Contains(err.Error(), w) {
+			t.Errorf("no %q in\n%v", w, err)
+		}
+	}
+	if n := strings.Count(err.Error(), "\n") + 1; n != len(want) {
+		t.Errorf("%d problems for %d faults:\n%v", n, len(want), err)
+	}
+}

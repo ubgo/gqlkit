@@ -97,3 +97,23 @@ func TestRequiredPagingArguments(t *testing.T) {
 		t.Errorf("help marks an argument the runner fills as required:\n%s", r.stdout)
 	}
 }
+
+// TestRowsPathWithCollectedItems (regression): a table's From leads from
+// the whole answer to its rows. --all and --jq '.rows' already have the
+// rows, and the table was empty.
+func TestRowsPathWithCollectedItems(t *testing.T) {
+	t.Parallel()
+	list := genListWith(t, pagedSDL, commandgen.Config{}, commandgen.Hook(func(m *commandgen.Model) error {
+		m.App.Name = "acme"
+		c := m.Field("byPage")
+		c.Output = &commandspec.CommandOutput{From: ".rows", Columns: commandspec.Columns("id")}
+		return m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "size", Page: "page", HasNext: ".more", Items: ".rows"})
+	}))
+	for _, args := range []string{"", "--all", "--limit 5", "--jq .rows"} {
+		e := newEnv(t, list)
+		e.fake.on("byPage", `{"rows":[{"id":"t_1"}],"more":false}`)
+		if r := e.run("", strings.Fields("by-page -o table "+args)...); r.code != 0 || r.stdout != "ID\nt_1\n" {
+			t.Errorf("%q: exit %d %q %s", args, r.code, r.stdout, r.stderr)
+		}
+	}
+}
