@@ -50,7 +50,7 @@ func TestNumbersPrintInFull(t *testing.T) {
 				t.Errorf("%s of %s: exit %d %s%s", args, id, r.code, r.stdout, r.stderr)
 			}
 		}
-		if r := e.run("", "close-team", "--dry-run"); r.code != 0 || !strings.Contains(r.stdout, `"teamId":"$fallback"`) {
+		if r := e.run("", "close-team", "--dry-run"); r.code != 0 || !strings.Contains(r.stdout, `"teamId":"$fallback:teamId"`) {
 			t.Errorf("dry run: exit %d %s%s", r.code, r.stdout, r.stderr)
 		}
 		for _, q := range e.fake.requests() {

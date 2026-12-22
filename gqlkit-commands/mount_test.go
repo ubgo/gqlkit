@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -204,6 +205,13 @@ func TestSendErrors(t *testing.T) {
 		return nil, errors.New("dial tcp: connection refused")
 	}); code != commandspec.ExitUnavailable || e.Code != commandspec.CodeUnavailable || !strings.Contains(e.Message, "connection refused") {
 		t.Fatalf("plain error: %d %+v", code, e)
+	}
+	// HTTPSender's prepare refusing with a *Error keeps its exit.
+	refuse := HTTPSender("http://127.0.0.1:1/graphql", func(*http.Request) error {
+		return Exit(commandspec.ExitUnauthenticated, "no_token", "run acme login first")
+	})
+	if code, e := run(refuse); code != commandspec.ExitUnauthenticated || e.Code != "no_token" {
+		t.Fatalf("prepare's refusal: %d %+v", code, e)
 	}
 	e := shopEnv(t)
 	rows := []struct {

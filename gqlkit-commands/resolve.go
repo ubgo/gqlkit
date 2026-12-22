@@ -51,10 +51,10 @@ func (inv *invocation) resolve(key string) (any, error) {
 		return nil, err
 	}
 	if inv.g.dryRun {
-		inv.lookups = append(inv.lookups, map[string]any{"resolve": key, "document": r.Query, "variables": vars})
-		return "$resolved:" + key, nil
+		inv.lookups = append(inv.lookups, dryLookup{Resolve: key, Document: r.Query, Variables: vars})
+		return pendingPrefix + "resolved:" + key, nil
 	}
-	ans, err := inv.send(&call{command: "resolve " + key, kind: commandspec.KindQuery, doc: r.Query, vars: vars})
+	ans, err := inv.send(&call{command: resolveCommand + key, kind: commandspec.KindQuery, doc: r.Query, vars: vars})
 	if err != nil {
 		return nil, err
 	}

@@ -20,8 +20,9 @@ const redacted = "[redacted]"
 
 // Request is one GraphQL request the runner asks the app to send.
 type Request struct {
-	// Command is the running command's name ("todo list"); "" for a lookup
-	// made outside one.
+	// Command is the running command's name ("todo list"), "lookup" for a
+	// value's fallback or a Query lookup, "resolve <key>" for a resolver,
+	// "api graphql" for a raw document. Hooks match the same names.
 	Command string
 	// Operation is the root field ("todos"); "" for a raw document.
 	Operation string

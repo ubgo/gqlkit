@@ -13,11 +13,13 @@ import (
 )
 
 // HTTPSender is a small default Sender for an app that only needs a plain
-// POST of {query, variables} to url: prepare adds what the
-// app needs to each request (an Authorization header, a User-Agent) and
-// may refuse with an error (no token). It makes one attempt with the
-// context's deadline; an app that wants retries or other transports
-// writes its own Sender. A non-GraphQL error body ({"error":{"code",
+// POST of {query, variables} to url: prepare adds what the app needs to
+// each request (an Authorization header, a User-Agent) and may refuse it.
+// A refusal that is a *Error keeps its exit code (no token: exit 3 with
+// commands.Exit(commandspec.ExitUnauthenticated, ...)); any other error is
+// exit 8, as a transport failure. It makes one attempt with the context's
+// deadline; an app that wants retries or other transports writes its own
+// Sender. A non-GraphQL error body ({"error":{"code",
 // "message"}}, {"error":"..."}, {"code","message"}, {"message"}) keeps its
 // code and message for the error mapping.
 func HTTPSender(url string, prepare func(*http.Request) error) Sender {

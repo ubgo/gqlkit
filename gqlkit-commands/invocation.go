@@ -41,7 +41,7 @@ type invocation struct {
 
 	values   map[string]resolvedValue
 	resolved map[string]any
-	lookups  []map[string]any // dry-run: requests a real run would make first
+	lookups  []dryLookup // dry-run: requests a real run would make first
 	// answers caches lookup answers by document and variables, so values
 	// whose fallbacks share one query send it once per run.
 	answers map[string]any
