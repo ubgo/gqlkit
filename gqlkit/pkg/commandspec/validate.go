@@ -213,7 +213,7 @@ func (ck *checker) errors() {
 // named ones.
 func (ck *checker) exits(key string, exits map[string]int) {
 	for code, exit := range exits {
-		if exit >= ExitOK && exit <= ExitPartial {
+		if _, base := ExitNames[exit]; base {
 			continue
 		}
 		if _, ok := ck.list.Errors.Exits[strconv.Itoa(exit)]; !ok {

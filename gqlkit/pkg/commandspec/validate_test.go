@@ -119,6 +119,26 @@ func TestValidate(t *testing.T) {
 	}
 }
 
+// TestEveryBaseExitMaps (regression): an error map took only the base
+// exits from 0 to 11, read off the constants' order, and refused
+// ExitInterrupted (130). Every base exit, and only those or the app's own,
+// may be mapped.
+func TestEveryBaseExitMaps(t *testing.T) {
+	t.Parallel()
+	for exit := range ExitNames {
+		l := &List{Errors: Errors{Exact: map[string]int{"X": exit}}}
+		FillList(l)
+		if err := ValidateList(l); err != nil {
+			t.Errorf("exit %d: %v", exit, err)
+		}
+	}
+	l := &List{Errors: Errors{Exact: map[string]int{"X": 12}}}
+	FillList(l)
+	if err := ValidateList(l); err == nil {
+		t.Error("exit 12, neither base nor the app's, was taken")
+	}
+}
+
 // TestClosedSets guards the rule of constants.go: a closed set is an
 // exported *Values slice, complete, and checked somewhere.
 func TestClosedSets(t *testing.T) {

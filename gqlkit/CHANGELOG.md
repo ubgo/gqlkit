@@ -26,6 +26,7 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - The summary no longer says that every paging comes "from hook": `PagingFromHook` and `SummaryPaged.From` are gone.
 
 ### Fixed
+- `commandspec.ValidateList` accepts every base exit code in an error map; it refused `ExitInterrupted` (130).
 - `pkg/commandgen`: a union whose members answer one field name with two types generates: the later one is asked for as `<Member>_<field>`. The document was invalid and generation failed.
 - `pkg/commandgen`: a list-of-lists argument takes one inner list as JSON per use of its flag; it could not be given.
 - `pkg/commandgen`: a default a hook sets on an optional argument is sent (`SendDefault` is set for it); the help showed it and the server never got it. A whole-number default above 2^53 is no longer rounded.
