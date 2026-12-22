@@ -9,22 +9,26 @@ import (
 )
 
 // builtins are the commands the runner adds beside the generated ones, as
-// the list's Agents settings turn them on: describe and api graphql. Version, completion
-// and sign-in are the app's own.
-func (inv *invocation) builtins() []*cobra.Command {
+// the list's Agents settings turn them on: describe and api graphql.
+// Version, completion and sign-in are the app's own.
+func (inv *invocation) builtins() ([]*cobra.Command, error) {
 	var out []*cobra.Command
 	if commandspec.IsTrue(inv.list.Agents.Describe) {
 		out = append(out, inv.describeCommand())
 	}
 	if commandspec.IsTrue(inv.list.Agents.RawAPI) {
-		out = append(out, inv.apiCommand())
+		api, err := inv.apiCommand()
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, api)
 	}
-	return out
+	return out, nil
 }
 
 // apiCommand is `api graphql`: a raw document through the app's Send, with
 // the same output, error mapping and --dry-run as the generated commands.
-func (inv *invocation) apiCommand() *cobra.Command {
+func (inv *invocation) apiCommand() (*cobra.Command, error) {
 	api := &cobra.Command{Use: commandspec.BuiltinAPI, Short: "Raw API calls for what the commands do not cover"}
 	var query, file string
 	var rawVars []string
@@ -91,7 +95,9 @@ func (inv *invocation) apiCommand() *cobra.Command {
 	g.Flags().StringArrayVar(&rawVars, "var", nil, "variable NAME=VALUE (repeatable)")
 	// The output flags of a generated command (no --select: the document
 	// is the selection).
-	_ = inv.translationFlags(inv.app.root, g, &commandspec.Command{Name: "api graphql", Kind: commandspec.KindCustom})
+	if err := inv.translationFlags(inv.app.root, g, &commandspec.Command{Name: "api graphql", Kind: commandspec.KindCustom}); err != nil {
+		return nil, err
+	}
 	api.AddCommand(g)
-	return api
+	return api, nil
 }

@@ -46,7 +46,11 @@ func (inv *invocation) mount(root *cobra.Command) error {
 			}
 		}
 	}
-	for _, b := range inv.builtins() {
+	builtins, err := inv.builtins()
+	if err != nil {
+		errs = append(errs, err.Error())
+	}
+	for _, b := range builtins {
 		if clash := childNamed(root, b.Name()); clash != nil {
 			errs = append(errs, fmt.Sprintf("built-in %q clashes with the app's own command; turn it off with List.Agents in a generator hook", b.Name()))
 			continue

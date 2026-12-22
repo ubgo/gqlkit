@@ -136,6 +136,12 @@ func TestMountRefusesClashes(t *testing.T) {
 			t.Errorf("%s: %v, want %q", c.name, err, c.want)
 		}
 	}
+	// api graphql alone: a list with no commands still mounts its flags.
+	bare := appRoot()
+	bare.PersistentFlags().StringP("out", "o", "", "the app's own -o")
+	if _, err := Mount(bare, &commandspec.List{}, Options{Send: send}); err == nil || !strings.Contains(err.Error(), "api graphql: translation flag -o clashes") {
+		t.Errorf("api graphql's clash: %v", err)
+	}
 	// A flag of the command's own.
 	for _, edit := range []func(c *commandspec.Command){
 		func(c *commandspec.Command) { c.Args[0].Flag, c.Args[0].Positional = "host", 0 },
