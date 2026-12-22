@@ -24,6 +24,7 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - The summary no longer says that every paging comes "from hook": `PagingFromHook` and `SummaryPaged.From` are gone.
 
 ### Fixed
+- `pkg/commandgen`: every error of `Generate` and `Build` starts with `commandgen: `, once; only some did. `Generate` refuses an empty `Config.Output` before it reads the schema and runs the hooks.
 - `pkg/commandgen`: a page-size, offset or page-number argument the schema requires (`limit: Int!`) gets the first page's value as its default. It showed "(required)", and even `--all` failed without it.
 - `pkg/commandgen`: a `Secrets.Fields` or `Secrets.When` entry the schema does not have fails `Generate`; a misspelt one masked nothing. A secret field read through an interface, and a root field that is itself secret (`Mutation.rollToken`), are masked. The new `Command.SelectSecrets` lists the secret fields `--select` could ask for.
 - `pkg/commandgen`: a command, alias or `Groups` alias a hook gives a taken name (another command's, a group's, a built-in's, `help`) fails `Generate`; some of these failed only at `Mount`, and an alias of a group that has no command did nothing.

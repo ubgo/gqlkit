@@ -417,7 +417,7 @@ Sign-in state, profiles and tokens are not on `Ctx`: they are the app's, and a h
 | `commands.PassExit(err)` | Turn a child process's `*exec.ExitError` into the same exit code, printing nothing (the child already spoke). A child killed by signal n gives 128+n, as in a shell (SIGTERM gives 143). `nil` stays `nil`; other errors pass through. |
 | `commands.SilentExit(code)` | End with `code` and print no error line, for a command whose own output (or a program it ran) already explained the failure. |
 
-Any other error from a handler ends with exit 1 and code `api_error`. Errors from `c.Call` and `c.Query` keep their own code and exit: return them as they are.
+Any other error from a handler ends with exit 1 and code `api_error`. A name your Go code got wrong (a command or an argument `c.Call` does not find, a value the list does not have) ends with exit 1 and code `internal`. Errors from `c.Call` and `c.Query` keep their own code and exit: return them as they are.
 
 ## Mount options
 

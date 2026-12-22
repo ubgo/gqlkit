@@ -57,3 +57,4 @@ Every bug found in the generator or the runner, and the test that rebuilds it fr
 | `--dry-run` parsed the stand-in for a value it does not look up (`$fallback`) as the argument's number and failed. | A stand-in is printed as it is. | `TestNumbersPrintInFull` |
 | `--limit 0` and `--limit -1` printed every item. | The flag takes 1 or more. | `TestLimitTakesOneOrMore` |
 | A paged command whose schema requires the page size or the position asked the person for it, `--all` included. | The generator gives those arguments the first page's value. | `TestRequiredPagingArguments` |
+| `Ctx.Call` ignored an argument name the command does not have, so a misspelt filter returned everything. | It fails with code `internal`, naming the argument. | `TestGoMistakesAreInternal` |

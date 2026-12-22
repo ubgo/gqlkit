@@ -3,8 +3,8 @@ package commands
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -79,11 +79,17 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 // Call runs a generated command by name with the same auth, values,
 // resolvers, retries, hooks and error mapping. vars are keyed by argument
 // name and may leave out bound and resolved arguments. No confirmation is
-// asked: the custom command decides that (Confirm).
+// asked: the custom command decides that (Confirm). A command or an
+// argument the list does not have is an "internal" error.
 func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	cmd := c.inv.list.Command(name)
 	if cmd == nil || cmd.Kind == commandspec.KindCustom && cmd.Field == "" {
-		return nil, fmt.Errorf("Call: %q is not a generated command", name)
+		return nil, internal("Ctx.Call: %q is not a generated command", name)
+	}
+	for _, k := range sortedKeys(vars) {
+		if !slices.ContainsFunc(cmd.Args, func(a *commandspec.Arg) bool { return a.Name == k }) {
+			return nil, internal("Ctx.Call: %s has no argument %q", name, k)
+		}
 	}
 	v, secret, err := c.inv.buildVars(nil, cmd, nil, vars)
 	if err != nil {

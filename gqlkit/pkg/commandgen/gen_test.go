@@ -124,6 +124,9 @@ func TestGenerateErrors(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("err = %v, want %q", err, tc.want)
 			}
+			if !strings.HasPrefix(err.Error(), "commandgen: ") || strings.Count(err.Error(), "commandgen: ") != 1 {
+				t.Errorf("%q does not start with the package's name, once", err)
+			}
 		})
 	}
 }
@@ -171,5 +174,18 @@ func TestDepluralise(t *testing.T) {
 		if got := depluralise(in); got != want {
 			t.Errorf("depluralise(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// TestOutputCheckedFirst: a missing Config.Output is reported before the
+// schema is read and the hooks run.
+func TestOutputCheckedFirst(t *testing.T) {
+	t.Parallel()
+	_, err := Generate(Config{Schema: []string{"missing.graphql"}, Package: "cmdlist"}, Hook(func(*Model) error {
+		t.Error("a hook ran")
+		return nil
+	}))
+	if err == nil || err.Error() != "commandgen: Config.Output is required" {
+		t.Fatalf("err = %v", err)
 	}
 }

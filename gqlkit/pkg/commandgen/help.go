@@ -82,5 +82,5 @@ func (g *generator) checkHelp() error {
 	if len(missing) == 0 {
 		return nil
 	}
-	return fmt.Errorf("commandgen: RequireHelp: %d without help (describe the argument in the schema or set Doc in a hook):\n  %s", len(missing), strings.Join(missing, "\n  "))
+	return fmt.Errorf("RequireHelp: %d without help (describe the argument in the schema or set Doc in a hook):\n  %s", len(missing), strings.Join(missing, "\n  "))
 }

@@ -23,6 +23,7 @@
 package commandgen
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -82,10 +83,10 @@ const (
 // check refuses settings that cannot work.
 func (in InputObjects) check() error {
 	if in.Flatten != nil && *in.Flatten < 0 {
-		return fmt.Errorf("commandgen: Config.InputObjects.Flatten is %d; it must be 0 or more", *in.Flatten)
+		return fmt.Errorf("Config.InputObjects.Flatten is %d; it must be 0 or more", *in.Flatten)
 	}
 	if in.WholeFlag != "" && !wholeFlagPattern.MatchString(strings.ReplaceAll(in.WholeFlag, wholeArgPlaceholder, "x")) {
-		return fmt.Errorf("commandgen: Config.InputObjects.WholeFlag %q is not a flag name (%s stands for the argument's name)", in.WholeFlag, wholeArgPlaceholder)
+		return fmt.Errorf("Config.InputObjects.WholeFlag %q is not a flag name (%s stands for the argument's name)", in.WholeFlag, wholeArgPlaceholder)
 	}
 	return nil
 }
@@ -184,15 +185,23 @@ type Result struct {
 // writes the generated files to cfg.Output. It returns the summary (paged
 // commands, hints, notes) for the caller to print (Summary.Text).
 func Generate(cfg Config, opts ...Option) (*Summary, error) {
+	if cfg.Output == "" {
+		return nil, errors.New("commandgen: Config.Output is required")
+	}
 	res, err := Build(cfg, opts...)
 	if err != nil {
 		return nil, err
 	}
-	if cfg.Output == "" {
-		return nil, fmt.Errorf("commandgen: Config.Output is required")
+	if err := res.write(cfg.Output); err != nil {
+		return nil, fmt.Errorf("commandgen: %w", err)
 	}
-	if err := os.MkdirAll(cfg.Output, 0o755); err != nil {
-		return nil, err
+	return &res.Summary, nil
+}
+
+// write puts the files into dir, making it when it is missing.
+func (res *Result) write(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
 	}
 	names := make([]string, 0, len(res.Files))
 	for name := range res.Files {
@@ -200,33 +209,42 @@ func Generate(cfg Config, opts ...Option) (*Summary, error) {
 	}
 	slices.Sort(names)
 	for _, name := range names {
-		if err := os.WriteFile(filepath.Join(cfg.Output, name), res.Files[name], 0o644); err != nil {
-			return nil, err
+		if err := os.WriteFile(filepath.Join(dir, name), res.Files[name], 0o644); err != nil {
+			return err
 		}
 	}
-	return &res.Summary, nil
+	return nil
 }
 
 // Build is Generate without writing: the model, the files and the summary.
 // Tests and tools that compare the output use it.
 func Build(cfg Config, opts ...Option) (*Result, error) {
+	res, err := build(cfg, opts)
+	if err != nil {
+		return nil, fmt.Errorf("commandgen: %w", err)
+	}
+	return res, nil
+}
+
+// build is Build; Build puts the package's name before its errors.
+func build(cfg Config, opts []Option) (*Result, error) {
 	var o options
 	for _, opt := range opts {
 		opt(&o)
 	}
 	if len(cfg.Schema) == 0 {
-		return nil, fmt.Errorf("commandgen: Config.Schema names no schema file")
+		return nil, fmt.Errorf("Config.Schema names no schema file")
 	}
 	pkg := cfg.Package
 	if pkg == "" {
 		pkg = filepath.Base(cfg.Output)
 	}
 	if pkg == "" || pkg == "." || pkg == string(filepath.Separator) || strings.ContainsAny(pkg, " -.") {
-		return nil, fmt.Errorf("commandgen: Config.Package %q is not a Go package name; set it", pkg)
+		return nil, fmt.Errorf("Config.Package %q is not a Go package name; set it", pkg)
 	}
 	for k, kind := range cfg.Scalars {
 		if !slices.Contains(commandspec.ScalarKinds, kind) {
-			return nil, fmt.Errorf("commandgen: Config.Scalars[%q]: %q is not one of %s", k, kind, strings.Join(commandspec.ScalarKinds, ", "))
+			return nil, fmt.Errorf("Config.Scalars[%q]: %q is not one of %s", k, kind, strings.Join(commandspec.ScalarKinds, ", "))
 		}
 	}
 	if err := cfg.InputObjects.check(); err != nil {

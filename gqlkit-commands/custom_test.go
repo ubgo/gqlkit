@@ -249,3 +249,28 @@ func TestPassExit(t *testing.T) {
 		t.Fatalf("SilentExit: %d", code)
 	}
 }
+
+// TestGoMistakesAreInternal: a name the app's Go code got wrong ends with
+// code "internal". An argument Ctx.Call did not know was left out of the
+// request without a word.
+func TestGoMistakesAreInternal(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		handler Handler
+		want    string
+	}{
+		"command":  {func(c *Ctx) error { _, err := c.Call("order nope", nil); return err }, `"order nope" is not a generated command`},
+		"argument": {func(c *Ctx) error { _, err := c.Call("order show", map[string]any{"identifier": "o_1"}); return err }, `order show has no argument "identifier"`},
+		"value":    {func(c *Ctx) error { _, err := c.RequireValue("nope"); return err }, `no value "nope"`},
+	} {
+		e := customEnv(t)
+		e.setup = func(a *App) {
+			register(a)
+			a.Handle("var rotate", tc.handler)
+		}
+		r := e.run("", "var", "rotate", "K")
+		if r.code != commandspec.ExitAPIError || !strings.Contains(r.stderr, `"code":"internal"`) || !strings.Contains(r.stderr, strings.ReplaceAll(tc.want, `"`, `\"`)) || len(e.fake.requests()) != 0 {
+			t.Errorf("%s: exit %d, %d requests, %s", name, r.code, len(e.fake.requests()), r.stderr)
+		}
+	}
+}

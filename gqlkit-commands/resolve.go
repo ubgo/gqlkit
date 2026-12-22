@@ -32,7 +32,7 @@ func (inv *invocation) canResolve(key string) bool {
 func (inv *invocation) resolve(key string) (any, error) {
 	b := inv.list.Arguments[key]
 	if b == nil || b.Resolve == nil {
-		return nil, fmt.Errorf("no resolver %q in the command list", key)
+		return nil, internal("the list has no resolver %q", key)
 	}
 	r := b.Resolve
 	if x, ok := inv.resolved[key]; ok && r.Cache != commandspec.CacheNone {

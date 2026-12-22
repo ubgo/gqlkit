@@ -27,11 +27,11 @@ func funcRef(v reflect.Value) (path, name string, err error) {
 	slash := strings.LastIndex(full, "/")
 	dot := strings.Index(full[slash+1:], ".")
 	if dot < 0 {
-		return "", "", fmt.Errorf("commandgen: cannot name the Go function %q", full)
+		return "", "", fmt.Errorf("cannot name the Go function %q", full)
 	}
 	path, name = full[:slash+1+dot], full[slash+1+dot+1:]
 	if path == "main" || !token.IsIdentifier(name) || !token.IsExported(name) {
-		return "", "", fmt.Errorf("commandgen: the Go function %s cannot be written into the generated code; use an exported top-level function of an importable package (not main, not a closure or method)", full)
+		return "", "", fmt.Errorf("the Go function %s cannot be written into the generated code; use an exported top-level function of an importable package (not main, not a closure or method)", full)
 	}
 	return path, name, nil
 }
@@ -75,7 +75,7 @@ func (m *Model) Imports() ([]GoImport, error) {
 	for p := range paths {
 		a := importAlias(p)
 		if other, ok := byAlias[a]; ok && other != p {
-			return nil, fmt.Errorf("commandgen: Go functions from %s and %s: both packages would be %q in the generated code; move one", other, p, a)
+			return nil, fmt.Errorf("imports: Go functions from %s and %s: both packages would be %q in the generated code; move one", other, p, a)
 		}
 		byAlias[a] = p
 		out = append(out, GoImport{Alias: a, Path: p})

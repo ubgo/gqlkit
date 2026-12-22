@@ -34,6 +34,15 @@ func usage(format string, args ...any) *Error {
 	return &Error{Code: commandspec.CodeUsage, Message: fmt.Sprintf(format, args...), Exit: commandspec.ExitUsage}
 }
 
+// internal is a mistake in the app's Go code, not in what the person typed:
+// a command, value or variable name the list does not have.
+func internal(format string, args ...any) *Error {
+	return &Error{Code: commandspec.CodeInternal, Message: errPrefix + fmt.Sprintf(format, args...), Exit: commandspec.ExitAPIError}
+}
+
+// errPrefix starts the messages meant for the app's author.
+const errPrefix = "gqlkit-commands: "
+
 // exitError is returned by PassExit: it carries a child's exit code and
 // prints nothing, since the child already spoke on stderr.
 type exitError struct{ code int }

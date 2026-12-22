@@ -55,7 +55,7 @@ func (inv *invocation) mount(root *cobra.Command) error {
 	}
 	groupsRefuseArgs(root)
 	if len(errs) > 0 {
-		return fmt.Errorf("gqlkit-commands: %s", strings.Join(errs, "; "))
+		return fmt.Errorf(errPrefix+"%s", strings.Join(errs, "; "))
 	}
 	return nil
 }

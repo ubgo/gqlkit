@@ -132,13 +132,13 @@ type hookReg struct {
 // App.Name takes the root's name. Run the app with App.Run.
 func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, error) {
 	if root == nil {
-		return nil, errors.New("gqlkit-commands: Mount needs the app's root command")
+		return nil, errors.New(errPrefix + "Mount needs the app's root command")
 	}
 	if list == nil {
-		return nil, errors.New("gqlkit-commands: Mount needs a command list")
+		return nil, errors.New(errPrefix + "Mount needs a command list")
 	}
 	if opts.Send == nil {
-		return nil, errors.New("gqlkit-commands: Options.Send is required: the app sends every request")
+		return nil, errors.New(errPrefix + "Options.Send is required: the app sends every request")
 	}
 	l := list
 	if l.App.Name == "" {
@@ -146,11 +146,11 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	}
 	commandspec.FillList(l)
 	if err := commandspec.ValidateList(l); err != nil {
-		return nil, fmt.Errorf("gqlkit-commands: command list: %w", err)
+		return nil, fmt.Errorf(errPrefix+"command list: %w", err)
 	}
 	for k := range opts.Flags {
 		if !slices.Contains(commandspec.GlobalFlagValues, k) {
-			return nil, fmt.Errorf("gqlkit-commands: Options.Flags[%q] is not a translation flag (one of %s)", k, strings.Join(commandspec.GlobalFlagValues, ", "))
+			return nil, fmt.Errorf(errPrefix+"Options.Flags[%q] is not a translation flag (one of %s)", k, strings.Join(commandspec.GlobalFlagValues, ", "))
 		}
 	}
 	a := &App{
@@ -178,7 +178,7 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 		a.clashPrefix = commandspec.ClashPrefix
 	}
 	if !clashPrefixPattern.MatchString(a.clashPrefix) {
-		return nil, fmt.Errorf("gqlkit-commands: Options.ClashPrefix %q must start with a letter and hold only lowercase letters, digits and hyphens (\"cli-\", \"x-\")", opts.ClashPrefix)
+		return nil, fmt.Errorf(errPrefix+"Options.ClashPrefix %q must start with a letter and hold only lowercase letters, digits and hyphens (\"cli-\", \"x-\")", opts.ClashPrefix)
 	}
 	a.inv = newInvocation(a, context.Background())
 	if err := a.inv.mount(root); err != nil {
@@ -290,7 +290,7 @@ func (a *App) Check() error {
 			extra = append(extra, r)
 		}
 	}
-	return fmt.Errorf("gqlkit-commands: the command list and the Go registrations differ; declared but not registered: %v; registered but not declared: %v", missing, extra)
+	return fmt.Errorf(errPrefix+"the command list and the Go registrations differ; declared but not registered: %v; registered but not declared: %v", missing, extra)
 }
 
 func isTTY(v any) bool {

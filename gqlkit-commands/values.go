@@ -40,7 +40,7 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 	}
 	v := inv.list.Values[name]
 	if v == nil {
-		return resolvedValue{}, fmt.Errorf("unknown value %q", name)
+		return resolvedValue{}, internal("the list has no value %q", name)
 	}
 	var tried []string
 	set := func(val, src string) (resolvedValue, error) {
@@ -191,7 +191,7 @@ func decodeJSON(raw []byte) (any, error) {
 
 // ErrDryRun is what Query returns in a dry run: the lookup is listed under
 // "lookups" and not sent. Options.Value returns it as it is.
-var ErrDryRun = errors.New("gqlkit-commands: dry run: the lookup is listed, not sent")
+var ErrDryRun = errors.New(errPrefix + "dry run: the lookup is listed, not sent")
 
 // queryKey carries the run into the context Options.Value gets.
 type queryKey struct{}
@@ -212,7 +212,7 @@ type queryScope struct {
 func Query(ctx context.Context, document string, vars map[string]any) (json.RawMessage, error) {
 	q, _ := ctx.Value(queryKey{}).(*queryScope)
 	if q == nil {
-		return nil, errors.New("gqlkit-commands: Query needs the context the runner gives Options.Value")
+		return nil, internal("Query needs the context the runner gives Options.Value")
 	}
 	if q.inv.g.dryRun {
 		q.inv.lookups = append(q.inv.lookups, map[string]any{"value": q.value, "document": document, "variables": nonNil(vars)})
