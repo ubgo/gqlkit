@@ -216,7 +216,7 @@ tasks:
       - cd example-commands && GOWORK=off go test -count=1 ./...
 
   commands:lint:
-    desc: Lint the command-line packages with stricter rules than task lint (wrapped errors, unused parameters, long or branching functions, duplicate blocks; rules in .golangci.commands.yml) and check their comments and docs for the removed config's wording and commented-out code (scripts/check-commands-source.py)
+    desc: Lint the command-line packages with stricter rules than task lint (wrapped errors, unused parameters, long or branching functions, duplicate blocks; rules in .golangci.commands.yml) and check their comments and docs for the removed config's wording, commented-out code, docs word budgets and repeated paragraphs (scripts/check-commands-source.py)
     cmds:
       - python3 scripts/check-commands-source.py
       - cd gqlkit && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./pkg/commandspec/... ./pkg/commandgen/... ./pkg/graphqlclient/...
