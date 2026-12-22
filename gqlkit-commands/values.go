@@ -138,7 +138,13 @@ func (inv *invocation) runFallback(fb *commandspec.Fallback) (string, bool, erro
 	if err != nil {
 		return "", false, err
 	}
-	x, ok, err := jqx.One(fb.Pick, data, inv.valueVars())
+	known := inv.valueVars()
+	for name := range inv.list.Values {
+		if _, ok := known[name]; !ok {
+			known[name] = nil // a value that is not set is null, not an unknown variable
+		}
+	}
+	x, ok, err := jqx.One(fb.Pick, data, known)
 	if err != nil || !ok {
 		return "", false, err
 	}

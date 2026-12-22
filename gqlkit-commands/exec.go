@@ -82,7 +82,7 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 	if inv.g.dryRun {
 		return nil, inv.printDryRun(c, cl)
 	}
-	if err := inv.confirm(c, cl.vars); err != nil {
+	if err := inv.confirm(c, cl); err != nil {
 		return nil, err
 	}
 	if inv.g.all {
@@ -91,8 +91,7 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 		}
 		return nil, inv.runPaged(c, cl, mayStream)
 	}
-	if c.Paging != nil && c.Paging.Max > 0 && inv.g.limit > c.Paging.Max {
-		// More items than one page may hold: follow pages up to --limit.
+	if inv.needsPager(c, cl.vars) {
 		return nil, inv.runPaged(c, cl, mayStream)
 	}
 	if inv.g.limit > 0 && c.Paging != nil && c.Paging.Limit != "" {
@@ -183,8 +182,8 @@ func isNameChar(b byte) bool {
 
 // confirm asks before a command that has a confirmation; without a
 // terminal and no --yes it stops with exit 10.
-func (inv *invocation) confirm(c *commandspec.Command, vars map[string]any) error {
-	msg, need, err := inv.confirmMessage(c, vars)
+func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
+	msg, need, err := inv.confirmMessage(c, cl)
 	if err != nil || !need || inv.g.yes {
 		return err
 	}
@@ -210,7 +209,10 @@ func (inv *invocation) askYes(msg, noTTY string) error {
 }
 
 // confirmMessage is the filled confirmation text and whether one is needed.
-func (inv *invocation) confirmMessage(c *commandspec.Command, vars map[string]any) (string, bool, error) {
+// The condition reads the real variables; the text shows a secret as
+// [redacted], since it goes to the terminal and into a dry run.
+func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string, bool, error) {
+	vars := cl.vars
 	if c.Confirm == nil {
 		return "", false, nil
 	}
@@ -231,6 +233,7 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, vars map[string]an
 	if msg == "" {
 		msg = "Run " + c.Name + "?"
 	}
+	vars = redactVars(vars, cl.secretVars)
 	all := inv.valueVars()
 	for k, v := range vars {
 		all[k] = v
@@ -258,7 +261,7 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 	out.Set("kind", cl.kind)
 	out.Set("document", cl.doc)
 	out.Set("variables", redactVars(cl.vars, cl.secretVars))
-	if msg, need, err := inv.confirmMessage(c, cl.vars); err == nil && need {
+	if msg, need, err := inv.confirmMessage(c, cl); err == nil && need {
 		out.Set("confirm", msg)
 	}
 	return output.WriteJSONLine(inv.app.out, out)

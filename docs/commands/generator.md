@@ -200,7 +200,7 @@ Table columns are `commandspec.Column{Title, Path, Func, Width}`; `commandspec.C
 | `Var`, `Field` | the variable and the input field path | Where the value goes in the variables. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `duration`, `json`, `object` (the whole input object). |
 | `Required` | non-null with no default | Missing: exit 2. Help, `describe` and llms.txt say "required" only when nothing else covers it (`a.Needed()`): no default, no value or lookup. |
-| `Default`, `SendDefault` | the schema default, not sent | A default a hook sets with `SendDefault: true` is sent when the flag is not given. A default on a `Required` argument is always sent (the server has none for it), so the argument is neither marked required nor refused: `apply: Boolean!` with `Default: true` and `Invert{Flag: "preview"}` runs without `--preview`. |
+| `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (the generator sets `SendDefault`); set `SendDefault: true` yourself to send the schema's default too. A default on a `Required` argument is always sent (the server has none for it), so the argument is neither marked required nor refused: `apply: Boolean!` with `Default: true` and `Invert{Flag: "preview"}` runs without `--preview`. |
 | `Choices` | enum values | Allowed values. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias. `""` means no flag. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
@@ -225,7 +225,7 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `App.Summary` | `""` | One line for `describe` and `llms.txt`. |
 | `Groups` | none | Group aliases: `map[string][]string{"var": {"vars"}}`. |
 | `ListVerb` | `""` (`list`) | The verb a bare group (`acme todo`) runs. |
-| `Flags.Lists.Comma` | `enums` | A list flag repeats (`--tag a --tag b`); `Comma` says which also split one value at commas: `enums`, `all` or `none`. |
+| `Flags.Lists.Comma` | `enums` | A list flag repeats (`--tag a --tag b`); `Comma` says which also split one value at commas: `enums`, `all` or `none`. For a list of lists each use is one inner list as JSON (`--cell '[1,2]' --cell '[3]'`). |
 | `Flags.Enums.CaseInsensitive` | true | `--role admin` is `ADMIN`. |
 | `Flags.Time.Relative` | true | Time arguments also take ages (`24h`, `7d`) as "now minus". |
 | `Flags.FileRef` | `@` | `--text @notes.txt` reads a file for a `File` argument. `""` turns the prefix off. |
@@ -493,6 +493,7 @@ After the last hook the generator fills defaults and checks the whole list; ever
 - flags: a flag or short form used twice, `help` or `-h` taken, a name a command line cannot hold, a short form that is not one letter (names the generator picked itself are kept apart with a note);
 - positions: a gap in the positions, a required one after an optional one, a secret that is positional;
 - documents: every command, lookup and fallback document is valid against the schema (`invalid document`);
+- paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read;
 - the closed sets (`commandspec.ValidateList`): kinds, `Source` values and lookups that exist, format kinds and their fields, paging styles, `NoFlags` names, exit codes in range, the `Secrets` mode, custom modes and flag types;
 - custom commands: `replace` and `wrap` only on a generated command, and no `Positional` or `Passthrough` on a wrap, which keeps the generated command's own.
 
@@ -553,7 +554,7 @@ Highest first.
 | Setting | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
 | value | its flag | the app's `Options.Value` | `Default` | `Fallback` query | missing required: exit 2 |
-| argument | position or its flag | value or lookup (`Source`) | a hook's `Default` with `SendDefault` | schema default (not sent) | missing required: exit 2 |
+| argument | position or its flag | value or lookup (`Source`) | a hook's `Default` | schema default (not sent) | missing required: exit 2 |
 | output format | the command's `FormatFlag`, then `-o`, then `--json` | `Output.Default` of the command | `Output.Default.TTY` or `.Pipe` of the list | | |
 
 One generated command runs in this order: parse flags, resolve values, run lookups (cached per run), build variables, read secret and file arguments, check `Confirm`, run `before` hooks, hand the request to the app's `Send`, run `after` hooks, map errors, mask secrets, apply `--jq`, write the format, exit.

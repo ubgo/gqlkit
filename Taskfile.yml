@@ -196,18 +196,31 @@ tasks:
 
   # Hidden twin for testlock: every module with GOWORK=off, as CI runs them.
   commands:test:run:
+    # The parts do not depend on each other, so they run side by side.
+    deps:
+      - commands:lint
+      - commands:test:generator
+      - commands:test:runner
+      - commands:test:example
+
+  commands:test:generator:
     cmds:
-      - task: commands:lint
       - cd gqlkit && GOWORK=off go test -count=1 -p 2 ./pkg/commandspec/ ./pkg/commandgen/ ./cmd/gqlkit/
+
+  commands:test:runner:
+    cmds:
       - cd gqlkit-commands && GOWORK=off go test -count=1 -p 2 -race ./...
+
+  commands:test:example:
+    cmds:
       - cd example-commands && GOWORK=off go test -count=1 ./...
 
   commands:lint:
     desc: Lint the command-line packages with stricter rules than task lint (wrapped errors, unused parameters, long or branching functions, duplicate blocks); rules in .golangci.commands.yml
     cmds:
-      - cd gqlkit && GOWORK=off golangci-lint run -c ../.golangci.commands.yml ./pkg/commandspec/... ./pkg/commandgen/... ./pkg/graphqlclient/...
-      - cd gqlkit-commands && GOWORK=off golangci-lint run -c ../.golangci.commands.yml ./...
-      - cd example-commands && GOWORK=off golangci-lint run -c ../.golangci.commands.yml ./...
+      - cd gqlkit && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./pkg/commandspec/... ./pkg/commandgen/... ./pkg/graphqlclient/...
+      - cd gqlkit-commands && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./...
+      - cd example-commands && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./...
 
   docs:commands-screenshots:
     desc: "Re-make docs/commands/screenshots from real runs of the acme example against mockapi (needs Python 3 with Pillow)"
@@ -215,12 +228,29 @@ tasks:
       - sh scripts/commands-screenshots.sh
 
   commands:fuzz:
-    desc: "Fuzz the command-line parser and random schemas (the never-breaks gate) for longer, e.g. task commands:fuzz FUZZTIME=5m"
+    desc: "Fuzz the command-line parser, random schemas and random argument values for longer, all three at once, e.g. task commands:fuzz FUZZTIME=5m"
     vars:
       FUZZTIME: '{{.FUZZTIME | default "2m"}}'
     cmds:
-      - cd gqlkit-commands && GOWORK=off {{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}go test . -run '^$' -fuzz FuzzArgs -fuzztime {{.FUZZTIME}} -parallel 2
-      - cd gqlkit-commands && GOWORK=off {{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}go test . -run '^$' -fuzz FuzzSchemas -fuzztime {{.FUZZTIME}} -parallel 2
+      - "{{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}task commands:fuzz:run FUZZTIME={{.FUZZTIME}}"
+
+  # Hidden twin for testlock: the targets side by side, two workers each.
+  commands:fuzz:run:
+    deps:
+      - {task: commands:fuzz:one, vars: {TARGET: FuzzArgs, FUZZTIME: "{{.FUZZTIME}}"}}
+      - {task: commands:fuzz:one, vars: {TARGET: FuzzSchemas, FUZZTIME: "{{.FUZZTIME}}"}}
+      - {task: commands:fuzz:one, vars: {TARGET: FuzzValues, FUZZTIME: "{{.FUZZTIME}}"}}
+
+  commands:fuzz:one:
+    cmds:
+      - cd gqlkit-commands && GOWORK=off go test . -run '^$' -fuzz '^{{.TARGET}}$' -fuzztime {{.FUZZTIME}} -parallel 2
+
+  commands:matrix:
+    desc: "The combination matrix with many more random rows (schema shapes x hooks x flags x failures), and every generated package compiled, e.g. task commands:matrix ROWS=100000"
+    vars:
+      ROWS: '{{.ROWS | default "40000"}}'
+    cmds:
+      - cd gqlkit-commands && GQLKIT_MATRIX={{.ROWS}} GOWORK=off {{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}go test . -count=1 -timeout 30m -v -run 'Matrix|PartialPages'
 
   example-commands:generate:
     desc: Regenerate example-commands/cmdlist (the generated Go command list and llms.txt) from the mockapi schema with example-commands/gen/main.go

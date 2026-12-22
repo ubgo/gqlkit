@@ -75,7 +75,7 @@ for _, c := range m.Commands {
 }
 ```
 
-On a paged command `--all` follows every page and `--limit N` stops after N items. Without `--all`, `--limit N` asks the server for N items in one request (above the style's `Max`, the runner follows pages up to N). Without either, one request is sent with the server's defaults and the answer is printed as it came.
+On a paged command `--all` follows every page and `--limit N` stops after N items. Without `--all`, `--limit N` asks the server for N items in one request (above the style's `Max`, the runner follows pages up to N). Without either, one request is sent with the server's defaults and the answer is printed as it came. The API's own position and page-size flags (`--offset 20`, `--page 3 --per-page 50`, `--after CURSOR`) work with both: `--all` starts there and reads pages of that size.
 
 ## Styles
 
@@ -142,11 +142,14 @@ When a command is paged and its page-size argument's flag is literally `--limit`
 
 - `--all` stops at `m.Paging.MaxItems` (default 10000) with a note on stderr and exit 0; `--limit` sets a lower stop.
 - A server that gives a next cursor it already gave is stopped with `{"code":"paging_loop",...}` and exit 1, never an endless loop. Offset and page styles move on by themselves and end on a short page, `hasNext` or `totalPages`, else at `maxItems`.
-- An error on any page fails the run with that error's exit code. Collected output (a table, YAML, or JSON on a terminal or with `m.Output.ListStream` off) is printed only when every page came back, so a failed run prints nothing on stdout. Streamed output (JSON in a pipe with `m.Output.ListStream`, the default) prints each item as it arrives: the items of the pages before the failure are already out, and the exit code says the run failed.
+- A paging path the document does not select (a misspelt `HasNext`, a field a filter dropped) fails generation.
+- A page with data and errors keeps its items; the run goes on and ends with exit 11 (`partial`).
+- An error with no data on any page fails the run with that error's exit code. Collected output (a table, YAML, or JSON on a terminal or with `m.Output.ListStream` off) is printed only when every page came back, so a failed run prints nothing on stdout. Streamed output (JSON in a pipe with `m.Output.ListStream`, the default) prints each item as it arrives: the items of the pages before the failure are already out, and the exit code says the run failed.
 
 ## Where it is tested
 
 - Generator goldens (`llms.txt` and the summary) for the synthetic catalog schema with no hook and with its paging stated: [`gqlkit/pkg/commandgen/testdata/catalog`](../../gqlkit/pkg/commandgen/testdata/catalog) and `catalog-bare`, built by [`fixtures_test.go`](../../gqlkit/pkg/commandgen/fixtures_test.go).
 - The built test app against a GraphQL server in the test process: [`gqlkit-commands/catalog_e2e_test.go`](../../gqlkit-commands/catalog_e2e_test.go) (no hook pages nothing; every style followed; API arguments keep their names; maxItems, a repeated cursor, an error on page 3).
 - Each runner flag only where it fits, renamed or off by the app, and help goldens: [`gqlkit-commands/flags_fit_test.go`](../../gqlkit-commands/flags_fit_test.go).
+- Every style with every mix of page size, position, `--all`, `--limit`, server maximum and output, against a model of the API: [`gqlkit-commands/matrix_paging_test.go`](../../gqlkit-commands/matrix_paging_test.go).
 - The never-breaks gate over a schema corpus and random schemas: [`gqlkit-commands/robust_test.go`](../../gqlkit-commands/robust_test.go).

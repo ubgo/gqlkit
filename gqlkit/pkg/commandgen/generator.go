@@ -2,6 +2,7 @@ package commandgen
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"sort"
 	"strings"
@@ -31,6 +32,9 @@ type generator struct {
 	// tell them from ones a hook set.
 	columns map[*commandspec.Command][]commandspec.Column
 	summary Summary
+	// defaults are the schema's argument defaults, so finish can tell them
+	// from ones a hook set.
+	defaults map[*commandspec.Arg]any
 	// scalarsSeen are the custom scalars that arguments use with no
 	// Config.Scalars kind, for the hints.
 	scalarsSeen map[string]bool
@@ -48,7 +52,8 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		schema: schema, cfg: cfg, opts: o, list: l,
 		generated: map[*commandspec.Command]string{}, ops: map[*commandspec.Command]*Operation{},
 		shapes: map[*commandspec.Command]shape{}, selects: map[*commandspec.Command]string{}, scalarsSeen: map[string]bool{},
-		columns: map[*commandspec.Command][]commandspec.Column{},
+		columns:  map[*commandspec.Command][]commandspec.Column{},
+		defaults: map[*commandspec.Arg]any{},
 	}
 }
 
@@ -92,11 +97,9 @@ func (g *generator) finish() error {
 		c.Values = slices.Compact(c.Values)
 		g.pagedArgs(c)
 		for _, a := range c.Args {
-			d, err := plainValue(a.Default)
-			if err != nil {
+			if err := g.settleDefault(a); err != nil {
 				return fmt.Errorf("command %s: argument %s: Default: %w", c.Name, a.Name, err)
 			}
-			a.Default = d
 		}
 		g.limitColumns(c)
 		g.checkFlags(c)
@@ -116,6 +119,25 @@ func (g *generator) finish() error {
 		return err
 	}
 	sort.SliceStable(l.Commands, func(i, j int) bool { return l.Commands[i].Name < l.Commands[j].Name })
+	return nil
+}
+
+// settleDefault turns a default into plain JSON values. One that is not the
+// schema's was set by a hook and the server does not know it, so the runner
+// sends it: help shows it as the default.
+func (g *generator) settleDefault(a *commandspec.Arg) error {
+	d, err := plainValue(a.Default)
+	if err != nil {
+		return err
+	}
+	schema, err := plainValue(g.defaults[a])
+	if err != nil {
+		return err
+	}
+	a.Default = d
+	if d != nil && !reflect.DeepEqual(d, schema) {
+		a.SendDefault = true
+	}
 	return nil
 }
 

@@ -117,8 +117,9 @@ type Arg struct {
 	List     bool   `json:"list,omitempty"`
 	Required bool   `json:"required,omitempty"`
 	Default  any    `json:"default,omitempty"`
-	// SendDefault is true when Default was set by a hook: the runner
-	// sends it. A schema default is shown only; the server applies it.
+	// SendDefault makes the runner send Default when the argument is not
+	// given. The generator sets it on every default a hook changed; a
+	// schema default is shown only, since the server applies it.
 	SendDefault bool       `json:"sendDefault,omitempty"`
 	Choices     []string   `json:"choices,omitempty"`
 	Flag        string     `json:"flag,omitempty"`

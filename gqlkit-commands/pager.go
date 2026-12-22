@@ -37,6 +37,9 @@ type pager struct {
 
 	count int
 	items []any
+	// partial is the first page's answer that had data and errors: its
+	// items are kept, and the run ends with that error (exit 11).
+	partial *Error
 }
 
 // runPaged runs a command page by page and prints the items.
@@ -59,29 +62,96 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool
 	if inv.g.limit > 0 && inv.g.limit < p.max {
 		p.max, p.limited = inv.g.limit, true
 	}
+	p.startAt(cl.vars)
 	for more := true; more; {
 		if more, err = p.next(); err != nil {
 			return err
 		}
 	}
-	if p.stream {
-		return nil
+	if !p.stream {
+		if err := inv.printAs(c, p.items, f); err != nil {
+			return err
+		}
 	}
-	return inv.printAs(c, p.items, f)
+	if p.partial != nil {
+		return p.partial
+	}
+	return nil
+}
+
+// startAt takes the page size and the position the person gave: --all then
+// reads from there on, in pages of that size.
+func (p *pager) startAt(vars map[string]any) {
+	n, given := p.inv.pagingInt(vars, p.limitArg)
+	if given && n > 0 {
+		p.size = n
+		if p.spec.Max > 0 {
+			p.size = min(n, p.spec.Max)
+		}
+	}
+	if n, ok := p.inv.pagingInt(vars, p.offsetArg); ok {
+		p.offset = n
+	}
+	if n, ok := p.inv.pagingInt(vars, p.pageArg); ok {
+		p.page = n
+	}
+	if p.pageArg != nil && !given {
+		// Where page 2 starts depends on the size, so a run of numbered
+		// pages has one size from its first page to its last.
+		p.size = min(p.size, p.max)
+	}
+}
+
+// pagingInt is a whole number the person gave for a paging argument. The
+// runner's own --limit (Arg.Global) says where to stop, and a default is
+// the generator's, so neither counts.
+func (inv *invocation) pagingInt(vars map[string]any, a *commandspec.Arg) (int, bool) {
+	if a == nil || a.Global != "" {
+		return 0, false
+	}
+	v, ok := getVar(vars, a)
+	if !ok {
+		return 0, false
+	}
+	n, ok := toInt(v)
+	if def, isInt := toInt(a.Default); a.SendDefault && isInt && n == def && !inv.flags.Changed(a.Flag) {
+		return 0, false
+	}
+	return n, ok
+}
+
+// needsPager reports whether --limit needs more than one request of the
+// given size: more items than a page may hold (Max, or the size the person
+// gave), an API that takes no page size, or a later page whose place a
+// smaller size would move.
+func (inv *invocation) needsPager(c *commandspec.Command, vars map[string]any) bool {
+	n := inv.g.limit
+	if n == 0 || c.Paging == nil {
+		return false
+	}
+	size := c.Arg(c.Paging.Limit)
+	if size == nil || c.Paging.Max > 0 && n > c.Paging.Max {
+		return true
+	}
+	given, ok := inv.pagingInt(vars, size)
+	_, numbered := inv.pagingInt(vars, c.Arg(c.Paging.Page))
+	return ok && (n > given || numbered)
 }
 
 // next gets one page and reports whether another follows.
 func (p *pager) next() (bool, error) {
-	size := min(p.size, p.max-p.count)
+	size := p.size
+	if p.pageArg == nil {
+		size = min(size, p.max-p.count)
+	}
 	pg := *p.cl
 	pg.vars = p.vars(size)
-	ans, err := p.inv.send(&pg)
+	data, partial, err := p.inv.call(&pg)
 	if err != nil {
 		return false, err
 	}
-	data, err := p.inv.unwrap(&pg, ans)
-	if err != nil {
-		return false, err
+	if p.partial == nil {
+		p.partial = partial
 	}
 	if !p.inv.showSecrets(p.c, p.f.def) {
 		data = p.inv.mask(p.c, data)
@@ -142,9 +212,9 @@ func (p *pager) take(items []any) error {
 // advance moves to the page after one that gave got of size items, and
 // reports whether there is one.
 func (p *pager) advance(data any, got, size int) (bool, error) {
-	next, more := nextPage(data, p.spec, got, size, p.page)
-	if !more {
-		return false, nil
+	next, more, err := nextPage(data, p.spec, got, size, p.page)
+	if err != nil || !more {
+		return false, err
 	}
 	switch p.spec.Style {
 	case commandspec.PagingOffset:
@@ -168,34 +238,40 @@ func (p *pager) advance(data any, got, size int) (bool, error) {
 // short page ends offset paging; the page style ends on hasNext false,
 // the last page (totalPages), else a short page; relay ends on hasNext
 // false; cursor styles end without a next cursor.
-func nextPage(data any, spec *commandspec.PagingSpec, got, size, page int) (any, bool) {
+func nextPage(data any, spec *commandspec.PagingSpec, got, size, page int) (any, bool, error) {
 	plain := output.Plain(data)
+	// A path that fails would read as "no more pages" and cut the list
+	// short without a word.
+	read := func(name, path string) (any, bool, error) {
+		v, ok, err := jqx.One(path, plain, nil)
+		if err != nil {
+			return nil, false, internal("Paging.%s %s: %v", name, path, err)
+		}
+		return v, ok && v != nil, nil
+	}
 	switch spec.Style {
 	case commandspec.PagingOffset:
-		return nil, got >= size
+		return nil, got >= size, nil
 	case commandspec.PagingPage:
 		switch {
 		case spec.HasNext != "":
-			v, ok, _ := jqx.One(spec.HasNext, plain, nil)
-			return nil, ok && jqx.Truthy(v)
+			v, ok, err := read("HasNext", spec.HasNext)
+			return nil, ok && jqx.Truthy(v), err
 		case spec.TotalPages != "":
-			v, ok, _ := jqx.One(spec.TotalPages, plain, nil)
+			v, ok, err := read("TotalPages", spec.TotalPages)
 			total, isNum := toInt(v)
 			// Pages count from FirstPage: the last one is FirstPage+total-1.
-			return nil, ok && isNum && page < spec.FirstPage()+total-1
+			return nil, ok && isNum && page < spec.FirstPage()+total-1, err
 		}
-		return nil, spec.Limit != "" && got >= size
+		return nil, spec.Limit != "" && got >= size, nil
 	}
 	if spec.HasNext != "" {
-		if v, ok, _ := jqx.One(spec.HasNext, plain, nil); !ok || !jqx.Truthy(v) {
-			return nil, false
+		if v, ok, err := read("HasNext", spec.HasNext); err != nil || !ok || !jqx.Truthy(v) {
+			return nil, false, err
 		}
 	}
-	v, ok, _ := jqx.One(spec.Next, plain, nil)
-	if !ok || v == nil || v == "" {
-		return nil, false
-	}
-	return v, true
+	v, ok, err := read("Next", spec.Next)
+	return v, ok && v != "", err
 }
 
 // toInt reads a JSON number as an int.

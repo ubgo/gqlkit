@@ -117,10 +117,18 @@ func (g *generator) secretPaths(def *ast.Definition, set ast.SelectionSet, path 
 			if fd.Type.Elem != nil {
 				p += "[]"
 			}
-			if key := g.secretKey(def, v.Name); key != "" && !slices.Contains(c.SecretPaths, p) {
-				c.SecretPaths = append(c.SecretPaths, p)
-				if w := g.list.Secrets.When[key]; w != "" {
-					when[p] = w
+			if key := g.secretKey(def, v.Name); key != "" {
+				w := g.list.Secrets.When[key]
+				switch {
+				case !slices.Contains(c.SecretPaths, p):
+					c.SecretPaths = append(c.SecretPaths, p)
+					if w != "" {
+						when[p] = w
+					}
+				case when[p] != w:
+					// Two members of a union answer one path under different
+					// conditions: masked always, since the path cannot tell them.
+					delete(when, p)
 				}
 			}
 			if inner := g.schema.Types[fd.Type.Name()]; inner != nil && len(v.SelectionSet) > 0 {

@@ -25,12 +25,13 @@ func (g *generator) defaultSelection(def *ast.Definition) string {
 func (g *generator) selectionOf(def *ast.Definition, level int, onPath map[string]bool) string {
 	if def.Kind == ast.Union {
 		parts := []string{typenameField}
+		taken := map[string]string{}
 		for _, m := range def.Types {
 			md := g.schema.Types[m]
 			if md == nil {
 				continue
 			}
-			if inner := g.leaves(md); inner != "" {
+			if inner := g.leaves(md, taken); inner != "" {
 				parts = append(parts, "... on "+m+" { "+inner+" }")
 			}
 		}
@@ -59,11 +60,25 @@ func (g *generator) selectionOf(def *ast.Definition, level int, onPath map[strin
 	return strings.Join(parts, " ")
 }
 
-// leaves is a type's scalar and enum fields only.
-func (g *generator) leaves(def *ast.Definition) string {
+// leaves is a union member's scalar and enum fields. taken holds the type
+// of every name the members before it answer: GraphQL refuses a document
+// that asks for one name with two types (String and String! are two), so
+// such a field is asked for as <Member>_<field>.
+func (g *generator) leaves(def *ast.Definition, taken map[string]string) string {
 	var out []string
 	for _, f := range g.selectable(def) {
 		if fd := g.schema.Types[f.Type.Name()]; fd != nil && isComposite(fd) {
+			continue
+		}
+		key, typ := f.Name, f.Type.String()
+		if t, ok := taken[key]; ok && t != typ {
+			for key = def.Name + "_" + f.Name; taken[key] != "" || def.Fields.ForName(key) != nil; {
+				key += "_"
+			}
+		}
+		taken[key] = typ
+		if key != f.Name {
+			out = append(out, key+": "+f.Name)
 			continue
 		}
 		out = append(out, f.Name)

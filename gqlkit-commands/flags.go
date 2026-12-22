@@ -55,13 +55,18 @@ func (f Flags) Int(name string) int {
 	return v
 }
 
-// Strings is a list flag's values.
+// Strings is a list flag's values. They are read from the flag itself:
+// GetStringArray goes through one line of CSV, where a single "" is lost
+// and a line end inside a value changes.
 func (f Flags) Strings(name string) []string {
-	if f.lookup(name) == nil {
+	fl := f.lookup(name)
+	if fl == nil {
 		return nil
 	}
-	v, _ := f.cc.Flags().GetStringArray(name)
-	return v
+	if v, ok := fl.Value.(pflag.SliceValue); ok {
+		return v.GetSlice()
+	}
+	return nil
 }
 
 // Changed reports whether a flag was given.
@@ -217,6 +222,9 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 		}
 		if a.HiddenFlag {
 			_ = fs.MarkHidden(a.Flag)
+			if a.Secret {
+				_ = fs.MarkHidden(a.Flag + "-stdin")
+			}
 		}
 	}
 }

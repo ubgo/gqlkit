@@ -241,7 +241,7 @@ $ acme search alice
 [{"__typename":"User","id":"1","name":"Alice","email":null,"role":"USER"}]
 ```
 
-`search` returns a union; the generated selection asks for `__typename` and each member's fields.
+`search` returns a union; the generated selection asks for `__typename` and each member's fields. When two members have a field of one name and different types, GraphQL refuses both under one name, so the later member's is asked for as `<Member>_<field>`.
 
 A single nullable object that comes back `null` is exit 5:
 
@@ -372,7 +372,7 @@ $ acme todo list --jq length
 
 ## The tests
 
-`task example-commands:test` runs the example's tests; `task commands:test` (from the repo root) runs the whole commands regression suite: the generator goldens (of the generated Go code), the hook, filter and template tests, the runner tests, the acme tests below and short fuzz runs. `task commands:fuzz FUZZTIME=5m` fuzzes longer. No live server is needed: the tests serve mockapi in-process on a random port.
+`task example-commands:test` runs the example's tests; `task commands:test` (from the repo root) runs the whole commands regression suite: the generator goldens (of the generated Go code), the hook, filter and template tests, the runner tests, the acme tests below and short fuzz runs. `task commands:matrix` runs more combinations of schema shapes, hooks, flags and failures, and `task commands:fuzz FUZZTIME=5m` fuzzes longer. No live server is needed: the tests serve mockapi in-process on a random port.
 
 - `TestEndToEnd` builds the binary (with `-ldflags -X main.version=v9.9.9`) and runs it: ping, the token and client headers from `Send`, paging with `--all` and `--limit`, `todo stats` against `todo list`, the secret from stdin and the refused one, the error mappings, exit 10, `--dry-run`, delete with `--yes`, `describe --json` and `describe --llms` against the committed `llms.txt`.
 - `TestHelpGolden` pins `--help` of the root, every group, every command and every built-in in [`testdata/help/`](../../example-commands/testdata/help); no command may be without a summary.

@@ -222,7 +222,7 @@ func (inv *invocation) splitList(a *commandspec.Arg, raw string) []string {
 
 // parseAll parses the items of a list argument.
 func (inv *invocation) parseAll(a *commandspec.Arg, texts []string) (any, bool, error) {
-	var out []any
+	out := []any{} // no items is an empty list, never null
 	for _, s := range texts {
 		v, _, err := inv.parse(a, s)
 		if err != nil {

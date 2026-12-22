@@ -86,14 +86,17 @@ func (g *generator) scalarArg(name, varName, field string, t *ast.Type, def *ast
 		Required: t.NonNull && def == nil,
 		Doc:      strings.TrimSpace(doc),
 	}
-	if d := g.schema.Types[named]; d != nil && d.Kind == ast.Enum {
+	if arg.List && t.Elem.Elem != nil {
+		// A list of lists: each use of the flag gives one inner list as JSON.
+		arg.Kind = commandspec.ArgJSON
+	} else if d := g.schema.Types[named]; d != nil && d.Kind == ast.Enum {
 		for _, v := range d.EnumValues {
 			arg.Choices = append(arg.Choices, v.Name)
 		}
 	}
 	if def != nil {
 		if v, err := def.Value(nil); err == nil {
-			arg.Default = v
+			arg.Default, g.defaults[arg] = v, v
 		}
 	}
 	flagBase := name
@@ -118,9 +121,12 @@ func (g *generator) flagName(name string) string {
 	if render == nil {
 		render = commandspec.Kebab
 	}
-	parts := strings.Split(strings.ReplaceAll(name, ".", "-"), "-")
-	for i, p := range parts {
-		parts[i] = render(p)
+	var parts []string
+	for _, p := range strings.Split(strings.ReplaceAll(name, ".", "-"), "-") {
+		// A part of underscores only ("_") has no words.
+		if p = render(p); p != "" {
+			parts = append(parts, p)
+		}
 	}
 	return strings.Join(parts, "-")
 }
@@ -226,10 +232,11 @@ func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
 //     argument's own name (--user_id), else numbered, with a note.
 func (g *generator) checkFlags(cmd *commandspec.Command) {
 	seen := map[string]bool{commandspec.FlagHelp: true}
+	ofValue := map[string]bool{}
 	note := func(text string) { g.pending = append(g.pending, pendingNote{field: cmd.Field, text: text}) }
 	for _, v := range cmd.Values {
 		if val := g.list.Values[v]; val != nil && val.Flag != nil && *val.Flag != "" {
-			seen[*val.Flag] = true
+			seen[*val.Flag], ofValue[*val.Flag] = true, true
 		}
 	}
 	free := func(a *commandspec.Arg, flag string) bool {
@@ -242,8 +249,10 @@ func (g *generator) checkFlags(cmd *commandspec.Command) {
 		if a.Flag == "" {
 			continue
 		}
-		if a.HiddenFlag && seen[a.Flag] {
-			a.Flag, a.HiddenFlag = "", false // a value already owns the name; the override flag is dropped
+		if a.HiddenFlag && a.Source != nil && ofValue[a.Flag] {
+			// The value a lookup starts from has the name: the flag that
+			// would override the lookup's answer is dropped.
+			a.Flag, a.HiddenFlag = "", false
 			continue
 		}
 		want := a.Flag

@@ -27,6 +27,11 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - `--limit` takes 1 or more; 0 and negative numbers were ignored and printed everything. A number flag refuses `NaN` and `Inf`, which JSON cannot carry.
 - `Ctx.Call` with an argument the command does not have fails; it left the argument out of the request without a word. That, an unknown command in `Ctx.Call` and an unknown value name end with the code `internal`, not `api_error`: they are mistakes in the app's Go code.
 - `Mount` refuses a command whose own flag has the name or short form of one of the app's persistent flags (an API argument `host` beside the app's `--host`). The command's flag hid the app's, so a `Send` that reads `--host` got the argument's value; a shared short form panicked at run time.
+- `--all` starts at the `--offset`, `--page` or cursor given and reads pages of the size given; it always started at the first page. A run of numbered pages keeps one page size, so nothing is repeated or skipped with `--limit`. `--limit` above the page size given, or on an API with no page-size argument, follows pages.
+- A page with data and errors during `--all` keeps its items; the run goes on and ends with exit 11. It used to print nothing.
+- A list flag's items arrive as typed: `--tags ""` sent `null`, and a carriage return inside an item was lost.
+- The confirmation question shows a secret argument as `[redacted]`, and `HiddenFlag` hides a secret's `--<flag>-stdin`.
+- A fallback's `Pick` reads a value that is not set as null; it failed.
 - The `lines` format ends with an error when the output cannot be written or holds a value JSON cannot carry; it ended with exit 0, or printed an empty line.
 - The flags a wrapped command declares (`CustomSpec.Flags`) and the short form of a secret argument are mounted. The help left them out while llms.txt and `describe` named them.
 - A table whose rows are at a path (`Output.From: ".rows"`) prints them with `--all` and with `--jq .rows`; both have the rows already, and the table was empty.

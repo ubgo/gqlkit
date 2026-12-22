@@ -384,7 +384,7 @@ func FuzzSchemas(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, seed int64) {
-		sdl := randomSchema(rand.New(rand.NewSource(seed)))
+		sdl := randomSchema(rand.New(rand.NewSource(seed)), false)
 		dir := t.TempDir()
 		p := filepath.Join(dir, "schema.graphql")
 		if err := os.WriteFile(p, []byte(sdl), 0o600); err != nil {
@@ -409,7 +409,10 @@ var fuzzNames = []string{"id", "name", "type", "func", "limit", "all", "output",
 // splitting, and names the runner or cobra already use.
 var fuzzOps = []string{"widgets", "widget", "listWidgets", "widgetList", "getWidget", "createWidget", "widgetCreate", "deleteWidget", "removeWidgets", "help", "api", "describe", "completion", "commands", "ping", "doThing", "frobnicate", "search", "items", "item", "_", "x"}
 
-func randomSchema(r *rand.Rand) string {
+// randomSchema is a random valid schema. wide adds interfaces, unions,
+// lists of lists, defaults and deprecated fields; it draws from r only when
+// on, so the committed seeds of FuzzSchemas keep their schemas.
+func randomSchema(r *rand.Rand, wide bool) string {
 	var b strings.Builder
 	pick := func(s []string) string { return s[r.Intn(len(s))] }
 	nEnums, nObjs, nInputs := r.Intn(3), 1+r.Intn(3), r.Intn(3)
@@ -440,7 +443,25 @@ func randomSchema(r *rand.Rand) string {
 		case 2:
 			return "[" + t + "]!"
 		}
+		if wide && r.Intn(8) == 0 {
+			return "[[" + t + "!]!]"
+		}
 		return t
+	}
+	dressed := func(typ string) string {
+		switch {
+		case !wide || r.Intn(3) > 0:
+			return ""
+		case strings.TrimSuffix(typ, "!") == "Int":
+			return " = 3"
+		case strings.TrimSuffix(typ, "!") == "String":
+			return ` = "a \"b\""`
+		case typ == "Boolean":
+			return " = true"
+		case typ == "[String!]":
+			return ` = ["a", "b"]`
+		}
+		return ""
 	}
 	objs := make([]string, nObjs)
 	for i := range objs {
@@ -459,9 +480,22 @@ func randomSchema(r *rand.Rand) string {
 			if r.Intn(3) == 0 {
 				t = pick(objs)
 			}
-			fields = append(fields, n+": "+wrap(t))
+			t = wrap(t)
+			if wide && r.Intn(6) == 0 {
+				t += ` @deprecated(reason: "old")`
+			}
+			fields = append(fields, n+": "+t)
 		}
-		fmt.Fprintf(&b, "type %s { %s }\n", o, strings.Join(fields, " "))
+		of := ""
+		if wide {
+			of = " implements Any"
+		}
+		fmt.Fprintf(&b, "type %s%s { %s }\n", o, of, strings.Join(fields, " "))
+	}
+	answers := objs
+	if wide {
+		fmt.Fprintf(&b, "interface Any { id: ID! }\nunion Either = %s\n", strings.Join(objs, " | "))
+		answers = append(slices.Clone(objs), "Any", "Either")
 	}
 	var inputs []string
 	for i := 0; i < nInputs; i++ {
@@ -481,7 +515,7 @@ func randomSchema(r *rand.Rand) string {
 			case len(inputs) > 0 && r.Intn(3) == 0:
 				t = wrap(pick(inputs)) // an earlier input: no required cycle
 			}
-			fields = append(fields, n+": "+t)
+			fields = append(fields, n+": "+t+dressed(t))
 		}
 		inputs = append(inputs, name)
 		fmt.Fprintf(&b, "input %s { %s }\n", name, strings.Join(fields, " "))
@@ -491,7 +525,7 @@ func randomSchema(r *rand.Rand) string {
 		case 0:
 			return wrap(leaf())
 		default:
-			return wrap(pick(objs))
+			return wrap(pick(answers))
 		}
 	}
 	root := func(kind string, n int) {
@@ -515,7 +549,7 @@ func randomSchema(r *rand.Rand) string {
 				if len(inputs) > 0 && r.Intn(3) == 0 {
 					t = wrap(pick(inputs))
 				}
-				args = append(args, a+": "+t)
+				args = append(args, a+": "+t+dressed(t))
 			}
 			sig := name
 			if len(args) > 0 {
