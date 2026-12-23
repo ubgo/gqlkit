@@ -2,7 +2,7 @@
 
 `commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. You call it from a program of your own, `gen/main.go`, run with `go run ./gen`. There is no config file: the config is Go, and so is every change to the generated commands.
 
-This page is the reference: every option, field and check. To learn the hooks step by step on a runnable example, read [Shape the generated commands](hooks.md) first. Paging, values, output, exit codes and the Go side have their own pages: [Paging](paging.md), [Values and lookups](values.md), [Output and secrets](output.md), [Agents and scripts](agents.md#exit-codes), [The runner in Go](runner.md).
+This page is the reference: every option, field and check. To learn the hooks step by step on a runnable example, read [Shape the generated commands](hooks.md) first.
 
 ## Contents
 
@@ -66,19 +66,19 @@ func options() []commandgen.Option {
 
 `Generate(cfg, options...) (*Summary, error)` builds one command per Query and Mutation field, runs the options, checks the result and writes the files to `cfg.Output`. `Build(cfg, options...) (*Result, error)` does the same without writing (`Result.Model`, `Result.Files`, `Result.Summary`).
 
-Nothing is switched on from names: paging, a confirmation, a secret argument or a value from the app comes only from a hook. What the generator recognises (a paging shape, a delete-like mutation, a password-like argument) shows as a hint in the [summary](#the-summary).
+Nothing is switched on from names: a `delete` mutation is not confirmed, a `password` argument is not secret and a connection is not paged until a hook says so. What the generator recognises shows as a hint in the [summary](#the-summary).
 
 ## Config
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder. A glob that matches nothing fails. |
+| `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (the shaping example builds them from a root: `shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in its test). A glob that matches nothing fails. |
 | `Output` | `string` | required | Folder the files are written to (created when missing). |
-| `Package` | `string` | base name of `Output` | Go package name of the generated code. |
+| `Package` | `string` | base name of `Output` | Go package name of the generated code; an `Output` such as `cmd-list` fails until it is set. |
 | `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgJSON`), e.g. `{"DateTime": commandspec.ArgTime}`. Any other custom scalar is a string flag. |
 | `Naming` | `commandgen.Naming` | kebab case | How names become command and flag names. |
-| `InputObjects` | `commandgen.InputObjects` | one flag per field | How input-object arguments become flags (here because flags are made before the hooks run). |
-| `Flags` | `map[string]commandspec.FlagSetting` | the defaults | The app's [translation flag](#translation-flags) settings, the same value it passes to `Mount` as `Options.Flags` (`commands.FlagName` is this type). The generated `llms.txt` names the flags, their scope and the commands that take them otherwise with it, and the summary's clash notes use the app's names. Refused like `Mount` refuses it. |
+| `InputObjects` | `commandgen.InputObjects` | one flag per field | How input-object arguments become flags. `Naming` and `InputObjects` act before the first hook, so a hook that wants other flag names sets `Arg.Flag`. |
+| `Flags` | `map[string]commandspec.FlagSetting` | the defaults | The app's [translation flag](#translation-flags) settings, the same value it passes to `Mount` as `Options.Flags` (`commands.FlagName` is this type). The generated `llms.txt` names the flags, their scope and the commands that take them otherwise with it, and the summary's clash notes use the app's names; a hook does not change it. Refused like `Mount` refuses it. |
 | `ClashPrefix` | `string` | `cli-` | The app's `Options.ClashPrefix`, for the same reason. |
 
 | `Naming` field | Default | Meaning |
@@ -186,7 +186,7 @@ Every field is written into the generated code.
 | `Sensitive` | false | `Request.Sensitive` tells the sender not to log the answer. |
 | `Returns` | the field's type | Shown by `describe`. |
 | `List` | true for a list answer | Tables, NDJSON. |
-| `Document` | `query($a: T) { field(a: $a) { selection } }` | The document sent; a hook may write its own, validated against the schema. |
+| `Document` | `query($a: T) { field(a: $a) { selection } }` | The document sent; a hook may write its own, validated against the schema, which must keep `{ <SelectPlaceholder> }` ([why](hooks.md#pitfalls)). |
 | `SelectPlaceholder` | the item selection | What `--select` replaces; set with `m.Select`. |
 | `Args` | one per argument | See [argument fields](#argument-fields). |
 | `Values` | values its arguments use | Values the command reads (their flags are added). |
@@ -198,7 +198,7 @@ Every field is written into the generated code.
 | `NoFlags` | none | Translation flags (by default name, `commandspec.FlagJQ`...) the runner does not add here. |
 | `Custom` | nil | Makes it a [custom command](#custom-commands). |
 
-`commandspec.Columns("key", "updatedAt", "USER=.user.name")` builds table columns (`commandspec.Column{Title, Path, Func, Width}`) from field names (`updatedAt` is titled `UPDATED`), jq paths or `TITLE=.path`. A computed cell is a Go function: `commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments)` with a `func(row map[string]any) string`. The generator writes a reference to it, so it must be an exported top-level function of an importable package (not `main`, not a closure); a replaced `header` template must import `.Imports`.
+`commandspec.Columns("key", "updatedAt", "USER=.user.name")` builds table columns (`commandspec.Column{Title, Path, Func, Width}`) from field names (`updatedAt` is titled `UPDATED`), jq paths or `TITLE=.path`. A computed cell is a Go function: `commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments)` with a `func(row map[string]any) string`. The generator writes a reference to it, so it must be an exported top-level function of an importable package (not `main`, not a closure), as must `Confirm.If`; two packages of one name fail ("move one"). A replaced `header` template must import `.Imports`.
 
 ## Argument fields
 
@@ -263,15 +263,15 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 
 ## Values and lookups
 
-Values are named settings many commands share (a workspace id): `m.Values`, filled into arguments with `m.Fill` and `m.FillAll`, with a flag, a `Default` or a `Fallback` query. List lookups (`m.Arguments` with a `Resolve`) turn a value into the id an argument needs, and the app's `Options.Value` with `commands.Query` answers values in Go. All of it, with the order the sources are tried in, is in [Values and lookups](values.md): [values](values.md#values), [list lookups](values.md#list-lookups), [precedence](values.md#precedence).
+Values (`m.Values`, filled with `m.Fill` and `m.FillAll`, from a flag, a `Default` or a `Fallback` query), list lookups (`m.Arguments` with a `Resolve`) and the app's `Options.Value` with `commands.Query` are in [Values and lookups](values.md), with the order the sources are tried in ([precedence](values.md#precedence)).
 
 ## Output formats
 
-`m.Output.Formats` (every command) and a command's `Output.Define` (one command) add named formats beside the built-ins (`json`, `yaml`, `table`), of the kinds `keyvalue`, `lines`, `template` and `go`; a command's `Output` also sets its default format, its own format flag and its table columns. Each kind, with its fields and real output, is in [Output and secrets](output.md): [the built-in formats](output.md#step-1--know-the-built-in-formats-and-their-defaults), [tables](output.md#step-3--choose-table-columns), [formats for every command](output.md#step-5--add-formats-every-command-can-use), [one command's formats](output.md#step-6--give-one-command-formats-of-its-own).
+`m.Output.Formats` (every command) and a command's `Output.Define` (one command) add named formats of the kinds `keyvalue`, `lines`, `template` and `go` beside `json`, `yaml` and `table`. Each kind, with real output, is in [Output and secrets](output.md#step-5--add-formats-every-command-can-use); [one command's formats](output.md#step-6--give-one-command-formats-of-its-own) and [table columns](output.md#step-3--choose-table-columns) too.
 
 ## Secrets
 
-A secret argument (`a.Secret = true`, a whole input object `c.Whole("input").Secret = true`) is read only from `--<flag>-stdin` or a no-echo prompt; the whole-object JSON of an object with a secret field is refused inline. The summary hints at input objects whose fields look secret (`password`, `secret`, `token`, a `value` of a type so named) and that only the JSON flag would carry. Secret answer fields (`m.Secrets.Fields`, per row with `m.Secrets.When`), the mask, `--show-secrets`, a command that shows them on purpose (`SecretsShow`) and the app's mask mode are in [Output and secrets](output.md#step-7--mark-secret-answer-fields), with [mask mode](output.md#step-8--mask-every-secret-in-an-agents-mode); what agents can rely on is in [Agents and scripts](agents.md#secrets).
+Secret arguments are under [argument fields](#argument-fields) (`Secret`). The summary hints at input objects whose fields look secret (`password`, `secret`, `token`, a `value` of a type so named) and that only the JSON flag would carry. Secret answer fields (`m.Secrets.Fields`, per row with `m.Secrets.When`), the mask, `--show-secrets`, `SecretsShow` and the app's mask mode are in [Output and secrets](output.md#step-7--mark-secret-answer-fields); what agents can rely on is in [Agents and scripts](agents.md#secrets).
 
 ## Paging
 
@@ -381,64 +381,11 @@ Fix it in the schema (`"A note for people." note: String`) or with `a.Doc` / `Cu
 
 ## Translation flags
 
-The runner adds these to each generated command (and to a bare group that runs its list command), not the app's own (but `--yes` with [`Everywhere`](runner.md#mount-options)). Every other flag is the app's own.
-
-| Flag | On which commands | Meaning |
-|---|---|---|
-| `-o, --output FORMAT` | generated commands | Output format. |
-| `--json` | generated commands | Compact JSON (`-o json`). |
-| `--jq EXPR` | generated commands | jq expression over the answer. |
-| `--select FIELDS` | generated commands whose answer has fields | GraphQL selection that replaces the default. |
-| `--dry-run` | generated commands | Print the request; send nothing ([details](agents.md#preview-with---dry-run)). |
-| `--all` | paged commands | Follow every page. |
-| `--limit N` | paged commands | Stop after N items. |
-| `-y, --yes` | commands that confirm, custom commands; with [`Everywhere`](runner.md#mount-options) every command | Answer yes to confirmations. |
-| `--show-secrets` | commands whose answer has, or `--select` can ask for, secret fields; custom commands and `api graphql` when the list declares secret fields (`Secrets.Fields`); no command when it declares none, and then llms.txt and `describe` say nothing of masking | Print secret fields unmasked. |
-| `--no-headers` | commands that can print a table, custom commands | Tables without a header row. |
-
-Each appears only where it fits, and never where the command's `NoFlags` names it. **The API's own arguments keep their names**: on a command whose argument takes one of these names (`searchProducts(limit: Int)` as a price cap), the argument keeps the flag and its value is sent as given; the runner adds its own as `--cli-<name>` (no short form) only where it needs one, and the summary notes it. A paged command whose page-size argument's flag is `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix.
-
-The app renames, shortens or turns off any of them with `Options.Flags`, keyed by the default name:
-
-```go
-app := commands.MustMount(root, cmdlist.List(), commands.Options{
-	Send: send,
-	Flags: map[string]commands.FlagName{
-		commandspec.FlagOutput: {Short: "O"},    // the app uses -o itself
-		commandspec.FlagYes:    {Name: "force"}, // --force instead of --yes
-		commandspec.FlagJQ:     {Off: true},     // no --jq
-	},
-})
-```
-
-A clash with a flag of the app's root fails at `Mount`, and so do settings that cannot be mounted as written: a `Name` that is not a plain flag name (`"--q"`; give it without the dashes), a `Short` that is not one ASCII letter or digit, and two translation flags with one name or one short form once the defaults are counted (`FlagJSON: {Name: "dry-run"}` while `--dry-run` keeps its name, `FlagLimit: {Short: "o"}` while `--output` keeps `-o`), or `--help` and `-h`, which are cobra's. The generator refuses the same `Config.Flags`. `describe` shows the names the app chose; so does the generated `llms.txt` when `gen/main.go` gets the same settings.
-
-### Share the flag settings with Mount
-
-`llms.txt` is written before any app mounts the list, so it names the flags as the app mounts them only when `Config` has the same settings. Keep them in one variable both programs import:
-
-```go
-// names/names.go, imported by gen/main.go and main.go
-var Flags = map[string]commandspec.FlagSetting{commandspec.FlagYes: {Everywhere: true}}
-
-// gen/main.go
-commandgen.Generate(commandgen.Config{Schema: schema, Output: "cmdlist", Flags: names.Flags}, hooks...)
-
-// main.go
-commands.MustMount(root, cmdlist.List(), commands.Options{Send: send, Flags: names.Flags})
-```
-
-`ClashPrefix` goes to both the same way. The generated page is then what `describe --llms` prints (one renderer, `commandspec.LlmsWith`, one scope rule), but for a note under a flag set `Everywhere`: the app's own commands are known only to `describe --llms`. The custom example does this; `TestPublishedLlmsMatchesDescribe` compares the pages.
+The flags the runner adds (`-o`, `--json`, `--jq`, `--select`, `--dry-run`, `--all`, `--limit`, `--yes`, `--show-secrets`, `--no-headers`), where each appears, the API arguments that keep their names, and renaming them with `Options.Flags` and the same `Config.Flags`: [Translation flags](flags.md).
 
 ## Precedence
 
-| Setting | 1 (highest) | 2 | 3 | 4 | 5 |
-|---|---|---|---|---|---|
-| value | its flag | the app's `Options.Value` | `Default` | `Fallback` query | missing required: exit 2 |
-| argument | position or its flag | value or lookup (`Source`) | a hook's `Default` | schema default (not sent) | missing required: exit 2 |
-| output format | the command's `FormatFlag`, then `-o`, then `--json` | `Output.Default` of the command | `Output.Default.TTY` or `.Pipe` of the list | | |
-
-A generated command runs: parse flags, resolve values, run lookups (cached per run), build variables, read secret and file arguments, check `Confirm`, run before hooks, `Send`, run after hooks, map errors, mask secrets, apply `--jq`, write the format.
+Values and arguments are tried in the order in [Values and lookups](values.md#precedence), which also lists the steps a generated command runs. The output format is the command's `FormatFlag`, then `-o`, then `--json`; else the command's `Output.Default`; else the list's `Output.Default.TTY` or `.Pipe`.
 
 ## Try it
 
@@ -462,14 +409,8 @@ Every setting a hook made is a plain field in the generated code, and a Go funct
 
 ## Pitfalls
 
-- **Paths are relative to the folder you run in.** `Schema` globs and `Output` are read from the current folder, so the shaping example builds them from a root (`shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in the test under `gen/`). A glob that matches nothing fails rather than writing an empty list.
-- **`Package` defaults to the base name of `Output`** and must be a Go package name: an output folder such as `cmd-list` fails until `Package` is set.
-- **Nothing is switched on from names.** A `delete` mutation is not confirmed, a `password` argument is not secret and a connection is not paged until a hook says so; the summary's hints list what the generator noticed.
-- **Settings the hooks cannot change** are in `Config`: `Naming` and `InputObjects` act before the first hook runs, so a hook that wants other flag names sets `Arg.Flag` itself. `Flags` and `ClashPrefix` are the app's `Mount` settings, read for `llms.txt` and the summary notes; a hook does not change them.
-- **`llms.txt` with other flag settings than `Mount`'s** describes another app: pass the variable `Mount` gets, not a copy.
-- **Custom scalars are string flags** unless `Config.Scalars` gives their kind; the summary hints at each one.
-- **Go functions in the list** (`Confirm.If`, `ColumnFromFunc`) must be exported top-level functions of an importable package, and two packages of one name fail ("move one").
-- **A hook's own `Document`** must keep the text `{ <SelectPlaceholder> }`, or generation fails ([why](hooks.md#pitfalls)).
+- **Paths are relative to the folder you run in**, so `go run ./gen` and a test under `gen/` need different roots ([`Schema`](#config)).
+- **`llms.txt` with other flag settings than `Mount`'s** describes another app: pass the variable `Mount` gets, not a copy ([why](flags.md#share-the-flag-settings-with-mount)).
 - **`Generate` writes, `Build` does not.** Only the freshness test notices a `cmdlist/` that no longer matches the hooks, so keep it in every app's tests.
 
 ## Related
@@ -478,4 +419,5 @@ Every setting a hook made is a plain field in the generated code, and a Go funct
 - [Getting started](getting-started.md): the first generator program.
 - [Paging](paging.md), [Values and lookups](values.md), [Output and secrets](output.md).
 - [The runner in Go](runner.md): custom commands, runner hooks, `Options`.
+- [Translation flags](flags.md): the runner's flags and the app's names for them.
 - [Agents and scripts](agents.md): exit codes and the error line.

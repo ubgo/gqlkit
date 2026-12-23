@@ -65,7 +65,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 ```
 <!-- /ds:block hash=9714c8 -->
 
-`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root command and returns the exit code; every failure, the app's own included, is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile; so are the flag settings (`names.Flags`, `names.ClashPrefix`), which `gen/main.go` gives the generator so the generated `llms.txt` names the flags as `Mount` mounts them.
+`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root command and returns the exit code; every failure, the app's own included, is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile; so are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
 
 `Options.Send` sends every request. `commands.HTTPSender(url, prepare)` makes one POST of `{query, variables}` with the run's context; `prepare` adds headers to each `*http.Request` and may refuse it. `commands.HTTPSenderWith(client, url, prepare)` takes an `*http.Client`. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for the error mapping. Retries, timeouts, logging and reading the app's own flags (acme's `--host` in [`examples/commands/acme/main.go`](../../examples/commands/acme/main.go)) belong in a `Sender` of your own:
 
@@ -430,11 +430,11 @@ What a hook sees (`*commands.HookCtx`):
 | `Data` | After: the answer's `data`; replace it to change what is printed. |
 | `Errors` | After: the answer's GraphQL errors (`Message`, `Path`, `Extensions`). |
 
-A hook sees no headers or token: they are the sender's. A before hook runs for every page and every lookup, and not in a dry run.
+A hook sees no headers or token: they are the sender's. A before hook runs for every page and every lookup, and not in a dry run, so it does not check a `--dry-run`.
 
 ## Format: a Go renderer
 
-A format the built-in kinds cannot express is a Go function: declared with kind `commandspec.FormatGo` in `m.Output.Formats` and registered with `app.Format(name, renderer)`, a `func(w io.Writer, data any) error`. It gets the answer after `--jq`, with real secret values. The step by step is in [Output and secrets](output.md#step-5--add-formats-every-command-can-use).
+A format the built-in kinds cannot express is a `func(w io.Writer, data any) error`, declared with kind `commandspec.FormatGo` in `m.Output.Formats` and registered with `app.Format(name, renderer)`; see [Output and secrets](output.md#step-5--add-formats-every-command-can-use).
 
 ## Ctx reference
 
@@ -541,7 +541,7 @@ exit 2
 |---|---|
 | `Send` | Required. `func(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error)`. `cmd` is the running command (nil for a lookup made outside one). |
 | `Value` | Fills a [value](values.md#values) from the app's settings or a `commands.Query` lookup. |
-| `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](generator.md#translation-flags) (a `Name` without dashes, a one-letter or one-digit `Short`, no two flags with one name or short form: `Mount` refuses anything else); `Everywhere` on `FlagYes` puts `-y, --yes` on every command, the app's own and `describe` too, a no-op where nothing asks; a command's flag of that name or short form wins. `Run` repeats it for commands added after `Mount`. `describe` names exceptions. Pass the same variable to `commandgen.Config.Flags` so the generated `llms.txt` agrees ([the pattern](generator.md#share-the-flag-settings-with-mount)). |
+| `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](flags.md), where `Everywhere` and what `Mount` refuses are. Pass the same variable to `commandgen.Config.Flags` ([the pattern](flags.md#share-the-flag-settings-with-mount)). |
 | `ClashPrefix` | Put before a translation flag's name on a command whose API argument takes it (default `cli-`). Lowercase letters, digits and hyphens, starting with a letter. Give `commandgen.Config.ClashPrefix` the same value. |
 | `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. `describe --llms` of a run with it on says secret fields stay masked even with `--show-secrets`. |
 | `Version` | Shown by `describe`. |
@@ -553,7 +553,7 @@ exit 2
 
 ### Step 10 — Rename translation flags and keep the API's names
 
-The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command so scripts can always pass it ([`Everywhere`](generator.md#translation-flags); `widget export` asks nothing, so `-y` does nothing there), and sets `ClashPrefix` to `x-` (see `newApp` above). Both settings live in [`names/names.go`](../../examples/commands/custom/names/names.go) as `names.Flags` and `names.ClashPrefix`, which `gen/main.go` passes to `commandgen.Config` too, so the published `cmdlist/llms.txt` says what `widgets describe --llms` says ([the pattern](generator.md#share-the-flag-settings-with-mount)). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there, with no short form:
+The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command ([`Everywhere`](flags.md#rename-shorten-or-turn-them-off); `widget export` asks nothing, so `-y` does nothing there) and sets `ClashPrefix` to `x-`. `names.Flags` and `names.ClashPrefix` go to `commandgen.Config` too, so `cmdlist/llms.txt` says what `widgets describe --llms` says ([the pattern](flags.md#share-the-flag-settings-with-mount)). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there, with no short form (`-o` is gone too):
 
 <!-- ds:block id=custom-out-export-help-csbu7dnk title="output" -->
 **output** · [`examples/commands/custom/tryit/export-help.txt:1-14`](../../examples/commands/custom/tryit/export-help.txt#L1-L14)
@@ -662,13 +662,11 @@ ok  	examples/commands/custom/gen	0.205s
 
 ## Pitfalls
 
-- **`c.Call` of a missing object is an error.** A query for one object that answers `null` returns the exit-5 `not_found` error (`widget show found nothing`), never a `Result` of `null`; `showWidget` turns it into its own message with `errors.As`.
-- **A dry run fills nothing.** Under `--dry-run` `c.Query` prints the request and leaves `out` untouched, and `c.Call` returns a nil `Result`. Check `c.DryRun()` before reading either, as `whereami` and `widget exists` do.
+- **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` turns it into its own message with `errors.As`.
+- **A dry run fills nothing** (`c.Query`, `c.Call`): check `c.DryRun()` before reading either, as `whereami` and `widget exists` do.
 - **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` without it would measure the 10 characters of `[redacted]` and refuse every key.
-- **Hooks do not run in a dry run.** A check written as a before hook does not check a `--dry-run`.
 - **An after hook that decodes into a map sorts the keys.** Decode into a struct, or accept the new order.
-- **The clash name has no short form.** On `widget export`, `-o` is gone too, not only `--output`.
-- **An added command takes only the words its `Positional` names.** More are refused with exit 2; set `MoreArgs` for a list of words, or `Passthrough` for everything after `--`. Fewer are the handler's to check (`len(c.Args)`).
+- **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); fewer are the handler's to check (`len(c.Args)`).
 - **`*Ctx` is a `context.Context`, but its `Value(name)` resolves a list value.** Pass `c.Context` to code that reads context values.
 
 ## Related

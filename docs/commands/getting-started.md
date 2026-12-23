@@ -368,7 +368,7 @@ acme: todo get found nothing
 {"code":"not_found","message":"todo get found nothing","exit":5}
 ```
 
-Everything around the generated commands (`--host`, sign-in, retries, shared values) is ordinary Go on the root command or in `Send`; the list is in [what the app owns](README.md#what-the-app-owns). The translation flags (`-o`, `--json`, `--jq`, ...) can be renamed or turned off with `Options.Flags` ([translation flags](generator.md#translation-flags)).
+Everything around the generated commands (`--host`, sign-in, retries, shared values) is ordinary Go on the root command or in `Send`; the list is in [what the app owns](README.md#what-the-app-owns). The translation flags (`-o`, `--json`, `--jq`, ...) can be renamed or turned off with `Options.Flags` ([translation flags](flags.md)).
 
 ## Try it
 

@@ -151,7 +151,8 @@ Twelve steps from a first generated command to a production command line. Each s
 | --- | --- |
 | [Getting started](commands/getting-started.md) | a copyable `gen/main.go`, `go run ./gen`, a short `main.go`, a token, commands, output formats, `--dry-run` |
 | [Shape the generated commands](commands/hooks.md) | step by step: flag names, input-object flags, filters, renames and aliases, positional arguments, confirmations, hidden and removed commands, `NoFlags`, templates, `RequireHelp` |
-| [Generator reference](commands/generator.md) | `Config`, filters, hooks, templates, every field a hook can change, the generated code, translation flags, precedence |
+| [Generator reference](commands/generator.md) | `Config`, filters, hooks, templates, every field a hook can change, the generated code, precedence |
+| [Translation flags](commands/flags.md) | the runner's flags and where each appears, API arguments that keep their names, `Options.Flags` (rename, shorten, turn off, `Everywhere`), sharing the settings with `Config.Flags` |
 | [Output and secrets](commands/output.md) | built-in formats and their defaults, tables and columns from Go, `keyvalue`, `lines`, `template`, a Go renderer, `--select`, secret fields, `--show-secrets` and mask mode |
 | [Values and lookups](commands/values.md) | values with a flag, default, fallback query or `Options.Value` and `commands.Query`; list lookups; precedence |
 | [Paging](commands/paging.md) | nothing paged unless a hook says so, the summary and hints, every style, APIs with their own names, arguments named like runner flags, safety stops |

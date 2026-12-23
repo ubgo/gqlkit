@@ -8,24 +8,24 @@ gqlkit turns a GraphQL API into a scriptable command line with no hand-written c
 
 ![What an agent sees: exit 10 without --yes, a dry run, a mapped error with exit 5, and a get that finds nothing (exit 5)](screenshots/agent-errors-and-dry-run.png)
 
-The screenshots show `acme`, the [example app](example-walkthrough.md) built against this repo's mock API.
+The screenshots show `acme`, the [example app](example-walkthrough.md).
 
 ## Why
 
-A GraphQL API usually gets its command line late and by hand: a command per operation, flags per argument, token handling, output formats, paging, error messages. Every schema change means more of that code, and every command line handles tokens, errors and exit codes a little differently, so scripts and AI agents have to guess.
+A GraphQL API usually gets its command line late and by hand: a command per operation, flags per argument, token handling, output formats, paging, error messages. Every schema change means more code, and every command line handles tokens, errors and exit codes differently, so scripts and AI agents guess.
 
 With the generator the schema is the source: every operation you include becomes a command with a flag per argument, and a schema change is one regenerate away. The generated commands of every app behave the same: a secret argument never travels in argv, output is JSON in a pipe (unless the app or the command names another default), an error is one JSON line on stderr, exit codes are fixed, nothing prompts without a terminal, and `describe --json` lists every command.
 
 ## What the app owns
 
-The runner does not sign in, keep tokens, pick a server or retry. Those differ between apps (an env var, a keychain, a cloud credential helper, a company login), so the app does them in its own Go code:
+The runner does not sign in, keep tokens, pick a server or retry. Those differ between apps (an env var, a keychain, a company login), so the app does them in its own Go code:
 
 - Flags such as `--host` or `--profile`: on the app's root command; `Send` gets the running `*cobra.Command` and reads them.
 - Sign-in, a saved token, `version`, other commands: plain cobra commands on the root.
 - Sending: the app's `Send` function gets each `commands.Request` and returns a `*commands.Response`; `commands.HTTPSender` is a small default (one POST). Retries, timeouts, logging and other transports are a `Send` of your own.
 - Shared values a command needs (a workspace id): `Options.Value` fills them from the app's settings.
 
-A name or flag of the list that clashes with the app's own fails at `Mount`, naming both.
+A list name or flag that clashes with the app's own fails at `Mount`, naming both.
 
 ## How it fits
 
@@ -40,7 +40,7 @@ main.go:  your cobra root (flags, sign-in, version)
 ```
 
 1. **gen/main.go** calls `commandgen.Generate(commandgen.Config{...}, options...)`. `Filter` picks the operations (`FilterArgs` and `FilterFields` the arguments and fields), `Hook` changes the command model in Go, and `Templates` overrides blocks of the generated code. With no options it works and assumes nothing: no command is paged, confirmed or secret until a hook says so. `Generate` returns a summary of what is paged, with hints for what a hook could switch on.
-2. **`go run ./gen`** writes `commands_gen.go` (a `List()` function that builds every command with every default filled in) and `llms.txt` (a page for AI agents). Both are committed, so a schema change shows as a reviewable diff.
+2. **`go run ./gen`** writes `commands_gen.go` (a `List()` function that builds every command with every default filled in) and `llms.txt` (a page for AI agents). Both are committed, so a schema change is a reviewable diff.
 3. **Mount.** The app calls `commands.Mount(root, cmdlist.List(), commands.Options{Send: send})` and `app.Run(os.Args[1:])`, which returns the exit code. Commands written in Go, hooks and Go output formats sit next to the generated ones.
 
 The schema is read at generation time: the binary does not introspect the server, and `--help`, `describe` and `--dry-run` work offline.
@@ -63,7 +63,8 @@ The schema is read at generation time: the binary does not introspect the server
 |---|---|
 | [Getting started](getting-started.md) | From zero to a working CLI against the mock API ([`examples/commands/start/`](../../examples/commands/start/README.md)). |
 | [Shape the generated commands](hooks.md) | Flag names, filters, aliases, positional arguments, confirmations, hidden commands, templates ([`examples/commands/shaping/`](../../examples/commands/shaping/README.md)). |
-| [Generator reference](generator.md) | `Config`, filters, hooks, every field a hook can change, templates, translation flags, precedence. |
+| [Generator reference](generator.md) | `Config`, filters, hooks, every field a hook can change, templates, precedence. |
+| [Translation flags](flags.md) | `-o`, `--jq`, `--yes` and the rest: where each appears and how to rename them. |
 | [Output and secrets](output.md) | Formats, tables, key-value lines, templates, a Go renderer, secret fields, mask mode ([`examples/commands/output/`](../../examples/commands/output/README.md)). |
 | [Values and lookups](values.md) | Values from a flag, a default, a fallback query or `Options.Value`; lookups from a slug to an id; precedence. |
 | [Paging](paging.md) | Every style, own names, safety stops ([`examples/commands/paging/`](../../examples/commands/paging/README.md)). |

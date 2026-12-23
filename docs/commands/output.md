@@ -129,7 +129,7 @@ func variableTable(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=1ec2c8 -->
 
-The generator writes a reference to the function into the command list, so it must be an exported top-level function of a package the list can import, here [`columns`](../../examples/commands/output/columns/columns.go):
+The generator writes a reference to the function into the command list, so it must be an exported top-level function of a package the list can import (a closure, a method or a function in `package main` fails generation), here [`columns`](../../examples/commands/output/columns/columns.go):
 
 <!-- ds:block id=environments-762ckzv6 -->
 **Environments** · [`examples/commands/output/columns/columns.go:13-24`](../../examples/commands/output/columns/columns.go#L13-L24)
@@ -411,7 +411,7 @@ Masking happens before `--jq`, so a filter cannot read a masked value back.
 
 ## Step 8 — Mask every secret in an agent's mode
 
-A coding agent that runs your command line keeps everything it prints in its transcript. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while it returns true, every secret field prints as the mask in every format, over `--show-secrets` and over `SecretsShow`. The app decides when it is on; `acme-env` reads `ACME_ENV_AGENT`:
+A coding agent keeps everything your command line prints in its transcript. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while it returns true, every secret field prints as the mask in every format, over `--show-secrets` and over `SecretsShow`. The app decides when it is on; `acme-env` reads `ACME_ENV_AGENT`:
 
 <!-- ds:block id=newapp-y2vzvm6q -->
 **newApp** · [`examples/commands/output/main.go:46-57`](../../examples/commands/output/main.go#L46-L57)
@@ -473,11 +473,11 @@ $ acme-env variable value DB_PASSWORD --project widgets
 pg-2f9c1e
 ```
 
-An agent that needs a program to use the values should run that program through a command of the app (a `run -- <command>` that puts the values in the child's environment) rather than print them. The other guarantees for agents and scripts, such as secret arguments that never appear in argv, are in [Agents and scripts](agents.md#secrets).
+An agent that needs a program to use the values should run that program through a command of the app (a `run -- <command>` that puts the values in the child's environment) rather than print them. Secret arguments and the other guarantees are in [Agents and scripts](agents.md#secrets).
 
 ## Step 9 — Keep secret answers out of your logs
 
-The runner never logs; your `Send` may. `Command.Sensitive` marks a command whose answer holds secrets on purpose, and the runner passes it on as `Request.Sensitive`. `acme-env` marks `variable export` and `token create` in the hooks above, and its debug log (`ACME_ENV_LOG=1`) skips their answers:
+The runner never logs; your `Send` may. `Command.Sensitive` marks a command whose answer holds secrets on purpose; the runner only passes it on as `Request.Sensitive`, which your `Send` must read. `acme-env` marks `variable export` and `token create` in the hooks above, and its debug log (`ACME_ENV_LOG=1`) skips their answers:
 
 <!-- ds:block id=loganswer-v9htv5g9 -->
 **logAnswer** · [`examples/commands/output/main.go:85-91`](../../examples/commands/output/main.go#L85-L91)
@@ -506,14 +506,11 @@ log: variable export: answer not logged (sensitive)
 
 ## Pitfalls
 
-- **A format of your own gets masked values.** `lines`, `template`, `keyvalue` and `go` formats print the mask like `json` does, unless `--show-secrets` is given or the command is `SecretsShow`. A command that hands values over in one of them (an `.env` export) sets `SecretsShow`; then its template or renderer shows every secret it prints.
 - **`Secrets.Fields` names output fields as `Type.field`.** An input field, a missing field or a `When` that is not a Boolean field of the same type fails generation. A field read through an interface counts for the interface and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret.
 - **A condition is skipped where it could be faked.** When two types have a secret field of one name, only one has a `When`, and the other also has a field of the condition's name, or an alias in `--select` puts another field under the condition's name, the field is masked on every row.
 - **`--select` drops the command's columns.** A table run with `--select` shows the fields it asked for, so a hook's computed column or custom titles do not apply to it; set the fields for good with `Model.Select` instead.
-- **`MaxColumns` cuts default columns only.** Columns a hook set are never cut, and a hook that changes `MaxColumns` gets the default columns made again after the hooks.
-- **A column function must be exported, top-level and outside `main`.** A closure, a method or a function in `package main` fails generation: the generated code cannot name it.
+- **A hook that changes `MaxColumns`** gets the default columns made again after the hooks.
 - **A misspelt format name fails generation.** `Output.Default`, `CommandOutput.Default` and `Formats` are checked, and `Formats` must include the format of a plain run.
-- **`Sensitive` is a hint to your sender.** It changes nothing in the runner; your `Send` must read `Request.Sensitive`.
 
 ## Related
 

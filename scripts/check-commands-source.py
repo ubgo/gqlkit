@@ -80,6 +80,7 @@ WORD_BUDGET = {
     "README.md": 1120,
     "getting-started.md": 2300,
     "generator.md": 4600,
+    "flags.md": 750,
     "hooks.md": 3200,
     "output.md": 3400,
     "runner.md": 4300,
