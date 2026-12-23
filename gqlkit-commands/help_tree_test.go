@@ -64,11 +64,12 @@ func TestGroupOfHiddenCommandsIsHidden(t *testing.T) {
 
 // G19: help of an unknown topic printed "Unknown help topic" and exited 0,
 // though every failure is one JSON line on stderr. It is a usage error,
-// and the word is not echoed (it may be a pasted secret).
+// and a word without a command name's shape is not echoed (it may be a
+// pasted secret; B14 names a mistyped command back).
 func TestHelpOfAnUnknownTopic(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, genList(t, helpTreeSDL))
-	for _, args := range [][]string{{"help", "s3cr3t-nope"}, {"help", "widget", "s3cr3t-nope"}} {
+	for _, args := range [][]string{{"help", "S3cr3t_nope"}, {"help", "widget", "S3cr3t_nope"}} {
 		r := e.run("", args...)
 		if r.code != commandspec.ExitUsage {
 			t.Errorf("%v: exit %d, want %d: %q", args, r.code, commandspec.ExitUsage, r.stdout)
@@ -77,7 +78,7 @@ func TestHelpOfAnUnknownTopic(t *testing.T) {
 		if el := r.errLine(t); el.Code != commandspec.CodeUsage || !strings.Contains(el.Message, "help") {
 			t.Errorf("%v: error %+v", args, el)
 		}
-		if strings.Contains(r.stdout+r.stderr, "s3cr3t") {
+		if strings.Contains(r.stdout+r.stderr, "S3cr3t") {
 			t.Errorf("%v: the word is echoed: %q %q", args, r.stdout, r.stderr)
 		}
 	}

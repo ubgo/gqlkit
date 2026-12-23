@@ -72,6 +72,17 @@ func (inv *invocation) formatFlagsAgree(c *commandspec.Command, named string) er
 	return nil
 }
 
+// jqError is the usage error of a --jq that fails: what went wrong, never
+// the expression the person typed or a value of the answer.
+func (inv *invocation) jqError(err error) error {
+	reason := "it failed"
+	var je *jqx.Error
+	if errors.As(err, &je) {
+		reason = je.Safe()
+	}
+	return usage("%s: %s", inv.flagName(commandspec.FlagJQ), reason)
+}
+
 // checkOutput refuses an unknown format or a broken --jq before anything is
 // sent: after a mutation it is too late.
 func (inv *invocation) checkOutput(c *commandspec.Command) error {
@@ -80,7 +91,7 @@ func (inv *invocation) checkOutput(c *commandspec.Command) error {
 	}
 	if inv.g.jq != "" {
 		if err := jqx.Check(inv.g.jq); err != nil {
-			return usage("%s: %v", inv.flagName(commandspec.FlagJQ), err)
+			return inv.jqError(err)
 		}
 	}
 	return nil
@@ -152,7 +163,7 @@ func (inv *invocation) printAs(c *commandspec.Command, data any, f format) error
 	}
 	res, err := jqx.Run(inv.g.jq, output.Plain(data), nil)
 	if err != nil {
-		return usage("%s: %v", inv.flagName(commandspec.FlagJQ), err)
+		return inv.jqError(err)
 	}
 	for _, x := range res {
 		err := inv.write(c, x, f)

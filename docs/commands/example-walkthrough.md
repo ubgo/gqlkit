@@ -515,9 +515,9 @@ func noAgents(m *commandgen.Model) error {
 
 ```console
 $ acme describe --json
-{"code":"usage","message":"unknown command for acme; run `acme --help` to list them","exit":2}
+{"code":"usage","message":"unknown command \"describe\" for acme; run `acme --help` to list them","exit":2}
 $ acme api graphql --query '{ ping }'
-{"code":"usage","message":"unknown command for acme; run `acme --help` to list them","exit":2}
+{"code":"usage","message":"unknown command \"api\" for acme; run `acme --help` to list them","exit":2}
 ```
 
 ## The tests

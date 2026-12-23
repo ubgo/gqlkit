@@ -1,6 +1,6 @@
 # Agents and scripts
 
-What a CI job, a script or an AI agent can rely on from every app's generated commands, with the default settings. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
+What a CI job, a script or an AI agent can rely on from every app's generated commands, by default. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
 
 ## Before you start
 
@@ -29,7 +29,7 @@ The examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acm
 - Pass `--yes` to commands that ask; without it they exit 10 and send nothing. One whose confirmation has a `match` takes `--confirm <value>` instead. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) every command accepts `-y`; `describe --json` lists any that takes it otherwise under the flag's `except`.
 - Read stdout as JSON (NDJSON with `--all`), and stderr's last line as the JSON error.
 - Branch on the [exit code](#exit-codes), not the message.
-- Run `describe --json` once to learn every command and flag.
+- Run `describe --json` once to learn every command.
 - Use `--dry-run` to see the request before a change.
 
 ## It never waits for input
@@ -48,7 +48,7 @@ $ acme todo delete 1 < /dev/null
 {"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
 ```
 
-There is no colour and no spinner in a pipe.
+No colour or spinner in a pipe.
 
 ## Output is stable JSON
 
@@ -72,15 +72,15 @@ $ acme fail --code todo.NOT_FOUND --message "no such todo"
 {"code":"todo.NOT_FOUND","message":"no such todo","exit":5,"path":["fail"]}
 ```
 
-On a terminal a human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat an argument's value (but a format, command or file name):
+On a terminal a human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat a value, a `--jq` expression's included (a format, file or mistyped command name may come back):
 
 ```console
 $ acme --bogus-flag secretvalue ping
 {"code":"usage","message":"unknown flag: --bogus-flag","exit":2}
 $ acme todo get 1 2 extra
 {"code":"usage","message":"todo get takes 1 argument(s), got 3","exit":2}
-$ acme help nope
-{"code":"usage","message":"no help topic of that name; run `acme --help` to list the commands","exit":2}
+$ acme todo lst
+{"code":"usage","message":"unknown command \"lst\" for acme todo; run `acme todo --help` to list them","exit":2}
 ```
 
 With `commands.HTTPSender` a proxy's non-GraphQL error keeps its code and message. A custom command running another program may end with its exit code and no JSON line.

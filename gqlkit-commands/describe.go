@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"fmt"
 	"io"
 	"strings"
 
@@ -33,7 +34,7 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 		return usage("--json and --llms choose different pages; pass one of them")
 	}
 	if llms && name != "" {
-		return usage("--llms prints the whole page; run `%s describe --json %s` to describe one command", l.App.Name, name)
+		return usage("--llms prints the whole page; run `%s describe --json %s` to describe one command", l.App.Name, describeName(name))
 	}
 	if llms {
 		_, err := io.WriteString(inv.app.out, commandspec.LlmsWith(l, commandspec.LlmsOptions{Flags: inv.app.opts.Flags, ClashPrefix: inv.app.clashPrefix, Gaps: inv.flagGaps(), MaskAll: inv.forceMask()}))
@@ -46,7 +47,7 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 		} else if cc := inv.mountedCommand(name); cc != nil {
 			one = inv.describeTree(cc)
 		} else {
-			return usage("no command %q; run `%s describe` for the list", name, l.App.Name)
+			return usage("no command%s; run `%s describe` for the list", describeWords(name), l.App.Name)
 		}
 		out := newObject()
 		out.Set("app", l.App.Name)
@@ -99,6 +100,27 @@ func (inv *invocation) describeWrite(out *output.Object, asJSON bool) error {
 		}
 	}
 	return output.Write(inv.app.out, out, output.Options{Pretty: true})
+}
+
+// describeWords is a command path describe was given, quoted with a leading
+// space for a message when every word has a command name's shape, else "":
+// a value that slipped in is never repeated.
+func describeWords(name string) string {
+	for _, w := range strings.Fields(name) {
+		if commandWord(w) == "" {
+			return ""
+		}
+	}
+	return fmt.Sprintf(" %q", name)
+}
+
+// describeName is the path to put in a suggested command line: as given
+// when describeWords names it, else COMMAND.
+func describeName(name string) string {
+	if describeWords(name) == "" {
+		return "COMMAND"
+	}
+	return name
 }
 
 // findCommand finds a command by name or alias path.

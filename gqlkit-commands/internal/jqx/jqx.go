@@ -40,10 +40,51 @@ func Run(expr string, v any, vars map[string]any) ([]any, error) {
 			if errors.As(e, &halt) && halt.Value() == nil {
 				return out, nil
 			}
-			return nil, fmt.Errorf("jq %q: %w", expr, e)
+			return nil, &Error{Expr: expr, Err: e}
 		}
 		out = append(out, r)
 	}
+}
+
+// Error is a jq expression that does not parse, compile or run. Its Error
+// names the expression and gojq's reason, for the app's own expressions
+// (a column path, a value's Pick); Safe says what went wrong without either.
+type Error struct {
+	Expr string
+	Err  error
+}
+
+func (e *Error) Error() string { return fmt.Sprintf("jq %q: %v", e.Expr, e.Err) }
+
+func (e *Error) Unwrap() error { return e.Err }
+
+// Safe is the reason without the expression and without any value: gojq
+// quotes the token it stopped at, the name of an unknown function or
+// variable, and the value a step could not take ("cannot iterate over:
+// string (\"...\")"), any of which may be a secret a person typed or the
+// answer held. A parse error keeps its place in the expression.
+func (e *Error) Safe() string {
+	var parse *gojq.ParseError
+	if errors.As(e.Err, &parse) {
+		if parse.Token == "" {
+			// "unexpected EOF", "unterminated string literal".
+			return "not a jq expression: " + e.Err.Error()
+		}
+		return fmt.Sprintf("not a jq expression: it stops at character %d", parse.Offset)
+	}
+	var raised gojq.ValueError
+	if errors.As(e.Err, &raised) {
+		// error(...): the message is a value of the expression or answer.
+		return "the expression raised an error (not shown: it may hold a value)"
+	}
+	msg := e.Err.Error()
+	if i := strings.IndexAny(msg, ":("); i >= 0 {
+		// gojq puts the name or the value after a colon or in
+		// parentheses ("function not defined: f/0", "cannot divide
+		// number (1) by: ...").
+		msg = strings.TrimSpace(msg[:i]) + " (details not shown)"
+	}
+	return msg
 }
 
 // compiled holds every expression compiled so far, by its variables' names
@@ -60,7 +101,7 @@ func compile(expr string, names []string) (*gojq.Code, error) {
 	}
 	q, err := gojq.Parse(expr)
 	if err != nil {
-		return nil, fmt.Errorf("jq %q: %w", expr, err)
+		return nil, &Error{Expr: expr, Err: err}
 	}
 	dollar := make([]string, len(names))
 	for i, n := range names {
@@ -68,7 +109,7 @@ func compile(expr string, names []string) (*gojq.Code, error) {
 	}
 	code, err := gojq.Compile(q, gojq.WithVariables(dollar))
 	if err != nil {
-		return nil, fmt.Errorf("jq %q: %w", expr, err)
+		return nil, &Error{Expr: expr, Err: err}
 	}
 	compiled.Store(key, code)
 	return code, nil

@@ -327,7 +327,7 @@ func (inv *invocation) streamItem(it any) error {
 	}
 	res, err := jqx.Run(inv.g.jq, output.Plain(it), nil)
 	if err != nil {
-		return usage("%s: %v", inv.flagName(commandspec.FlagJQ), err)
+		return inv.jqError(err)
 	}
 	for _, x := range res {
 		if err := output.WriteJSONLine(inv.app.out, x); err != nil {
