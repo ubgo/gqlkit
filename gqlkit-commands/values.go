@@ -224,20 +224,8 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := plainData(ans)
-	if err != nil {
-		return nil, err
-	}
+	data := output.Plain(ans.data)
 	inv.answers[key] = data
-	return data, nil
-}
-
-// plainData is an answer's data for jq.
-func plainData(ans *Response) (any, error) {
-	data, err := decodeJSON(ans.Data)
-	if err != nil {
-		return nil, underPrefix(commandspec.CodeAPIError, commandspec.ExitAPIError, "the lookup's answer: ", err)
-	}
 	return data, nil
 }
 

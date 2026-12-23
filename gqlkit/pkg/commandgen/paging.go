@@ -238,6 +238,7 @@ func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefiniti
 	}
 	sh.paging = spec
 	sh.list = true
+	sh.otherRows = spec.Items != "." || f.Type.Elem == nil || f.Type.Elem.Elem != nil
 	// A simple ".field" items path names the item type, for columns; the
 	// item selection then goes inside that field, beside the page's other
 	// scalars (the next cursor, the page count), as the detected styles do.
@@ -245,7 +246,7 @@ func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefiniti
 		field := spec.Items[1:]
 		if lf := def.Fields.ForName(field); lf != nil {
 			if ld := g.schema.Types[lf.Type.Name()]; ld != nil && isComposite(ld) {
-				sh.itemType = ld
+				sh.itemType, sh.otherRows = ld, lf.Type.Elem == nil || lf.Type.Elem.Elem != nil
 				var paths []string
 				for _, p := range []string{spec.Next, spec.HasNext, spec.TotalPages} {
 					if !g.coveredByLeaves(def, p) {

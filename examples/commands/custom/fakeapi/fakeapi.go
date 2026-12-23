@@ -4,8 +4,8 @@
 // request from fixed data: no real account, no network beyond localhost.
 //
 // It is a fake, not a GraphQL server: it reads the operation's first root
-// field and its arguments, and answers with whole objects whatever the
-// selection asks for.
+// field and its arguments, and answers from fixed objects, with the fields
+// the selection asks for (the runner refuses any other).
 package fakeapi
 
 import (
@@ -90,14 +90,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	field, args, err := rootField(body.Query, body.Variables)
+	root, args, err := rootField(body.Query, body.Variables)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	field := root.Name
 	s.mu.Lock()
 	s.reqs = append(s.reqs, Request{Field: field, Variables: body.Variables, Headers: r.Header.Clone()})
 	data, gqlErr := s.answer(field, args)
+	data = selected(root.SelectionSet, data)
 	s.mu.Unlock()
 	out := map[string]any{"data": map[string]any{field: data}}
 	if gqlErr != "" {
@@ -109,27 +111,57 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // rootField is the first root field of the document and its arguments
 // with the variables put in.
-func rootField(query string, vars map[string]any) (string, map[string]any, error) {
+func rootField(query string, vars map[string]any) (*ast.Field, map[string]any, error) {
 	doc, err := parser.ParseQuery(&ast.Source{Input: query})
 	if err != nil {
-		return "", nil, err
+		return nil, nil, err
 	}
 	if len(doc.Operations) == 0 || len(doc.Operations[0].SelectionSet) == 0 {
-		return "", nil, fmt.Errorf("no root field")
+		return nil, nil, fmt.Errorf("no root field")
 	}
 	f, ok := doc.Operations[0].SelectionSet[0].(*ast.Field)
 	if !ok {
-		return "", nil, fmt.Errorf("the first selection is not a field")
+		return nil, nil, fmt.Errorf("the first selection is not a field")
 	}
 	args := map[string]any{}
 	for _, a := range f.Arguments {
 		v, err := a.Value.Value(vars)
 		if err != nil {
-			return "", nil, err
+			return nil, nil, err
 		}
 		args[a.Name] = v
 	}
-	return f.Name, args, nil
+	return f, args, nil
+}
+
+// selected is data with only the fields a selection asks for.
+func selected(set ast.SelectionSet, data any) any {
+	if len(set) == 0 {
+		return data
+	}
+	b, _ := json.Marshal(data)
+	var v any
+	_ = json.Unmarshal(b, &v)
+	return pick(set, v)
+}
+
+// pick keeps the selected fields of a decoded value.
+func pick(set ast.SelectionSet, v any) any {
+	switch x := v.(type) {
+	case []any:
+		for i := range x {
+			x[i] = pick(set, x[i])
+		}
+	case map[string]any:
+		out := map[string]any{}
+		for _, sel := range set {
+			if f, ok := sel.(*ast.Field); ok {
+				out[f.Alias] = pick(f.SelectionSet, x[f.Name])
+			}
+		}
+		return out
+	}
+	return v
 }
 
 // answer is the data for one root field; the string is a GraphQL error.

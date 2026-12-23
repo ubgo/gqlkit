@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,7 +12,6 @@ import (
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -86,13 +86,28 @@ type call struct {
 	// itself, in the object's JSON or by Ctx.Call: the pages are of that
 	// size.
 	sized bool
+	// returns is the root field's GraphQL type (Command.Returns), and leaf
+	// says it takes no selection: what the answer's shape is checked with
+	// beside the document.
+	// types are those of the fields below it (Command.Answer), nil when
+	// doc is not the command's own document.
+	returns string
+	leaf    bool
+	types   *commandspec.AnswerTypes
+	// own: doc is the command's own document, whose secret fields are at
+	// secretPaths (Command.SecretPaths), each with its condition in
+	// secretWhen.
+	own         bool
+	secretPaths []string
+	secretWhen  map[string]string
 }
 
 // send runs one call through the before hooks, the app's Sender, the after
 // hooks and the error mapping. On a GraphQL error with no usable data it
 // returns an *Error; with partial data it returns the answer and an
-// exit-11 *Error.
-func (inv *invocation) send(c *call) (*Response, error) {
+// exit-11 *Error. The answer's shape is checked (admitAnswer) before any
+// caller reads it.
+func (inv *invocation) send(c *call) (*answer, error) {
 	vars := c.vars
 	if err := inv.runBeforeHooks(c, &vars); err != nil {
 		return nil, err
@@ -173,11 +188,7 @@ func (inv *invocation) call(cl *call) (data any, partial *Error, err error) {
 			return nil, nil, err
 		}
 	}
-	data, err = inv.unwrap(cl, ans)
-	if err != nil {
-		return nil, nil, err
-	}
-	return data, partial, nil
+	return ans.value(cl), partial, nil
 }
 
 // sendError maps a Sender's failure: an *Error as it is, else interrupted
@@ -203,46 +214,44 @@ func nonNil(m map[string]any) map[string]any {
 	return m
 }
 
-// finish runs the after hooks and maps GraphQL errors.
-func (inv *invocation) finish(c *call, resp *Response) (*Response, error) {
-	if err := inv.runAfterHooks(c, resp); err != nil {
-		return nil, err
-	}
-	if len(resp.Errors) == 0 {
-		if resp.Status >= http.StatusMultipleChoices {
-			return nil, inv.mapError(resp, GraphQLError{})
+// finish checks the server's answer in full, runs the after hooks on it,
+// checks what they made of it (hookedAnswer) and maps GraphQL errors. An
+// answer with errors (or a failed status) and data of the wrong shape is
+// the server's error: the hooks get null for its data, never a shape the
+// document does not say.
+func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
+	failed := len(resp.Errors) > 0 || resp.Status >= http.StatusMultipleChoices
+	n := c.docNode()
+	data, err := admitAnswer(c, n, resp)
+	if err != nil {
+		if !failed {
+			return nil, err
 		}
-		return resp, nil
+		resp.Data = json.RawMessage("null")
 	}
-	e := inv.mapError(resp, resp.Errors[0])
-	if inv.rootValue(c, resp) {
-		e.Exit, e.Code = commandspec.ExitPartial, commandspec.CodePartial
-		return resp, e
-	}
-	return nil, e
-}
-
-// rootValue reports whether the answer carries a non-null root field.
-func (inv *invocation) rootValue(c *call, resp *Response) bool {
-	if len(resp.Data) == 0 || string(resp.Data) == "null" {
-		return false
-	}
-	var m map[string]json.RawMessage
-	if json.Unmarshal(resp.Data, &m) != nil {
-		return false
-	}
-	if c.field == "" {
-		// A raw document (api graphql): partial only when some root field
-		// has data; every field null is a plain failure, not exit 11.
-		for _, v := range m {
-			if string(v) != "null" {
-				return true
+	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
+		before := bytes.Clone(resp.Data) // a hook may write into Data itself
+		if err := inv.runAfterHooks(c, resp); err != nil {
+			return nil, err
+		}
+		if !bytes.Equal(before, resp.Data) {
+			if data, err = inv.hookedAnswer(c, n, resp); err != nil {
+				return nil, err
 			}
 		}
-		return false
 	}
-	v, ok := m[c.field]
-	return ok && string(v) != "null"
+	if len(resp.Errors) == 0 {
+		if failed {
+			return nil, inv.mapError(resp, GraphQLError{})
+		}
+		return &answer{Response: resp, data: data}, nil
+	}
+	e := inv.mapError(resp, resp.Errors[0])
+	if ans := (&answer{Response: resp, data: data}); ans.rootValue(c) {
+		e.Exit, e.Code = commandspec.ExitPartial, commandspec.CodePartial
+		return ans, e
+	}
+	return nil, e
 }
 
 // mapError maps an error (its code at List.Errors.CodePath, else the HTTP
@@ -272,24 +281,4 @@ func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
 		code = inv.list.Errors.Exits[strconv.Itoa(exit)]
 	}
 	return apiFailure(inv.list.Errors, code, exit, resp.Status, first, reqID)
-}
-
-// unwrap decodes the answer's data (ordered) and returns the root field's
-// value, or the whole data object when there is no field.
-func (inv *invocation) unwrap(c *call, resp *Response) (any, error) {
-	if resp == nil || len(resp.Data) == 0 {
-		return nil, nil
-	}
-	data, err := output.Decode(resp.Data)
-	if err != nil {
-		return nil, err
-	}
-	if c.field == "" {
-		return data, nil
-	}
-	if o, ok := data.(*output.Object); ok {
-		v, _ := o.Get(c.field)
-		return v, nil
-	}
-	return data, nil
 }

@@ -2,7 +2,7 @@
 
 How a generated command line prints its answers: built-in formats, table columns, the fields it prints, formats of your own (lines, a template, `.env` lines, a Go renderer), and secret answer fields: masked by default, shown on purpose by an export, masked in an agent's mode, kept out of your logs.
 
-Use this page once your app's commands run ([Getting started](getting-started.md)) to fit their output to its reader: a table on a terminal, JSON in a pipe, a `.env` file, and no secret on a screen unless asked for.
+Use this page once your app's commands run ([Getting started](getting-started.md)) to fit their output to its reader.
 
 Every snippet is a whole function from [`examples/commands/output`](../../examples/commands/output), a small app called `acme-env` that manages a project's variables (some secret) and API tokens against a fake API. Every "Try it" transcript is checked by that example's test.
 
@@ -39,7 +39,7 @@ The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi
 
 ## Step 1 — Know the built-in formats and their defaults
 
-A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a terminal gets a table for a list and JSON otherwise, a pipe compact JSON, so a script never parses a table. Rows with no plain field print as JSON with no `-o` (`--all` too), and `-o table` is refused with exit 2 before sending (in `api graphql` too), naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. The defaults are `List.Output.Default.TTY` and `.Pipe` if a hook wants others; one command's `CommandOutput.Default` wins over both.
+A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a terminal gets a table for a list and JSON otherwise, a pipe compact JSON, so a script never parses a table. Rows with no plain field, and lists of lists, print as JSON with no `-o` (`--all` too), and `-o table` is refused with exit 2 before sending (in `api graphql` too), naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. The defaults are `List.Output.Default.TTY` and `.Pipe` if a hook wants others; one command's `CommandOutput.Default` wins over both.
 
 ```console
 $ acme-env variable get API_URL --project widgets --json
@@ -63,11 +63,11 @@ $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' -
 "SIGNING_KEY"
 ```
 
-An unknown format or a `--jq` that does not parse is exit 2 before anything is sent. Under `-o table` a plain `--jq` result (`.[0].id`) prints alone; objects go through the columns, and one they cannot read is exit 12 (`output_failed`). Numbers keep every digit, sent or printed (templates compare them: `1.10` prints `1.1`).
+An unknown format or a `--jq` that does not parse is exit 2 before anything is sent. Under `-o table` a plain `--jq` result (`.[0].id`) prints alone; objects go through the columns, and one with none of their fields is exit 12 (`output_failed`). Numbers keep every digit, sent or printed (templates compare them: `1.10` prints `1.1`).
 
 ## Step 2 — Change how JSON and YAML look
 
-Three list-wide settings change JSON and YAML for every command. `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always (`PrettyAlways`) or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`. `commandspec.Ptr` gives the pointer the optional settings take.
+Three list-wide settings change JSON and YAML for every command. `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always, in a pipe too (`PrettyAlways`; not `--json` or streamed items), or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`. `commandspec.Ptr` gives the pointer the optional settings take.
 
 <!-- ds:block id=jsonlook-v7v4j4ud -->
 **jsonLook** · [`examples/commands/output/gen/main.go:177-182`](../../examples/commands/output/gen/main.go#L177-L182)
@@ -223,7 +223,7 @@ A field `--select` asks for is masked like any other secret field, under an alia
 | `FormatKeyValue` | `Key`, `Value`, `From`, `Style` | Key-value lines; see [Step 6](#step-6--give-one-command-formats-of-its-own). |
 | `FormatTable` | `Columns`, `From` | A table of its own columns. |
 
-A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value` or template field the rows lack, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing; a `--jq` result or `c.Print` value, exit 12.
+A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value`, `From`, column or template field it lacks, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing; a `--jq` result, `c.Print` value or custom scalar, exit 12.
 
 <!-- ds:block id=formats-je8ht9np -->
 **formats** · [`examples/commands/output/gen/main.go:88-96`](../../examples/commands/output/gen/main.go#L88-L96)
@@ -391,7 +391,7 @@ func secrets(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=c1a931 -->
 
-Secret fields are masked in every format, yours too, unless `--show-secrets` is given. A command made to print its secrets says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret field, under an alias of the document too; a custom command made to print secrets sets `Secrets: SecretsShow` as well.
+Secret fields are masked in every format, yours too, unless `--show-secrets` is given. A command made to print its secrets says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret field in any case, an alias of the document too; one made to print secrets sets `Secrets: SecretsShow`.
 
 ```console
 $ acme-env variable list --project widgets --jq '.[] | {key, value}' --json

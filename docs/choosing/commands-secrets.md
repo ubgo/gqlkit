@@ -27,7 +27,7 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 - **If an input object holds a secret** (a token inside `--input-json`), mark the field secret when it has a flag of its own (`c.Arg("input.password")`), or the whole object (`c.Whole("input").Secret = true`) when it sits deeper; the generator's summary points out fields that look secret.
 - **If a field is secret only on some rows,** use `Secrets.When` with the Boolean field beside it, so an export masks the secret values and prints the plain ones.
 - **If an agent needs to use a secret,** give it a command that runs the program needing it (`run -- <program>`), not one that prints it, and turn on the mask mode for its sessions.
-- **If a custom command prints a value it writes itself** (from `c.Call` or `c.Query`), check `c.MaskSecrets()` and print `c.Mask()`: `c.Call` and `c.Query` return real values. `c.Print` masks on its own: a `*Result` at its command's secret fields, any other value by field name. A custom command that exists to print secrets sets `Secrets: commandspec.SecretsShow`.
+- **If a custom command prints a value it writes itself** (from `c.Call` or `c.Query`), check `c.MaskSecrets()` and print `c.Mask()`: `c.Call` and `c.Query` return real values. `c.Print` masks on its own: a `*Result` at its command's secret fields, any other value by field name in any case (a Go struct's `Codes` is the schema's `codes`; a `json` tag that gives the field another name hides it). A custom command that exists to print secrets sets `Secrets: commandspec.SecretsShow`.
 
 ## What an error line hides
 

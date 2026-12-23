@@ -27,12 +27,13 @@ func (g *generator) validateDocuments() error {
 		return q
 	}
 	for _, c := range g.list.Commands {
-		c.SecretPaths, c.SecretWhen, c.SelectSecrets = nil, nil, nil
+		c.SecretPaths, c.SecretWhen, c.SelectSecrets, c.Answer = nil, nil, nil, nil
 		if c.Document == "" {
 			continue
 		}
 		if q := check("command "+c.Name, c.Document); q != nil && len(q.Operations) > 0 {
 			g.findSecrets(c, q.Operations[0])
+			c.Answer = answerTypes(g.schema, q.Operations[0])
 			if err := checkPagingPaths(c, q.Operations[0]); err != nil {
 				errs = append(errs, err.Error())
 			}

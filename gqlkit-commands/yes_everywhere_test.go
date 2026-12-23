@@ -49,8 +49,8 @@ func everywhereList(t *testing.T) []byte {
 func mountEverywhere(t *testing.T, root *cobra.Command, list []byte, flags map[string]FlagName, out *bytes.Buffer) (*App, error) {
 	t.Helper()
 	a, err := Mount(root, decodeList(t, list), Options{
-		Send: func(context.Context, *cobra.Command, Request) (*Response, error) {
-			return &Response{Data: json.RawMessage(`{"removeItem":{"id":"1","name":"a"},"renameItem":{"id":"1","name":"a"}}`)}, nil
+		Send: func(_ context.Context, _ *cobra.Command, req Request) (*Response, error) {
+			return &Response{Data: picked(req.Document, json.RawMessage(`{"removeItem":{"id":"1","name":"a"},"renameItem":{"id":"1","name":"a"}}`))}, nil
 		},
 		Flags:  flags,
 		Stdout: out, Stderr: out, Stdin: strings.NewReader(""),

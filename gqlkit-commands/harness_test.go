@@ -14,7 +14,10 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // shopSDL is a synthetic shop schema used across the runner tests.
@@ -102,10 +105,69 @@ func newFake(t *testing.T) *fakeServer {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
-		_, _ = io.WriteString(w, body)
+		_, _ = io.WriteString(w, pickedBody(req.Query, body))
 	}))
 	t.Cleanup(f.srv.Close)
 	return f
+}
+
+// picked is data (a JSON object) with only the fields the document asks
+// for, as a GraphQL server answers: the tests' fakes give whole rows. Data
+// that is no object, or a document that does not parse, stays as it is.
+func picked(doc string, data json.RawMessage) json.RawMessage {
+	q, err := parser.ParseQuery(&ast.Source{Input: doc})
+	v, derr := output.Decode(data)
+	if err != nil || derr != nil {
+		return data
+	}
+	var pick func(n *answerNode, v any) any
+	pick = func(n *answerNode, v any) any {
+		switch t := v.(type) {
+		case []any:
+			for i := range t {
+				t[i] = pick(n, t[i])
+			}
+		case *output.Object:
+			if len(n.sets) == 0 {
+				return v
+			}
+			out := newObject()
+			for _, key := range t.Keys {
+				if k := n.kid(key); k != nil {
+					out.Set(key, pick(k, t.Values[key]))
+				}
+			}
+			return out
+		}
+		return v
+	}
+	n := &answerNode{frags: q.Fragments}
+	for _, op := range q.Operations {
+		n.sets = append(n.sets, op.SelectionSet)
+	}
+	b, err := json.Marshal(pick(n, v))
+	if err != nil {
+		return data
+	}
+	return b
+}
+
+// pickedBody is an answer's body with its data picked.
+func pickedBody(doc, body string) string {
+	v, err := output.Decode(json.RawMessage(body))
+	o, ok := v.(*output.Object)
+	if err != nil || !ok || o.Values["data"] == nil {
+		return body
+	}
+	b, err := json.Marshal(o.Values["data"])
+	if err != nil {
+		return body
+	}
+	o.Set("data", picked(doc, b))
+	if b, err = json.Marshal(o); err != nil {
+		return body
+	}
+	return string(b)
 }
 
 // on sets a handler that answers 200 with data {field: value}.
@@ -255,4 +317,24 @@ func (r result) errLine(t *testing.T) Error {
 		t.Fatalf("stderr's last line is not a JSON error: %q", r.stderr)
 	}
 	return e
+}
+
+// rootAnswer is an answer to doc: {"id":"1"} at each root field, of which
+// the fields the document asks for are picked.
+func rootAnswer(doc string) json.RawMessage {
+	q, err := parser.ParseQuery(&ast.Source{Input: doc})
+	if err != nil {
+		return json.RawMessage(`null`)
+	}
+	out := map[string]any{}
+	for _, op := range q.Operations {
+		eachField(op.SelectionSet, q.Fragments, func(f *ast.Field) {
+			out[responseKey(f)] = map[string]string{"id": "1"}
+			if len(f.SelectionSet) == 0 {
+				out[responseKey(f)] = "1"
+			}
+		})
+	}
+	b, _ := json.Marshal(out)
+	return picked(doc, b)
 }

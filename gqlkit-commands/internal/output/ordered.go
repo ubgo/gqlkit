@@ -19,6 +19,17 @@ import (
 type Object struct {
 	Keys   []string
 	Values map[string]any
+	// added are the keys no document describes (MarkAdded).
+	added map[string]bool
+}
+
+// MarkAdded marks a key as one no document describes (an after hook added
+// it), so MaskAdded masks it, and what it holds, by name.
+func (o *Object) MarkAdded(k string) {
+	if o.added == nil {
+		o.added = map[string]bool{}
+	}
+	o.added[k] = true
 }
 
 // Get returns a key's value.
@@ -180,7 +191,7 @@ func Exact(v any) any {
 func Clone(v any) any {
 	switch t := v.(type) {
 	case *Object:
-		o := &Object{Keys: append([]string(nil), t.Keys...), Values: make(map[string]any, len(t.Values))}
+		o := &Object{Keys: append([]string(nil), t.Keys...), Values: make(map[string]any, len(t.Values)), added: t.added}
 		for k, x := range t.Values {
 			o.Values[k] = Clone(x)
 		}

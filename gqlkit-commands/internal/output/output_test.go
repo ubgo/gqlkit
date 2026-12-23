@@ -2,6 +2,7 @@ package output
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -231,5 +232,28 @@ func TestLinesReportsFailures(t *testing.T) {
 	var out bytes.Buffer
 	if err := writeLines(&out, decode(t, `[{"id":"a"}]`), "[nan]"); err == nil {
 		t.Errorf("printed %q for a value JSON cannot hold", out.String())
+	}
+}
+
+// TestMaskWhenListPathHoldsNoList: a secret list's path masks whatever
+// stands there: a list item by item, anything else whole. A plain value or
+// an object there printed as it was.
+func TestMaskWhenListPathHoldsNoList(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]string{
+		`{"codes":["a",null,"b"]}`:            `{"codes":["*",null,"*"]}`,
+		`{"codes":"a"}`:                       `{"codes":"*"}`,
+		`{"codes":{"x":"a"}}`:                 `{"codes":"*"}`,
+		`{"codes":null}`:                      `{"codes":null}`,
+		`[{"codes":7},{"codes":[["a"],"b"]}]`: `[{"codes":"*"},{"codes":["*","*"]}]`,
+	} {
+		v, err := Decode(json.RawMessage(in))
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := json.Marshal(MaskWhen(v, []string{".codes[]"}, nil, "*"))
+		if err != nil || string(b) != want {
+			t.Errorf("%s: %s %v, want %s", in, b, err, want)
+		}
 	}
 }

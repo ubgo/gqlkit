@@ -267,7 +267,7 @@ func pageByNumber(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=db7c61 -->
 
-The run ends on `hasNext` false, on the last page by `totalPages`, or else on a short page (with `Limit` named).
+The run ends on `hasNext` false, on the last page by `totalPages`, or else (none named, or null) on a short page (with `Limit` named).
 
 ### Try it
 
@@ -398,7 +398,7 @@ func pageFaulty(m *commandgen.Model) error {
 
 ### Try it
 
-A repeated next cursor ends the run with `paging_loop`, exit 11, after the items read print; a page claiming more pages with no next cursor, an empty page or fewer total pages than before ends it as `paging_cut`; reaching `MaxItems` is `paging_capped` ([Step 6](#step-6--set-the-page-size-and-the-stop-of---all)):
+A repeated next cursor ends the run with `paging_loop`, exit 11, after the items read print; `paging_cut` ends it when a page claims more but is empty, null or without a next cursor, gives fewer total pages than before, or leaves its end marker null and nothing else (a cursor, a full page) tells; reaching `MaxItems` is `paging_capped` ([Step 6](#step-6--set-the-page-size-and-the-stop-of---all)):
 
 ```console
 $ ./shop activity list --all | wc -l
@@ -406,7 +406,7 @@ $ ./shop activity list --all | wc -l
       20
 ```
 
-Items not a list, a non-boolean `HasNext` or a non-numeric `TotalPages` are exit 1. `c.CallAll` reports a cut in `Result.Partial()`.
+Items not a list, a non-boolean `HasNext` or a fractional `TotalPages` are exit 1. `c.CallAll` reports a cut in `Result.Partial()`.
 
 A page with data and errors keeps its items; the run goes on to the last page and ends with exit 11 (`partial`):
 
@@ -454,7 +454,7 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 
 ## Pitfalls
 
-- **Without `--all` or `--limit`, the output is the server's page, not a list of items:** `{"nodes":[...],"pageInfo":{...}}`. Scripts wanting items pass `--limit N`, `--all` or `--jq '.nodes[]'`.
+- **Without `--all` or `--limit`, the output is the server's page, not a list of items:** `{"nodes":[...],"pageInfo":{...}}`. For items pass `--limit N`, `--all` or `--jq '.nodes[]'`.
 - **A style alone needs the whole shape.** Paging an offset list as Relay fails generation, naming what is missing:
 
   ```
@@ -463,10 +463,10 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 
 - **The page style must know where the pages end.** Name `HasNext`, `TotalPages` or `Limit`, or generation fails: `Page reports: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end`.
 - **`Start` is a pointer.** An API counting pages from 0 needs `Start: commandspec.Ptr(0)`; left nil, the first page is 1 and page 0 is skipped.
-- **A server that sends fewer items than asked, without saying so, ends offset paging early.** Offset (and page with only `Limit`) ends on a short page, so a server that answers at most 50 when asked for 500 looks finished after one page. State its maximum with `Max`.
-- **One `--limit` can be two things.** On `customer list`, `--limit 100` asks for pages of 100 and stops at 100, so it reads one page. A size in an input object's JSON (`--page-json '{"limit":20}'`) or from `Ctx.CallAll` stays the page size; `--limit` is then only the stop.
+- **A server that sends fewer items than asked, without saying so, ends offset paging early.** Offset (and page with only `Limit`) ends on a short page, so a server that answers at most 50 when asked for 500 looks finished after one page. Set `Max`.
+- **One `--limit` can be two things.** On `customer list`, `--limit 100` reads one page of 100. A size in an input object's JSON (`--page-json '{"limit":20}'`) or from `Ctx.CallAll` stays the page size; `--limit` is then only the stop.
 - **Hooks run in order.** Names added to `m.Paging` help only the `m.Page` calls that come after; the shop adds them in the same hook, right before paging reviews.
-- **A failing page in a pipe leaves earlier pages printed.** Check the exit code, not the output; collected output (a table, YAML, a terminal) prints only when every page came back.
+- **A failing page in a pipe leaves earlier pages printed.** Check the exit code; collected output prints only when every page came back.
 
 ## Where it is tested
 

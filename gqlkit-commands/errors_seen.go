@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -245,13 +246,14 @@ func plainAnswer(a any) any {
 	return v
 }
 
-// secretLeaves calls fn with every leaf of v under a key in keys (under
+// secretLeaves calls fn with every leaf of v under a key in keys (folded
+// names, output.Fold; under
 // says v is already under one).
 func secretLeaves(v any, keys map[string]bool, under bool, fn func(string)) {
 	switch x := v.(type) {
 	case map[string]any:
 		for key, e := range x {
-			secretLeaves(e, keys, under || keys[key], fn)
+			secretLeaves(e, keys, under || keys[output.Fold(key)], fn)
 		}
 	case []any:
 		for _, e := range x {

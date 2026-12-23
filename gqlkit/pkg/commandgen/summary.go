@@ -183,6 +183,9 @@ func (g *generator) hintRows(op *Operation, c *commandspec.Command, hint hintFun
 	if c.Paging == nil && (op.Paging != "" || g.isConnection(sh.itemType)) {
 		return
 	}
+	if c.Paging != nil && sh.otherRows {
+		return // the rows' type is not known here
+	}
 	if o := c.Output; o != nil && (len(o.Columns) > 0 || o.From != "") {
 		return
 	}
@@ -192,7 +195,7 @@ func (g *generator) hintRows(op *Operation, c *commandspec.Command, hint hintFun
 			table = true
 		}
 	}
-	if !table || len(g.defaultColumns(sh.itemType, g.selects[c])) > 0 {
+	if !table || len(g.defaultColumns(sh, g.selects[c])) > 0 {
 		return
 	}
 	rows := sh.list || c.Paging != nil

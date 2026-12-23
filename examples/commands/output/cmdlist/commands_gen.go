@@ -49,6 +49,7 @@ func List() *commandspec.List {
 				Secrets:       "show",
 				SecretPaths:   []string{".token"},
 				SelectSecrets: []string{"Token.token"},
+				Answer:        &commandspec.AnswerTypes{Any: []string{"createdAt"}},
 			},
 			{
 				Name:              "token list",
@@ -65,6 +66,7 @@ func List() *commandspec.List {
 				Output:            &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "NAME", Path: ".name"}, commandspec.Column{Title: "CREATED", Path: ".createdAt"}}},
 				Secrets:           "mask",
 				SelectSecrets:     []string{"Token.token"},
+				Answer:            &commandspec.AnswerTypes{Any: []string{"createdAt"}},
 			},
 			{
 				Name:              "variable export",
@@ -101,6 +103,7 @@ func List() *commandspec.List {
 				SecretPaths:   []string{".[].value"},
 				SecretWhen:    map[string]string{".[].value": "secret"},
 				SelectSecrets: []string{"Variable.value"},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"environments[]"}},
 			},
 			{
 				Name:              "variable get",
@@ -135,6 +138,7 @@ func List() *commandspec.List {
 				SecretPaths:   []string{".value"},
 				SecretWhen:    map[string]string{".value": "secret"},
 				SelectSecrets: []string{"Variable.value"},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"environments[]"}},
 			},
 			{
 				Name:              "variable list",
@@ -162,6 +166,7 @@ func List() *commandspec.List {
 				SecretPaths:   []string{".[].value"},
 				SecretWhen:    map[string]string{".[].value": "secret"},
 				SelectSecrets: []string{"Variable.value"},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"environments[]"}},
 			},
 			{
 				Name:     "variable value",

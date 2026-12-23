@@ -15,6 +15,10 @@ type shape struct {
 	paging   *commandspec.PagingSpec
 	itemType *ast.Definition // nil when the answer is not a list of objects
 	list     bool
+	// otherRows: the rows are not known to be itemType's objects (plain
+	// values, lists, items at a path the generator does not follow), so its
+	// fields make no columns: the runner reads them off the rows.
+	otherRows bool
 	// wrap builds the full selection around the item selection; nil means
 	// the item selection is the whole selection.
 	wrap func(itemSel string) string
@@ -28,6 +32,7 @@ func (g *generator) plainShape(f *ast.FieldDefinition) shape {
 		sh.itemType = def
 	}
 	sh.list = f.Type.Elem != nil
+	sh.otherRows = sh.list && f.Type.Elem.Elem != nil // [[Todo]]: a row is a list
 	return sh
 }
 
@@ -52,7 +57,7 @@ func (g *generator) applyShape(cmd *commandspec.Command, sh shape, sel string) {
 		if cmd.Output == nil {
 			cmd.Output = &commandspec.CommandOutput{}
 		}
-		cmd.Output.Columns = g.defaultColumns(sh.itemType, sel)
+		cmd.Output.Columns = g.defaultColumns(sh, sel)
 		if len(cmd.Output.Columns) == 0 {
 			cmd.Output.Columns = nil
 		}
@@ -109,12 +114,16 @@ func (g *generator) argDropped(op *Operation, a *ast.ArgumentDefinition) bool {
 // defaultColumns are a list command's default table columns: those of
 // the item selection a hook set with Model.Select (sel), else those of the
 // item type. A table then has a column for every scalar field it asks for
-// and none for a field it no longer fetches.
-func (g *generator) defaultColumns(item *ast.Definition, sel string) []commandspec.Column {
-	if sel == "" {
-		return g.scalarColumns(item)
+// and none for a field it no longer fetches, nor for rows that are not
+// objects of that type (shape.otherRows).
+func (g *generator) defaultColumns(sh shape, sel string) []commandspec.Column {
+	switch {
+	case sh.otherRows:
+		return nil
+	case sel == "":
+		return g.scalarColumns(sh.itemType)
 	}
-	return g.selectionColumns(item, sel)
+	return g.selectionColumns(sh.itemType, sel)
 }
 
 // selectionColumns are the columns of an item selection: its top-level

@@ -258,7 +258,7 @@ func docExits() []docExit {
 			{"agents.md", "both are then unknown commands, "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: shopRun(answer("orders", `{"data":{"orders":{"edges":[{"node":{"id":"o1"},"cursor":"c"}],"pageInfo":{"hasNextPage":false}}}}`), "order", "list", "-o", "table", "--jq", "[.edges[].node, 1]"), claims: []docClaim{
-			{"agents.md", "objects go through the columns ("}, {"output.md", "objects go through the columns, and one they cannot read is "},
+			{"agents.md", "objects go through the columns ("}, {"output.md", "objects go through the columns, and one with none of their fields is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "get", "o1", "--id", "o2"), claims: []docClaim{
 			{"generator.md", "the word or the flag, not both: "}, {"hooks.md", "both at once is "},
@@ -322,7 +322,7 @@ func docExits() []docExit {
 			{"output.md", "a range over one object) is refused with "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: docRun(nil, nil, "", "items", "-o", "names", "--jq", "map({id})"), claims: []docClaim{
-			{"output.md", "a `--jq` result or `c.Print` value, "}, {"llms.txt", "that fails over the answer is "},
+			{"output.md", "a `--jq` result, `c.Print` value or custom scalar, "}, {"llms.txt", "that fails over the answer is "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: docRun(nil, func(c *Ctx) error { return c.Print([]any{map[string]any{"id": "i1"}}) }, "", "run", "--size", "s", "-o", "names"), claims: []docClaim{
 			{"runner.md", "A format the value cannot fill is "},
@@ -334,7 +334,7 @@ func docExits() []docExit {
 			{"output.md", "is refused before anything is printed, with "},
 		}},
 		{exit: commandspec.ExitPartial, run: pageAll(`{"items":[{"id":"i1","name":"a"}],"next":"same"}`), claims: []docClaim{{"paging.md", "ends the run with `paging_loop`, "}}},
-		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "or a non-numeric `TotalPages` are "}}},
+		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "or a fractional `TotalPages` are "}}},
 		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
 			e := docEnv(t, nil, func(c *Ctx) error {
 				r, err := c.CallAll("page", nil)

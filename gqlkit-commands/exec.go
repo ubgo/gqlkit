@@ -24,6 +24,9 @@ type Result struct {
 	// pages they came from (the output stage masks a page).
 	items bool
 	pages []keptPage
+	// doc is the document that was sent: the output stage checks the
+	// format against it.
+	doc string
 }
 
 // Decode unmarshals the answer into v.
@@ -48,12 +51,12 @@ func (r *Result) Partial() error {
 }
 
 // newResult builds a Result from an ordered value.
-func newResult(c *commandspec.Command, data any, partial *Error) (*Result, error) {
+func newResult(c *commandspec.Command, doc string, data any, partial *Error) (*Result, error) {
 	raw, err := json.Marshal(data)
 	if err != nil {
 		return nil, err
 	}
-	return &Result{Raw: raw, data: data, command: c, partial: partial}, nil
+	return &Result{Raw: raw, data: data, command: c, partial: partial, doc: doc}, nil
 }
 
 // runEntry runs one list entry: a custom handler, a wrapped command, or a
@@ -239,7 +242,7 @@ func (inv *invocation) callResult(c *commandspec.Command, cl *call) (*Result, er
 	if data == nil && partial == nil && foundNothing(c) {
 		return nil, failure(commandspec.CodeNotFound, commandspec.ExitNotFound, "%s found nothing", specText(c.Name))
 	}
-	return newResult(c, data, partial)
+	return newResult(c, cl.doc, data, partial)
 }
 
 // foundNothing reports whether a null answer of c means "not found": a
@@ -256,10 +259,22 @@ func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args [
 	if err != nil {
 		return nil, err
 	}
-	if cl.doc, err = inv.document(c); err != nil {
+	doc, err := inv.document(c)
+	if err != nil {
 		return nil, err
 	}
-	return cl, nil
+	return cl.asks(c, doc), nil
+}
+
+// asks gives the call of a generated command its document. The types below
+// the answer's root field go with the command's own document only: a
+// selection a person wrote (--select) has none.
+func (cl *call) asks(c *commandspec.Command, doc string) *call {
+	cl.doc, cl.returns, cl.leaf = doc, c.Returns, c.SelectPlaceholder == ""
+	if doc == c.Document {
+		cl.types, cl.own, cl.secretPaths, cl.secretWhen = c.Answer, true, c.SecretPaths, c.SecretWhen
+	}
+	return cl
 }
 
 // document is a command's document with --select applied. A selection that

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"slices"
 	"strings"
-	"text/template/parse"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -22,7 +21,7 @@ import (
 //     format flag and default, the terminal or pipe default) and checks the
 //     --jq expression; call it before anything is sent, its errors are
 //     exit 2.
-//   - beforeSend(doc) refuses a format the request document's answer cannot
+//   - beforeSend(doc) (stage_fit.go) refuses a format the request document's answer cannot
 //     fill (exit 2, nothing sent). The document and a value in hand are read
 //     into one shape model (rowShape) and checked by one check (misfit).
 //   - printResult and printValue print after the request ran: mask (unless
@@ -35,12 +34,18 @@ import (
 //   - streams and streamPage: --all in a pipe writes JSON items as pages
 //     come (never with --jq: it sees the whole list).
 //
-// Only this file writes answers, runs --jq over them, masks them, takes a
+// Only this file (with stage_fit.go, the format's fit) writes answers, runs --jq over them, masks them, takes a
 // page's items and decides exit 12 (TestOutputStageIsTheOnlyPrinter).
 type stage struct {
 	inv *invocation
 	c   *commandspec.Command // nil: api graphql
 	f   format
+	// decided: the rows a document selects were checked against the format
+	// (beforeSend), so an answer whose rows leave a field out (a type of a
+	// union without it) is not checked for it again.
+	decided bool
+	// toJSON: the default table cannot print this answer, so JSON does.
+	toJSON bool
 }
 
 // format is a resolved output format.
@@ -94,7 +99,6 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 		byDefault = true
 		tty := inv.app.tty(stdout)
 		name = commandspec.DefaultFormat(inv.list, c, isList, tty)
-		compact = !tty && (c == nil || c.Output == nil || c.Output.Default == "")
 		if f, ok := commandspec.FormatDef(inv.list, c, name); ok && f.Kind == commandspec.FormatTable && inv.g.jq != "" {
 			name, jqJSON = commandspec.FormatJSON, true
 		}
@@ -151,93 +155,6 @@ func (inv *invocation) pretty() bool {
 		return false
 	}
 	return inv.app.tty(stdout)
-}
-
-// beforeSend refuses, before the request is sent, a format that cannot
-// print what the document asks for. --jq results have shapes of their
-// own, checked as they come; a default table gives way to JSON instead.
-func (s *stage) beforeSend(doc string) error {
-	if s.inv.g.jq != "" {
-		return nil
-	}
-	return s.misfit(printedShape(s.c, doc))
-}
-
-// misfit is the one check of the stage: it refuses a format that cannot
-// print a value of shape sh, what a document asks for (before sending) or
-// a value in hand (an answer, a c.Print value, a --jq result: before it is
-// written): a table of rows with no plain field, a key-value, lines or
-// template format that reads a field the rows do not have, or a field of a
-// list or of a plain value. An unknown shape passes.
-func (s *stage) misfit(sh rowShape) error {
-	c, f := s.c, s.f
-	if f.def.Kind == commandspec.FormatTable {
-		return s.tableMisfit(sh)
-	}
-	if !sh.known {
-		return nil
-	}
-	refuse := func(why specText) error {
-		return usage("%s: format %s cannot print this answer: %s; use %s", specText(commandName(c)), specText(f.name), why, s.inv.jsonHint())
-	}
-	reads := func(rows rowShape, path specText, bare bool) error {
-		name := firstName(string(path), bare)
-		switch {
-		case !rows.known || name == "" || rows.fields == nil && !rows.scalar:
-			// fields nil: an empty list in hand, whose rows are unknown.
-			return nil
-		case rows.scalar:
-			return refuse("it reads " + path + " of each row, and a row is a plain value")
-		case !hasField(rows, name):
-			return refuse("it reads " + path + ", which the rows do not have")
-		}
-		return nil
-	}
-	switch f.def.Kind {
-	case commandspec.FormatKeyValue:
-		rows := sh.at(f.def.From)
-		if err := reads(rows, specText(f.def.Key), true); err != nil {
-			return err
-		}
-		return reads(rows, specText(f.def.Value), true)
-	case commandspec.FormatLines:
-		return reads(sh, specText(f.def.Path), false)
-	case commandspec.FormatTemplate:
-		t, err := parse.Parse("output", f.def.Text, "", "", nil)
-		if err != nil {
-			return nil // the template's own error comes when it runs
-		}
-		if why := specText(templateMisfit(t["output"].Root, shapeDot(sh))); why != "" {
-			return refuse(why)
-		}
-	}
-	return nil
-}
-
-// tableMisfit refuses a table whose rows have no plain field. A value in
-// hand is laid out as the writer lays it out (a row per key of one object
-// of objects no document selected); for a document, a table named with -o
-// is refused, a default one gives way to JSON, and columns a hook or the
-// format set decide for themselves.
-func (s *stage) tableMisfit(sh rowShape) error {
-	c, f := s.c, s.f
-	if sh.held {
-		if l, ok := sh.value.([]any); ok && len(l) == 0 || output.TableFits(sh.value, s.writeOptions(sh.records)) {
-			return nil // no rows print nothing
-		}
-		return s.inv.noColumns(c)
-	}
-	if !sh.known || f.byDefault || len(f.def.Columns) > 0 || c != nil && c.Output != nil && len(c.Output.Columns) > 0 && s.inv.g.selectSet == "" {
-		return nil
-	}
-	from := f.def.From
-	if from == "" && c != nil && c.Output != nil {
-		from = c.Output.From
-	}
-	if rows := sh.at(from); rows.known && !rows.scalar && rows.fields != nil && !hasPlain(rows) {
-		return s.inv.noColumns(c)
-	}
-	return nil
 }
 
 // keptPage is one page of a collected run and how many of its items the
@@ -302,6 +219,13 @@ func (inv *invocation) printResult(r *Result) error {
 	s, err := inv.stageFor(c, r.items || c != nil && c.List)
 	if err != nil {
 		return outputFailed(err)
+	}
+	if r.doc != "" {
+		// A Result printed by a handler: its document was not checked
+		// against this format before it was sent.
+		if err := s.beforeSend(r.doc); err != nil {
+			return outputFailed(err)
+		}
 	}
 	if err := s.printResult(r); err != nil {
 		return err
@@ -379,19 +303,17 @@ func (s *stage) print(data any, field string, records bool) error {
 	if inv.g.limit > 0 {
 		data = truncate(data, inv.g.limit)
 	}
-	if f.byDefault && f.def.Kind == commandspec.FormatTable && inv.g.jq == "" && !output.TableFits(data, s.writeOptions(records)) {
-		// A table would print blank lines: rows whose every field is an
-		// object or a list. The default gives way to JSON; a table named
-		// with -o is refused.
-		if jf, ok := commandspec.FormatDef(inv.list, c, commandspec.FormatJSON); ok {
-			s.f.name, s.f.def = commandspec.FormatJSON, jf
-		}
-	}
 	if inv.g.jq != "" {
 		return s.printJQ(data)
 	}
-	if err := s.misfit(valueShape(data, records)); err != nil {
-		return err
+	if !s.toJSON {
+		if err := s.fit(valueShape(data, records)); err != nil {
+			return err
+		}
+	}
+	if s.toJSON {
+		s.f.name = commandspec.FormatJSON
+		s.f.def, _ = commandspec.FormatDef(inv.list, c, commandspec.FormatJSON)
 	}
 	if field != "" && (s.f.def.Kind == commandspec.FormatJSON || s.f.def.Kind == commandspec.FormatYAML) {
 		o := newObject()
@@ -412,6 +334,9 @@ func (s *stage) printJQ(data any) error {
 		return s.inv.jqError(err)
 	}
 	for _, x := range res {
+		if s.f.def.Kind == commandspec.FormatTable && plainResult(x) {
+			continue // printed alone, with no columns
+		}
 		if err := s.misfit(valueShape(x, false)); err != nil {
 			return err
 		}

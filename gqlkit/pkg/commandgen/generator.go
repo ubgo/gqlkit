@@ -191,7 +191,7 @@ func (g *generator) limitColumns(c *commandspec.Command) {
 		return
 	}
 	if sameColumns(def, c.Output.Columns) {
-		c.Output.Columns = g.defaultColumns(g.shapes[c].itemType, g.selects[c])
+		c.Output.Columns = g.defaultColumns(g.shapes[c], g.selects[c])
 	}
 }
 

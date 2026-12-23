@@ -155,12 +155,30 @@ type Command struct {
 	SecretWhen map[string]string `json:"secretWhen,omitempty"`
 	// SelectSecrets are the secret fields (Secrets.Fields entries) that
 	// --select could ask for, at any depth of the answer's type.
-	SelectSecrets []string    `json:"selectSecrets,omitempty"`
-	Paging        *PagingSpec `json:"paging,omitempty"`
+	SelectSecrets []string `json:"selectSecrets,omitempty"`
+	// Answer says what the fields of Document's answer hold, below the root
+	// field (whose type is Returns). nil: not known, not checked (a root
+	// field with no selection, a list generated before this field). Go code
+	// that changes Document at run time sets it nil.
+	Answer *AnswerTypes `json:"answer,omitempty"`
+	Paging *PagingSpec  `json:"paging,omitempty"`
 	// NoFlags are translation flags (by their default names:
 	// commandspec.FlagJQ, FlagDryRun...) the runner does not add to this
 	// command, beside the ones that do not fit it.
 	NoFlags []string `json:"noFlags,omitempty"`
+}
+
+// AnswerTypes names the fields of a command's selection that are not what
+// a selection says alone (a field with a selection is one object, one
+// without is one plain value), so the runner can refuse an answer of
+// another shape. A path is the response keys below the root field.
+type AnswerTypes struct {
+	// Lists are the list fields, with [] for each level: "tags[]",
+	// "team.keys[]", "grid[][]".
+	Lists []string `json:"lists,omitempty"`
+	// Any are the fields of a custom scalar, which may hold anything:
+	// "meta", and "metas" (in Lists too) for a list of them.
+	Any []string `json:"any,omitempty"`
 }
 
 // Arg returns the command's argument with the given name (a GraphQL

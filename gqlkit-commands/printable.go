@@ -24,6 +24,7 @@ type rowShape struct {
 	known  bool // false: something the document does not say (a fragment the reader cannot follow)
 	list   bool // the printed value is a list of rows
 	scalar bool // a row is a plain value
+	nested bool // a row is a list itself ([[Todo]])
 	// fields are a row's response names; true for a plain (leaf) one.
 	fields map[string]bool
 	// set is the row's selection, to walk a path further.
@@ -56,109 +57,110 @@ func printedShape(c *commandspec.Command, doc string) rowShape {
 	if c == nil {
 		return root
 	}
-	sh := root.at("." + c.Field)
+	sh, missing := root.at("." + c.Field)
+	if missing {
+		return rowShape{}
+	}
 	if c.Paging != nil {
-		sh = sh.at(c.Paging.Items)
+		if sh, missing = sh.at(c.Paging.Items); missing {
+			return rowShape{}
+		}
 		sh.list = true
-	} else {
-		sh.list = c.List
+		return sh
+	}
+	typ := strings.ReplaceAll(c.Returns, "!", "")
+	depth := strings.Count(typ, "[")
+	sh.list, sh.nested = c.List || depth > 0, depth > 1
+	if !sh.known {
+		// A leaf: the command's type says whether it is a plain value; a
+		// custom scalar may hold anything.
+		sh.scalar = varKinds[strings.Trim(typ, "[]")] != "" && !sh.nested
+		sh.known = sh.scalar || sh.nested
 	}
 	return sh
 }
 
-// read is the response names of a selection, inline fragments and named
-// fragments merged; known is false for a fragment the document lacks.
+// read is the response names of a selection, its fragments' in place;
+// known is false for a fragment the document lacks.
 func (s rowShape) read(set ast.SelectionSet) (map[string]bool, bool) {
 	out := map[string]bool{}
-	for _, sel := range set {
-		var inner ast.SelectionSet
-		switch x := sel.(type) {
-		case *ast.Field:
-			name := x.Alias
-			if name == "" {
-				name = x.Name
-			}
-			out[name] = out[name] || len(x.SelectionSet) == 0
-			continue
-		case *ast.InlineFragment:
-			inner = x.SelectionSet
-		case *ast.FragmentSpread:
-			f := s.frags.ForName(x.Name)
-			if f == nil {
-				return nil, false
-			}
-			inner = f.SelectionSet
-		}
-		more, ok := s.read(inner)
-		if !ok {
-			return nil, false
-		}
-		for k, v := range more {
-			out[k] = out[k] || v
-		}
+	known := eachField(set, s.frags, func(f *ast.Field) {
+		out[responseKey(f)] = out[responseKey(f)] || len(f.SelectionSet) == 0
+	})
+	if !known {
+		return nil, false
 	}
 	return out, true
 }
 
-// child is the selection of one response name, fragments followed.
-func (s rowShape) child(set ast.SelectionSet, name string) (ast.SelectionSet, bool) {
-	for _, sel := range set {
-		switch x := sel.(type) {
-		case *ast.Field:
-			if x.Alias == name || x.Alias == "" && x.Name == name {
-				return x.SelectionSet, true
-			}
-		case *ast.InlineFragment:
-			if got, ok := s.child(x.SelectionSet, name); ok {
-				return got, true
-			}
-		case *ast.FragmentSpread:
-			if f := s.frags.ForName(x.Name); f != nil {
-				if got, ok := s.child(f.SelectionSet, name); ok {
-					return got, true
-				}
-			}
+// child is the selection of one response name, fragments followed: the
+// fields of every place that asks for it, merged.
+func (s rowShape) child(set ast.SelectionSet, name string) (inner ast.SelectionSet, found bool) {
+	eachField(set, s.frags, func(f *ast.Field) {
+		if responseKey(f) == name {
+			inner, found = append(inner, f.SelectionSet...), true
 		}
-	}
-	return nil, false
+	})
+	return inner, found
 }
 
 // at is the shape at a path of the value (field names, or one field of
-// each element of a list); unknown for any other jq path. "" and "." are
-// the value itself, and a path over a list reads the list (output.Items).
-func (s rowShape) at(path string) rowShape {
+// each element of a list); unknown for any other jq path, and for a leaf,
+// since a custom scalar may hold anything. missing says the value has no
+// such field. "" and "." are the value itself, and a path over a list
+// reads the list (output.Items).
+func (s rowShape) at(path string) (sh rowShape, missing bool) {
 	if !s.known || path == "" || path == "." || s.list && (simplePath.MatchString(path) || elementItems.MatchString(path)) {
-		return s
+		return s, false
 	}
-	var names []string
-	switch m := elementItems.FindStringSubmatch(path); {
-	case simplePath.MatchString(path):
-		names = strings.Split(path[1:], ".")
-	case m != nil:
-		names = append(strings.Split(m[1][1:], "."), strings.Split(m[2][1:], ".")...)
-	default:
-		return rowShape{}
+	list, each := path, ""
+	if m := elementItems.FindStringSubmatch(path); m != nil {
+		list, each = m[1], m[2]
+	} else if !simplePath.MatchString(path) {
+		return rowShape{}, false
+	}
+	if s.held {
+		return heldAt(s.value, path, strings.Split(list[1:], "."), each)
 	}
 	set := s.set
-	for _, n := range names {
+	for _, n := range strings.Split((list + each)[1:], ".") {
 		next, ok := s.child(set, n)
-		if !ok {
-			return rowShape{}
+		switch {
+		case !ok:
+			return rowShape{}, true
+		case len(next) == 0:
+			return rowShape{}, false
 		}
 		set = next
 	}
-	out := rowShape{known: true, set: set, frags: s.frags, scalar: len(set) == 0}
-	if !out.scalar {
-		out.fields, out.known = out.read(set)
-	}
-	return out
+	out := rowShape{known: true, set: set, frags: s.frags}
+	out.fields, out.known = out.read(set)
+	return out, false
 }
 
-// firstName is the field a key, value or line path reads first: a bare
-// field name ("id", where bare names are fields: a key-value format's Key
-// and Value), or the first name of a path of names (".owner.name"); ""
+// lacks reports whether the rows have no field at a path of field names
+// ("owner.name"): a name none of the rows' objects has. What a leaf holds
+// is not known.
+func (s rowShape) lacks(path string) bool {
+	set := s.set
+	for _, n := range strings.Split(strings.TrimPrefix(path, "."), ".") {
+		next, ok := s.child(set, n)
+		if !ok {
+			return true
+		}
+		if len(next) == 0 {
+			return false
+		}
+		set = next
+	}
+	return false
+}
+
+// fieldsPath is the path of field names a key, value, line or column path
+// reads ("owner.name"): a path of names (".owner.name"), or a bare name
+// where bare names are fields (a key-value format's Key and Value); ""
 // for anything else (other jq), which is not checked.
-func firstName(path string, bare bool) string {
+func fieldsPath(path string, bare bool) string {
 	switch {
 	case path == "" || path == ".":
 		return ""
@@ -168,7 +170,7 @@ func firstName(path string, bare bool) string {
 		}
 		return ""
 	case simplePath.MatchString(path):
-		return strings.Split(path[1:], ".")[0]
+		return path[1:]
 	}
 	return ""
 }
@@ -188,8 +190,8 @@ func hasPlain(s rowShape) bool {
 type tdot struct {
 	kind   int // dotUnknown, dotList, dotRow, dotScalar
 	fields map[string]bool
-	// plainRows: a list's rows are plain values.
-	plainRows bool
+	// plainRows: a list's rows are plain values; listRows: lists.
+	plainRows, listRows bool
 }
 
 const (
@@ -202,7 +204,7 @@ const (
 func shapeDot(s rowShape) tdot {
 	switch {
 	case s.list:
-		return tdot{kind: dotList, fields: s.fields, plainRows: s.scalar}
+		return tdot{kind: dotList, fields: s.fields, plainRows: s.scalar, listRows: s.nested}
 	case s.scalar:
 		return tdot{kind: dotScalar}
 	}
@@ -233,6 +235,8 @@ func templateMisfit(n parse.Node, d tdot) string {
 		switch {
 		case isDot(x.Pipe) && d.kind == dotList && d.plainRows:
 			body = tdot{kind: dotScalar}
+		case isDot(x.Pipe) && d.kind == dotList && d.listRows:
+			body = tdot{kind: dotList, fields: d.fields}
 		case isDot(x.Pipe) && d.kind == dotList:
 			body = tdot{kind: dotRow, fields: d.fields}
 		case isDot(x.Pipe) && d.kind == dotScalar:
@@ -308,6 +312,9 @@ func heldShape(v any) rowShape {
 		if len(l) == 0 {
 			return rowShape{known: true, list: true}
 		}
+		if nestedRows(l) {
+			return rowShape{known: true, list: true, nested: true}
+		}
 		set, scalar, known := rowsSelection(l)
 		if !known {
 			return rowShape{}
@@ -327,6 +334,19 @@ func heldShape(v any) rowShape {
 		return sh
 	}
 	return rowShape{known: true, scalar: true}
+}
+
+// nestedRows reports whether every row of a list is a list itself (nulls
+// skipped).
+func nestedRows(rows []any) bool {
+	nested := false
+	for _, r := range rows {
+		if _, list := r.([]any); !list && r != nil {
+			return false
+		}
+		nested = nested || r != nil
+	}
+	return nested
 }
 
 // rowsSelection is the selection of a list's rows: their keys merged

@@ -58,27 +58,44 @@ var ErrNotList = errors.New("the items are not a list")
 // PageItems is Items for a page of a paged answer, which must hold a list
 // (or null) at its items path: one value that is not a list is a
 // wrong-shaped page (ErrNotList), never a list of one. A path that needs
-// jq is read as Items reads it.
-func PageItems(data any, path string) ([]any, error) {
+// jq is read as Items reads it. got is how many elements the server's page
+// has: more than its items where a path reads one field of each element
+// ("[.edges[].node]") and some are null.
+func PageItems(data any, path string) (items []any, got int, err error) {
 	_, isList := data.([]any)
-	var v any
-	switch m := elementPath.FindStringSubmatch(path); {
-	case isList:
-		return Items(data, path)
-	case path == "" || path == ".":
-		v = data
+	v, elements := data, elementPath.FindStringSubmatch(path)
+	switch {
+	case isList || path == "" || path == ".":
 	case fieldPath.MatchString(path):
 		v = at(data, path)
-	case m != nil:
-		v = at(data, m[1])
+	case elements != nil:
+		v = at(data, elements[1])
 	default:
-		return Items(data, path)
+		items, err = Items(data, path)
+		return items, len(items), err
 	}
 	switch v.(type) {
 	case nil, []any:
-		return Items(data, path)
+		items, err = Items(data, path)
+		return items, len(asList(v)), err
 	}
-	return nil, ErrNotList
+	return nil, 0, ErrNotList
+}
+
+// PageGone reports whether the object that holds a page's items is null or
+// missing: the page itself, or an object on the way to its items path. A
+// list that is null (Go's nil slice) is an empty one, not a page gone.
+func PageGone(data any, path string) bool {
+	if m := elementPath.FindStringSubmatch(path); m != nil {
+		path = m[1]
+	}
+	if !fieldPath.MatchString(path) {
+		return data == nil && path != "" && path != "."
+	}
+	if i := strings.LastIndex(path, "."); i > 0 {
+		data = at(data, path[:i])
+	}
+	return data == nil
 }
 
 func asList(v any) []any {

@@ -24,11 +24,11 @@ type hiddenAnswer struct {
 }
 
 // hideAnswer hides the secrets of an answer: the secret fields the output
-// masks (List.Secrets, by name, with its conditions), whether or not this
-// command shows them, and every text that holds one of those values or a
+// masks (at the command's secret paths for its own document, by name for
+// any other, with their conditions), whether or not this command shows them, and every text that holds one of those values or a
 // secret the run read. Data that is not JSON is left to the runner's own
 // error, and shown only when it holds none.
-func (inv *invocation) hideAnswer(data json.RawMessage) hiddenAnswer {
+func (inv *invocation) hideAnswer(c *call, data json.RawMessage) hiddenAnswer {
 	h := hiddenAnswer{shown: data, given: data, values: map[string]any{}}
 	v, err := output.Decode(data)
 	if err != nil {
@@ -51,11 +51,18 @@ func (inv *invocation) hideAnswer(data json.RawMessage) hiddenAnswer {
 	for _, s := range inv.seen.secrets {
 		secretTexts(s, func(x string) { secrets[strings.TrimSpace(x)] = true })
 	}
-	keys, when := inv.secretKeys(inv.list.Secrets.Fields)
-	output.ReplaceKeysWhen(v, keys, when, func(x any) any {
+	secret := func(x any) any {
 		walkLeaves(plainAnswer(x), func(s string) { secrets[strings.TrimSpace(s)] = true })
 		return hide(x)
-	})
+	}
+	if root, ok := v.(*output.Object); ok && c.own {
+		if x, there := root.Get(c.field); there {
+			root.Set(c.field, output.ReplaceWhen(x, c.secretPaths, c.secretWhen, secret))
+		}
+	} else {
+		keys, when := inv.secretKeys(inv.list.Secrets.Fields)
+		output.ReplaceKeysWhen(v, keys, when, secret)
+	}
 	// A short one is not looked for: it says nothing, and would hide every
 	// 7 of the answer.
 	maps.DeleteFunc(secrets, func(s string, _ bool) bool { return len(s) < minSecretRun })

@@ -34,7 +34,10 @@ type invocation struct {
 	// written are the documents written by hand (part of them): api
 	// graphql, --select, a custom command's c.Query. Masking follows
 	// their aliases.
-	written    []string
+	written []string
+	// hooked: an after hook changed an answer, so masks look for the keys
+	// it added too (output.MaskAdded).
+	hooked     bool
 	stdin      *bufio.Reader // over the app's stdin, made on first use (reader)
 	stdinTaken part          // the input that read all of stdin, so a second one is refused
 	stdinText  string        // what it read

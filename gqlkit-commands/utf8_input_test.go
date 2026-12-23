@@ -80,7 +80,7 @@ func TestTextThatIsNotUTF8IsRefused(t *testing.T) {
 			Send: func(_ context.Context, _ *cobra.Command, req Request) (*Response, error) {
 				b, _ := json.Marshal(map[string]any{"doc": req.Document, "vars": req.Variables})
 				sent = string(b)
-				return &Response{Data: json.RawMessage(`{"` + req.Operation + `":{"id":"1"}}`)}, nil
+				return &Response{Data: rootAnswer(req.Document)}, nil
 			},
 			Value: func(context.Context, *cobra.Command, string) (string, bool, error) {
 				return r.value, r.value != "", nil

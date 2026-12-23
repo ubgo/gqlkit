@@ -38,8 +38,8 @@ func TestSingleValueFlagsRefuseASecondValue(t *testing.T) {
 	kinds := map[string]bool{}
 	for name, list := range lists {
 		root := appRoot()
-		a, err := Mount(root, decodeList(t, list), Options{Send: func(context.Context, *cobra.Command, Request) (*Response, error) {
-			return &Response{Data: waysAnswer}, nil
+		a, err := Mount(root, decodeList(t, list), Options{Send: func(_ context.Context, _ *cobra.Command, req Request) (*Response, error) {
+			return &Response{Data: picked(req.Document, waysAnswer)}, nil
 		}})
 		if err != nil {
 			t.Fatal(err)
@@ -129,9 +129,9 @@ func runRepeat(t *testing.T, list []byte, args []string) (int, string) {
 	var errOut bytes.Buffer
 	sent := 0
 	a, err := Mount(appRoot(), decodeList(t, list), Options{
-		Send: func(context.Context, *cobra.Command, Request) (*Response, error) {
+		Send: func(_ context.Context, _ *cobra.Command, req Request) (*Response, error) {
 			sent++
-			return &Response{Data: waysAnswer}, nil
+			return &Response{Data: picked(req.Document, waysAnswer)}, nil
 		},
 		Stdin: strings.NewReader(""), Stdout: &bytes.Buffer{}, Stderr: &errOut,
 	})

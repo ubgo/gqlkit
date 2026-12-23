@@ -92,7 +92,7 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
 | 0 | `ok` | Success, or stdout's reader left early. | Read stdout. |
-| 1 | `api_error` | The API refused the request, or the answer is not GraphQL. Also code `hook_failed` (an app hook failed) and `internal` (an app bug). | Read `message`. |
+| 1 | `api_error` | The API refused the request, or the answer is not GraphQL or has the wrong shape. Also code `hook_failed` (an app hook failed) and `internal` (an app bug). | Read `message`. |
 | 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
 | 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |

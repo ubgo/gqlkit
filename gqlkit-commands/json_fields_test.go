@@ -73,7 +73,7 @@ func runJSONList(t *testing.T, list *commandspec.List, stdin, command string, va
 			d := json.NewDecoder(bytes.NewReader(b))
 			d.UseNumber()
 			_ = d.Decode(&sent)
-			return &Response{Data: json.RawMessage(`{"put":{"id":"1"},"putMany":{"id":"1"},"putSecret":{"id":"1"}}`)}, nil
+			return &Response{Data: rootAnswer(req.Document)}, nil
 		},
 		Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &errOut, Terminal: &Terminal{},
 		Now: func() time.Time { return time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC) },

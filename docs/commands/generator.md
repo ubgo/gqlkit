@@ -1,8 +1,8 @@
 # Generator reference
 
-`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. You call it from your `gen/main.go` (`go run ./gen`); the config and every change to the commands are Go.
+`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. Call it from your `gen/main.go` (`go run ./gen`).
 
-This page is the reference: every option, field and check. To learn the hooks step by step, read [Shape the generated commands](hooks.md).
+Every option, field and check. To learn the hooks, read [Shape the generated commands](hooks.md).
 
 ## Contents
 
@@ -194,6 +194,7 @@ Every field is written into the generated code.
 | `Output` | default columns for a list of objects | `Default` (format), `FormatFlag` and `FormatShort` (an extra flag that sets `-o`), `Formats` (allowed names), `Define` (formats for this command only), `Columns`, `From` (jq to the list a table shows). |
 | `Secrets` | `mask` | `commandspec.SecretsMask` or `SecretsShow` for this command's secret answer fields. |
 | `SecretPaths`, `SecretWhen`, `SelectSecrets` | computed after the hooks | From `m.Secrets`. |
+| `Answer` | computed likewise | Selected lists and custom scalars, to check answers. |
 | `Paging` | nil | Set with `m.Page`. |
 | `NoFlags` | none | Translation flags (by default name, `commandspec.FlagJQ`...) the runner does not add here. |
 | `Custom` | nil | Makes it a [custom command](#custom-commands). |
@@ -408,7 +409,7 @@ $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
 81:				NoFlags: []string{"jq", "json"},
 90:				Hidden:   true,
 126:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-251:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
+252:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
 Every setting a hook made is a plain field there; a Go function (`shape.ForcedDelete`) is an import. `go run ./gen -bare` summarises the config before any hook.

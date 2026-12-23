@@ -169,7 +169,7 @@ func runWays(t *testing.T, list []byte, call *waysCall, stdin string, args ...st
 			b, _ := json.Marshal(req.Variables)
 			sent = map[string]any{}
 			_ = json.Unmarshal(b, &sent)
-			return &Response{Data: waysAnswer}, nil
+			return &Response{Data: picked(req.Document, waysAnswer)}, nil
 		},
 		Value: func(_ context.Context, _ *cobra.Command, name string) (string, bool, error) {
 			return call.value, name == "pv" && call.value != "", nil
@@ -773,8 +773,8 @@ func TestSecretPromptNamesTheFlag(t *testing.T) {
 	run := func(tty bool, stdin string, args ...string) (int, string) {
 		var out, errOut bytes.Buffer
 		a, err := Mount(appRoot(), decodeList(t, list), Options{
-			Send: func(context.Context, *cobra.Command, Request) (*Response, error) {
-				return &Response{Data: json.RawMessage(`{"register":{"id":"1"},"signUp":{"id":"1"}}`)}, nil
+			Send: func(_ context.Context, _ *cobra.Command, req Request) (*Response, error) {
+				return &Response{Data: picked(req.Document, json.RawMessage(`{"register":{"id":"1"},"signUp":{"id":"1"}}`))}, nil
 			},
 			Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &errOut, Terminal: &Terminal{In: tty, Err: tty},
 		})
