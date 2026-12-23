@@ -204,5 +204,10 @@ func fuzzValue(r *rand.Rand, schema *ast.Schema, typ *ast.Type, text string, dep
 		}
 		return out
 	}
+	if typ.NonNull && typ.NamedType == "ID" && strings.TrimSpace(text) == "" {
+		// A blank required ID is refused by design (exit 2, blind test 3
+		// D23), so the run would not reach the server.
+		return []string{"x", text + "y"}[r.Intn(2)]
+	}
 	return []string{text, "x", text + "y"}[r.Intn(3)]
 }
