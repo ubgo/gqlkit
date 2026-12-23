@@ -24,7 +24,7 @@ $ shop tag vip --replace -- p1 merge
 
 The last line tags a product whose id is `merge`. Any other word after a switch is an ordinary word (`--replace p1`).
 
-A flag that takes one value is given once; twice is refused, since only the last would count. A switch given twice with the same value is taken, with two values (`--all --all=false`) refused. A list flag repeats, once per item.
+A flag that takes one value is given once; twice is refused, since only the last would count. A switch given twice with the same value is taken, with two values (`--all --all=false`) refused. A list flag repeats, once per item; [`Flags.Lists.Comma`](generator.md#list-wide-settings) says which split at commas too. An item that is JSON never splits (`--sizes '{"w":1,"h":2}'`).
 
 ## Numbers
 

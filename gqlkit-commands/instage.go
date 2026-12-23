@@ -144,7 +144,10 @@ func (inv *invocation) admitItems(a *commandspec.Arg, words []string, label spec
 		at.at = specText(commandspec.EnvName(a.Name)) // IDS[1], not "IDS (or --ids)[1]"
 	}
 	w := &typeWalk{}
-	for i, s := range commaItems(inv.list.Flags.Lists.Comma, words, a.Kind == commandspec.ArgEnum) {
+	if a.Kind != commandspec.ArgJSON { // the commas inside JSON are its own
+		words = commaItems(inv.list.Flags.Lists.Comma, words, a.Kind == commandspec.ArgEnum)
+	}
+	for i, s := range words {
 		if err := emptySecret(&commandspec.Arg{Type: item, Required: strings.HasSuffix(item, "!")}, s, inText, at.index(i).at); err != nil {
 			return nil, err
 		}
