@@ -24,22 +24,36 @@ type surface struct {
 	paging string
 }
 
-// flagFacts is what one flag or word takes.
-type flagFacts struct {
-	needed bool // a run needs it (Arg.Needed, as help marks it)
-	typ    string
-	enum   bool
-	how    string // how its value is given: a switch, a file, or ""
-	values []string
-	def    string // its default as JSON, "" for none
-}
-
 // factsOf reads an argument's flagFacts.
-func factsOf(a *commandspec.Arg) flagFacts {
-	f := flagFacts{needed: a.Needed(), typ: a.Type, enum: a.Kind == commandspec.ArgEnum, values: a.Choices}
+func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) flagFacts {
+	f := flagFacts{
+		arg: a.Name, typ: a.Type, enum: a.Kind == commandspec.ArgEnum, values: a.Choices,
+		object: a.Kind == commandspec.ArgObject || l.Inputs[commandspec.NamedType(a.Type)] != nil,
+		splits: a.List && a.Kind != commandspec.ArgJSON && l.Flags.Lists.Comma == commandspec.CommaAll,
+	}
+	switch when := commandspec.RequiredWhen(l, a); {
+	case a.Needed():
+		f.needed = always
+	case when != "":
+		f.needed = need(" when " + when + " is given")
+	}
+	if a.Kind == commandspec.ArgObject {
+		// Its field flags give it too: it was needed before the last
+		// required one of them went.
+		f.sent = strings.HasSuffix(a.Type, "!") && a.Default == nil && a.Source == nil
+		f.fields = commandspec.HasFieldFlags(c, a)
+	}
+	if l.Inputs == nil && a.Kind == commandspec.ArgJSON {
+		f.typ = "" // an older list does not say whether it is an object
+	}
 	switch {
 	case a.Switch():
 		f.how, f.values = "a switch", nil
+		if yes, _, ok := a.Sends(); ok {
+			f.sends = jsonOf(yes)
+		} else {
+			f.sends = "true"
+		}
 	case a.File:
 		f.how = "a file's name"
 	}
@@ -89,12 +103,12 @@ func commandSurface(l *commandspec.List, c *commandspec.Command, mount commandsp
 	for _, a := range c.Args {
 		switch {
 		case a.Flag == "" && a.Positional > 0:
-			s.alone[commandspec.EnvName(a.Name)] = factsOf(a)
+			s.alone[commandspec.EnvName(a.Name)] = factsOf(l, c, a)
 		case a.Flag == "":
 		case a.Secret:
-			flag(a.Flag+"-stdin", a.Short, factsOf(a))
+			flag(a.Flag+"-stdin", a.Short, factsOf(l, c, a))
 		default:
-			flag(a.Flag, a.Short, factsOf(a))
+			flag(a.Flag, a.Short, factsOf(l, c, a))
 		}
 	}
 	if f, ok := commandspec.CommandFormatFlag(l, c); ok {
@@ -110,6 +124,11 @@ func commandSurface(l *commandspec.List, c *commandspec.Command, mount commandsp
 			s.shorts["-"+f.Short] = "--" + f.Name
 		}
 	}
+	if a := c.PageSizeArg(); a != nil && s.runner[commandspec.FlagLimit] != "" {
+		// The runner's --limit is this argument's flag.
+		s.flags[s.runner[commandspec.FlagLimit]] = factsOf(l, c, a)
+		delete(s.runner, commandspec.FlagLimit)
+	}
 	if c.Paging != nil {
 		s.paging = cmp.Or(c.Paging.Style, "paged")
 	}
@@ -121,141 +140,143 @@ func (s *surface) custom(cu *commandspec.CustomSpec, flag func(name, short strin
 	for _, p := range cu.Positional {
 		s.words = append(s.words, commandspec.EnvName(p))
 	}
+	if cu.MoreArgs {
+		s.words = append(s.words, "ARGS...")
+	}
 	for name, f := range cu.Flags {
 		if f == nil {
 			f = &commandspec.CustomFlag{}
 		}
-		flag(name, f.Short, flagFacts{needed: f.Required, typ: f.Type, values: f.Choices})
+		facts := flagFacts{typ: f.Type, values: f.Choices}
+		if f.Required {
+			facts.needed = always
+		}
+		flag(name, f.Short, facts)
 	}
 }
 
 // surfaceChanges reports how the words and flags of one command changed.
-func surfaceChanges(was, now surface, add addChange) {
-	if !slices.Equal(was.words, now.words) {
-		add(ChangePositional, "takes %s by position, was %s", wordsText(now.words), wordsText(was.words))
+// fields says which field of the schema an argument is (inputPlaces), told
+// are the runner's flags another line tells of.
+func surfaceChanges(was, now surface, fields map[string]string, told []string, set *changeSet) {
+	wordChanges(was, now, set)
+	at := func(name, arg string) place {
+		return place{names: []spot{{name: name}}, field: fields[arg]}
 	}
-	for flag, prev := range was.flags {
-		if f, ok := now.flags[flag]; ok {
-			factChanges(flag, prev, f, add)
-		} else {
-			add(ChangeFlagRemoved, "%s removed", flag)
+	for _, flag := range sortedKeys(was.flags) {
+		prev := was.flags[flag]
+		switch f, ok := now.flags[flag]; {
+		case ok:
+			for _, d := range factDiffs(prev, f) {
+				set.addAt(at(flag, f.arg), d)
+			}
+		case now.runner[commandspec.FlagLimit] == flag: // the runner's own, on a page
+		default:
+			set.addAt(at(flag, prev.arg), factDiff{kind: ChangeFlagRemoved, what: "removed", text: "removed", breaks: true})
 		}
 	}
-	for flag, f := range now.flags {
-		if _, ok := was.flags[flag]; ok {
+	for _, flag := range sortedKeys(now.flags) {
+		if _, ok := was.flags[flag]; ok || was.runner[commandspec.FlagLimit] == flag {
 			continue
 		}
-		if f.needed {
-			add(ChangeFlagAdded, "%s added, required", flag)
-		} else {
-			add(ChangeFlagAdded, "%s added", flag)
+		f := now.flags[flag]
+		d := factDiff{kind: ChangeFlagAdded, what: "added", text: "added"}
+		if f.needed != "" {
+			d.what, d.text, d.breaks = "required", "added, required"+f.needed.when(), true
 		}
+		set.addAt(at(flag, f.arg), d)
 	}
-	for word, f := range now.alone {
+	for _, word := range sortedKeys(now.alone) {
 		if prev, ok := was.alone[word]; ok {
-			factChanges(word, prev, f, add)
+			for _, d := range factDiffs(prev, now.alone[word]) {
+				set.addAt(at(word, now.alone[word].arg), d)
+			}
 		}
 	}
-	shortChanges(was, now, add)
-	runnerChanges(was, now, add)
+	shortChanges(was, now, set)
+	runnerChanges(was, now, told, set)
+}
+
+// wordChanges reports other positional words. More words after the ones a
+// script gives leave it as it is, unless a run needs them.
+func wordChanges(was, now surface, set *changeSet) {
+	same := len(now.words) >= len(was.words)
+	for i, w := range was.words {
+		same = same && (now.words[i] == w || now.words[i] == w+"...")
+	}
+	if same && len(now.words) == len(was.words) {
+		if wordsText(now.words) != wordsText(was.words) {
+			set.keeps(ChangePositional, "takes %s by position, was %s", wordsText(now.words), wordsText(was.words))
+		}
+		return
+	}
+	if same {
+		for _, w := range now.words[len(was.words):] {
+			same = same && now.alone[strings.TrimSuffix(w, "...")].needed == ""
+		}
+		same = same && (len(was.words) == 0 || !strings.HasSuffix(was.words[len(was.words)-1], "..."))
+	}
+	add := set.breaks
+	if same {
+		add = set.keeps
+	}
+	add(ChangePositional, "takes %s by position, was %s", wordsText(now.words), wordsText(was.words))
 }
 
 // shortChanges reports a short form that is gone from a flag the command
 // still has, or that stands for another flag now.
-func shortChanges(was, now surface, add addChange) {
-	for short, flag := range was.shorts {
+func shortChanges(was, now surface, set *changeSet) {
+	for _, short := range sortedKeys(was.shorts) {
+		flag := was.shorts[short]
 		_, kept := now.flags[flag]
 		here := flag // the flag's name now
 		for key, f := range was.runner {
-			if f == flag {
-				here = now.runner[key]
-				kept = here != ""
+			if to := now.runner[key]; f == flag && (to != "" || !kept) {
+				here, kept = to, to != ""
 			}
 		}
 		switch to := now.shorts[short]; {
 		case to == "" && kept:
-			add(ChangeFlagRemoved, "%s (%s) removed", short, flag)
+			set.breaks(ChangeFlagRemoved, "%s (%s) removed", short, flag)
 		case to != "" && to != here:
-			add(ChangeFlagRemoved, "%s is now %s, was %s", short, to, flag)
+			set.breaks(ChangeFlagRemoved, "%s is now %s, was %s", short, to, flag)
 		}
 	}
 }
 
 // runnerChanges reports the runner's flags a command no longer takes, or
-// takes under another name. Those of paging are part of its own line.
-func runnerChanges(was, now surface, add addChange) {
-	unpaged := was.paging != "" && now.paging == ""
-	for key, flag := range was.runner {
+// takes under another name, but those another line tells of.
+func runnerChanges(was, now surface, told []string, set *changeSet) {
+	for _, key := range sortedKeys(was.runner) {
+		flag := was.runner[key]
+		_, own := now.flags[flag]
 		switch to := now.runner[key]; {
-		case to == flag, unpaged && (key == commandspec.FlagAll || key == commandspec.FlagLimit):
+		case to == flag, key == commandspec.FlagLimit && own:
 		case to != "":
-			add(ChangeFlagRemoved, "%s is now %s", flag, to)
-		default:
-			add(ChangeFlagRemoved, "%s removed", flag)
+			set.breaks(ChangeFlagRemoved, "%s is now %s", flag, to)
+		case !slices.Contains(told, key):
+			set.breaks(ChangeFlagRemoved, "%s removed", flag)
 		}
 	}
 }
 
-// factChanges reports how what one flag, word or field takes changed. A
-// type an older list does not give says nothing.
-func factChanges(name string, was, now flagFacts, add addChange) {
-	if now.needed && !was.needed {
-		add(ChangeRequired, "%s is now required", name)
-	}
-	switch before, after := typeText(was), typeText(now); {
-	case before == "" || after == "":
-	case was.how != now.how:
-		add(ChangeType, "%s takes %s, was %s", name, cmp.Or(now.how, after), cmp.Or(was.how, before))
-	case !sameType(was, now):
-		add(ChangeType, "%s takes %s, was %s", name, after, before)
-	default:
-		valueChanges(name, was, now.values, add)
-	}
-	if was.def != now.def {
-		add(ChangeDefault, "%s is %s when left out, was %s", name, cmp.Or(now.def, "not sent"), cmp.Or(was.def, "not sent"))
-	}
-}
-
-// typeText is a fact's type without the marks that say it is required,
-// which are a change of their own.
-func typeText(f flagFacts) string { return strings.ReplaceAll(f.typ, "!", "") }
-
-// sameType is whether a value written for one type is read alike for the
-// other: the same type, text and ID, or enums (whose values are compared).
-func sameType(was, now flagFacts) bool {
-	norm := func(f flagFacts) string {
-		t := typeText(f)
-		name := commandspec.NamedType(t)
-		if f.enum {
-			return strings.Replace(t, name, "enum", 1)
-		}
-		if name == "ID" {
-			return strings.Replace(t, name, "String", 1)
-		}
-		return t
-	}
-	return norm(was) == norm(now)
-}
-
-// valueChanges reports the values no longer taken. An enum of an older
-// list that does not give its values says nothing.
-func valueChanges(name string, was flagFacts, now []string, add addChange) {
-	if len(now) == 0 || len(was.values) == 0 && was.enum {
-		return
-	}
-	if len(was.values) == 0 {
-		add(ChangeValues, "%s takes only %s", name, someNames(now))
-		return
-	}
+// goneText names the runner's flags of keys a command has no longer, for
+// the line that says why: "; --yes is gone". It is "" for none.
+func goneText(was, now surface, keys ...string) string {
 	var gone []string
-	for _, v := range was.values {
-		if !slices.Contains(now, v) {
-			gone = append(gone, v)
+	for _, key := range keys {
+		flag := was.runner[key]
+		if _, own := now.flags[flag]; flag != "" && now.runner[key] == "" && !own {
+			gone = append(gone, flag)
 		}
 	}
-	if len(gone) > 0 {
-		add(ChangeValues, "%s no longer takes %s", name, someNames(gone))
+	switch len(gone) {
+	case 0:
+		return ""
+	case 1:
+		return "; " + gone[0] + " is gone"
 	}
+	return "; " + strings.Join(gone[:len(gone)-1], ", ") + " and " + gone[len(gone)-1] + " are gone"
 }
 
 // wordsText is positional words for the summary: `A B`, or none.

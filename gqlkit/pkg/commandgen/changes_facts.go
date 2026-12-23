@@ -1,0 +1,135 @@
+package commandgen
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// flagFacts is what one flag, word or field of an input object takes.
+type flagFacts struct {
+	arg    string // the argument's name, "" for a flag of the list's own
+	needed need
+	sent   bool // a whole object every run sends, by its own flag or its fields'
+	fields bool // a whole object whose fields have flags too
+	typ    string
+	enum   bool
+	object bool   // its named type is an input object
+	splits bool   // each value is cut at its commas
+	how    string // how its value is given: a switch, a file, or ""
+	sends  string // what a switch sends when it is on
+	values []string
+	def    string // its default as JSON, "" for none
+	unsaid bool   // it has a default the list does not give
+}
+
+// need is when a run needs a flag: never (""), always, or " when x is
+// given".
+type need string
+
+const always need = "always"
+
+// when is the condition of a need, "" for none.
+func (n need) when() string {
+	if n == always {
+		return ""
+	}
+	return string(n)
+}
+
+// factDiff is one difference of what a flag, word or field takes; what
+// names the difference alike for the flag and for the JSON of one field.
+type factDiff struct {
+	kind, what, text string
+	breaks           bool
+}
+
+// factDiffs are the differences of one flag, word or field. A type an
+// older list does not give says nothing.
+func factDiffs(was, now flagFacts) []factDiff {
+	var out []factDiff
+	add := func(kind, what string, breaks bool, format string, args ...any) {
+		out = append(out, factDiff{kind: kind, what: what, breaks: breaks, text: fmt.Sprintf(format, args...)})
+	}
+	if now.needed != was.needed && !was.sent && (now.needed == always || now.needed != "" && was.needed == "" && was.typ != "") {
+		text := "is now required" + now.needed.when()
+		if now.fields {
+			text += ": it or its field flags"
+		}
+		add(ChangeRequired, "required", true, "%s", text)
+	}
+	before, after := typeText(was), typeText(now)
+	same, takesOld := sameType(was, now)
+	switch {
+	case before == "" || after == "":
+	case was.how != now.how:
+		add(ChangeType, before+" > "+after, true, "takes %s, was %s", cmp.Or(now.how, after), cmp.Or(was.how, before))
+	case !same:
+		add(ChangeType, before+" > "+after, !takesOld, "takes %s, was %s", after, before)
+	case was.sends != now.sends:
+		add(ChangeValues, "sends", true, "sends %s, was %s", now.sends, was.sends)
+	}
+	if before != "" && after != "" && was.how == now.how && (same || takesOld) {
+		if text := goneValues(was, now); text != "" {
+			add(ChangeValues, "values", true, "%s", text)
+		}
+	}
+	// A run that had to give a value, or has to now, never leaves it out.
+	if was.def != now.def && !was.unsaid && was.needed == "" && now.needed == "" {
+		add(ChangeDefault, "default", true, "is %s when left out, was %s", cmp.Or(now.def, "not sent"), cmp.Or(was.def, "not sent"))
+	}
+	return out
+}
+
+// typeText is a fact's type without the marks that say it is required,
+// which are a change of their own.
+func typeText(f flagFacts) string { return strings.ReplaceAll(f.typ, "!", "") }
+
+// sameType is whether a value written for one type is read alike for the
+// other: the same type, text and ID, enums (whose values are compared) or
+// input objects (whose fields are). takesOld is whether the new type reads
+// every value of the old one: a list takes one value as its one item, and
+// a Float or an ID a whole number.
+func sameType(was, now flagFacts) (same, takesOld bool) {
+	norm := func(f flagFacts) (named string, lists int) {
+		t := typeText(f)
+		named = commandspec.NamedType(t)
+		switch {
+		case f.enum:
+			named = "an enum"
+		case f.object:
+			named = "an object"
+		case named == "ID":
+			named = "String"
+		}
+		return named, strings.Count(t, "[")
+	}
+	a, m := norm(was)
+	b, n := norm(now)
+	wider := a == b || a == "Int" && (b == "Float" || commandspec.NamedType(now.typ) == "ID")
+	return a == b && m == n, wider && (m == n || m == 0 && n == 1 && !now.splits)
+}
+
+// goneValues says which values are no longer taken, "" for none. An enum
+// of an older list that does not give its values says nothing.
+func goneValues(was, now flagFacts) string {
+	if len(now.values) == 0 || len(was.values) == 0 && was.enum {
+		return ""
+	}
+	if len(was.values) == 0 {
+		return "takes only " + someNames(now.values)
+	}
+	var gone []string
+	for _, v := range was.values {
+		if !slices.Contains(now.values, v) {
+			gone = append(gone, v)
+		}
+	}
+	if len(gone) == 0 {
+		return ""
+	}
+	return "no longer takes " + someNames(gone)
+}

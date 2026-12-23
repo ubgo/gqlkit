@@ -86,10 +86,16 @@ func (s Summary) Text() string {
 			fmt.Fprintf(&b, "  %s\n", n)
 		}
 	}
-	if len(s.Changes) > 0 {
-		b.WriteString(changesHeading + "\n")
+	for _, part := range []struct {
+		heading string
+		breaks  bool
+	}{{changesHeading, true}, {keepsHeading, false}} {
+		heading := part.heading + "\n"
 		for _, c := range s.Changes {
-			fmt.Fprintf(&b, "  %s\n", c.Text)
+			if c.Breaks == part.breaks {
+				fmt.Fprintf(&b, "%s  %s\n", heading, c.Text)
+				heading = ""
+			}
 		}
 	}
 	return b.String()

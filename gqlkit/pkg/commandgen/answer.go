@@ -50,3 +50,39 @@ func answerTypes(schema *ast.Schema, op *ast.OperationDefinition) *commandspec.A
 	walk(root.SelectionSet, "")
 	return out
 }
+
+// outputTypes adds to types the GraphQL type of every field a validated
+// document asks for below its root field, by object type and field, and
+// the enums among them (List.Outputs).
+func outputTypes(schema *ast.Schema, op *ast.OperationDefinition, types map[string]map[string]string) {
+	see := func(name string) {
+		if d := schema.Types[name]; d != nil && d.Kind == ast.Enum {
+			types[name] = map[string]string{}
+		}
+	}
+	var walk func(set ast.SelectionSet)
+	walk = func(set ast.SelectionSet) {
+		for _, s := range set {
+			switch v := s.(type) {
+			case *ast.InlineFragment:
+				walk(v.SelectionSet)
+			case *ast.FragmentSpread:
+				walk(v.Definition.SelectionSet)
+			case *ast.Field:
+				if v.Name != typenameField {
+					on := v.ObjectDefinition.Name
+					if types[on] == nil {
+						types[on] = map[string]string{}
+					}
+					types[on][v.Name] = v.Definition.Type.String()
+					see(v.Definition.Type.Name())
+				}
+				walk(v.SelectionSet)
+			}
+		}
+	}
+	if root, ok := op.SelectionSet[0].(*ast.Field); ok {
+		see(root.Definition.Type.Name())
+		walk(root.SelectionSet)
+	}
+}
