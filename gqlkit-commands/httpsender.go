@@ -37,7 +37,8 @@ var requestIDHeaders = []string{"X-Request-Id", "Request-Id", "X-Amzn-Requestid"
 func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request) error) Sender {
 	return func(ctx context.Context, _ *cobra.Command, req Request) (*Response, error) {
 		var refused error // what prepare said
-		opts := []graphqlclient.ClientOption{graphqlclient.WithHTTPClient(client), graphqlclient.WithRequestFunc(func(r *http.Request) error {
+		kept, body := keepBody(client)
+		opts := []graphqlclient.ClientOption{graphqlclient.WithHTTPClient(kept), graphqlclient.WithRequestFunc(func(r *http.Request) error {
 			if prepare != nil {
 				refused = appError(prepare(r))
 			}
@@ -53,13 +54,13 @@ func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request)
 		case res == nil:
 			return nil, transportFailure(url, appError(err))
 		}
-		return senderResponse(res, err)
+		return senderResponse(res, body.errors(), err)
 	}
 }
 
-// senderResponse is the runner's view of an answer; err is what the client
-// made of a body that is not GraphQL.
-func senderResponse(res *graphqlclient.Response, err error) (*Response, error) {
+// senderResponse is the runner's view of an answer with these errors; err is
+// what the client made of a body that is not GraphQL.
+func senderResponse(res *graphqlclient.Response, errs []GraphQLError, err error) (*Response, error) {
 	out := &Response{Data: res.Data, Extensions: res.Extensions, Status: res.StatusCode}
 	for _, k := range requestIDHeaders {
 		if v := res.Header.Get(k); v != "" {
@@ -67,8 +68,8 @@ func senderResponse(res *graphqlclient.Response, err error) (*Response, error) {
 			break
 		}
 	}
-	for _, e := range res.Errors {
-		out.Errors = append(out.Errors, GraphQLError{Message: e.Message, Path: e.Path, Extensions: e.Extensions})
+	if len(res.Errors) > 0 { // none of a body the client could not read
+		out.Errors = errs
 	}
 	answered := len(out.Errors) > 0 || len(out.Data) > 0 && string(out.Data) != "null"
 	var status *graphqlclient.HTTPError
@@ -78,7 +79,7 @@ func senderResponse(res *graphqlclient.Response, err error) (*Response, error) {
 	case errors.As(err, &status) && status.StatusCode >= http.StatusMultipleChoices:
 		// List.Errors.HTTP maps the status; the body may say more.
 		if code, msg := restError([]byte(status.Body)); code != "" || msg != "" {
-			e := GraphQLError{Message: msg}
+			e := GraphQLError{Message: msg, plain: true}
 			if code != "" {
 				e.Extensions = map[string]any{codeExtension: code}
 			}

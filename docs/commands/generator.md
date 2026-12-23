@@ -288,7 +288,7 @@ A hook pages a command with `m.Page`; the styles and `PagingSpec` are in [Paging
 
 | Field of `m.Errors` | Default | Meaning |
 |---|---|---|
-| `CodePath` | `.extensions.code` | jq path of the code in a GraphQL error. |
+| `CodePath` | `.extensions.code` | jq path of the code in a GraphQL error, read over all the server sent of it: `.code` beside `message` works. |
 | `Exact` | none | Code to exit: `{"record.not_found": 5}`. |
 | `Segment` | none | One `.`-separated part: `{"NOT_FOUND": 5}` matches `todo.NOT_FOUND`, not `TODO_NOT_FOUND`. |
 | `Prefix` | none | `{"auth.": 3}`; the longest prefix wins. |
@@ -296,7 +296,7 @@ A hook pages a command with `m.Page`; the styles and `PagingSpec` are in [Paging
 | `Exits` | none | Names of the app's exit codes, 64 to 113: `{"70": "key_expired"}`. |
 | `Messages` | none | Code to a friendlier message; `{message}` keeps the server's text. |
 
-Matching order: `Exact`, `Segment`, the longest `Prefix`, then `GRAPHQL_VALIDATION_FAILED` as exit 9 (`schema_mismatch`), the HTTP status (when no map named the code), then exit 1. With `commands.HTTPSender` a non-GraphQL error body keeps its code, so the maps apply. A mapping to 0, or to a code neither base nor named in `Exits`, fails generation.
+Matching order: `Exact`, `Segment`, the longest `Prefix`, then `GRAPHQL_VALIDATION_FAILED` as exit 9 (`schema_mismatch`), the HTTP status (when no map named the code), then exit 1. With `commands.HTTPSender` a non-GraphQL error body keeps its code whatever `CodePath` is, so the maps apply. A mapping to 0, or to a code neither base nor named in `Exits`, fails generation.
 
 ## Custom commands
 
@@ -345,26 +345,26 @@ A failing template, any other block no template calls, text outside a block and 
 |---|---|
 | `Paged` | Paged commands and their style. |
 | `Unpaged` | List-like queries left unpaged. |
-| `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go generates as is, or it says why none would. |
-| `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with nothing to select but `__typename`, skipped subscriptions, files no longer generated (kept). |
+| `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go works as is, or it says why none would. |
+| `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with only `__typename` to select, skipped subscriptions, files no longer generated (kept). |
 | `Changes` | From `Generate`: what changed since the list in `Output`, once per command or app setting: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, lookups, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped, nullable, masked or unmasked), then additions, a second way to give an argument and wider types. Not compared: facts an older list lacks, help texts, your Go code. |
 
 ## Checks after the hooks
 
 A problem fails `Generate`, naming the command:
 
-- names: two commands, aliases or built-ins (`help`, `completion`) on one path; a command that is also a group; an alias in another group; a word a shell reads for itself;
-- flags: one a hook named that the command has (two the generator chose are renamed, with a note), a short form used twice, flagless or not one letter, `help` or `-h` taken;
+- names: two commands, aliases or built-ins (`help`, `completion`) on one path, or a command on a group's; an alias in another group; a word a shell reads for itself;
+- flags: one a hook named that the command has (the generator's own are renamed, with a note), a short form used twice, flagless or not one letter, `help` or `-h` taken;
 - positions: a gap, a positional or [flag-filled](values.md#pitfalls) secret;
 - documents: every one is valid; a command's answers its `Field`, takes the variable of each argument and needs no other;
 - arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`, `Default`) fits its type, as does a lookup's pick; `Field` names an input field; a required one can be given (unless `Hidden`);
 - lookups: `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read; these and the arguments named are of the right kind;
-- what `Confirm.When` reads: a variable, input field or enum value the command lacks, or a comparison with another kind (keys jq builds are not checked);
-- what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document does not select (a note where an after hook or a wrapper may add it; for `Output.Formats`, one no command has);
+- what `Confirm.When` reads: a variable, input field or enum value the command lacks, a comparison with another kind (not keys jq builds);
+- what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document lacks (a note where an after hook or wrapper may add it; for `Output.Formats`, one no command has);
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
 - custom commands: `replace` and `wrap` only on a generated command, no `Positional` or `Passthrough` on a wrap;
-- jq paths and templates parse (`choices` is hinted `.choices`); `Hooks` globs and `ListVerb` name a command (`CheckGlobs`); file names have no folder.
+- jq paths and templates parse (`choices` is hinted `.choices`), and `CodePath` can read something of an error; `Hooks` globs and `ListVerb` name a command (`CheckGlobs`); file names have no folder.
 
 A misspelt `NoFlags` name in the shaping example ([`go run ./gen -mistake bad-noflag`](hooks.md#try-it)):
 
@@ -374,7 +374,7 @@ gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, j
 
 ## Require help text
 
-`commandgen.RequireHelp()` fails generation when a visible group or command has no summary or a command shows a flag, positional argument or custom flag with no help, naming each:
+`commandgen.RequireHelp()` fails generation, naming each visible group or command with no summary and each flag, positional or custom flag shown with no help:
 
 ```console
 $ go run ./gen -mistake no-help
@@ -383,7 +383,7 @@ gen: commandgen: RequireHelp: 1 without help (describe it in the schema, or set 
 exit status 1
 ```
 
-Fix it in the schema or with `a.Doc` / `CustomFlag.Doc` in a hook. Hidden commands, filled arguments, hidden flags, `--<flag>-stdin` and the global `--limit` are not checked. `commandgen.MissingHelp(list)` returns the same list.
+Fix it in the schema or with `a.Doc` / `CustomFlag.Doc` in a hook. Not checked: hidden commands and flags, filled arguments, `--<flag>-stdin`, the global `--limit`. `commandgen.MissingHelp(list)` returns the same list.
 
 ## Translation flags
 

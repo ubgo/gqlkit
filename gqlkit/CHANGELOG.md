@@ -147,6 +147,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandgen`: an error mapped to exit 0 (`m.Errors.Exact`, `Prefix`, `Segment`, `HTTP`) fails generation, and `Mount`: a mutation the server refused ended with exit 0, which an agent reads as done. Map it to the code that says what went wrong (blind test 8, J8).
 - The flag of an input field that is a list of lists says what each value holds (`--sizes`: `each value int`, `--grid-cells`: `each value one of LOW|HIGH`) in help, `describe --json` (`items`) and `llms.txt`, as an argument of the same type did: `Arg.Items` is filled on such a field too. A caller had to look in `--grid-json`, or be refused. A regenerated list gains the `Items` lines (blind test 8, J51).
 - `m.Select(m.Field("conn"), "id")` on a connection no hook pages sets one item's selection (`nodes { id } pageInfo { … }`, `edges { node { id } … }`), as the docs said and as it did with `m.Page`; it was sent as the connection's own and generation failed. A selection of the whole answer (`nodes { id }`, `totalCount`) stays as it was, except that a field both the connection and its items have (`id`) is now the item's (blind test 8, J56).
+- An `Errors.CodePath` that can find no code in any GraphQL error (`.message.code`, `.locations.code`, `.extensions` itself, `empty`) fails generation; it left every code unmapped (blind test 8, J64).
 
 ## [0.14.4] — 2026-12-23
 

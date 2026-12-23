@@ -256,7 +256,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"PagingSpec.Items": refused(pagedBy(".nope", func(p *commandspec.PagingSpec) { p.Items = ".nope" }), pagedBy(".total", func(p *commandspec.PagingSpec) { p.Items = ".total" })),
 		"PagingSpec.Max":   refused(pagedBy("Max", func(p *commandspec.PagingSpec) { p.Max = -1 })),
 
-		"Errors.CodePath": because(ofServer),
+		"Errors.CodePath": refused(onModel(".message is text", func(m *Model) { m.Errors.CodePath = ".message.code" })),
 		"Errors.Exact":    refused(exits("Exact", ".NOPE: exit 77", func(e *commandspec.Errors, m map[string]int) { e.Exact = m })),
 		"Errors.Prefix":   refused(exits("Prefix", ".NOPE: exit 77", func(e *commandspec.Errors, m map[string]int) { e.Prefix = m })),
 		"Errors.Segment":  refused(exits("Segment", ".NOPE: exit 77", func(e *commandspec.Errors, m map[string]int) { e.Segment = m })),
