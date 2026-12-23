@@ -1,6 +1,6 @@
 # Translation flags
 
-The runner's own flags on the generated commands: where each appears, how an API argument keeps a name the runner also uses, and how the app renames them. The app sets them in `commands.Options` ([Mount options](runner.md#mount-options)); the generator gets the same settings in `commandgen.Config` ([Config](generator.md#config)).
+The runner's own flags: where each appears, who keeps a name two want, and how the app renames them, in `commands.Options` ([Mount options](runner.md#mount-options)) and, alike, in `commandgen.Config` ([Config](generator.md#config)).
 
 ## Contents
 
@@ -32,6 +32,8 @@ The runner adds these to the list's commands and `api graphql` (and a bare group
 
 An argument that takes one of these names (`searchProducts(limit: Int)` as a price cap) keeps the flag and its value is sent as given; the runner adds its own as `--cli-<name>` only where it needs one, with a summary note. It keeps its short form unless the command uses it. A paged command whose page-size argument's flag is `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix.
 
+The flag beside a positional argument's word gives way instead: a flag of that name on the command, the runner or your root keeps its meaning, and the word alone gives the argument (`llms.txt` cannot know your root's flags; `describe` does). A name set in a hook (`c.Arg("key").Flag = "item-key"`) stays.
+
 ## Rename, shorten or turn them off
 
 With `Options.Flags`, keyed by the default name:
@@ -49,11 +51,11 @@ app := commands.MustMount(root, cmdlist.List(), commands.Options{
 
 `Everywhere` on `FlagYes` puts `-y, --yes` on every command, the app's own and `describe` too (no-op where nothing asks); a command's own flag of that name or short form wins, and `describe` names the exceptions.
 
-`Mount` fails on a clash with a flag of the app's root, a `Name` that is not a plain flag name (`"--q"`), a `Short` that is not one ASCII letter or digit, two translation flags with one name or short form once the defaults are counted (`FlagLimit: {Short: "o"}` while `--output` keeps `-o`), and cobra's `--help` or `-h`. The generator refuses the same `Config.Flags`. `describe` shows the names the app chose; so does the generated `llms.txt` when `gen/main.go` gets the same settings.
+`Mount` fails on a clash with a flag of the app's root, a `Name` that is not a plain flag name (`"--q"`), a `Short` that is not one ASCII letter or digit, two translation flags with one name or short form once the defaults are counted (`FlagLimit: {Short: "o"}` while `--output` keeps `-o`), and cobra's `--help` or `-h`. The generator refuses the same `Config.Flags`. `describe` shows the names the app chose.
 
 ## Share the flag settings with Mount
 
-`llms.txt` is written before any app mounts the list, so it names the flags as mounted only when `Config` has the same settings. Keep them in one variable both programs import:
+The generated `llms.txt` names the flags as mounted only when `Config` has the same settings. Keep them in one variable:
 
 ```go
 // names/names.go, imported by gen/main.go and main.go
@@ -70,7 +72,7 @@ commands.MustMount(root, cmdlist.List(), commands.Options{Send: send, Flags: nam
 
 ## Related
 
-- [The runner in Go](runner.md#step-10--rename-translation-flags-and-keep-the-apis-names): the `widgets` example renames flags and sets `ClashPrefix`.
-- [Generator reference](generator.md): `Config.Flags`, `Config.ClashPrefix` and a command's `NoFlags`.
-- [Agents and scripts](agents.md#llmstxt): what `llms.txt` and `describe` say of the flags.
+- [The runner in Go](runner.md#step-10--rename-translation-flags-and-keep-the-apis-names): the `widgets` example renames flags.
+- [Generator reference](generator.md): `Config.Flags` and `NoFlags`.
+- [Agents and scripts](agents.md#llmstxt): `llms.txt` and `describe`.
 - [Paging](paging.md#arguments-named-like-the-runners-flags): `--limit` and a page-size argument.

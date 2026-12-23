@@ -361,6 +361,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"ArgSource.Value":   refused(onArg("ws", "tag", "nope", func(a *commandspec.Arg) { a.Source = &commandspec.ArgSource{Value: "nope"} })),
 		"ArgSource.Resolve": refused(onArg("ws", "tag", "nope", func(a *commandspec.Arg) { a.Source = &commandspec.ArgSource{Resolve: "nope"} })),
 		"Arg.Global":        refused(onArg("ws", "limit", "Global", func(a *commandspec.Arg) { a.Global = "nope" })),
+		"Arg.FlagYields":    because(computed),
 		"Arg.HiddenFlag":    because("harmless on an argument with no flag to hide"),
 		"Arg.Doc":           because(freeText),
 	}

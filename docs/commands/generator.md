@@ -126,7 +126,7 @@ A taken name (another command, a group or a built-in has it) becomes the field i
 | `m.Select(c, "id key value")` | Set the item selection (printed by default, replaced by `--select`); for a paged or connection answer, one item's selection. `""` restores the default. |
 | `m.Fill(c, arg, value)` | The argument is filled by the app: no flag; its value comes from the named [value](#values-and-lookups), which is added to `m.Values` with no flag when missing. |
 | `m.FillAll(arg, value)` | `Fill` on every command that has the argument; none is an error. |
-| `m.Positional(c, "key", "files...")` | Take arguments by position, in this order (help, `describe` and `llms.txt` show it); each keeps its flag as a second way in (the word or the flag, not both: exit 2; [switches](input.md#words-and-switches)). A last list takes every word left (`...` optional). |
+| `m.Positional(c, "key", "files...")` | Take arguments by position, in this order; each keeps its flag as a second way in (the word or the flag, not both: exit 2; [switches](input.md#words-and-switches)), unless [something else has the name](flags.md#the-apis-own-arguments-keep-their-names). A last list takes every word left (`...` optional). |
 | `c.Arg(name)` | A command's argument (a flattened input field is `"input.title"`), or nil. |
 | `c.Whole(name)` | The whole-object flag of an input argument (`--input-json`), or nil; `c.Whole("input").Secret = true` makes the whole object secret. |
 
@@ -409,7 +409,7 @@ $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
 83:				NoFlags: []string{"jq", "json"},
 92:				Hidden:   true,
 128:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-254:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
+255:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
 A hook's setting is a plain field there, a Go function (`shape.ForcedDelete`) an import. `go run ./gen -bare` summarises the config without hooks.

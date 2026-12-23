@@ -225,8 +225,9 @@ func (m *Model) FillAll(arg, value string) error {
 }
 
 // Positional makes arguments positional, in order. Each keeps its flag as
-// a second way in (`run-job abc` or `run-job --id abc`, not both); set
-// Arg.Flag to "" to take it away. A list that comes last takes every word
+// a second way in (`run-job abc` or `run-job --id abc`, not both), unless
+// the command, the runner or the app has another flag of that name
+// (Arg.FlagYields); set Arg.Flag to "" to take it away. A list that comes last takes every word
 // left; "..." after its name says so, and fails for anything else. A list
 // before another argument takes one word, one item.
 func (m *Model) Positional(c *commandspec.Command, names ...string) error {
