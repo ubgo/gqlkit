@@ -2,6 +2,7 @@ package commands
 
 import (
 	"cmp"
+	"regexp"
 	"slices"
 	"strings"
 	"text/template/parse"
@@ -22,6 +23,9 @@ import (
 // An after hook of the command registered with AddsFields may add the
 // field a format lacks, so then the answer decides, once it came.
 func (s *stage) beforeSend(doc string) error {
+	if err := s.keyMisfit(); err != nil {
+		return err
+	}
 	if s.inv.g.jq != "" {
 		return nil
 	}
@@ -79,10 +83,6 @@ func (s *stage) misfit(sh rowShape) error {
 		if missing {
 			return s.refused("it reads " + specText(f.def.From) + ", which the answer does not have")
 		}
-		masked := rowShape{known: true, scalar: true}
-		if s.masksRows(sh, f.def.From) && (unread(masked, specText(f.def.Key), true) != "" || unread(masked, specText(f.def.Value), true) != "") {
-			return s.refused(wholeSecret)
-		}
 		if err := reads(rows, specText(f.def.Key), true); err != nil {
 			return err
 		}
@@ -94,8 +94,9 @@ func (s *stage) misfit(sh rowShape) error {
 		if err != nil {
 			return nil // the template's own error comes when it runs
 		}
-		if reads := templateMisfit(t["output"].Root, tdot{kind: dotScalar}); reads != "" && s.masksRows(sh, "") {
-			return s.refused(wholeSecret)
+		rows, _ := sh.value.([]any)
+		if mask := any(s.inv.list.Secrets.Mask); sh.held && (sh.value == mask || slices.Contains(rows, mask)) {
+			return nil // a masked row reads as whatever the template takes it for
 		}
 		if why := specText(templateMisfit(t["output"].Root, shapeDot(sh))); why != "" {
 			return s.refused(why)
@@ -104,30 +105,56 @@ func (s *stage) misfit(sh rowShape) error {
 	return nil
 }
 
-// wholeSecret is why a format of fields cannot print a masked row.
-const wholeSecret = "each row is a secret, masked whole"
-
-// masksRows reports whether the rows of a document's answer (at from, for
-// a format that has one) are masked whole in this format: a secret path
-// leads to them, or to an object they are in, and no condition may show
-// it.
-func (s *stage) masksRows(sh rowShape, from string) bool {
-	if s.c == nil || sh.held || s.showsSecrets() {
-		return false
+// keyMisfit refuses a key-value format whose key is, or may be, masked:
+// one mask for the keys of several rows, or a row without a key. It is
+// known from the document, so no answer decides it after a mutation ran.
+func (s *stage) keyMisfit() error {
+	f := s.f.def
+	if f.Kind != commandspec.FormatKeyValue || s.inv.g.jq != "" || s.showsSecrets() {
+		return nil
 	}
-	rows := from
-	if s.c.Paging != nil {
-		rows = s.c.Paging.Items // a From path over a list reads the list
+	rows, plainRows := namesRead(f.From, false)
+	if s.c != nil && s.c.Paging != nil {
+		items, plain := namesRead(s.c.Paging.Items, false)
+		if plainRows {
+			rows = nil // a path of names over a list reads the list
+		}
+		rows, plainRows = slices.Concat(items, rows), plainRows && plain
 	}
-	if rows != "" && rows != "." && !simplePath.MatchString(rows) && !elementItems.MatchString(rows) {
-		return false // what other jq makes of a mask is not known
+	key, plainKey := namesRead(f.Key, true)
+	to := slices.Concat(rows, key)
+	masks := func(p string) bool {
+		secret := pathNamesOf(p)
+		switch {
+		case plainRows && (plainKey || len(secret) <= len(rows)):
+			return len(secret) <= len(to) && slices.Equal(secret, to[:len(secret)])
+		case len(secret) == 0:
+			return s.c.SelectPlaceholder != "" // other jq finds no rows in a scalar
+		}
+		return slices.Contains(to, secret[len(secret)-1])
 	}
-	to := pathNamesOf(rows)
-	return slices.ContainsFunc(s.c.SecretPaths, func(p string) bool {
-		names := pathNamesOf(p)
-		return s.c.SecretWhen[p] == "" && len(names) <= len(to) && slices.Equal(names, to[:len(names)])
-	})
+	byName, _ := s.inv.namedSecrets(s.c)
+	if s.c != nil && slices.ContainsFunc(s.c.SecretPaths, masks) || slices.ContainsFunc(to, func(n string) bool { return byName[output.Fold(n)] }) {
+		return s.refused("a row's key (" + specText(f.Key) + ") is or may be a secret, which is masked")
+	}
+	return nil
 }
+
+// namesRead is the field names a path of the format reads (bare: a bare
+// name is a field), in order; plain is false for other jq than a path of
+// names, whose names say no more than that they are read.
+func namesRead(path string, bare bool) (names []string, plain bool) {
+	if path == "" || path == "." || fieldsPath(path, bare) != "" || elementItems.MatchString(path) {
+		return pathNamesOf(path), true
+	}
+	for _, m := range jqNames.FindAllStringSubmatch(path, -1) {
+		names = append(names, m[1])
+	}
+	return names, false
+}
+
+// jqNames finds the field names a jq path reads: .name, ."name", ["name"].
+var jqNames = regexp.MustCompile(`(?:\.\s*"?|\[\s*")([A-Za-z_][A-Za-z0-9_]*)`)
 
 // pathNamesOf is the field names of a path: ".edges[].node" and
 // "[.edges[].node]" are edges and node, "." and ".[]" none.

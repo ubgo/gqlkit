@@ -49,6 +49,9 @@ func MaskedItems(data any, path, mask string) ([]any, error) {
 		return out, nil
 	}
 	res, err := jqx.Run(path, Exact(data), nil)
+	if err != nil && HoldsMask(data, mask) {
+		return []any{mask}, nil // it led through one
+	}
 	if err != nil {
 		return nil, err
 	}

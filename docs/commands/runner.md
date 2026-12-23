@@ -67,7 +67,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 
 `main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` returns the exit code; every failure is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile, as are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
 
-`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (or `HTTPSenderWith`, with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for mapping. Transport errors show the host only; none quotes its credentials ([`commands.MarkSecret`](../choosing/commands-secrets.md#what-an-error-line-hides) for your own). Retries, timeouts, logging and app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your own `Sender`:
+`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (or `HTTPSenderWith`, with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for mapping. Transport errors show the host only; none quotes its credentials ([`commands.MarkSecret`](../choosing/commands-secrets.md#what-an-error-line-hides) for your own). Retries, timeouts, logs, app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your own `Sender`:
 
 | Type | Fields |
 |---|---|
@@ -506,7 +506,7 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Call(command, vars) (*Result, error)` | Run a generated command by name. `vars` by argument name, filled ones optional; no confirmation. `--dry-run`: the request, `nil, nil`. A query's `null` object is the exit-5 `not_found` error. Vars are checked as flags (`"overdue"` sends `OVERDUE`); a wrong one is exit 2. A paged command gives one page. The command a handler replaces starts from the run's arguments and pages under `--all` and `--limit`. |
 | `c.CallAll(command, vars) (*Result, error)` | `c.Call` following every page, as `--all` does, up to `Paging.MaxItems` (`Partial()` is `paging_capped` when more follow); one list. `--dry-run`: the first page's request, `nil, nil`. Not paged: exit 1 (`internal`). |
 | `c.Query(doc, vars, &out) error` | Send a document through `Send` and the hooks; decodes `data` into `out` (when not nil). `--dry-run`: prints the request (secrets `[redacted]`), sends nothing. |
-| `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name, any case (`c.Query` aliases followed), unless `--show-secrets` or `SecretsShow`; in mask mode always. A partial `*Result` prints, then returns its exit-11 error. A format the value cannot fill is exit 12 naming the field; an empty list prints nothing (JSON: `[]`). |
+| `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name, any case (`c.Query` aliases followed), and [the secrets of its answers](../choosing/commands-secrets.md#what-a-handler-prints), unless `--show-secrets` or `SecretsShow`; in mask mode always. A partial `*Result` prints, then returns its exit-11 error. A format the value cannot fill is exit 12 naming the field; an empty list prints nothing (JSON: `[]`). |
 | `c.DryRun() bool` | `--dry-run` was given. |
 | `c.IsTerminal() bool` | Stdin is a terminal. |
 | `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal (nothing typed, Ctrl-D: exit 2), else exit 2. |
@@ -670,7 +670,7 @@ ok  	examples/commands/custom/gen	0.205s
 
 - **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` turns it into its own message with `errors.As`.
 - **A dry run fills nothing** (`c.Query`, `c.Call`, `c.CallAll`): check `c.DryRun()` first, as `whereami` and `widget exists` do.
-- **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` without it would measure the 10 characters of `[redacted]` and refuse every key.
+- **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` without it would measure those 10 characters, refusing every key.
 - **An answer's unselected field is dropped**: a fake `Send` may answer whole rows.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); fewer are the handler's to check (`len(c.Args)`).
 - **`*Ctx` is a `context.Context`, but its `Value(name)` resolves a list value.** Pass `c.Context` to code that reads context values.

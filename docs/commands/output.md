@@ -377,7 +377,7 @@ $ acme-env variable export --project widgets --environment staging -o table
 
 ## Step 7 — Mark secret answer fields
 
-`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`; the generator checks each against the schema, so a misspelt one fails `go run ./gen`. `Secrets.When` makes one conditional: the field is masked only where the Boolean field named beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default).
+`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`; the generator checks each against the schema, so a misspelt one fails. `Secrets.When` makes one conditional: masked only where the Boolean field named beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default).
 
 <!-- ds:block id=secrets-zwvx2cyk -->
 **secrets** · [`examples/commands/output/gen/main.go:77-81`](../../examples/commands/output/gen/main.go#L77-L81)
@@ -391,7 +391,7 @@ func secrets(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=c1a931 -->
 
-Secret fields are masked in every format, yours too, unless `--show-secrets` is given. A command made to print its secrets says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret field in any case, an alias of the document too; one made to print secrets sets `Secrets: SecretsShow`.
+Secret fields are masked in every format, yours too, unless `--show-secrets` is given. A command made to print its secrets says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret one, any case or alias, and [the secrets of its answers](../choosing/commands-secrets.md#what-a-handler-prints); one made to print secrets sets `Secrets: SecretsShow`.
 
 ```console
 $ acme-env variable list --project widgets --jq '.[] | {key, value}' --json
@@ -409,11 +409,11 @@ ID  NAME  TOKEN
 t3  ci    ••••••
 ```
 
-Masking happens before `--jq`, so a filter cannot read a masked value back.
+Masking happens before `--jq`, so a filter cannot read a masked value back. A field of a masked object or row prints the mask; a key-value format whose key may be masked is exit 2, nothing sent.
 
 ## Step 8 — Mask every secret in an agent's mode
 
-A coding agent keeps everything your command line prints in its transcript. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while it returns true, every secret field prints as the mask in every format, over `--show-secrets` and `SecretsShow`. `acme-env` reads `ACME_ENV_AGENT`:
+A coding agent keeps all your command line prints in its transcript. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while it returns true, every secret field prints as the mask in every format, over `--show-secrets` and `SecretsShow`. `acme-env` reads `ACME_ENV_AGENT`:
 
 <!-- ds:block id=newapp-y2vzvm6q -->
 **newApp** · [`examples/commands/output/main.go:46-57`](../../examples/commands/output/main.go#L46-L57)
@@ -504,11 +504,11 @@ log: variable export: answer not logged (sensitive)
 {"API_URL":"https://api.example.com","LOG_LEVEL":"info","feature.beta":"on"}
 ```
 
-`Send` sees the raw answer, before any mask: this log would hold `DB_PASSWORD` from `variable list`. Log answers only while debugging.
+`Send` sees the raw answer, before any mask: this log would hold `DB_PASSWORD` from `variable list`. Use it only while debugging.
 
 ## Pitfalls
 
-- **`Secrets.Fields` names output fields as `Type.field`.** A wrong name, or a `When` that is no Boolean field of the type, fails generation. A field read through an interface counts for it and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret: tables and lines print one mask per row; a key-value or template format of its fields is exit 2, nothing sent.
+- **`Secrets.Fields` names output fields as `Type.field`.** A wrong name, or a `When` that is no Boolean field of the type, fails generation. A field read through an interface counts for it and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret: one mask per row.
 - **A condition is skipped where it could be faked.** When two types have a secret field of one name, only one has a `When`, and the other also has a field of the condition's name, or an alias in `--select` puts another field under the condition's name, the field is masked on every row.
 - **`--select` drops the command's columns.** A table run with `--select` shows the top-level scalar fields it asked for (`id user { name }` shows ID), so a hook's columns and titles do not apply; set the fields for good with `Model.Select`.
 - **A hook that changes `MaxColumns`** gets the default columns made again after the hooks.

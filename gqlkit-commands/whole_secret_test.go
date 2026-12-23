@@ -204,12 +204,12 @@ type Query { conn(page: Int, perPage: Int): Conn! }`
 			m.Page(m.Field("conn"), commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "page", Limit: "perPage", Items: "[.edges[].node]", TotalPages: ".totalPages"}))
 	})))
 	const answer = `{"conn":{"edges":[{"locked":true,"node":{"id":"S1","name":"S2"}},{"locked":false,"node":{"id":"n2","name":"two"}}],"totalPages":1}}`
-	for f, want := range map[string]string{"table": "ID      NAME\n••••••\nn2      two\n", "ids": "••••••\nn2\n", "kv": "a row is masked whole"} {
+	for f, want := range map[string]string{"table": "ID      NAME\n••••••\nn2      two\n", "ids": "••••••\nn2\n", "kv": "a row's key (id) is or may be a secret"} {
 		for _, all := range [][]string{nil, {"--all"}} {
 			s := &modelServer{schema: modelSchema(t, sdl)}
 			s.fail = func(int, Request, *Response) (*Response, error) { return &Response{Data: json.RawMessage(answer)}, nil }
 			r := runModelApp(t, l, s, nil, nil, append([]string{"conn", "-o", f}, all...)...)
-			if f == "kv" && (r.code != commandspec.ExitOutputFailed || !strings.Contains(r.stderr, want)) || f != "kv" && (r.code != 0 || r.stdout != want) {
+			if f == "kv" && (r.code != commandspec.ExitUsage || len(s.requests) > 0 || !strings.Contains(r.stderr, want)) || f != "kv" && (r.code != 0 || r.stdout != want) {
 				t.Errorf("-o %s %v: exit %d %q %s, want %q", f, all, r.code, r.stdout, r.stderr, want)
 			}
 		}

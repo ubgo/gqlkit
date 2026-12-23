@@ -353,7 +353,7 @@ func docExits() []docExit {
 			sh := wholeShapes[1]
 			r, sent := runWhole(t, wholeList(t, sh, false), sh, false, sh.cmd, "-o", "kv")
 			return r.code, sent
-		}, claims: []docClaim{{"output.md", "or template format of its fields is "}}},
+		}, claims: []docClaim{{"output.md", "a key-value format whose key may be masked is "}}},
 		{exit: commandspec.ExitPartial, run: oddRun(`{"key":"A","value":"x"},null`, true, "kvdotenv"), claims: []docClaim{
 			{"output.md", "In a partial answer ("},
 		}},

@@ -2,6 +2,7 @@ package output
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -119,6 +120,9 @@ func kvPairs(rows []any, o Options) ([]kvPair, error) {
 			return nil, &Reason{Kind: ErrUsage, Text: fmt.Sprintf("a row's key (%s) is null or missing", source(f.Key))}
 		}
 		v, null, err := field(r, f.Value)
+		if err != nil && HoldsMask(r, o.Mask) && !errors.Is(err, ErrUsage) {
+			v, null, err = o.Mask, false, nil
+		}
 		if err != nil {
 			return nil, err
 		}

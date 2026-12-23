@@ -230,9 +230,13 @@ func (c *Ctx) Name() string {
 
 // Print writes v through the selected output format, with --jq and
 // masking: a *Result at its command's secret paths, any other value by
-// field name in any case (every field named like a List.Secrets field, aliases of the
-// c.Query documents followed), unless --show-secrets is given or the
-// command's Secrets is SecretsShow; in the app's mask mode always. A *Result of a partial answer
+// field name in any case (every field named like a List.Secrets field,
+// aliases of the c.Query documents followed) and where it is a secret of
+// an answer the run got (Result.Raw, a struct decoded from it, one field
+// of it), unless --show-secrets is given or the command's Secrets is
+// SecretsShow; in the app's mask mode always. A secret the handler changed
+// (joined into a text, cut, formatted) is not found: print Ctx.Mask
+// yourself when Ctx.MaskSecrets says so. A *Result of a partial answer
 // prints its data and returns the exit-11 error, as a generated command
 // does, so `return c.Print(res)` keeps exit 11.
 func (c *Ctx) Print(v any) error {

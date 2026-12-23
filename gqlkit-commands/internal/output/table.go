@@ -165,6 +165,9 @@ func columnCell(c commandspec.Column, row any, o Options) (string, error) {
 		return Printable(c.Func(m)), nil
 	}
 	res, err := jqx.Run(c.Path, row, nil)
+	if err != nil && HoldsMask(row, o.Mask) {
+		return o.Mask, nil
+	}
 	if err != nil {
 		return "", err
 	}

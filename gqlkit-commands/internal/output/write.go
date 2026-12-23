@@ -89,8 +89,8 @@ type Options struct {
 	// it: a row that is null there is one the server could not give, so
 	// only JSON and YAML show its place.
 	Partial bool
-	// Mask is the text a masked secret prints as: a row that is the mask
-	// is a secret one, which a table and a lines format print as such.
+	// Mask is the text a masked secret prints as. A format that reads a
+	// field of one (a row, an object in it) prints the mask for it.
 	Mask string
 	// NullsAsEmpty is told how many values are null where the format can
 	// only write empty text.
@@ -117,7 +117,7 @@ func Write(w io.Writer, data any, o Options) error {
 		if err != nil {
 			return &Reason{Text: "template format", Err: err}
 		}
-		return templateError(t.Execute(w, templateValue(Exact(givenRows(data, o)))))
+		return templateError(executeMasked(t, w, templateValue(Exact(givenRows(data, o))), o))
 	case commandspec.FormatGo:
 		r, ok := o.Renderers[o.Format.Name]
 		if !ok {
@@ -218,6 +218,9 @@ func writeLines(w io.Writer, data any, o Options) error {
 			continue
 		}
 		res, err := jqx.Run(path, Exact(r), nil)
+		if err != nil && HoldsMask(r, o.Mask) {
+			res, err = []any{o.Mask}, nil
+		}
 		if err != nil {
 			return err
 		}

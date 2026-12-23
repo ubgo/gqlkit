@@ -48,6 +48,8 @@ type stage struct {
 	decided bool
 	// partial: the answer is not whole (its error follows it).
 	partial bool
+	// raw: a handler prints JSON text, which may be an answer's own.
+	raw bool
 	// toJSON: the default table cannot print this answer, so JSON does.
 	toJSON bool
 }
@@ -241,6 +243,9 @@ func (s *stage) masked(data any, byName bool) any {
 	if s.showsSecrets() {
 		return data
 	}
+	if byName {
+		data = s.inv.maskHeld(data, s.raw)
+	}
 	return s.inv.mask(s.c, data, byName)
 }
 
@@ -253,15 +258,17 @@ func (inv *invocation) printResult(r *Result) error {
 	if err != nil {
 		return outputFailed(err)
 	}
+	s.partial = r.partial != nil
 	if r.doc != "" {
 		// A Result printed by a handler: its document was not checked
 		// against this format before it was sent.
-		if err := s.beforeSend(r.doc); err != nil {
-			return outputFailed(err)
-		}
+		err = s.beforeSend(r.doc)
 	}
-	s.partial = r.partial != nil
-	if err := s.printResult(r); err != nil {
+	if err == nil {
+		err = s.printResult(r)
+	}
+	if err != nil {
+		err = outputFailed(err)
 		if r.partial != nil {
 			return notWholeEither(err, r.partial)
 		}
@@ -303,8 +310,8 @@ func (s *stage) printResult(r *Result) error {
 // a *Result), masked by field name: no document described its shape.
 func (inv *invocation) printValue(c *commandspec.Command, v any) error {
 	inv.seen.answers = append(inv.seen.answers, v)
-	raw, ok := v.(json.RawMessage)
-	if !ok {
+	raw, isRaw := v.(json.RawMessage)
+	if !isRaw {
 		b, err := json.Marshal(v)
 		if err != nil {
 			return outputFailed(err)
@@ -320,6 +327,7 @@ func (inv *invocation) printValue(c *commandspec.Command, v any) error {
 	if err != nil {
 		return outputFailed(err)
 	}
+	s.raw = isRaw
 	if data, err = s.maskedAnswer(data, true); err != nil {
 		return outputFailed(err)
 	}

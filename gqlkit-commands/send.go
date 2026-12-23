@@ -97,7 +97,10 @@ type call struct {
 	// own: doc is the command's own document, whose secret fields are at
 	// secretPaths (Command.SecretPaths), each with its condition in
 	// secretWhen.
-	own         bool
+	own bool
+	// asked is the generated command whose field the document asks for
+	// (--select may have changed the rest); nil for any other document.
+	asked       *commandspec.Command
 	secretPaths []string
 	secretWhen  map[string]string
 }
@@ -131,7 +134,11 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	// The after hooks see the variables that were sent.
 	sent := *c
 	sent.vars = vars
-	return inv.finish(&sent, resp)
+	ans, err := inv.finish(&sent, resp)
+	if ans != nil {
+		inv.answered = append(inv.answered, heldAnswer{call: &sent, data: ans.Data})
+	}
+	return ans, err
 }
 
 // sendable refuses a request with a variable Go cannot write as JSON (a
