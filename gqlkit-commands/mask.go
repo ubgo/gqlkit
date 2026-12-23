@@ -53,6 +53,17 @@ func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 		keys, when := inv.secretKeys(c.SelectSecrets)
 		output.MaskKeysWhen(data, keys, when, text)
 	}
+	if inv.hooked {
+		// What an after hook added is at no path: by name, that of a secret
+		// field or the key the command's own document gives one.
+		keys, when := inv.secretKeys(inv.list.Secrets.Fields)
+		for _, p := range c.SecretPaths {
+			if key := output.Fold(strings.TrimRight(p[strings.LastIndex(p, ".")+1:], "[]")); key != "" && !keys[key] {
+				keys[key] = true
+			}
+		}
+		output.MaskAdded(data, keys, when, text)
+	}
 	return data
 }
 

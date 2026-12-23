@@ -149,6 +149,17 @@ func Fold(name string) string {
 // whose object has that field false is left as it is, unless a second key
 // of that name says otherwise.
 func MaskKeysWhen(v any, keys map[string]bool, when map[string]string, mask string) {
+	maskKeys(v, true, keys, when, mask)
+}
+
+// MaskAdded is MaskKeysWhen for the marked keys (Object.MarkAdded) and all
+// that is in them, leaving the rest to the secret paths.
+func MaskAdded(v any, keys map[string]bool, when map[string]string, mask string) {
+	maskKeys(v, false, keys, when, mask)
+}
+
+// maskKeys masks by name: every key (all), or the marked ones.
+func maskKeys(v any, all bool, keys map[string]bool, when map[string]string, mask string) {
 	folded := map[string]string{} // an answer repeats a few names many times
 	fold := func(k string) string {
 		f, ok := folded[k]
@@ -171,23 +182,23 @@ func MaskKeysWhen(v any, keys map[string]bool, when map[string]string, mask stri
 		}
 		return found
 	}
-	var walk func(v any)
-	walk = func(v any) {
+	var walk func(v any, all bool)
+	walk = func(v any, all bool) {
 		switch t := v.(type) {
 		case []any:
 			for _, x := range t {
-				walk(x)
+				walk(x, all)
 			}
 		case *Object:
 			for _, k := range t.Keys {
-				x, name := t.Values[k], fold(k)
-				if !keys[name] {
-					walk(x)
+				x, name, named := t.Values[k], fold(k), all || t.added[k]
+				if !named || !keys[name] {
+					walk(x, named)
 				} else if x != nil && !open(t, when[name]) {
 					t.Values[k] = mask
 				}
 			}
 		}
 	}
-	walk(v)
+	walk(v, all)
 }

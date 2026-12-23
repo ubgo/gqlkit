@@ -369,7 +369,7 @@ func TestFragmentFieldsAreAsked(t *testing.T) {
 }
 
 // TestWrongShapeEdges: a missing root field, data that is not JSON, an
-// after hook that repairs or breaks the answer, an answer with errors, and
+// after hook over a broken answer or that breaks one, an answer with errors, and
 // a document whose fragments contain themselves.
 func TestWrongShapeEdges(t *testing.T) {
 	t.Parallel()
@@ -395,8 +395,8 @@ func TestWrongShapeEdges(t *testing.T) {
 		{"no root field", `{"other":1}`, nil, []string{"project"}, 1, "the answer has no project"},
 		{"not JSON", `{"project":`, nil, []string{"project"}, 1, "not JSON"},
 		{"encoded twice", `"{\"project\":{\"id\":\"1\"}}"`, nil, []string{"project"}, 1, "data is text"},
-		{"encoded twice, repaired by a hook", `"{\"project\":{\"id\":\"1\"}}"`, repair, []string{"project"}, 0, ""},
-		{"broken by a hook", `{"project":{"id":"1"}}`, spoilt, []string{"project"}, 1, "data.project is text"},
+		{"encoded twice, which no hook sees", `"{\"project\":{\"id\":\"1\"}}"`, repair, []string{"project"}, 1, "data is text"},
+		{"broken by a hook", `{"project":{"id":"1"}}`, spoilt, []string{"project"}, 1, "an after hook left text at data.project"},
 		{"fragments of themselves", `{"project":{"team":{"id":"1","token":"` + shapeSentinel + `"}}}`, nil,
 			[]string{"api", "graphql", "--query", "{ project { ...P } } fragment P on Project { ...P team { ...T } } fragment T on Team { ...T id token }"}, 0, ""},
 	} {
@@ -414,8 +414,9 @@ func BenchmarkAdmitAnswer(b *testing.B) {
 	types := &commandspec.AnswerTypes{Lists: []string{"team.keys[]"}, Any: []string{"meta"}}
 	for _, doc := range []string{"", "{ projects { " + wrongSel + " } }"} {
 		b.Run(fmt.Sprintf("document %v", doc != ""), func(b *testing.B) {
+			c := &call{command: "x", field: "projects", doc: doc, types: types}
 			for b.Loop() {
-				if _, err := admitAnswer(&call{command: "x", field: "projects", doc: doc, types: types}, &Response{Data: raw}); err != nil {
+				if _, err := admitAnswer(c, c.docNode(), &Response{Data: raw}); err != nil {
 					b.Fatal(err)
 				}
 			}

@@ -21,7 +21,10 @@ const (
 // HookCtx is what a hook sees. A before hook runs ahead of the app's Send: it
 // may change Variables (other than redacted secret ones, which stay
 // as they are unless it was registered with NeedsSecrets). An after hook runs on
-// the answer: Data may be replaced and Errors read.
+// the server's answer once its shape was checked: Data may be replaced
+// (fields added, dropped or reshaped) and Errors read. A field it adds
+// under a secret field's name is masked; a secret it puts under another
+// name shows.
 type HookCtx struct {
 	Phase     Phase
 	Command   string

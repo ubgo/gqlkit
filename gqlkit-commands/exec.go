@@ -272,7 +272,7 @@ func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args [
 func commandCall(c *commandspec.Command, doc string, vars map[string]any, secret map[string]bool) *call {
 	cl := &call{command: c.Name, field: c.Field, kind: commandKind(c), doc: doc, vars: vars, secretVars: secret, sensitive: c.Sensitive, returns: c.Returns, leaf: c.SelectPlaceholder == ""}
 	if doc == c.Document {
-		cl.types = c.Answer
+		cl.types, cl.own, cl.secretPaths = c.Answer, true, c.SecretPaths
 	}
 	return cl
 }

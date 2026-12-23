@@ -389,7 +389,7 @@ exit 2
 
 ### Step 8 — Rewrite the answer after it arrives
 
-An after hook gets the answer's `Data` and may change values, not add fields. `spelling` rewrites the colour `grey` to `gray` wherever it sits:
+An after hook gets the answer's `Data` and may change, add or drop fields. `spelling` rewrites the colour `grey` to `gray`:
 
 <!-- ds:block id=custom-spelling-bct2jfc5 -->
 **spelling** · [`examples/commands/custom/hooks.go:50-59`](../../examples/commands/custom/hooks.go#L50-L59)
@@ -417,9 +417,11 @@ $ widgets widget list
 ```
 <!-- /ds:block hash=e54450 -->
 
-Decoding into `any` and encoding again sorts the keys, as the output shows (`color` first).
+Decoding into `any` and encoding again sorts the keys (`color` first); a struct keeps them.
 
-What a hook sees (`*commands.HookCtx`):
+A field added under a secret field's name is masked; a secret under another name shows: your choice. Text replacing an object with secrets is refused (`hook_failed`). A format reading an added field is checked after the answer.
+
+A hook sees (`*commands.HookCtx`):
 
 | Field | Meaning |
 |---|---|
@@ -440,7 +442,7 @@ A format the built-in kinds cannot express is a `func(w io.Writer, data any) err
 
 ### Step 9 — Prompt, confirm and print from a handler
 
-`widget rotate-key` reads the new key from stdin or a no-echo prompt (never from argv), asks before it changes anything, sets the key through the generated `widget set-key` with `c.Call`, and prints when and by which command:
+`widget rotate-key` reads the new key from stdin or a no-echo prompt (never from argv), asks, then sets the key through the generated `widget set-key` with `c.Call`:
 
 <!-- ds:block id=custom-rotatekey-389qb98a -->
 **rotateKey** · [`examples/commands/custom/handlers.go:127-148`](../../examples/commands/custom/handlers.go#L127-L148)
@@ -501,7 +503,7 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Context` | The run's `context.Context`; cancelled on Ctrl-C. |
 | `c.Name()` | The running command's name. |
 | `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming every source tried. |
-| `c.Call(command, vars) (*Result, error)` | Run a generated command by name, with its `Send`, values, lookups, hooks and errors. `vars` by argument name, filled ones optional; no confirmation. `--dry-run`: the request, `nil, nil`. A query's `null` object is the exit-5 `not_found` error. Vars are checked as flags (`"overdue"` sends `OVERDUE`); a wrong one is exit 2. A paged command gives one page. The command a handler replaces starts from the run's arguments and pages under `--all` and `--limit`. |
+| `c.Call(command, vars) (*Result, error)` | Run a generated command by name. `vars` by argument name, filled ones optional; no confirmation. `--dry-run`: the request, `nil, nil`. A query's `null` object is the exit-5 `not_found` error. Vars are checked as flags (`"overdue"` sends `OVERDUE`); a wrong one is exit 2. A paged command gives one page. The command a handler replaces starts from the run's arguments and pages under `--all` and `--limit`. |
 | `c.CallAll(command, vars) (*Result, error)` | `c.Call` following every page, as `--all` does, up to `Paging.MaxItems` (`Partial()` is `paging_capped` when more follow); one list. `--dry-run`: the first page's request, `nil, nil`. Not paged: exit 1 (`internal`). |
 | `c.Query(doc, vars, &out) error` | Send any document through `Send` and the hooks; decodes `data` into `out` (when not nil). `--dry-run`: prints the request (secrets `[redacted]`), sends nothing. |
 | `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name, any case (`c.Query` aliases followed), unless `--show-secrets` or `SecretsShow`; in mask mode always. A partial `*Result` prints, then returns its exit-11 error. A format the value cannot fill is exit 12 naming the field; an empty list prints nothing (JSON: `[]`). |
@@ -669,7 +671,6 @@ ok  	examples/commands/custom/gen	0.205s
 - **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` turns it into its own message with `errors.As`.
 - **A dry run fills nothing** (`c.Query`, `c.Call`, `c.CallAll`): check `c.DryRun()` first, as `whereami` and `widget exists` do.
 - **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` without it would measure the 10 characters of `[redacted]` and refuse every key.
-- **An after hook that decodes into a map sorts the keys.** Decode into a struct instead.
 - **An answer's unselected field is refused**; a fake `Send` answers selected fields only.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); fewer are the handler's to check (`len(c.Args)`).
 - **`*Ctx` is a `context.Context`, but its `Value(name)` resolves a list value.** Pass `c.Context` to code that reads context values.

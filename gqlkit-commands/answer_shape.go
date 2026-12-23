@@ -11,8 +11,9 @@ import (
 
 // The one check of an answer's shape. Every answer a run gets (a generated
 // command's, each page of a paged one, Ctx.Call's and Ctx.Query's, api
-// graphql's, a lookup's) comes through send, which checks it here after
-// the after hooks and before anything reads, masks or prints it: masks
+// graphql's, a lookup's) comes through send, which checks it here before
+// the after hooks and anything else read it (what a hook made of it is
+// checked in answer_hooked.go): masks
 // follow the fields the document selected, so a string where an object was
 // asked for, or a key nobody asked for, would print every secret in it.
 // What the document says is checked at every depth: a field with a
@@ -258,10 +259,28 @@ func valueKind(v any) specText {
 	return "a number"
 }
 
+// docNode is what a document asks for in the data object; nil when it does
+// not parse. The root field's node has path "".
+func (c *call) docNode() *answerNode {
+	q, err := parser.ParseQuery(&ast.Source{Input: c.doc})
+	if err != nil {
+		return nil
+	}
+	n := &answerNode{frags: q.Fragments}
+	for _, op := range q.Operations {
+		n.sets = append(n.sets, op.SelectionSet)
+	}
+	if root := n.kid(c.field); root != nil {
+		root.types, root.path = answerTypesOf(c.types), ""
+	}
+	return n
+}
+
 // admitAnswer decodes an answer's data and checks it against the request's
 // document and type; a wrong shape is exit 1 (api_error) naming the place
-// and the kinds, never a value. No data at all is null.
-func admitAnswer(c *call, resp *Response) (any, error) {
+// and the kinds, never a value. No data at all is null. n is the
+// document's node (nil: the server says what is wrong with the document).
+func admitAnswer(c *call, n *answerNode, resp *Response) (any, error) {
 	name := specText(c.command)
 	if len(resp.Data) == 0 {
 		return nil, nil
@@ -287,19 +306,10 @@ func admitAnswer(c *call, resp *Response) (any, error) {
 			return nil, wrongAnswer(name, m.under(root))
 		}
 	}
-	q, err := parser.ParseQuery(&ast.Source{Input: c.doc})
-	if err != nil {
-		return data, nil // the server says what is wrong with the document
-	}
-	n := &answerNode{frags: q.Fragments}
-	for _, op := range q.Operations {
-		n.sets = append(n.sets, op.SelectionSet)
-	}
-	if root := n.kid(c.field); root != nil {
-		root.types, root.path = answerTypesOf(c.types), ""
-	}
-	if m := n.check(data); m != nil {
-		return nil, wrongAnswer(name, m)
+	if n != nil {
+		if m := n.check(data); m != nil {
+			return nil, wrongAnswer(name, m)
+		}
 	}
 	return data, nil
 }

@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -87,6 +88,10 @@ type call struct {
 	returns string
 	leaf    bool
 	types   *commandspec.AnswerTypes
+	// own: doc is the command's own document, whose secret fields are at
+	// secretPaths (Command.SecretPaths).
+	own         bool
+	secretPaths []string
 }
 
 // send runs one call through the before hooks, the app's Sender, the after
@@ -154,26 +159,40 @@ func nonNil(m map[string]any) map[string]any {
 	return m
 }
 
-// finish runs the after hooks, maps GraphQL errors and checks the answer's
-// shape. An answer with errors and data of the wrong shape is the server's
-// error, its data dropped.
+// finish checks the server's answer in full, runs the after hooks on it,
+// checks what they made of it (hookedAnswer) and maps GraphQL errors. An
+// answer with errors (or a failed status) and data of the wrong shape is
+// the server's error: the hooks get null for its data, never a shape the
+// document does not say.
 func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
-	if err := inv.runAfterHooks(c, resp); err != nil {
-		return nil, err
-	}
-	if len(resp.Errors) == 0 && resp.Status >= http.StatusMultipleChoices {
-		return nil, inv.mapError(resp, GraphQLError{})
-	}
-	data, err := admitAnswer(c, resp)
-	ans := &answer{Response: resp, data: data}
-	if len(resp.Errors) == 0 {
-		if err != nil {
+	failed := len(resp.Errors) > 0 || resp.Status >= http.StatusMultipleChoices
+	n := c.docNode()
+	data, err := admitAnswer(c, n, resp)
+	if err != nil {
+		if !failed {
 			return nil, err
 		}
-		return ans, nil
+		resp.Data = json.RawMessage("null")
+	}
+	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
+		before := bytes.Clone(resp.Data) // a hook may write into Data itself
+		if err := inv.runAfterHooks(c, resp); err != nil {
+			return nil, err
+		}
+		if !bytes.Equal(before, resp.Data) {
+			if data, err = inv.hookedAnswer(c, n, resp); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if len(resp.Errors) == 0 {
+		if failed {
+			return nil, inv.mapError(resp, GraphQLError{})
+		}
+		return &answer{Response: resp, data: data}, nil
 	}
 	e := inv.mapError(resp, resp.Errors[0])
-	if err == nil && ans.rootValue(c) {
+	if ans := (&answer{Response: resp, data: data}); ans.rootValue(c) {
 		e.Exit, e.Code = commandspec.ExitPartial, commandspec.CodePartial
 		return ans, e
 	}
