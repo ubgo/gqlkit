@@ -19,11 +19,13 @@ type flagFacts struct {
 	sent   bool // a whole object every run sends, by its own flag or its fields'
 	fields bool // a whole object whose fields have flags too
 	typ    string
+	reads  string // how a plain value of it is read (readKind)
 	enum   bool
 	object bool   // its named type is an input object
 	splits bool   // each value is cut at its commas
 	how    string // how its value is given: a switch, a file, or ""
 	sends  string // what a switch sends when it is on
+	off    string // what one with two values sends when it is false
 	values []string
 	def    string // its default as JSON, "" for none
 	// appFills says that the app's own settings may give it (Options.Value).
@@ -50,6 +52,7 @@ func (n need) when() string {
 type factDiff struct {
 	kind, what, text string
 	breaks           bool
+	scalar           string // the type that is read another way, for that change
 }
 
 // factDiffs are the differences of one flag, word or field. A type an
@@ -79,6 +82,11 @@ func factDiffs(was, now flagFacts) []factDiff {
 		add(ChangeType, before+" > "+after, !takesOld, "takes %s, was %s", after, before)
 	case was.sends != now.sends:
 		add(ChangeValues, "sends", true, "sends %s, was %s", now.sends, was.sends)
+	case was.off != now.off && was.off != "" && now.off != "":
+		add(ChangeValues, "sends", true, "sends %s when false, was %s", now.off, was.off)
+	case was.how == "" && was.reads != now.reads && was.reads != "" && now.reads != "" && typeText(was) == typeText(now):
+		add(ChangeType, "reads", was.reads != commandspec.ArgInt || now.reads != commandspec.ArgFloat, "is read as %s, was %s", readText(now.reads), readText(was.reads))
+		out[len(out)-1].scalar = commandspec.NamedType(now.typ)
 	}
 	if before != "" && after != "" && was.how == now.how && (same || takesOld) {
 		if text := goneValues(was, now); text != "" {

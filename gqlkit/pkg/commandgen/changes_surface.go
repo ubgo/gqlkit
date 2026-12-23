@@ -39,7 +39,7 @@ type wholeWay struct {
 // factsOf reads an argument's flagFacts.
 func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) flagFacts {
 	f := flagFacts{
-		arg: a.Name, of: a.Var, field: a.Field, typ: a.Type, enum: a.Kind == commandspec.ArgEnum, values: a.Choices,
+		arg: a.Name, of: a.Var, field: a.Field, typ: a.Type, reads: readKind(a.Kind, a.Type), enum: a.Kind == commandspec.ArgEnum, values: a.Choices,
 		object: a.Kind == commandspec.ArgObject || l.Inputs[commandspec.NamedType(a.Type)] != nil,
 		splits: a.PlainList() && l.Flags.Lists.Comma == commandspec.CommaAll,
 	}
@@ -64,8 +64,11 @@ func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) fl
 	switch {
 	case a.Switch():
 		f.how, f.values = "a switch", nil
-		if yes, _, ok := a.Sends(); ok {
+		if yes, no, ok := a.Sends(); ok {
 			f.sends = jsonOf(yes)
+			if a.Bool != nil {
+				f.off = jsonOf(no)
+			}
 		} else {
 			f.sends = "true"
 		}
@@ -128,7 +131,7 @@ func commandSurface(l *commandspec.List, c *commandspec.Command, mount commandsp
 			s.alone[f.word] = a.Flag == ""
 		}
 		if a.Field != "" && a.Flag != "" {
-			s.shown[objectOf(a.Name)] = true
+			s.shown[objectOf(a.Var, a.Field)] = true
 		}
 		if a.Kind == commandspec.ArgObject && a.Field == "" {
 			s.wholes[a.Name] = wholeWay{flagFacts: f, whole: a.Flag != "" || a.Positional > 0}
@@ -250,15 +253,18 @@ func secondWay(was, now surface, f flagFacts) bool {
 	case was.list.Inputs == nil:
 		// An older list names an object's fields by their flags alone. With
 		// none it does not say which of them the JSON had to hold.
-		return !was.shown[objectOf(f.arg)]
+		return !was.shown[objectOf(f.of, f.field)]
 	}
 	field := inputFieldAt(was.list, before.typ, f.field)
 	return field != nil && field.Needed()
 }
 
-// objectOf is the object that holds the field of an argument's name:
-// "boat.crew" of "boat.crew.chief".
-func objectOf(name string) string { return name[:strings.LastIndex(name, ".")] }
+// objectOf is the object that holds a field of an argument of the API:
+// "boat.crew" of boat and "crew.chief".
+func objectOf(of, field string) string {
+	path := of + "." + field
+	return path[:strings.LastIndex(path, ".")]
+}
 
 // inputFieldAt is the field at a dotted path of an input object type, nil
 // where the list does not have it.
