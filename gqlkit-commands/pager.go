@@ -55,7 +55,7 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call) error {
 		return err
 	}
 	if !p.stream {
-		if err := inv.printAs(c, p.items, f); err != nil {
+		if err := inv.printAs(c, p.items, f, false); err != nil {
 			return outputFailed(err)
 		}
 	}

@@ -39,7 +39,7 @@ The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi
 
 ## Step 1 — Know the built-in formats and their defaults
 
-A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a command prints a table for a list and JSON for anything else on a terminal, and compact JSON in a pipe, so a script never parses a table. Rows with no plain field (every field an object or a list) leave a table nothing to show: with no `-o` the terminal prints them as JSON, and `-o table` is refused with exit 2 before sending (in `api graphql` too), naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. The defaults are `List.Output.Default.TTY` and `.Pipe` if a hook wants others; one command's `CommandOutput.Default` wins over both.
+A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a command prints a table for a list and JSON for anything else on a terminal, and compact JSON in a pipe, so a script never parses a table. Rows with no plain field leave a table nothing to show: with no `-o` the terminal prints them as JSON, and `-o table` is refused with exit 2 before sending (in `api graphql` too), naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. The defaults are `List.Output.Default.TTY` and `.Pipe` if a hook wants others; one command's `CommandOutput.Default` wins over both.
 
 ```console
 $ acme-env variable get API_URL --project widgets --json
@@ -223,7 +223,7 @@ A field `--select` asks for is masked like any other secret field, under an alia
 | `FormatKeyValue` | `Key`, `Value`, `From`, `Style` | Key-value lines; see [Step 6](#step-6--give-one-command-formats-of-its-own). |
 | `FormatTable` | `Columns`, `From` | A table of its own columns. |
 
-A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value` or template field the rows lack, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing.
+A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value` or template field the rows lack, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing; a `--jq` result or `c.Print` value, exit 12.
 
 <!-- ds:block id=formats-je8ht9np -->
 **formats** · [`examples/commands/output/gen/main.go:88-96`](../../examples/commands/output/gen/main.go#L88-L96)
