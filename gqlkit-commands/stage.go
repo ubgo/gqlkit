@@ -381,8 +381,8 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 	}
 	out.Set("operation", c.Field)
 	out.Set("kind", cl.kind)
-	out.Set("document", inv.shownDocument(cl.doc))
-	out.Set("variables", inv.shown(cl.vars, cl.secretVars))
+	out.Set("document", inv.shownDocument(cl.doc, nil))
+	out.Set("variables", inv.shown(cl.vars, cl.secretVars, nil))
 	if inv.question != "" {
 		// The run's own question, asked once before all it sends: a command
 		// its handler calls asks nothing.

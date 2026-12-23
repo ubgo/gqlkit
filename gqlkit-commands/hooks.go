@@ -17,12 +17,15 @@ const (
 	PhaseAfter
 )
 
-// HookCtx is what a hook sees. A before hook runs ahead of the app's Send, and
-// what it leaves in Variables is what is sent: it may change, add and remove
-// them, and set another map. A secret is "[redacted]" unless the hook was
-// registered with NeedsSecrets: where it leaves that text, the real value is
-// sent; it may remove a secret, and one it writes over is refused (hook_failed,
-// nothing sent). Document is for reading, its secrets redacted the same way. An after hook runs on the
+// HookCtx is what a hook sees. A before hook runs ahead of the app's Send: what
+// it leaves in Variables is what is sent. A secret shows as [redacted] (a
+// second one as [redacted:2]) unless the hook was registered with
+// NeedsSecrets: it may leave, move, copy or remove that text, and the real
+// value is sent where it stands; one it writes over is refused (hook_failed,
+// nothing sent). Document is for
+// reading, its secrets redacted the same way: marked arguments, what
+// ReadSecret read or MarkSecret named, and the secrets of earlier answers,
+// also inside a text or as a key. An after hook runs on the
 // server's answer once its shape was checked: Data may be replaced (fields
 // added, dropped or reshaped) and Errors read. A field it adds under a
 // secret field's name is masked; a secret it puts under another name shows.
@@ -55,31 +58,32 @@ func (inv *invocation) hooksFor(refs []commandspec.HookRef, command string) []ho
 }
 
 // runBeforeHooks runs the before hooks of a call on a copy of its
-// variables, which are then what the hook left (hiddenVars). A hook without
+// variables, which are then what the hook left, with the real value of each
+// secret it did not see where it left its mark (hiddenVars.back). A hook without
 // NeedsSecrets sees the document and the variables as --dry-run shows them
-// (shownDocument, shown).
+// (shownDocument, shownVars). Ctrl-C ends the search for secrets too.
 func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.Before, c.command) {
-		hc := &HookCtx{Phase: PhaseBefore, Command: c.command, Document: c.doc, Variables: redactVars(*vars, nil)}
+		hc := &HookCtx{Phase: PhaseBefore, Command: c.command, Document: c.doc, Variables: copyVars(*vars)}
 		var hidden *hiddenVars
-		if !reg.secrets {
-			hc.Document, hc.Variables = inv.shownDocument(c.doc), inv.shown(*vars, c.secretVars)
-			hidden = hideVars(*vars, hc.Variables)
+		if !reg.secrets && unlessStopped(inv.stops(), func(work *effort) {
+			hc.Document = inv.shownDocument(c.doc, work)
+			hc.Variables, hidden = inv.shownVars(*vars, c.secretVars, hc.Document, work)
+		}) {
+			return inv.interrupted()
 		}
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)
 		}
-		if hidden == nil {
-			*vars = redactVars(hc.Variables, nil)
-			continue
+		next := copyVars(hc.Variables)
+		if hidden != nil {
+			var err error
+			if next, err = hidden.back(hc.Variables); err != nil {
+				return err
+			}
 		}
-		*vars = hidden.back(hc.Variables)
-		if hidden.wrote {
-			return failure(commandspec.CodeHook, commandspec.ExitAPIError, "a before hook wrote over a secret it was not shown (%s); nothing was sent (a hook that sets secrets needs commands.NeedsSecrets)", specText(redacted))
-		}
-		if hidden.lost {
-			return failure(commandspec.CodeHook, commandspec.ExitAPIError, "a before hook left %s where it stands for no secret of the request; nothing was sent (a hook that moves secrets needs commands.NeedsSecrets)", specText(redacted))
-		}
+		*vars = next
+		inv.seen.secretVars(next, c.secretVars) // one the hook gave: no later hook sees it
 	}
 	return nil
 }
@@ -87,12 +91,15 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 // runAfterHooks runs the after hooks on the answer.
 func (inv *invocation) runAfterHooks(c *call, resp *Response) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.After, c.command) {
-		hc := &HookCtx{Phase: PhaseAfter, Command: c.command, Document: c.doc, Variables: redactVars(c.vars, nil), Data: resp.Data, Errors: resp.Errors}
+		hc := &HookCtx{Phase: PhaseAfter, Command: c.command, Document: c.doc, Variables: copyVars(c.vars), Data: resp.Data, Errors: resp.Errors}
 		answer := hiddenAnswer{given: resp.Data, shown: resp.Data}
-		if !reg.secrets {
-			answer = inv.hideAnswer(c, resp.Data)
-			hc.Document, hc.Variables = inv.shownDocument(c.doc), inv.shown(c.vars, c.secretVars)
-			hc.Data, hc.Errors = bytes.Clone(answer.shown), inv.hideErrors(resp.Errors)
+		if !reg.secrets && unlessStopped(inv.stops(), func(work *effort) {
+			answer = inv.hideAnswer(c, resp.Data, work)
+			hc.Document = inv.shownDocument(c.doc, work)
+			hc.Variables = inv.shown(c.vars, c.secretVars, work)
+			hc.Data, hc.Errors = bytes.Clone(answer.shown), inv.hideErrors(resp.Errors, work)
+		}) {
+			return inv.interrupted()
 		}
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)

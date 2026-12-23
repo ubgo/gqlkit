@@ -202,7 +202,7 @@ func TestScrubReplacesSeenValues(t *testing.T) {
 		path:    []*cobra.Command{root, group, get},
 	}
 	known := func(text string) known {
-		return sn.known(text, map[string]bool{"apiKey": true}, map[string]bool{"shell": true})
+		return sn.known(text, map[string]bool{"apiKey": true}, map[string]bool{"shell": true}, nil)
 	}
 	for msg, want := range map[string]string{
 		"order o_1 not found":                 "order (not shown) not found",

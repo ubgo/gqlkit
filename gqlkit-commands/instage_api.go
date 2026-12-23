@@ -62,7 +62,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	if _, twice := vars[stdinVar]; twice {
 		return nil, usage("--%s and --%s both give the variable%s; give it once", specText(commandspec.APIFlagVar), specText(commandspec.APIFlagVarStdin), userWord(stdinVar))
 	}
-	text, err := inv.readStdin(specText("--" + commandspec.APIFlagVarStdin))
+	text, err := inv.readStdin(specText("--"+commandspec.APIFlagVarStdin), inv.app.limits.input)
 	if err != nil {
 		return nil, err
 	}
@@ -148,14 +148,17 @@ func varValue(q *ast.QueryDocument, name, text string) any {
 // Ctx.Query, a resolver's or a value's lookup. Its call's secret
 // variables are the ones the document passes to a secret argument or
 // input field (commandspec.SecretsIn), which --dry-run and hooks show as [redacted];
-// a secret written into the document's text is known as secret from here.
+// those, and one written into the document's text, are known as secret from
+// here on.
 func (inv *invocation) admitRaw(command, kind, doc string, vars map[string]any) *call {
 	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
 	secrets := commandspec.SecretsIn(inv.list, q)
 	for _, l := range secrets.Literals {
 		inv.seen.secret(l.Raw)
 	}
-	return &call{command: command, kind: kind, doc: doc, vars: vars, secretVars: secretVars(secrets.Vars).names()}
+	names := secretVars(secrets.Vars).names()
+	inv.seen.secretVars(vars, names)
+	return &call{command: command, kind: kind, doc: doc, vars: vars, secretVars: names}
 }
 
 // secretVars are a document's variables passed to secret arguments, by

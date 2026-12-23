@@ -12,7 +12,6 @@ import (
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -120,10 +119,8 @@ func (inv *invocation) send(c *call) (*answer, error) {
 		return nil, err
 	}
 	req := Request{Command: c.command, Operation: c.field, Kind: c.kind, Document: c.doc, Variables: nonNil(vars), Sensitive: c.sensitive}
-	inv.seen.answer(output.Clone(req.Variables))
+	inv.seen.answer(jsonValue(req.Variables))
 	inv.seen.docs.add(req.Document)
-	inv.seen.secretVars(c.vars, c.secretVars)
-	inv.seen.secretVars(req.Variables, c.secretVars)
 	if inv.stops().Err() != nil {
 		return nil, inv.interrupted() // before a Send that may not look at the context
 	}
@@ -132,6 +129,7 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	if mutation {
 		inv.did.open.Add(1)
 	}
+	quietAnswers()
 	way := &delivery{}
 	resp, err := inv.app.opts.Send(context.WithValue(inv.ctx, deliveryKey{}, way), inv.cmd, req)
 	if err != nil {

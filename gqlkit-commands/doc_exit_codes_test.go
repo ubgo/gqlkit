@@ -447,6 +447,9 @@ func docExits() []docExit {
 		{exit: commandspec.ExitUsage, unsent: true, run: func(t *testing.T) (int, int) {
 			return runIn(newEnv(t, keepList(t, "conn", commandspec.PagingSpec{Style: commandspec.PagingCursor, Cursor: "after", Next: ".nodes[-1].id", Items: ".nodes"})), "", "conn", "list", "--all", "--select", "name")
 		}, claims: []docClaim{{"paging.md", "must stay, else "}}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, strings.Repeat("x", 4<<20+1), "sign-in", "--password-stdin"), claims: []docClaim{
+			{"input.md", "A longer one is "},
+		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "list", "--first", "-2", "--all"), claims: []docClaim{
 			{"paging.md", "below 1 is "},
 		}},
