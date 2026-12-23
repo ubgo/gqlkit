@@ -159,8 +159,8 @@ type step struct {
 type scenExpect func(r result, log []scenLogged, fill func(string) string) error
 
 // findingRe is the note of a line that replays a finding from round 5 on
-// (F in round 5, H in round 6).
-var findingRe = regexp.MustCompile(`^[FH]\d+`)
+// (F in round 5, H in round 6, I in round 7).
+var findingRe = regexp.MustCompile(`^[FHI]\d+`)
 
 // expect adds an expectation.
 func (s step) expect(f scenExpect) step {
@@ -842,7 +842,7 @@ func sameJSON(a, b string) bool {
 
 // scenarios lists every round's apps.
 func scenarios() []*scenario {
-	return slices.Concat(round1Scenarios(), round2Scenarios(), round3Scenarios(), round4Scenarios(), round5Scenarios(), round6Scenarios())
+	return slices.Concat(round1Scenarios(), round2Scenarios(), round3Scenarios(), round4Scenarios(), round5Scenarios(), round6Scenarios(), round7Scenarios())
 }
 
 // TestScenarios replays every blind round's app (see the top of this file).
@@ -1064,6 +1064,9 @@ func shorten(s string) string {
 	}
 	return fmt.Sprintf("%s... (%d bytes)", s[:60], len(s))
 }
+
+// controlCodes keeps a transcript readable in a terminal.
+var controlCodes = strings.NewReplacer("\x1b", `\x1b`, "\r", `\r`)
 
 // folder is the app's folder under testdata/scenarios.
 func (sc *scenario) folder() string {
@@ -1328,7 +1331,7 @@ func (sc *scenario) cleaner(srv *scenServer, work string) func(string) string {
 
 // writeHead appends a step's note, line and setting to the transcript.
 func (sc *scenario) writeHead(tx *strings.Builder, st step) {
-	fmt.Fprintf(tx, "## %s\n$ %s %s\n", st.note, sc.app, shorten(st.line))
+	fmt.Fprintf(tx, "## %s\n$ %s %s\n", st.note, sc.app, shorten(controlCodes.Replace(st.line)))
 	if st.stdin != "" {
 		fmt.Fprintf(tx, "stdin: %s\n", shorten(strconv.Quote(st.stdin)))
 	}

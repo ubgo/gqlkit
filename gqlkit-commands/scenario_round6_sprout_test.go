@@ -85,12 +85,9 @@ func round6SproutHook(m *commandgen.Model) error {
 		round5Edit(m, "pairDevice", func(c *commandspec.Command) { c.Arg("phrase").Secret = true }),
 		round5Edit(m, "setSetting", func(c *commandspec.Command) { c.Arg("value").Secret = true }),
 		round5Edit(m, "exportSettings", func(c *commandspec.Command) {
-			styles := map[string]*commandspec.Format{}
-			for name, style := range map[string]string{
+			styles := keyValueFormats(map[string]string{
 				"dotenv": commandspec.KVDotenv, "shell": commandspec.KVShell, "plain": commandspec.KVPlain, "json": commandspec.KVJSON, "yaml": commandspec.KVYAML,
-			} {
-				styles[name] = &commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "key", Value: "value", Style: style}
-			}
+			})
 			c.Output = &commandspec.CommandOutput{Default: "dotenv", FormatFlag: "format", FormatShort: "f", Formats: []string{"dotenv", "shell", "plain", "json", "yaml"}, Define: styles}
 			c.Secrets, c.Sensitive = commandspec.SecretsShow, true
 		}))...)

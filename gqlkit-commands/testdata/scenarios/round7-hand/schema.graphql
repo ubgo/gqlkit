@@ -1,0 +1,95 @@
+scalar Time
+scalar Day
+scalar Duration
+scalar Bytes
+scalar Money
+scalar Labels
+scalar SemVer
+
+"Who may do what."
+enum Role { owner admin member guest }
+enum Env { DEV STAG PROD }
+enum Health { OK DEGRADED DOWN UNKNOWN }
+
+type User { id: ID! login: String! name: String role: Role! lastSeen: Time teams: [Team!]! }
+type Team { slug: String! title: String! members: [User!]! parent: Team }
+type Project { id: ID! slug: String! name: String! team: Team! envs: [Env!]! labels: Labels archived: Boolean! createdAt: Time! budget: Money }
+type Service { id: ID! name: String! env: Env! health: Health! replicas: Int! cpu: Float image: String version: SemVer url: String project: Project! deployedAt: Time ports: [Int!] matrix: [[Int!]!] }
+type Deploy { id: ID! service: Service! version: SemVer! by: User at: Time! took: Duration ok: Boolean! logBytes: Bytes }
+type Variable { key: String! value: String secret: Boolean! env: Env! }
+type Alert { id: ID! title: String! since: Time! service: Service }
+type Note { id: ID! body: String! author: User! at: Time! }
+type Incident { id: ID! title: String! severity: Int! openedAt: Time! closedAt: Time notes: [Note!] }
+union Activity = Deploy | Alert | Note
+union Target = Service | Project | Team
+type LogLine { at: Time! line: String! level: String }
+type LogPage { lines: [LogLine!]! next: String }
+type Usage { project: String! cpuHours: Float! cost: Money! day: Day! }
+type UsageReport { rows: [Usage!]! total: Money! pages: Int! }
+type Whoami { user: User! token: String! scopes: [String!]! }
+type Backup { id: ID! size: Bytes! at: Time! kept: Boolean! }
+type NotFound { message: String! }
+type Forbidden { message: String! needs: Role! }
+union ProjectResult = Project | NotFound | Forbidden
+
+input PortInput { container: Int! public: Int protocol: String = "tcp" }
+input HealthCheck { path: String! interval: Duration = "10s" tls: TLSInput }
+input TLSInput { cert: String! key: String! }
+input ServiceSpec { name: String! env: Env! image: String! replicas: Int = 1 ports: [PortInput!] healthCheck: HealthCheck labels: Labels cpu: Float matrix: [[Int!]!] }
+input VariableInput { key: String! value: String! secret: Boolean = false }
+input UsageFilter { from: Day! to: Day project: String }
+
+type Query {
+  me: Whoami!
+  users(role: Role, active: Boolean): [User!]!
+  user(login: String!): User
+  teams: [Team!]!
+  team(slug: String!): Team
+  projects(teamSlug: String, archived: Boolean = false): [Project!]!
+  project(id: ID!): Project
+  projectBySlug(slug: String!): Project
+  projectResult(slug: String!): ProjectResult!
+  services(projectId: ID!, env: Env, health: [Health!]): [Service!]!
+  service(projectId: ID!, name: String!, env: Env! = PROD): Service
+  deploys(projectId: ID!, service: String, since: Time, limit: Int! = 20): [Deploy!]!
+  logs(projectId: ID!, service: String!, limit: Int = 100, after: String, grep: String): LogPage!
+  variables(projectId: ID!, env: Env! = PROD): [Variable!]!
+  variable(projectId: ID!, key: String!, env: Env! = PROD): Variable
+  usage(filter: UsageFilter!, page: Int = 1, perPage: Int = 50): UsageReport!
+  activity(projectId: ID!, last: Int = 10): [Activity!]!
+  find(text: String!): [Target]
+  latest(projectId: ID!): Activity
+  incidents(open: Boolean): [Incident!]!
+  backups(projectId: ID!): [Backup!]
+  healthMatrix(projectId: ID!): [[Health!]!]!
+  tags: [String]
+  version: SemVer!
+  now: Time!
+  isFree(slug: String!): Boolean!
+  quota(projectId: ID!): Money
+}
+type Mutation {
+  logout: Boolean!
+  createProject(slug: String!, name: String, team: String!, labels: Labels, budget: Money): Project!
+  renameProject(id: ID!, slug: String!): Boolean!
+  archiveProject(id: ID!, archived: Boolean! = true): Boolean!
+  deleteProject(id: ID!, purge: Boolean = false, keepBackupsDays: Int = 7): Boolean!
+  createService(projectId: ID!, spec: ServiceSpec!, wait: Boolean = true): Service!
+  scale(projectId: ID!, service: String!, replicas: Int!): Boolean!
+  deploy(projectId: ID!, service: String!, version: SemVer!, env: Env! = PROD, strategy: String = "rolling"): Deploy!
+  rollback(deployId: ID!): Deploy
+  restart(projectId: ID!, services: [String!]!): Boolean!
+  setVariable(projectId: ID!, key: String!, value: String!, env: Env! = PROD, secret: Boolean = false): Boolean!
+  setVariables(projectId: ID!, variables: [VariableInput!]!, mode: String = "merge"): Int!
+  unsetVariables(projectId: ID!, keys: [String!]!, env: Env! = PROD): Int!
+  setCertificate(projectId: ID!, tls: TLSInput!): Boolean!
+  uploadConfig(projectId: ID!, path: String!, content: String!): Boolean!
+  invite(login: String!, role: Role! = member, team: String): Boolean!
+  setRoles(login: String!, roles: [Role!]!): Boolean!
+  addNote(incidentId: ID!, body: String!): Note!
+  closeIncident(id: ID!, at: Time): Boolean!
+  restoreBackup(id: ID!, dryRun: Boolean = false): Boolean!
+  ackAlerts(ids: [ID!]!): [Alert!]!
+  setPorts(service: ID!, ports: [PortInput!]!): Boolean!
+  resetCounters: Boolean
+}

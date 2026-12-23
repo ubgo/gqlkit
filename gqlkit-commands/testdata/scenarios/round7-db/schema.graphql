@@ -1,0 +1,98 @@
+scalar timestamptz
+scalar uuid
+scalar jsonb
+scalar numeric
+scalar bigint
+scalar date
+scalar _text
+
+enum order_by { asc asc_nulls_first asc_nulls_last desc desc_nulls_first desc_nulls_last }
+enum users_constraint { users_pkey users_email_key }
+enum users_update_column { email name balance }
+enum invoice_status { draft open paid void }
+
+input Int_comparison_exp { _eq: Int _gt: Int _in: [Int!] _is_null: Boolean }
+input String_comparison_exp { _eq: String _ilike: String _in: [String!] _is_null: Boolean }
+input uuid_comparison_exp { _eq: uuid _in: [uuid!] _is_null: Boolean }
+input numeric_comparison_exp { _eq: numeric _gt: numeric _lte: numeric }
+input bigint_comparison_exp { _eq: bigint _gt: bigint _in: [bigint!] }
+
+"columns and relationships of users"
+type users { id: uuid! email: String! name: String balance: numeric! login_count: bigint! settings(path: String): jsonb created_at: timestamptz! invoices(where: invoices_bool_exp, order_by: [invoices_order_by!], limit: Int, offset: Int): [invoices!]! api_key: String }
+type invoices { tenant_id: Int! number: Int! user_id: uuid! status: invoice_status! total: numeric! due: date lines: jsonb user: users! memo: String }
+type memberships { tenant_id: Int! user_id: uuid! role: String! user: users! }
+type events { id: bigint! kind: String! payload: jsonb at: timestamptz! }
+type users_aggregate { aggregate: users_aggregate_fields nodes: [users!]! }
+type users_aggregate_fields { count(columns: [users_update_column!], distinct: Boolean): Int! avg: users_avg_fields max: users_max_fields sum: users_sum_fields }
+type users_avg_fields { balance: Float login_count: Float }
+type users_max_fields { balance: numeric login_count: bigint email: String created_at: timestamptz }
+type users_sum_fields { balance: numeric login_count: bigint }
+type invoices_aggregate { aggregate: invoices_aggregate_fields nodes: [invoices!]! }
+type invoices_aggregate_fields { count: Int! sum: invoices_sum_fields }
+type invoices_sum_fields { total: numeric }
+type users_mutation_response { affected_rows: Int! returning: [users!]! }
+type invoices_mutation_response { affected_rows: Int! returning: [invoices!]! }
+type memberships_mutation_response { affected_rows: Int! returning: [memberships!]! }
+type events_mutation_response { affected_rows: Int! returning: [events!]! }
+
+input users_bool_exp { _and: [users_bool_exp!] _or: [users_bool_exp!] _not: users_bool_exp id: uuid_comparison_exp email: String_comparison_exp name: String_comparison_exp balance: numeric_comparison_exp login_count: bigint_comparison_exp invoices: invoices_bool_exp }
+input invoices_bool_exp { _and: [invoices_bool_exp!] _or: [invoices_bool_exp!] _not: invoices_bool_exp tenant_id: Int_comparison_exp number: Int_comparison_exp user_id: uuid_comparison_exp total: numeric_comparison_exp memo: String_comparison_exp }
+input memberships_bool_exp { _and: [memberships_bool_exp!] tenant_id: Int_comparison_exp user_id: uuid_comparison_exp role: String_comparison_exp }
+input events_bool_exp { id: bigint_comparison_exp kind: String_comparison_exp }
+input users_order_by { id: order_by email: order_by name: order_by balance: order_by created_at: order_by }
+input invoices_order_by { tenant_id: order_by number: order_by total: order_by user: users_order_by }
+input events_order_by { id: order_by at: order_by }
+input users_insert_input { id: uuid email: String name: String balance: numeric login_count: bigint settings: jsonb api_key: String invoices: invoices_arr_rel_insert_input }
+input invoices_arr_rel_insert_input { data: [invoices_insert_input!]! }
+input invoices_insert_input { tenant_id: Int number: Int user_id: uuid status: invoice_status total: numeric due: date lines: jsonb memo: String }
+input memberships_insert_input { tenant_id: Int user_id: uuid role: String }
+input events_insert_input { kind: String payload: jsonb }
+input users_on_conflict { constraint: users_constraint! update_columns: [users_update_column!]! = [] where: users_bool_exp }
+input users_set_input { email: String name: String balance: numeric settings: jsonb api_key: String }
+input users_inc_input { balance: numeric login_count: bigint }
+input users_append_input { settings: jsonb }
+input users_pk_columns_input { id: uuid! }
+input invoices_set_input { status: invoice_status total: numeric due: date memo: String }
+input invoices_inc_input { total: numeric }
+input invoices_pk_columns_input { tenant_id: Int! number: Int! }
+input memberships_set_input { role: String }
+input memberships_pk_columns_input { tenant_id: Int! user_id: uuid! }
+
+type query_root {
+  "fetch data from the table: users"
+  users(where: users_bool_exp, order_by: [users_order_by!], limit: Int, offset: Int, distinct_on: [users_update_column!]): [users!]!
+  users_by_pk(id: uuid!): users
+  users_aggregate(where: users_bool_exp, order_by: [users_order_by!], limit: Int, offset: Int): users_aggregate!
+  invoices(where: invoices_bool_exp, order_by: [invoices_order_by!], limit: Int, offset: Int): [invoices!]!
+  invoices_by_pk(tenant_id: Int!, number: Int!): invoices
+  invoices_aggregate(where: invoices_bool_exp): invoices_aggregate!
+  memberships(where: memberships_bool_exp, limit: Int, offset: Int): [memberships!]!
+  memberships_by_pk(tenant_id: Int!, user_id: uuid!): memberships
+  events(where: events_bool_exp, order_by: [events_order_by!] = [{id: desc}], limit: Int = 20, offset: Int): [events!]!
+  events_by_pk(id: bigint!): events
+  search_users(args: search_users_args!, limit: Int): [users!]!
+}
+input search_users_args { term: String = "" min_balance: numeric }
+type mutation_root {
+  insert_users(objects: [users_insert_input!]!, on_conflict: users_on_conflict): users_mutation_response
+  insert_users_one(object: users_insert_input!, on_conflict: users_on_conflict): users
+  update_users(where: users_bool_exp!, _set: users_set_input, _inc: users_inc_input): users_mutation_response
+  update_users_by_pk(pk_columns: users_pk_columns_input!, _set: users_set_input, _inc: users_inc_input, _append: users_append_input): users
+  delete_users(where: users_bool_exp!): users_mutation_response
+  delete_users_by_pk(id: uuid!): users
+  insert_invoices(objects: [invoices_insert_input!]!): invoices_mutation_response
+  insert_invoices_one(object: invoices_insert_input!): invoices
+  update_invoices(where: invoices_bool_exp!, _set: invoices_set_input, _inc: invoices_inc_input): invoices_mutation_response
+  update_invoices_by_pk(pk_columns: invoices_pk_columns_input!, _set: invoices_set_input, _inc: invoices_inc_input): invoices
+  delete_invoices(where: invoices_bool_exp!): invoices_mutation_response
+  delete_invoices_by_pk(tenant_id: Int!, number: Int!): invoices
+  insert_memberships_one(object: memberships_insert_input!): memberships
+  update_memberships_by_pk(pk_columns: memberships_pk_columns_input!, _set: memberships_set_input): memberships
+  delete_memberships(where: memberships_bool_exp!): memberships_mutation_response
+  delete_memberships_by_pk(tenant_id: Int!, user_id: uuid!): memberships
+  insert_events_one(object: events_insert_input!): events
+  delete_events(where: events_bool_exp!): events_mutation_response
+  move_invoice(tenant_id: Int!, number: Int!, to: Int!): Boolean
+  rebuild_search_index(tables: [String!] = ["users"]): bigint
+}
+schema { query: query_root mutation: mutation_root }

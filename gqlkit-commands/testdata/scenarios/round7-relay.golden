@@ -1,0 +1,597 @@
+# Scenario round7-relay: rewritten by go test -run TestScenarios/round7-relay -update; review every change.
+
+## generator summary
+  | paged:
+  |   customer list (customers): relay
+  |   order list (orders): relay
+  |   product list (products): relay
+  |   webhook list (webhooks): relay
+  | not paged (fetched once, as the server answers):
+  |   api-version list (apiVersions)
+  |   product media (media)
+  |   rates (currencyRates)
+  |   search (search)
+  | hints (nothing changed; a hook can switch these on):
+  |   scalar Decimal: arguments take it as a string; set Config.Scalars["Decimal"] (one of string, int, float, bool, time, date, json) to parse it
+  |   scalar URL: arguments take it as a string; set Config.Scalars["URL"] (one of string, int, float, bool, time, date, json) to parse it
+  |   access-token create: accessTokenCreate answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(".accessToken.id")}
+  |   tag add: tagsAdd answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(".node.__typename")}
+  |   tag rm: tagsRemove answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(".node.__typename")}
+  | notes:
+  |   command api-version list: query apiVersions has no known verb (rename it in a hook to choose)
+  |   subscription orderChanged: skipped (subscriptions are not commands)
+  |   product create: input.media[].url is required when input.media is given and only --input-json gives it
+  |   product update: input.media[].url is required when input.media is given and only --input-json gives it
+
+## I3: a nested field's default asks
+$ relay product create --title t --amount 1
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"product create changes data; pass --yes to run it without a terminal.","exit":10}
++ --currency USD
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"product create changes data; pass --yes to run it without a terminal.","exit":10}
++ --currency EUR
+  exit 0
+  | {"product":{"id":"id-1","displayName":"displayName-1","handle":"handle-1","title":"title-1","vendor":"vendor-1","price":{"amount":"amount-1","currency":"USD"},"tags":["tags-1","tags-2"],"media":[{"__typename":"Image","id":"id-1","url":"url-1","alt":"alt-1"},{"__typename":"Video","id":"id-2","url":"url-2","seconds":2}],"publishedOn":"2026-12-01","metadata":{"k":1}},"userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+  request 1 variables: {"input":{"price":{"amount":"1","currency":"EUR"},"title":"t"}}
+
+## I3: a default []
+$ relay product create --title t --amount 1
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"product create changes data; pass --yes to run it without a terminal.","exit":10}
++ --tags a
+  exit 0
+  | {"product":{"id":"id-1","displayName":"displayName-1","handle":"handle-1","title":"title-1","vendor":"vendor-1","price":{"amount":"amount-1","currency":"USD"},"tags":["tags-1","tags-2"],"media":[{"__typename":"Image","id":"id-1","url":"url-1","alt":"alt-1"},{"__typename":"Video","id":"id-2","url":"url-2","seconds":2}],"publishedOn":"2026-12-01","metadata":{"k":1}},"userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+  request 1 variables: {"input":{"price":{"amount":"1"},"tags":["a"],"title":"t"}}
+
+## I3: a default of a list's items
+$ relay order create --line-items '{"sku":"s"}'
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"order create changes data; pass --yes to run it without a terminal.","exit":10}
++ --yes
+  exit 0
+  | {"order":{"id":"id-1","number":1,"status":"OPEN","total":{"amount":"amount-1","currency":"USD"},"customer":{"id":"id-1","displayName":"displayName-1","handle":"handle-1","email":"email-1","phone":"phone-1","numberOfOrders":1,"tags":["tags-1","tags-2"],"createdAt":"2026-12-01T10:00:00Z"},"lineItems":[{"sku":"sku-1","quantity":1},{"sku":"sku-2","quantity":2}],"note":"note-1","createdAt":"2026-12-01T10:00:00Z","closedOn":"2026-12-01"},"userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+  request 1 variables: {"lineItems":[{"sku":"s"}]}
+
+## I2: any true result asks
+$ relay tag rm c1
++ vip
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"tag rm changes data; pass --yes to run it without a terminal.","exit":10}
++ vip old
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"tag rm changes data; pass --yes to run it without a terminal.","exit":10}
++ old vip
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"tag rm changes data; pass --yes to run it without a terminal.","exit":10}
++ vip vip
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"tag rm changes data; pass --yes to run it without a terminal.","exit":10}
++ old new
+  exit 0
+  | {"node":{"__typename":"Shop","id":"id-1"},"userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+  request 1 variables: {"id":"c1","tags":["old","new"]}
+
+## I26: a selection with its braces
+$ relay shop --select '{ id }'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--select is not a GraphQL selection: leave out the outer braces, as in 'id name' (text not shown)","exit":2}
+
+## I26: and without
+$ relay shop --select id
+exit: 0
+stdout:
+  | {"id":"id-1"}
+request 1: query { shop { id } }
+  variables: null
+
+## I36: HTTP 404
+$ relay shop
+server mode: raw 404 not found
+exit: 5
+stderr:
+  | {"code":"not_found","message":"the server answered HTTP 404","exit":5}
+request 1: query { shop { id name domain plan createdAt } }
+  variables: null
+
+## I54: --json is one line, whatever else names it
+$ relay shop --select id
+tty: in,out,err
++ --json
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: null
++ -o json --json
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: null
++ --json -o json
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: null
++ -o json
+  exit 0
+  | {
+  |   "id": "id-1"
+  | }
+  request 1 variables: null
+
+## I60: a page that cannot print says the answer was partial
+$ relay order list --all --select id
+stdout is full after 5 bytes
+server answers: {"data":{"orders":{"edges":[{"cursor":"a","node":{"id":"o1"}}],"pageInfo":{"hasNextPage":false,"endCursor":"a"}}},"errors":[{"message":"one row is missing"}]}
+exit: 12
+stdout:
+  | {"id" ⏎(no newline)
+stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: write /dev/stdout: no space left on device; the answer is not whole either: one row is missing","exit":12}
+request 1: query($first: Int = 50, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey = CREATED_AT, $reverse: Boolean = true) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":100}
+
+## I79: a change whose answer cannot print
+$ relay product delete --id p1 --yes
+stdout is full after 5 bytes
+exit: 12
+stdout:
+  | {"pro ⏎(no newline)
+stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: write /dev/stdout: no space left on device (the change had run)","exit":12}
+request 1: mutation($id: ID!) { productDelete(id: $id) { product { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } userErrors { message field code } } }
+  variables: {"id":"p1"}
+
+## I80: an answer that was lost
+$ relay customer merge c1 c2
++ (server mode raw 502 bad)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502 (the change was sent and may have run)","exit":8}
+  request 1 variables: {"fromId":"c1","intoId":"c2"}
++ (server mode raw 500 {})
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500 (the change was sent and may have run)","exit":8}
+  request 1 variables: {"fromId":"c1","intoId":"c2"}
+
+## I80: no GraphQL
+$ relay customer merge c1 c2
++ (server mode raw 200 <html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"fromId":"c1","intoId":"c2"}
++ (server mode raw 204 )
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"fromId":"c1","intoId":"c2"}
+
+## I80: a query says nothing of a change
+$ relay shop
+server mode: raw 502 bad
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+request 1: query { shop { id name domain plan createdAt } }
+  variables: null
+
+## I80: nothing was sent
+$ relay customer merge c1 c2
+host: http://ADDR/graphql
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": dial tcp «closed»: connect: connection refused","exit":8}
+
+## I80: refused by the API
+$ relay customer merge c1 c2
+server answers: {"data":null,"errors":[{"message":"no","extensions":{"code":"THROTTLED"}}]}
+exit: 7
+stderr:
+  | {"code":"THROTTLED","message":"no","exit":7}
+request 1: mutation($fromId: ID!, $intoId: ID!) { customerMerge(fromId: $fromId, intoId: $intoId) { customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } userErrors { message field code } } }
+  variables: {"fromId":"c1","intoId":"c2"}
+
+## I81: Tab after a command that takes no word
+$ relay __complete order list ''
+exit: 0
+stdout:
+  | :4
+stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## ok: one object
+$ relay shop
+exit: 0
+stdout:
+  | {"id":"id-1","name":"name-1","domain":"domain-1","plan":"plan-1","createdAt":"2026-12-01T10:00:00Z"}
+request 1: query { shop { id name domain plan createdAt } }
+  variables: null
+
+## ok: by its word or its flag
+$ relay customer get
++ c1
+  exit 0
+  | {"id":"id-1","displayName":"displayName-1","handle":"handle-1","email":"email-1","phone":"phone-1","numberOfOrders":1,"tags":["tags-1","tags-2"],"defaultAddress":{"line1":"line1-1","line2":"line2-1","city":"city-1","country":"country-1"},"orders":{"edges":[{"cursor":"cursor-1"},{"cursor":"cursor-2"}],"pageInfo":{"hasNextPage":false,"hasPreviousPage":false,"startCursor":"startCursor-1","endCursor":"endCursor-1"},"totalCount":1},"createdAt":"2026-12-01T10:00:00Z"}
+  request 1 variables: {"id":"c1"}
++ --id c1
+  exit 0
+  | {"id":"id-1","displayName":"displayName-1","handle":"handle-1","email":"email-1","phone":"phone-1","numberOfOrders":1,"tags":["tags-1","tags-2"],"defaultAddress":{"line1":"line1-1","line2":"line2-1","city":"city-1","country":"country-1"},"orders":{"edges":[{"cursor":"cursor-1"},{"cursor":"cursor-2"}],"pageInfo":{"hasNextPage":false,"hasPreviousPage":false,"startCursor":"startCursor-1","endCursor":"endCursor-1"},"totalCount":1},"createdAt":"2026-12-01T10:00:00Z"}
+  request 1 variables: {"id":"c1"}
++ c1 --id c2
+  exit 2
+  stderr:
+  | {"code":"usage","message":"ID is given twice, as a word and as --id; give it one way","exit":2}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"customer get: ID (or --id) is required","exit":2}
+
+## ok: the group's other names
+$ relay 
++ cust get c1
+  exit 0
+  | {"id":"id-1","displayName":"displayName-1","handle":"handle-1","email":"email-1","phone":"phone-1","numberOfOrders":1,"tags":["tags-1","tags-2"],"defaultAddress":{"line1":"line1-1","line2":"line2-1","city":"city-1","country":"country-1"},"orders":{"edges":[{"cursor":"cursor-1"},{"cursor":"cursor-2"}],"pageInfo":{"hasNextPage":false,"hasPreviousPage":false,"startCursor":"startCursor-1","endCursor":"endCursor-1"},"totalCount":1},"createdAt":"2026-12-01T10:00:00Z"}
+  request 1 variables: {"id":"c1"}
++ customers get c1
+  exit 0
+  | {"id":"id-1","displayName":"displayName-1","handle":"handle-1","email":"email-1","phone":"phone-1","numberOfOrders":1,"tags":["tags-1","tags-2"],"defaultAddress":{"line1":"line1-1","line2":"line2-1","city":"city-1","country":"country-1"},"orders":{"edges":[{"cursor":"cursor-1"},{"cursor":"cursor-2"}],"pageInfo":{"hasNextPage":false,"hasPreviousPage":false,"startCursor":"startCursor-1","endCursor":"endCursor-1"},"totalCount":1},"createdAt":"2026-12-01T10:00:00Z"}
+  request 1 variables: {"id":"c1"}
++ customer ls
+  exit 0
+  | {"nodes":[{"id":"id-1","displayName":"displayName-1","email":"email-1","numberOfOrders":1,"where":{"city":"city-1","country":"country-1"}},{"id":"id-2","displayName":"displayName-2","email":"email-2","numberOfOrders":2,"where":{"city":"city-2","country":"country-2"}}],"pageInfo":{"hasNextPage":false,"endCursor":"endCursor-1"}}
+  request 1 variables: null
++ cust list -q ada
+  exit 0
+  | {"nodes":[{"id":"id-1","displayName":"displayName-1","email":"email-1","numberOfOrders":1,"where":{"city":"city-1","country":"country-1"}},{"id":"id-2","displayName":"displayName-2","email":"email-2","numberOfOrders":2,"where":{"city":"city-2","country":"country-2"}}],"pageInfo":{"hasNextPage":false,"endCursor":"endCursor-1"}}
+  request 1 variables: {"query":"ada"}
+
+## ok: a default the schema has is told, not sent
+$ relay customer list --dry-run
+exit: 0
+stdout:
+  | {"operation":"customers","kind":"query","document":"query($first: Int, $after: String, $last: Int, $before: String, $query: String, $reverse: Boolean = false) { customers(first: $first, after: $after, last: $last, before: $before, query: $query, reverse: $reverse) { nodes { id displayName email numberOfOrders where: defaultAddress { city country } } pageInfo { hasNextPage endCursor } } }","variables":{}}
+
+## ok: a field picked by an alias
+$ relay customer list -o table
+exit: 0
+stdout:
+  | ID    DISPLAY NAME   CITY    ORDERS
+  | id-1  displayName-1  city-1  1
+  | id-2  displayName-2  city-2  2
+request 1: query($first: Int, $after: String, $last: Int, $before: String, $query: String, $reverse: Boolean = false) { customers(first: $first, after: $after, last: $last, before: $before, query: $query, reverse: $reverse) { nodes { id displayName email numberOfOrders where: defaultAddress { city country } } pageInfo { hasNextPage endCursor } } }
+  variables: null
+
+## ok: columns that compute
+$ relay order list -o table
+exit: 0
+stdout:
+  | NUMBER  STATUS       TOTAL         CUSTOMER       ITEMS  CREATED
+  | 1       OPEN         amount-1 USD  displayName-1  3      22d ago
+  | 2       IN_PROGRESS  amount-2 EUR  displayName-2  3      21d ago
+request 1: query($first: Int = 50, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey = CREATED_AT, $reverse: Boolean = true) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } lineItems { sku quantity price { amount currency } } note createdAt closedOn } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: null
+
+## ok: a guest's order
+$ relay order list -o table --no-headers
+server answers: {"data":{"orders":{"edges":[{"cursor":"a","node":{"number":7,"status":"OPEN","total":{"amount":"5.00","currency":"EUR"},"customer":null,"lineItems":[],"createdAt":"2026-12-22T12:00:00Z"}}],"pageInfo":{"hasNextPage":false,"endCursor":"a"}}}}
+exit: 0
+stdout:
+  | 7  OPEN  5.00 EUR  guest  0  24h ago
+request 1: query($first: Int = 50, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey = CREATED_AT, $reverse: Boolean = true) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } lineItems { sku quantity price { amount currency } } note createdAt closedOn } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: null
+
+## ok: a union's rows
+$ relay product media --product-id p1 -o table
+exit: 0
+stdout:
+  | KIND   URL    INFO
+  | Image  url-1  alt-1
+  | Video  url-2  2s
+request 1: query($productId: ID!) { media(productId: $productId) { __typename ... on Image { id url alt } ... on Video { id url seconds } } }
+  variables: {"productId":"p1"}
+
+## ok: an interface's
+$ relay search ada --select '__typename displayName'
+exit: 0
+stdout:
+  | [{"__typename":"Customer","displayName":"displayName-1"},{"__typename":"Product","displayName":"displayName-2"}]
+request 1: query($query: String!, $first: Int = 10) { search(query: $query, first: $first) { __typename displayName } }
+  variables: {"query":"ada"}
+
+## ok: errors beside the object
+$ relay customer create --display-name ada -o table
+exit: 0
+stdout:
+  | ID    EMAIL    ERRORS
+  | id-1  email-1  field-1.field-2: message-1; field-1.field-2: message-2
+request 1: mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } userErrors { message field code } } }
+  variables: {"input":{"displayName":"ada"}}
+
+## ok: as JSON
+$ relay customer create --display-name ada
+exit: 0
+stdout:
+  | {"customer":{"id":"id-1","displayName":"displayName-1","handle":"handle-1","email":"email-1","phone":"phone-1","numberOfOrders":1,"tags":["tags-1","tags-2"],"defaultAddress":{"line1":"line1-1","line2":"line2-1","city":"city-1","country":"country-1"},"orders":{"totalCount":1},"createdAt":"2026-12-01T10:00:00Z"},"userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+request 1: mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } userErrors { message field code } } }
+  variables: {"input":{"displayName":"ada"}}
+
+## ok: one format for every answer
+$ relay -o ids
++ order list
+  exit 0
+  | id-1
+  | id-2
+  request 1 variables: null
++ customer create --display-name ada
+  exit 0
+  | id-1
+  request 1 variables: {"input":{"displayName":"ada"}}
++ order close o1
+  exit 0
+  | id-1
+  request 1 variables: {"id":"o1"}
++ shop
+  exit 0
+  | id-1
+  request 1 variables: null
+
+## ok: pages by their cursor
+$ relay order list --all --select 'id number'
+server answers: {"data":{"orders":{"edges":[{"cursor":"a","node":{"id":"o1","number":1}}],"pageInfo":{"hasNextPage":true,"endCursor":"a"},"totalCount":3}}}
+server answers: {"data":{"orders":{"edges":[{"cursor":"b","node":{"id":"o2","number":1}}],"pageInfo":{"hasNextPage":true,"endCursor":"b"},"totalCount":3}}}
+server answers: {"data":{"orders":{"edges":[{"cursor":"c","node":{"id":"o3","number":1}}],"pageInfo":{"hasNextPage":false,"endCursor":"c"},"totalCount":3}}}
+exit: 0
+stdout:
+  | {"id":"o1","number":1}
+  | {"id":"o2","number":1}
+  | {"id":"o3","number":1}
+request 1: query($first: Int = 50, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey = CREATED_AT, $reverse: Boolean = true) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":100}
+request 2: query($first: Int = 50, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey = CREATED_AT, $reverse: Boolean = true) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"a","first":100}
+request 3: query($first: Int = 50, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey = CREATED_AT, $reverse: Boolean = true) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"b","first":100}
+
+## ok: --limit stops
+$ relay order list --limit 2 -o ids
+server answers: {"data":{"orders":{"edges":[{"cursor":"a","node":{"id":"o1","number":1}}],"pageInfo":{"hasNextPage":true,"endCursor":"a"},"totalCount":3}}}
+server answers: {"data":{"orders":{"edges":[{"cursor":"b","node":{"id":"o2","number":1}}],"pageInfo":{"hasNextPage":true,"endCursor":"b"},"totalCount":3}}}
+exit: 0
+stdout:
+  | o1
+  | o2
+request 1: query($first: Int = 50, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey = CREATED_AT, $reverse: Boolean = true) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } lineItems { sku quantity price { amount currency } } note createdAt closedOn } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":2}
+request 2: query($first: Int = 50, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey = CREATED_AT, $reverse: Boolean = true) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } lineItems { sku quantity price { amount currency } } note createdAt closedOn } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"a","first":1}
+
+## ok: a size over Max is cut to it
+$ relay order list --all --first 999 -o ids
+exit: 0
+stdout:
+  | id-1
+  | id-2
+request 1: query($first: Int = 50, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey = CREATED_AT, $reverse: Boolean = true) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } lineItems { sku quantity price { amount currency } } note createdAt closedOn } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":250}
+
+## ok: a repeated cursor
+$ relay order list --all -o ids
+server answers: {"data":{"orders":{"edges":[{"cursor":"a","node":{"id":"o1","number":1}}],"pageInfo":{"hasNextPage":true,"endCursor":"a"},"totalCount":3}}}
+exit: 11
+stdout:
+  | o1
+  | o1
+stderr:
+  | {"code":"paging_loop","message":"order list: page 2 gave a next cursor the server already gave; stopped after 2 items instead of reading the same pages again","exit":11}
+request 1: query($first: Int = 50, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey = CREATED_AT, $reverse: Boolean = true) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } lineItems { sku quantity price { amount currency } } note createdAt closedOn } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":100}
+request 2: query($first: Int = 50, $after: String, $filter: OrderFilter, $sortKey: OrderSortKey = CREATED_AT, $reverse: Boolean = true) { orders(first: $first, after: $after, filter: $filter, sortKey: $sortKey, reverse: $reverse) { edges { node { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } lineItems { sku quantity price { amount currency } } note createdAt closedOn } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"a","first":100}
+
+## I55: an empty page
+$ relay order list
+server answers: {"data":{"orders":{"edges":[],"pageInfo":{"hasNextPage":false,"endCursor":null},"totalCount":0}}}
++ -o ids
+  exit 0
+  request 1 variables: null
++ --all
+  exit 0
+  request 1 variables: {"first":100}
++ --all --jq .
+  exit 0
+  | []
+  request 1 variables: {"first":100}
+
+## ok: no question without --force
+$ relay customer delete c1
+exit: 0
+stdout:
+  | {"deletedCustomerId":"id-1","userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+request 1: mutation($id: ID!, $force: Boolean = false) { customerDelete(id: $id, force: $force) { deletedCustomerId userErrors { message field code } } }
+  variables: {"id":"c1"}
+
+## ok: the id typed back
+$ relay customer delete c1 --force
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"customer delete asks for the value of ID (or --id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
++ --yes
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"--yes does not skip this confirmation: customer delete asks for the value of ID (or --id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
++ --confirm c2
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match ID (or --id); nothing was sent","exit":10}
++ --confirm c1
+  exit 0
+  | {"deletedCustomerId":"id-1","userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+  request 1 variables: {"force":true,"id":"c1"}
+
+## ok: a condition over two arguments
+$ relay order cancel o1 --reason late
++ --refund
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"order cancel changes data; pass --yes to run it without a terminal.","exit":10}
++ --refund=false
+  exit 0
+  | {"order":{"id":"id-1","number":1,"status":"OPEN","total":{"amount":"amount-1","currency":"USD"},"customer":{"id":"id-1","displayName":"displayName-1","handle":"handle-1","email":"email-1","phone":"phone-1","numberOfOrders":1,"tags":["tags-1","tags-2"],"createdAt":"2026-12-01T10:00:00Z"},"lineItems":[{"sku":"sku-1","quantity":1},{"sku":"sku-2","quantity":2}],"note":"note-1","createdAt":"2026-12-01T10:00:00Z","closedOn":"2026-12-01"},"userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+  request 1 variables: {"id":"o1","reason":"late","refund":false}
++ --refund=false --reason 'Fraud 7'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"\"--reason\" flag is given twice; give it once","exit":2}
++ --refund --yes
+  exit 0
+  | {"order":{"id":"id-1","number":1,"status":"OPEN","total":{"amount":"amount-1","currency":"USD"},"customer":{"id":"id-1","displayName":"displayName-1","handle":"handle-1","email":"email-1","phone":"phone-1","numberOfOrders":1,"tags":["tags-1","tags-2"],"createdAt":"2026-12-01T10:00:00Z"},"lineItems":[{"sku":"sku-1","quantity":1},{"sku":"sku-2","quantity":2}],"note":"note-1","createdAt":"2026-12-01T10:00:00Z","closedOn":"2026-12-01"},"userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+  request 1 variables: {"id":"o1","reason":"late","refund":true}
+
+## ok: its question
+$ relay order cancel o1 --reason late --refund --dry-run
+exit: 0
+stdout:
+  | {"operation":"orderCancel","kind":"mutation","document":"mutation($id: ID!, $reason: String!, $refund: Boolean!, $restock: Boolean = false) { orderCancel(id: $id, reason: $reason, refund: $refund, restock: $restock) { order { id number status total { amount currency } customer { id displayName handle email phone numberOfOrders tags createdAt } lineItems { sku quantity } note createdAt closedOn } userErrors { message field code } } }","variables":{"id":"o1","reason":"late","refund":true},"confirm":"Cancel o1 (late), refund true?"}
+
+## ok: a list in a question
+$ relay tag rm c1 a b --dry-run
+exit: 0
+stdout:
+  | {"operation":"tagsRemove","kind":"mutation","document":"mutation($id: ID!, $tags: [String!]!) { tagsRemove(id: $id, tags: $tags) { node { __typename id } userErrors { message field code } } }","variables":{"id":"c1","tags":["a","b"]},"confirm":"Remove [\"a\",\"b\"] from c1?"}
+
+## ok: --yes where nothing asks
+$ relay shop --yes --select id
+exit: 0
+stdout:
+  | {"id":"id-1"}
+request 1: query { shop { id } }
+  variables: null
+
+## ok: a secret from stdin
+$ relay customer create --display-name ada --password-stdin
+stdin: "«typed»"
+exit: 0
+stdout:
+  | {"customer":{"id":"id-1","displayName":"displayName-1","handle":"handle-1","email":"email-1","phone":"phone-1","numberOfOrders":1,"tags":["tags-1","tags-2"],"defaultAddress":{"line1":"line1-1","line2":"line2-1","city":"city-1","country":"country-1"},"orders":{"totalCount":1},"createdAt":"2026-12-01T10:00:00Z"},"userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+request 1: mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } userErrors { message field code } } }
+  variables: {"input":{"displayName":"ada","password":"«typed»"}}
+
+## ok: not in inline JSON
+$ relay customer create --input-json '{"displayName":"ada","password":"«typed»"}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json holds the secret input.password and cannot be given inline on the command line; use --input-json - (stdin) or a file, or --password-stdin for the field.","exit":2}
+
+## ok: hidden in a dry run
+$ relay customer create --display-name ada --password-stdin --dry-run
+stdin: "«typed»"
+exit: 0
+stdout:
+  | {"operation":"customerCreate","kind":"mutation","document":"mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } userErrors { message field code } } }","variables":{"input":{"displayName":"ada","password":"[redacted]"}}}
+
+## ok: masked in every format
+$ relay webhook list
++ 
+  exit 0
+  | {"nodes":[{"id":"id-1","topic":"topic-1","url":"url-1","signingSecret":"••••••"},{"id":"id-2","topic":"topic-2","url":"url-2","signingSecret":"••••••"}],"pageInfo":{"hasNextPage":false,"endCursor":"endCursor-1"}}
+  request 1 variables: null
++ -o yaml
+  exit 0
+  | nodes:
+  | - id: id-1
+  |   topic: topic-1
+  |   url: url-1
+  |   signingSecret: ••••••
+  | - id: id-2
+  |   topic: topic-2
+  |   url: url-2
+  |   signingSecret: ••••••
+  | pageInfo:
+  |   hasNextPage: false
+  |   endCursor: endCursor-1
+  request 1 variables: null
++ -o table
+  exit 0
+  | ID    TOPIC    URL    SIGNING SECRET
+  | id-1  topic-1  url-1  ••••••
+  | id-2  topic-2  url-2  ••••••
+  request 1 variables: null
++ --jq '.nodes[].signingSecret'
+  exit 0
+  | "••••••"
+  | "••••••"
+  request 1 variables: null
+
+## ok: shown on demand
+$ relay webhook get w1 --show-secrets
+exit: 0
+stdout:
+  | {"id":"id-1","topic":"topic-1","url":"url-1","signingSecret":"«signing»"}
+request 1: query($id: ID!) { webhook(id: $id) { id topic url signingSecret } }
+  variables: {"id":"w1"}
+
+## ok: a command that shows it
+$ relay webhook create --topic t --url u -o env
+exit: 0
+stdout:
+  | WEBHOOK_SECRET=«signing»
+request 1: mutation($topic: String!, $url: URL!, $secret: String) { webhookCreate(topic: $topic, url: $url, secret: $secret) { webhook { id topic url signingSecret } userErrors { message field code } } }
+  variables: {"topic":"t","url":"u"}
+
+## ok: never in the mask mode
+$ relay webhook create --topic t --url u -o env --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | WEBHOOK_SECRET='••••••'
+request 1: mutation($topic: String!, $url: URL!, $secret: String) { webhookCreate(topic: $topic, url: $url, secret: $secret) { webhook { id topic url signingSecret } userErrors { message field code } } }
+  variables: {"topic":"t","url":"u"}
+
+## ok: a default that is an age
+$ relay access-token create --title t
+exit: 0
+stdout:
+  | {"accessToken":{"id":"id-1","title":"title-1","token":"«access»","createdAt":"2026-12-01T10:00:00Z"},"userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+request 1: mutation($title: String!, $expiresAt: DateTime) { accessTokenCreate(title: $title, expiresAt: $expiresAt) { accessToken { id title token createdAt } userErrors { message field code } } }
+  variables: {"expiresAt":"2027-01-22T12:00:00Z","title":"t"}
+
+## ok: a nested object by its flags
+$ relay product create --title t --amount 1 --currency INR --published-on 2026-12-24 --metadata '{"a":1.50}'
+exit: 0
+stdout:
+  | {"product":{"id":"id-1","displayName":"displayName-1","handle":"handle-1","title":"title-1","vendor":"vendor-1","price":{"amount":"amount-1","currency":"USD"},"tags":["tags-1","tags-2"],"media":[{"__typename":"Image","id":"id-1","url":"url-1","alt":"alt-1"},{"__typename":"Video","id":"id-2","url":"url-2","seconds":2}],"publishedOn":"2026-12-01","metadata":{"k":1}},"userErrors":[{"message":"message-1","field":["field-1","field-2"],"code":"code-1"},{"message":"message-2","field":["field-1","field-2"],"code":"code-2"}]}
+request 1: mutation($input: ProductInput!) { productCreate(input: $input) { product { id displayName handle title vendor price { amount currency } tags media { __typename ... on Image { id url alt } ... on Video { id url seconds } } publishedOn metadata } userErrors { message field code } } }
+  variables: {"input":{"metadata":{"a":1.50},"price":{"amount":"1","currency":"INR"},"publishedOn":"2026-12-24","title":"t"}}
+
+## ok: what it lacks
+$ relay product create --title t
+exit: 2
+stderr:
+  | {"code":"usage","message":"product create: --amount is required","exit":2}
+
+## ok: an enum in any case, a deprecated value too
+$ relay order count --status open --status closed
+exit: 0
+stdout:
+  | 1
+request 1: query($filter: OrderFilter) { ordersCount(filter: $filter) }
+  variables: {"filter":{"status":["OPEN","CLOSED"]}}
+
+## ok: every page's flags are described
+$ relay describe --json order list
+exit: 0
+stdout:
+  | {"app":"relay","version":"v1.0.0","command":{"name":"order list","kind":"query","operation":"orders","summary":"Orders, newest first.","doc":"Orders, newest first.","flags":[{"flag":"first","arg":"first","type":"Int","kind":"int","default":50},{"flag":"after","arg":"after","type":"String","kind":"string"},{"flag":"status","arg":"filter.status","type":"[FulfillmentStatus!]","kind":"enum","list":true,"choices":["OPEN","IN_PROGRESS","CLOSED","DONE"]},{"flag":"created-after","arg":"filter.createdAfter","type":"DateTime","kind":"time","forms":"RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)"},{"flag":"customer-id","arg":"filter.customerId","type":"ID","kind":"string"},{"flag":"min-total","arg":"filter.minTotal","type":"Decimal","kind":"string"},{"flag":"filter-json","arg":"filter","type":"OrderFilter","kind":"object","doc":"The whole OrderFilter; field flags override its fields"},{"flag":"sort-key","arg":"sortKey","type":"OrderSortKey","kind":"enum","choices":["CREATED_AT","TOTAL","NUMBER"],"default":"CREATED_AT"},{"flag":"reverse","arg":"reverse","type":"Boolean","kind":"bool","falseForm":"--reverse=false","default":true}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json","short":"j"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"all","flag":"all"},{"key":"limit","flag":"limit"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["ids","json","table","yaml"],"columns":[{"title":"NUMBER","path":".number"},{"title":"STATUS","path":".status"},{"title":"TOTAL","path":"\"\\(.total.amount) \\(.total.currency)\""},{"title":"CUSTOMER","path":".customer.displayName // \"guest\""},{"title":"ITEMS","path":"[.lineItems[].quantity] | add // 0"},{"title":"CREATED","path":".createdAt"}]},"paging":{"style":"relay","limit":"first","cursor":"after","next":".pageInfo.endCursor","hasNext":".pageInfo.hasNextPage","items":"[.edges[].node]","max":250},"returns":"OrderConnection!"},"inputs":{"OrderFilter":{"status":"[FulfillmentStatus!]","createdAfter":"DateTime (time)","customerId":"ID","minTotal":"Decimal (string)"}},"enums":{"FulfillmentStatus":["OPEN","IN_PROGRESS","CLOSED","DONE"]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+

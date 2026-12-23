@@ -1,0 +1,425 @@
+# Scenario round7-db: rewritten by go test -run TestScenarios/round7-db -update; review every change.
+
+## generator summary
+  | paged:
+  |   events list (events): offset
+  |   invoices list (invoices): offset
+  |   memberships list (memberships): offset
+  |   users list (users): offset
+  | not paged (fetched once, as the server answers):
+  |   invoices stats (invoices_aggregate)
+  |   search-users (search_users)
+  |   users stats (users_aggregate)
+  | hints (nothing changed; a hook can switch these on):
+  |   scalar uuid: arguments take it as a string; set Config.Scalars["uuid"] (one of string, int, float, bool, time, date, json) to parse it
+  |   users insert-many: --objects can carry objects.api_key, which may be secret; mark it secret in a hook: c.Arg("objects").Secret = true
+  |   users stats: users_aggregate looks like offset paging; page it in a hook: m.Page(m.Field("users_aggregate"), commandspec.PagingSpec{Style: "offset"})
+  |   users update: argument _set.api_key may be secret; read it only from stdin or a prompt in a hook: c.Arg("_set.api_key").Secret = true
+  |   users update-many: argument _set.api_key may be secret; read it only from stdin or a prompt in a hook: c.Arg("_set.api_key").Secret = true
+  | notes:
+  |   command events get: query events_by_pk has no known verb (rename it in a hook to choose)
+  |   command events insert: mutation insert_events_one has no known verb (rename it in a hook to choose)
+  |   command invoices get: query invoices_by_pk has no known verb (rename it in a hook to choose)
+  |   command invoices insert-many: mutation insert_invoices has no known verb (rename it in a hook to choose)
+  |   command invoices insert: mutation insert_invoices_one has no known verb (rename it in a hook to choose)
+  |   command invoices stats: query invoices_aggregate has no known verb (rename it in a hook to choose)
+  |   command memberships get: query memberships_by_pk has no known verb (rename it in a hook to choose)
+  |   command memberships insert: mutation insert_memberships_one has no known verb (rename it in a hook to choose)
+  |   command rebuild-search-index: mutation rebuild_search_index has no known verb (rename it in a hook to choose)
+  |   command search-users: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command search-users: query search_users has no known verb (rename it in a hook to choose)
+  |   command users get: query users_by_pk has no known verb (rename it in a hook to choose)
+  |   command users insert-many: mutation insert_users has no known verb (rename it in a hook to choose)
+  |   command users insert: mutation insert_users_one has no known verb (rename it in a hook to choose)
+  |   command users stats: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command users stats: query users_aggregate has no known verb (rename it in a hook to choose)
+  |   users insert: object.invoices.data is required when object.invoices is given and only --object-json gives it
+
+## I1: a list whose default is [] is not required
+$ db users insert --object-email e@example.com --on-conflict-constraint users_email_key
+exit: 0
+stdout:
+  | {"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}
+request 1: mutation($object: users_insert_input!, $on_conflict: users_on_conflict) { insert_users_one(object: $object, on_conflict: $on_conflict) { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } }
+  variables: {"object":{"email":"e@example.com"},"on_conflict":{"constraint":"users_email_key"}}
+
+## I1: nor said to be
+$ db users insert --help
+exit: 0
+stdout:
+  | Insert a users one
+  | 
+  | Usage:
+  |   db users insert [flags]
+  | 
+  | Flags:
+  |       --dry-run                                  print the request and send nothing
+  |   -h, --help                                     help for insert
+  |       --jq string                                jq expression over the answer
+  |       --json                                     compact JSON (-o json on one line)
+  |       --no-headers                               tables without a header row
+  |       --object-api-key-stdin                     read object.api_key from stdin (no value: pipe the text on stdin; secret)
+  |       --object-balance float                     
+  |       --object-email string                      
+  |       --object-id string                         
+  |       --object-json string                       The whole users_insert_input; field flags override its fields (required: this flag or its field flags; must hold invoices.data when invoices is given; JSON, @file or -; inline JSON may not hold api_key: give it with - or a file; invoice_status at invoices.data[].status: one of draft|open|paid|void)
+  |       --object-login-count int                   
+  |       --object-name string                       
+  |       --object-settings string                   (JSON, @file or -)
+  |       --on-conflict-constraint string            (required when on_conflict is given; one of users_pkey|users_email_key)
+  |       --on-conflict-json string                  The whole users_on_conflict; field flags override its fields (JSON, @file or -)
+  |       --on-conflict-update-columns stringArray   (one of email|name|balance; default [])
+  |   -o, --output string                            output format: json, table, yaml
+  |       --select string                            GraphQL selection that replaces the default
+  |       --show-secrets                             print secret fields unmasked
+
+## I1: nor described so
+$ db describe --json users insert
+exit: 0
+stdout:
+  | {"app":"db","version":"v1.0.0","command":{"name":"users insert","kind":"mutation","operation":"insert_users_one","summary":"Insert a users one","flags":[{"flag":"object-id","arg":"object.id","type":"uuid","kind":"string"},{"flag":"object-email","arg":"object.email","type":"String","kind":"string"},{"flag":"object-name","arg":"object.name","type":"String","kind":"string"},{"flag":"object-balance","arg":"object.balance","type":"numeric","kind":"float"},{"flag":"object-login-count","arg":"object.login_count","type":"bigint","kind":"int"},{"flag":"object-settings","arg":"object.settings","type":"jsonb","kind":"json"},{"flag":"object-api-key-stdin","arg":"object.api_key","type":"String","kind":"bool","valueKind":"string","secret":true},{"flag":"object-json","arg":"object","type":"users_insert_input","kind":"object","required":true,"needsWhen":[{"field":"invoices.data","when":"invoices"}],"doc":"The whole users_insert_input; field flags override its fields"},{"flag":"on-conflict-constraint","arg":"on_conflict.constraint","type":"users_constraint","kind":"enum","requiredWhen":"on_conflict","choices":["users_pkey","users_email_key"]},{"flag":"on-conflict-update-columns","arg":"on_conflict.update_columns","type":"[users_update_column!]","kind":"enum","list":true,"choices":["email","name","balance"],"default":[]},{"flag":"on-conflict-json","arg":"on_conflict","type":"users_on_conflict","kind":"object","doc":"The whole users_on_conflict; field flags override its fields"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"],"secretPaths":[".api_key"],"secrets":"mask"},"returns":"users"},"inputs":{"users_insert_input":{"id":"uuid (string)","email":"String","name":"String","balance":"numeric (float)","login_count":"bigint (int)","settings":"jsonb (json)","api_key":"String","invoices":"invoices_arr_rel_insert_input"},"users_on_conflict":{"constraint":"users_constraint!","update_columns":"[users_update_column!]! = []","where":"users_bool_exp"},"invoices_arr_rel_insert_input":{"data":"[invoices_insert_input!]!"},"users_bool_exp":{"_and":"[users_bool_exp!]","_or":"[users_bool_exp!]","_not":"users_bool_exp","id":"uuid_comparison_exp","email":"String_comparison_exp","name":"String_comparison_exp","balance":"numeric_comparison_exp","login_count":"bigint_comparison_exp","invoices":"invoices_bool_exp"},"invoices_insert_input":{"tenant_id":"Int","number":"Int","user_id":"uuid (string)","status":"invoice_status","total":"numeric (float)","due":"date (date)","lines":"jsonb (json)","memo":"String"},"uuid_comparison_exp":{"_eq":"uuid (string)","_in":"[uuid!] (string)","_is_null":"Boolean"},"String_comparison_exp":{"_eq":"String","_ilike":"String","_in":"[String!]","_is_null":"Boolean"},"numeric_comparison_exp":{"_eq":"numeric (float)","_gt":"numeric (float)","_lte":"numeric (float)"},"bigint_comparison_exp":{"_eq":"bigint (int)","_gt":"bigint (int)","_in":"[bigint!] (int)"},"invoices_bool_exp":{"_and":"[invoices_bool_exp!]","_or":"[invoices_bool_exp!]","_not":"invoices_bool_exp","tenant_id":"Int_comparison_exp","number":"Int_comparison_exp","user_id":"uuid_comparison_exp","total":"numeric_comparison_exp","memo":"String_comparison_exp"},"Int_comparison_exp":{"_eq":"Int","_gt":"Int","_in":"[Int!]","_is_null":"Boolean"}},"enums":{"invoice_status":["draft","open","paid","void"],"users_constraint":["users_pkey","users_email_key"],"users_update_column":["email","name","balance"]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## I6: a mistake is found before the lookup
+$ db invoices update 7 --set-total x
+exit: 2
+stderr:
+  | {"code":"usage","message":"--set-total takes a number","exit":2}
+
+## I6: a missing word too
+$ db invoices update --set-total 1
+exit: 2
+stderr:
+  | {"code":"usage","message":"invoices update: PK_COLUMNS_NUMBER (or --pk-columns-number) is required","exit":2}
+
+## I6: a right call looks up
+$ db invoices update 7 --set-total 1
+exit: 0
+stdout:
+  | {"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"user":{"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","api_key":"••••••"},"memo":"memo-1"}
+request 1: { memberships(limit: 1) { tenant_id } }
+  variables: null
+request 2: mutation($pk_columns: invoices_pk_columns_input!, $_set: invoices_set_input, $_inc: invoices_inc_input) { update_invoices_by_pk(pk_columns: $pk_columns, _set: $_set, _inc: $_inc) { tenant_id number user_id status total due lines user { id email name balance login_count settings created_at api_key } memo } }
+  variables: {"_set":{"total":1},"pk_columns":{"number":7,"tenant_id":1}}
+
+## I8: a list of objects that is secret
+$ db users insert-many --objects-stdin
+stdin: "[{\"email\":\"e\",\"api_key\":\"«given»\"}]"
++ 
+  exit 0
+  | {"affected_rows":1,"returning":[{"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"},{"id":"id-2","email":"email-2","name":"name-2","balance":12345678901234.5602,"login_count":9007199254740992,"settings":{"k":2},"created_at":"2026-12-02T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}]}
+  request 1 variables: {"objects":[{"api_key":"«given»","email":"e"}]}
++ --dry-run
+  exit 0
+  | {"operation":"insert_users","kind":"mutation","document":"mutation($objects: [users_insert_input!]!, $on_conflict: users_on_conflict) { insert_users(objects: $objects, on_conflict: $on_conflict) { affected_rows returning { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } } }","variables":{"objects":"[redacted]"}}
+
+## I30: a list of exactly the most items is whole
+$ db events list --all --select id
+server answers: {"data":{"events":[{"id":1},{"id":2}]}}
+server answers: {"data":{"events":[{"id":3},{"id":4}]}}
+server answers: {"data":{"events":[]}}
+exit: 0
+stdout:
+  | {"id":1}
+  | {"id":2}
+  | {"id":3}
+  | {"id":4}
+request 1: query($where: events_bool_exp, $order_by: [events_order_by!] = [{id:desc}], $limit: Int = 20, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id } }
+  variables: {"limit":2,"offset":0}
+request 2: query($where: events_bool_exp, $order_by: [events_order_by!] = [{id:desc}], $limit: Int = 20, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id } }
+  variables: {"limit":2,"offset":2}
+request 3: query($where: events_bool_exp, $order_by: [events_order_by!] = [{id:desc}], $limit: Int = 20, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id } }
+  variables: {"limit":1,"offset":4}
+
+## ok: one more is cut
+$ db events list --all --select id
+server answers: {"data":{"events":[{"id":1},{"id":2}]}}
+server answers: {"data":{"events":[{"id":3},{"id":4}]}}
+server answers: {"data":{"events":[{"id":5}]}}
+exit: 11
+stdout:
+  | {"id":1}
+  | {"id":2}
+  | {"id":3}
+  | {"id":4}
+stderr:
+  | {"code":"paging_capped","message":"events list: stopped at 4 items, the most one run collects, and more items follow; pass --limit N to read up to N items","exit":11}
+request 1: query($where: events_bool_exp, $order_by: [events_order_by!] = [{id:desc}], $limit: Int = 20, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id } }
+  variables: {"limit":2,"offset":0}
+request 2: query($where: events_bool_exp, $order_by: [events_order_by!] = [{id:desc}], $limit: Int = 20, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id } }
+  variables: {"limit":2,"offset":2}
+request 3: query($where: events_bool_exp, $order_by: [events_order_by!] = [{id:desc}], $limit: Int = 20, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id } }
+  variables: {"limit":1,"offset":4}
+
+## I53: a refusal says what was sent
+$ db invoices delete 7
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"invoices delete changes data; pass --yes to run it without a terminal.","exit":10}
+request 1: { memberships(limit: 1) { tenant_id } }
+  variables: null
+
+## ok: a key of two columns
+$ db invoices get 7
++ 
+  exit 0
+  | {"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"user":{"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","api_key":"••••••"},"memo":"memo-1"}
+  request 1 variables: null
+  request 2 variables: {"number":7,"tenant_id":1}
++ --tenant 3
+  exit 0
+  | {"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"user":{"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","api_key":"••••••"},"memo":"memo-1"}
+  request 1 variables: {"number":7,"tenant_id":3}
++ -t 3
+  exit 0
+  | {"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"user":{"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","api_key":"••••••"},"memo":"memo-1"}
+  request 1 variables: {"number":7,"tenant_id":3}
+
+## ok: a value nothing gives
+$ db invoices get 7
+server answers: {"data":{"memberships":[]}}
+exit: 2
+stderr:
+  | {"code":"usage","message":"tenant is not set; give it with --tenant, or a lookup","exit":2}
+request 1: { memberships(limit: 1) { tenant_id } }
+  variables: null
+
+## ok: a row that is not there
+$ db users get u1
+server mode: data null
+exit: 5
+stderr:
+  | {"code":"not_found","message":"users get found nothing","exit":5}
+request 1: query($id: uuid!) { users_by_pk(id: $id) { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } }
+  variables: {"id":"u1"}
+
+## ok: 19 digits stay
+$ db events get 9007199254740993 --jq .id
+exit: 0
+stdout:
+  | 9007199254740991
+request 1: query($id: bigint!) { events_by_pk(id: $id) { id kind payload at } }
+  variables: {"id":9007199254740993}
+
+## ok: and a number's trailing zero
+$ db users list --jq '.[0].balance'
+exit: 0
+stdout:
+  | 12345678901234.5601
+request 1: query($where: users_bool_exp, $order_by: [users_order_by!], $limit: Int, $offset: Int, $distinct_on: [users_update_column!]) { users(where: $where, order_by: $order_by, limit: $limit, offset: $offset, distinct_on: $distinct_on) { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } }
+  variables: null
+
+## ok: a nested filter as JSON
+$ db users list --where-json '{"_or":[{"email":{"_ilike":"%a%"}},{"_not":{"balance":{"_gt":10.50}}}]}'
+exit: 0
+stdout:
+  | [{"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"},{"id":"id-2","email":"email-2","name":"name-2","balance":12345678901234.5602,"login_count":9007199254740992,"settings":{"k":2},"created_at":"2026-12-02T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}]
+request 1: query($where: users_bool_exp, $order_by: [users_order_by!], $limit: Int, $offset: Int, $distinct_on: [users_update_column!]) { users(where: $where, order_by: $order_by, limit: $limit, offset: $offset, distinct_on: $distinct_on) { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } }
+  variables: {"where":{"_or":[{"email":{"_ilike":"%a%"}},{"_not":{"balance":{"_gt":10.50}}}]}}
+
+## ok: a mistake deep in it
+$ db users list --where-json '{"_or":[{"_not":{"emial":{"_eq":"a"}}}]}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"where._or[0]._not has no field \"emial\"; users_bool_exp takes _and, _or, _not, id, email, name, balance, login_count, invoices","exit":2}
+
+## ok: a wrong kind deep in it
+$ db users list --where-json '{"_and":[{"login_count":{"_in":["x"]}}]}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"where._and[0].login_count._in[0] takes a whole number","exit":2}
+
+## ok: an order, an object per flag
+$ db users list --order-by '{"email":"ASC"}' --order-by '{"id":"desc_nulls_last"}'
+exit: 0
+stdout:
+  | [{"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"},{"id":"id-2","email":"email-2","name":"name-2","balance":12345678901234.5602,"login_count":9007199254740992,"settings":{"k":2},"created_at":"2026-12-02T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}]
+request 1: query($where: users_bool_exp, $order_by: [users_order_by!], $limit: Int, $offset: Int, $distinct_on: [users_update_column!]) { users(where: $where, order_by: $order_by, limit: $limit, offset: $offset, distinct_on: $distinct_on) { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } }
+  variables: {"order_by":[{"email":"asc"},{"id":"desc_nulls_last"}]}
+
+## ok: a default that is a list of objects
+$ db events list --limit 1 --jq length
+exit: 0
+stdout:
+  | 1
+request 1: query($where: events_bool_exp, $order_by: [events_order_by!] = [{id:desc}], $limit: Int = 20, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id kind payload at } }
+  variables: {"limit":1,"offset":0}
+
+## ok: pages by offset
+$ db events list --all --jq 'map(.id)'
+server answers: {"data":{"events":[{"id":1},{"id":2}]}}
+server answers: {"data":{"events":[{"id":3}]}}
+exit: 0
+stdout:
+  | [1,2,3]
+request 1: query($where: events_bool_exp, $order_by: [events_order_by!] = [{id:desc}], $limit: Int = 20, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id kind payload at } }
+  variables: {"limit":2,"offset":0}
+request 2: query($where: events_bool_exp, $order_by: [events_order_by!] = [{id:desc}], $limit: Int = 20, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id kind payload at } }
+  variables: {"limit":2,"offset":2}
+
+## ok: an aggregate as one row
+$ db users stats -o table
+exit: 0
+stdout:
+  | COUNT  AVG  SUM
+  | 1      1.5  12345678901234.5601
+request 1: query($where: users_bool_exp, $order_by: [users_order_by!], $limit: Int, $offset: Int) { users_aggregate(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { aggregate { count avg { balance } sum { balance } } } }
+  variables: null
+
+## ok: rows of a part of the answer
+$ db invoices stats -o table
+exit: 0
+stdout:
+  | COUNT  SUM
+  | 1      12345678901234.5601
+request 1: query($where: invoices_bool_exp) { invoices_aggregate(where: $where) { aggregate { count sum { total } } nodes { tenant_id number user_id status total due lines user { id email name balance login_count settings created_at api_key } memo } } }
+  variables: null
+
+## ok: a format made with jq
+$ db events list -o csv
+exit: 0
+stdout:
+  | 9007199254740991,"kind-1","2026-12-01T10:00:00Z"
+  | 9007199254740992,"kind-2","2026-12-02T10:00:00Z"
+request 1: query($where: events_bool_exp, $order_by: [events_order_by!] = [{id:desc}], $limit: Int = 20, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id kind payload at } }
+  variables: null
+
+## ok: every row asks
+$ db users delete-many
++ --where-json '{}'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"users delete-many changes data; pass --yes to run it without a terminal.","exit":10}
++ --where-json '{"email":{"_eq":"a"}}'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"users delete-many changes data; pass --yes to run it without a terminal.","exit":10}
++ --where-json '{"id":{"_eq":"u1"}}'
+  exit 0
+  | {"affected_rows":1,"returning":[{"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"},{"id":"id-2","email":"email-2","name":"name-2","balance":12345678901234.5602,"login_count":9007199254740992,"settings":{"k":2},"created_at":"2026-12-02T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}]}
+  request 1 variables: {"where":{"id":{"_eq":"u1"}}}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"users delete-many: where is required: give --where-json","exit":2}
++ --where-json '{}' --yes
+  exit 0
+  | {"affected_rows":1,"returning":[{"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"},{"id":"id-2","email":"email-2","name":"name-2","balance":12345678901234.5602,"login_count":9007199254740992,"settings":{"k":2},"created_at":"2026-12-02T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}]}
+  request 1 variables: {"where":{}}
+
+## ok: its question
+$ db users delete-many --where-json '{}' --dry-run
+exit: 0
+stdout:
+  | {"operation":"delete_users","kind":"mutation","document":"mutation($where: users_bool_exp!) { delete_users(where: $where) { affected_rows returning { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } } }","variables":{"where":{}},"confirm":"Delete every row where {}?"}
+
+## ok: a large balance asks for the id
+$ db users update u1
++ --set-balance 5
+  exit 0
+  | {"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}
+  request 1 variables: {"_set":{"balance":5},"pk_columns":{"id":"u1"}}
++ --set-balance 5000
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"users update asks for the value of PK_COLUMNS_ID (or --pk-columns-id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
++ --set-balance 5000 --yes
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"--yes does not skip this confirmation: users update asks for the value of PK_COLUMNS_ID (or --pk-columns-id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
++ --set-balance 5000 --confirm u1
+  exit 0
+  | {"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}
+  request 1 variables: {"_set":{"balance":5000},"pk_columns":{"id":"u1"}}
++ --inc-balance 1
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"users update asks for the value of PK_COLUMNS_ID (or --pk-columns-id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
++ --inc-login-count 1
+  exit 0
+  | {"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}
+  request 1 variables: {"_inc":{"login_count":1},"pk_columns":{"id":"u1"}}
+
+## ok: a secret field from stdin
+$ db users insert --object-email e@example.com --object-api-key-stdin
+stdin: "«given»"
+exit: 0
+stdout:
+  | {"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}
+request 1: mutation($object: users_insert_input!, $on_conflict: users_on_conflict) { insert_users_one(object: $object, on_conflict: $on_conflict) { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } }
+  variables: {"object":{"api_key":"«given»","email":"e@example.com"}}
+
+## ok: a stored one is masked
+$ db users get u1
++ 
+  exit 0
+  | {"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}
+  request 1 variables: {"id":"u1"}
++ --jq .api_key
+  exit 0
+  | "••••••"
+  request 1 variables: {"id":"u1"}
++ -o yaml
+  exit 0
+  | id: id-1
+  | email: email-1
+  | name: name-1
+  | balance: 12345678901234.5601
+  | login_count: 9007199254740991
+  | settings:
+  |   k: 1
+  | created_at: "2026-12-01T10:00:00Z"
+  | invoices:
+  | - tenant_id: 1
+  |   number: 1
+  |   user_id: id-1
+  |   status: draft
+  |   total: 12345678901234.5601
+  |   due: "2026-12-01"
+  |   lines:
+  |     k: 1
+  |   memo: memo-1
+  | - tenant_id: 2
+  |   number: 2
+  |   user_id: id-2
+  |   status: open
+  |   total: 12345678901234.5602
+  |   due: "2026-12-02"
+  |   lines:
+  |     k: 2
+  |   memo: memo-2
+  | api_key: ••••••
+  request 1 variables: {"id":"u1"}
+
+## ok: JSON appended
+$ db users update u1 --append-settings '{"dark":true}'
+exit: 0
+stdout:
+  | {"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}
+request 1: mutation($pk_columns: users_pk_columns_input!, $_set: users_set_input, $_inc: users_inc_input, $_append: users_append_input) { update_users_by_pk(pk_columns: $pk_columns, _set: $_set, _inc: $_inc, _append: $_append) { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } }
+  variables: {"_append":{"settings":{"dark":true}},"pk_columns":{"id":"u1"}}
+
+## ok: a list's default is told, not sent
+$ db rebuild-search-index
++ 
+  exit 0
+  | 9007199254740991
+  request 1 variables: null
++ --tables a --tables b
+  exit 0
+  | 9007199254740991
+  request 1 variables: {"tables":["a","b"]}
+
+## ok: a nested upsert
+$ db users insert --object-json '{"email":"e","invoices":{"data":[{"number":1,"total":10.00}]}}'
+exit: 0
+stdout:
+  | {"id":"id-1","email":"email-1","name":"name-1","balance":12345678901234.5601,"login_count":9007199254740991,"settings":{"k":1},"created_at":"2026-12-01T10:00:00Z","invoices":[{"tenant_id":1,"number":1,"user_id":"id-1","status":"draft","total":12345678901234.5601,"due":"2026-12-01","lines":{"k":1},"memo":"memo-1"},{"tenant_id":2,"number":2,"user_id":"id-2","status":"open","total":12345678901234.5602,"due":"2026-12-02","lines":{"k":2},"memo":"memo-2"}],"api_key":"••••••"}
+request 1: mutation($object: users_insert_input!, $on_conflict: users_on_conflict) { insert_users_one(object: $object, on_conflict: $on_conflict) { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } }
+  variables: {"object":{"email":"e","invoices":{"data":[{"number":1,"total":10.00}]}}}
+
+## ok: what it lacks
+$ db users insert --object-json '{"invoices":{}}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"users insert: needs object.invoices.data: give it in --object-json","exit":2}
+

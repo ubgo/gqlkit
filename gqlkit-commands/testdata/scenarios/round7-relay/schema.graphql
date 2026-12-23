@@ -1,0 +1,115 @@
+"RFC 3339 moment"
+scalar DateTime
+scalar Date
+"Decimal as text, 12.50"
+scalar Decimal
+scalar URL
+scalar JSON
+scalar UnsignedInt64
+
+interface Node { id: ID! }
+interface Displayable { displayName: String! handle: String }
+interface UserError { message: String! field: [String!] }
+
+enum OrderSortKey { CREATED_AT TOTAL NUMBER }
+enum FulfillmentStatus { OPEN IN_PROGRESS CLOSED @deprecated(reason: "use DONE") DONE }
+enum CurrencyCode { USD EUR INR }
+enum MediaKind { IMAGE VIDEO }
+
+type PageInfo { hasNextPage: Boolean! hasPreviousPage: Boolean! startCursor: String endCursor: String }
+type Money { amount: Decimal! currency: CurrencyCode! }
+type Shop implements Node { id: ID! name: String! domain: URL! plan: String! createdAt: DateTime! }
+type Customer implements Node & Displayable {
+  id: ID! displayName: String! handle: String email: String phone: String
+  numberOfOrders: UnsignedInt64! tags: [String!]! defaultAddress: Address
+  orders(first: Int, after: String): OrderConnection!
+  createdAt: DateTime!
+}
+type Address { line1: String! line2: String city: String! country: String! }
+type Product implements Node & Displayable {
+  id: ID! displayName: String! handle: String title: String! vendor: String
+  price: Money! tags: [String!]! media: [Media!]! publishedOn: Date metadata: JSON
+}
+type Image implements Node { id: ID! url: URL! alt: String }
+type Video implements Node { id: ID! url: URL! seconds: Int! }
+union Media = Image | Video
+type LineItem { sku: String! quantity: Int! price: Money! }
+type Order implements Node {
+  id: ID! number: Int! status: FulfillmentStatus! total: Money! customer: Customer
+  lineItems: [LineItem!]! note: String createdAt: DateTime! closedOn: Date
+}
+type Webhook implements Node { id: ID! topic: String! url: URL! signingSecret: String }
+type AccessToken implements Node { id: ID! title: String! token: String! createdAt: DateTime! }
+
+type OrderEdge { cursor: String! node: Order! }
+type OrderConnection { edges: [OrderEdge!]! pageInfo: PageInfo! totalCount: Int! }
+type ProductEdge { cursor: String! node: Product! }
+type ProductConnection { edges: [ProductEdge!]! nodes: [Product!]! pageInfo: PageInfo! }
+type CustomerEdge { cursor: String! node: Customer }
+type CustomerConnection { edges: [CustomerEdge] nodes: [Customer] pageInfo: PageInfo! }
+type WebhookConnection { nodes: [Webhook!]! pageInfo: PageInfo! }
+
+type InputError implements UserError { message: String! field: [String!] code: String! }
+type CustomerPayload { customer: Customer userErrors: [InputError!]! }
+type CustomerDeletePayload { deletedCustomerId: ID userErrors: [InputError!]! }
+type ProductPayload { product: Product userErrors: [InputError!]! }
+type ProductsPublishPayload { products: [Product!] job: ID userErrors: [InputError!]! }
+type OrderPayload { order: Order userErrors: [InputError!]! }
+type WebhookPayload { webhook: Webhook userErrors: [InputError!]! }
+type TokenPayload { accessToken: AccessToken userErrors: [InputError!]! }
+type TagsPayload { node: Node userErrors: [InputError!]! }
+
+input AddressInput { line1: String! line2: String city: String! country: String! = "US" }
+input CustomerInput { displayName: String! email: String phone: String tags: [String!] defaultAddress: AddressInput password: String }
+input CustomerUpdateInput { id: ID! displayName: String email: String phone: String tags: [String!] defaultAddress: AddressInput }
+input MoneyInput { amount: Decimal! currency: CurrencyCode! = USD }
+input ProductInput { title: String! vendor: String price: MoneyInput! tags: [String!] = [] publishedOn: Date metadata: JSON media: [MediaInput!] }
+input MediaInput { url: URL! kind: MediaKind! = IMAGE alt: String }
+input LineItemInput { sku: String! quantity: Int! = 1 }
+input OrderFilter { status: [FulfillmentStatus!] createdAfter: DateTime customerId: ID minTotal: Decimal }
+
+type Query {
+  node(id: ID!): Node
+  nodes(ids: [ID!]!): [Node]!
+  "The shop you are signed in to."
+  shop: Shop!
+  "One customer."
+  customer(id: ID!): Customer
+  "Find a customer by email or handle."
+  customerByIdentifier(email: String, handle: String): Customer
+  customers(first: Int, after: String, last: Int, before: String, query: String, reverse: Boolean = false): CustomerConnection!
+  product(id: ID!): Product
+  products(first: Int, after: String, vendor: String, tags: [String!]): ProductConnection!
+  order(id: ID!): Order
+  "Orders, newest first."
+  orders(first: Int = 50, after: String, filter: OrderFilter, sortKey: OrderSortKey = CREATED_AT, reverse: Boolean = true): OrderConnection!
+  ordersCount(filter: OrderFilter): Int!
+  webhooks(first: Int, after: String, topic: String): WebhookConnection!
+  webhook(id: ID!): Webhook
+  search(query: String!, first: Int = 10): [Displayable!]!
+  media(productId: ID!): [Media!]!
+  featured(kind: MediaKind): Media
+  currencyRates(base: CurrencyCode! = USD, on: Date): [Money!]
+  apiVersions: [String!]!
+}
+type Mutation {
+  customerCreate(input: CustomerInput!): CustomerPayload!
+  customerUpdate(input: CustomerUpdateInput!): CustomerPayload!
+  "Delete a customer for good."
+  customerDelete(id: ID!, force: Boolean = false): CustomerDeletePayload!
+  customerMerge(fromId: ID!, intoId: ID!): CustomerPayload!
+  productCreate(input: ProductInput!): ProductPayload!
+  productUpdate(id: ID!, input: ProductInput!): ProductPayload!
+  productsPublish(ids: [ID!]!, on: Date): ProductsPublishPayload!
+  productDelete(id: ID!): ProductPayload!
+  productMediaAdd(productId: ID!, media: [MediaInput!]!): ProductPayload!
+  orderCreate(customerId: ID, lineItems: [LineItemInput!]!, note: String): OrderPayload!
+  orderClose(id: ID!, notify: Boolean = true): OrderPayload!
+  orderCancel(id: ID!, reason: String!, refund: Boolean!, restock: Boolean = false): OrderPayload!
+  tagsAdd(id: ID!, tags: [String!]!): TagsPayload!
+  tagsRemove(id: ID!, tags: [String!]!): TagsPayload!
+  webhookCreate(topic: String!, url: URL!, secret: String): WebhookPayload!
+  webhookDelete(id: ID!): WebhookPayload!
+  accessTokenCreate(title: String!, expiresAt: DateTime): TokenPayload!
+}
+type Subscription { orderChanged(id: ID!): Order! }
