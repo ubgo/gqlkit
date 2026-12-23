@@ -6,10 +6,11 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ## [Unreleased]
 
-### Documentation
-- The examples moved from eleven folders at the repository root (the ten `example-*` folders and `internal/tryit`) into one `examples/` folder: `examples/commands/{acme,start,shaping,output,paging,custom,tryit}` for the command-line examples, `examples/go-chat`, `examples/go-mockapi`, `examples/ts` and `examples/cli` for the SDK and CLI examples. Their `example-*:` tasks are now `examples:*:` tasks named after the path (`task examples:commands:acme:test`, `task examples:ts:build`).
+## [0.14.2] — 2026-12-23
 
 ### Added
+- `pkg/commandgen`: a Go library that generates command lines from a GraphQL schema, for the `gqlkit-commands` runner module. A project calls `commandgen.Generate(commandgen.Config{Schema, Output, Package, Scalars, Naming}, options...)` from its own `gen/main.go` and runs `go run ./gen`; `Filter`, `FilterArgs` and `FilterFields` choose operations, arguments and fields, `Hook` changes the command model in Go, and `Templates` overrides blocks of the generated code or adds files. The output is Go code (`List() *commandspec.List`) plus `llms.txt`. Nothing is switched on from names; detection only feeds the returned summary's hints. There is no subcommand and no config file for it. Guide: [docs/commands](../docs/commands/README.md).
+- `pkg/commandspec`: the command list types shared by the generator and the runner, with `FillList` and `ValidateList`.
 - `pkg/commandspec`: a table column can be a Go function (`Column.Func`, `ColumnFromFunc(title, f)`, `f` a `func(row map[string]any) string`) and a confirmation a Go condition (`Confirm.If`, a `func(vars map[string]any) bool`), so an app computes a cell (the slugs of a row's environments, joined) or decides whether to ask in Go instead of a jq string. `Columns(specs...)` builds columns from field names, jq paths and `TITLE=.path` pairs.
 - `pkg/commandgen`: `RequireHelp()` fails generation when a visible command has no summary or a visible flag, positional argument or custom flag has no help, naming each one; `MissingHelp(list)` returns the same list for a report. An app turns it on so a new schema argument with no description cannot ship as a flag with an empty help line.
 - `pkg/commandspec`: `Secrets.When` makes a secret field conditional on a Boolean field beside it (masked only where that field is true or missing); the generator computes each command's `SecretWhen`. `Arg.Needed()` says whether the person must give an argument (required and not covered by a default, value or lookup).
@@ -17,7 +18,10 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - `pkg/commandgen`: `Model.Edit(field, f)` and `Model.Rename(field, name)` change the command of a root field and fail naming the field when it has none, where changing the nil `Model.Field` returns would panic. `Page`, `Select`, `Fill` and `Positional` return an error for a nil command.
 - `pkg/graphqlclient` and the client in generated Go SDKs: `Client.Do` returns the whole answer (`Response`: data, errors, extensions, HTTP status and headers), which a caller needs for a request id or a rate limit and could not get. `WithRequestFunc` calls a function on every request before it is sent, for a token that is only known then. `Execute`, `RawQuery` and `ExecuteWithPartialData` work as before.
 
-### Changed (breaking, before the first tag of these packages)
+### Documentation
+- The examples moved from eleven folders at the repository root (the ten `example-*` folders and `internal/tryit`) into one `examples/` folder: `examples/commands/{acme,start,shaping,output,paging,custom,tryit}` for the command-line examples, `examples/go-chat`, `examples/go-mockapi`, `examples/ts` and `examples/cli` for the SDK and CLI examples. Their `example-*:` tasks are now `examples:*:` tasks named after the path (`task examples:commands:acme:test`, `task examples:ts:build`).
+
+### Changed since the pre-release `gqlkit-commands` branch (breaking for code built on it)
 - `commandspec.ArgDuration` is gone: the runner never parsed it, so a scalar mapped to it took any text, as a string does. Leave a duration scalar unmapped (a string flag) or map it to `ArgString`.
 - The contract the runner reads at run time moved from `pkg/commandgen` to `pkg/commandspec`, so an app binary no longer links the generator (templates, schema loading, globbing, the gqlparser validator): `Llms`, `LlmsWith`, `FlagFor`, `RunnerAdds`, `TranslationFlags` and `ExitCodes`. `commandgen.FlagName` is now `commandspec.FlagSetting`. `LlmsWith` takes `LlmsOptions{Flags, ClashPrefix}`, and `OwnFlags(l, c)` lists the flags a command mounts itself, so llms.txt applies the clash rule as the runner does. `RunnerAdds` takes the list (`RunnerAdds(l, c, flag)`) because `--no-headers` depends on the formats, and the new `FormatNames` and `FormatDef` give the runner and llms.txt one answer.
 - One paging type: `commandspec.PagingSpec` is what `Model.Page` takes and what a command carries; `PagingOverride` is gone. `PagingSpec.Start` is a `*int` (nil means 1), so an API that counts pages from 0 can say so.
@@ -28,7 +32,7 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - `ValidateList` refuses what failed only when the command ran, or did nothing: an unknown name in `Output.Default` or a command's `Output.Default` and `Formats`, `Formats` that leave out the format of a plain run with no `Default` set, mode `replace` or `wrap` on a command that is not generated, and a negative `MaxColumns`, `PageSize` or `MaxItems`.
 - The summary no longer says that every paging comes "from hook": `PagingFromHook` and `SummaryPaged.From` are gone.
 
-### Fixed
+### Fixed since the pre-release `gqlkit-commands` branch
 - `pkg/commandgen`: `Model.Select` now sets a list command's default table columns from the selection (its top-level scalar fields, an alias naming its column). Before, the columns stayed the item type's, so a table kept an empty column for a field no longer fetched and had none for a selected one. Columns a hook set stay as they are.
 - `pkg/commandgen`: `Invert.Flag` and `BoolMap.Flag` now name the argument's flag (the generator copies them into `Arg.Flag`). Before, they were never read: `Invert{Flag: "open"}` left the flag `--done`, which then sent the opposite of what its name said. `commandspec.ValidateList` refuses a list whose `Invert.Flag` or `Bool.Flag` differs from `Flag`.
 - `pkg/commandspec`: `ValidateList` refuses a command whose `Document` does not contain its selection text (`Command.SelectionText()`, `{ <SelectPlaceholder> }`), so a hook that writes its own selection fails generation instead of making `--select` a silent no-op.
@@ -49,12 +53,6 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - `pkg/commandgen`: `Output.Table.MaxColumns` set in a hook changes the generated default columns; they were picked before the hooks ran and stayed at 8.
 - `pkg/commandspec`: llms.txt could name a `--cli-no-headers` on a command that cannot print a table; it now uses the same `--no-headers` rule as the runner.
 - `pkg/commandspec`: `FillList` sets `SendDefault` on a required argument that a hook gave a default, so the runner sends it; `pkg/commandgen`'s llms.txt marks such an argument required no more.
-
-## [0.14.2] — 2026-12-20
-
-### Added
-- `pkg/commandgen`: a Go library that generates command lines from a GraphQL schema, for the `gqlkit-commands` runner module. A project calls `commandgen.Generate(commandgen.Config{Schema, Output, Package, Scalars, Naming}, options...)` from its own `gen/main.go` and runs `go run ./gen`; `Filter`, `FilterArgs` and `FilterFields` choose operations, arguments and fields, `Hook` changes the command model in Go, and `Templates` overrides blocks of the generated code or adds files. The output is Go code (`List() *commandspec.List`) plus `llms.txt`. Nothing is switched on from names; detection only feeds the returned summary's hints. There is no subcommand and no config file for it. Guide: [docs/commands](../docs/commands/README.md).
-- `pkg/commandspec`: the command list types shared by the generator and the runner, with `FillList` and `ValidateList`.
 
 ## [0.14.1] — 2026-11-06
 

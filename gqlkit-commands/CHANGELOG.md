@@ -6,7 +6,27 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 
 ## [Unreleased]
 
+## [0.1.0] — 2026-12-23
+
+First release. Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.2 or newer, the first release with `pkg/commandgen` and `pkg/commandspec`.
+
+### Added
+- `Mount` / `MustMount`: mount a generated command list (`cmdlist.List()`, written by `commandgen.Generate` from your `gen/main.go`) as commands under the app's own cobra root command. The runner only translates: command-line input into a GraphQL request, and the answer into output and exit codes. The app keeps its own flags, sign-in, token storage and version. `App.Run(args)` returns the exit code.
+- `Options.Send` sends every request (`HTTPSender` and `HTTPSenderWith` are small defaults: one POST, with a function that adds headers). `Options.Value` fills the values the app owns (a workspace, a project), with lookups through `Query`.
+- Output as JSON, YAML, tables, key-value lines (dotenv, shell), plain lines, Go templates or Go renderers (`App.Format`), globally or per command; `--jq` and `--select` built in; secret fields masked.
+- `--all` and `--limit` on the commands the list pages (Relay, cursor, offset and page-number styles, or an API's own names), streamed as NDJSON, with safety stops.
+- One JSON error line on stderr and fixed, documented exit codes, mapped from GraphQL error codes and HTTP statuses; `Exit`, `PassExit` and `SilentExit` for custom commands.
+- Confirmations for commands that change data (`--yes`, exit 10 without a terminal), `--dry-run` (prints the request with secrets redacted, sends nothing), and secret arguments that never travel in argv.
+- `describe --json`, `describe --llms` and `api graphql` for AI agents and for calls the list does not cover.
+- Custom commands and hooks in Go: `App.Handle`, `Wrap`, `Hook`, and `App.Check` as a start-up check.
+- Translation flags only where they fit, renameable or switched off through `Options.Flags`; an API argument with the same name keeps it, and a clash with the app's own flags or commands fails at `Mount`.
+- Table columns computed by a Go function (`commandspec.Column.Func`) and confirmations decided by a Go condition (`commandspec.Confirm.If`), in place of jq strings.
+- `Options.MaskSecrets`: a mask mode an app switches on from its own flag or environment variable, for AI agents. While it is on, every secret field prints as the mask in every format (key-value exports and `--show-secrets` included), `api graphql` masks fields named like a secret field, and custom commands ask `Ctx.MaskSecrets()` and print `Ctx.Mask()`. A tool that hands values to other programs (an `export`) can then run in an agent's session without putting a secret into its transcript.
+- Conditional secret fields (`Secrets.When`, a command's `SecretWhen`): a value is masked only where the Boolean field beside it is true or missing, so an export masks its secret values and prints its plain ones.
+- `App.Check` also parses every jq path and template of the list (columns, `From`, format paths, paging, `Confirm.When`, lookups, `CodePath`), so a test finds a broken one. `Run` still compares only the registrations.
+
 ### Documentation
+- Guides in [docs/commands](../docs/commands/README.md): getting started, the generator reference, paging, agents and scripts, custom commands, hooks and formats, and a walkthrough of the `acme` example in [examples/commands/acme](../examples/commands/acme/README.md).
 - The examples moved from eleven folders at the repository root (the ten `example-*` folders and `internal/tryit`) into one `examples/` folder: `examples/commands/{acme,start,shaping,output,paging,custom,tryit}` for the command-line examples, `examples/go-chat`, `examples/go-mockapi`, `examples/ts` and `examples/cli` for the SDK and CLI examples. Their `example-*:` tasks are now `examples:*:` tasks named after the path (`task examples:commands:acme:test`, `task examples:ts:build`).
 - A step-by-step guide for every part of a generated command line, so it can be learned from the repository alone: [getting started](../docs/commands/getting-started.md), [shaping the commands with hooks](../docs/commands/hooks.md), [output and secrets](../docs/commands/output.md), [values and lookups](../docs/commands/values.md), [paging](../docs/commands/paging.md), [agents and scripts](../docs/commands/agents.md), [the runner in Go](../docs/commands/runner.md) and the [example walkthrough](../docs/commands/example-walkthrough.md). Each guide goes from what the feature is for, through numbered steps with complete code, to the real output and the traps to avoid.
 - A [commands learning path](../docs/README.md#commands-learning-path) of twelve steps, from a first generated command to a production command line with its own sign-in and `Send`, values and lookups, paging, output and secrets, the agent mode, release and the regression and matrix tests.
@@ -15,13 +35,7 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - The code snippets in the guides are bound to the example programs with `docsync` (`ds check`), so a snippet that drifts from the code fails the check; the transcripts are compared with real runs by the examples' tests.
 - Every command-line row of the [feature reference](../docs/reference/features.md#command-lines-commandgen-gqlkit-commands) links a guide step and a runnable example.
 
-### Added
-- Table columns computed by a Go function (`commandspec.Column.Func`) and confirmations decided by a Go condition (`commandspec.Confirm.If`), in place of jq strings.
-- `Options.MaskSecrets`: a mask mode an app switches on from its own flag or environment variable, for AI agents. While it is on, every secret field prints as the mask in every format (key-value exports and `--show-secrets` included), `api graphql` masks fields named like a secret field, and custom commands ask `Ctx.MaskSecrets()` and print `Ctx.Mask()`. A tool that hands values to other programs (an `export`) can then run in an agent's session without putting a secret into its transcript.
-- Conditional secret fields (`Secrets.When`, a command's `SecretWhen`): a value is masked only where the Boolean field beside it is true or missing, so an export masks its secret values and prints its plain ones.
-- `App.Check` also parses every jq path and template of the list (columns, `From`, format paths, paging, `Confirm.When`, lookups, `CodePath`), so a test finds a broken one. `Run` still compares only the registrations.
-
-### Changed (breaking, before the first tag)
+### Changed since the pre-release `gqlkit-commands` branch (breaking for code built on it)
 - `App.List` and `Ctx.NoInput` are gone: nothing called the first, and the second was `!Ctx.IsTerminal()`.
 - A dry run's stand-in for a value its fallback would look up is `$fallback:<value>` (was `$fallback`), like `$lookup:<value>` and `$resolved:<resolver>`.
 - `Ctx.Value(name)` returns `(value, source string, err error)`: an error from the app's `Options.Value`, a failed fallback lookup or an unknown value name comes back instead of reading as "not set".
@@ -32,7 +46,7 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - The hidden `commands` command, a second name for `describe`, is gone, so an API field called `commands` keeps its name.
 - `HTTPSender` sends through `graphqlclient.Client.Do` of the gqlkit module in place of a second HTTP client of its own. A request with no variables leaves `variables` out of the body.
 
-### Fixed
+### Fixed since the pre-release `gqlkit-commands` branch
 - `Ctx.Query` sent its request under `--dry-run`, a mutation included. It now prints the request like `Ctx.Call`, sends nothing and leaves `out` untouched.
 - `Ctx.Call` on a query for one object that answers `null` returned a `Result` of `null` and exit 0. It now returns the same exit-5 `not_found` error as the generated command.
 - `--jq` on a list on a terminal pushed each jq result through the table's columns and failed. With no format named, a default table now prints the results as JSON, as in a pipe; `-o table` still uses the command's columns.
@@ -73,23 +87,5 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 - `Ctx.Query` sends a mutation that starts with a newline or a comment as `Kind: mutation` (it read the first bytes untrimmed and said `query`).
 - `describe --llms` uses `Options.ClashPrefix` (it always printed `--cli-<name>`), and `describe --json` names a paged command's page-size flag as the app renamed it. `Mount` refuses a `ClashPrefix` that is not a plain flag prefix.
 - `describe --json` now lists a command's translation flags that took the clash name (`--cli-output` where the API's own argument is `--output`), each with the runner flag it stands for (`"runner": "output"`). Before, an agent reading `describe` could not find them.
-
-## [0.1.0] — 2026-12-20
-
-First release. Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.2 or newer, the first release with `pkg/commandgen` and `pkg/commandspec`.
-
-### Added
-- `Mount` / `MustMount`: mount a generated command list (`cmdlist.List()`, written by `commandgen.Generate` from your `gen/main.go`) as commands under the app's own cobra root command. The runner only translates: command-line input into a GraphQL request, and the answer into output and exit codes. The app keeps its own flags, sign-in, token storage and version. `App.Run(args)` returns the exit code.
-- `Options.Send` sends every request (`HTTPSender` and `HTTPSenderWith` are small defaults: one POST, with a function that adds headers). `Options.Value` fills the values the app owns (a workspace, a project), with lookups through `Query`.
-- Output as JSON, YAML, tables, key-value lines (dotenv, shell), plain lines, Go templates or Go renderers (`App.Format`), globally or per command; `--jq` and `--select` built in; secret fields masked.
-- `--all` and `--limit` on the commands the list pages (Relay, cursor, offset and page-number styles, or an API's own names), streamed as NDJSON, with safety stops.
-- One JSON error line on stderr and fixed, documented exit codes, mapped from GraphQL error codes and HTTP statuses; `Exit`, `PassExit` and `SilentExit` for custom commands.
-- Confirmations for commands that change data (`--yes`, exit 10 without a terminal), `--dry-run` (prints the request with secrets redacted, sends nothing), and secret arguments that never travel in argv.
-- `describe --json`, `describe --llms` and `api graphql` for AI agents and for calls the list does not cover.
-- Custom commands and hooks in Go: `App.Handle`, `Wrap`, `Hook`, and `App.Check` as a start-up check.
-- Translation flags only where they fit, renameable or switched off through `Options.Flags`; an API argument with the same name keeps it, and a clash with the app's own flags or commands fails at `Mount`.
-
-### Documentation
-- Guides in [docs/commands](../docs/commands/README.md): getting started, the generator reference, paging, agents and scripts, custom commands, hooks and formats, and a walkthrough of the `acme` example in [examples/commands/acme](../examples/commands/acme/README.md).
 
 [0.1.0]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.0/gqlkit-commands
