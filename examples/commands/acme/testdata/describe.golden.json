@@ -567,6 +567,7 @@
           "arg": "input",
           "type": "UpdateTodoInput",
           "kind": "object",
+          "required": true,
           "doc": "The whole UpdateTodoInput; field flags override its fields"
         }
       ],

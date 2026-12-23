@@ -336,6 +336,9 @@ func (ck *checker) arg(key string, a *Arg) {
 	if a.Secret && a.Positional > 0 {
 		ck.bad("%s: a secret cannot be positional (a secret never comes from argv)", key)
 	}
+	if len(a.Needs) > 0 && (a.Kind != ArgObject && a.Kind != ArgJSON || a.List || a.Field != "") {
+		ck.bad("%s: Needs is for a whole input-object argument (kind object or json, not a list or a field)", key)
+	}
 	if a.Secret && (a.Kind != ArgString || a.List) {
 		ck.bad("%s: only a single string argument can be secret", key)
 	}

@@ -25,12 +25,19 @@ func Usage(name string, c *Command) string {
 }
 
 // ArgNotes is what a person must know to give an argument, beside its
-// description: that it is required, its choices, and how a file or JSON is
-// given. The help and llms.txt print the same notes.
+// description: that it is required (a whole-object flag: it or its field
+// flags), the fields only its JSON gives (Needs), its choices, and how a
+// file or JSON is given. The help and llms.txt print the same notes.
 func ArgNotes(l *List, a *Arg) []string {
 	var notes []string
-	if a.Needed() {
+	switch {
+	case a.Needed() && a.Kind == ArgObject:
+		notes = append(notes, "required: this flag or its field flags")
+	case a.Needed():
 		notes = append(notes, "required")
+	}
+	if len(a.Needs) > 0 {
+		notes = append(notes, "must hold "+strings.Join(a.Needs, ", "))
 	}
 	if len(a.Choices) > 0 {
 		notes = append(notes, "one of "+strings.Join(a.Choices, "|"))

@@ -77,7 +77,7 @@ Update a todo
 - `--done` bool
 - `--priority` int
 - `--tags` list of string
-- `--input-json` JSON, @file or -: The whole UpdateTodoInput; field flags override its fields
+- `--input-json` required: this flag or its field flags, JSON, @file or -: The whole UpdateTodoInput; field flags override its fields
 
 ### `acme user list`
 

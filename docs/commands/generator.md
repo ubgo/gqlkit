@@ -88,7 +88,7 @@ Nothing is switched on from names: paging, a confirmation, a secret argument or 
 
 | `InputObjects` field | Default | Meaning |
 |---|---|---|
-| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects go through the whole-object flag. `commandspec.Ptr(0)` leaves only that flag. |
+| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects and lists of objects go through the whole-object flag, and the required ones among them are checked before sending (`Arg.Needs`). `commandspec.Ptr(0)` leaves only that flag. |
 | `Prefix bool` | false | Put the argument's name before every field's flag (`--input-title`). Without it a field has the prefix only where its flag would clash. |
 | `WholeFlag string` | `<arg>-json` | The flag that takes the whole object as JSON; `<arg>` is the argument's flag name. |
 
@@ -208,7 +208,8 @@ Every field is written into the generated code.
 | `Name` | the argument (`key`), or `input.title` for a field | Used by `c.Arg`, hooks and `--dry-run`. |
 | `Var`, `Field` | the variable and the input field path | Where the value goes. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
-| `Required` | non-null with no default | Missing: exit 2. Help says "required" only when nothing else covers it (`a.Needed()`). |
+| `Required` | non-null with no default | Missing: exit 2. Help says "required" only when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`) it means the object must be sent, by that flag or its field flags ("required: this flag or its field flags"); it is set only when no required field flag already says so. |
+| `Needs` | the required fields no flag of their own gives | On a whole-object or JSON argument: dotted field paths (`parts`, `owner.name`) that are objects, lists of objects or deeper than `Flatten`. A call that sends the object without one is refused with exit 2 before anything is sent, naming the field and the flag (`needs input.parts: give it in --input-json`); help, `describe --json` (`needs`) and `llms.txt` say "must hold ...", and the summary notes them per command. |
 | `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`). A default on a `Required` argument is always sent. |
 | `Choices` | enum values | Allowed values. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` means no flag. |

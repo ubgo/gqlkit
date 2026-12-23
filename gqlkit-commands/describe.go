@@ -253,6 +253,10 @@ func (inv *invocation) describeArg(a *commandspec.Arg) *output.Object {
 	if a.Needed() {
 		f.Set("required", true)
 	}
+	if len(a.Needs) > 0 {
+		// Required fields only this flag's JSON gives.
+		f.Set("needs", a.Needs)
+	}
 	if len(a.Choices) > 0 {
 		f.Set("choices", a.Choices)
 	}

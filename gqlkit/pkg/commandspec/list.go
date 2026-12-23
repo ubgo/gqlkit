@@ -114,13 +114,24 @@ type CustomFlag struct {
 // Arg is one argument of a command: a GraphQL argument, one flattened
 // field of an input-object argument, or the whole object as JSON.
 type Arg struct {
-	Name     string `json:"name"`
-	Var      string `json:"var"`
-	Field    string `json:"field,omitempty"`
-	Type     string `json:"type"`
-	Kind     string `json:"kind"`
-	List     bool   `json:"list,omitempty"`
-	Required bool   `json:"required,omitempty"`
+	Name  string `json:"name"`
+	Var   string `json:"var"`
+	Field string `json:"field,omitempty"`
+	Type  string `json:"type"`
+	Kind  string `json:"kind"`
+	List  bool   `json:"list,omitempty"`
+	// Required is the schema's: the argument must be sent. On a
+	// whole-object flag (ArgObject) it means the object must be sent, by
+	// this flag or its field flags; the generator sets it only when no
+	// required field flag already makes that so.
+	Required bool `json:"required,omitempty"`
+	// Needs are the required fields of an input-object argument (dotted,
+	// from the argument: "parts", "owner.name") that no flag of their own
+	// gives: objects, lists of objects, fields deeper than
+	// Config.InputObjects.Flatten. Only the JSON of this argument's flag
+	// gives them; the runner refuses a call that sends the object without
+	// one (exit 2), and help, describe and llms.txt name them.
+	Needs []string `json:"needs,omitempty"`
 	// Default is a plain JSON value: string, float64, bool, []any,
 	// map[string]any, or int64 for a whole number a float64 would round.
 	Default any `json:"default,omitempty"`

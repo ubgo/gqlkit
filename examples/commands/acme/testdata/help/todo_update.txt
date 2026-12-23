@@ -7,7 +7,7 @@ Flags:
       --done                
       --dry-run             print the request and send nothing
   -h, --help                help for update
-      --input-json string   The whole UpdateTodoInput; field flags override its fields (JSON, @file or -)
+      --input-json string   The whole UpdateTodoInput; field flags override its fields (required: this flag or its field flags; JSON, @file or -)
       --jq string           jq expression over the answer
       --json                compact JSON (same as -o json)
       --no-headers          tables without a header row

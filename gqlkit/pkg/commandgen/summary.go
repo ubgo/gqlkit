@@ -127,6 +127,7 @@ func (g *generator) finishSummary() {
 			hint(c, HintConfirm, fmt.Sprintf("%s looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}", op.Name))
 		}
 		hintSecrets(c, hint)
+		s.Notes = append(s.Notes, neededNotes(c)...)
 	}
 	slices.SortFunc(s.Unpaged, func(a, b SummaryCommand) int { return strings.Compare(a.Command, b.Command) })
 	for _, name := range slices.Sorted(maps.Keys(g.scalarsSeen)) {
@@ -167,6 +168,29 @@ func hintSecrets(c *commandspec.Command, hint hintFunc) {
 			hint(c, HintSecret, fmt.Sprintf("argument %s may be secret; read it only from stdin or a prompt in a hook: c.Arg(%q).Secret = true", a.Name, a.Name))
 		}
 	}
+}
+
+// neededNotes name, per whole-object flag, the required fields only its
+// JSON gives (Arg.Needs): a person who reads the field flags in help
+// would not know them. An argument with no field flags (Flatten 0) is
+// all JSON and gets no note.
+func neededNotes(c *commandspec.Command) []string {
+	var out []string
+	for _, a := range c.Args {
+		if a.Kind != commandspec.ArgObject || len(a.Needs) == 0 || a.Flag == "" {
+			continue
+		}
+		fields := make([]string, len(a.Needs))
+		for i, n := range a.Needs {
+			fields[i] = a.Name + "." + n
+		}
+		verb := "are required and only --" + a.Flag + " gives them"
+		if len(fields) == 1 {
+			verb = "is required and only --" + a.Flag + " gives it"
+		}
+		out = append(out, fmt.Sprintf("%s: %s %s", c.Name, strings.Join(fields, ", "), verb))
+	}
+	return out
 }
 
 // noteSkipped notes the subscriptions, which never become commands.
