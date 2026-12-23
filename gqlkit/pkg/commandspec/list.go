@@ -90,6 +90,18 @@ func (c *Command) Arg(name string) *Arg {
 	return nil
 }
 
+// Whole returns the whole-object flag of the input-object argument name
+// (kind ArgObject: --input-json), or nil. A hook marks the whole object
+// secret with c.Whole("input").Secret = true.
+func (c *Command) Whole(name string) *Arg {
+	for _, a := range c.Args {
+		if a.Name == name && a.Kind == ArgObject {
+			return a
+		}
+	}
+	return nil
+}
+
 // SelectionText is the text of Document that --select replaces:
 // "{ " + SelectPlaceholder + " }". A Document a hook writes must contain it
 // (ValidateList checks), or --select would change nothing.

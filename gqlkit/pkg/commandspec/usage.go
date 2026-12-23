@@ -31,7 +31,7 @@ func Usage(name string, c *Command) string {
 func ArgNotes(l *List, a *Arg) []string {
 	var notes []string
 	switch {
-	case a.Needed() && a.Kind == ArgObject:
+	case a.Needed() && a.Kind == ArgObject && !a.Secret:
 		notes = append(notes, "required: this flag or its field flags")
 	case a.Needed():
 		notes = append(notes, "required")
@@ -48,7 +48,10 @@ func ArgNotes(l *List, a *Arg) []string {
 	if a.Kind == ArgTime || a.Kind == ArgDate {
 		notes = append(notes, TimeForms(l, a.Kind))
 	}
-	if a.Kind == ArgObject || a.Kind == ArgJSON {
+	switch {
+	case (a.Kind == ArgObject || a.Kind == ArgJSON) && a.Secret:
+		notes = append(notes, "JSON")
+	case a.Kind == ArgObject || a.Kind == ArgJSON:
 		if ref := OrDefault(l.Flags.FileRef, ""); ref != "" {
 			notes = append(notes, "JSON, "+ref+"file or -")
 		} else {

@@ -161,7 +161,7 @@ Hooks do not run on a dry run.
 
 These hold in every app, whatever its generator hooks set:
 
-- **No secret argument in argv.** A secret argument has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused without echoing the value:
+- **No secret argument in argv.** A secret argument has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused without echoing the value. A secret JSON or input object reads its JSON from `--<flag>-stdin` the same way, and an input object with a secret field refuses its JSON inline (`--input-json -` or a file gives it):
 
   ```
   $ acme echo --message "in argv"

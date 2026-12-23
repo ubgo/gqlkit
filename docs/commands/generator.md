@@ -130,6 +130,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 | `m.FillAll(arg, value)` | `Fill` on every command that has the argument. |
 | `m.Positional(c, "key", "files...")` | Take arguments by position, in order; they lose their flag. A name ending in `...` is a list and must be last. |
 | `c.Arg(name)` | A command's argument (a flattened input field is `"input.title"`), or nil. |
+| `c.Whole(name)` | The whole-object flag of an input argument (`--input-json`), or nil; `c.Whole("input").Secret = true` makes the whole object secret. |
 
 acme's `behaviour` hook:
 
@@ -214,7 +215,7 @@ Every field is written into the generated code.
 | `Choices` | enum values | Allowed values. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` means no flag. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
-| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; only a single, non-positional string argument. |
+| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a single, non-positional string, JSON or input-object argument. A whole input object is marked with `c.Whole("input").Secret = true`: its JSON comes only from `--input-json-stdin`, its field flags are dropped (with a note) and its required fields join `Needs`. An input object with a secret field (`c.Arg("input.password").Secret = true`) refuses its JSON inline on the command line: `--input-json -` (stdin) or a file gives it. |
 | `File` | false | The flag takes a path (`-` for stdin) and sends the file's text. |
 | `Bool` | nil | A bool flag mapped to two strings: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
 | `Invert` | nil | A bool flag that sends the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
@@ -269,7 +270,7 @@ Values are named settings many commands share (a workspace id): `m.Values`, fill
 
 ## Secrets
 
-A secret argument (`a.Secret = true`) is read only from `--<flag>-stdin` or a no-echo prompt. Secret answer fields (`m.Secrets.Fields`, per row with `m.Secrets.When`), the mask, `--show-secrets`, a command that shows them on purpose (`SecretsShow`) and the app's mask mode are in [Output and secrets](output.md#step-7--mark-secret-answer-fields), with [mask mode](output.md#step-8--mask-every-secret-in-an-agents-mode); what agents can rely on is in [Agents and scripts](agents.md#secrets).
+A secret argument (`a.Secret = true`, a whole input object `c.Whole("input").Secret = true`) is read only from `--<flag>-stdin` or a no-echo prompt; the whole-object JSON of an object with a secret field is refused inline. The summary hints at input objects whose fields look secret (`password`, `secret`, `token`, a `value` of a type so named) and that only the JSON flag would carry. Secret answer fields (`m.Secrets.Fields`, per row with `m.Secrets.When`), the mask, `--show-secrets`, a command that shows them on purpose (`SecretsShow`) and the app's mask mode are in [Output and secrets](output.md#step-7--mark-secret-answer-fields), with [mask mode](output.md#step-8--mask-every-secret-in-an-agents-mode); what agents can rely on is in [Agents and scripts](agents.md#secrets).
 
 ## Paging
 

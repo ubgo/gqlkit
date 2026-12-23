@@ -18,6 +18,26 @@ func secretInArgv(a *commandspec.Arg) error {
 	return usage("--%s is secret and cannot be given on the command line; use --%s-stdin or run on a terminal to be asked.", a.Flag, a.Flag)
 }
 
+// secretFieldInArgv refuses the JSON of an input object with a secret
+// field given inline: the secret would be in argv.
+func secretFieldInArgv(whole, field *commandspec.Arg) error {
+	return usage("--%s holds the secret %s and cannot be given inline on the command line; use --%s - (stdin) or a file, or --%s-stdin for the field.", whole.Flag, field.Name, whole.Flag, field.Flag)
+}
+
+// secretField is a secret field argument of a whole-object argument, or
+// nil.
+func secretField(c *commandspec.Command, whole *commandspec.Arg) *commandspec.Arg {
+	if whole.Kind != commandspec.ArgObject || whole.Field != "" || whole.Secret {
+		return nil
+	}
+	for _, a := range c.Args {
+		if a.Var == whole.Var && a.Field != "" && a.Secret {
+			return a
+		}
+	}
+	return nil
+}
+
 // buildVars turns flags, positionals, values and resolvers into variables.
 // given (from Ctx.Call) wins over everything for the arguments it names.
 func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args []string, given ...map[string]any) (map[string]any, map[string]bool, error) {
@@ -37,8 +57,14 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	// A secret given in argv is refused before anything else runs
 	// (resolver lookups included), so a refused call sends nothing.
 	for _, a := range c.Args {
-		if _, ok := preset[a.Name]; !ok && a.Secret && a.Positional == 0 && fs.Changed(a.Flag) {
+		if _, ok := preset[a.Name]; ok || a.Positional > 0 || a.Flag == "" || !fs.Changed(a.Flag) {
+			continue
+		}
+		if a.Secret {
 			return nil, nil, secretInArgv(a)
+		}
+		if f := secretField(c, a); f != nil && inv.inlineJSON(a, fs.String(a.Flag)) {
+			return nil, nil, secretFieldInArgv(a, f)
 		}
 	}
 
@@ -54,6 +80,9 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 		if x, ok := preset[a.Name]; ok {
 			setVar(vars, a, x)
 			continue
+		}
+		if _, given := getVar(vars, a); given && a.Secret && a.Field != "" && !fs.Bool(a.Flag+"-stdin") {
+			continue // a secret field the object's JSON (stdin or a file) gave
 		}
 		val, has, err := inv.argValue(fs, a, positional, args)
 		if err != nil {
@@ -214,21 +243,54 @@ func (inv *invocation) positionalValue(a *commandspec.Arg, i int, args []string)
 }
 
 // secretValue reads a secret argument from stdin or a prompt, never from
-// argv.
+// argv. A JSON or input-object one is decoded; a text that is not JSON is
+// refused without showing it.
 func (inv *invocation) secretValue(fs Flags, a *commandspec.Arg) (any, bool, error) {
 	stdinFlag := a.Flag + "-stdin"
-	if fs.Bool(stdinFlag) {
-		s, err := inv.readStdin("--" + stdinFlag)
+	var s string
+	switch {
+	case fs.Bool(stdinFlag):
+		text, err := inv.readStdin("--" + stdinFlag)
 		if err != nil {
 			return nil, false, err
 		}
-		return trimNewline(s), true, nil
-	}
-	if !a.Needed() {
+		s = trimNewline(text)
+	case !a.Needed():
 		return nil, false, nil
+	default:
+		text, err := inv.readSecretPrompt(a.Name, a.Name+":", stdinFlag)
+		if err != nil {
+			return nil, false, err
+		}
+		s = text
 	}
-	s, err := inv.readSecretPrompt(a.Name, a.Name+":", stdinFlag)
-	return s, err == nil, err
+	if a.Kind != commandspec.ArgJSON && a.Kind != commandspec.ArgObject {
+		return s, true, nil
+	}
+	v, err := decodeJSON([]byte(s))
+	if err != nil {
+		return nil, false, usage("%s takes JSON; what it read is not JSON (not shown: it is secret)", argLabel(a))
+	}
+	return v, true, nil
+}
+
+// inlineJSON reports whether JSON flag text is the JSON itself, not "-"
+// (stdin), a file reference or a whole-object flag's path to a file
+// (readRef).
+func (inv *invocation) inlineJSON(a *commandspec.Arg, s string) bool {
+	if s == stdinPath {
+		return false
+	}
+	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" && strings.HasPrefix(s, ref) {
+		return false
+	}
+	t := strings.TrimSpace(s)
+	if a.Kind == commandspec.ArgObject && t != "" && !strings.HasPrefix(t, "{") {
+		if st, err := os.Stat(s); err == nil && !st.IsDir() {
+			return false
+		}
+	}
+	return true
 }
 
 // flagValue is the value of an argument's flag, which was given.

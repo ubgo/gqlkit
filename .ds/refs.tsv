@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=6 repo=gqlkit commit=489ea18 scanned_at=2026-12-23T04:07:01Z
+# docsync refs format=2 extract=6 repo=gqlkit commit=ac83ae4 scanned_at=2026-12-23T04:20:15Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 header-686qr8zv	gqlkit	docs/commands/example-walkthrough.md	69	block	block		d5bcb6b85d41e9c82fd7e6ec536c35046cef6c93dcd641e60000708fada73b74			id=header-686qr8zv
 inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	294	block	block	9afe552f9da12ffac64d0d03069c93d14da6bb5ce88be5063c9990ab2cb17adb	8c5d973bfd165f9bf0200ea820aee1054ff1982a907bc3dfaad7d565bdd8c397			id=inputs-5a9zjvkd
@@ -6,7 +6,7 @@ adminswitch-nfgm6yc6	gqlkit	docs/commands/example-walkthrough.md	387	block	block
 errorcodes-acz8vdjd	gqlkit	docs/commands/example-walkthrough.md	438	block	block		9dd6907ecdb25c68493d19d5727dbf339acf65930862c08b0e94aab3a1a552a2			id=errorcodes-acz8vdjd
 noagents-hw4jmegh	gqlkit	docs/commands/example-walkthrough.md	502	block	block		cbeb7a99a2674229609471188c9666ce329fbebf3bc8f52fb7304bb551eb6f2a			id=noagents-hw4jmegh
 thecall-74qrwg3s	gqlkit	docs/commands/generator.md	37	block	block	904e6689d99a787c024b4bc1aeaec5d24292f68a5ad676b4da1847b34a32d7b8	f5814e8158c3bdc6c535a1c06179a99aaa596baa8539ab24b7a2e2dffa9feb8e			id=thecall-74qrwg3s
-behaviour-smk5f986	gqlkit	docs/commands/generator.md	136	block	block		41223c64653f7c0b826d59d489fc8d401269d9f29135c08c2805cf4317e1bb8e			id=behaviour-smk5f986
+behaviour-smk5f986	gqlkit	docs/commands/generator.md	137	block	block		41223c64653f7c0b826d59d489fc8d401269d9f29135c08c2805cf4317e1bb8e			id=behaviour-smk5f986
 startgen-fwnepj7d	gqlkit	docs/commands/getting-started.md	50	block	block		fd42dfedb35ba85d1b9a8f7d177c2738ebb2eb96543f5272aa00dd90b3e0913f			id=startgen-fwnepj7d
 starthook-9cpjyaxd	gqlkit	docs/commands/getting-started.md	88	block	block		e34fd0c4276cf324eb61e8ed59d97dd75ae94ac01f16a6e39ab041be21b656a6			id=starthook-9cpjyaxd
 startmain-qpr83tq5	gqlkit	docs/commands/getting-started.md	148	block	block		f8fccbb93e78d0df591cdde1b8ac2ed8a40330c764998ae2846b8a2bec1fdb26			id=startmain-qpr83tq5

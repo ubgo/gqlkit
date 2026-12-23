@@ -165,6 +165,37 @@ func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition)
 	return append(out, whole)
 }
 
+// secretObjects settles a whole input object a hook marked secret
+// (c.Whole("input").Secret = true): it comes only from --<flag>-stdin or a
+// prompt, so its field flags, which would put its fields on the command
+// line, are dropped (with a note), and its required fields join Needs.
+func (g *generator) secretObjects(c *commandspec.Command) {
+	for _, w := range c.Args {
+		if !w.Secret || w.Kind != commandspec.ArgObject || w.Field != "" {
+			continue
+		}
+		var dropped []string
+		for _, a := range c.Args {
+			if a.Var != w.Var || a.Field == "" {
+				continue
+			}
+			if a.Required {
+				w.Needs = append(w.Needs, a.Field)
+				a.Required, w.Required = false, true
+			}
+			if a.Flag != "" {
+				dropped = append(dropped, "--"+a.Flag)
+				a.Flag, a.Short, a.Secret = "", "", false
+			}
+		}
+		slices.Sort(w.Needs)
+		w.Needs = slices.Compact(w.Needs)
+		if len(dropped) > 0 {
+			g.pending = append(g.pending, pendingNote{field: c.Field, text: fmt.Sprintf("%s is secret: its field flags %s are dropped; it is read only from --%s-stdin", w.Name, strings.Join(dropped, ", "), w.Flag)})
+		}
+	}
+}
+
 // neededFields are the required fields of an input object that no flag of
 // their own gives (Arg.Needs), as dotted paths under prefix: an object or
 // a list of objects, or any field below the flattened levels (a scalar at

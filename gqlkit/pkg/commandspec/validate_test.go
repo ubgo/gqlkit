@@ -99,7 +99,7 @@ func TestValidate(t *testing.T) {
 		{"argument: short", arg(Arg{Short: "vv"}), "one letter"},
 		{"argument: needs on a string", arg(Arg{Needs: []string{"x"}}), "Needs is for a whole input-object argument"},
 		{"argument: secret positional", arg(Arg{Secret: true, Positional: 1}), "cannot be positional"},
-		{"argument: secret int", arg(Arg{Kind: ArgInt, Secret: true}), "single string"},
+		{"argument: secret int", arg(Arg{Kind: ArgInt, Secret: true}), "only a single string, JSON or input-object argument"},
 		{"argument: two sources", arg(Arg{Source: &ArgSource{Value: "a", Resolve: "b"}}), "are exclusive"},
 		{"argument: unknown value", arg(Arg{Source: &ArgSource{Value: "nope"}}), `no value named "nope"`},
 		{"argument: unknown resolver", arg(Arg{Source: &ArgSource{Resolve: "nope"}}), `"nope" is not in Arguments`},
