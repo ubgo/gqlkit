@@ -96,6 +96,16 @@ func noAnswerHandler(c *Ctx) error {
 		_, err = c.Call("drop", map[string]any{"id": "i1"})
 	case "page":
 		_, err = c.Call("page", nil)
+	case "print":
+		var r *Result
+		if r, err = c.Call("item", map[string]any{"id": "i1"}); err == nil {
+			return c.Print(r)
+		}
+	case "partial":
+		var r *Result
+		if r, err = c.CallAll("page", nil); err == nil {
+			err = r.Partial()
+		}
 	case "all":
 		_, err = c.CallAll("page", nil)
 	case "query":

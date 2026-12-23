@@ -146,7 +146,7 @@ stdout:
   | 
   | ## Errors and exit codes
   | 
-  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}.
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one (exit 11 too), else a name below.
   | 
   | - 0: ok
   | - 1: api_error

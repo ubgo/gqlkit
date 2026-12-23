@@ -213,9 +213,11 @@ const (
 	CodeUnavailable          = "unavailable"
 	CodeSchemaMismatch       = "schema_mismatch"
 	CodeConfirmationRequired = "confirmation_required"
-	CodePartial              = "partial"
-	CodeInterrupted          = "interrupted"
-	CodeOutputFailed         = "output_failed"
+	// CodePartial: data and errors came back and the server gave the error
+	// no code of its own (exit 11 either way).
+	CodePartial      = "partial"
+	CodeInterrupted  = "interrupted"
+	CodeOutputFailed = "output_failed"
 	// CodeHook: a hook failed with an error of no exit code of its own.
 	CodeHook = "hook_failed"
 	// CodeInternal: the app's Go code used the runner wrongly (Ctx.Call of

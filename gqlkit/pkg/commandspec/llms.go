@@ -523,7 +523,7 @@ func (p *llmsPage) commandOutput(c *Command) {
 
 func (p *llmsPage) errors() {
 	p.w("## Errors and exit codes\n\n")
-	p.w("An error is one JSON line on stderr: {\"code\",\"message\",\"exit\",\"path\",\"requestId\"}.\n\n")
+	p.w("An error is one JSON line on stderr: {\"code\",\"message\",\"exit\",\"path\",\"requestId\"}. `code` is the server's error code when it gave one (exit 11 too), else a name below.\n\n")
 	for _, e := range ExitCodes(p.l) {
 		n, _ := strconv.Atoi(e[0])
 		if sub := ExitSubCodes[n]; len(sub) > 0 {

@@ -447,7 +447,7 @@ exit: 11
 stdout:
   | {"ping":"pong","fail":null}
 stderr:
-  | {"code":"partial","message":"(not shown) called","exit":11,"path":["fail"]}
+  | {"code":"MOCK_FAILURE","message":"(not shown) called","exit":11,"path":["fail"]}
 request 1: { ping fail }
   variables: null
 
@@ -707,7 +707,7 @@ stdout:
   | 
   | ## Errors and exit codes
   | 
-  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}.
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one (exit 11 too), else a name below.
   | 
   | - 0: ok
   | - 1: api_error

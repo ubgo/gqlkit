@@ -210,7 +210,7 @@ func docExits() []docExit {
 			return runIn(e, "", "drop", "--id", "i1", "--confirm", "i2")
 		}, claims: []docClaim{{"flags.md", "That value, without a terminal; another is "}}},
 		{exit: commandspec.ExitNotFound, run: shopRun(answer("order", `{"data":{"order":null}}`), "order", "get", "o1"), claims: []docClaim{
-			{"README.md", "and a get that finds nothing ("}, {"agents.md", "a query for one object answered `null` is "},
+			{"README.md", "and a get that finds nothing ("}, {"agents.md", "a query for one object answered `null` is "}, {"agents.md", "Ask for something missing ("},
 			{"example-walkthrough.md", "comes back `null` is "}, {"getting-started.md", "single nullable object that comes back `null` "}, {"llms.txt", "A single nullable object answered `null` "},
 		}},
 		{exit: commandspec.ExitNotFound, run: shopRun(failWith("record.not_found", 200), "order", "get", "o1"), claims: []docClaim{

@@ -253,7 +253,10 @@ func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 	}
 	e := inv.mapError(resp, resp.Errors[0])
 	if ans := (&answer{Response: resp, data: data}); ans.rootValue(c) {
-		e.Exit, e.Code = commandspec.ExitPartial, commandspec.CodePartial
+		e.Exit = commandspec.ExitPartial
+		if inv.serverCode(resp.Errors[0]) == "" {
+			e.Code = commandspec.CodePartial
+		}
 		return ans, e
 	}
 	return nil, e
@@ -267,17 +270,23 @@ func noAnswer(requestID string) *Error {
 	return e
 }
 
-// mapError maps an error (its code at List.Errors.CodePath, else the HTTP
-// status) to an exit code and a message.
-func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
-	code := ""
+// serverCode is the code the server gave an error (at List.Errors.CodePath);
+// "" when it gave none.
+func (inv *invocation) serverCode(e GraphQLError) string {
 	var plain any
-	if b, err := json.Marshal(first); err == nil {
+	if b, err := json.Marshal(e); err == nil {
 		_ = json.Unmarshal(b, &plain)
 	}
 	if v, ok, _ := jqx.One(inv.list.Errors.CodePath, plain, nil); ok {
-		code = textOf(v)
+		return textOf(v)
 	}
+	return ""
+}
+
+// mapError maps an error (its code at List.Errors.CodePath, else the HTTP
+// status) to an exit code and a message.
+func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
+	code := inv.serverCode(first)
 	status := 0
 	if resp.Status != 0 && resp.Status != http.StatusOK {
 		status = resp.Status

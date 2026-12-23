@@ -39,8 +39,9 @@ func (r *Result) Decode(v any) error {
 
 // Partial is the exit-11 error of an answer that is not whole (nil when
 // it is): an answer with data and errors, or a paged run (Ctx.CallAll)
-// whose pages the server said go on but could not be followed (codes
-// partial, paging_cut, paging_loop). c.Print of the Result returns it
+// whose pages the server said go on but could not be followed (code
+// paging_cut or paging_loop; an answer with errors has the server's code,
+// or partial when it gave none). c.Print of the Result returns it
 // after printing; a handler that reads the items itself (a count, a
 // report) checks it so a cut list is not taken as the whole one.
 func (r *Result) Partial() error {
