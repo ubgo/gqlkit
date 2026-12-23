@@ -278,8 +278,8 @@ func checkObjectDefaults(t *testing.T, schema *ast.Schema, list []byte, name str
 		if !sent {
 			opts = commandspec.PlainValue(arg.DefaultValue)
 		}
-		server := plainJSON(t, map[string]any{"opts": acting(schema, arg.Type, opts)}).(map[string]any)
-		if said := plainJSON(t, seen); !reflect.DeepEqual(said, server) && (sent || arg.DefaultValue != nil) {
+		server := asJSON(t, map[string]any{"opts": acting(schema, arg.Type, opts)}).(map[string]any)
+		if said := asJSON(t, seen); !reflect.DeepEqual(said, server) && (sent || arg.DefaultValue != nil) {
 			t.Errorf("%s: the condition reads %v, the server acts on %v", at(args), said, server)
 		}
 		for _, f := range d.Command.Flags {
@@ -295,7 +295,7 @@ func checkObjectDefaults(t *testing.T, schema *ast.Schema, list []byte, name str
 			case hidden && f.Arg == "opts":
 				continue
 			case said && f.Arg == "opts":
-				v = plainJSON(t, acting(schema, arg.Type, v))
+				v = asJSON(t, acting(schema, arg.Type, v))
 			case said && strings.HasSuffix(f.Arg, ".id"):
 				v = fmt.Sprint(v)
 			}
@@ -378,17 +378,3 @@ func checkObjectDefaults(t *testing.T, schema *ast.Schema, list []byte, name str
 }
 
 func parentName(name string) string { return name[:max(strings.LastIndex(name, "."), 0)] }
-
-// plainJSON is v as JSON reads it back.
-func plainJSON(t *testing.T, v any) any {
-	t.Helper()
-	b, err := json.Marshal(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out any
-	if err := json.Unmarshal(b, &out); err != nil {
-		t.Fatal(err)
-	}
-	return out
-}

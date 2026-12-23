@@ -78,7 +78,7 @@ type Query { a: Int } type Mutation { drop(id: ID!, role: Role, ticket: Ticket, 
 			t.Errorf("{%s}: %v, want %q", name, err, c.want)
 		}
 	}
-	one := func(m *commandgen.Model, c *commandspec.Command) { // only ticket has the field left
+	one := func(_ *commandgen.Model, c *commandspec.Command) { // only ticket has the field left
 		var args []*commandspec.Arg
 		for _, a := range c.Args {
 			if a.Var != "other" {

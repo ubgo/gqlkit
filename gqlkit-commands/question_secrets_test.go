@@ -54,9 +54,9 @@ func questionEnv(t *testing.T, kind string, then func(c *Ctx, secret string) err
 		m.Secrets.Fields = []string{"Sess.token", "Sess.code"}
 		m.Field("enter").Arg("password").Secret = true
 		m.Field("enter").Arg("creds.token").Secret = true
-		m.Add(&commandspec.Command{Name: "ask", Kind: commandspec.KindCustom, Summary: "Ask", Custom: &commandspec.CustomSpec{
-			Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{"key-stdin": {Type: commandspec.CustomFlagBool}},
-		}})
+		ask := runCommand(map[string]*commandspec.CustomFlag{"key-stdin": {Type: commandspec.CustomFlagBool}})
+		ask.Name = "ask"
+		m.Add(ask)
 		return nil
 	})))
 	e.fake.on("sess", `{"token":"sess-answer-value","code":48151623}`)

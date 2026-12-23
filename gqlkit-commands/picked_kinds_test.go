@@ -159,9 +159,7 @@ func checkPicked(t *testing.T, list []byte, at, place, by, answer string, takes 
 		if !takes(v) {
 			t.Errorf("%s: answered %s, sent %#v", at, answer, v)
 		}
-		// The value itself: "7" for an Int is 7. A time is written anew.
-		was, now := strings.Trim(answer, `"`), fmt.Sprint(v)
-		if _, isObj := v.(map[string]any); !isObj && !strings.HasPrefix(answer, "[") && !strings.Contains(was, "-") && !strings.Contains(now, "-") && !strings.Contains(was, "{") && !strings.EqualFold(was, now) && !(v == true && was == "1") && !(v == false && was == "0") {
+		if !sameValue(answer, v) {
 			t.Errorf("%s: answered %s, sent %#v", at, answer, v)
 		}
 		return true
@@ -175,4 +173,15 @@ func checkPicked(t *testing.T, list []byte, at, place, by, answer string, takes 
 		t.Errorf("%s: the error shows the answer: %s", at, r.stderr)
 	}
 	return false
+}
+
+// sameValue reports whether v, sent for an answer, is its value in the
+// argument's type (7 for "7", BIG for "big"). A time, which is
+// written anew, a list and an object are not compared.
+func sameValue(answer string, v any) bool {
+	was, now := strings.Trim(answer, `"`), fmt.Sprint(v)
+	if _, isObj := v.(map[string]any); isObj || strings.ContainsAny(was, "-{[") || strings.Contains(now, "-") {
+		return true
+	}
+	return strings.EqualFold(was, now) || v == true && was == "1" || v == false && was == "0"
 }
