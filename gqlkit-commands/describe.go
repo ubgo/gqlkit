@@ -78,17 +78,7 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 		values = []any{}
 	}
 	out.Set("values", values)
-	groups := []any{}
-	for _, g := range l.GroupPaths() {
-		o := newObject()
-		o.Set("name", g)
-		if a := l.Groups[g]; len(a) > 0 {
-			o.Set("aliases", a)
-		}
-		o.Set("summary", l.GroupSummary(g))
-		groups = append(groups, o)
-	}
-	out.Set("groups", groups)
+	out.Set("groups", describeGroups(l))
 	var cmds []any
 	for _, c := range l.Commands {
 		cmds = append(cmds, inv.describeOne(c))
@@ -409,13 +399,7 @@ func (inv *invocation) describeTree(cc *cobra.Command) *output.Object {
 	if cc.Example != "" {
 		o.Set("example", cc.Example)
 	}
-	var subs []string
-	for _, sub := range cc.Commands() {
-		if !sub.Hidden {
-			subs = append(subs, sub.Name())
-		}
-	}
-	if subs != nil {
+	if subs := visibleSubs(cc); subs != nil {
 		o.Set("commands", subs)
 	}
 	if inv.ours[cc] {
@@ -505,3 +489,30 @@ const (
 	describeKindBuiltin = "builtin"
 	describeKindApp     = "app"
 )
+
+// describeGroups describes the list's visible groups: name, other names
+// and summary.
+func describeGroups(l *commandspec.List) []any {
+	groups := []any{}
+	for _, g := range l.GroupPaths() {
+		o := newObject()
+		o.Set("name", g)
+		if a := l.Groups[g]; len(a) > 0 {
+			o.Set("aliases", a)
+		}
+		o.Set("summary", l.GroupSummary(g))
+		groups = append(groups, o)
+	}
+	return groups
+}
+
+// visibleSubs names the commands under cc that help shows.
+func visibleSubs(cc *cobra.Command) []string {
+	var subs []string
+	for _, sub := range cc.Commands() {
+		if !sub.Hidden {
+			subs = append(subs, sub.Name())
+		}
+	}
+	return subs
+}

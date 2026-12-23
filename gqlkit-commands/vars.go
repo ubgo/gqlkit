@@ -56,16 +56,8 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 
 	// A secret given in argv is refused before anything else runs
 	// (resolver lookups included), so a refused call sends nothing.
-	for _, a := range c.Args {
-		if _, ok := preset[a.Name]; ok || a.Positional > 0 || a.Flag == "" || !fs.Changed(a.Flag) {
-			continue
-		}
-		if a.Secret {
-			return nil, nil, secretInArgv(a)
-		}
-		if f := secretField(c, a); f != nil && inv.inlineJSON(a, fs.String(a.Flag)) {
-			return nil, nil, secretFieldInArgv(a, f)
-		}
+	if err := inv.refuseSecretsInArgv(fs, c, preset); err != nil {
+		return nil, nil, err
 	}
 
 	// Whole-object flags first, so field flags override their fields.
@@ -99,6 +91,23 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 		return nil, nil, err
 	}
 	return vars, secret, nil
+}
+
+// refuseSecretsInArgv fails when a secret argument, or the JSON of an
+// object with a secret field, was given on the command line.
+func (inv *invocation) refuseSecretsInArgv(fs Flags, c *commandspec.Command, preset map[string]any) error {
+	for _, a := range c.Args {
+		if _, ok := preset[a.Name]; ok || a.Positional > 0 || a.Flag == "" || !fs.Changed(a.Flag) {
+			continue
+		}
+		if a.Secret {
+			return secretInArgv(a)
+		}
+		if f := secretField(c, a); f != nil && inv.inlineJSON(a, fs.String(a.Flag)) {
+			return secretFieldInArgv(a, f)
+		}
+	}
+	return nil
 }
 
 // positionals are a command's positional arguments in order.
@@ -381,10 +390,8 @@ func (inv *invocation) parse(a *commandspec.Arg, s string) (any, bool, error) {
 			}
 		}
 		return nil, false, usage("%s must be one of %s", label, strings.Join(a.Choices, ", "))
-	case commandspec.ArgTime:
-		return inv.parseTime(label, s)
-	case commandspec.ArgDate:
-		return inv.parseDate(label, s)
+	case commandspec.ArgTime, commandspec.ArgDate:
+		return inv.parseWhen(label, s, a.Kind)
 	case commandspec.ArgJSON, commandspec.ArgObject:
 		text, err := inv.readRef(a, s)
 		if err != nil {
@@ -402,34 +409,28 @@ func (inv *invocation) parse(a *commandspec.Arg, s string) (any, bool, error) {
 	return s, true, nil
 }
 
-// parseTime takes RFC 3339, a date, or an age: "24h", "7d", "2w" (or
-// "-7d") mean that long before now, "+7d" that long after it.
-func (inv *invocation) parseTime(label, s string) (any, bool, error) {
-	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
-		return t.Format(time.RFC3339Nano), true, nil
-	}
-	if t, err := time.Parse(time.DateOnly, s); err == nil {
-		return t.Format(time.RFC3339), true, nil
-	}
-	if t, ok := inv.relativeTime(s); ok {
-		return t.Format(time.RFC3339), true, nil
-	}
-	return nil, false, usage("%s takes a time (%s)", label, commandspec.TimeForms(inv.list, commandspec.ArgTime))
-}
-
-// parseDate takes a day (YYYY-MM-DD), the day of an RFC 3339 time, or an
-// age as parseTime, and sends the day.
-func (inv *invocation) parseDate(label, s string) (any, bool, error) {
-	if t, err := time.Parse(time.DateOnly, s); err == nil {
-		return t.Format(time.DateOnly), true, nil
+// parseWhen reads a time or a date flag. A time takes RFC 3339, a date or
+// an age: "24h", "7d", "2w" (or "-7d") mean that long before now, "+7d"
+// that long after it. A date takes the same and sends the day
+// (YYYY-MM-DD).
+func (inv *invocation) parseWhen(label, s, kind string) (any, bool, error) {
+	layout, noun := time.RFC3339, "time"
+	if kind == commandspec.ArgDate {
+		layout, noun = time.DateOnly, "date"
 	}
 	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
-		return t.Format(time.DateOnly), true, nil
+		if kind == commandspec.ArgTime {
+			layout = time.RFC3339Nano
+		}
+		return t.Format(layout), true, nil
+	}
+	if t, err := time.Parse(time.DateOnly, s); err == nil {
+		return t.Format(layout), true, nil
 	}
 	if t, ok := inv.relativeTime(s); ok {
-		return t.Format(time.DateOnly), true, nil
+		return t.Format(layout), true, nil
 	}
-	return nil, false, usage("%s takes a date (%s)", label, commandspec.TimeForms(inv.list, commandspec.ArgDate))
+	return nil, false, usage("%s takes a %s (%s)", label, noun, commandspec.TimeForms(inv.list, kind))
 }
 
 // relativeTime reads an age when List.Flags.Time.Relative is on: no sign

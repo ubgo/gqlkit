@@ -84,7 +84,7 @@ func (f Flags) Strings(name string) []string {
 	}
 	items := v.GetSlice()
 	d := f.custom[name]
-	if d == nil || !(f.comma == commandspec.CommaAll || f.comma == commandspec.CommaEnums && len(d.Choices) > 0) {
+	if d == nil || f.comma != commandspec.CommaAll && (f.comma != commandspec.CommaEnums || len(d.Choices) == 0) {
 		return items
 	}
 	var out []string
@@ -161,9 +161,18 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 	})
 	add(commandspec.FlagJSON, func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (same as -o json)") })
 	add(commandspec.FlagJQ, func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") })
-	// Where each fitting flag goes is commandspec.RunnerAddsWith, which
-	// llms.txt and describe read too (a flag the app set Everywhere goes
-	// on every command).
+	inv.fittingFlags(fs, c, add)
+	if len(errs) > 0 {
+		return errors.New(strings.Join(errs, "; "))
+	}
+	return nil
+}
+
+// fittingFlags adds the translation flags that go only where they fit.
+// Where each goes is commandspec.RunnerAddsWith, which llms.txt and
+// describe read too (a flag the app set Everywhere goes on every command).
+func (inv *invocation) fittingFlags(fs *pflag.FlagSet, c *commandspec.Command, add func(flag string, define func(name, short string))) {
+	g := &inv.g
 	fits := func(flag string) bool { return commandspec.RunnerAddsWith(inv.list, c, flag, inv.app.opts.Flags) }
 	if fits(commandspec.FlagSelect) {
 		add(commandspec.FlagSelect, func(n, s string) {
@@ -186,10 +195,6 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 	if fits(commandspec.FlagNoHeaders) {
 		add(commandspec.FlagNoHeaders, func(n, s string) { fs.BoolVarP(&g.noHeaders, n, s, false, "tables without a header row") })
 	}
-	if len(errs) > 0 {
-		return errors.New(strings.Join(errs, "; "))
-	}
-	return nil
 }
 
 // appFlag is how one of the app's persistent flags is spelled when name or
