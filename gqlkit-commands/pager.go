@@ -42,12 +42,31 @@ type pager struct {
 	partial *Error
 }
 
-// runPaged runs a command page by page and prints the items.
-func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool) error {
+// runPaged runs a command page by page and prints the items, streaming
+// them when the output allows.
+func (inv *invocation) runPaged(c *commandspec.Command, cl *call) error {
 	f, err := inv.formatFor(c, true)
 	if err != nil {
 		return err
 	}
+	p := inv.newPager(c, cl, f, true)
+	if err := p.run(); err != nil {
+		return err
+	}
+	if !p.stream {
+		if err := inv.printAs(c, p.items, f); err != nil {
+			return err
+		}
+	}
+	if p.partial != nil {
+		return p.partial
+	}
+	return nil
+}
+
+// newPager is the pager of a paged run of c, at its first page. With
+// mayStream a piped JSON run prints each item as it comes.
+func (inv *invocation) newPager(c *commandspec.Command, cl *call, f format, mayStream bool) *pager {
 	spec := c.Paging
 	p := &pager{
 		inv: inv, c: c, cl: cl, spec: spec, f: f,
@@ -63,21 +82,31 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, mayStream bool
 		p.max, p.limited = inv.g.limit, true
 	}
 	p.startAt(cl.vars)
+	return p
+}
+
+// run gets every page up to the stop.
+func (p *pager) run() error {
 	for more := true; more; {
+		var err error
 		if more, err = p.next(); err != nil {
 			return err
 		}
 	}
-	if !p.stream {
-		if err := inv.printAs(c, p.items, f); err != nil {
-			return err
-		}
-	}
-	if p.partial != nil {
-		return p.partial
-	}
 	return nil
 }
+
+// pageSize is the size the next request asks for: never more than the
+// items left before the stop (numbered pages keep one size).
+func (p *pager) pageSize() int {
+	if p.pageArg == nil {
+		return min(p.size, p.max-p.count)
+	}
+	return p.size
+}
+
+// firstVars are the variables of the first page's request.
+func (p *pager) firstVars() map[string]any { return p.vars(p.pageSize()) }
 
 // startAt takes the page size and the position the person gave: --all then
 // reads from there on, in pages of that size.
@@ -140,10 +169,7 @@ func (inv *invocation) needsPager(c *commandspec.Command, vars map[string]any) b
 
 // next gets one page and reports whether another follows.
 func (p *pager) next() (bool, error) {
-	size := p.size
-	if p.pageArg == nil {
-		size = min(size, p.max-p.count)
-	}
+	size := p.pageSize()
 	pg := *p.cl
 	pg.vars = p.vars(size)
 	data, partial, err := p.inv.call(&pg)

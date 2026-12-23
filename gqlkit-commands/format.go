@@ -79,10 +79,10 @@ func (inv *invocation) pretty() bool {
 // printResult writes a command's answer: mask, --jq, --limit, format.
 func (inv *invocation) printResult(c *commandspec.Command, r *Result) error {
 	field := ""
-	if c != nil && !commandspec.IsTrue(inv.list.Output.Unwrap) {
+	if c != nil && !commandspec.IsTrue(inv.list.Output.Unwrap) && !r.items {
 		field = c.Field
 	}
-	if err := inv.print(c, output.Clone(r.data), c != nil && c.List, field); err != nil {
+	if err := inv.print(c, output.Clone(r.data), r.items || c != nil && c.List, field); err != nil {
 		return err
 	}
 	if r.partial != nil {

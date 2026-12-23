@@ -80,8 +80,11 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 }
 
 // Call runs a generated command by name with the same sender (auth),
-// values, resolvers, hooks and error mapping; the runner never retries. vars are keyed by argument
-// name and may leave out bound and resolved arguments. No confirmation is
+// values, resolvers, hooks and error mapping; the runner never retries.
+// vars are keyed by argument name and may leave out bound and resolved
+// arguments. On the command the handler replaces, --all and --limit page
+// the call as on the generated command, and the items come back as one
+// list. No confirmation is
 // asked: the custom command decides that (Confirm). A query for one
 // object that answers null returns the exit-5 not_found error, as the
 // generated command does (errors.As to an *Error with Code
@@ -109,10 +112,18 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 		}
 	}
 	cl := &call{command: cmd.Name, field: cmd.Field, kind: commandKind(cmd), doc: doc, vars: v, secretVars: secret, sensitive: cmd.Sensitive}
-	if c.inv.g.dryRun {
-		return nil, c.inv.printDryRun(cmd, cl)
+	paged := false
+	if cmd == c.command {
+		// The command this handler replaces: its --all and --limit are
+		// about this call, as on the generated command.
+		if paged, err = c.inv.pages(cmd, cl); err != nil {
+			return nil, err
+		}
 	}
-	return c.inv.callResult(cmd, cl)
+	if c.inv.g.dryRun {
+		return nil, c.inv.dryRunCall(cmd, cl, paged)
+	}
+	return c.inv.fetch(cmd, cl, paged)
 }
 
 // DryRun reports whether --dry-run was given; Call and Query then print the

@@ -21,6 +21,9 @@ type Result struct {
 	data    any
 	command *commandspec.Command
 	partial *Error
+	// items marks the items of every page a paged run collected: printed
+	// as a list, never put back under the command's field.
+	items bool
 }
 
 // Decode unmarshals the answer into v.
@@ -72,34 +75,87 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 }
 
 // execGenerated builds and sends a generated command. With --dry-run it
-// prints the request and returns nil, nil; with --all (and streaming
-// allowed) it prints the pages itself and returns nil, nil.
+// prints the request (a paged run's first page) and returns nil, nil; with
+// --all (and streaming allowed) it prints the pages itself and returns
+// nil, nil. Without streaming (a wrapper's next) the pages' items come back
+// as the Result.
 func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, args []string, mayStream bool) (*Result, error) {
 	cl, err := inv.prepare(cc, c, args)
 	if err != nil {
 		return nil, err
 	}
+	paged, err := inv.pages(c, cl)
+	if err != nil {
+		return nil, err
+	}
 	if inv.g.dryRun {
-		return nil, inv.printDryRun(c, cl)
+		return nil, inv.dryRunCall(c, cl, paged)
 	}
 	if err := inv.confirm(c, cl); err != nil {
 		return nil, err
 	}
+	if paged && mayStream {
+		return nil, inv.runPaged(c, cl)
+	}
+	return inv.fetch(c, cl, paged)
+}
+
+// pages reports whether a run of c pages (--all, or a --limit one request
+// cannot hold); --all on a command that is not paged is a usage error.
+// A --limit one request holds goes into the page-size argument.
+func (inv *invocation) pages(c *commandspec.Command, cl *call) (bool, error) {
 	if inv.g.all {
 		if c.Paging == nil {
-			return nil, usage("%s is not paged; %s applies to paged list commands", c.Name, inv.flagName(commandspec.FlagAll))
+			return false, usage("%s is not paged; %s applies to paged list commands", c.Name, inv.flagName(commandspec.FlagAll))
 		}
-		return nil, inv.runPaged(c, cl, mayStream)
+		return true, nil
 	}
 	if inv.needsPager(c, cl.vars) {
-		return nil, inv.runPaged(c, cl, mayStream)
+		return true, nil
 	}
 	if inv.g.limit > 0 && c.Paging != nil && c.Paging.Limit != "" {
 		if a := c.Arg(c.Paging.Limit); a != nil {
 			setVar(cl.vars, a, inv.g.limit)
 		}
 	}
-	return inv.callResult(c, cl)
+	return false, nil
+}
+
+// dryRunCall prints the request a run sends first: for a paged run the
+// first page's, with its size and position.
+func (inv *invocation) dryRunCall(c *commandspec.Command, cl *call, paged bool) error {
+	if !paged {
+		return inv.printDryRun(c, cl)
+	}
+	f, err := inv.formatFor(c, true)
+	if err != nil {
+		return err
+	}
+	first := *cl
+	first.vars = inv.newPager(c, cl, f, false).firstVars()
+	return inv.printDryRun(c, &first)
+}
+
+// fetch sends a prepared call without printing: paged, every page's items
+// (as many as --limit or the run's stop allow) as one list Result.
+func (inv *invocation) fetch(c *commandspec.Command, cl *call, paged bool) (*Result, error) {
+	if !paged {
+		return inv.callResult(c, cl)
+	}
+	f, err := inv.formatFor(c, true)
+	if err != nil {
+		return nil, err
+	}
+	p := inv.newPager(c, cl, f, false)
+	if err := p.run(); err != nil {
+		return nil, err
+	}
+	res, err := newResult(c, p.items, p.partial)
+	if err != nil {
+		return nil, err
+	}
+	res.items = true
+	return res, nil
 }
 
 // callResult sends a generated command's call and makes its Result. A get
