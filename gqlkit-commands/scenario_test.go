@@ -125,6 +125,9 @@ type step struct {
 	list func(l *commandspec.List)
 	// setup, when set, runs after the scenario's setup.
 	setup func(a *App, r *scenRun)
+	// root, when set, runs after the scenario's root: the app's own
+	// commands and flags of this run.
+	root func(root *cobra.Command)
 	// answers are whole answer bodies the server gives whatever is asked,
 	// one per request, the last one again after that.
 	answers []string
@@ -155,8 +158,9 @@ type step struct {
 // scenExpect checks one run; fill puts the sentinel values into a text.
 type scenExpect func(r result, log []scenLogged, fill func(string) string) error
 
-// findingRe is the note of a line that replays a finding from round 5 on.
-var findingRe = regexp.MustCompile(`^F\d+`)
+// findingRe is the note of a line that replays a finding from round 5 on
+// (F in round 5, H in round 6).
+var findingRe = regexp.MustCompile(`^[FH]\d+`)
 
 // expect adds an expectation.
 func (s step) expect(f scenExpect) step {
@@ -337,6 +341,9 @@ func (s step) edited(f func(l *commandspec.List)) step { s.list = f; return s }
 // registered adds Go registrations for this run.
 func (s step) registered(f func(a *App, r *scenRun)) step { s.setup = f; return s }
 
+// rooted adds the app's own commands and flags for this run.
+func (s step) rooted(f func(root *cobra.Command)) step { s.root = f; return s }
+
 // scenProbe is one generator run with an extra hook; run reports what
 // came back (an error, notes, files).
 type scenProbe struct {
@@ -350,6 +357,8 @@ type scenProbe struct {
 	// its error must hold.
 	builds bool
 	fails  string
+	// reports are texts the reported outcome must hold.
+	reports []string
 }
 
 // positionalProbe is a probe that makes an argument of field positional.
@@ -382,8 +391,9 @@ type scenCall struct {
 	N int
 	// Shape is the shape of the answer's secrets ("" is SEKRET-<name>).
 	Shape string
-	// Body is the request as sent.
-	Body string
+	// Body is the request as sent; Host is the server's address, for an
+	// answer that names it (a redirect).
+	Body, Host string
 }
 
 // scenSecret is a sentinel of a shape.
@@ -596,7 +606,7 @@ func (s *scenServer) serve(w http.ResponseWriter, r *http.Request) {
 		s.counts[f.Name]++
 		n, shape := s.counts[f.Name], s.shape
 		s.mu.Unlock()
-		last = &scenCall{Field: f.Name, Args: f.ArgumentMap(coerced), Vars: vars, Mode: mode, Header: r.Header, N: n, Shape: shape, Body: string(body)}
+		last = &scenCall{Field: f.Name, Args: f.ArgumentMap(coerced), Vars: vars, Mode: mode, Header: r.Header, N: n, Shape: shape, Body: string(body), Host: r.Host}
 		v := s.resolve(last)
 		switch a := v.(type) {
 		case scenRaw:
@@ -832,7 +842,7 @@ func sameJSON(a, b string) bool {
 
 // scenarios lists every round's apps.
 func scenarios() []*scenario {
-	return slices.Concat(round1Scenarios(), round2Scenarios(), round3Scenarios(), round4Scenarios(), round5Scenarios())
+	return slices.Concat(round1Scenarios(), round2Scenarios(), round3Scenarios(), round4Scenarios(), round5Scenarios(), round6Scenarios())
 }
 
 // TestScenarios replays every blind round's app (see the top of this file).
@@ -898,6 +908,11 @@ func (sc *scenario) replay(t *testing.T) {
 		default:
 			got = "built"
 		}
+		for _, want := range p.reports {
+			if !strings.Contains(got, want) {
+				t.Errorf("probe %s: want %q in the outcome, got %s", p.note, want, got)
+			}
+		}
 		fmt.Fprintf(&tx, "## probe %s\n%s\n", p.note, indent(strings.ReplaceAll(got, tmp, "«tmp»")))
 	}
 
@@ -944,7 +959,12 @@ func (sc *scenario) runChecked(t *testing.T, srv *scenServer, listBytes []byte, 
 		dres, dlog := sc.runStep(t, srv, listBytes, dry, work)
 		var plan struct{ Variables json.RawMessage }
 		_ = json.Unmarshal([]byte(dres.stdout), &plan)
-		if len(dlog) > 0 || !sameJSON(string(plan.Variables), log[0].Vars) {
+		// A request without variables leaves them out; its dry run shows {}.
+		sent := log[0].Vars
+		if sent == "null" {
+			sent = "{}"
+		}
+		if len(dlog) > 0 || !sameJSON(string(plan.Variables), sent) {
 			t.Errorf("%s: the dry run shows %s, the server got %s", where, dres.stdout, log[0].Vars)
 		}
 	}
@@ -1129,6 +1149,9 @@ func (sc *scenario) runStep(t *testing.T, srv *scenServer, listBytes []byte, st 
 	root := &cobra.Command{Use: sc.app, Short: "The " + sc.app + " app"}
 	if sc.root != nil {
 		sc.root(root)
+	}
+	if st.root != nil {
+		st.root(root)
 	}
 	url := srv.srv.URL + "/graphql"
 	if st.hostURL != "" {

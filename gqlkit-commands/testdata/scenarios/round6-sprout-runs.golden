@@ -1,0 +1,1002 @@
+# Scenario round6-sprout-runs: rewritten by go test -run TestScenarios/round6-sprout-runs -update; review every change.
+
+## generator summary
+  | paged:
+  |   bed list (beds): offset
+  |   plant list (plants): cursor
+  | not paged (fetched once, as the server answers):
+  |   device list (devices)
+  |   plant names (plantNames)
+  |   reading list (readings)
+  |   setting export (exportSettings)
+  |   setting list (settings)
+  | hints (nothing changed; a hook can switch these on):
+  |   scalar Decimal: arguments take it as a string; set Config.Scalars["Decimal"] (one of string, int, float, bool, time, date, json) to parse it
+  |   setting set: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
+
+## ok: the dry run is what is sent
+$ sprout 
++ plant list
+  exit 0
+  | {"items":[{"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}},{"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}],"next":"c2","total":7}
+  request 1 variables: null
++ plant list --all
+  exit 0
+  | {"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p3","name":"Basil 3","status":"GROWING","organic":false,"height":4.5,"price":3.10,"count":9007199254740993,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":3},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p4","name":"Basil 4","status":"GROWING","organic":true,"height":6,"price":4.10,"count":9007199254740994,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":4},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p5","name":"Basil 5","status":"GROWING","organic":false,"height":7.5,"price":5.10,"count":9007199254740995,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":5},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p6","name":"Basil 6","status":"GROWING","organic":true,"height":9,"price":6.10,"count":9007199254740996,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":6},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p7","name":"Basil 7","status":"GROWING","organic":false,"height":10.5,"price":7.10,"count":9007199254740997,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":7},"bed":{"id":"b1","name":"North","note":null}}
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"c3","limit":3}
+  request 3 variables: {"after":"c6","limit":3}
++ plant list --all --limit 2
+  exit 0
+  | {"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}
+  request 1 variables: {"limit":2}
++ plant list --limit 5
+  exit 0
+  | {"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p3","name":"Basil 3","status":"GROWING","organic":false,"height":4.5,"price":3.10,"count":9007199254740993,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":3},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p4","name":"Basil 4","status":"GROWING","organic":true,"height":6,"price":4.10,"count":9007199254740994,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":4},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p5","name":"Basil 5","status":"GROWING","organic":false,"height":7.5,"price":5.10,"count":9007199254740995,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":5},"bed":{"id":"b1","name":"North","note":null}}
+  request 1 variables: {"limit":5}
++ plant list --after c2 --all
+  exit 0
+  | {"id":"p3","name":"Basil 3","status":"GROWING","organic":false,"height":4.5,"price":3.10,"count":9007199254740993,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":3},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p4","name":"Basil 4","status":"GROWING","organic":true,"height":6,"price":4.10,"count":9007199254740994,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":4},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p5","name":"Basil 5","status":"GROWING","organic":false,"height":7.5,"price":5.10,"count":9007199254740995,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":5},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p6","name":"Basil 6","status":"GROWING","organic":true,"height":9,"price":6.10,"count":9007199254740996,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":6},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p7","name":"Basil 7","status":"GROWING","organic":false,"height":10.5,"price":7.10,"count":9007199254740997,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":7},"bed":{"id":"b1","name":"North","note":null}}
+  request 1 variables: {"after":"c2","limit":3}
+  request 2 variables: {"after":"c5","limit":3}
++ plant list --all --after= --status ready
+  exit 0
+  | {"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p3","name":"Basil 3","status":"GROWING","organic":false,"height":4.5,"price":3.10,"count":9007199254740993,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":3},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p4","name":"Basil 4","status":"GROWING","organic":true,"height":6,"price":4.10,"count":9007199254740994,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":4},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p5","name":"Basil 5","status":"GROWING","organic":false,"height":7.5,"price":5.10,"count":9007199254740995,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":5},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p6","name":"Basil 6","status":"GROWING","organic":true,"height":9,"price":6.10,"count":9007199254740996,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":6},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p7","name":"Basil 7","status":"GROWING","organic":false,"height":10.5,"price":7.10,"count":9007199254740997,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":7},"bed":{"id":"b1","name":"North","note":null}}
+  request 1 variables: {"after":"","limit":3,"status":"READY"}
+  request 2 variables: {"after":"c3","limit":3,"status":"READY"}
+  request 3 variables: {"after":"c6","limit":3,"status":"READY"}
++ bed list --limit 2 --offset 1
+  exit 0
+  | {"id":"b2","name":"Bed 2","note":null}
+  | {"id":"b3","name":"Bed 3","note":null}
+  request 1 variables: {"limit":2,"offset":1}
++ bed list --offset 3 --all
+  exit 0
+  | {"id":"b4","name":"Bed 4","note":null}
+  | {"id":"b5","name":"Bed 5","note":null}
+  | {"id":"b6","name":"Bed 6","note":null}
+  | {"id":"b7","name":"Bed 7","note":null}
+  request 1 variables: {"limit":3,"offset":3}
+  request 2 variables: {"limit":3,"offset":6}
++ bed
+  exit 0
+  | [{"id":"b1","name":"Bed 1","note":null},{"id":"b2","name":"Bed 2","note":null},{"id":"b3","name":"Bed 3","note":null},{"id":"b4","name":"Bed 4","note":null},{"id":"b5","name":"Bed 5","note":null}]
+  request 1 variables: null
++ plant --all --labels a,b
+  exit 0
+  | {"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p3","name":"Basil 3","status":"GROWING","organic":false,"height":4.5,"price":3.10,"count":9007199254740993,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":3},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p4","name":"Basil 4","status":"GROWING","organic":true,"height":6,"price":4.10,"count":9007199254740994,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":4},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p5","name":"Basil 5","status":"GROWING","organic":false,"height":7.5,"price":5.10,"count":9007199254740995,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":5},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p6","name":"Basil 6","status":"GROWING","organic":true,"height":9,"price":6.10,"count":9007199254740996,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":6},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p7","name":"Basil 7","status":"GROWING","organic":false,"height":10.5,"price":7.10,"count":9007199254740997,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":7},"bed":{"id":"b1","name":"North","note":null}}
+  request 1 variables: {"labels":["a,b"],"limit":3}
+  request 2 variables: {"after":"c3","labels":["a,b"],"limit":3}
+  request 3 variables: {"after":"c6","labels":["a,b"],"limit":3}
++ plant create --name a --input-json '{"name":"b","height":1.10,"labels":[]}'
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":1.10,"price":null,"count":0,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"height":1.10,"labels":[],"name":"a"}}
++ plant create --input-json '{"name":"b","status":"ready","plantedAt":"2026-01-02","harvestOn":"2026-01-02T23:00:00-05:00","meta":{"a":1e3}}'
+  exit 0
+  | {"id":"p8","name":"b","status":"READY","organic":false,"height":null,"price":null,"count":0,"plantedAt":"2026-01-02T00:00:00Z","harvestOn":"2026-01-02","labels":[],"meta":{"a":1e3},"bed":null}
+  request 1 variables: {"input":{"harvestOn":"2026-01-02","meta":{"a":1e3},"name":"b","plantedAt":"2026-01-02T00:00:00Z","status":"READY"}}
++ plant create --name $'é\n\t"' --meta null
+  exit 0
+  | {"id":"p8","name":"é\n\t\"","status":"SEEDLING","organic":false,"height":null,"price":null,"count":0,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"meta":null,"name":"é\n\t\""}}
++ plant create --name a --price '' --bed-id b1
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":"","count":0,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"bedId":"b1","name":"a","price":""}}
++ reading list d1 --since 2026-01-01 --on 2026-01-01 --min -1.50
+  exit 0
+  | [{"at":"2026-12-01T00:00:00Z","celsius":21.50}]
+  request 1 variables: {"deviceId":"d1","min":-1.50,"on":"2026-01-01","since":"2026-01-01T00:00:00Z"}
++ bed empty b1 --hard --confirm b1
+  exit 0
+  | 4
+  request 1 variables: {"hard":true,"id":"b1"}
++ bed empty --id b1
+  exit 0
+  | 4
+  request 1 variables: {"id":"b1"}
++ plant move --bed-id b --ids p1 --ids p2,p3
+  exit 0
+  | 2
+  request 1 variables: {"bedId":"b","ids":["p1","p2,p3"]}
++ api graphql --query 'query($id:ID!){plant(id:$id){id}}' --var id=7
+  exit 0
+  | {"plant":null}
+  request 1 variables: {"id":"7"}
++ plant get p1 --select 'id bed{id}'
+  exit 0
+  | {"id":"p1","bed":{"id":"b1"}}
+  request 1 variables: {"id":"p1"}
++ plant delete p1 --yes
+  exit 0
+  | true
+  request 1 variables: {"id":"p1"}
+
+## ok: from stdin
+$ sprout plant create --input-json -
+stdin: "{\"name\":\"z\",\"count\":12345678901234567890}"
+exit: 0
+stdout:
+  | {"id":"p8","name":"z","status":"SEEDLING","organic":false,"height":null,"price":null,"count":12345678901234567890,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+request 1: mutation($input: NewPlant!) { createPlant(input: $input) { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } }
+  variables: {"input":{"count":12345678901234567890,"name":"z"}}
+
+## ok: a document from stdin
+$ sprout api graphql --file -
+stdin: "{plantCount}"
+exit: 0
+stdout:
+  | {"plantCount":7}
+request 1: {plantCount}
+  variables: null
+
+## ok: these send nothing
+$ sprout 
++ plant delete p1
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"plant delete changes data; pass --yes to run it without a terminal.","exit":10}
++ plant delete p1 --yes=false
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"plant delete changes data; pass --yes to run it without a terminal.","exit":10}
++ plant delete p1 -y=0
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"plant delete changes data; pass --yes to run it without a terminal.","exit":10}
++ plant delete p1 --yes false
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--yes takes no word after it: give --yes=false, or put the word after -- if it is one of its own","exit":2}
++ plant delete p1 --yes --yes=false
+  exit 2
+  stderr:
+  | {"code":"usage","message":"\"-y, --yes\" flag is given twice; give it once","exit":2}
++ plant delete -yp2
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown shorthand flag in a group of short flags (-xyz); pass a flag's value as -x VALUE","exit":2}
++ plant delete p1 --y
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown flag: --y","exit":2}
++ bed empty b1 --hard
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"bed empty asks for the value of ID (or --id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
++ bed empty b1 --hard --yes
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"--yes does not skip this confirmation: bed empty asks for the value of ID (or --id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
++ bed empty b1 --hard --confirm ' b1'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match ID (or --id); nothing was sent","exit":10}
++ bed empty b1 --hard --confirm ''
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match ID (or --id); nothing was sent","exit":10}
++ bed empty b1 --hard --confirm b1 --confirm b1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"\"--confirm\" flag is given twice; give it once","exit":2}
++ plant delete p1 --yes --json -o table
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--json and --output (-o) choose different formats; pass one of them","exit":2}
++ plant delete p1 --yes -o nope
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown output format; use one of ids, json, table, yaml","exit":2}
++ plant delete p1 --yes --jq '.['
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: not a jq expression: it ends before it is complete","exit":2}
+
+## ok: a pipe of yes is no answer
+$ sprout plant delete p1
+stdin: "y\ny\ny\n"
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"plant delete changes data; pass --yes to run it without a terminal.","exit":10}
+
+## ok: the answers of a terminal
+$ sprout plant delete p1
+tty: in,out,err
++  stdin "y\n"
+  exit 0
+  | true
+  stderr:
+  | Remove plant p1? [y/N]  ⏎(no newline)
+  request 1 variables: {"id":"p1"}
++  stdin "yes\n"
+  exit 0
+  | true
+  stderr:
+  | Remove plant p1? [y/N]  ⏎(no newline)
+  request 1 variables: {"id":"p1"}
++  stdin "Y\n"
+  exit 0
+  | true
+  stderr:
+  | Remove plant p1? [y/N]  ⏎(no newline)
+  request 1 variables: {"id":"p1"}
++  stdin " y \n"
+  exit 0
+  | true
+  stderr:
+  | Remove plant p1? [y/N]  ⏎(no newline)
+  request 1 variables: {"id":"p1"}
++  stdin "n\n"
+  exit 10
+  stderr:
+  | Remove plant p1? [y/N] sprout: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
++  stdin "\n"
+  exit 10
+  stderr:
+  | Remove plant p1? [y/N] sprout: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
++  stdin "yep\n"
+  exit 10
+  stderr:
+  | Remove plant p1? [y/N] sprout: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
+
+## ok: the end of input
+$ sprout plant delete p1
+tty: in,out,err
+exit: 10
+stderr:
+  | Remove plant p1? [y/N] sprout: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
+
+## ok: typed back
+$ sprout bed empty b1 --hard
+tty: in,out,err
++  stdin "b1\n"
+  exit 0
+  | 4
+  stderr:
+  | Empty bed b1 (hard: true)?
+  | Type b1 to confirm:  ⏎(no newline)
+  request 1 variables: {"hard":true,"id":"b1"}
++  stdin "b2\n"
+  exit 10
+  stderr:
+  | Empty bed b1 (hard: true)?
+  | Type b1 to confirm: sprout: not confirmed: what was typed is not the value of ID (or --id); nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of ID (or --id); nothing was sent","exit":10}
++  stdin "y\n"
+  exit 10
+  stderr:
+  | Empty bed b1 (hard: true)?
+  | Type b1 to confirm: sprout: not confirmed: what was typed is not the value of ID (or --id); nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of ID (or --id); nothing was sent","exit":10}
+
+## ok: --json never asks
+$ sprout plant delete p1 --json
+stdin: "y\n"
+tty: in,out,err
+exit: 10
+stderr:
+  | sprout: plant delete changes data; pass --yes to run it without a terminal.
+  | {"code":"confirmation_required","message":"plant delete changes data; pass --yes to run it without a terminal.","exit":10}
+
+## ok: nor does the mask mode
+$ sprout plant delete p1
+stdin: "y\n"
+tty: in,out,err
+env: AGENT=1
+exit: 10
+stderr:
+  | sprout: plant delete changes data; pass --yes to run it without a terminal.
+  | {"code":"confirmation_required","message":"plant delete changes data; pass --yes to run it without a terminal.","exit":10}
+
+## ok: a trace hook sees no secret
+$ sprout device pair --name x --phrase-stdin
+stdin: "«heron»"
+env: SPROUT_TRACE=1
+exit: 0
+stdout:
+  | {"id":"d2","name":"x","pairingCode":"••••••"}
+stderr:
+  | trace: {"command":"device pair","variables":{"name":"x","phrase":"[redacted]"}}
+request 1: mutation($name: String!, $phrase: String!) { pairDevice(name: $name, phrase: $phrase) { id name pairingCode } }
+  variables: {"name":"x","phrase":"«heron»"}
+
+## ok: nor does a dry run show it
+$ sprout device pair --name x --phrase-stdin --dry-run --show-secrets
+stdin: "«heron»"
+exit: 0
+stdout:
+  | {"operation":"pairDevice","kind":"mutation","document":"mutation($name: String!, $phrase: String!) { pairDevice(name: $name, phrase: $phrase) { id name pairingCode } }","variables":{"name":"x","phrase":"[redacted]"}}
+
+## ok: a secret is no flag's value
+$ sprout setting set A --house h --value «heron»
+exit: 2
+stderr:
+  | {"code":"usage","message":"--value is secret and cannot be given on the command line; use --value-stdin or run on a terminal to be asked.","exit":2}
+
+## ok: masked in every format
+$ sprout device list
++ -o json
+  exit 0
+  | [{"id":"d1","name":"Probe","pairingCode":"••••••"}]
+  request 1 variables: null
++ -o yaml
+  exit 0
+  | - id: d1
+  |   name: Probe
+  |   pairingCode: ••••••
+  request 1 variables: null
++ -o table
+  exit 0
+  | ID  NAME   PAIRING CODE
+  | d1  Probe  ••••••
+  request 1 variables: null
++ --jq '.[0].pairingCode'
+  exit 0
+  | "••••••"
+  request 1 variables: null
+
+## ok: masked under an alias
+$ sprout device list --select 'x: pairingCode'
+exit: 0
+stdout:
+  | [{"x":"••••••"}]
+request 1: query { devices { x: pairingCode } }
+  variables: null
+
+## ok: masked in a document of the user's
+$ sprout api graphql --query '{ devices { x: pairingCode } }'
+exit: 0
+stdout:
+  | {"devices":[{"x":"••••••"}]}
+request 1: { devices { x: pairingCode } }
+  variables: null
+
+## ok: only the secret setting is
+$ sprout setting list --house h
+exit: 0
+stdout:
+  | [{"key":"HOST","value":"h.example.com","secret":false},{"key":"DOOR","value":"••••••","secret":true}]
+request 1: query($house: ID!) { settings(house: $house) { key value secret } }
+  variables: {"house":"h"}
+
+## ok: shown on request
+$ sprout device list --show-secrets
+exit: 0
+stdout:
+  | [{"id":"d1","name":"Probe","pairingCode":"«pair»"}]
+request 1: query { devices { id name pairingCode } }
+  variables: null
+
+## ok: an export shows values
+$ sprout setting export --house h
+exit: 0
+stdout:
+  | HOST=h.example.com
+  | DOOR=«door»
+request 1: query($house: ID!) { exportSettings(house: $house) { key value secret } }
+  variables: {"house":"h"}
+
+## ok: but not in the mask mode
+$ sprout setting export --house h
+env: AGENT=1
+exit: 0
+stdout:
+  | HOST=h.example.com
+  | DOOR='••••••'
+request 1: query($house: ID!) { exportSettings(house: $house) { key value secret } }
+  variables: {"house":"h"}
+
+## ok: an error that repeats what was sent
+$ sprout device pair --name x --phrase-stdin
+stdin: "«heron»"
+server mode: quote
+exit: 1
+stderr:
+  | {"code":"BROKEN","message":"could not store {\"query\":\"mutation($name: String!, $phrase: String!) { pairDevice(name: $name, phrase: $phrase) { id name pairingCode } }\",\"variables\":{\"name\":\"(not shown)\",\"phrase\":\"(not shown)\"}}","exit":1}
+request 1: mutation($name: String!, $phrase: String!) { pairDevice(name: $name, phrase: $phrase) { id name pairingCode } }
+  variables: {"name":"x","phrase":"«heron»"}
+
+## ok: an HTTP status is an exit code
+$ sprout plant count
++ (server mode raw 400 <html>no</html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the server answered HTTP 400","exit":1}
+  request 1 variables: null
++ (server mode raw 401 <html>no</html>)
+  exit 3
+  stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401","exit":3}
+  request 1 variables: null
++ (server mode raw 403 <html>no</html>)
+  exit 4
+  stderr:
+  | {"code":"forbidden","message":"the server answered HTTP 403","exit":4}
+  request 1 variables: null
++ (server mode raw 404 <html>no</html>)
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"the server answered HTTP 404","exit":5}
+  request 1 variables: null
++ (server mode raw 409 <html>no</html>)
+  exit 6
+  stderr:
+  | {"code":"conflict","message":"the server answered HTTP 409","exit":6}
+  request 1 variables: null
++ (server mode raw 418 <html>no</html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the server answered HTTP 418","exit":1}
+  request 1 variables: null
++ (server mode raw 422 <html>no</html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the server answered HTTP 422","exit":1}
+  request 1 variables: null
++ (server mode raw 429 <html>no</html>)
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: null
++ (server mode raw 500 <html>no</html>)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  request 1 variables: null
++ (server mode raw 502 <html>no</html>)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: null
++ (server mode raw 503 <html>no</html>)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: null
++ (server mode raw 504 <html>no</html>)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 504","exit":8}
+  request 1 variables: null
+
+## ok: a second page that fails: only a pipe has the first
+$ sprout plant list --all
++ (server mode raw@2 429 <html>)
+  exit 7
+  | {"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p3","name":"Basil 3","status":"GROWING","organic":false,"height":4.5,"price":3.10,"count":9007199254740993,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":3},"bed":{"id":"b1","name":"North","note":null}}
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"c3","limit":3}
++ --jq length (server mode raw@2 429 <html>)
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"c3","limit":3}
++ -o table (server mode raw@2 429 <html>)
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"c3","limit":3}
++ (server mode raw@2 503 <html>)
+  exit 8
+  | {"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p3","name":"Basil 3","status":"GROWING","organic":false,"height":4.5,"price":3.10,"count":9007199254740993,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":3},"bed":{"id":"b1","name":"North","note":null}}
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"c3","limit":3}
++ --jq length (server mode raw@2 503 <html>)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"c3","limit":3}
++ -o table (server mode raw@2 503 <html>)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"c3","limit":3}
++ (server mode hangup@2)
+  exit 8
+  | {"id":"p1","name":"Basil 1","status":"GROWING","organic":false,"height":1.5,"price":1.10,"count":9007199254740991,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":1},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p2","name":"Basil 2","status":"GROWING","organic":true,"height":3,"price":2.10,"count":9007199254740992,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":2},"bed":{"id":"b1","name":"North","note":null}}
+  | {"id":"p3","name":"Basil 3","status":"GROWING","organic":false,"height":4.5,"price":3.10,"count":9007199254740993,"plantedAt":"2026-03-01T10:00:00Z","harvestOn":"2026-06-01","labels":["herb","a,b"],"meta":{"k":3},"bed":{"id":"b1","name":"North","note":null}}
+  stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": EOF","exit":8}
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"c3","limit":3}
++ --jq length (server mode hangup@2)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": EOF","exit":8}
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"c3","limit":3}
++ -o table (server mode hangup@2)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": EOF","exit":8}
+  request 1 variables: {"limit":3}
+  request 2 variables: {"after":"c3","limit":3}
+
+## ok: a server that takes too long
+$ sprout plant count
+env: SPROUT_TIMEOUT=1s
+server mode: slow
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"the request timed out","exit":8}
+request 1: query { plantCount }
+  variables: null
+  authorization: 
+
+## ok: a server that hangs up
+$ sprout plant count
+server mode: hangup
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": EOF","exit":8}
+request 1: query { plantCount }
+  variables: null
+
+## ok: a body cut short
+$ sprout plant count
+server mode: cut
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"failed to read response body: unexpected EOF","exit":8}
+request 1: query { plantCount }
+  variables: null
+
+## ok: nobody listens
+$ sprout plant count
+host: http://ADDR/graphql
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": dial tcp «closed»: connect: connection refused","exit":8}
+
+## ok: TLS where there is none
+$ sprout plant count
+env: TLS=1
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": http: server gave HTTP response to HTTPS client","exit":8}
+
+## ok: a packed answer
+$ sprout plant count
+server mode: gzip
+exit: 0
+stdout:
+  | 7
+request 1: query { plantCount }
+  variables: null
+
+## ok: an answer that is not quite one
+$ sprout plant count
++ 
+  server answers ﻿{"data":{"plantCount":7}}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ 
+  server answers {"data":{"plantCount":7}}x
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ 
+  server answers {"data":{},"errors":{}}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ 
+  server answers {"data":{}}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"plant count: the answer has no plantCount, the field the request asks for","exit":1}
+  request 1 variables: null
++ 
+  server answers {"data":{"plantCount":{"a":1}}}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"plant count: the answer has the wrong shape: data.plantCount is an object where the request asks for a plain value","exit":1}
+  request 1 variables: null
+
+## ok: a plant that is not there
+$ sprout plant get p99
+exit: 5
+stderr:
+  | {"code":"not_found","message":"plant get found nothing","exit":5}
+request 1: query($id: ID!) { plant(id: $id) { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } }
+  variables: {"id":"p99"}
+
+## ok: and one that cannot be removed
+$ sprout plant delete p99 --yes
+exit: 5
+stderr:
+  | {"code":"NOT_FOUND","message":"refused (not shown)","exit":5}
+request 1: mutation($id: ID!) { deletePlant(id: $id) }
+  variables: {"id":"p99"}
+
+## ok: a full disk after the request
+$ sprout plant delete p1 --yes
+stdout is full after 1 bytes
+exit: 12
+stdout:
+  | t ⏎(no newline)
+stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: write /dev/stdout: no space left on device","exit":12}
+request 1: mutation($id: ID!) { deletePlant(id: $id) }
+  variables: {"id":"p1"}
+
+## ok: head -1 ends the pages
+$ sprout plant list --all
+stdout closes after 1 bytes
+exit: 0
+stdout:
+  | { ⏎(no newline)
+request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"limit":3}
+
+## ok: no input for a flag that reads it
+$ sprout plant create --input-json -
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
+
+## ok: control characters in a table
+$ sprout plant get p1 -o table
+server answers: {"data":{"plant":{"id":"p1","name":"a\u001b[31mb"}}}
+exit: 0
+stdout:
+  | ID  NAME
+  | p1  a[31mb
+request 1: query($id: ID!) { plant(id: $id) { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } }
+  variables: {"id":"p1"}
+
+## ok: completion
+$ sprout __complete
++ ''
+  exit 0
+  | api	Raw API calls for what the commands do not cover
+  | bed	Commands for bed
+  | completion	Generate the autocompletion script for the specified shell
+  | describe	Describe every command (or one) for people and AI agents
+  | device	Commands for device
+  | help	Help about any command
+  | plant	Commands for plant
+  | reading	Commands for reading
+  | setting	Commands for setting
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ pl
+  exit 0
+  | plant	Commands for plant
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ plant ''
+  exit 0
+  | count	How many plants there are.
+  | create	Add a plant.
+  | delete	Remove a plant.
+  | get	Get one plant.
+  | list	List plants.
+  | move	Move plants to a bed.
+  | names	The names of every plant.
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ plant list --status ''
+  exit 0
+  | SEEDLING
+  | GROWING
+  | READY
+  | SOLD
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ plant list --status G
+  exit 0
+  | SEEDLING
+  | GROWING
+  | READY
+  | SOLD
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ plant list -o ''
+  exit 0
+  | ids
+  | json
+  | table
+  | yaml
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ setting export -f ''
+  exit 0
+  | dotenv
+  | shell
+  | plain
+  | json
+  | yaml
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ bed empty --
+  exit 0
+  | --confirm	the value of ID (or --id), typed back to confirm (--yes does not skip it)
+  | --dry-run	print the request and send nothing
+  | --hard	(default false)
+  | --help	help for empty
+  | --id	(required: the word ID or this flag)
+  | --jq	jq expression over the answer
+  | --json	compact JSON (same as -o json)
+  | --output	output format: ids, json, table, yaml
+  | --yes	answer yes to confirmations
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## ok: the page for agents
+$ sprout describe --llms
+exit: 0
+stdout:
+  | # sprout
+  | 
+  | > Plants and devices of a greenhouse.
+  | 
+  | Sign-in, the server address and the app's own flags are described by `sprout --help`.
+  | Every command below prints JSON when piped, but where a command's section names its own; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask, --confirm VALUE for those that ask for a value typed back (--yes does not skip that), and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `sprout describe` and the app's own commands take none of them, but a flag whose note says every command.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (same as -o json)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+  | - `--all`: follow every page (paged commands)
+  | - `--limit`: give the first N items, following the pages (paged commands)
+  | - `-y, --yes`: answer yes to confirmations (commands that confirm)
+  | - `--confirm`: the value a confirmation asks to be typed back (commands that ask for one)
+  | - `--dry-run`: print the request, send nothing
+  | - `--show-secrets`: print secret fields unmasked (commands with secret fields)
+  | - `--no-headers`: tables without a header row (commands with tables)
+  | 
+  | ## Groups
+  | 
+  | - `sprout bed`: Commands for bed
+  | - `sprout device`: Commands for device
+  | - `sprout plant`: Commands for plant
+  | - `sprout reading`: Commands for reading
+  | - `sprout setting`: Commands for setting
+  | 
+  | ## Commands
+  | 
+  | ### `sprout bed empty ID`
+  | 
+  | Empty a bed.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | - `--hard` bool, default false
+  | 
+  | May ask before running (only when the jq expression `.hard` is true of the variables, defaults included): type the value of ID (or --id) back to confirm; without a terminal pass --confirm with that value (else exit 10). --yes does not skip it. When it does not ask, it runs at once unless --confirm has another value (exit 10). --dry-run shows the question, if it asks, and sends nothing.
+  | 
+  | ### `sprout bed list`
+  | 
+  | List beds.
+  | 
+  | - `--limit` int, page size and stop: API argument limit
+  | - `--offset` int
+  | 
+  | Paged: --all follows every page, --limit N is the page size and gives the first N items.
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `sprout device list`
+  | 
+  | List devices.
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `sprout device pair`
+  | 
+  | Pair a device.
+  | 
+  | - `--name` string, required
+  | - `--phrase-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `sprout plant count`
+  | 
+  | How many plants there are.
+  | 
+  | ### `sprout plant create`
+  | 
+  | Add a plant.
+  | 
+  | - `--name` string, required
+  | - `--status` enum, one of SEEDLING|GROWING|READY|SOLD, default SEEDLING
+  | - `--organic` bool, --organic=false for false
+  | - `--height` float
+  | - `--price` string
+  | - `--count` int
+  | - `--planted-at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--harvest-on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--labels` list of string
+  | - `--meta` JSON, @file or -
+  | - `--bed-id` string
+  | - `--input-json` JSON, @file or -: The whole NewPlant; field flags override its fields
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `sprout plant delete ID`
+  | 
+  | Remove a plant.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | ### `sprout plant get ID`
+  | 
+  | Get one plant.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `sprout plant list`
+  | 
+  | List plants.
+  | 
+  | - `--status` enum, one of SEEDLING|GROWING|READY|SOLD
+  | - `--labels` list of string
+  | - `--limit` int, page size and stop: API argument limit
+  | - `--after` string
+  | 
+  | Paged: --all follows every page, --limit N is the page size and gives the first N items.
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `sprout plant move BED_ID IDS...`
+  | 
+  | Move plants to a bed.
+  | 
+  | - `IDS` (position 2, or `--ids`) list of string, required: the words IDS... or this flag
+  | - `BED_ID` (position 1, or `--bed-id`) string, required: the word BED_ID or this flag
+  | 
+  | ### `sprout plant names`
+  | 
+  | The names of every plant.
+  | 
+  | ### `sprout reading list DEVICE_ID`
+  | 
+  | Read a device's temperatures.
+  | 
+  | - `DEVICE_ID` (position 1, or `--device-id`) string, required: the word DEVICE_ID or this flag
+  | - `--since` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--until` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--min` float
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `sprout setting export`
+  | 
+  | Export settings with their values.
+  | 
+  | - `--house` string, required
+  | - `--format` (-f) output format: one of dotenv|shell|plain|json|yaml
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`.
+  | 
+  | Prints secret fields unmasked: printing them is what it is for.
+  | 
+  | Formats: `dotenv`, `json`, `plain`, `shell`, `yaml`; default `dotenv`, piped too.
+  | 
+  | ### `sprout setting list`
+  | 
+  | List settings.
+  | 
+  | - `--house` string, required
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `sprout setting set KEY`
+  | 
+  | Set a setting.
+  | 
+  | - `--house` string, required
+  | - `KEY` (position 1, or `--key`) string, required: the word KEY or this flag
+  | - `--value-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `sprout api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--file` (string): file holding the document, or - for stdin
+  | - `--query` (string): GraphQL document
+  | - `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+  | - `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--no-headers`.
+  | 
+  | ## Output
+  | 
+  | - Piped (or --json): compact JSON of the answer.
+  | - --output FORMAT: json, table, yaml, ids.
+  | - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+  | - A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items: in a pipe, with or without --json, one JSON item per line (NDJSON); on a terminal, or with --jq, JSON is one array. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --limit N above 10000 reads N.
+  | - Secret fields are masked (••••••) unless --show-secrets is given.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one (exit 11 too), else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+
