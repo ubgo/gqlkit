@@ -123,7 +123,7 @@ A taken name (another command, a group or a built-in has it) becomes the field i
 | `m.Operation(c)` | The `*Operation` a command came from (nil for one a hook added). |
 | `m.Add(c)`, `m.Remove(c)` | Add (usually a custom one) or take out. |
 | `m.Page(c, commandspec.PagingSpec{...})` | Page a command; see [Paging](paging.md). |
-| `m.Select(c, "id key value")` | Set the item selection (printed by default, replaced by `--select`); for a paged or connection answer, one item's selection. `""` restores the default. |
+| `m.Select(c, "id key value")` | Set the item selection (printed by default, replaced by `--select`); for a paged or connection answer, one item's selection (unpaged, `nodes { id }` works too). `""` restores the default. |
 | `m.Fill(c, arg, value)` | The argument is filled by the app: no flag; its value comes from the named [value](#values-and-lookups), which is added to `m.Values` with no flag when missing. |
 | `m.FillAll(arg, value)` | `Fill` on every command that has the argument; none is an error. |
 | `m.Positional(c, "key", "files...")` | Take arguments by position, in this order; each keeps its flag as a second way in (the word or the flag, not both: exit 2; [switches](input.md#words-and-switches)), unless [something else has the name](flags.md#the-apis-own-arguments-keep-their-names). A last list takes every word left (`...` optional). |
@@ -387,11 +387,11 @@ Fix it in the schema or with `a.Doc` / `CustomFlag.Doc` in a hook. Hidden comman
 
 ## Translation flags
 
-The flags the runner adds (`-o`, `--json`, `--jq`, `--select`, `--dry-run`, `--all`, `--limit`, `--yes`, `--confirm`, `--show-secrets`, `--no-headers`), where each appears, the API arguments that keep their names, and renaming them with `Options.Flags` and the same `Config.Flags`: [Translation flags](flags.md).
+The flags the runner adds (`-o`, `--json`, `--jq`, `--select`, `--dry-run`, `--all`, `--limit`, `--yes`, `--confirm`, `--show-secrets`, `--no-headers`), where each appears, API arguments of the same name, and renaming with `Options.Flags` and `Config.Flags` alike: [Translation flags](flags.md).
 
 ## Precedence
 
-For values and arguments, see [Values and lookups](values.md#precedence). The output format is the one `FormatFlag`, `-o` or `--json` names (two naming different formats: nothing is sent and it is exit 2); with none: the command's `Output.Default`; else the list's `Output.Default.TTY` or `.Pipe`.
+Values and arguments: [Values and lookups](values.md#precedence). The output format is the one `FormatFlag`, `-o` or `--json` names (two different ones: exit 2, nothing sent); with none: the command's `Output.Default`; else the list's `Output.Default.TTY` or `.Pipe`.
 
 ## Try it
 

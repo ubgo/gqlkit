@@ -148,7 +148,9 @@ func (m *Model) Page(c *commandspec.Command, p commandspec.PagingSpec) error {
 // Select sets a generated command's item selection (for a paged or
 // connection answer, the selection of one item; the page's own fields are
 // kept around it): the fields printed by default, and what --select
-// replaces. "" goes back to the generated default. Where Paging.Items is jq
+// replaces. A connection that is not paged also takes a selection of the
+// whole answer ("nodes { id }", "totalCount"). "" goes back to the
+// generated default. Where Paging.Items is jq
 // that makes rows of its own ([.rows[] | {id}]), it is the whole page's
 // selection.
 func (m *Model) Select(c *commandspec.Command, selection string) error {
