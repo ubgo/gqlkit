@@ -19,7 +19,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `describe --json` lists each command's `runnerFlags` and the groups; `describe --json COMMAND` describes any mounted command (a group, a built-in, the app's own).
 - A group shows its `List.GroupSummaries` line in help.
 - Custom flags: `Required`, `Choices` (completed in the shell), the `duration` type (`Flags.Duration`) and the list's comma rule for strings.
-- Shell completion of enum values and `-o` formats.
+- Shell completion of enum values, custom `Choices` and `-o` formats, registered by `App.Run` only when the shell asks (cobra keeps registered functions for the whole process).
 
 ### Fixed
 - `describe --llms` follows `Options.MaskSecrets` and each command's output settings; describe gives the runner's text for `--limit`.

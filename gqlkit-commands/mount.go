@@ -284,6 +284,12 @@ func (a *App) Run(args []string) int {
 		root.InitDefaultCompletionCmd(args...)
 		inv.mountEverywhere(root)
 	}
+	if len(args) > 0 && (args[0] == cobra.ShellCompRequestCmd || args[0] == cobra.ShellCompNoDescRequestCmd) {
+		for _, register := range inv.completions {
+			register()
+		}
+		inv.completions = nil
+	}
 	refuseUnknownHelp(root)
 	root.SilenceErrors, root.SilenceUsage = true, true
 	root.SetArgs(args)

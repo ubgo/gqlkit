@@ -224,24 +224,24 @@ func (inv *invocation) ownCommandFlags(cmd *cobra.Command, c *commandspec.Comman
 			inv.customFlags(fs, c.Custom)
 		}
 	}
-	completeChoices(cmd, c)
+	inv.completeChoices(cmd, c)
 }
 
 // completeChoices lets shell completion offer an argument's choices (an
 // enum's values) and a custom flag's Choices for their flags.
-func completeChoices(cmd *cobra.Command, c *commandspec.Command) {
+func (inv *invocation) completeChoices(cmd *cobra.Command, c *commandspec.Command) {
 	for _, a := range c.Args {
 		if len(a.Choices) == 0 || a.Flag == "" || a.Positional > 0 || cmd.Flags().Lookup(a.Flag) == nil {
 			continue
 		}
-		_ = cmd.RegisterFlagCompletionFunc(a.Flag, cobra.FixedCompletions(a.Choices, cobra.ShellCompDirectiveNoFileComp))
+		inv.completeValues(cmd, a.Flag, a.Choices)
 	}
 	if c.Custom == nil {
 		return
 	}
 	for _, name := range sortedKeys(c.Custom.Flags) {
 		if d := c.Custom.Flags[name]; len(d.Choices) > 0 && cmd.Flags().Lookup(name) != nil {
-			_ = cmd.RegisterFlagCompletionFunc(name, cobra.FixedCompletions(d.Choices, cobra.ShellCompDirectiveNoFileComp))
+			inv.completeValues(cmd, name, d.Choices)
 		}
 	}
 }

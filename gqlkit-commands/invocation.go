@@ -60,6 +60,20 @@ type invocation struct {
 	groupList map[*cobra.Command]*commandspec.Command
 	// builtinCmds are the runner's describe and api commands.
 	builtinCmds map[*cobra.Command]bool
+	// completions register flag value completions; Run calls them only
+	// for a completion request (see completeValues).
+	completions []func()
+}
+
+// completeValues lets shell completion offer values for a flag. cobra
+// keeps every registered function in one map for the whole process and
+// never drops it, and the flag points into this app, so registering at
+// Mount would keep every app ever mounted (tests mount thousands). Run
+// registers them when the shell asks for completions.
+func (inv *invocation) completeValues(cmd *cobra.Command, flag string, values []string) {
+	inv.completions = append(inv.completions, func() {
+		_ = cmd.RegisterFlagCompletionFunc(flag, cobra.FixedCompletions(values, cobra.ShellCompDirectiveNoFileComp))
+	})
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
