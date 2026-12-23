@@ -19,7 +19,7 @@ import (
 // built orchard. Reports: docsi/reviews/2026-12-23-blind-test-7-a.md and
 // -7-b.md (private).
 func round7Scenarios() []*scenario {
-	return slices.Concat(round7RelayScenarios(), round7DBScenarios())
+	return slices.Concat(round7RelayScenarios(), round7DBScenarios(), round7HandScenarios())
 }
 
 // round7Fake answers any field of a round's schema with made-up values of
