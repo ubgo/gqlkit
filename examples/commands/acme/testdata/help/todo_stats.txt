@@ -15,7 +15,6 @@ Flags:
       --json            compact JSON (same as -o json)
       --no-headers      tables without a header row
   -o, --output string   output format: json, table, yaml
-      --show-secrets    print secret fields unmasked
   -y, --yes             answer yes to confirmations
 
 Global Flags:

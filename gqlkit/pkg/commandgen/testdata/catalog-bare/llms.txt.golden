@@ -15,7 +15,6 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 - `--limit`: stop after N items (paged commands)
 - `-y, --yes`: answer yes to confirmations (commands that confirm)
 - `--dry-run`: print the request, send nothing
-- `--show-secrets`: print secret fields unmasked (commands with secret fields)
 - `--no-headers`: tables without a header row (commands with tables)
 
 ## Groups
@@ -153,7 +152,6 @@ The best-selling products: first is how many, there are no pages.
 - Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line.
 - --output FORMAT: json, table, yaml.
 - --jq EXPR filters the JSON answer; --select FIELDS replaces the selection.
-- Secret fields are masked (••••••) unless --show-secrets is given.
 
 ## Errors and exit codes
 

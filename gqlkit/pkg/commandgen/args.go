@@ -65,7 +65,11 @@ func (g *generator) buildArgs(cmd *commandspec.Command, op *Operation) error {
 		if def != nil && def.Kind == ast.InputObject && a.Type.Elem == nil && g.inputLevels() > 0 {
 			cmd.Args = append(cmd.Args, g.flattenInput(a, def)...)
 		} else {
-			cmd.Args = append(cmd.Args, g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description))
+			arg := g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
+			if def != nil && def.Kind == ast.InputObject && a.Type.Elem == nil {
+				arg.Needs = g.neededFields(def, "", 1, 0, map[string]bool{})
+			}
+			cmd.Args = append(cmd.Args, arg)
 		}
 	}
 	g.applyPrefixNone(cmd, f.Name)
@@ -145,7 +149,6 @@ func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition)
 	whole := g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
 	whole.Kind = commandspec.ArgObject
 	whole.Choices = nil
-	whole.Required = false // field flags may supply it; the runner checks the result
 	base := g.flagName(a.Name)
 	if strings.Trim(base, "-") == "" {
 		base = a.Name // "_": see scalarArg
@@ -155,7 +158,81 @@ func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition)
 		whole.Doc = "The whole " + def.Name + "; field flags override its fields"
 	}
 	out := g.inputFields(a.Name, a.Name, "", def, 1, a.Type.NonNull)
+	// The object must be sent: a required field flag already says so,
+	// else the whole flag is marked (this flag or its field flags).
+	whole.Required = whole.Required && !slices.ContainsFunc(out, func(f *commandspec.Arg) bool { return f.Required })
+	whole.Needs = g.neededFields(def, "", 1, g.inputLevels(), map[string]bool{})
 	return append(out, whole)
+}
+
+// secretObjects settles a whole input object a hook marked secret
+// (c.Whole("input").Secret = true): it comes only from --<flag>-stdin or a
+// prompt, so its field flags, which would put its fields on the command
+// line, are dropped (with a note), and its required fields join Needs.
+func (g *generator) secretObjects(c *commandspec.Command) {
+	for _, w := range c.Args {
+		if !w.Secret || w.Kind != commandspec.ArgObject || w.Field != "" {
+			continue
+		}
+		var dropped []string
+		for _, a := range c.Args {
+			if a.Var != w.Var || a.Field == "" {
+				continue
+			}
+			if a.Required {
+				w.Needs = append(w.Needs, a.Field)
+				a.Required, w.Required = false, true
+			}
+			if a.Flag != "" {
+				dropped = append(dropped, "--"+a.Flag)
+				a.Flag, a.Short, a.Secret = "", "", false
+			}
+		}
+		slices.Sort(w.Needs)
+		w.Needs = slices.Compact(w.Needs)
+		if len(dropped) > 0 {
+			g.pending = append(g.pending, pendingNote{field: c.Field, text: fmt.Sprintf("%s is secret: its field flags %s are dropped; it is read only from --%s-stdin", w.Name, strings.Join(dropped, ", "), w.Flag)})
+		}
+	}
+}
+
+// neededFields are the required fields of an input object that no flag of
+// their own gives (Arg.Needs), as dotted paths under prefix: an object or
+// a list of objects, or any field below the flattened levels (a scalar at
+// level <= flagLevels has its own flag). A required object is walked for
+// its own required fields; an optional one is not (it need not be sent),
+// nor a list (its items are the server's to check). seen stops a type
+// that holds itself.
+func (g *generator) neededFields(def *ast.Definition, prefix string, level, flagLevels int, seen map[string]bool) []string {
+	if seen[def.Name] {
+		return nil
+	}
+	seen[def.Name] = true
+	defer delete(seen, def.Name)
+	var out []string
+	for _, fl := range def.Fields {
+		if !fl.Type.NonNull || fl.DefaultValue != nil {
+			continue
+		}
+		p := fl.Name
+		if prefix != "" {
+			p = prefix + "." + fl.Name
+		}
+		fd := g.schema.Types[fl.Type.Name()]
+		object := fd != nil && fd.Kind == ast.InputObject
+		switch {
+		case !object && level <= flagLevels:
+			// Its own flag gives it, marked required.
+		case object && fl.Type.Elem == nil:
+			// The object has no flag (its fields may, when flattened).
+			out = append(out, p)
+			out = append(out, g.neededFields(fd, p, level+1, flagLevels, seen)...)
+		default:
+			out = append(out, p)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 func (g *generator) inputFields(varName, prefix, fieldPrefix string, def *ast.Definition, level int, parentRequired bool) []*commandspec.Arg {

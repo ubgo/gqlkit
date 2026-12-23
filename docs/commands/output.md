@@ -389,7 +389,7 @@ func secrets(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=c1a931 -->
 
-Secret fields are masked in `json`, `yaml` and `table` unless `--show-secrets` is given. `lines`, `template`, `keyvalue` and `go` formats get the real values, since they exist to hand values over. A command made to print its secrets says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then JSON and YAML show them too, and only its table masks.
+Secret fields are masked in every format, the ones you define (`lines`, `template`, `keyvalue`, `go`) too, unless `--show-secrets` is given. A command made to print its secrets says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret field, under an alias of the document too; a custom command made to print secrets sets `Secrets: SecretsShow` as well.
 
 ```console
 $ acme-env variable list --project widgets --jq '.[] | {key, value}' --json
@@ -411,7 +411,7 @@ Masking happens before `--jq`, so a filter cannot read a masked value back.
 
 ## Step 8 — Mask every secret in an agent's mode
 
-A coding agent that runs your command line keeps everything it prints in its transcript. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while it returns true, every secret field prints as the mask in every format, over `--show-secrets` and over `SecretsShow`, and `api graphql` masks fields named like a secret field. The app decides when it is on; `acme-env` reads `ACME_ENV_AGENT`:
+A coding agent that runs your command line keeps everything it prints in its transcript. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while it returns true, every secret field prints as the mask in every format, over `--show-secrets` and over `SecretsShow`. The app decides when it is on; `acme-env` reads `ACME_ENV_AGENT`:
 
 <!-- ds:block id=newapp-y2vzvm6q -->
 **newApp** · [`examples/commands/output/main.go:46-57`](../../examples/commands/output/main.go#L46-L57)
@@ -506,7 +506,7 @@ log: variable export: answer not logged (sensitive)
 
 ## Pitfalls
 
-- **Formats that hand values over print real secrets.** `lines`, `template`, `keyvalue` and `go` formats are not masked outside the agent's mode. A template that prints `.value`, or a Go renderer that prints every field, shows a secret on screen; `acme-env`'s `report` and `markdown` print no value at all.
+- **A format of your own gets masked values.** `lines`, `template`, `keyvalue` and `go` formats print the mask like `json` does, unless `--show-secrets` is given or the command is `SecretsShow`. A command that hands values over in one of them (an `.env` export) sets `SecretsShow`; then its template or renderer shows every secret it prints.
 - **`Secrets.Fields` names output fields as `Type.field`.** An input field, a missing field or a `When` that is not a Boolean field of the same type fails generation. A field read through an interface counts for the interface and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret.
 - **A condition is skipped where it could be faked.** When two types have a secret field of one name, only one has a `When`, and the other also has a field of the condition's name, or an alias in `--select` puts another field under the condition's name, the field is masked on every row.
 - **`--select` drops the command's columns.** A table run with `--select` shows the fields it asked for, so a hook's computed column or custom titles do not apply to it; set the fields for good with `Model.Select` instead.

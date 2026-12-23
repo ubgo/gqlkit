@@ -248,6 +248,9 @@ func (ck *checker) command(c *Command) {
 	}
 	for _, a := range c.Args {
 		ck.arg(key+": argument "+a.Name, a)
+		if w := secretWhole(c, a); w != nil && a.Flag != "" {
+			ck.bad("%s: argument %s: a field of the secret %s has a flag (--%s), which would put it on the command line; the generator drops it", key, a.Name, w.Name, a.Flag)
+		}
 	}
 	if c.SelectPlaceholder != "" && c.Document != "" && !strings.Contains(c.Document, c.SelectionText()) {
 		ck.bad("%s: Document does not contain the text %q, so --select would send the document unchanged; build the selection from SelectPlaceholder (\"{ \" + c.SelectPlaceholder + \" }\") or use Model.Select", key, c.SelectionText())
@@ -339,14 +342,31 @@ func (ck *checker) custom(key string, c *Command) {
 	}
 }
 
+// secretWhole is the secret whole-object argument a field argument belongs
+// to, or nil.
+func secretWhole(c *Command, a *Arg) *Arg {
+	if a.Field == "" {
+		return nil
+	}
+	for _, w := range c.Args {
+		if w.Kind == ArgObject && w.Field == "" && w.Var == a.Var && w.Secret {
+			return w
+		}
+	}
+	return nil
+}
+
 func (ck *checker) arg(key string, a *Arg) {
 	ck.oneOf(key+": Kind", a.Kind, ArgKindValues)
 	ck.short(key+": Short", a.Short)
 	if a.Secret && a.Positional > 0 {
 		ck.bad("%s: a secret cannot be positional (a secret never comes from argv)", key)
 	}
-	if a.Secret && (a.Kind != ArgString || a.List) {
-		ck.bad("%s: only a single string argument can be secret", key)
+	if len(a.Needs) > 0 && (a.Kind != ArgObject && a.Kind != ArgJSON || a.List || a.Field != "") {
+		ck.bad("%s: Needs is for a whole input-object argument (kind object or json, not a list or a field)", key)
+	}
+	if a.Secret && (a.Kind != ArgString && a.Kind != ArgJSON && a.Kind != ArgObject || a.List) {
+		ck.bad("%s: only a single string, JSON or input-object argument can be secret", key)
 	}
 	// The runner mounts and reads the flag named by Flag; a different name
 	// here would be a flag that does not exist.

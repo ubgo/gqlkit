@@ -205,3 +205,26 @@ func TestLlmsSaysTheSummaryOnce(t *testing.T) {
 		})
 	}
 }
+
+// TestShowSecretsNeedsSecretFields (G9): a custom command (api graphql is
+// one) gets --show-secrets only when the list declares secret fields, and
+// the app's flag list names it only then.
+func TestShowSecretsNeedsSecretFields(t *testing.T) {
+	custom := &Command{Name: "peek", Kind: KindCustom, Custom: &CustomSpec{Mode: ModeAdd}}
+	listed := func(l *List) bool {
+		for _, f := range ListTranslationFlags(l, nil) {
+			if f.Key == FlagShowSecrets {
+				return true
+			}
+		}
+		return false
+	}
+	none := &List{}
+	if RunnerAdds(none, custom, FlagShowSecrets) || listed(none) {
+		t.Error("no secret fields: --show-secrets is mounted or listed")
+	}
+	some := &List{Secrets: Secrets{Fields: []string{"Vault.value"}}}
+	if !RunnerAdds(some, custom, FlagShowSecrets) || !listed(some) {
+		t.Error("secret fields declared: a custom command lacks --show-secrets")
+	}
+}

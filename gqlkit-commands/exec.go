@@ -215,8 +215,9 @@ func (inv *invocation) document(c *commandspec.Command) (string, error) {
 		// selection as if --select had applied.
 		return "", internal("%s: its document does not contain the selection text; %s cannot apply", c.Name, inv.flagName(commandspec.FlagSelect))
 	}
-	inv.written = strings.Replace(c.Document, c.SelectionText(), "{ "+inv.g.selectSet+" }", 1)
-	return inv.written, nil
+	doc := strings.Replace(c.Document, c.SelectionText(), "{ "+inv.g.selectSet+" }", 1)
+	inv.written = append(inv.written, doc)
+	return doc, nil
 }
 
 // commandKind is a command's operation kind. A custom entry that

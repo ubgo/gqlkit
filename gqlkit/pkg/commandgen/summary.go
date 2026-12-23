@@ -128,6 +128,8 @@ func (g *generator) finishSummary() {
 			hint(c, HintConfirm, fmt.Sprintf("%s looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}", op.Name))
 		}
 		hintSecrets(c, hint)
+		g.hintSecretInputs(c, hint)
+		s.Notes = append(s.Notes, neededNotes(c)...)
 	}
 	slices.SortFunc(s.Unpaged, func(a, b SummaryCommand) int { return strings.Compare(a.Command, b.Command) })
 	for _, name := range slices.Sorted(maps.Keys(g.scalarsSeen)) {
@@ -204,12 +206,106 @@ func hintSecrets(c *commandspec.Command, hint hintFunc) {
 		if a.Secret || a.Source != nil || a.Kind != commandspec.ArgString || a.List {
 			continue
 		}
-		words := commandspec.CamelWords(a.Name)
-		pageToken := len(words) > 1 && slices.Contains([]string{"next", "page", "continuation", "cursor"}, words[len(words)-2])
-		if len(words) > 0 && !pageToken && slices.Contains(commandspec.HintSecretWords, words[len(words)-1]) {
+		if looksSecret(a.Name) {
 			hint(c, HintSecret, fmt.Sprintf("argument %s may be secret; read it only from stdin or a prompt in a hook: c.Arg(%q).Secret = true", a.Name, a.Name))
 		}
 	}
+}
+
+// looksSecret reports whether a name ends in one of HintSecretWords and is
+// not a paging token.
+func looksSecret(name string) bool {
+	words := commandspec.CamelWords(name)
+	pageToken := len(words) > 1 && slices.Contains([]string{"next", "page", "continuation", "cursor"}, words[len(words)-2])
+	return len(words) > 0 && !pageToken && slices.Contains(commandspec.HintSecretWords, words[len(words)-1])
+}
+
+// hintSecretInputs hints at a whole-object or JSON input argument whose
+// fields look secret (named like HintSecretWords, or a value of a type so
+// named) and have no flag of their own: its JSON flag would carry them on
+// the command line. A field with its own flag has its own hint, and a
+// secret one already keeps the object's JSON off the command line.
+func (g *generator) hintSecretInputs(c *commandspec.Command, hint hintFunc) {
+	for _, a := range c.Args {
+		if a.Secret || a.Field != "" || a.Flag == "" || a.Kind != commandspec.ArgObject && a.Kind != commandspec.ArgJSON {
+			continue
+		}
+		def := g.schema.Types[strings.Trim(a.Type, "[]!")]
+		if def == nil || def.Kind != ast.InputObject {
+			continue
+		}
+		var paths []string
+		for _, p := range g.secretLookingFields(def, "", map[string]bool{}) {
+			i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p && f.Flag != "" })
+			switch {
+			case i < 0:
+				paths = append(paths, a.Name+"."+p)
+			case !c.Args[i].Secret && !looksSecret(c.Args[i].Name):
+				// A value of a secret-named type: hintSecrets reads names only.
+				f := c.Args[i]
+				hint(c, HintSecret, fmt.Sprintf("argument %s may be secret; read it only from stdin or a prompt in a hook: c.Arg(%q).Secret = true", f.Name, f.Name))
+			}
+		}
+		if len(paths) == 0 {
+			continue
+		}
+		how := fmt.Sprintf("mark it secret in a hook: c.Arg(%q).Secret = true", a.Name)
+		if a.Kind == commandspec.ArgObject {
+			how = fmt.Sprintf("mark the whole object secret in a hook: c.Whole(%q).Secret = true", a.Name)
+		}
+		hint(c, HintSecret, fmt.Sprintf("--%s can carry %s, which may be secret; %s", a.Flag, strings.Join(paths, ", "), how))
+	}
+}
+
+// secretLookingFields are the fields of an input object, at any depth
+// (dotted), named like a secret, or "value" in a type named like one.
+func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen map[string]bool) []string {
+	if seen[def.Name] {
+		return nil
+	}
+	seen[def.Name] = true
+	defer delete(seen, def.Name)
+	secretWord := func(name string) bool {
+		words := commandspec.CamelWords(name)
+		return slices.ContainsFunc(words, func(w string) bool { return slices.Contains(commandspec.HintSecretWords, w) })
+	}
+	var out []string
+	for _, f := range def.Fields {
+		p := f.Name
+		if prefix != "" {
+			p = prefix + "." + f.Name
+		}
+		if looksSecret(f.Name) || f.Name == "value" && secretWord(def.Name) {
+			out = append(out, p)
+		}
+		if fd := g.schema.Types[f.Type.Name()]; fd != nil && fd.Kind == ast.InputObject {
+			out = append(out, g.secretLookingFields(fd, p, seen)...)
+		}
+	}
+	return out
+}
+
+// neededNotes name, per whole-object flag, the required fields only its
+// JSON gives (Arg.Needs): a person who reads the field flags in help
+// would not know them. An argument with no field flags (Flatten 0) is
+// all JSON and gets no note.
+func neededNotes(c *commandspec.Command) []string {
+	var out []string
+	for _, a := range c.Args {
+		if a.Kind != commandspec.ArgObject || len(a.Needs) == 0 || a.Flag == "" {
+			continue
+		}
+		fields := make([]string, len(a.Needs))
+		for i, n := range a.Needs {
+			fields[i] = a.Name + "." + n
+		}
+		verb := "are required and only --" + a.Flag + " gives them"
+		if len(fields) == 1 {
+			verb = "is required and only --" + a.Flag + " gives it"
+		}
+		out = append(out, fmt.Sprintf("%s: %s %s", c.Name, strings.Join(fields, ", "), verb))
+	}
+	return out
 }
 
 // noteSkipped notes the subscriptions, which never become commands.

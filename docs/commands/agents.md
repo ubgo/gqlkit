@@ -115,7 +115,7 @@ The runner itself does not retry; retries belong to the app's sender.
 
 ```console
 $ acme describe --json todo stats
-{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","130":"interrupted","70":"wrong_endpoint"}}
+{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","130":"interrupted","70":"wrong_endpoint"}}
 ```
 
 A secret argument shows as its `--<flag>-stdin` flag with `"secret": true`. Positional arguments are under `positional`; hidden commands have `"hidden": true`.
@@ -160,7 +160,7 @@ Hooks do not run on a dry run.
 
 These hold in every app, whatever its generator hooks set:
 
-- **No secret argument in argv.** A secret argument has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused without echoing the value:
+- **No secret argument in argv.** A secret argument has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused without echoing the value. A secret JSON or input object reads its JSON from `--<flag>-stdin` the same way, and an input object with a secret field refuses its JSON inline (`--input-json -` or a file gives it):
 
   ```
   $ acme echo --message "in argv"
@@ -168,8 +168,8 @@ These hold in every app, whatever its generator hooks set:
   ```
 - **One reader of stdin.** Two flags that read stdin in one run are exit 2.
 - **No secret in errors.** Error lines carry the code and message only and never repeat the command line.
-- **Masked by default.** Secret answer fields print as `••••••` in `json`, `yaml` and `table` unless `--show-secrets` is given, whatever `--select` or an alias calls them; a field can be secret per row ([settings](generator.md#secrets)).
-- **A mask mode for agents.** A command made to hand values over (an export whose `Secrets` is `SecretsShow`) prints real values on purpose. The app can offer a mode an agent switches on (an `ACME_AGENT=1` variable, a flag of its own) through the runner's `Options.MaskSecrets`. While it is on, every secret field prints as the mask in every format, over `--show-secrets`; `api graphql` masks fields named like a secret field; custom commands check `c.MaskSecrets()`. An agent that needs a program to use the values should run it through an app command such as `run -- <command>` instead of printing them.
+- **Masked by default.** Secret answer fields print as `••••••` in every format unless `--show-secrets` is given, whatever `--select` or an alias calls them, in `api graphql` and a custom command's printed answer too; a field can be secret per row ([settings](generator.md#secrets)).
+- **A mask mode for agents.** A command made to hand values over (an export whose `Secrets` is `SecretsShow`) prints real values on purpose. The app can offer a mode an agent switches on (an `ACME_AGENT=1` variable, a flag of its own) through the runner's `Options.MaskSecrets`. While it is on, every secret field prints as the mask in every format, over `--show-secrets` and `SecretsShow`; custom commands check `c.MaskSecrets()` for values they write themselves. An agent that needs a program to use the values should run it through an app command such as `run -- <command>` instead of printing them.
 - **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless a hook is registered with `commands.NeedsSecrets`. A `Sensitive` command reaches the sender with `Request.Sensitive` set, so the app does not log the answer.
 - **Tokens are the app's.** The runner never reads, stores or prints a token; an app should offer no token flag.
 

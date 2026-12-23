@@ -88,7 +88,7 @@ Nothing is switched on from names: paging, a confirmation, a secret argument or 
 
 | `InputObjects` field | Default | Meaning |
 |---|---|---|
-| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects go through the whole-object flag. `commandspec.Ptr(0)` leaves only that flag. |
+| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects and lists of objects go through the whole-object flag, and the required ones among them are checked before sending (`Arg.Needs`). `commandspec.Ptr(0)` leaves only that flag. |
 | `Prefix bool` | false | Put the argument's name before every field's flag (`--input-title`). Without it a field has the prefix only where its flag would clash. |
 | `WholeFlag string` | `<arg>-json` | The flag that takes the whole object as JSON; `<arg>` is the argument's flag name. |
 
@@ -130,6 +130,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 | `m.FillAll(arg, value)` | `Fill` on every command that has the argument. |
 | `m.Positional(c, "key", "files...")` | Take arguments by position, in order; they lose their flag. A name ending in `...` is a list and must be last. |
 | `c.Arg(name)` | A command's argument (a flattened input field is `"input.title"`), or nil. |
+| `c.Whole(name)` | The whole-object flag of an input argument (`--input-json`), or nil; `c.Whole("input").Secret = true` makes the whole object secret. |
 
 acme's `behaviour` hook:
 
@@ -208,12 +209,13 @@ Every field is written into the generated code.
 | `Name` | the argument (`key`), or `input.title` for a field | Used by `c.Arg`, hooks and `--dry-run`. |
 | `Var`, `Field` | the variable and the input field path | Where the value goes. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
-| `Required` | non-null with no default | Missing: exit 2. Help says "required" only when nothing else covers it (`a.Needed()`). |
+| `Required` | non-null with no default | Missing: exit 2. Help says "required" only when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`) it means the object must be sent, by that flag or its field flags ("required: this flag or its field flags"); it is set only when no required field flag already says so. |
+| `Needs` | the required fields no flag of their own gives | On a whole-object or JSON argument: dotted field paths (`parts`, `owner.name`) that are objects, lists of objects or deeper than `Flatten`. A call that sends the object without one is refused with exit 2 before anything is sent, naming the field and the flag (`needs input.parts: give it in --input-json`); help, `describe --json` (`needs`) and `llms.txt` say "must hold ...", and the summary notes them per command. |
 | `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`). A default on a `Required` argument is always sent. |
 | `Choices` | enum values | Allowed values. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` means no flag. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
-| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; only a single, non-positional string argument. |
+| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a single, non-positional string, JSON or input-object argument. A whole input object is marked with `c.Whole("input").Secret = true`: its JSON comes only from `--input-json-stdin`, its field flags are dropped (with a note) and its required fields join `Needs`. An input object with a secret field (`c.Arg("input.password").Secret = true`) refuses its JSON inline on the command line: `--input-json -` (stdin) or a file gives it. |
 | `File` | false | The flag takes a path (`-` for stdin) and sends the file's text. |
 | `Bool` | nil | A bool flag mapped to two strings: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
 | `Invert` | nil | A bool flag that sends the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
@@ -269,7 +271,7 @@ Values are named settings many commands share (a workspace id): `m.Values`, fill
 
 ## Secrets
 
-A secret argument (`a.Secret = true`) is read only from `--<flag>-stdin` or a no-echo prompt. Secret answer fields (`m.Secrets.Fields`, per row with `m.Secrets.When`), the mask, `--show-secrets`, a command that shows them on purpose (`SecretsShow`) and the app's mask mode are in [Output and secrets](output.md#step-7--mark-secret-answer-fields), with [mask mode](output.md#step-8--mask-every-secret-in-an-agents-mode); what agents can rely on is in [Agents and scripts](agents.md#secrets).
+A secret argument (`a.Secret = true`, a whole input object `c.Whole("input").Secret = true`) is read only from `--<flag>-stdin` or a no-echo prompt; the whole-object JSON of an object with a secret field is refused inline. The summary hints at input objects whose fields look secret (`password`, `secret`, `token`, a `value` of a type so named) and that only the JSON flag would carry. Secret answer fields (`m.Secrets.Fields`, per row with `m.Secrets.When`), the mask, `--show-secrets`, a command that shows them on purpose (`SecretsShow`) and the app's mask mode are in [Output and secrets](output.md#step-7--mark-secret-answer-fields), with [mask mode](output.md#step-8--mask-every-secret-in-an-agents-mode); what agents can rely on is in [Agents and scripts](agents.md#secrets).
 
 ## Paging
 
@@ -391,7 +393,7 @@ The runner adds these to each generated command (and to a bare group that runs i
 | `--all` | paged commands | Follow every page. |
 | `--limit N` | paged commands | Stop after N items. |
 | `-y, --yes` | commands that confirm, custom commands; with [`Everywhere`](runner.md#mount-options) every command | Answer yes to confirmations. |
-| `--show-secrets` | commands whose answer has, or `--select` can ask for, secret fields; custom commands | Print secret fields unmasked. |
+| `--show-secrets` | commands whose answer has, or `--select` can ask for, secret fields; custom commands and `api graphql` when the list declares secret fields (`Secrets.Fields`); no command when it declares none, and then llms.txt and `describe` say nothing of masking | Print secret fields unmasked. |
 | `--no-headers` | commands that can print a table, custom commands | Tables without a header row. |
 
 Each appears only where it fits, and never where the command's `NoFlags` names it. **The API's own arguments keep their names**: on a command whose argument takes one of these names (`searchProducts(limit: Int)` as a price cap), the argument keeps the flag and its value is sent as given; the runner adds its own as `--cli-<name>` (no short form) only where it needs one, and the summary notes it. A paged command whose page-size argument's flag is `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix.

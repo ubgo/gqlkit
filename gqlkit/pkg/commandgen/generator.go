@@ -97,6 +97,7 @@ func (g *generator) finish() error {
 		slices.Sort(c.Values)
 		c.Values = slices.Compact(c.Values)
 		g.pagedArgs(c)
+		g.secretObjects(c)
 		for _, a := range c.Args {
 			flagFromMapping(a)
 			if err := g.settleDefault(a); err != nil {

@@ -58,7 +58,7 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	out.Set("summary", l.App.Summary)
 	var globals []any
 	gaps := inv.flagGaps()
-	for _, f := range commandspec.TranslationFlagList(inv.app.opts.Flags) {
+	for _, f := range commandspec.ListTranslationFlags(l, inv.app.opts.Flags) {
 		o := newObject()
 		o.Set("flag", f.Flag)
 		o.Set("doc", f.Doc)
@@ -281,6 +281,10 @@ func (inv *invocation) describeArg(a *commandspec.Arg) *output.Object {
 	}
 	if a.Needed() {
 		f.Set("required", true)
+	}
+	if len(a.Needs) > 0 {
+		// Required fields only this flag's JSON gives.
+		f.Set("needs", a.Needs)
 	}
 	if len(a.Choices) > 0 {
 		f.Set("choices", a.Choices)
