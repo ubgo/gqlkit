@@ -159,8 +159,8 @@ type step struct {
 type scenExpect func(r result, log []scenLogged, fill func(string) string) error
 
 // findingRe is the note of a line that replays a finding from round 5 on
-// (F in round 5, H in round 6).
-var findingRe = regexp.MustCompile(`^[FH]\d+`)
+// (F in round 5, H in round 6, I in round 7).
+var findingRe = regexp.MustCompile(`^[FHI]\d+`)
 
 // expect adds an expectation.
 func (s step) expect(f scenExpect) step {
@@ -842,7 +842,7 @@ func sameJSON(a, b string) bool {
 
 // scenarios lists every round's apps.
 func scenarios() []*scenario {
-	return slices.Concat(round1Scenarios(), round2Scenarios(), round3Scenarios(), round4Scenarios(), round5Scenarios(), round6Scenarios())
+	return slices.Concat(round1Scenarios(), round2Scenarios(), round3Scenarios(), round4Scenarios(), round5Scenarios(), round6Scenarios(), round7Scenarios())
 }
 
 // TestScenarios replays every blind round's app (see the top of this file).
