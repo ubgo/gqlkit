@@ -38,15 +38,15 @@ func twoPageEnv(t *testing.T, mode string) *env {
 	return e
 }
 
-// ids are the ids of a printed list.
+// ids are the ids of a list printed one item a line.
 func ids(t *testing.T, out string) string {
 	t.Helper()
-	var items []struct{ ID string }
-	if err := json.Unmarshal([]byte(out), &items); err != nil {
-		t.Fatalf("not a JSON list: %q", out)
-	}
 	var s []string
-	for _, it := range items {
+	for line := range strings.Lines(out) {
+		var it struct{ ID string }
+		if err := json.Unmarshal([]byte(line), &it); err != nil {
+			t.Fatalf("not one item a line: %q", out)
+		}
 		s = append(s, it.ID)
 	}
 	return strings.Join(s, " ")
@@ -86,7 +86,7 @@ func TestReplacedCommandCallPages(t *testing.T) {
 	}
 	// --limit 1 gives one item, as the generated command does, asked
 	// with first: 1.
-	if r := e.run("", "item", "list", "--limit", "1", "--json"); r.code != 0 || r.stdout != `[{"id":"a"}]`+"\n" {
+	if r := e.run("", "item", "list", "--limit", "1", "--json"); r.code != 0 || r.stdout != `{"id":"a"}`+"\n" {
 		t.Errorf("--limit 1 through Call: exit %d %q", r.code, r.stdout)
 	}
 	reqs := e.fake.requests()

@@ -118,6 +118,8 @@ func merged(a, b *Value) *Value {
 		return b
 	case b.Kind == None || b.Kind == Null || a == b:
 		return a
+	case a.Kind == List && b.Kind == List && a.Elem != nil && b.Elem != nil:
+		return &Value{Kind: List, Elem: merged(a.Elem, b.Elem)}
 	case a.Kind == b.Kind && a.Kind != Object && a.Kind != List:
 		return &Value{Kind: a.Kind}
 	}

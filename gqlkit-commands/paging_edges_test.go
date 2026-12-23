@@ -245,8 +245,12 @@ var pagingStyles = []string{"rel", "cur", "bare", "pg", "tp", "off"}
 type pagedServer struct {
 	style string
 	total int
-	mu    sync.Mutex
-	sizes []int
+	// unsaid is the page size of a request that names none; zero: pages
+	// count from 0.
+	unsaid int
+	zero   bool
+	mu     sync.Mutex
+	sizes  []int
 }
 
 // sizeVar and the position variables of each style in pagingEdgesSDL.
@@ -271,6 +275,9 @@ func (s *pagedServer) handle(r gqlReq) (int, string, map[string]string) {
 		return int(n)
 	}
 	size := num(s.sizeVar())
+	if size == 0 {
+		size = s.unsaid
+	}
 	s.sizes = append(s.sizes, size)
 	from := 0
 	switch s.style {
@@ -279,6 +286,9 @@ func (s *pagedServer) handle(r gqlReq) (int, string, map[string]string) {
 		_, _ = fmt.Sscanf(cursor, "c%d", &from)
 	case "pg", "tp":
 		from = (num("page") - commandspec.DefaultPageStart) * size
+		if s.zero {
+			from += size
+		}
 	case "off":
 		from = num("offset")
 	}

@@ -135,7 +135,7 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	if cmd == c.command {
 		// The command this handler replaces: its --all and --limit are
 		// about this call, as on the generated command.
-		if paged, err = c.inv.pages(cmd); err != nil {
+		if paged, err = c.inv.pages(cmd, cl.doc); err != nil {
 			return nil, err
 		}
 	}
@@ -153,7 +153,8 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 // report). Under --dry-run it prints the first page's request and
 // returns a nil Result. A command that is not paged is an "internal"
 // error. Pages the server said go on but that could not be followed (no
-// next cursor, an empty page, a cursor given twice) keep the items read,
+// next cursor, a page the server calls not the last though it is empty, a
+// cursor given twice, 100 pages in a row without an item) keep the items read,
 // and Result.Partial reports the exit-11 error.
 func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 	cmd, cl, err := c.prepareCall("Ctx.CallAll", name, vars)
@@ -162,6 +163,9 @@ func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 	}
 	if cmd.Paging == nil {
 		return nil, internal("Ctx.CallAll: %s is not paged; use Call", codeName(name))
+	}
+	if err := c.inv.admitSelectPaged(cmd, cl.doc); err != nil {
+		return nil, err
 	}
 	p := c.inv.newPagerTo(cmd, cl, nil, 0)
 	if c.inv.g.dryRun {
@@ -216,9 +220,9 @@ func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
 // prints the request, sends nothing, leaves out untouched and returns nil,
 // as Call does: a mutation never runs in a dry run. A variable the
 // document passes to a secret argument or input field of the list (at
-// any depth), and any value the run knows is secret (ReadSecret's
-// answer), is [redacted] in the dry run and in hooks without
-// NeedsSecrets, as for a generated command.
+// any depth), and any value the run knows is secret (what ReadSecret
+// read, MarkSecret named or an earlier answer held), is [redacted] in the
+// dry run and in hooks without NeedsSecrets, as for a generated command.
 func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 	cl := c.inv.admitRaw(c.Name(), commandspec.DocumentKind(doc), doc, vars)
 	// Its answer printed with c.Print is masked by field name: aliases
@@ -250,9 +254,11 @@ func (c *Ctx) Name() string {
 // field name in any case (every field named like a List.Secrets field,
 // aliases of the c.Query documents followed) and where it is a secret of
 // an answer the run got (Result.Raw, a struct decoded from it, one field
-// of it), unless --show-secrets is given or the command's Secrets is
+// of it, a number in any spelling, also as an object's key), unless
+// --show-secrets is given or the command's Secrets is
 // SecretsShow; in the app's mask mode always. A secret the handler changed
-// (joined into a text, cut, formatted) is not found: print Ctx.Mask
+// (joined into a text, cut, formatted), or one no answer gave
+// (ReadSecret, MarkSecret), is not found: print Ctx.Mask
 // yourself when Ctx.MaskSecrets says so. A *Result of a partial answer
 // prints its data and returns the exit-11 error, as a generated command
 // does, so `return c.Print(res)` keeps exit 11.

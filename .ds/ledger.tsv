@@ -1,4 +1,4 @@
-# docsync ledger format=2 extract=6 repo=gqlkit commit=e115713 scanned_at=2026-12-23T12:00:43Z
+# docsync ledger format=2 extract=6 repo=gqlkit commit=a61ad01 scanned_at=2026-12-23T21:53:04Z
 id	repo	kind	file	symbol	lines	hash	owner	stability	env	args
 adminswitch-nfgm6yc6	gqlkit	func	examples/commands/acme/gen/main.go	adminSwitch	203-210	8352a928b2f6e6ab6590cfd55f733cbe7df2dc46a1ef205238c51712f4864930		stable		id=adminswitch-nfgm6yc6
 behaviour-smk5f986	gqlkit	func	examples/commands/acme/gen/main.go	behaviour	110-137	41223c64653f7c0b826d59d489fc8d401269d9f29135c08c2805cf4317e1bb8e		stable		id=behaviour-smk5f986
@@ -19,7 +19,7 @@ custom-out-exec-g3yac2cx	gqlkit	file	examples/commands/custom/tryit/exec.txt	fil
 custom-out-exec-missing-9wrmqp9y	gqlkit	file	examples/commands/custom/tryit/exec-missing.txt	file	1-3	bf7ab6c2914827e7f60b1a8d80580026e0636c1da8dd83b1ed2b8292f24f8211		stable		file=examples/commands/custom/tryit/exec-missing.txt id=custom-out-exec-missing-9wrmqp9y pick=file
 custom-out-exists-7jcqdnee	gqlkit	file	examples/commands/custom/tryit/exists.txt	file	1-2	e112d8df8a34cf34c814d98da6962229c20491896e457a84170ac5d2212f1132		stable		file=examples/commands/custom/tryit/exists.txt id=custom-out-exists-7jcqdnee pick=file
 custom-out-export-hag4uxsw	gqlkit	file	examples/commands/custom/tryit/export.txt	file	1-4	75400e202d6051d565d8651b2e07b62351961bfbc0000656793ce3c7c5e3faa6		stable		file=examples/commands/custom/tryit/export.txt id=custom-out-export-hag4uxsw pick=file
-custom-out-export-help-csbu7dnk	gqlkit	file	examples/commands/custom/tryit/export-help.txt	file	1-15	53eaa0b12df0d08234615542addec834d2974afeb0de4c1a193d355b989a53ad		stable		file=examples/commands/custom/tryit/export-help.txt id=custom-out-export-help-csbu7dnk pick=file
+custom-out-export-help-csbu7dnk	gqlkit	file	examples/commands/custom/tryit/export-help.txt	file	1-15	136aee574b1d2186071d35c62d211eaad33f251a6f177fb4f0715e5ce6ffb0f4		stable		file=examples/commands/custom/tryit/export-help.txt id=custom-out-export-help-csbu7dnk pick=file
 custom-out-list-dry-run-ha7n7ybh	gqlkit	file	examples/commands/custom/tryit/list-dry-run.txt	file	1-2	7f243beb262f3fe8c8ddb97179a69b27ca2e6fe6a8d04efc6e4cbafdf3d7a566		stable		file=examples/commands/custom/tryit/list-dry-run.txt id=custom-out-list-dry-run-ha7n7ybh pick=file
 custom-out-list-not-found-ay4x5sev	gqlkit	file	examples/commands/custom/tryit/list-not-found.txt	file	1-3	3a28f78f4427441f42619aad120e6854c94fdfac2626a9c7c1103a6e5716ee4b		stable		file=examples/commands/custom/tryit/list-not-found.txt id=custom-out-list-not-found-ay4x5sev pick=file
 custom-out-list-project-5ngfkwf9	gqlkit	file	examples/commands/custom/tryit/list-project.txt	file	1-2	3eb46357fa1b1f06c34adb799f47187747340244202dc3404bc67b331a66e8b0		stable		file=examples/commands/custom/tryit/list-project.txt id=custom-out-list-project-5ngfkwf9 pick=file
@@ -54,7 +54,7 @@ markdown-px5bxrqp	gqlkit	func	examples/commands/output/main.go	markdown	106-126	
 newapp-y2vzvm6q	gqlkit	func	examples/commands/output/main.go	newApp	46-57	c9d2f9aa98b722ce63894c107c4dbef574a1d59fba8df237520ae60ec61aa6e0		stable		id=newapp-y2vzvm6q
 noagents-hw4jmegh	gqlkit	func	examples/commands/acme/gen/main.go	noAgents	193-197	cbeb7a99a2674229609471188c9666ce329fbebf3bc8f52fb7304bb551eb6f2a		stable		id=noagents-hw4jmegh
 paging-app-jg6ndhha	gqlkit	func	examples/commands/paging/gen/main.go	app	57-65	d9cb48bff22394ecb8a31159f0da25a9567bd22148933e5dd5ef8c32d70457b8		stable		id=paging-app-jg6ndhha
-paging-app-main-ecwnkmtb	gqlkit	const	examples/commands/paging/main.go	commands	8-38	cbd242d9058f5e85d67ff05b03b096037bdf7e993ec4e2b18b7630f7f6726f6d		stable		id=paging-app-main-ecwnkmtb span=+30
+paging-app-main-ecwnkmtb	gqlkit	const	examples/commands/paging/main.go	commands	8-38	efb6caed823f13a40268680f2506159d6b59bb2a75a7b069abd5466e86911ff9		stable		id=paging-app-main-ecwnkmtb span=+30
 paging-faulty-w782wwug	gqlkit	func	examples/commands/paging/gen/main.go	pageFaulty	136-141	c8b10059ffcad6011e504655b8641086d0c1bb3d82d9cbcfeb51816335729888		stable		id=paging-faulty-w782wwug
 paging-gen-main-kcu876du	gqlkit	func	examples/commands/paging/gen/main.go	main	21-51	4eda1927fb5378767e8ad8d72cee91204bb58aca60d4e4d0929a2813b049fc7b		stable		id=paging-gen-main-kcu876du span=+30
 paging-names-8t7365ns	gqlkit	func	examples/commands/paging/gen/main.go	pageOwnNames	119-130	42573c431721a75a041a95a6a9614b2c187c54a23694be26133c6721c2df1e8c		stable		id=paging-names-8t7365ns
@@ -80,7 +80,7 @@ shaping-safety-stpyuqf6	gqlkit	func	examples/commands/shaping/shape/hooks.go	Saf
 shaping-trim-s8f9bu74	gqlkit	func	examples/commands/shaping/shape/hooks.go	Trim	88-108	05bc8b05c12508e95100a3c72724b0c312cd1615ff5da1800ca9c7db09a4aa21		stable		id=shaping-trim-s8f9bu74
 startgen-fwnepj7d	gqlkit	const	examples/commands/start/gen/main.go		6-31	fd42dfedb35ba85d1b9a8f7d177c2738ebb2eb96543f5272aa00dd90b3e0913f		stable		id=startgen-fwnepj7d span=+25
 starthook-9cpjyaxd	gqlkit	const	examples/commands/start/gen/main.go	keep	35-64	e34fd0c4276cf324eb61e8ed59d97dd75ae94ac01f16a6e39ab041be21b656a6		stable		id=starthook-9cpjyaxd span=+29
-startmain-qpr83tq5	gqlkit	const	examples/commands/start/main.go	commands	5-34	f8fccbb93e78d0df591cdde1b8ac2ed8a40330c764998ae2846b8a2bec1fdb26		stable		id=startmain-qpr83tq5 span=+29
+startmain-qpr83tq5	gqlkit	const	examples/commands/start/main.go	commands	5-34	e93400029bc98b16b8c069744492c6391b121d0bec9ce098be2e992c04010bda		stable		id=startmain-qpr83tq5 span=+29
 thecall-74qrwg3s	gqlkit	func	examples/commands/acme/gen/main.go	main	24-46	904e6689d99a787c024b4bc1aeaec5d24292f68a5ad676b4da1847b34a32d7b8		stable		id=thecall-74qrwg3s span=+22
 tokens-82rkm42g	gqlkit	func	examples/commands/output/gen/main.go	tokens	144-153	bcec52f37066579ac0e243592aeeaf7360e7e394ca5658b65aa54fdbd0ce46cc		stable		id=tokens-82rkm42g
 variabletable-7rmspu3p	gqlkit	func	examples/commands/output/gen/main.go	variableTable	101-107	1ec2c8ea5e08b89b3b79a94254ca45917244233811fc482542595ee3bf5d654f		stable		id=variabletable-7rmspu3p

@@ -1,6 +1,6 @@
 # Generator reference
 
-`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. Call it from your `gen/main.go` (`go run ./gen`). To learn the hooks: [Shape the generated commands](hooks.md).
+`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. Call it from `gen/main.go` (`go run ./gen`). Learn the hooks: [Shape the generated commands](hooks.md).
 
 ## Contents
 
@@ -71,7 +71,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (the shaping example: `shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in its test). A glob that matches nothing fails. |
-| `Output` | `string` | required | Folder the files are written to. |
+| `Output` | `string` | required | Folder of the generated files. |
 | `Package` | `string` | base name of `Output` | Go package name of the generated code; needed when `Output` is no such name (`cmd-list`). |
 | `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDate`, `ArgJSON`). `ArgInt` takes any whole number, `ArgTime` RFC 3339, `ArgDate` a day: `{"Date": commandspec.ArgDate}` ([time or date](../choosing/commands-time-arguments.md)). Any other is a string flag; a name the schema lacks fails. |
 | `Naming` | `commandgen.Naming` | kebab case | How names become command and flag names. |
@@ -90,7 +90,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 | `Prefix bool` | false | Put the argument's name before every field's flag (`--input-title`). Without it (`--title`) a field has the prefix only where its flag would clash (`--filter-limit`), with a note. |
 | `WholeFlag string` | `<arg>-json` | The flag that takes the whole object as JSON; `<arg>` is the argument's flag name. |
 
-`commandgen.GroupVerb(verbs...)` is a ready `Naming.Command` that names commands "noun verb": a verb at the start or end of the field is the verb and the rest, made singular, the group (`createTodo` is `todo create`, `todosConnection` is `todo list`). A verbless query is `noun list` or `noun get`; a verbless mutation keeps its kebab-case name. Default verbs: `commandspec.DefaultVerbs`.
+`commandgen.GroupVerb(verbs...)` is a ready `Naming.Command` that names commands "noun verb": a verb at the start or end of the field is the verb and the rest, made singular, the group (`createTodo` is `todo create`, `todosConnection` is `todo list`; an odd plural is read as the word the schema has). A verbless query is `noun list` or `noun get`; a verbless mutation keeps its kebab-case name. Default verbs: `commandspec.DefaultVerbs`.
 
 A name `Naming` gives that is taken (by another command, a group or a built-in) becomes the field in kebab case, then with its kind, then a number, with a note. A hook's name never changes: a clash fails.
 
@@ -98,7 +98,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 
 | Option | Meaning |
 |---|---|
-| `Filter(func(op *Operation) bool)` | Keep the operations it returns true for. Several filters must all keep an item. |
+| `Filter(func(op *Operation) bool)` | Keep the operations it returns true for. With several, all must. |
 | `FilterArgs(func(op *Operation, arg *ast.ArgumentDefinition) bool)` | Keep the arguments it returns true for. A dropped argument has no flag and is not sent (the server's default applies). Dropping a required argument with no default fails. |
 | `FilterFields(func(typ *ast.Definition, field *ast.FieldDefinition) bool)` | Keep the fields it returns true for in generated selections and default columns (`typ` holds the field). `--select` can still ask for a dropped field. |
 
@@ -121,7 +121,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 | `m.Rename(field, "todo page")` | Names that command. |
 | `m.Command(name)` | The command with that name (`"var set"`), or nil. |
 | `m.Operation(c)` | The `*Operation` a command came from (nil for one a hook added). |
-| `m.Add(c)`, `m.Remove(c)` | Add a command (usually a custom one) or take one out. |
+| `m.Add(c)`, `m.Remove(c)` | Add (usually a custom one) or take out. |
 | `m.Page(c, commandspec.PagingSpec{...})` | Page a command; see [Paging](paging.md). |
 | `m.Select(c, "id key value")` | Set the item selection (printed by default, replaced by `--select`); for a paged or connection answer, one item's selection. `""` restores the default. |
 | `m.Fill(c, arg, value)` | The argument is filled by the app: no flag; its value comes from the named [value](#values-and-lookups), which is added to `m.Values` with no flag when missing. |
@@ -226,7 +226,7 @@ Input objects flatten without the argument's prefix (`--text`); a field whose fl
 
 ## List-wide settings
 
-The rest of `commandspec.List`, defaults filled in before the hooks run.
+The rest of `commandspec.List`, defaults set before the hooks.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -324,9 +324,9 @@ A custom command's `Values` lists the values it reads, so their flags are added.
 
 ## Templates
 
-The code is rendered with `text/template` from the built-in `template/commands.tmpl`. `Templates(texts...)` parses more after it:
+`text/template` renders the built-in `template/commands.tmpl`; `Templates(texts...)` parses more after it:
 
-- A `{{define}}` of a built-in block replaces it: `header` (generated-code line, package, imports), `list`, `settings`, `command`, `arg`.
+- `{{define}}` of a built-in block replaces it: `header` (generated-code line, package, imports), `list`, `settings`, `command`, `arg`.
 - A `{{define "names_gen.go"}}` (named like a file) is rendered with the Model and written to `Output` itself. A `.go` file is gofmt'd and must start with `// Code generated by gqlkit commandgen. DO NOT EDIT.`
 
 Templates also have `lit` (any value as a Go literal), `field "Name" .Value` (`Name: <literal>,`, nothing for a zero value) and `fieldAny`.
@@ -335,7 +335,7 @@ A failing template, any other block no template calls, text outside a block and 
 
 ## The generated code
 
-`Output/commands_gen.go` holds one function, `List() *commandspec.List`, which builds a new list on each call: every setting with its defaults and one `&commandspec.Command{...}` per command. Beside it is `Output/llms.txt` (when `App.Name` and `Agents.LlmsTxt` are set). [The freshness test](runner.md#the-start-up-check-and-the-freshness-test) keeps both current.
+`Output/commands_gen.go` holds one function, `List() *commandspec.List`, a new list on each call: every setting and one `&commandspec.Command{...}` per command. Beside it is `Output/llms.txt` (when `App.Name` and `Agents.LlmsTxt` are set). [The freshness test](runner.md#the-start-up-check-and-the-freshness-test) keeps both current.
 
 ## The summary
 
@@ -346,14 +346,14 @@ A failing template, any other block no template calls, text outside a block and 
 | `Paged` | Paged commands and their style. |
 | `Unpaged` | List-like queries left unpaged. |
 | `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go generates as is, or it says why none would. |
-| `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, skipped subscriptions. |
-| `Changes` | From `Generate`: what changed since the list in `Output`, once per command: first what may break a script (`Breaks`: names gone, inputs now required, other types, values, defaults, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped or nullable), then the rest (additions, wider types). |
+| `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with nothing to select but `__typename`, skipped subscriptions, files no longer generated (kept). |
+| `Changes` | From `Generate`: what changed since the list in `Output`, once per command: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped or nullable), then additions and wider types. |
 
 ## Checks after the hooks
 
-The generator then checks the list; a problem fails `Generate`, naming the command:
+A problem fails `Generate`, naming the command:
 
-- names: two commands, aliases or built-ins on one path; a command that is also a group; an alias in another group; a word a shell reads for itself;
+- names: two commands, aliases or built-ins (`help`, `completion`) on one path; a command that is also a group; an alias in another group; a word a shell reads for itself;
 - flags: one a hook named that the command has (two the generator chose are renamed, with a note), a short form used twice, flagless or not one letter, `help` or `-h` taken;
 - positions: a gap, a positional or [flag-filled](values.md#pitfalls) secret;
 - documents: every one is valid; a command's answers its `Field`, takes the variable of each argument and needs no other;
@@ -406,13 +406,13 @@ not paged (fetched once, as the server answers):
 hints (nothing changed; a hook can switch these on):
   reset-demo: resetDemo looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
 $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
-82:				NoFlags: []string{"jq", "json"},
-91:				Hidden:   true,
-127:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-253:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
+83:				NoFlags: []string{"jq", "json"},
+92:				Hidden:   true,
+128:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
+254:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
-A hook's setting is a plain field there, a Go function (`shape.ForcedDelete`) an import. `go run ./gen -bare` summarises the config before any hook.
+A hook's setting is a plain field there, a Go function (`shape.ForcedDelete`) an import. `go run ./gen -bare` summarises the config without hooks.
 
 ## Pitfalls
 

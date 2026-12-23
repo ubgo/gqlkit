@@ -197,7 +197,11 @@ func TestPreviousListReadsBackEveryList(t *testing.T) {
 		if err != nil || len(l.Commands) == 0 || l.App.Name == "" {
 			t.Errorf("%s: read back %v, err %v", f, l != nil && len(l.Commands) > 0, err)
 		}
-		if c := listChanges(l, l, commandspec.MountInput{}); len(c) != 0 {
+		same := commandspec.MountInput{}
+		if l.AppFlags != nil {
+			same.Flags, same.ClashPrefix = l.AppFlags.Flags, l.AppFlags.ClashPrefix
+		}
+		if c := listChanges(l, l, same); len(c) != 0 {
 			t.Errorf("%s: a list against itself has changes: %v", f, c)
 		}
 	}

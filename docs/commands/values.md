@@ -61,15 +61,15 @@ func values(m *commandgen.Model) error {
 |---|---|
 | `Flag` | The flag added to every command that uses the value. `nil` is the kebab case of the name; `commandspec.Ptr("")` is no flag (what `Fill` creates), and is needed where the value fills a [secret](#pitfalls). |
 | `Short` | A one-letter alias. |
-| `Default` | A fixed value when neither the flag nor the app gave one; what an argument it fills refuses fails generation. |
+| `Default` | A fixed value when neither the flag nor the app gave one; what an argument it fills refuses fails generation (`""` for a required ID). |
 | `Fallback` | `&commandspec.Fallback{Query, Pick}`: a query sent when nothing else gave a value. `Pick` is jq over the answer and must give one value. Values whose fallbacks share a query send it once per run. |
 | `Doc` | The flag's help text. |
 
-A custom command lists the values it reads in `Command.Values`, so their flags are added to it. `describe` and the generated `llms.txt` list every value with its sources.
+A custom command lists the values it reads in `Command.Values`, for their flags. Help, `describe` and `llms.txt` say what a run without the flag uses, or that it is `required`.
 
 ### Step 2 — Answer a value from the app
 
-The app answers values from its own settings with `Options.Value`, a `commands.ValueFunc`. It is asked after the value's flag and before its default and fallback; `ok` false passes to the next source. `commands.Query(ctx, document, vars)` looks a value up through the runner: the app's `Send`, the hooks, the error mapping, and one request per document and variables per run, shared with the list's fallbacks:
+The app answers values from its own settings with `Options.Value`, a `commands.ValueFunc`. It is asked after the flag and before the default and fallback; `ok` false passes on. `commands.Query(ctx, document, vars)` looks a value up through the runner: the app's `Send`, the hooks, the error mapping, and one request per document and variables per run, shared with the list's fallbacks:
 
 <!-- ds:block id=custom-appvalue-v4vahuf8 -->
 **appValue** · [`examples/commands/custom/main.go:75-94`](../../examples/commands/custom/main.go#L75-L94)

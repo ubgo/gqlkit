@@ -35,6 +35,8 @@ type generator struct {
 	ops     map[*commandspec.Command]*Operation
 	shapes  map[*commandspec.Command]shape
 	selects map[*commandspec.Command]string
+	// nouns are the last words of the schema's names (schemaNouns).
+	nouns map[string]bool
 	// columns are the default columns given to a command, so finish can
 	// tell them from ones a hook set.
 	columns map[*commandspec.Command][]commandspec.Column
@@ -59,7 +61,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 	l := &commandspec.List{}
 	commandspec.FillList(l)
 	return &generator{
-		schema: schema, cfg: cfg, opts: o, list: l,
+		schema: schema, nouns: schemaNouns(schema), cfg: cfg, opts: o, list: l,
 		generated: map[*commandspec.Command]string{}, ops: map[*commandspec.Command]*Operation{},
 		shapes: map[*commandspec.Command]shape{}, selects: map[*commandspec.Command]string{}, scalarsSeen: map[string]bool{},
 		columns:  map[*commandspec.Command][]commandspec.Column{},
@@ -105,6 +107,7 @@ func (g *generator) build(pkg string) (*Model, error) {
 func (g *generator) finish() error {
 	l := g.list
 	commandspec.FillList(l)
+	l.AppFlags = flagSettings(g.cfg)
 	for _, c := range l.Commands {
 		if c.Name = strings.Join(strings.Fields(c.Name), " "); c.Name == "" {
 			return fmt.Errorf("a command of %s has no name", describeCmd(c))
@@ -129,6 +132,7 @@ func (g *generator) finish() error {
 	}
 	g.resolveNames()
 	g.noteVerbless()
+	g.noteEmpty()
 	g.flushPending()
 	if err := g.checkNames(); err != nil {
 		return err
@@ -148,6 +152,9 @@ func (g *generator) finish() error {
 	}
 	if err := g.checkFits(); err != nil {
 		return err
+	}
+	for _, c := range l.Commands {
+		g.keepForPaging(c)
 	}
 	sort.SliceStable(l.Commands, func(i, j int) bool { return l.Commands[i].Name < l.Commands[j].Name })
 	return nil
@@ -248,7 +255,7 @@ func (g *generator) buildCommands() error {
 // operation describes a root field for filters, naming and hooks: its
 // shape is read from the schema alone.
 func (g *generator) operation(rf rootField) *Operation {
-	op := &Operation{Name: rf.def.Name, Kind: rf.kind, Field: rf.def}
+	op := &Operation{Name: rf.def.Name, Kind: rf.kind, Field: rf.def, nouns: g.nouns}
 	// The paging shape is matched on argument names, input fields
 	// included ("pagination.limit"), as on the built command.
 	probe := &commandspec.Command{Kind: rf.kind}

@@ -20,6 +20,11 @@ const (
 	APIFlagVarStdin  = "var-stdin"
 	// BuiltinAPIGraphQL is the full name of the raw API command.
 	BuiltinAPIGraphQL = BuiltinAPI + " graphql"
+	// LookupCommand and ResolveCommand (with the argument's key after it)
+	// are the names a lookup's request goes by, for hooks and Send: a
+	// value's fallback or a Query lookup, and an argument's Resolve.
+	LookupCommand  = "lookup"
+	ResolveCommand = "resolve "
 )
 
 // clashPrefixPattern keeps a clash name a plain long flag.
@@ -46,6 +51,7 @@ func CheckClashPrefix(prefix string) error {
 // llms.txt with it, so the generated page and `describe --llms` agree on
 // every command the list has. Each flag's gaps are sorted by command.
 func ListFlagGaps(l *List, set map[string]FlagSetting, clashPrefix string) map[string][]FlagGap {
+	l = withoutNil(l)
 	gaps := map[string][]FlagGap{}
 	add := func(m FlagMount, commands ...string) {
 		for _, f := range m.Flags {

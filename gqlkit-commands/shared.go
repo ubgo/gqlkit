@@ -25,10 +25,11 @@ type runFlags struct {
 	jsonNamed atomic.Bool
 	// sent says a request was handed to the app's Send.
 	sent atomic.Bool
-	// open are the changes sent and not answered as done, changed says one
-	// was (change).
+	// open are the changes sent that may have run, changed says one ran
+	// and refused that one after it did not (changes.go).
 	open    atomic.Int32
 	changed atomic.Bool
+	refused atomic.Bool
 }
 
 // callTime is the one "now" of the calls being gathered: goroutines that
@@ -64,6 +65,9 @@ func (c *callTime) held() (at time.Time, ok bool) {
 type docSet struct {
 	mu   sync.Mutex
 	docs []string
+	// aliases are those of the first read documents, each once.
+	aliases []alias
+	read    int
 }
 
 func (d *docSet) add(docs ...string) {
@@ -80,6 +84,21 @@ func (d *docSet) all() []string {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return slices.Clone(d.docs)
+}
+
+// allAliases are the aliases of the documents, each document read once.
+func (d *docSet) allAliases() []alias {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for _, doc := range d.docs[d.read:] {
+		for _, a := range docAliases(doc) {
+			if !slices.Contains(d.aliases, a) {
+				d.aliases = append(d.aliases, a)
+			}
+		}
+		d.read++
+	}
+	return slices.Clone(d.aliases)
 }
 
 // runCache is what a run looked up.
@@ -131,10 +150,14 @@ func (c *runCache) list(l dryLookup) {
 	c.lookups = append(c.lookups, l)
 }
 
-func (c *runCache) listed() []dryLookup {
+// newLookups are the lookups listed since it was last asked, so each shows
+// with the first request that needs it: a real run sends it once.
+func (c *runCache) newLookups() []dryLookup {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return slices.Clone(c.lookups)
+	fresh := c.lookups
+	c.lookups = nil
+	return fresh
 }
 
 // known are the values resolved so far.

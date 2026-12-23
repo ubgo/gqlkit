@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"regexp"
 	"slices"
-	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -39,11 +38,8 @@ func (k known) say(t text) string {
 // digits is left, so a short value never cuts a word of the message. What
 // a replacement wrote is never searched again.
 func (k known) scrub(msg string) string {
-	parts := strings.Split(k.hideSecrets(msg), notShown)
-	for i, p := range parts {
-		parts[i] = cutSpans(p, exactSpans(p, k.other, false))
-	}
-	return strings.Join(parts, notShown)
+	msg = k.hideSecrets(msg)
+	return cutSpans(msg, exactSpans(msg, k.other, false, k.secrets.work))
 }
 
 // hideSecrets is msg without a secret of the run.

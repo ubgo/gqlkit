@@ -1,6 +1,7 @@
 package commandgen
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -14,7 +15,9 @@ import (
 type shape struct {
 	paging   *commandspec.PagingSpec
 	itemType *ast.Definition // nil when the answer is not a list of objects
-	list     bool
+	// itemSel is the default selection of an item; "" is that of itemType.
+	itemSel string
+	list    bool
 	// otherRows: the rows are not known to be itemType's objects (plain
 	// values, lists, items at a path the generator does not follow), so its
 	// fields make no columns: the runner reads them off the rows.
@@ -41,7 +44,7 @@ func (g *generator) plainShape(f *ast.FieldDefinition) shape {
 // generated default).
 func (g *generator) applyShape(cmd *commandspec.Command, sh shape, sel string) {
 	g.shapes[cmd] = sh
-	itemSel := sel
+	itemSel := cmp.Or(sel, sh.itemSel)
 	if itemSel == "" && sh.itemType != nil {
 		itemSel = g.defaultSelection(sh.itemType)
 	}

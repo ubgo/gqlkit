@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // The secrets of the requests themselves: what a sender puts in a header
@@ -22,18 +24,42 @@ import (
 type carried struct {
 	mu     sync.Mutex
 	values []string
+	// credentials are those of values that are one for sure: what the app
+	// marked itself, and what stands where a credential does (isCredential).
+	// The others may be a setting the app sends along (X-Area: eu-west),
+	// which a hook or a dry run may show; an error line shows neither.
+	credentials []string
+	// has says of each value whether it is among the credentials.
+	has map[string]bool
 }
 
-func (c *carried) add(values ...string) {
+func (c *carried) add(credential bool, values ...string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.has == nil {
+		c.has = map[string]bool{}
+	}
 	for _, v := range values {
 		v = strings.TrimSpace(v)
-		if len(v) < minCarried || plainLiteral[v] || slices.Contains(c.values, v) {
+		if len(v) < minCarried || plainLiteral[v] {
 			continue
 		}
-		c.values = append(c.values, v)
+		was, known := c.has[v]
+		if !known {
+			c.values = append(c.values, v)
+		}
+		if credential && !was {
+			c.credentials = append(c.credentials, v)
+		}
+		c.has[v] = was || credential
 	}
+}
+
+// credentialsAfter are the credentials from the n-th on.
+func (c *carried) credentialsAfter(n int) []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.credentials[n:len(c.credentials):len(c.credentials)]
 }
 
 func (c *carried) all() []string {
@@ -55,31 +81,69 @@ var plainLiteral = map[string]bool{"true": true, "false": true, "null": true, "n
 type runKey struct{}
 
 // MarkSecret tells the runner that values are secrets of this run, so no
-// error line and no copy a hook gets shows one, however the server or a
-// library quotes it. HTTPSender marks what its own request carries; a
+// error line, no dry run and no copy a hook gets shows one, however the
+// server or a library quotes it, also when the app sends it on in a plain
+// argument. HTTPSender marks what its own request carries (in a hook or a
+// dry run only what a header or a query names as a credential); a
 // Sender that reaches the API another way marks its token (without the
 // word before it: the token of "Bearer abc" is abc). ctx is the one the
 // runner gave (a Sender's, a Value's, Ctx.Context); with any other it does
 // nothing. A value under 4 characters is ignored.
 func MarkSecret(ctx context.Context, values ...string) {
+	carry(ctx, true, values...)
+}
+
+// carry gives the run of ctx what a request carried.
+func carry(ctx context.Context, credential bool, values ...string) {
 	if c, ok := ctx.Value(runKey{}).(*carried); ok {
-		c.add(values...)
+		c.add(credential, values...)
 	}
 }
 
 // markRequest marks the credentials of a request: its headers and its URL.
 func markRequest(r *http.Request) {
 	for name, values := range r.Header {
-		MarkSecret(r.Context(), headerSecrets(name, values)...)
+		markHeader(r.Context(), name, values)
 	}
-	MarkSecret(r.Context(), urlSecrets(r.URL)...)
+	carry(r.Context(), false, urlSecrets(r.URL)...)
+	if r.URL != nil {
+		password, _ := r.URL.User.Password()
+		carry(r.Context(), true, password)
+		for name, values := range r.URL.Query() {
+			carry(r.Context(), namesCredential(name), values...)
+		}
+	}
+}
+
+// markHeader marks what one header holds: a cookie by its own name, and the
+// user of a Basic login with a password as no credential.
+func markHeader(ctx context.Context, name string, values []string) {
+	r := http.Request{Header: http.Header{http.CanonicalHeaderKey(name): values}}
+	for _, c := range r.Cookies() {
+		carry(ctx, namesCredential(c.Name), c.Value)
+	}
+	user, password, _ := r.BasicAuth()
+	for _, v := range headerSecrets(name, values) {
+		carry(ctx, namesCredential(name) && (password == "" || v != user), v)
+	}
+}
+
+// credentialWords are the words in the name of a header, a cookie or a
+// query value that say it holds a credential, beside those the generator
+// hints at (commandspec.SecretName).
+var credentialWords = map[string]bool{"auth": true, "authorization": true, "jwt": true, "session": true, "sid": true, "signature": true}
+
+// namesCredential reports whether a name says so (X-Api-Key, api_key).
+func namesCredential(name string) bool {
+	words := strings.FieldsFunc(strings.ToLower(name), func(r rune) bool { return strings.ContainsRune("-_. ", r) })
+	return commandspec.SecretName(words) || slices.ContainsFunc(words, func(w string) bool { return credentialWords[w] })
 }
 
 // markWritten makes ctx mark every header the transport writes: those a
 // RoundTripper of the app's client or its cookie jar adds after prepare.
 func markWritten(ctx context.Context) context.Context {
 	return httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{WroteHeaderField: func(name string, values []string) {
-		MarkSecret(ctx, headerSecrets(name, values)...)
+		markHeader(ctx, name, values)
 	}})
 }
 

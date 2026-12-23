@@ -483,11 +483,11 @@ type ownText interface {
 func errorText(err error) text {
 	said, inner := runnerText(err)
 	if inner == nil {
-		return theirs(err.Error())
+		return whole(err.Error())
 	}
 	before, after, ok := strings.Cut(err.Error(), inner.Error())
 	if !ok {
-		return theirs(err.Error())
+		return whole(err.Error())
 	}
 	if before != "" {
 		said = theirs(before).then(said)

@@ -66,7 +66,7 @@ const (
 // renamed, leaves hidden commands out and is prose). No previous file is
 // no changes and no note; one that cannot be read back (a template
 // replaced the list block) is a note, never a guess. mount holds the app's
-// flag settings, read for both lists: the old ones are not in the file.
+// flag settings now; the previous list has its own (List.AppFlags).
 func compareWithPrevious(dir string, files map[string][]byte, cur *commandspec.List, mount commandspec.MountInput) ([]SummaryChange, string) {
 	if dir == "" {
 		return nil, ""

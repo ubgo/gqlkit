@@ -20,6 +20,7 @@ func List() *commandspec.List {
 		Agents:    commandspec.Agents{Describe: commandspec.Ptr(true), LlmsTxt: commandspec.Ptr("llms.txt"), RawAPI: commandspec.Ptr(true)},
 		Inputs:    map[string]*commandspec.InputType{"ProductInput": &commandspec.InputType{Fields: []*commandspec.InputField{&commandspec.InputField{Name: "title", Type: "String!", Kind: "string"}, &commandspec.InputField{Name: "priceCents", Type: "Int!", Kind: "int"}, &commandspec.InputField{Name: "tags", Type: "[String!]", Kind: "string"}}}},
 		Outputs:   map[string]map[string]string{"ApiKey": map[string]string{"id": "ID!", "name": "String!", "secret": "String!"}, "Customer": map[string]string{"email": "String!", "id": "ID!", "name": "String!"}, "CustomerPage": map[string]string{"customers": "[Customer!]!", "next": "String"}, "Order": map[string]string{"createdAt": "Time!", "customer": "Customer!", "id": "ID!", "number": "String!", "status": "OrderStatus!", "total": "Float!"}, "OrderConnection": map[string]string{"edges": "[OrderEdge!]!", "pageInfo": "PageInfo!"}, "OrderEdge": map[string]string{"cursor": "String!", "node": "Order!"}, "OrderStatus": map[string]string{}, "PageInfo": map[string]string{"endCursor": "String", "hasNextPage": "Boolean!"}, "Product": map[string]string{"id": "ID!", "priceCents": "Int!", "tags": "[String!]!", "title": "String!"}},
+		AppFlags:  &commandspec.FlagSettings{},
 
 		Commands: []*commandspec.Command{
 			{

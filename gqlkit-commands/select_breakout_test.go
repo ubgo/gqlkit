@@ -45,7 +45,7 @@ func TestSelectCannotBreakOut(t *testing.T) {
 			t.Errorf("--select %q: exit %d, sent %d; want exit 2, nothing sent: %s", sel, r.code, e.sent, r.stderr)
 			continue
 		}
-		if sel != "" && strings.TrimSpace(sel) != "" && !strings.Contains(r.stderr, "--select is not a GraphQL selection") {
+		if !strings.Contains(r.stderr, "--select is not a GraphQL selection") {
 			t.Errorf("--select %q: %s", sel, r.stderr)
 		}
 	}
@@ -63,6 +63,41 @@ func TestSelectCannotBreakOut(t *testing.T) {
 		reqs := e.fake.requests()
 		if r.code != 0 || len(reqs) != 1 || !strings.Contains(reqs[0].Query, "{ "+sel+" }") {
 			t.Errorf("--select %q: exit %d, %d requests: %s", sel, r.code, len(reqs), r.stderr)
+		}
+	}
+}
+
+// TestSelectSaysWhy (blind test 7, I26): a refused --select names the
+// fault, and never the text, which may be a secret pasted by mistake.
+func TestSelectSaysWhy(t *testing.T) {
+	t.Parallel()
+	for sel, want := range map[string]string{
+		`{ number }`:                     string(selectOuter),
+		`{number customer { name }}`:     string(selectOuter),
+		" \n{ number,\n total } ":        string(selectOuter),
+		`{ number`:                       string(selectBraces),
+		`number }`:                       string(selectBraces),
+		`number } {`:                     string(selectBraces),
+		`{ number } { total }`:           string(selectParse),
+		`customer { }`:                   string(selectParse),
+		`number: `:                       string(selectParse),
+		`"number"`:                       string(selectParse),
+		`.number`:                        string(selectParse),
+		`number # total`:                 string(selectComment),
+		`{ number } # total`:             string(selectComment),
+		`...number`:                      string(selectFragment),
+		`customer { ... on X { ...F } }`: string(selectFragment),
+		``:                               string(selectEmpty),
+		" \t":                            string(selectEmpty),
+		`,`:                              string(selectEmpty),
+	} {
+		e := shopEnv(t)
+		r := e.run("", "order", "get", "o_1", "--select", sel)
+		if r.code != 2 || len(e.fake.requests()) != 0 || !strings.Contains(r.stderr, "--select is not a GraphQL selection: "+want+" (text not shown)") {
+			t.Errorf("--select %q: exit %d, want %q: %s", sel, r.code, want, r.stderr)
+		}
+		if strings.Contains(r.stderr, "number") {
+			t.Errorf("--select %q is shown: %s", sel, r.stderr)
 		}
 	}
 }

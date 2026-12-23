@@ -33,9 +33,10 @@ func sound(err error) (out error, changed bool) {
 	}
 	text, readable := errText(err)
 	if isNil(err) {
-		// Some types give a nil error a text ("" or "<nil>", as net does);
-		// one with words of its own is a value the app means.
-		if t := strings.TrimSpace(text); !readable || t == "" || t == "<nil>" {
+		// A nil pointer is no error, whatever its Error says of itself. A nil
+		// list or map with words of its own is a value the app means.
+		pointer := reflect.ValueOf(err).Kind() == reflect.Pointer
+		if t := strings.TrimSpace(text); pointer || !readable || t == "" || t == "<nil>" {
 			return nil, true
 		}
 		return &soundError{text: text}, true

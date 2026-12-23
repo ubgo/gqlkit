@@ -56,7 +56,7 @@ func (c *check) termValue(t *gojq.Term, in *Value, s scope) *Value {
 	case gojq.TermTypeObject:
 		return c.object(t.Object, in, s)
 	case gojq.TermTypeArray:
-		elem := Any
+		elem := &Value{Kind: None}
 		if t.Array.Query != nil {
 			elem = c.gathered(t.Array.Query, in, s)
 		}

@@ -244,6 +244,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"PagingSpec.Page": refused(pagedBy("nope", func(p *commandspec.PagingSpec) {
 			*p = commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "limit", Page: "nope", Items: ".items"}
 		})),
+		"PagingSpec.Keep":    because(computed),
 		"PagingSpec.Next":    refused(pagedBy(".nope", func(p *commandspec.PagingSpec) { p.Next = ".nope" }), pagedBy(".nextObj", func(p *commandspec.PagingSpec) { p.Next = ".nextObj" })),
 		"PagingSpec.HasNext": refused(pagedBy(".nope", func(p *commandspec.PagingSpec) { p.HasNext = ".nope" })),
 		"PagingSpec.TotalPages": refused(pagedBy(".nope", func(p *commandspec.PagingSpec) {
@@ -269,13 +270,14 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"Agents.LlmsTxt":   refused(onModel("Agents.LlmsTxt", func(m *Model) { m.Agents.LlmsTxt = commandspec.Ptr("commands_gen.go") })),
 		"Agents.RawAPI":    because(anyBool),
 
-		"InputField.Name":       because(computed),
-		"InputField.Type":       because(computed),
-		"List.Outputs":          because(computed),
-		"InputField.Kind":       because(computed),
-		"InputField.Choices":    because(computed),
-		"InputField.HasDefault": because(computed),
-		"InputField.Default":    because(computed),
+		"InputField.Name":          because(computed),
+		"InputField.Type":          because(computed),
+		"List.Outputs":             because(computed),
+		"FlagSettings.ClashPrefix": because(computed),
+		"InputField.Kind":          because(computed),
+		"InputField.Choices":       because(computed),
+		"InputField.HasDefault":    because(computed),
+		"InputField.Default":       because(computed),
 
 		"Command.Name":              refused(onCommand("other", "-x", func(c *commandspec.Command) { c.Name = "other -x" }), onCommand("other", "also the group", func(c *commandspec.Command) { c.Name = "w" })),
 		"Command.Aliases":           refused(onCommand("ws", "Aliases", func(c *commandspec.Command) { c.Aliases = []string{"a b"} })),

@@ -53,6 +53,7 @@ type invocation struct {
 	stdin      *bufio.Reader // over the app's stdin, made on first use (reader)
 	stdinTaken part          // the input that read all of stdin, so a second one is refused
 	stdinText  string        // what it read
+	stdinErr   error         // why it did not (tooLong)
 	// seen is every value the run took in or got back, which no error
 	// line repeats (errors.go).
 	seen seen
@@ -63,6 +64,9 @@ type invocation struct {
 	// (the print's lock guards it, but for a print Ctrl-C left behind).
 	printed atomic.Bool
 
+	// paged: the running command pages (--all, --limit), so its answer is
+	// the items (stage.lines).
+	paged bool
 	// handled: the app's Go code runs the command (a handler, a wrapper).
 	handled bool
 	// asked: the list's own question is behind the run (unsent).
@@ -98,6 +102,9 @@ type invocation struct {
 	specOf map[*cobra.Command]*commandspec.Command
 	// groupList is the list command a bare group runs, by group.
 	groupList map[*cobra.Command]*commandspec.Command
+	// rawAPI is `api graphql` and rawSpec its declaration (nil when off).
+	rawAPI  *cobra.Command
+	rawSpec *commandspec.Command
 	// builtinCmds are the runner's describe and api commands.
 	builtinCmds map[*cobra.Command]bool
 	// completions register flag value completions; Run calls them only

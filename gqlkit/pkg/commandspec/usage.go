@@ -79,8 +79,9 @@ func CommandFormatFlag(l *List, c *Command) (FormatFlag, bool) {
 // field flags; a secret: without a terminal, as a terminal asks for it;
 // a field of an optional object: once the object is given), the fields
 // only its JSON gives and when (NeedsOf), what a switch sends, its
-// choices, its default, and how a file or JSON is given. The help and
-// llms.txt print the same notes.
+// choices (the values inside a list of lists: itemsNote), its default,
+// and how a file or JSON is given. The help and llms.txt print the same
+// notes.
 func ArgNotes(l *List, a *Arg) []string {
 	var notes []string
 	if a.Secret {
@@ -95,7 +96,7 @@ func ArgNotes(l *List, a *Arg) []string {
 	if len(a.Choices) > 0 {
 		notes = append(notes, ChoicesNote(a.Choices))
 	}
-	notes = appendNotes(notes, defaultNote(a))
+	notes = appendNotes(notes, itemsNote(a), defaultNote(a))
 	if a.File {
 		notes = append(notes, "a file path, or - for stdin")
 	}
@@ -116,6 +117,18 @@ func ArgNotes(l *List, a *Arg) []string {
 		notes = append(notes, "inline JSON may not hold "+strings.Join(f, ", ")+": give it with - or a file")
 	}
 	return notes
+}
+
+// itemsNote says what the innermost values of a list of lists are, which
+// its kind (json) does not: "each value one of LOW|HIGH", "each value int".
+func itemsNote(a *Arg) string {
+	switch {
+	case a.Items == nil:
+		return ""
+	case len(a.Items.Choices) > 0:
+		return "each value " + ChoicesNote(a.Items.Choices)
+	}
+	return "each value " + a.Items.Kind
 }
 
 // requiredNotes say when an argument must be given and by which ways:

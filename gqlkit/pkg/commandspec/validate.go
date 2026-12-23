@@ -27,6 +27,9 @@ const helpShort = "h"
 // expects FillList to have run; every problem is reported, by where it is.
 func ValidateList(l *List) error {
 	ck := &checker{list: l}
+	if ck.parts(); len(ck.errs) > 0 {
+		return errors.Join(ck.errs...) // nothing else can be read safely
+	}
 	ck.app()
 	ck.values()
 	ck.arguments()

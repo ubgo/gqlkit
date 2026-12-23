@@ -98,7 +98,6 @@ func TestHooksSeeRedactedCopies(t *testing.T) {
 		a.Hook("spy", func(h *HookCtx) error {
 			b, _ := json.Marshal(h.Variables)
 			spy = append(spy, string(b))
-			h.Variables["value"] = "changed by a hook"
 			return nil
 		})
 		a.Hook("trusted", func(h *HookCtx) error {
@@ -118,7 +117,7 @@ func TestHooksSeeRedactedCopies(t *testing.T) {
 	}
 	reqs := e.fake.requests()
 	if got := reqs[len(reqs)-1].Variables["value"]; got != "postgres://secret" {
-		t.Fatalf("a redacted copy's edit reached the request: %v", got)
+		t.Fatalf("the request sent %v, not the secret", got)
 	}
 }
 

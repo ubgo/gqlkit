@@ -56,8 +56,20 @@ type List struct {
 	// The generator fills it after the hooks and reads it at the next
 	// generation, to say in Summary.Changes which answers changed their
 	// type; the runner does not read it.
-	Outputs  map[string]map[string]string `json:"outputs,omitempty"`
-	Commands []*Command                   `json:"commands"`
+	Outputs map[string]map[string]string `json:"outputs,omitempty"`
+	// AppFlags are the flag settings the list was generated for. The
+	// generator writes them and reads them at the next generation, to say
+	// in Summary.Changes which of the runner's flags a script knows by
+	// another name; the runner does not read them (it has Options.Flags).
+	AppFlags *FlagSettings `json:"appFlags,omitempty"`
+	Commands []*Command    `json:"commands"`
+}
+
+// FlagSettings are an app's settings of the runner's flags, as
+// commandgen.Config has them.
+type FlagSettings struct {
+	Flags       map[string]FlagSetting `json:"flags,omitempty"`
+	ClashPrefix string                 `json:"clashPrefix,omitempty"`
 }
 
 // InputType is one input object type of List.Inputs: its fields in the

@@ -105,6 +105,8 @@ func (c pagingCase) want() []int {
 	switch {
 	case c.size > 0:
 		page = c.size
+	case c.at && c.op.style == "page":
+		// Page 2 is the page the API gives when it is asked for alone.
 	case c.all, c.limit > 0:
 		// --limit N pages as --all --limit N does: pages of the list's
 		// size, none bigger than N.
@@ -291,7 +293,7 @@ func TestPagingMatrix(t *testing.T) {
 										continue // no size to cap
 									}
 									s := &modelServer{schema: schema, total: total, cap: most}
-									if !op.required && most > 0 && limit == 0 && !all && size == 0 {
+									if !op.required && most > 0 && size == 0 && (limit == 0 && !all || at && op.style == "page") {
 										s.cap = 0 // the server's own default page
 									}
 									r := runModel(t, decodeList(t, list), s, c.args()...)

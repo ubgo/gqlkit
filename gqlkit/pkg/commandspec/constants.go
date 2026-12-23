@@ -236,7 +236,8 @@ const (
 	CodePagingLoop = "paging_loop"
 	// CodePagingCut: the server said more pages follow but gave no way to
 	// read them (no next cursor, an empty page, fewer total pages than an
-	// earlier page said). Exit 11: the items read before print.
+	// earlier page said), or 100 pages in a row gave no item. Exit 11: the
+	// items read before print.
 	CodePagingCut = "paging_cut"
 	// CodePagingCapped: the run reached the list's Paging.MaxItems stop
 	// while more items follow (exit 11: the items read print). An explicit

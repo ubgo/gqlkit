@@ -3,6 +3,7 @@ package commands
 import (
 	"cmp"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -61,7 +62,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	if _, twice := vars[stdinVar]; twice {
 		return nil, usage("--%s and --%s both give the variable%s; give it once", specText(commandspec.APIFlagVar), specText(commandspec.APIFlagVarStdin), userWord(stdinVar))
 	}
-	text, err := inv.readStdin(specText("--" + commandspec.APIFlagVarStdin))
+	text, err := inv.readStdin(specText("--"+commandspec.APIFlagVarStdin), inv.app.limits.input)
 	if err != nil {
 		return nil, err
 	}
@@ -161,14 +162,17 @@ func varValue(q *ast.QueryDocument, name, text string) any {
 // Ctx.Query, a resolver's or a value's lookup. Its call's secret
 // variables are the ones the document passes to a secret argument or
 // input field (commandspec.SecretsIn), which --dry-run and hooks show as [redacted];
-// a secret written into the document's text is known as secret from here.
+// those, and one written into the document's text, are known as secret from
+// here on.
 func (inv *invocation) admitRaw(command, kind, doc string, vars map[string]any) *call {
 	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
 	secrets := commandspec.SecretsIn(inv.list, q)
 	for _, l := range secrets.Literals {
 		inv.seen.secret(l.Raw)
 	}
-	return &call{command: command, kind: kind, doc: doc, vars: vars, secretVars: secretVars(secrets.Vars).names()}
+	names := secretVars(secrets.Vars).names()
+	inv.seen.secretVars(vars, names)
+	return &call{command: command, kind: kind, doc: doc, vars: vars, secretVars: names}
 }
 
 // secretVars are a document's variables passed to secret arguments, by
@@ -204,34 +208,81 @@ func admitSelect(label specText, sel string) error {
 	if err := utf8Text(label, sel); err != nil {
 		return err
 	}
-	bad := usage("%s is not a GraphQL selection (text not shown)", label)
+	if why := selectFault(sel); why != "" {
+		return usage("%s is not a GraphQL selection: %s (text not shown)", label, why)
+	}
+	return nil
+}
+
+// Why --select refuses a text (selectFault), said without the text.
+const (
+	selectEmpty    specText = "it names no field"
+	selectOuter    specText = "leave out the outer braces, as in 'id name'"
+	selectBraces   specText = "its braces do not match"
+	selectComment  specText = "it holds a comment"
+	selectFragment specText = "it uses a named fragment; write its fields, or an inline '... on Type { id }'"
+	selectParse    specText = "it does not read as field names, as in 'id owner { name }'"
+)
+
+// selectFault is why a text is not one selection set's contents, "" when it
+// is.
+func selectFault(sel string) specText {
 	lx := lexer.New(&ast.Source{Input: sel})
-	depth := 0
-	for {
+	depth, tokens := 0, 0
+	// outer: the text is one pair of braces and what is in it.
+	outer := false
+	for ; ; tokens++ {
 		tok, err := lx.ReadToken()
 		if err != nil {
-			return bad
-		}
-		switch tok.Kind {
-		case lexer.Comment:
-			return bad
-		case lexer.BraceL:
-			depth++
-		case lexer.BraceR:
-			if depth--; depth < 0 {
-				return bad
-			}
+			return selectParse
 		}
 		if tok.Kind == lexer.EOF {
 			break
 		}
+		outer = outer && depth > 0 || tokens == 0 && tok.Kind == lexer.BraceL
+		switch tok.Kind {
+		case lexer.Comment:
+			return selectComment
+		case lexer.BraceL:
+			depth++
+		case lexer.BraceR:
+			if depth--; depth < 0 {
+				return selectBraces
+			}
+		}
 	}
-	if depth != 0 {
-		return bad
+	switch {
+	case tokens == 0:
+		return selectEmpty
+	case depth != 0:
+		return selectBraces
+	case outer:
+		return selectOuter
 	}
 	doc, err := parser.ParseQuery(&ast.Source{Input: "{ " + sel + " }"})
-	if err != nil || len(doc.Operations) != 1 || len(doc.Fragments) != 0 || namesFragment(doc.Operations[0].SelectionSet) {
-		return bad
+	switch {
+	case err != nil || len(doc.Operations) != 1 || len(doc.Fragments) != 0:
+		return selectParse
+	case namesFragment(doc.Operations[0].SelectionSet):
+		return selectFragment
+	}
+	return ""
+}
+
+// admitSelectPaged refuses a --select that leaves out a field the paging of c
+// reads (Paging.Keep) for a run that follows pages: its rows would be
+// filtered away, or the pages end early, without a word.
+func (inv *invocation) admitSelectPaged(c *commandspec.Command, doc string) error {
+	if doc == c.Document || len(c.Paging.Keep) == 0 {
+		return nil
+	}
+	q, err := parser.ParseQuery(&ast.Source{Input: "{ " + inv.g.selectSet + " }"})
+	if err != nil {
+		return nil // admitSelect said so
+	}
+	given := rowShape{known: true, set: q.Operations[0].SelectionSet}
+	if slices.ContainsFunc(c.Paging.Keep, func(field string) bool { _, missing := given.at("." + field); return missing }) {
+		return usage("%s must ask for %s, which the pages of %s are read by", specText(inv.flagName(commandspec.FlagSelect)), joined(c.Paging.Keep, ", "), specText(c.Name))
 	}
 	return nil
 }

@@ -14,7 +14,7 @@ import (
 
 // inputInv is a run whose stdin is in, on a terminal.
 func inputInv(ctx context.Context, in io.Reader) *invocation {
-	return newInvocation(&App{now: time.Now, list: &commandspec.List{}, in: in, errOut: io.Discard, pipe: &closedOut{w: io.Discard}, opts: Options{Terminal: &Terminal{In: true}}}, ctx)
+	return newInvocation(&App{limits: defaultLimits, now: time.Now, list: &commandspec.List{}, in: in, errOut: io.Discard, pipe: &closedOut{w: io.Discard}, opts: Options{Terminal: &Terminal{In: true}}}, ctx)
 }
 
 // TestCtrlCEndsARead (regression): Ctrl-C cancels the run's context, which
@@ -27,7 +27,7 @@ func TestCtrlCEndsARead(t *testing.T) {
 		"secret": func(inv *invocation) (string, error) {
 			return inv.readSecretPrompt(secretWhat, secretPrompt, secretFlag)
 		},
-		"all of stdin": func(inv *invocation) (string, error) { return inv.readStdin(specText("--text")) },
+		"all of stdin": func(inv *invocation) (string, error) { return inv.readStdin(specText("--text"), 1<<10) },
 	} {
 		in, w := io.Pipe() // never written: nobody types
 		ctx, cancel := context.WithCancel(context.Background())
@@ -58,11 +58,11 @@ func TestPromptsShareStdin(t *testing.T) {
 		t.Errorf("confirmation: %v", err)
 	}
 	for range 2 {
-		if s, err := inv.readStdin(specText("--text")); s != "the\nrest\n" || err != nil {
+		if s, err := inv.readStdin(specText("--text"), 1<<10); s != "the\nrest\n" || err != nil {
 			t.Errorf("stdin %q, %v", s, err)
 		}
 	}
-	if _, err := inv.readStdin(specText("FILE")); err == nil || !strings.Contains(err.Error(), "--text and FILE both read stdin") {
+	if _, err := inv.readStdin(specText("FILE"), 1<<10); err == nil || !strings.Contains(err.Error(), "--text and FILE both read stdin") {
 		t.Errorf("a second reader: %v", err)
 	}
 }

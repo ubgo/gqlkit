@@ -43,7 +43,7 @@ func (inv *invocation) refuseCompletion(root *cobra.Command, words []string) boo
 // runner mounted that takes no file: an argument of any kind but a file,
 // JSON or input object (date and time ones included), a value, a custom
 // flag that is no plain string or list, every translation flag and
-// describe's. A flag that already completes (choices, -o's formats)
+// describe's; nor after a command or group that takes no word. A flag that already completes (choices, -o's formats)
 // keeps its own. The app's own flags are left alone. Run calls it only
 // for a completion request.
 func (inv *invocation) noFileCompletion(root *cobra.Command) {
@@ -51,8 +51,11 @@ func (inv *invocation) noFileCompletion(root *cobra.Command) {
 	walkCommands(root, func(cc *cobra.Command) {
 		runner := inv.mounted[cc]
 		ours := inv.specOf[cc] != nil || inv.groupList[cc] != nil || inv.builtinCmds[cc] || inv.builtinCmds[cc.Parent()]
-		if !ours && runner == nil {
+		if !ours && runner == nil && !inv.ours[cc] {
 			return
+		}
+		if cc.ValidArgsFunction == nil && (inv.ours[cc] || inv.builtinCmds[cc] || inv.builtinCmds[cc.Parent()] || takesNoWord(inv.specOf[cc])) {
+			cc.ValidArgsFunction = cobra.NoFileCompletions
 		}
 		cc.LocalFlags().VisitAll(func(f *pflag.Flag) {
 			if f.Name == commandspec.FlagHelp || f.Value.Type() == "bool" || app.Lookup(f.Name) != nil {
@@ -113,20 +116,26 @@ func fileKind(a *commandspec.Arg) bool {
 }
 
 // completeWords is a list command's completion of its positional words:
-// file names only where the word at that place takes a file. A command
-// with no positional argument keeps cobra's default.
+// file names only where the word at that place takes a file, so none
+// after a command that takes no word.
 func completeWords(c *commandspec.Command) cobra.CompletionFunc {
 	positional := positionals(c)
-	if len(positional) == 0 {
-		return nil
-	}
 	return func(_ *cobra.Command, args []string, _ string) ([]cobra.Completion, cobra.ShellCompDirective) {
-		i := min(len(args), len(positional)-1)
-		if a := positional[i]; (len(args) < len(positional) || a.Variadic) && fileKind(a) {
-			return nil, cobra.ShellCompDirectiveDefault
+		if len(positional) > 0 {
+			a := positional[min(len(args), len(positional)-1)]
+			if (len(args) < len(positional) || a.Variadic) && fileKind(a) {
+				return nil, cobra.ShellCompDirectiveDefault
+			}
 		}
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
+}
+
+// takesNoWord reports whether a command the app adds takes no word: the
+// runner refuses one. What a word of the others is, only the app knows.
+func takesNoWord(c *commandspec.Command) bool {
+	return c != nil && c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd &&
+		len(c.Custom.Positional) == 0 && !c.Custom.MoreArgs && !c.Custom.Passthrough
 }
 
 // completeCommandPath is describe's completion of COMMAND: the commands

@@ -129,6 +129,7 @@ type Hooks struct {
 }
 
 // HookRef switches a named hook on for command-name globs ("!" excludes).
+// A lookup's request goes by LookupCommand or ResolveCommand and its key.
 type HookRef struct {
 	Hook     string   `json:"hook"`
 	Commands []string `json:"commands"`

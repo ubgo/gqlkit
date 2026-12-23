@@ -361,7 +361,7 @@ func docExits() []docExit {
 			{"output.md", "In a partial answer ("},
 		}},
 		{exit: commandspec.ExitPartial, run: pageAll(`{"items":[{"id":"i1","name":"a"}],"next":"same"}`), claims: []docClaim{{"paging.md", "ends the run with `paging_loop`, "}}},
-		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "or a fractional `TotalPages` are "}}},
+		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "a fractional `TotalPages`: "}}},
 		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
 			e := docEnv(t, nil, func(c *Ctx) error {
 				r, err := c.CallAll("page", nil)
@@ -379,7 +379,7 @@ func docExits() []docExit {
 				return 200, `{"data":{"page":{"items":[{"id":"i1","name":"a"}],"next":null}},"errors":[{"message":"one hidden","path":["page","items",0,"name"]}]}`, nil
 			}
 			return runIn(e, "", "page", "--all")
-		}, claims: []docClaim{{"paging.md", "the run goes on to the last page and ends with "}}},
+		}, claims: []docClaim{{"paging.md", "the run reads on and ends with "}}},
 		{exit: commandspec.ExitAPIError, run: func(t *testing.T) (int, int) {
 			e := docEnv(t, func(m *commandgen.Model) {
 				m.Hooks.Before = []commandspec.HookRef{{Hook: "check", Commands: []string{"*"}}}
@@ -404,7 +404,7 @@ func docExits() []docExit {
 			{"runner.md", "a difference, or a nil function, ends every run with "},
 		}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(*Ctx) error { return errors.New("boom") }, "", "run", "--size", "s"), claims: []docClaim{
-			{"runner.md", "Any other error from a handler is "},
+			{"runner.md", "Any other error from a handler is "}, {"runner.md", "Codes outside 0 to 255 are "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(func(m *commandgen.Model) {
 			m.Command("run").Values = []string{"workspace"}
@@ -414,7 +414,7 @@ func docExits() []docExit {
 			return err
 		}, "", "run", "--size", "s"), claims: []docClaim{{"input.md", "a value that is no JSON (a channel) is "}}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(c *Ctx) error { _, err := c.Call("nope", nil); return err }, "", "run", "--size", "s"), claims: []docClaim{
-			{"runner.md", "or argument, a value) is "},
+			{"runner.md", "command, argument or value) is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(func(e *env) { e.appValues = map[string]string{} }, "var", "list"), claims: []docClaim{
 			{"values.md", "(a missing required one is "}, {"values.md", "| `Fallback` query | missing and required: "},
@@ -450,6 +450,12 @@ func docExits() []docExit {
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `{"user":"a","tags":[null]}`), claims: []docClaim{
 			{"generator.md", "where the type takes none is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: func(t *testing.T) (int, int) {
+			return runIn(newEnv(t, keepList(t, "conn", commandspec.PagingSpec{Style: commandspec.PagingCursor, Cursor: "after", Next: ".nodes[-1].id", Items: ".nodes"})), "", "conn", "list", "--all", "--select", "name")
+		}, claims: []docClaim{{"paging.md", "must stay, else "}}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, strings.Repeat("x", 4<<20+1), "sign-in", "--password-stdin"), claims: []docClaim{
+			{"input.md", "A longer one is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "list", "--first", "-2", "--all"), claims: []docClaim{
 			{"paging.md", "below 1 is "},
@@ -495,6 +501,50 @@ func TestDocExitClaimPattern(t *testing.T) {
 		}
 		if got != want {
 			t.Errorf("%q: found %q, want %q", text, got, want)
+		}
+	}
+}
+
+// httpStatus matches "HTTP 404" and "HTTP 5xx" in a row of the table.
+var httpStatus = regexp.MustCompile(`HTTP (\d(?:\d\d|xx))`)
+
+// TestExitTableNamesEveryStatus (blind test 7, I36): the exit table of
+// agents.md has a row for every exit code the runner has, under its name,
+// and each row names exactly the HTTP statuses the runner ends with it by
+// default (commandspec.DefaultHTTPExits). The row of exit 5 left out HTTP
+// 404, so an agent took a wrong address for "the record does not exist".
+// TestDocsExitCodesMatchTheCode reads only prose that says "exit N".
+func TestExitTableNamesEveryStatus(t *testing.T) {
+	t.Parallel()
+	b, err := os.ReadFile("../docs/commands/agents.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := map[string][]string{} // exit -> cells
+	for _, line := range strings.Split(string(b), "\n") {
+		if cells := strings.Split(line, "|"); len(cells) == 6 {
+			rows[strings.TrimSpace(cells[1])] = cells
+		}
+	}
+	list := &commandspec.List{}
+	commandspec.FillList(list)
+	for _, e := range commandspec.ExitCodes(list) {
+		cells := rows[e[0]]
+		if cells == nil || strings.TrimSpace(cells[2]) != "`"+e[1]+"`" {
+			t.Errorf("exit %s (%s): the table has %q", e[0], e[1], cells)
+			continue
+		}
+		var want, got []string
+		for status, exit := range commandspec.DefaultHTTPExits {
+			if strconv.Itoa(exit) == e[0] {
+				want = append(want, status)
+			}
+		}
+		for _, m := range httpStatus.FindAllStringSubmatch(cells[3], -1) {
+			got = append(got, m[1])
+		}
+		if strings.Join(got, " ") != strings.Join(want, " ") {
+			t.Errorf("exit %s: the table names HTTP %v, the runner maps %v", e[0], got, want)
 		}
 	}
 }

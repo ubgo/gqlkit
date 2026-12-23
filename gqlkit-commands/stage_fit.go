@@ -73,8 +73,7 @@ func (s *stage) jqMisfit(doc string) error {
 // readsItems reports whether --jq gets the items of all pages rather than
 // one page.
 func (s *stage) readsItems() bool {
-	paged, err := s.inv.pages(s.c)
-	return paged && err == nil
+	return s.c.Paging != nil && (s.inv.g.all || s.inv.g.limit > 0)
 }
 
 // wrapped reports whether the app's wrapper may change the answer.

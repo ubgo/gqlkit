@@ -75,8 +75,11 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 			fs.StringVarP(&g.output, n, s, "", "output format: "+strings.Join(formats, ", "))
 			inv.completeValues(cc, n, formats)
 		},
-		commandspec.FlagJSON: func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (-o json on one line)") },
-		commandspec.FlagJQ:   func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") },
+		commandspec.FlagJSON: func(n, s string) {
+			o, on := m.Get(commandspec.FlagOutput)
+			fs.BoolVarP(&g.json, n, s, false, commandspec.JSONFlagHelp(o.Name, o.Short, on))
+		},
+		commandspec.FlagJQ: func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") },
 		commandspec.FlagSelect: func(n, s string) {
 			fs.StringVarP(&g.selectSet, n, s, "", "GraphQL selection that replaces the default")
 		},
@@ -90,11 +93,7 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 		},
 		commandspec.FlagYes: func(n, s string) { fs.BoolVarP(&g.yes, n, s, false, yesHelp) },
 		commandspec.FlagConfirm: func(n, s string) {
-			help := "the value of " + commandspec.MatchLabel(c.MatchArg()) + ", typed back to confirm"
-			if yes, ok := m.Get(commandspec.FlagYes); ok {
-				help += " (--" + yes.Name + " does not skip it)"
-			}
-			fs.StringVarP(&g.confirm, n, s, "", help)
+			fs.StringVarP(&g.confirm, n, s, "", confirmHelp(c, m))
 		},
 		commandspec.FlagDryRun:      func(n, s string) { fs.BoolVarP(&g.dryRun, n, s, false, "print the request and send nothing") },
 		commandspec.FlagShowSecrets: func(n, s string) { fs.BoolVarP(&g.showSecrets, n, s, false, "print secret fields unmasked") },
@@ -119,10 +118,21 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 		defines[f.Key](f.Name, f.Short)
 	}
 	inv.recordFlags(cc, m)
+	plainUsage(cc)
 	if len(errs) > 0 {
 		return errors.New(strings.Join(errs, "; "))
 	}
 	return nil
+}
+
+// confirmHelp is the help text of --confirm on a command that asks for a
+// value typed back.
+func confirmHelp(c *commandspec.Command, m commandspec.FlagMount) string {
+	help := "the value of " + commandspec.MatchLabel(c.MatchArg()) + ", typed back to confirm"
+	if yes, ok := m.Get(commandspec.FlagYes); ok {
+		help += " (--" + yes.Name + " does not skip it)"
+	}
+	return help
 }
 
 // recordFlags keeps the translation flags MountFlags gave cc, as they
@@ -173,6 +183,7 @@ func (inv *invocation) valueFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 		if doc == "" {
 			doc = name
 		}
+		doc = withNotes(doc, commandspec.ValueNotes(inv.list, c, name))
 		if c.ValueRepeats(name) {
 			fs.StringArrayP(*v.Flag, v.Short, nil, doc)
 			continue
@@ -189,10 +200,7 @@ func (inv *invocation) customFlags(fs *pflag.FlagSet, c *commandspec.CustomSpec)
 			continue
 		}
 		d := c.Flags[name]
-		doc := d.Doc
-		if notes := commandspec.CustomFlagNotes(d); len(notes) > 0 {
-			doc = strings.TrimSpace(doc + " (" + strings.Join(notes, "; ") + ")")
-		}
+		doc := withNotes(d.Doc, commandspec.CustomFlagNotes(d))
 		switch d.Type {
 		case commandspec.CustomFlagBool:
 			// A switch whose text the input stage reads (admitCustom).
@@ -255,11 +263,23 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command, group
 
 // argHelp is an argument's description with its notes after it.
 func (inv *invocation) argHelp(a *commandspec.Arg) string {
-	notes := commandspec.ArgNotes(inv.list, a)
+	return withNotes(a.Doc, commandspec.ArgNotes(inv.list, a))
+}
+
+// withNotes is a flag's description with its notes after it, in brackets.
+func withNotes(doc string, notes []string) string {
 	if len(notes) == 0 {
-		return a.Doc
+		return doc
 	}
-	return strings.TrimSpace(a.Doc + " (" + strings.Join(notes, "; ") + ")")
+	return strings.TrimSpace(doc + " (" + strings.Join(notes, "; ") + ")")
+}
+
+// plainUsage keeps pflag from reading a word in backquotes as the name of
+// a flag's value: a schema's description quotes a term with them, so help
+// said "--old archived" of a switch. Help shows such a word in plain
+// quotes. Only the runner's flags are cc's here; the app's keep pflag's rule.
+func plainUsage(cc *cobra.Command) {
+	cc.Flags().VisitAll(func(f *pflag.Flag) { f.Usage = strings.ReplaceAll(f.Usage, "`", "'") })
 }
 
 // secretHelp is the help of a secret's --<flag>-stdin switch: its

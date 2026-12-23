@@ -86,10 +86,10 @@ func TestGeneratedLines(t *testing.T) {
 	}
 	lines := strings.Split(string(src), "\n")
 	for n, want := range map[int]string{
-		82:  `				NoFlags: []string{"jq", "json"},`,
-		91:  `				Hidden:   true,`,
-		127: `				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},`,
-		253: `				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},`,
+		83:  `				NoFlags: []string{"jq", "json"},`,
+		92:  `				Hidden:   true,`,
+		128: `				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},`,
+		254: `				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},`,
 	} {
 		if n > len(lines) || lines[n-1] != want {
 			t.Errorf("commands_gen.go:%d is not %q: update the grep output in docs/commands/generator.md", n, want)

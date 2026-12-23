@@ -33,7 +33,8 @@ import (
 //     in hand by the same check, and write. Any failure there is exit 12
 //     (outputFailed): the request ran. A partial answer's exit 11 follows.
 //   - streams and streamPage: --all in a pipe writes JSON items as pages
-//     come (never with --jq: it sees the whole list).
+//     come (never with --jq: it sees the whole list); a wrapped or replaced
+//     command, whose Go code gets them all first, writes the same lines.
 //   - every print runs in printing (interrupt.go), which Ctrl-C ends at
 //     once whatever the format does.
 //
@@ -54,6 +55,9 @@ type stage struct {
 	// atPaths: a value of the app's stands for the command's answer, so
 	// its secret paths are masked beside the names.
 	atPaths bool
+	// lines: the value is the items of a paged run in a pipe, printed one a
+	// line as a run that streams prints them.
+	lines bool
 	// toJSON: the default table cannot print this answer, so JSON does.
 	toJSON bool
 	// ctx ends a print and out is where it writes (printing).
@@ -304,7 +308,8 @@ func (inv *invocation) outputFailed(err error) error {
 }
 
 // jsonHint is how the person asks for JSON on this command ("-o json"),
-// with the output flag as it is mounted.
+// with the output flag as it is mounted; where the app switched that off,
+// --json by its name.
 func (inv *invocation) jsonHint() specText {
 	const name = commandspec.FormatJSON
 	if n, ok := inv.mounted[inv.cmd][commandspec.FlagOutput]; ok {
@@ -313,7 +318,10 @@ func (inv *invocation) jsonHint() specText {
 		}
 		return "--" + specText(n) + " " + name
 	}
-	return "-o " + name
+	if n, ok := inv.mounted[inv.cmd][commandspec.FlagJSON]; ok {
+		return "--" + specText(n)
+	}
+	return "another output format"
 }
 
 // noColumns is the usage error of a table whose rows have no plain field.
@@ -389,13 +397,13 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 		return err
 	}
 	out := newObject()
-	if lookups := inv.cache.listed(); len(lookups) > 0 {
+	if lookups := inv.cache.newLookups(); len(lookups) > 0 {
 		out.Set("lookups", lookups)
 	}
 	out.Set("operation", c.Field)
 	out.Set("kind", cl.kind)
-	out.Set("document", inv.shownDocument(cl.doc))
-	out.Set("variables", inv.shown(cl.vars, cl.secretVars))
+	out.Set("document", inv.shownDocument(cl.doc, nil))
+	out.Set("variables", inv.shown(cl.vars, cl.secretVars, nil))
 	if inv.question != "" {
 		// The run's own question, asked once before all it sends: a command
 		// its handler calls asks nothing.

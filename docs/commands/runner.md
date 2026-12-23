@@ -215,7 +215,7 @@ $ widgets exec --project docs -n -- make deploy
 ```
 <!-- /ds:block hash=bb61fa -->
 
-The dry run prints the stand-in `$fallback:workspaceId`: a dry run sends no lookup, so the value a real run would find is not known.
+`$fallback:workspaceId` stands for the value a real run finds: a dry run sends no lookup.
 
 ## Replace a generated command
 
@@ -302,7 +302,7 @@ true
 ```
 <!-- /ds:block hash=721938 -->
 
-A wrapper that returns `nil, nil` prints nothing. Set `res.Raw`, or return `&commands.Result{Raw: ...}`, to print that instead, masked by field name.
+A wrapper that returns `nil, nil` prints nothing. Set `res.Raw`, or return `&commands.Result{Raw: ...}`, to print that, masked by field name. In a pipe, paged items print one a line.
 
 ## Hooks
 
@@ -320,11 +320,11 @@ A hook runs before each request reaches `Send`, or after each answer, for the co
 ```
 <!-- /ds:block hash=08928c -->
 
-`HookRef.Commands` takes globs: `["*"]` is every command, `["widget *"]` a group, `"!glob"` excludes (`["*", "!widget *"]`); only exclusions means every other command. A glob matching no command fails generation. A lookup matches `lookup` or `resolve <key>`.
+`HookRef.Commands` takes globs: `["*"]` is every command, `["widget *"]` a group, `"!glob"` excludes; only exclusions means every other command. A glob matching no command fails generation. A lookup matches `lookup` or `resolve <key>`.
 
 ### Step 6 — Look at every request before it is sent
 
-`audit` prints each request's command and variables on stderr when `WIDGETS_AUDIT=1`. A hook sees a copy of the variables with secret ones as `[redacted]`:
+`audit` prints each request's command and variables on stderr when `WIDGETS_AUDIT=1`, secrets as `[redacted]`:
 
 <!-- ds:block id=custom-audit-592k85gm -->
 **audit** · [`examples/commands/custom/hooks.go:21-33`](../../examples/commands/custom/hooks.go#L21-L33)
@@ -417,7 +417,7 @@ $ widgets widget list
 ```
 <!-- /ds:block hash=e54450 -->
 
-Decoding into `any` sorts the keys (`color` first); a struct keeps their order.
+Decoding into `any` sorts keys; a struct does not.
 
 A field added under a secret field's name is masked; a secret moved to another name shows. Text replacing an object with secrets is refused (`hook_failed`).
 
@@ -426,17 +426,17 @@ A hook sees (`*commands.HookCtx`):
 | Field | Meaning |
 |---|---|
 | `Phase` | `commands.PhaseBefore` or `commands.PhaseAfter`. |
-| `Command` | The command's name (`widget list`), or `lookup` / `resolve <key>`. |
-| `Document` | The GraphQL document. |
-| `Variables` | A copy with secret ones as `[redacted]` (real with `NeedsSecrets`); a before hook's changes to the others are sent. |
+| `Command` | `widget list`, `lookup` or `resolve <key>`. |
+| `Document` | The document. |
+| `Variables` | A copy, secrets as `[redacted]`, `[redacted:2]`... (real with `NeedsSecrets`). What a before hook leaves is sent, removals and a new map included, the secret wherever its mark stands; one it writes over is refused. |
 | `Data` | After: the answer's `data`; replace it to change what is printed. A secret is a string `[redacted:1]`..., the real value again where the hook leaves it. |
-| `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. |
+| `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. A hook that fails then keeps the API's code; `commands.Exit` does not. |
 
-A hook sees no headers or token: they are the sender's. A before hook runs for every page and every lookup, and not in a dry run.
+No hook sees headers or tokens: they are the sender's. Hooks run for every page and lookup, not in a dry run.
 
 ## Format: a Go renderer
 
-A format the built-in kinds cannot express is a `func(w io.Writer, data any) error`, declared with kind `commandspec.FormatGo` in `m.Output.Formats` and registered with `app.Format(name, renderer)`; see [Output and secrets](output.md#step-5--add-formats-every-command-can-use).
+A format of your own is a `func(w io.Writer, data any) error`, declared with kind `commandspec.FormatGo` in `m.Output.Formats` and registered with `app.Format(name, renderer)`; see [Output and secrets](output.md#step-5--add-formats-every-command-can-use).
 
 ## Ctx reference
 
@@ -523,10 +523,10 @@ A `Ctx` may be used from several goroutines: lookups are shared, prints stay who
 | Call | Meaning |
 |---|---|
 | `commands.Exit(code, errCode, message)` | End with that exit and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](agents.md#exit-codes) (`commandspec.ExitUsage`, `ExitNotFound`, with `commandspec.CodeUsage`, `CodeNotFound`) or an app code (64 to 113, named in `Errors.Exits`). A run's value in `message` shows as `(not shown)`. |
-| `commands.PassExit(err)` | Pass a child's `*exec.ExitError` exit code on silently (128+n for signal n); `nil` and other errors pass through. |
-| `commands.SilentExit(code)` | End silently with `code`. |
+| `commands.PassExit(err)` | Pass a child's `*exec.ExitError` code on silently (128+n for signal n); `nil` and other errors pass through. |
+| `commands.SilentExit(code)` | End silently with `code`. Codes outside 0 to 255 are exit 1, in a line. |
 
-Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a name your code got wrong (`c.Call` of an unknown command or argument, a value) is exit 1 (`internal`), as is a panic (no stack shown). A nil pointer returned as an `error` is no error. Return `c.Call` and `c.Query` errors unchanged: they keep their exit.
+Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a name your code got wrong (a command, argument or value) is exit 1 (`internal`), as is a panic. A nil pointer returned as an `error` is no error. Return `c.Call` and `c.Query` errors unchanged.
 
 <!-- ds:block id=custom-out-exec-missing-9wrmqp9y title="output" -->
 **output** · [`examples/commands/custom/tryit/exec-missing.txt:1-3`](../../examples/commands/custom/tryit/exec-missing.txt#L1-L3)
@@ -540,7 +540,7 @@ exit 2
 
 ## Mount options
 
-`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root, on its own copy (one list may be mounted many times at once); `commands.MustMount` panics instead (a test catches it).
+`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root, on its own copy (one list may be mounted many times); `commands.MustMount` panics instead (a test catches it).
 
 | Option | Meaning |
 |---|---|
@@ -548,7 +548,7 @@ exit 2
 | `Value` | Fills a [value](values.md#values) from the app's settings or a `commands.Query` lookup. |
 | `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagConfirm`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](flags.md), where `Everywhere` and what `Mount` refuses are. Pass the same variable to `commandgen.Config.Flags` ([the pattern](flags.md#share-the-flag-settings-with-mount)). |
 | `ClashPrefix` | Put before a translation flag's name on a command whose API argument takes it (default `cli-`). Lowercase letters, digits and hyphens, starting with a letter. Give `commandgen.Config.ClashPrefix` the same value. |
-| `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. `describe --llms` of a run with it on says secret fields stay masked even with `--show-secrets`. |
+| `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. With it on, `describe --llms` says secret fields stay masked even with `--show-secrets`. |
 | `Version` | Shown by `describe`. |
 | `Stdin`, `Stdout`, `Stderr` | Replace the streams (tests). Default: the process's. |
 | `Terminal` | `&commands.Terminal{In, Out, Err}`: which streams are terminals (tests). |
@@ -576,11 +576,11 @@ Flags:
       --id string          (required: the word ID or this flag)
       --jq string          jq expression over the answer
       --output string      (required)
-  -w, --workspace string   workspace id (default: the API key's workspace)
+  -w, --workspace string   workspace id (default: the API key's workspace) (looked up when left out)
   -o, --x-output string    output format: json, table, yaml
   -y, --yes                answer yes to confirmations
 ```
-<!-- /ds:block hash=53eaa0 -->
+<!-- /ds:block hash=136aee -->
 
 <!-- ds:block id=custom-out-export-hag4uxsw title="output" -->
 **output** · [`examples/commands/custom/tryit/export.txt:1-4`](../../examples/commands/custom/tryit/export.txt#L1-L4)

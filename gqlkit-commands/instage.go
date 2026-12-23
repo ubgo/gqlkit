@@ -37,6 +37,8 @@ import (
 //     GraphQL type, for an argument, an input object's field and an api
 //     graphql variable alike: list levels, input objects, null, required
 //     fields and the scalar at the end.
+//   - admitSelect reads --select's text, and admitSelectPaged refuses one
+//     the pages of a paged run cannot be read by.
 //   - admitArgv refuses a secret given on the command line before anything
 //     is read; itemCount is --limit (1 or more); admitCustom checks a
 //     custom command's declared flags, its int and bool ones read here

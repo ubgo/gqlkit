@@ -236,11 +236,13 @@
           "name": "project",
           "flag": "project",
           "short": "p",
-          "app": true
+          "app": true,
+          "required": true
         },
         {
           "name": "workspaceId",
-          "app": true
+          "app": true,
+          "required": true
         }
       ],
       "confirm": null,
@@ -348,11 +350,16 @@
           "name": "project",
           "flag": "project",
           "short": "p",
-          "app": true
+          "app": true,
+          "required": true,
+          "orFlags": [
+            "environment-id"
+          ]
         },
         {
           "name": "workspaceId",
-          "app": true
+          "app": true,
+          "required": true
         }
       ],
       "confirm": {
@@ -853,7 +860,8 @@
       "values": [
         {
           "name": "workspaceId",
-          "app": true
+          "app": true,
+          "required": true
         }
       ],
       "confirm": null,
@@ -933,11 +941,16 @@
           "name": "project",
           "flag": "project",
           "short": "p",
-          "app": true
+          "app": true,
+          "required": true,
+          "orFlags": [
+            "environment-id"
+          ]
         },
         {
           "name": "workspaceId",
-          "app": true
+          "app": true,
+          "required": true
         }
       ],
       "confirm": {
@@ -1016,11 +1029,16 @@
           "name": "project",
           "flag": "project",
           "short": "p",
-          "app": true
+          "app": true,
+          "required": true,
+          "orFlags": [
+            "environment-id"
+          ]
         },
         {
           "name": "workspaceId",
-          "app": true
+          "app": true,
+          "required": true
         }
       ],
       "confirm": null,
@@ -1158,11 +1176,16 @@
           "name": "project",
           "flag": "project",
           "short": "p",
-          "app": true
+          "app": true,
+          "required": true,
+          "orFlags": [
+            "environment-id"
+          ]
         },
         {
           "name": "workspaceId",
-          "app": true
+          "app": true,
+          "required": true
         }
       ],
       "confirm": null,

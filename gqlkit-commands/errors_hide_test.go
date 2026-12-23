@@ -100,7 +100,7 @@ func showsPiece(out, said string, n int) string {
 // hides is the hider of one secret for msg, as a run that read it has it.
 func hides(secret, msg string) known {
 	s := &seen{secrets: []string{secret}}
-	return s.known(msg, nil, nil)
+	return s.known(msg, nil, nil, nil)
 }
 
 // F8: a secret the server encoded again or cut short was shown. Every form
@@ -200,7 +200,7 @@ func TestHideLeavesWordsAlone(t *testing.T) {
 func TestUnknownCommandHoldingASecret(t *testing.T) {
 	t.Parallel()
 	s := &seen{secrets: []string{"hunter-two-77"}, words: []string{"my-hunter-two-77"}}
-	if s.known("my-hunter-two-77", nil, nil).mayEcho("my-hunter-two-77", 1) {
+	if s.known("my-hunter-two-77", nil, nil, nil).mayEcho("my-hunter-two-77", 1) {
 		t.Error("a word with a secret in it is named back")
 	}
 }
@@ -222,7 +222,7 @@ func TestHideIsFast(t *testing.T) {
 	}
 	s.answers = []any{map[string]any{"x": many}}
 	start := time.Now()
-	got := s.known(msg, nil, nil).scrub(msg)
+	got := s.known(msg, nil, nil, nil).scrub(msg)
 	if took := time.Since(start); took > time.Minute {
 		t.Errorf("took %s", took)
 	}

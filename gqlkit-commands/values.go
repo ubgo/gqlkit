@@ -59,14 +59,6 @@ func (inv *invocation) isPending(v any) bool {
 	return made
 }
 
-// Command names a lookup request carries (Request.Command, HookCtx.Command
-// and the hook globs): a value's fallback or Query is "lookup", a resolver
-// is "resolve <key>".
-const (
-	lookupCommand  = "lookup"
-	resolveCommand = "resolve "
-)
-
 // resolvedValue is a value with its source; set is false when missing.
 type resolvedValue struct {
 	v string
@@ -148,7 +140,7 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 	if v.Fallback != nil && withFallback {
 		tried = append(tried, "a lookup")
 		if inv.g.dryRun {
-			inv.cache.list(dryLookup{Fallback: name, Document: inv.shownDocument(v.Fallback.Query)})
+			inv.cache.list(dryLookup{Fallback: name, Document: inv.shownDocument(v.Fallback.Query, nil)})
 			rv := resolvedValue{v: inv.standIn("fallback:" + name), source: ValueFromFallback, set: true, pending: true}
 			inv.cache.keepValue(name, rv)
 			return rv, tried, nil
@@ -283,7 +275,7 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 	if data, ok := kept(inv.cache, inv.cache.answers, key); ok {
 		return data, nil
 	}
-	ans, err := inv.send(inv.admitRaw(lookupCommand, commandspec.KindQuery, doc, vars))
+	ans, err := inv.send(inv.admitRaw(commandspec.LookupCommand, commandspec.KindQuery, doc, vars))
 	if err != nil {
 		return nil, err
 	}
@@ -328,7 +320,7 @@ func Query(ctx context.Context, document string, vars map[string]any) (json.RawM
 		return nil, internal("Query needs the context the runner gives Options.Value")
 	}
 	if q.inv.g.dryRun {
-		q.inv.cache.list(dryLookup{Value: q.value, Document: q.inv.shownDocument(document), Variables: q.inv.shownRaw(document, nonNil(vars))})
+		q.inv.cache.list(dryLookup{Value: q.value, Document: q.inv.shownDocument(document, nil), Variables: q.inv.shownRaw(document, nonNil(vars))})
 		return nil, ErrDryRun
 	}
 	data, err := q.inv.lookup(document, nonNil(vars))

@@ -12,7 +12,6 @@ import (
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -120,10 +119,8 @@ func (inv *invocation) send(c *call) (*answer, error) {
 		return nil, err
 	}
 	req := Request{Command: c.command, Operation: c.field, Kind: c.kind, Document: c.doc, Variables: nonNil(vars), Sensitive: c.sensitive}
-	inv.seen.answer(output.Clone(req.Variables))
+	inv.seen.answer(jsonValue(req.Variables))
 	inv.seen.docs.add(req.Document)
-	inv.seen.secretVars(c.vars, c.secretVars)
-	inv.seen.secretVars(req.Variables, c.secretVars)
 	if inv.stops().Err() != nil {
 		return nil, inv.interrupted() // before a Send that may not look at the context
 	}
@@ -132,8 +129,13 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	if mutation {
 		inv.did.open.Add(1)
 	}
-	resp, err := inv.app.opts.Send(inv.ctx, inv.cmd, req)
+	quietAnswers()
+	way := &delivery{}
+	resp, err := inv.app.opts.Send(context.WithValue(inv.ctx, deliveryKey{}, way), inv.cmd, req)
 	if err != nil {
+		if mutation {
+			inv.did.unsent(err, way)
+		}
 		return nil, inv.sendError(err)
 	}
 	if resp == nil {
@@ -150,10 +152,6 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	ans, err := inv.finish(&sent, resp)
 	if ans != nil {
 		inv.answers.add(heldAnswer{call: &sent, data: bytes.Clone(ans.Data)})
-	}
-	if err == nil && mutation {
-		inv.did.changed.Store(true)
-		inv.did.open.Add(-1)
 	}
 	return ans, err
 }
@@ -202,18 +200,27 @@ func utf8Value(v any) bool {
 	return true
 }
 
-// call sends cl and unwraps the answer. A partial answer (exit 11) gives
+// call sends cl and unwraps the answer.
+func (inv *invocation) call(cl *call) (data any, partial *Error, err error) {
+	ans, partial, err := inv.answered(cl)
+	if err != nil {
+		return nil, nil, err
+	}
+	return ans.value(cl), partial, nil
+}
+
+// answered sends cl. A partial answer (exit 11) gives
 // its data and the exit-11 error as partial, so the caller prints the data
 // and still exits 11; every other failure is err. errors.As is used
 // because a hook or a Sender may wrap the *Error it returns.
-func (inv *invocation) call(cl *call) (data any, partial *Error, err error) {
-	ans, err := inv.send(cl)
+func (inv *invocation) answered(cl *call) (ans *answer, partial *Error, err error) {
+	ans, err = inv.send(cl)
 	if err != nil {
 		if !errors.As(err, &partial) || partial.Exit != commandspec.ExitPartial || ans == nil {
 			return nil, nil, err
 		}
 	}
-	return ans.value(cl), partial, nil
+	return ans, partial, nil
 }
 
 // sendError maps a Sender's failure: an *Error as it is, else interrupted
@@ -259,32 +266,46 @@ func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 	if data == nil && !failed {
 		return nil, noAnswer(resp.RequestID)
 	}
+	var refused *Error // what the API said
+	if failed {
+		refused = inv.mapError(resp, firstError(resp))
+	}
+	if c.kind == commandspec.KindMutation && err == nil {
+		inv.did.settle(c, n, resp, data, refused)
+	}
+	ans := &answer{Response: resp, served: data, sent: c.vars}
 	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
 		before := bytes.Clone(resp.Data) // a hook may write into Data itself
 		if err := inv.runAfterHooks(c, resp); err != nil {
-			return nil, err
+			return nil, hookFailedToo(refused, err)
 		}
 		if !bytes.Equal(before, resp.Data) {
+			ans.hooked = true
 			if data, err = inv.hookedAnswer(c, n, resp); err != nil {
-				return nil, err
+				return nil, hookFailedToo(refused, err)
 			}
 		}
 	}
-	if len(resp.Errors) == 0 {
-		if failed {
-			return nil, inv.mapError(resp, GraphQLError{})
-		}
-		return &answer{Response: resp, data: data}, nil
+	ans.data = data
+	if refused == nil {
+		return ans, nil
 	}
-	e := inv.mapError(resp, resp.Errors[0])
-	if ans := (&answer{Response: resp, data: data}); ans.rootValue(c) {
-		e.Exit = commandspec.ExitPartial
+	if len(resp.Errors) > 0 && ans.rootValue(c) {
+		refused.Exit = commandspec.ExitPartial
 		if inv.serverCode(resp.Errors[0]) == "" {
-			e.Code = commandspec.CodePartial
+			refused.Code = commandspec.CodePartial
 		}
-		return ans, e
+		return ans, refused
 	}
-	return nil, e
+	return nil, refused
+}
+
+// firstError is the answer's first error, an empty one where it has none.
+func firstError(resp *Response) GraphQLError {
+	if len(resp.Errors) == 0 {
+		return GraphQLError{}
+	}
+	return resp.Errors[0]
 }
 
 // noAnswer is the error of a request that got no GraphQL answer though its

@@ -44,7 +44,9 @@ func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request)
 			markRequest(r)
 			return refused
 		})}
-		res, err := graphqlclient.NewClient(url, opts...).Do(markWritten(ctx), req.Document, req.Variables)
+		var t try
+		res, err := graphqlclient.NewClient(url, opts...).Do(t.watch(markWritten(ctx)), req.Document, req.Variables)
+		t.done(ctx, refused != nil, err)
 		switch {
 		case refused != nil:
 			return nil, refused

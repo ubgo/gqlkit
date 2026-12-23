@@ -76,8 +76,9 @@ func rawSum(raw []byte) uint64 { return max(maphash.Bytes(rawSeed, raw), 1) }
 func (r *Result) changed() bool { return r.sum != rawSum(r.Raw) }
 
 // runEntry runs one list entry: a custom handler, a wrapped command, or a
-// generated command, and prints the answer. A replaced or wrapped command
-// is the generated one under Go code, so its arguments go through the
+// generated command, and prints the answer. The flags a custom command
+// declares are checked whatever its mode (admitCustom). A replaced or wrapped
+// command is the generated one under Go code, so its arguments go through the
 // same checks and its confirmation is asked, in the same order, before
 // the handler or the wrapper runs (admitGenerated): the Go code never
 // sees a run the generated command would refuse.
@@ -91,10 +92,12 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 		return err
 	}
 	ctx := inv.newCtx(cc, c, args)
-	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
+	if c.Custom != nil {
 		if err := inv.admitCustom(cc, c, ctx); err != nil {
 			return err
 		}
+	}
+	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
 		if err := inv.confirm(c, &call{command: c.Name, secretVars: map[string]bool{}}); err != nil {
 			return err
 		}
@@ -102,16 +105,12 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 		return inv.app.handlers[c.Name](ctx)
 	}
 	replaced := c.Custom != nil && c.Custom.Mode == commandspec.ModeReplace
-	if replaced {
-		if err := inv.admitCustom(cc, c, ctx); err != nil {
-			return err
-		}
-	}
 	p, err := inv.admitGenerated(cc, c, ctx.Args, replaced)
 	if err != nil {
 		return err
 	}
 	inv.asked = true
+	inv.paged = p.paged
 	if replaced {
 		ctx.Args = p.words
 		inv.replaced = p
@@ -179,7 +178,7 @@ func (inv *invocation) admitGenerated(cc *cobra.Command, c *commandspec.Command,
 		if doc, err = inv.document(c); err != nil {
 			return err
 		}
-		if p.paged, err = inv.pages(c); err != nil || replaced {
+		if p.paged, err = inv.pages(c, doc); err != nil || replaced {
 			return err
 		}
 		if p.out, err = inv.stageFor(c, c.List || p.paged); err != nil {
@@ -212,15 +211,18 @@ func (inv *invocation) sendGenerated(p *admitted, mayStream bool) (*Result, erro
 // pages reports whether a run of c pages: --all, or --limit N, which
 // follows the pages until N items as --all --limit N does (its pages never
 // ask for more than N). --all on a command that is not paged is a usage
-// error.
-func (inv *invocation) pages(c *commandspec.Command) (bool, error) {
+// error, and so is a --select the pages cannot be read by.
+func (inv *invocation) pages(c *commandspec.Command, doc string) (bool, error) {
 	if inv.g.all {
 		if c.Paging == nil {
 			return false, usage("%s is not paged; %s applies to paged list commands", specText(c.Name), specText(inv.flagName(commandspec.FlagAll)))
 		}
-		return true, nil
+		return true, inv.admitSelectPaged(c, doc)
 	}
-	return inv.g.limit > 0 && c.Paging != nil, nil
+	if inv.g.limit > 0 && c.Paging != nil {
+		return true, inv.admitSelectPaged(c, doc)
+	}
+	return false, nil
 }
 
 // dryRunCall prints the request a run sends first: for a paged run the
@@ -489,12 +491,12 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 	if msg == "" {
 		msg = "Run " + c.Name + "?"
 	}
-	vars = inv.shown(vars, cl.secretVars)
+	vars = inv.shown(vars, cl.secretVars, nil)
 	all := map[string]any{}
 	for name := range commandspec.ConfirmNames(inv.list, c) {
 		all[name] = commandspec.NoValue
 	}
-	for k, v := range inv.valueVars() {
+	for k, v := range inv.shown(inv.valueVars(), nil, nil) {
 		all[k] = v
 	}
 	for _, a := range c.Args {

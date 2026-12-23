@@ -54,6 +54,7 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 	if err := inv.translationFlags(inv.app.root, g, spec); err != nil {
 		return nil, err
 	}
+	inv.rawAPI, inv.rawSpec = g, spec
 	api.AddCommand(g)
 	return api, nil
 }
@@ -108,11 +109,11 @@ func (inv *invocation) apiDocument(query, file string) (string, error) {
 		input = specText("--" + commandspec.APIFlagFile)
 		var err error
 		if file == stdinPath {
-			if doc, err = inv.readStdin(input); err != nil {
+			if doc, err = inv.readStdin(input, inv.app.limits.input); err != nil {
 				return "", err
 			}
 		} else if doc, err = inv.readFile(file); err != nil {
-			return "", usage("--file: cannot read the file")
+			return "", inv.fileError(input, err)
 		}
 	}
 	if strings.TrimSpace(doc) == "" {

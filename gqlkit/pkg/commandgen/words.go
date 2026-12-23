@@ -47,7 +47,7 @@ func (g *generator) fallbackSummary(f *ast.FieldDefinition, kind string, sh shap
 // ("all todos", "users") is returned as it is.
 func withArticle(noun []string) []string {
 	last := noun[len(noun)-1]
-	if depluralise(last) != last || slices.Contains([]string{"all", "every", "each", "many"}, noun[0]) {
+	if singularWord(last, nil) != last || slices.Contains([]string{"all", "every", "each", "many"}, noun[0]) {
 		return noun
 	}
 	return append([]string{article(noun[0])}, noun...)
@@ -80,35 +80,11 @@ func sentence(words []string) string {
 // offset" is; "search" is not).
 func anyPlural(words []string) bool {
 	for _, w := range words {
-		if depluralise(w) != w {
+		if singularWord(w, nil) != w {
 			return true
 		}
 	}
 	return false
-}
-
-// singular de-pluralises the last word of a noun and kebab-joins it.
-func singular(noun []string) string {
-	out := append(slices.Clone(noun[:len(noun)-1]), depluralise(noun[len(noun)-1]))
-	return strings.Join(out, "-")
-}
-
-// depluralise turns a plural English word into its singular, for the common
-// regular cases. Irregular ones are renamed in a hook.
-func depluralise(w string) string {
-	switch {
-	case len(w) <= 3:
-		return w
-	case strings.HasSuffix(w, "ies"):
-		return w[:len(w)-3] + "y"
-	case strings.HasSuffix(w, "sses"), strings.HasSuffix(w, "xes"), strings.HasSuffix(w, "ches"), strings.HasSuffix(w, "shes"), strings.HasSuffix(w, "zes"):
-		return w[:len(w)-2]
-	case strings.HasSuffix(w, "ss"), strings.HasSuffix(w, "us"), strings.HasSuffix(w, "is"):
-		return w
-	case strings.HasSuffix(w, "s"):
-		return w[:len(w)-1]
-	}
-	return w
 }
 
 // firstSentence is the first paragraph up to its first ". ".
