@@ -483,13 +483,13 @@ stderr:
 $ freight shipment get s1 --fields 'id } mutation { cancelShipment(id: "s9") '
 exit: 2
 stderr:
-  | {"code":"usage","message":"--fields is not a GraphQL selection (text not shown)","exit":2}
+  | {"code":"usage","message":"--fields is not a GraphQL selection: its braces do not match (text not shown)","exit":2}
 
 ## D22
 $ freight shipment get s1 --fields 'id } me { apiKey'
 exit: 2
 stderr:
-  | {"code":"usage","message":"--fields is not a GraphQL selection (text not shown)","exit":2}
+  | {"code":"usage","message":"--fields is not a GraphQL selection: its braces do not match (text not shown)","exit":2}
 
 ## D23: a secret of only spaces
 $ freight broker-pin set --id b1 --pin-stdin

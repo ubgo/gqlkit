@@ -461,7 +461,7 @@ stderr:
 $ acme todo get 1 --select 'id } mutation { completeAllTodos'
 exit: 2
 stderr:
-  | {"code":"usage","message":"--select is not a GraphQL selection (text not shown)","exit":2}
+  | {"code":"usage","message":"--select is not a GraphQL selection: its braces do not match (text not shown)","exit":2}
 
 ## ok: --input-json '[1]'
 $ acme todo create --input-json '[1]'

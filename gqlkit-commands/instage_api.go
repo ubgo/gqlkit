@@ -190,36 +190,65 @@ func admitSelect(label specText, sel string) error {
 	if err := utf8Text(label, sel); err != nil {
 		return err
 	}
-	bad := usage("%s is not a GraphQL selection (text not shown)", label)
+	if why := selectFault(sel); why != "" {
+		return usage("%s is not a GraphQL selection: %s (text not shown)", label, why)
+	}
+	return nil
+}
+
+// Why --select refuses a text (selectFault), said without the text.
+const (
+	selectEmpty    specText = "it names no field"
+	selectOuter    specText = "leave out the outer braces, as in 'id name'"
+	selectBraces   specText = "its braces do not match"
+	selectComment  specText = "it holds a comment"
+	selectFragment specText = "it uses a named fragment; write its fields, or an inline '... on Type { id }'"
+	selectParse    specText = "it does not read as field names, as in 'id owner { name }'"
+)
+
+// selectFault is why a text is not one selection set's contents, "" when it
+// is.
+func selectFault(sel string) specText {
 	lx := lexer.New(&ast.Source{Input: sel})
-	depth := 0
-	for {
+	depth, tokens := 0, 0
+	// outer: the text is one pair of braces and what is in it.
+	outer := false
+	for ; ; tokens++ {
 		tok, err := lx.ReadToken()
 		if err != nil {
-			return bad
-		}
-		switch tok.Kind {
-		case lexer.Comment:
-			return bad
-		case lexer.BraceL:
-			depth++
-		case lexer.BraceR:
-			if depth--; depth < 0 {
-				return bad
-			}
+			return selectParse
 		}
 		if tok.Kind == lexer.EOF {
 			break
 		}
+		outer = outer && depth > 0 || tokens == 0 && tok.Kind == lexer.BraceL
+		switch tok.Kind {
+		case lexer.Comment:
+			return selectComment
+		case lexer.BraceL:
+			depth++
+		case lexer.BraceR:
+			if depth--; depth < 0 {
+				return selectBraces
+			}
+		}
 	}
-	if depth != 0 {
-		return bad
+	switch {
+	case tokens == 0:
+		return selectEmpty
+	case depth != 0:
+		return selectBraces
+	case outer:
+		return selectOuter
 	}
 	doc, err := parser.ParseQuery(&ast.Source{Input: "{ " + sel + " }"})
-	if err != nil || len(doc.Operations) != 1 || len(doc.Fragments) != 0 || namesFragment(doc.Operations[0].SelectionSet) {
-		return bad
+	switch {
+	case err != nil || len(doc.Operations) != 1 || len(doc.Fragments) != 0:
+		return selectParse
+	case namesFragment(doc.Operations[0].SelectionSet):
+		return selectFragment
 	}
-	return nil
+	return ""
 }
 
 // namesFragment reports whether a selection set spreads a named fragment,

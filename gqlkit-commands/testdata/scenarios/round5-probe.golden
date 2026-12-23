@@ -1112,7 +1112,7 @@ server answers: {"data":{"item":{"id":"1","name":"N","price":1.10,"big":98765432
 + --select 'id }'
   exit 2
   stderr:
-  | {"code":"usage","message":"--select is not a GraphQL selection (text not shown)","exit":2}
+  | {"code":"usage","message":"--select is not a GraphQL selection: its braces do not match (text not shown)","exit":2}
 + --select 'owner { id }' -o table
   exit 2
   stderr:

@@ -19,7 +19,7 @@ The runner adds these to the list's commands and `api graphql` (and a bare group
 | `-o, --output FORMAT` | every command | Output format. |
 | `--json` | every command | Compact JSON (`-o json`); not with another `-o`. |
 | `--jq EXPR` | every command | jq expression over the answer. |
-| `--select FIELDS` | answers with fields | One selection set, replacing the default. |
+| `--select FIELDS` | answers with fields | Fields without outer braces, replacing the default. |
 | `--dry-run` | every command | Print the request; send nothing ([details](agents.md#preview-with---dry-run)). |
 | `--all` | paged commands | Follow every page. |
 | `--limit N` | paged commands | The first N items. |
