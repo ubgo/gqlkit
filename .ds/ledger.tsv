@@ -1,4 +1,4 @@
-# docsync ledger format=2 extract=6 repo=gqlkit commit=a61ad01 scanned_at=2026-12-23T21:53:04Z
+# docsync ledger format=2 extract=6 repo=gqlkit commit=6fa00e1 scanned_at=2026-12-23T22:17:33Z
 id	repo	kind	file	symbol	lines	hash	owner	stability	env	args
 adminswitch-nfgm6yc6	gqlkit	func	examples/commands/acme/gen/main.go	adminSwitch	203-210	8352a928b2f6e6ab6590cfd55f733cbe7df2dc46a1ef205238c51712f4864930		stable		id=adminswitch-nfgm6yc6
 behaviour-smk5f986	gqlkit	func	examples/commands/acme/gen/main.go	behaviour	110-137	41223c64653f7c0b826d59d489fc8d401269d9f29135c08c2805cf4317e1bb8e		stable		id=behaviour-smk5f986
@@ -25,7 +25,7 @@ custom-out-list-not-found-ay4x5sev	gqlkit	file	examples/commands/custom/tryit/li
 custom-out-list-project-5ngfkwf9	gqlkit	file	examples/commands/custom/tryit/list-project.txt	file	1-2	3eb46357fa1b1f06c34adb799f47187747340244202dc3404bc67b331a66e8b0		stable		file=examples/commands/custom/tryit/list-project.txt id=custom-out-list-project-5ngfkwf9 pick=file
 custom-out-list-project-id-fqzgh9h9	gqlkit	file	examples/commands/custom/tryit/list-project-id.txt	file	1-2	1ac08fdfaa04398015909aa8f4072c2774b26c81a526bfef36a820f9d92068f9		stable		file=examples/commands/custom/tryit/list-project-id.txt id=custom-out-list-project-id-fqzgh9h9 pick=file
 custom-out-list-w9dr8je4	gqlkit	file	examples/commands/custom/tryit/list.txt	file	1-2	e544503997abc9e6d244e0b3ac18c52af6b38189613096e41cb5f82888529ff0		stable		file=examples/commands/custom/tryit/list.txt id=custom-out-list-w9dr8je4 pick=file
-custom-out-paint-dry-run-ybxu3k85	gqlkit	file	examples/commands/custom/tryit/paint-dry-run.txt	file	1-2	73549dd7f688a27a120099d9ebc12aaf95b4148647d026f35ba82292f4915d66		stable		file=examples/commands/custom/tryit/paint-dry-run.txt id=custom-out-paint-dry-run-ybxu3k85 pick=file
+custom-out-paint-dry-run-ybxu3k85	gqlkit	file	examples/commands/custom/tryit/paint-dry-run.txt	file	1-2	33a7760bd5aa70254b9de46cf79593f352fb83bae8a8e393ded8238e901c4d09		stable		file=examples/commands/custom/tryit/paint-dry-run.txt id=custom-out-paint-dry-run-ybxu3k85 pick=file
 custom-out-rotate-key-fh8yfd97	gqlkit	file	examples/commands/custom/tryit/rotate-key.txt	file	1-2	55a02c2513077a919976a2b2eefebbbfc4834370888ba1d87018e1c2825c5a8a		stable		file=examples/commands/custom/tryit/rotate-key.txt id=custom-out-rotate-key-fh8yfd97 pick=file
 custom-out-rotate-key-no-yes-qm8uzarv	gqlkit	file	examples/commands/custom/tryit/rotate-key-no-yes.txt	file	1-3	4fd4b1d48c464902a6bfc8be79adc588730ef49fc842ad08a7559e420588936a		stable		file=examples/commands/custom/tryit/rotate-key-no-yes.txt id=custom-out-rotate-key-no-yes-qm8uzarv pick=file
 custom-out-set-key-audit-uvvfuj2j	gqlkit	file	examples/commands/custom/tryit/set-key-audit.txt	file	1-4	48d26690847eb063410b4ba8fa8c7ed287f8e86a274b5aa2cd26ea846cbd1476		stable		file=examples/commands/custom/tryit/set-key-audit.txt id=custom-out-set-key-audit-uvvfuj2j pick=file

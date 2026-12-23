@@ -274,7 +274,7 @@ stdout:
   | - `--name` string, required: The branch's name.
   | - `--opens` string: Opening time of day (HH:MM).
   | - `--admin-token-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret: The admin token (secret).
-  | - `--input-json` must hold shelves, shelves[].label, shelves[].sections, shelves[].sections[].capacity, shelves[].sections[].code, shelves[].sections[].genre, JSON, @file or -, inline JSON may not hold adminToken: give it with - or a file: The branch.
+  | - `--input-json` must hold shelves, shelves[].label, shelves[].sections, shelves[].sections[].capacity, shelves[].sections[].code, shelves[].sections[].genre, JSON, @file or -, inline JSON may not hold adminToken: give it with - or a file, Genre at shelves[].sections[].genre: one of FICTION|SCIENCE|HISTORY|POETRY: The branch.
   | 
   | Scoped runner flags here: `--select`, `--no-headers`.
   | 

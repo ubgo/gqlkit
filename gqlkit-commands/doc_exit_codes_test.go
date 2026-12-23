@@ -256,7 +256,7 @@ func docExits() []docExit {
 			{"agents.md", "any other is refused with "},
 		}},
 		{exit: commandspec.ExitUsage, run: shopRun(nil, "describe", "--llms", "--json"), claims: []docClaim{
-			{"agents.md", "with COMMAND or `--json` it is "},
+			{"agents.md", "with COMMAND or `--json`: "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, `{"user":"alice"}`, "sign-in", "--password-stdin", "--input-json", "-"), claims: []docClaim{
 			{"agents.md", "Two stdin readers (`--<flag>-stdin`, `-`) are "},

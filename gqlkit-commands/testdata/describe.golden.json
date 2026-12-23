@@ -1206,6 +1206,13 @@
       "returns": "Variable!"
     }
   ],
+  "inputs": {
+    "ProductInput": {
+      "title": "String!",
+      "priceCents": "Int!",
+      "tags": "[String!]"
+    }
+  },
   "exitCodes": {
     "0": "ok",
     "1": "api_error",

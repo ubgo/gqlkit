@@ -310,6 +310,7 @@ func (a *App) Run(args []string) int {
 	inv.seen.words = append(inv.seen.words, args...)
 	root, completing := a.root, completionRequest(args)
 	a.prepareRoot(args, completing)
+	inv.noteJSONEnums(root, args)
 	soundCommands(root)
 	started := false
 	markStarted(root, &started)

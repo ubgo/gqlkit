@@ -214,9 +214,10 @@ func (p *llmsPage) command(c *Command) {
 // flags and values; m is the command's translation flags.
 func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 	var out []string
+	enums := JSONEnumNotes(p.l, c)
 	for _, a := range c.Args {
 		if a.Positional > 0 || a.Flag != "" && !a.HiddenFlag {
-			out = append(out, argDoc(p.l, a))
+			out = append(out, argDoc(p.l, a, enums[a]))
 		}
 		if f, on := m.Get(a.Global); a.Global == FlagLimit && on {
 			// The runner's --limit is this argument: described like describe.
@@ -540,8 +541,9 @@ func shortSuffix(short string) string {
 	return " (-" + short + ")"
 }
 
-// argDoc describes one argument: how it is given, its kind and its notes.
-func argDoc(l *List, a *Arg) string {
+// argDoc describes one argument: how it is given, its kind and its notes,
+// those on the enums inside its JSON (JSONEnumNotes) last.
+func argDoc(l *List, a *Arg, enums []string) string {
 	var s string
 	switch {
 	case a.Positional > 0 && a.Flag != "":
@@ -565,6 +567,7 @@ func argDoc(l *List, a *Arg) string {
 	if a.Secret {
 		notes = append(notes, "secret")
 	}
+	notes = append(notes, enums...)
 	return s + " " + strings.Join(notes, ", ") + docSuffix(a.Doc)
 }
 

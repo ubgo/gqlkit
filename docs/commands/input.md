@@ -45,6 +45,10 @@ Text is sent byte for byte, a NUL and a byte order mark in it included; a secret
 
 An enum value or a choice is taken in any case (`--role admin` is `ADMIN`), unless the app turned that off. Written exactly it is always that value; `Low`, where the enum has both `low` and `LOW`, is refused.
 
+## What the JSON of an input object holds
+
+Help and `llms.txt` name, on the flag that takes the JSON, the fields it must hold and the values of the enums inside it that no flag of their own gives: `Color at style.color, other.color and 1 more: one of RED|BLUE`. A later flag of the command that takes the same enum points there: `Color at cut: as --input-json`. At most 8 enums of a flag and 3 places of each are named; [`describe --json`](agents.md#discover-commands-with-describe) has every field and every value, so it is the page to write the JSON from.
+
 ## Secrets in a document
 
 A [secret argument](generator.md#argument-fields)'s value written into the text of a GraphQL document (in the argument, a field of its input object, or a variable's default) is refused in `api graphql --query`, as in `--var`: the command line is visible to other users and in the shell's history. Use a variable with `--var-stdin NAME`, or give the document with `--file`. A document from a file, stdin or your handler's `c.Query` is sent as it is; `--dry-run` and hooks without `NeedsSecrets` see each such value as `"[redacted]"`, and so any text in it that holds a secret the run read (`c.ReadSecret`).
