@@ -80,6 +80,7 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 			hidden.back(next)
 		}
 		*vars = next
+		inv.seen.secretVars(next, c.secretVars) // one the hook gave: no later hook sees it
 	}
 	return nil
 }

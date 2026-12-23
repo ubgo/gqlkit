@@ -121,8 +121,6 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	req := Request{Command: c.command, Operation: c.field, Kind: c.kind, Document: c.doc, Variables: nonNil(vars), Sensitive: c.sensitive}
 	inv.seen.answer(plainValue(req.Variables))
 	inv.seen.docs.add(req.Document)
-	inv.seen.secretVars(c.vars, c.secretVars)
-	inv.seen.secretVars(req.Variables, c.secretVars)
 	if inv.stops().Err() != nil {
 		return nil, inv.interrupted() // before a Send that may not look at the context
 	}
