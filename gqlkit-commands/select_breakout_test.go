@@ -34,8 +34,6 @@ func TestSelectCannotBreakOut(t *testing.T) {
 		`id } { me { id } `,
 		`id "}" } mutation { x `,
 		`id(x: "\"}") } mutation { x `,
-		``,
-		`   `,
 	}
 	for _, sel := range refused {
 		e := shopEnv(t)
@@ -87,8 +85,6 @@ func TestSelectSaysWhy(t *testing.T) {
 		`{ number } # total`:             string(selectComment),
 		`...number`:                      string(selectFragment),
 		`customer { ... on X { ...F } }`: string(selectFragment),
-		``:                               string(selectEmpty),
-		" \t":                            string(selectEmpty),
 		`,`:                              string(selectEmpty),
 	} {
 		e := shopEnv(t)

@@ -101,6 +101,11 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file, stdinVar string, r
 // apiDocument is the document of --query, or of the --file it names ("-"
 // for stdin).
 func (inv *invocation) apiDocument(query, file string) (string, error) {
+	for _, flag := range []string{commandspec.APIFlagQuery, commandspec.APIFlagFile} {
+		if f := inv.cmd.Flags().Lookup(flag); f != nil && f.Changed && strings.TrimSpace(f.Value.String()) == "" {
+			return "", emptyFlag(specText("--" + flag))
+		}
+	}
 	if query != "" && file != "" {
 		return "", usage("--query and --file both give the document; pass one of them")
 	}

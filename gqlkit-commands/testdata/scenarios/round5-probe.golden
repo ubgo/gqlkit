@@ -850,12 +850,24 @@ exit: 2
 stderr:
   | {"code":"usage","message":"api graphql: format tab2 cannot print this answer: it reads .id, which the rows do not have; use -o json","exit":2}
 
-## F64: a --jq result without the table's fields
+## F64, J10: a --jq result with fields of its own
 $ probe items --jq 'map({n:.id})' -o table
 server answers: {"data":{"items":[{"id":"1","name":"a"},{"id":"2","name":"b"}]}}
-exit: 12
-stderr:
-  | {"code":"output_failed","message":"the request was answered, but printing it failed: items: format table cannot print this answer: a row of the --jq result has no field the table format's columns read; use -o json","exit":12}
+exit: 0
+stdout:
+  | N
+  | 1
+  | 2
+request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: null
+
+## F64, J10: a --jq result with fields of its own
+$ probe items --jq '[.[]|{(.id):.name}]|add' -o table
+server answers: {"data":{"items":[{"id":"1","name":"a"},{"id":"2","name":"b"}]}}
+exit: 0
+stdout:
+  | 1  2
+  | a  b
 request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
   variables: null
 
@@ -869,29 +881,11 @@ request 1: query { items { id name price big at day tags dim { w h } owner { id 
   variables: null
 
 ## F64: a --jq result without the table's fields
-$ probe items --jq to_entries -o table
-server answers: {"data":{"items":[{"id":"1","name":"a"},{"id":"2","name":"b"}]}}
-exit: 12
-stderr:
-  | {"code":"output_failed","message":"the request was answered, but printing it failed: items: format table cannot print this answer: a row of the --jq result has no field the table format's columns read; use -o json","exit":12}
-request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
-  variables: null
-
-## F64: a --jq result without the table's fields
-$ probe items --jq '[.[]|{(.id):.name}]|add' -o table
-server answers: {"data":{"items":[{"id":"1","name":"a"},{"id":"2","name":"b"}]}}
-exit: 12
-stderr:
-  | {"code":"output_failed","message":"the request was answered, but printing it failed: items: format table cannot print this answer: a row of the --jq result has no field the table format's columns read; use -o json","exit":12}
-request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
-  variables: null
-
-## F64: a --jq result without the table's fields
 $ probe items --jq '{}' -o table
 server answers: {"data":{"items":[{"id":"1","name":"a"},{"id":"2","name":"b"}]}}
 exit: 12
 stderr:
-  | {"code":"output_failed","message":"the request was answered, but printing it failed: items: format table cannot print this answer: a row of the --jq result has no field the table format's columns read; use -o json","exit":12}
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: items: the rows have no plain fields to show in a table; use -o json","exit":12}
 request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
   variables: null
 

@@ -36,7 +36,7 @@ func round7OrchardFindings() []step {
 		ln("I55: and for a template", "tree list -o count").mode("empty").exits(0).prints("0 rows\n"),
 		ln("I58: a key with a hyphen as a column", area+" -o table").exits(0).shows("NORTH EAST", "SOUTH", "4"),
 		ln("I58: in a list's row, and in a row per key", "stats -o table --jq").exits(0).each(v(`'[{"north-east": 4}]'`).shows("4"), v(`'{"north-east": {"n-m": 1}}'`).shows("north-east", "1")),
-		ln("I59: a Go column beside columns with no field", "tree get t1 --jq '{x:1}' -o table").exits(12).prints(""),
+		ln("I59: a Go column beside columns with no field", "tree get t1 --jq '{x:1}' -o table").exits(0).prints("X\n1\n"),
 		ln("I60: a page that cannot print was not whole either", "sensor list --limit 2").mode("partial").full(5).exits(12).says("one row is missing"),
 		ln("I61: help on a full disk", "").full(5).exits(12).sends().each(v("--help"), v("tree --help"), v("help tree")),
 		ln("I63: a dry run asks what the added command asks", "report").each(v("--dry-run").exits(0).sends().shows(`"confirm":"Make the report?"`), v("").exits(10).sends(), v("--yes").exits(0).shows(`"counts":`)),

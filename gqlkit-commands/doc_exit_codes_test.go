@@ -265,7 +265,7 @@ func docExits() []docExit {
 			{"agents.md", "both are then unknown commands, "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: shopRun(answer("orders", `{"data":{"orders":{"edges":[{"node":{"id":"o1"},"cursor":"c"}],"pageInfo":{"hasNextPage":false}}}}`), "order", "list", "-o", "table", "--jq", "[.edges[].node, 1]"), claims: []docClaim{
-			{"agents.md", "objects go through the columns ("}, {"output.md", "objects go through the columns, and one with none of their fields is "},
+			{"output.md", "With none, or none a named format's columns read, it is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "get", "o1", "--id", "o2"), claims: []docClaim{
 			{"generator.md", "the word or the flag, not both: "}, {"hooks.md", "both at once is "},
@@ -318,6 +318,9 @@ func docExits() []docExit {
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "run", "--size", "xl"), claims: []docClaim{
 			{"generator.md", "with a value outside `Choices` ("},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--select", ""), claims: []docClaim{
+			{"output.md", "given empty it is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "boxes", "-o", "table"), claims: []docClaim{
 			{"output.md", "`-o table` is refused with "},

@@ -60,6 +60,9 @@ type stage struct {
 	lines bool
 	// toJSON: the default table cannot print this answer, so JSON does.
 	toJSON bool
+	// ownFields: the table shows the fields of the --jq result in hand, not
+	// the command's columns (columnsFit).
+	ownFields bool
 	// ctx ends a print and out is where it writes (printing).
 	ctx context.Context
 	out io.Writer
@@ -101,14 +104,14 @@ func (inv *invocation) stageFor(c *commandspec.Command, list bool) (*stage, erro
 // print as if it was left out.
 func (inv *invocation) printFlagsGiven(c *commandspec.Command) error {
 	switch {
-	case inv.g.output == "" && inv.flagGiven(commandspec.FlagOutput):
+	case strings.TrimSpace(inv.g.output) == "" && inv.flagGiven(commandspec.FlagOutput):
 		return emptyFlag(inv.withShort(inv.flagName(commandspec.FlagOutput)))
-	case inv.g.jq == "" && inv.flagGiven(commandspec.FlagJQ):
+	case strings.TrimSpace(inv.g.jq) == "" && inv.flagGiven(commandspec.FlagJQ):
 		return emptyFlag(specText(inv.flagName(commandspec.FlagJQ)))
 	case c == nil:
 		return nil
 	}
-	if f, ok := commandspec.CommandFormatFlag(inv.list, c); ok && inv.flags.Changed(f.Name) && inv.flags.String(f.Name) == "" {
+	if f, ok := commandspec.CommandFormatFlag(inv.list, c); ok && inv.flags.Changed(f.Name) && strings.TrimSpace(inv.flags.String(f.Name)) == "" {
 		return emptyFlag(inv.withShort("--" + f.Name))
 	}
 	return nil
@@ -335,7 +338,7 @@ func (inv *invocation) jsonHint() specText {
 
 // noColumns is the usage error of a table whose rows have no plain field.
 func (inv *invocation) noColumns(c *commandspec.Command) error {
-	if s, ok := inv.flagText(commandspec.FlagSelect); ok {
+	if s, ok := inv.flagText(commandspec.FlagSelect); ok && inv.g.jq == "" {
 		return usage("%s: the rows have no plain fields to show in a table; use %s, or %s with plain fields", specText(commandName(c)), inv.jsonHint(), specText(s))
 	}
 	return usage("%s: the rows have no plain fields to show in a table; use %s", specText(commandName(c)), inv.jsonHint())
@@ -369,7 +372,7 @@ func (s *stage) writeOptions(records bool) output.Options {
 			inv.note("the %s format writes a null value as empty text (%s of them here)", specText(f.name), figure(n))
 		},
 	}
-	if c != nil && c.Output != nil {
+	if c != nil && c.Output != nil && !s.ownFields {
 		o.Columns, o.From = c.Output.Columns, c.Output.From
 	}
 	if inv.g.selectSet != "" {

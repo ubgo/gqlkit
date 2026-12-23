@@ -297,6 +297,9 @@ func (inv *invocation) document(c *commandspec.Command) (string, error) {
 	if c.SelectPlaceholder == "" {
 		return "", usage("%s returns a scalar; %s does not apply", specText(c.Name), specText(inv.flagName(commandspec.FlagSelect)))
 	}
+	if strings.TrimSpace(inv.g.selectSet) == "" {
+		return "", emptyFlag(specText(inv.flagName(commandspec.FlagSelect)))
+	}
 	if err := admitSelect(specText(inv.flagName(commandspec.FlagSelect)), inv.g.selectSet); err != nil {
 		return "", err
 	}
