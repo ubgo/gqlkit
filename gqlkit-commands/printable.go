@@ -1,15 +1,14 @@
 package commands
 
 import (
-	"fmt"
 	"maps"
 	"regexp"
 	"slices"
 	"strings"
-	"text/template/parse"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/jqshape"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
@@ -37,6 +36,17 @@ type rowShape struct {
 	records bool
 	// mask is the text of a masked secret in value.
 	mask string
+	// types are what a generated command's list says of the fields below
+	// path ("" for the root field), typ the GraphQL type of a plain value.
+	types *answerTypes
+	path  string
+	typ   string
+	// made is a row that jq makes of the value (at), where the document's
+	// own fields do not say what it is.
+	made *jqshape.Value
+	// wrapped: the command's wrapper may change the answer, so only the
+	// fields of a row are judged, as the document asks for them.
+	wrapped bool
 }
 
 // simplePath is a path of field names (".a.b"); elementItems one field of
@@ -50,6 +60,16 @@ var (
 // the root field's value (a page's items for a paged command), or for api
 // graphql (c nil) the data object.
 func printedShape(c *commandspec.Command, doc string) rowShape {
+	sh := answerShape(c, doc)
+	if c != nil && c.Paging != nil {
+		return pageShape(c, sh)
+	}
+	return sh
+}
+
+// answerShape is the shape of the answer to the document: the root field's
+// value, or for api graphql (c nil) the data object.
+func answerShape(c *commandspec.Command, doc string) rowShape {
 	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil || len(q.Operations) != 1 {
 		return rowShape{}
@@ -63,23 +83,33 @@ func printedShape(c *commandspec.Command, doc string) rowShape {
 	if missing {
 		return rowShape{}
 	}
-	if c.Paging != nil {
-		if sh, missing = sh.at(c.Paging.Items); missing {
-			return rowShape{}
-		}
-		sh.list = true
-		return sh
+	sh.path, sh.wrapped = "", c.Custom != nil
+	if doc == c.Document && !sh.wrapped {
+		sh.types = answerTypesOf(c.Answer)
 	}
-	typ := strings.ReplaceAll(c.Returns, "!", "")
-	depth := strings.Count(typ, "[")
-	sh.list, sh.nested = c.List || depth > 0, depth > 1
+	sh.typ = strings.Trim(strings.ReplaceAll(c.Returns, "!", ""), "[]")
+	depth := strings.Count(c.Returns, "[")
+	sh.list, sh.nested = depth > 0 || c.List && c.Paging == nil, depth > 1
 	if !sh.known {
 		// A leaf: the command's type says whether it is a plain value; a
 		// custom scalar may hold anything.
-		sh.scalar = varKinds[strings.Trim(typ, "[]")] != "" && !sh.nested
+		if sh.types != nil && sh.types.scalars[""] == commandspec.ScalarEnum {
+			sh.typ = commandspec.ScalarEnum
+		}
+		sh.scalar = (varKinds[sh.typ] != "" || sh.typ == commandspec.ScalarEnum) && !sh.nested
 		sh.known = sh.scalar || sh.nested
 	}
 	return sh
+}
+
+// pageShape is the shape of the items of a page of shape sh.
+func pageShape(c *commandspec.Command, sh rowShape) rowShape {
+	items, missing := sh.at(c.Paging.Items)
+	if missing {
+		return rowShape{}
+	}
+	items.list = true
+	return items
 }
 
 // read is the response names of a selection, its fragments' in place;
@@ -107,8 +137,8 @@ func (s rowShape) child(set ast.SelectionSet, name string) (inner ast.SelectionS
 }
 
 // at is the shape at a path of the value (field names, or one field of
-// each element of a list); unknown for any other jq path, and for a leaf,
-// since a custom scalar may hold anything. missing says the value has no
+// each element of a list), or what other jq makes of it (jqRows); unknown
+// for a leaf, since a custom scalar may hold anything. missing says the value has no
 // such field. "" and "." are the value itself, and a path over a list
 // reads the list (output.Items).
 func (s rowShape) at(path string) (sh rowShape, missing bool) {
@@ -119,7 +149,7 @@ func (s rowShape) at(path string) (sh rowShape, missing bool) {
 	if m := elementItems.FindStringSubmatch(path); m != nil {
 		list, each = m[1], m[2]
 	} else if !simplePath.MatchString(path) {
-		return rowShape{}, false
+		return s.jqRows(path)
 	}
 	if s.held {
 		return s.heldAt(path, strings.Split(list[1:], "."), each)
@@ -130,12 +160,14 @@ func (s rowShape) at(path string) (sh rowShape, missing bool) {
 		switch {
 		case !ok:
 			return rowShape{}, true
+		case len(next) == 0 && s.types != nil:
+			return s.jqRows(path) // its type may say what it holds
 		case len(next) == 0:
 			return rowShape{}, false
 		}
 		set = next
 	}
-	out := rowShape{known: true, set: set, frags: s.frags}
+	out := rowShape{known: true, set: set, frags: s.frags, types: s.types, wrapped: s.wrapped, path: strings.TrimPrefix(s.path+list+each, ".")}
 	out.fields, out.known = out.read(set)
 	return out, false
 }
@@ -166,18 +198,13 @@ func fieldsPath(path string, bare bool) string {
 	switch {
 	case path == "" || path == ".":
 		return ""
-	case !strings.HasPrefix(path, "."):
-		if bare {
-			return path
-		}
-		return ""
+	case bare && commandspec.IsFieldName(path):
+		return path
 	case simplePath.MatchString(path):
 		return path[1:]
 	}
 	return ""
 }
-
-func hasField(s rowShape, name string) bool { _, ok := s.fields[name]; return ok }
 
 func hasPlain(s rowShape) bool {
 	for _, plain := range s.fields {
@@ -186,115 +213,6 @@ func hasPlain(s rowShape) bool {
 		}
 	}
 	return false
-}
-
-// tdot is what "." is at one point of a template.
-type tdot struct {
-	kind   int // dotUnknown, dotList, dotRow, dotScalar
-	fields map[string]bool
-	// plainRows: a list's rows are plain values; listRows: lists.
-	plainRows, listRows bool
-}
-
-const (
-	dotUnknown = iota
-	dotList
-	dotRow
-	dotScalar
-)
-
-func shapeDot(s rowShape) tdot {
-	switch {
-	case s.list:
-		return tdot{kind: dotList, fields: s.fields, plainRows: s.scalar, listRows: s.nested}
-	case s.scalar:
-		return tdot{kind: dotScalar}
-	}
-	return tdot{kind: dotRow, fields: s.fields}
-}
-
-// templateMisfit is why a template cannot run over the value, or "": it
-// reads a field of a list (range over it first), of a plain value, or one
-// the rows do not have. Only "." and {{range .}} are followed; what other
-// actions make of "." is not checked.
-func templateMisfit(n parse.Node, d tdot) string {
-	switch x := n.(type) {
-	case *parse.ListNode:
-		if x == nil {
-			return ""
-		}
-		for _, c := range x.Nodes {
-			if why := templateMisfit(c, d); why != "" {
-				return why
-			}
-		}
-	case *parse.ActionNode:
-		return pipeMisfit(x.Pipe, d)
-	case *parse.IfNode:
-		return firstOf(pipeMisfit(x.Pipe, d), templateMisfit(x.List, d), templateMisfit(x.ElseList, d))
-	case *parse.RangeNode:
-		body := tdot{}
-		switch {
-		case isDot(x.Pipe) && d.kind == dotList && d.plainRows:
-			body = tdot{kind: dotScalar}
-		case isDot(x.Pipe) && d.kind == dotList && d.listRows:
-			body = tdot{kind: dotList, fields: d.fields}
-		case isDot(x.Pipe) && d.kind == dotList:
-			body = tdot{kind: dotRow, fields: d.fields}
-		case isDot(x.Pipe) && d.kind == dotScalar:
-			return "it ranges over the answer, which is a plain value"
-		case isDot(x.Pipe) && d.kind == dotRow:
-			return "it ranges over the answer, which is one object, not a list"
-		}
-		return firstOf(pipeMisfit(x.Pipe, d), templateMisfit(x.List, body), templateMisfit(x.ElseList, d))
-	case *parse.WithNode:
-		return firstOf(pipeMisfit(x.Pipe, d), templateMisfit(x.List, tdot{}), templateMisfit(x.ElseList, d))
-	}
-	return ""
-}
-
-func firstOf(whys ...string) string {
-	for _, w := range whys {
-		if w != "" {
-			return w
-		}
-	}
-	return ""
-}
-
-func isDot(p *parse.PipeNode) bool {
-	if p == nil || len(p.Cmds) != 1 || len(p.Cmds[0].Args) != 1 {
-		return false
-	}
-	_, ok := p.Cmds[0].Args[0].(*parse.DotNode)
-	return ok
-}
-
-func pipeMisfit(p *parse.PipeNode, d tdot) string {
-	if p == nil {
-		return ""
-	}
-	for _, c := range p.Cmds {
-		for _, a := range c.Args {
-			switch x := a.(type) {
-			case *parse.FieldNode:
-				name := x.Ident[0]
-				switch {
-				case d.kind == dotList:
-					return fmt.Sprintf("it reads .%s, and the answer is a list (range over it: {{range .}}...{{end}})", name)
-				case d.kind == dotScalar:
-					return fmt.Sprintf("it reads .%s, and the answer is a plain value", name)
-				case d.kind == dotRow && d.fields != nil && !hasField(rowShape{fields: d.fields}, name):
-					return fmt.Sprintf("it reads .%s, which the answer does not have", name)
-				}
-			case *parse.PipeNode:
-				if why := pipeMisfit(x, d); why != "" {
-					return why
-				}
-			}
-		}
-	}
-	return ""
 }
 
 // valueShape is the shape of a value in hand (an answer, a custom

@@ -1175,13 +1175,11 @@ exit: 2
 stderr:
   | {"code":"usage","message":"--jq: not a jq expression: it ends before it is complete","exit":2}
 
-## ok: --jq that fails at run time
+## ok: --jq that fails over every answer, refused before sending
 $ probe put --s x --jq .id.a
-exit: 12
+exit: 2
 stderr:
-  | {"code":"output_failed","message":"the request was answered, but printing it failed: --jq: expected an object but got: string (details not shown)","exit":12}
-request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
-  variables: {"input":{"s":"x"}}
+  | {"code":"usage","message":"--jq fails over this answer: it reads a field of a plain value","exit":2}
 
 ## ok: data and errors of api graphql
 $ probe api graphql --query '{ int str }'

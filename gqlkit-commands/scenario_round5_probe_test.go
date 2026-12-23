@@ -631,7 +631,7 @@ func round5ProbeOutput() []step {
 		ln("ok: paging fields stay under --select", "relay --limit 12 --select id -o table").exits(0).sends("", ""),
 		ln("ok: -o yaml --json", "item 1 -o yaml --json").exits(2).sends(),
 		ln("ok: --jq that does not parse", "put --s x --jq '.['").exits(2).sends(),
-		ln("ok: --jq that fails at run time", "put --s x --jq .id.a").exits(12),
+		ln("ok: --jq that fails over every answer, refused before sending", "put --s x --jq .id.a").exits(2),
 		ln("ok: data and errors of api graphql", "api graphql --query '{ int str }'").answer(`{"data":{"int":1,"str":null},"errors":[{"message":"m"}]}`).exits(11).says("partial"),
 	}
 }

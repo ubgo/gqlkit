@@ -8,9 +8,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"text/template/parse"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/jqshape"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -23,21 +23,17 @@ var itemsPath = regexp.MustCompile(`^\[(\.[_A-Za-z][_0-9A-Za-z]*)+\[\](\.[_A-Za-
 // of the list at from, or the value itself.
 func rowsAt(setting, from string, printed *jqValue) (*jqValue, error) {
 	at := printed
-	if from != "" && (printed.kind != kindList || !fieldPath.MatchString(from) && !itemsPath.MatchString(from)) {
+	if from != "" && (printed.Kind != kindList || !fieldPath.MatchString(from) && !itemsPath.MatchString(from)) {
 		var err error
 		if at, err = jqFits(setting, from, printed, true); err != nil {
 			return anyValue, err
 		}
 	}
-	if at.kind == kindList {
-		return at.elem, nil
+	if at.Kind == kindList {
+		return at.Elem, nil
 	}
 	return at, nil
 }
-
-// bareField is a key-value format's Key or Value that names a field
-// without a dot ("owner.name").
-var bareField = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*(\.[_A-Za-z][_0-9A-Za-z]*)*$`)
 
 // columnsFit checks each column's path over a row.
 func columnsFit(where string, cols []commandspec.Column, row *jqValue) []error {
@@ -73,13 +69,19 @@ func formatFit(where string, f *commandspec.Format, printed *jqValue, from strin
 		}
 		errs := columnsFit(where, cols, row)
 		for _, part := range [][2]string{{"Key", f.Key}, {"Value", f.Value}} {
-			path := part[1]
-			if bareField.MatchString(path) {
-				path = "." + path
-			} else if !strings.HasPrefix(path, ".") {
-				continue
-			}
+			path := commandspec.FieldPath(part[1])
 			_, err := jqFits(where+": "+part[0], path, row, true)
+			switch {
+			case err != nil:
+			case jqshape.Several(path):
+				err = &fitError{where + ": " + part[0], path, "it gives several values, and a key or its value is one"}
+			case part[0] == "Key" && f.Kind == commandspec.FormatKeyValue && jqshape.Nothing(path, row):
+				err = &fitError{where + ": " + part[0], path, "it gives nothing, and a row needs a key"}
+			case part[0] == "Key" && f.Kind == commandspec.FormatKeyValue && commandspec.NamesVariables(f.Style):
+				if kind := jqshape.NoName(path, row); kind != "" {
+					err = &fitError{where + ": " + part[0], path, "it gives " + kind + ", which names no variable; use the plain or json style"}
+				}
+			}
 			errs = append(errs, one(err)...)
 		}
 		return errs
@@ -190,104 +192,8 @@ func (g *generator) listFormatFits() []error {
 
 // templateFit checks the fields a template reads of the printed value.
 func templateFit(where, text string, printed *jqValue) error {
-	t := parse.New("format")
-	t.Mode = parse.SkipFuncCheck
-	if _, err := t.Parse(text, "", "", map[string]*parse.Tree{}); err != nil {
-		return nil // CheckExpressions reports it
-	}
-	c := &templateCheck{vars: map[string]*jqValue{"$": printed}}
-	c.list(t.Root, printed)
-	if len(c.misses) > 0 {
-		return &fitError{setting: where + ": Text", why: strings.Join(c.misses, "; ")}
+	if why := jqshape.TemplateMisses(text, printed); why != "" {
+		return &fitError{setting: where + ": Text", why: why}
 	}
 	return nil
-}
-
-// templateCheck reads a template over a value as jqCheck reads a jq
-// expression: the fields it names must be there. What a function makes is
-// not known.
-type templateCheck struct {
-	jqCheck
-	vars map[string]*jqValue
-}
-
-// list checks the nodes of a list with "." as dot.
-func (c *templateCheck) list(l *parse.ListNode, dot *jqValue) {
-	if l == nil {
-		return
-	}
-	for _, n := range l.Nodes {
-		switch x := n.(type) {
-		case *parse.ActionNode:
-			c.pipe(x.Pipe, dot)
-		case *parse.IfNode:
-			c.pipe(x.Pipe, dot)
-			c.list(x.List, dot)
-			c.list(x.ElseList, dot)
-		case *parse.WithNode:
-			c.list(x.List, c.pipe(x.Pipe, dot))
-			c.list(x.ElseList, dot)
-		case *parse.RangeNode:
-			over := c.pipe(x.Pipe, dot)
-			if over == c.vars["$"] && over.kind == kindObject {
-				c.miss("it ranges over the answer, which is one object, not a list")
-			}
-			item := c.items(over)
-			for i, d := range x.Pipe.Decl {
-				c.vars[d.Ident[0]] = item
-				if len(x.Pipe.Decl) == 2 && i == 0 {
-					c.vars[d.Ident[0]] = anyValue // the item's place
-				}
-			}
-			c.list(x.List, item)
-			c.list(x.ElseList, dot)
-		case *parse.TemplateNode:
-			c.pipe(x.Pipe, dot)
-		}
-	}
-}
-
-// pipe checks a pipeline and is its value where it is one plain read.
-func (c *templateCheck) pipe(p *parse.PipeNode, dot *jqValue) *jqValue {
-	if p == nil {
-		return anyValue
-	}
-	v, plain := anyValue, len(p.Cmds) == 1 && len(p.Cmds[0].Args) == 1
-	for _, cmd := range p.Cmds {
-		for _, a := range cmd.Args {
-			v = c.arg(a, dot)
-		}
-	}
-	if !plain {
-		v = anyValue
-	}
-	for _, d := range p.Decl {
-		c.vars[d.Ident[0]] = v
-	}
-	return v
-}
-
-// arg is the value of one word of a pipeline.
-func (c *templateCheck) arg(n parse.Node, dot *jqValue) *jqValue {
-	fields := func(v *jqValue, names []string) *jqValue {
-		for _, name := range names {
-			v = c.field(v, name)
-		}
-		return v
-	}
-	switch x := n.(type) {
-	case *parse.DotNode:
-		return dot
-	case *parse.FieldNode:
-		return fields(dot, x.Ident)
-	case *parse.VariableNode:
-		if v := c.vars[x.Ident[0]]; v != nil {
-			return fields(v, x.Ident[1:])
-		}
-	case *parse.PipeNode:
-		return c.pipe(x, dot)
-	case *parse.ChainNode:
-		return fields(c.arg(x.Node, dot), x.Field)
-	}
-	return anyValue
 }

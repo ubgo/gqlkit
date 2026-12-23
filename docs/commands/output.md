@@ -1,6 +1,6 @@
 # Output and secrets
 
-How a generated command line prints its answers: built-in formats, table columns, fields, formats of your own (lines, templates, `.env`, Go), and secret fields: masked, shown on purpose, kept out of logs.
+How a generated command line prints its answers: built-in formats, table columns, fields, formats of your own and secret fields.
 
 Read [Getting started](getting-started.md) first.
 
@@ -39,7 +39,7 @@ The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi
 
 ## Step 1 — Know the built-in formats and their defaults
 
-A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a terminal gets a table for a list and JSON otherwise, a pipe compact JSON, so a script never parses a table. Rows with no plain field, and lists of lists, print as JSON with no `-o` (`--all` too), and `-o table` is refused with exit 2 before sending (in `api graphql` too), naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. The defaults are `List.Output.Default.TTY` and `.Pipe` if a hook wants others; one command's `CommandOutput.Default` wins over both.
+A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a terminal gets a table for a list and JSON otherwise, a pipe compact JSON, so a script never parses a table. Rows with no plain field, and lists of lists, print as JSON with no `-o` (`--all` too), and `-o table` is refused with exit 2 before sending (in `api graphql` too), naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. `List.Output.Default.TTY` and `.Pipe` change these defaults; a command's `CommandOutput.Default` wins.
 
 ```console
 $ acme-env variable get API_URL --project widgets --json
@@ -55,7 +55,7 @@ environments:
   name: staging
 ```
 
-`--jq` filters the answer with no `jq` program needed. It runs once over the root field's value (under `--all`, the whole list) before any format, wherever stdout goes:
+`--jq` needs no `jq` program. It runs once over the root field's value (under `--all`, the whole list) before any format, wherever stdout goes:
 
 ```console
 $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' --json
@@ -63,11 +63,11 @@ $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' -
 "SIGNING_KEY"
 ```
 
-An unknown format or a `--jq` that does not parse is exit 2 before anything is sent. Under `-o table` a plain `--jq` result (`.[0].id`, a list of values) prints as the text itself, like `jq -r`: no quotes, no ages, line breaks kept (a terminal gets no other control characters); objects go through the columns, and one with none of their fields is exit 12 (`output_failed`). Numbers keep every digit, sent or printed (templates compare them: `1.10` prints `1.1`).
+An unknown format, or a `--jq` that does not parse or fails over every possible answer (`.name` of a list), is exit 2, nothing sent. Under `-o table` a plain `--jq` result (`.[0].id`, a list of values) prints as the text itself, like `jq -r`: no quotes, no ages, line breaks kept (a terminal gets no other control characters); objects go through the columns, and one with none of their fields is exit 12 (`output_failed`). Numbers keep every digit, sent or printed (a template prints `1.10` as `1.1`).
 
 ## Step 2 — Change how JSON and YAML look
 
-Three list-wide settings change JSON and YAML. `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always, in a pipe too (`PrettyAlways`; not `--json` or streamed items), or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`; several `--jq` results are several documents. `commandspec.Ptr` makes their pointers.
+`Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always, in a pipe too (`PrettyAlways`; not `--json` or streamed items), or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`; several `--jq` results are several documents. `commandspec.Ptr` makes their pointers.
 
 <!-- ds:block id=jsonlook-v7v4j4ud -->
 **jsonLook** · [`examples/commands/output/gen/main.go:177-182`](../../examples/commands/output/gen/main.go#L177-L182)
@@ -113,7 +113,7 @@ With `Unwrap` off, only JSON and YAML put the name back; masks, `--all`, `--jq` 
 
 ## Step 3 — Choose table columns
 
-The generator gives a list command default columns: its item's scalar fields, or after `Model.Select` the selection's top-level scalar fields (an alias names its column), at most `Output.Table.MaxColumns` of them (8 by default). A hook sets its own with `CommandOutput.Columns`: `commandspec.Columns` takes field names (`updatedAt` is titled `UPDATED`), jq paths (`.user.name`) or `TITLE=.path`. A cell no path can express is a Go function, `commandspec.ColumnFromFunc(title, f)`, with `f` a `func(row map[string]any) string`:
+The generator gives a list command default columns: its item's scalar fields, or after `Model.Select` the selection's top-level scalar fields (an alias names its column), at most `Output.Table.MaxColumns` of them (8 by default). A hook sets its own with `CommandOutput.Columns`: `commandspec.Columns` takes field names (`updatedAt` is titled `UPDATED`), any jq (`.user.name`, `"P_" + .key`) or `TITLE=` before either. A cell no path can express is a Go function, `commandspec.ColumnFromFunc(title, f)`, with `f` a `func(row map[string]any) string` (an Int or Float is a `float64`; a longer number of another type, an `int` or `*big.Int`):
 
 <!-- ds:block id=variabletable-7rmspu3p -->
 **variableTable** · [`examples/commands/output/gen/main.go:101-107`](../../examples/commands/output/gen/main.go#L101-L107)
@@ -129,7 +129,7 @@ func variableTable(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=1ec2c8 -->
 
-The generator writes a reference to the function into the command list, so it must be an exported top-level function of a package the list can import (a closure, a method or a function in `package main` fails generation), here [`columns`](../../examples/commands/output/columns/columns.go):
+The list refers to the function, so it must be an exported top-level function of a package the list can import (a closure, a method or one in `package main` fails generation), here [`columns`](../../examples/commands/output/columns/columns.go):
 
 <!-- ds:block id=environments-762ckzv6 -->
 **Environments** · [`examples/commands/output/columns/columns.go:13-24`](../../examples/commands/output/columns/columns.go#L13-L24)
@@ -209,7 +209,7 @@ $ acme-env token list --select 'id t: token' --json
 [{"id":"t1","t":"••••••"},{"id":"t2","t":"••••••"}]
 ```
 
-A field `--select` asks for is masked too, under an alias as well ([Step 7](#step-7--mark-secret-answer-fields)).
+A field `--select` asks for is masked too, alias or not ([Step 7](#step-7--mark-secret-answer-fields)).
 
 ## Step 5 — Add formats every command can use
 
@@ -218,12 +218,12 @@ A field `--select` asks for is masked too, under an alias as well ([Step 7](#ste
 | `Kind` | Settings | Writes |
 |---|---|---|
 | `FormatLines` | `Path`, jq over each item | One value per line, for `xargs`; a null prints none, a line break or zero byte in a value is exit 12. |
-| `FormatTemplate` | `Text`, a Go `text/template` | Anything; the answer is `.`. |
+| `FormatTemplate` | `Text`, a Go `text/template` | Anything; the answer is `.`. Verbs and comparisons take any number: `printf "%.2f"` of 3 is `3.00`. |
 | `FormatGo` | `Name` (default: the format's name) | Whatever a function registered with `app.Format` writes. |
 | `FormatKeyValue` | `Key`, `Value`, `From`, `Style` | Key-value lines; see [Step 6](#step-6--give-one-command-formats-of-its-own). |
 | `FormatTable` | `Columns`, `From` | A table of its own columns. |
 
-A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value`, `From`, column or template field it lacks, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing; a `--jq` result, `c.Print` value or custom scalar, exit 12, as under an [`AddsFields` hook](runner.md#step-8--rewrite-the-answer-after-it-arrives). Settings of another kind fail generation. In a partial answer (exit 11) only JSON and YAML show rows that are null.
+A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value`, `From`, column or template that reads what it lacks, `.a // .b` too, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing; what only the answer tells (a `--jq` result, `c.Print` value, custom scalar, `tonumber`), exit 12, as under an [`AddsFields` hook](runner.md#step-8--rewrite-the-answer-after-it-arrives). Settings of another kind fail generation. In a partial answer (exit 11) only JSON and YAML show rows that are null.
 
 <!-- ds:block id=formats-je8ht9np -->
 **formats** · [`examples/commands/output/gen/main.go:88-96`](../../examples/commands/output/gen/main.go#L88-L96)
@@ -301,7 +301,7 @@ SIGNING_KEY
 
 ## Step 6 — Give one command formats of its own
 
-`CommandOutput` shapes one command's output: `Define` holds formats only it has (may redefine a built-in), `Formats` lists the names it allows, `Default` is its format when none is named, and `FormatFlag` with `FormatShort` add your own flag for it beside `-o` (both naming different formats is exit 2); help, `describe`, `llms.txt` and completion show it. `variable export` prints key-value lines (`FormatKeyValue`): `Key` and `Value` are field names or jq paths over each item, `From` a jq path to the items when they are not the answer itself, and `Style` one of five:
+`CommandOutput` shapes one command's output: `Define` holds formats only it has (may redefine a built-in), `Formats` lists the names it allows, `Default` is its format when none is named, `FormatFlag` with `FormatShort` add your own flag for it beside `-o` (both naming different formats is exit 2); help, `describe`, `llms.txt` and completion show it. `variable export` prints key-value lines (`FormatKeyValue`): `Key` and `Value` are field names (`key`, `owner.name`) or any jq over each item (`"P_" + .key`), `From` a jq path to the items when they are not the answer itself, and `Style` one of five:
 
 | Style | Writes | For |
 |---|---|---|
@@ -366,7 +366,7 @@ LOG_LEVEL: "info"
 SIGNING_KEY: "hmac $alt 7"
 ```
 
-The dotenv style quotes `hmac $alt 7`, so `docker compose` does not expand it. No pair is lost silently: a null value is `null` in `KVJSON` and `KVYAML`, empty text elsewhere, with a note on stderr; a key twice is exit 12 in those two, two lines elsewhere (readers take the last); a row that is null or has no key is exit 12, but left out of a partial answer. A key a style cannot write is refused before anything is printed, with exit 12 (the request ran): under `eval`, `feature.beta` would not be a variable name, and a crafted key could be a command. A format the command lacks is refused too:
+The dotenv style quotes `hmac $alt 7`, so `docker compose` does not expand it. No pair is lost silently: a null value is `null` in `KVJSON` and `KVYAML`, empty text elsewhere, with a note on stderr; a key twice is exit 12 in those two, two lines elsewhere (readers take the last); a row that is null or has no key is exit 12, but left out of a partial answer. A key a style cannot write is exit 12, nothing printed: under `eval`, `feature.beta` is no variable name, and a crafted key could be a command. A format the command lacks is refused too:
 
 ```console
 $ acme-env variable export --project widgets --environment staging -f shell
@@ -510,7 +510,7 @@ log: variable export: answer not logged (sensitive)
 
 - **`Secrets.Fields` names output fields as `Type.field`.** A wrong name, or a `When` that is no Boolean field of the type, fails generation. A field read through an interface counts for it and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret: one mask per row.
 - **A condition is skipped where it could be faked.** When two types have a secret field of one name, only one has a `When`, and the other also has a field of the condition's name, or an alias in `--select` puts another field under the condition's name, the field is masked on every row.
-- **`--select` drops the command's columns.** A table run with `--select` shows the top-level scalar fields it asked for (`id user { name }` shows ID), so a hook's columns and titles do not apply; set the fields for good with `Model.Select`.
+- **`--select` drops the command's columns.** A table run with `--select` shows the top-level scalar fields it asked for (`id user { name }` shows ID); set the fields for good with `Model.Select`.
 - **A hook that changes `MaxColumns`** gets the default columns made again after the hooks.
 - **A misspelt format name fails generation.** `Output.Default`, `CommandOutput.Default` and `Formats` are checked, and `Formats` must include the format of a plain run.
 

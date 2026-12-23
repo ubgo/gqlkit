@@ -195,7 +195,7 @@ func behaviour(m *commandgen.Model) error {
 | `NoFlags` | none | Translation flags (by default name, `commandspec.FlagJQ`...) the runner does not add here. |
 | `Custom` | nil | Makes it a [custom command](#custom-commands). |
 
-`commandspec.Columns("key", "updatedAt", "USER=.user.name")` builds table columns (`commandspec.Column{Title, Path, Func, Width}`) from field names (`updatedAt` is titled `UPDATED`), jq paths or `TITLE=.path`. A computed cell is a Go function: `commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments)` with a `func(row map[string]any) string`. Like `Confirm.If`, it must be an exported top-level function of an importable package (not `main`, not a closure): the generator writes a reference; two packages of one name fail. A replaced `header` template must import `.Imports`.
+`commandspec.Columns("key", "updatedAt", "USER=.user.name")` builds table columns (`commandspec.Column{Title, Path, Func, Width}`) from field names (`updatedAt` is titled `UPDATED`) or jq, with `TITLE=` before either. A computed cell is a Go function: `commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments)` with a `func(row map[string]any) string`. Like `Confirm.If`, it must be an exported top-level function of an importable package (not `main`, not a closure): the generator writes a reference; two packages of one name fail. A replaced `header` template must import `.Imports`.
 
 ## Argument fields
 

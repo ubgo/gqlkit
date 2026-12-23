@@ -17,7 +17,7 @@ import (
 // (D10): it ended as api_error, the dry run left the question out.
 func TestConfirmWhenFailureIsInternal(t *testing.T) {
 	t.Parallel()
-	for _, when := range []string{`error("x")`, `.id + 1`, `.id | keys`} {
+	for _, when := range []string{`error("x")`, `.id + 1`, `.id | tonumber`} {
 		list := genListWith(t, `type Query { ping: Boolean } type Mutation { drop(id: ID!): Boolean! }`, commandgen.Config{}, hook(func(m *commandgen.Model) error {
 			m.App.Name = "acme"
 			m.Field("drop").Confirm = &commandspec.Confirm{When: when}

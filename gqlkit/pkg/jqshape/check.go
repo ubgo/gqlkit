@@ -1,0 +1,320 @@
+package jqshape
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/itchyny/gojq"
+)
+
+// check reads a parsed jq expression over a value without running it and
+// collects what can never work: a field the value does not have, an item
+// of a plain value, a comparison with a value of another kind or with an
+// enum value its type does not have. What jq works out at a run (a key it
+// builds, `..`) is not known, so nothing is said of it.
+//
+// The value it gives back says more of a run: one that fails or is null
+// whatever the answer holds (Value.fails, Value.absent). A `//`, a `?`, a
+// try or an if may make something of a field that is not there, which is
+// a miss and still prints.
+type check struct {
+	misses []string
+	// reads counts the fields that were found.
+	reads int
+	// either lets one side of `a // b` name a field that is not there
+	// while the other side reads one that is (one format over two answers).
+	either bool
+	// depth is how many functions of the expression's own are being read.
+	depth int
+}
+
+// Misses is what the expression makes of in, and why it can never work
+// ("" when nothing says so). either lets one side of `a // b` name a
+// field that is not there. Text that does not parse is reported by
+// commandspec.CheckExpressions.
+func Misses(text string, in *Value, either bool) (*Value, string) {
+	c := &check{either: either}
+	out := c.expression(text, in)
+	return out, strings.Join(c.misses, "; ")
+}
+
+// Reads is what the expression makes of in at a run, and why it fails or
+// finds null at every one (nil when it may find something). An expression
+// that fails says so only for a value that is there: over null, or over a
+// list with no items, it may print nothing. fails tells the two apart.
+func Reads(text string, in *Value) (out *Value, why *Reason, fails bool) {
+	out = (&check{either: true}).expression(text, in)
+	if out.fails != nil {
+		return out, out.fails, true
+	}
+	return out, out.absent, false
+}
+
+// NoName is the kind of value the expression gives at every run where that
+// is one no variable is named by (a number, a list, an object), or "".
+func NoName(text string, in *Value) string {
+	switch out := (&check{either: true}).expression(text, in); out.Kind {
+	case Number, List, Object:
+		return string(out.Kind)
+	}
+	return ""
+}
+
+// Nothing reports whether the expression gives no value, or null, at every
+// run over in.
+func Nothing(text string, in *Value) bool {
+	out := (&check{either: true}).expression(text, in)
+	return out.Kind == None || out.null()
+}
+
+func (c *check) expression(text string, in *Value) *Value {
+	if text == "" {
+		return in
+	}
+	q, err := gojq.Parse(text)
+	if err != nil {
+		return Any
+	}
+	return c.query(q, in, scope{})
+}
+
+func (c *check) miss(format string, args ...any) string {
+	m := fmt.Sprintf(format, args...)
+	if !slices.Contains(c.misses, m) {
+		c.misses = append(c.misses, m)
+	}
+	return m
+}
+
+// fail is a miss that ends every run with an error; plain says it with no
+// name of the expression's.
+func (c *check) fail(plain, format string, args ...any) *Value {
+	return &Value{fails: &Reason{Full: c.miss(format, args...), Plain: plain}}
+}
+
+// absentPlain says a field that is not there without its name.
+const absentPlain = "it reads a field the answer does not have"
+
+// field is a named field of v.
+func (c *check) field(v *Value, name string) *Value {
+	switch {
+	case v.fails != nil || v.null() || v.Kind == None:
+		return v
+	case v.Field != nil:
+		if f := v.Field(name); f != nil {
+			c.reads++
+			return f
+		}
+		return &Value{absent: &Reason{Full: c.miss("%s", v.Lacks(name)), Plain: absentPlain, orFails: v.Kind == Unknown}}
+	case v.Kind == List:
+		return c.fail("it reads a field of a list", "%s, so it has no %q; %s[] is each item", v.What(), name, v.Name)
+	case v.Kind == Unknown && !v.Scalar:
+		return Any
+	}
+	return c.fail("it reads a field of "+v.kindName(), "%s, so it has no %q", v.What(), name)
+}
+
+// items is each item of v.
+func (c *check) items(v *Value) *Value {
+	switch {
+	case v.fails != nil || v.Kind == None:
+		return v
+	case v.null():
+		return overAbsent(v)
+	case v.Kind == List:
+		return v.Elem
+	case v.Kind == Object && v.Fields != nil:
+		each := &Value{}
+		for _, n := range v.Fields() {
+			each.every = append(each.every, v.Field(n))
+		}
+		return each
+	case v.Kind == Object || v.Kind == Unknown && !v.Scalar:
+		return Any
+	}
+	return c.fail("it reads the items of "+v.kindName(), "%s, so it has no items", v.What())
+}
+
+// overAbsent is what fails over v, which is null at every run.
+func overAbsent(v *Value) *Value {
+	why := Reason{Full: "null has no items and cannot be worked with", Plain: "it works with null"}
+	if v.absent != nil {
+		why = Reason{Full: v.absent.Full, Plain: v.absent.Plain}
+	}
+	return &Value{fails: &why}
+}
+
+// query is what a part of the expression makes of in. Nothing runs over a
+// value that failed, and what is null at every run is run for real.
+func (c *check) query(q *gojq.Query, in *Value, s scope) *Value {
+	if q == nil {
+		return in
+	}
+	if in.every != nil {
+		return c.forEvery(in, func(c *check, v *Value) *Value { return c.query(q, v, s) })
+	}
+	out := c.read(q, in, s)
+	switch {
+	case in.fails != nil:
+		return in
+	case in.null():
+		return overNull(q, in, out)
+	}
+	return out
+}
+
+// forEvery reads each of the values v is in turn: one that fails ends the
+// run. It is no miss: which fields an object has is not what .[] is for.
+func (c *check) forEvery(v *Value, read func(*check, *Value) *Value) *Value {
+	var outs []*Value
+	for _, one := range v.every {
+		outs = append(outs, read(&check{either: c.either, depth: c.depth}, one))
+	}
+	return firstFailed(append(outs, &Value{every: outs})...)
+}
+
+func (c *check) read(q *gojq.Query, in *Value, s scope) *Value {
+	for _, f := range q.FuncDefs {
+		s = s.def(f)
+	}
+	if q.Term != nil {
+		return c.term(q.Term, in, s)
+	}
+	switch q.Op {
+	case gojq.OpPipe:
+		left := c.query(q.Left, in, s)
+		if len(q.Patterns) == 0 {
+			return c.query(q.Right, left, s)
+		}
+		inner, bound := c.bind(q.Patterns, left, in, s)
+		return firstFailed(left, bound, c.query(q.Right, in, inner))
+	case gojq.OpComma:
+		l, r := c.query(q.Left, in, s), c.query(q.Right, in, s)
+		return firstFailed(l, r, merged(l, r))
+	case gojq.OpAlt:
+		return c.alternative(q, in, s)
+	case gojq.OpAnd, gojq.OpOr:
+		// The right side runs only where the left one does not decide.
+		l := c.query(q.Left, in, s)
+		c.query(q.Right, in, s)
+		return firstFailed(l, &Value{Kind: Bool})
+	case gojq.OpEq, gojq.OpNe, gojq.OpGt, gojq.OpGe, gojq.OpLt, gojq.OpLe:
+		l, r := c.query(q.Left, in, s), c.query(q.Right, in, s)
+		c.compare(l, r)
+		c.compare(r, l)
+		return firstFailed(l, r, &Value{Kind: Bool})
+	case gojq.OpAdd, gojq.OpSub, gojq.OpMul, gojq.OpDiv, gojq.OpMod:
+		return c.arithmetic(q.Op, c.query(q.Left, in, s), c.query(q.Right, in, s))
+	}
+	// An assignment: it may make the field it names, but only in an object.
+	return firstFailed((&check{depth: c.depth}).query(q.Left, in, s), Any)
+}
+
+// firstFailed is the first of the values that fails at every run, or the
+// last one.
+func firstFailed(vs ...*Value) *Value {
+	for _, v := range vs {
+		if v.fails != nil {
+			return v
+		}
+	}
+	return vs[len(vs)-1]
+}
+
+// operands are the kinds each operator takes together, besides two values
+// of one kind, and the kinds it takes two of.
+var operands = map[gojq.Operator]struct {
+	same  []Kind
+	mixed bool // text times a number repeats it
+}{
+	gojq.OpAdd: {same: []Kind{Number, Text, List, Object}},
+	gojq.OpSub: {same: []Kind{Number, List}},
+	gojq.OpMul: {same: []Kind{Number, Object}, mixed: true},
+	gojq.OpDiv: {same: []Kind{Number, Text}},
+	gojq.OpMod: {same: []Kind{Number}},
+}
+
+// arithmetic is l op r.
+func (c *check) arithmetic(op gojq.Operator, l, r *Value) *Value {
+	takes := operands[op]
+	switch {
+	case l.fails != nil || r.fails != nil:
+		return firstFailed(l, r)
+	case l.null() || r.null():
+		if op != gojq.OpAdd {
+			if l.null() {
+				return overAbsent(l)
+			}
+			return overAbsent(r)
+		}
+		if l.null() && r.null() {
+			return l
+		}
+		return Any // the other side as it is
+	case l.Kind == Unknown || r.Kind == Unknown || l.Kind == None || r.Kind == None:
+		return Any
+	case l.Kind == r.Kind && slices.Contains(takes.same, l.Kind):
+		if l.Kind == Number || l.Kind == Text && op == gojq.OpAdd {
+			return &Value{Kind: l.Kind}
+		}
+		return Any
+	case takes.mixed && (l.Kind == Text && r.Kind == Number || l.Kind == Number && r.Kind == Text):
+		return Any
+	}
+	return c.fail(fmt.Sprintf("%s and %s do not go together with %s", l.kindName(), r.kindName(), op),
+		"%s and %s: %s takes no such two", l.said(), r.said(), op)
+}
+
+// said is what a value is, or what the expression spells.
+func (v *Value) said() string {
+	if v.literal != "" {
+		return v.literal
+	}
+	if v.Name == "" {
+		return string(v.Kind)
+	}
+	return v.What()
+}
+
+// alternative is `left // right`.
+func (c *check) alternative(q *gojq.Query, in *Value, s scope) *Value {
+	left, right := &check{either: c.either, depth: c.depth}, &check{either: c.either, depth: c.depth}
+	l, r := left.query(q.Left, in, s), right.query(q.Right, in, s)
+	fine := func(x *check) bool { return c.either && len(x.misses) == 0 && x.reads > 0 }
+	if !fine(right) {
+		for _, m := range left.misses {
+			c.miss("%s", m)
+		}
+	}
+	if !fine(left) {
+		for _, m := range right.misses {
+			c.miss("%s", m)
+		}
+	}
+	c.reads += left.reads + right.reads
+	if l.fails != nil {
+		// gojq does not go on to the right side after an error, but does
+		// where the left gives no value.
+		return (&check{either: true, depth: c.depth}).unless(q.Left, in, s, "select", "?", "empty", "[]")
+	}
+	if l.null() || l.Kind == None || l.literal == "false" {
+		return r
+	}
+	return merged(l, r)
+}
+
+// compare checks v against a value the expression spells: one of another
+// kind never equals it, nor does a text its enum lacks.
+func (c *check) compare(v, lit *Value) {
+	switch {
+	case lit.literal == "" || v.literal != "" || v.Name == "" || v.Kind == Unknown || lit.Kind == Null:
+	case v.Kind != lit.Kind:
+		c.miss("%s, compared with %s", v.What(), lit.literal)
+	case len(v.Enum) > 0:
+		if text, err := strconv.Unquote(lit.literal); err == nil && !slices.Contains(v.Enum, text) {
+			c.miss("%s has no value %s; it has %s", strings.Trim(v.Type, "!"), lit.literal, Names(v.Enum))
+		}
+	}
+}

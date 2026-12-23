@@ -55,11 +55,8 @@ func Expressions(l *List) []Expression {
 			columns(at, f.Columns)
 			add(at+": From", f.From)
 			add(at+": Path", f.Path)
-			for _, item := range []string{f.Key, f.Value} {
-				if strings.HasPrefix(item, ".") {
-					add(at, item)
-				}
-			}
+			add(at+": Key", FieldPath(f.Key))
+			add(at+": Value", FieldPath(f.Value))
 			if f.Text != "" {
 				out = append(out, Expression{Where: at + ": Text", Text: f.Text, Template: true})
 			}

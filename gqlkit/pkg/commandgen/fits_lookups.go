@@ -58,8 +58,8 @@ func (g *generator) lookupFits() []error {
 // it must give one plain value.
 func (g *generator) pickFits(at, query, pick string, plain bool) []error {
 	v, err := jqFits(at+"Pick", pick, g.data(query), true)
-	if err == nil && plain && (v.kind == kindObject || v.kind == kindList) {
-		err = &fitError{at + "Pick", pick, v.what() + ", not one plain value"}
+	if err == nil && plain && (v.Kind == kindObject || v.Kind == kindList) {
+		err = &fitError{at + "Pick", pick, v.What() + ", not one plain value"}
 	}
 	return one(err)
 }
@@ -69,7 +69,7 @@ func (g *generator) pickFits(at, query, pick string, plain bool) []error {
 // either may be read as the other.
 func (g *generator) pickedFits(at, name string, r *commandspec.Resolve) []error {
 	v, err := jqFits(at+"Pick", r.Pick, g.data(r.Query), true)
-	if err != nil || v.kind != kindBool {
+	if err != nil || v.Kind != kindBool {
 		return nil
 	}
 	for _, c := range g.list.Commands {
@@ -79,7 +79,7 @@ func (g *generator) pickedFits(at, name string, r *commandspec.Resolve) []error 
 				continue
 			}
 			if t.Name() != "Boolean" {
-				return one(&fitError{at + "Pick", r.Pick, fmt.Sprintf("%s, and argument %s of %s is %s", v.what(), a.Name, c.Name, t.String())})
+				return one(&fitError{at + "Pick", r.Pick, fmt.Sprintf("%s, and argument %s of %s is %s", v.What(), a.Name, c.Name, t.String())})
 			}
 		}
 	}

@@ -205,7 +205,7 @@ tasks:
 
   commands:test:generator:
     cmds:
-      - cd gqlkit && GOWORK=off go test -count=1 -p 2 ./pkg/commandspec/ ./pkg/commandgen/ ./cmd/gqlkit/
+      - cd gqlkit && GOWORK=off go test -count=1 -p 2 ./pkg/commandspec/ ./pkg/jqshape/ ./pkg/commandgen/ ./cmd/gqlkit/
 
   commands:test:runner:
     cmds:
@@ -226,7 +226,7 @@ tasks:
     desc: Lint the command-line packages with stricter rules than task lint (wrapped errors, unused parameters, long or branching functions, duplicate blocks; rules in .golangci.commands.yml) and check their comments and docs for the removed config's wording, commented-out code, docs word budgets and repeated paragraphs, that every example lives under examples/, and that no doc names an unreleased module version (scripts/check-commands-source.py)
     cmds:
       - python3 scripts/check-commands-source.py
-      - cd gqlkit && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./pkg/commandspec/... ./pkg/commandgen/... ./pkg/graphqlclient/...
+      - cd gqlkit && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./pkg/commandspec/... ./pkg/jqshape/... ./pkg/commandgen/... ./pkg/graphqlclient/...
       - cd gqlkit-commands && GOWORK=off golangci-lint run --allow-parallel-runners -c ../.golangci.commands.yml ./...
       - cd examples/commands/acme && GOWORK=off golangci-lint run --allow-parallel-runners -c ../../../.golangci.commands.yml ./...
       - cd examples/commands/custom && GOWORK=off golangci-lint run --allow-parallel-runners -c ../../../.golangci.commands.yml ./...

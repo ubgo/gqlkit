@@ -105,7 +105,7 @@ var fitShapes = []fitShape{
 	{name: "list", cmds: []string{"items", "setitems"}, full: fitItems, empty: []string{"[]", "null"}, fits: fitRows},
 	{name: "page", cmds: []string{"rows"}, full: `{"rows":` + fitItems + `,"totalPages":1}`, empty: []string{`{"rows":[],"totalPages":0}`, `{"rows":null,"totalPages":null}`, "null"}, fits: fitRows},
 	{name: "nested page", cmds: []string{"deeprows"}, full: `{"data":{"rows":` + fitItems + `,"totalPages":1}}`, empty: []string{`{"data":{"rows":[],"totalPages":0}}`, `{"data":null}`}, fits: fitRows},
-	{name: "page of words", cmds: []string{"wordrows"}, full: `{"rows":["a","b"],"totalPages":1}`, empty: []string{`{"rows":[],"totalPages":0}`}, late: true, fits: []string{"tablefrom"}},
+	{name: "page of words", cmds: []string{"wordrows"}, full: `{"rows":["a","b"],"totalPages":1}`, empty: []string{`{"rows":[],"totalPages":0}`}, fits: []string{"tablefrom"}},
 	{name: "rows with no plain field", cmds: []string{"bare"}, full: `[{"owner":{"name":"o"}}]`, empty: []string{"[]"}, noTable: true},
 	{name: "box", cmds: []string{"box", "setbox"}, full: `{"data":{"items":` + fitItems + `}}`, empty: []string{`{"data":{"items":[]}}`, `{"data":{"items":null}}`, `{"data":null}`}, fits: []string{"kvfrom", "colsfrom", "tablefrom"}, noTable: true},
 	{name: "list of lists", cmds: []string{"grid", "setgrid"}, full: `[` + fitItems + `]`, empty: []string{"[]"}, noTable: true},

@@ -323,13 +323,16 @@ func docExits() []docExit {
 			{"output.md", "`-o table` is refused with "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--jq", ".["), claims: []docClaim{
-			{"output.md", "a `--jq` that does not parse is "},
+			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list), is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--jq", ".name"), claims: []docClaim{
+			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list), is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "-o", "names"), claims: []docClaim{
 			{"output.md", "a range over one object) is refused with "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: docRun(nil, nil, "", "items", "-o", "names", "--jq", "map({id})"), claims: []docClaim{
-			{"output.md", "a `--jq` result, `c.Print` value or custom scalar, "}, {"llms.txt", "that fails over the answer is "},
+			{"output.md", "what only the answer tells (a `--jq` result, `c.Print` value, custom scalar, `tonumber`), "}, {"llms.txt", "that fails over the answer is "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: docRun(nil, func(c *Ctx) error { return c.Print([]any{map[string]any{"id": "i1"}}) }, "", "run", "--size", "s", "-o", "names"), claims: []docClaim{
 			{"runner.md", "A format the value cannot fill is "},
@@ -338,7 +341,7 @@ func docExits() []docExit {
 			{"output.md", "data any) error`; its error is "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: docRun(nil, nil, "", "items", "-o", "env"), claims: []docClaim{
-			{"output.md", "is refused before anything is printed, with "},
+			{"output.md", "A key a style cannot write is "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: oddRun(`{"key":"A","value":"p1\nbed"}`, false, "lines"), claims: []docClaim{
 			{"output.md", "a line break or zero byte in a value is "},

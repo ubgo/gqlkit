@@ -61,8 +61,8 @@ func (g *generator) pagingFits(c *commandspec.Command) []error {
 			errs = append(errs, err)
 			continue
 		}
-		if part.text != "" && v.name != "" && v.kind != kindAny && !slices.Contains(part.takes, v.kind) {
-			errs = append(errs, &fitError{part.name, part.text, v.what() + ", not " + part.says})
+		if part.text != "" && v.Name != "" && v.Kind != kindAny && !slices.Contains(part.takes, v.Kind) {
+			errs = append(errs, &fitError{part.name, part.text, v.What() + ", not " + part.says})
 		}
 	}
 	if p.Start != nil && *p.Start < 0 {
@@ -93,7 +93,7 @@ func (g *generator) pagingArgsFit(c *commandspec.Command) []error {
 		}
 		taken[part.text] = part.name
 		if t := g.sentType(c, a); t != nil {
-			if v := g.namedValue("", t, nil); v.kind != kindAny && (!slices.Contains(part.takes, v.kind) || v.enum != nil) {
+			if v := g.namedValue("", t, nil); v.Kind != kindAny && (!slices.Contains(part.takes, v.Kind) || v.Enum != nil) {
 				errs = append(errs, misfit(part.name, "argument %s is %s, not %s", part.text, t.String(), part.says))
 			}
 		}

@@ -38,7 +38,9 @@ func (inv *invocation) printResult(running *commandspec.Command, r *Result) erro
 	if r.doc != "" {
 		// A Result printed by a handler: its document was not checked
 		// against this format before it was sent.
-		err = s.beforeSend(r.doc)
+		if err = s.keyMisfit(); err == nil && inv.g.jq == "" {
+			err = s.answerFits(r.doc)
+		}
 	}
 	if err == nil {
 		err = s.printing(func() error { return s.printResult(r) })

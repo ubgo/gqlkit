@@ -110,11 +110,9 @@ request 3: query($first: Int, $after: String, $genre: Genre) { books(first: $fir
 
 ## C1: a format that collects
 $ lib member list --all -o ids --jq '{id: .apiKey}'
-exit: 12
+exit: 2
 stderr:
-  | {"code":"output_failed","message":"the request was answered, but printing it failed: --jq: expected an object but got: array (details not shown)","exit":12}
-request 1: query($first: Int, $after: String, $limit: Int) { members(first: $first, after: $after, limit: $limit) { edges { node { id name email role apiKey joined } cursor } pageInfo { hasNextPage endCursor } } }
-  variables: {"first":100}
+  | {"code":"usage","message":"--jq fails over this answer: it reads a field of a list","exit":2}
 
 ## C2: a jq error never shows the value
 $ lib member get m1 --jq .apiKey -o ids --show-secrets

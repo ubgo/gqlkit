@@ -12,13 +12,15 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// field reads a key-value item's key or value: a field name, or a jq path
-// when it starts with a dot. null: the item has none there. A path that
-// gives several values is refused: one alone would drop the others.
+// field reads a key-value item's key or value: a field by its name, or jq
+// (commandspec.FieldPath tells them apart). null: the item has none there.
+// jq that gives several values is refused: one alone would drop the others.
 func field(item any, name string) (text string, null bool, err error) {
 	var v any
-	if strings.HasPrefix(name, ".") {
-		res, err := jqx.Run(name, Exact(item), nil)
+	if commandspec.IsFieldName(name) && !strings.Contains(name, ".") {
+		v = fieldOf(item, name)
+	} else {
+		res, err := jqx.Run(commandspec.FieldPath(name), Exact(item), nil)
 		switch {
 		case err != nil:
 			return "", false, err
@@ -27,8 +29,6 @@ func field(item any, name string) (text string, null bool, err error) {
 		case len(res) == 1:
 			v = res[0]
 		}
-	} else {
-		v = fieldOf(item, name)
 	}
 	text, err = lineText(v)
 	return text, v == nil, err
@@ -52,10 +52,10 @@ func lineText(v any) (string, error) {
 // source names where a key-value format reads a key or value: a field or
 // a jq path of the format's settings.
 func source(name string) string {
-	if strings.HasPrefix(name, ".") {
-		return "path " + name
+	if commandspec.IsFieldName(name) {
+		return "field " + name
 	}
-	return "field " + name
+	return "path " + name
 }
 
 // Names a key may have. A shell runs what an export prints
