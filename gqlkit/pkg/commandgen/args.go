@@ -459,7 +459,7 @@ func (g *generator) hookFlags(cmd *commandspec.Command) (map[string]bool, error)
 		if a.Flag != "" && a.HiddenFlag && a.Source != nil && ofValue[a.Flag] {
 			// The value a lookup starts from has the name: the flag that
 			// would override the lookup's answer is dropped.
-			a.Flag, a.HiddenFlag = "", false
+			a.Flag, a.Short, a.HiddenFlag = "", "", false
 		}
 	}
 	hooked := map[string]bool{}

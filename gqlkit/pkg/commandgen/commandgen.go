@@ -25,6 +25,7 @@ package commandgen
 import (
 	"errors"
 	"fmt"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -178,7 +179,8 @@ func Hook(f func(m *Model) error) Option {
 // {{define "name"}} of a built-in block (header, list, settings, command,
 // arg) replaces it; a define whose name is a file name ("extra_gen.go") is
 // rendered with the Model and written to Output as that file (gofmt'd when
-// it ends in .go).
+// it ends in .go). A define that is neither, and that no template calls,
+// fails Generate.
 func Templates(texts ...string) Option {
 	return func(o *options) { o.templates = append(o.templates, texts...) }
 }
@@ -203,7 +205,7 @@ func Generate(cfg Config, opts ...Option) (*Summary, error) {
 	if err != nil {
 		return nil, err
 	}
-	changes, note := compareWithPrevious(cfg.Output, res.Files, res.Model.List)
+	changes, note := compareWithPrevious(cfg.Output, res.Files, res.Model.List, commandspec.MountInput{Flags: cfg.Flags, ClashPrefix: cfg.ClashPrefix})
 	res.Summary.Changes = changes
 	if note != "" {
 		res.Summary.Notes = append(res.Summary.Notes, note)
@@ -256,7 +258,7 @@ func build(cfg Config, opts []Option) (*Result, error) {
 	if pkg == "" {
 		pkg = filepath.Base(cfg.Output)
 	}
-	if pkg == "" || pkg == "." || pkg == string(filepath.Separator) || strings.ContainsAny(pkg, " -.") {
+	if !isPackageName(pkg) {
 		return nil, fmt.Errorf("Config.Package %q is not a Go package name; set it", pkg)
 	}
 	for k, kind := range cfg.Scalars {
@@ -277,14 +279,47 @@ func build(cfg Config, opts []Option) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := checkScalars(schema, cfg.Scalars); err != nil {
+		return nil, err
+	}
 	g := newGenerator(schema, cfg, &o)
 	m, err := g.build(pkg)
 	if err != nil {
 		return nil, err
+	}
+	if !isPackageName(m.Package) {
+		return nil, fmt.Errorf("Model.Package %q is not a Go package name", m.Package)
 	}
 	files, err := render(m, o.templates, commandspec.LlmsOptions{Flags: cfg.Flags, ClashPrefix: cfg.ClashPrefix})
 	if err != nil {
 		return nil, err
 	}
 	return &Result{Model: m, Files: files, Summary: g.summary}, nil
+}
+
+// isPackageName is whether Go takes name as a package's: an identifier
+// (not cmd-list), no keyword (func) and not "_".
+func isPackageName(name string) bool { return token.IsIdentifier(name) && name != "_" }
+
+// checkScalars refuses a Config.Scalars entry that names no scalar of the
+// schema: its kind would apply to nothing, without a word. An enum may be
+// read as another kind, and an input object as JSON, as it is.
+func checkScalars(schema *ast.Schema, scalars map[string]string) error {
+	for _, name := range sortedKeys(scalars) {
+		def := schema.Types[name]
+		switch {
+		case def == nil:
+			var custom []string
+			for _, d := range sortedKeys(schema.Types) {
+				if t := schema.Types[d]; t.Kind == ast.Scalar && !t.BuiltIn {
+					custom = append(custom, d)
+				}
+			}
+			return fmt.Errorf("Config.Scalars[%q]: the schema has no scalar of that name; it has %s", name, someNames(custom))
+		case def.Kind == ast.Scalar || def.Kind == ast.Enum || def.Kind == ast.InputObject && scalars[name] == commandspec.ArgJSON:
+		default:
+			return fmt.Errorf("Config.Scalars[%q]: %s is an %s type, not a scalar", name, name, strings.ToLower(strings.ReplaceAll(string(def.Kind), "_", " ")))
+		}
+	}
+	return nil
 }

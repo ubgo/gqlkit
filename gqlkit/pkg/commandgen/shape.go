@@ -63,8 +63,13 @@ func (g *generator) applyShape(cmd *commandspec.Command, sh shape, sel string) {
 		}
 		g.columns[cmd] = slices.Clone(cmd.Output.Columns)
 	}
-	if o := cmd.Output; o != nil && o.Columns == nil && o.Default == "" && o.FormatFlag == "" && o.Formats == nil && o.From == "" && o.Define == nil {
-		cmd.Output = nil
+	dropEmptyOutput(cmd)
+}
+
+// dropEmptyOutput takes away an Output with nothing set.
+func dropEmptyOutput(c *commandspec.Command) {
+	if o := c.Output; o != nil && len(o.Columns) == 0 && o.Default == "" && o.FormatFlag == "" && o.Formats == nil && o.From == "" && o.Define == nil {
+		c.Output = nil
 	}
 }
 

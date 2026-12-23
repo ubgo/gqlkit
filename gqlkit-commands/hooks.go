@@ -43,7 +43,7 @@ type HookCtx struct {
 func (inv *invocation) hooksFor(refs []commandspec.HookRef, command string) []hookReg {
 	var out []hookReg
 	for _, r := range refs {
-		if matchCommand(r.Commands, command) {
+		if commandspec.GlobsMatch(r.Commands, command) {
 			if h, ok := inv.app.hooks[r.Hook]; ok {
 				out = append(out, h)
 			}
@@ -51,28 +51,6 @@ func (inv *invocation) hooksFor(refs []commandspec.HookRef, command string) []ho
 	}
 	return out
 }
-
-// matchCommand applies command-name globs; "!glob" excludes. A list with
-// only exclusions matches everything else.
-func matchCommand(globs []string, name string) bool {
-	matched := false
-	onlyExcludes := true
-	for _, g := range globs {
-		if ex, ok := strings.CutPrefix(g, "!"); ok {
-			if globMatch(ex, name) {
-				return false
-			}
-			continue
-		}
-		onlyExcludes = false
-		if globMatch(g, name) {
-			matched = true
-		}
-	}
-	return matched || (onlyExcludes && len(globs) > 0)
-}
-
-func globMatch(glob, name string) bool { return commandspec.GlobMatch(glob, name) }
 
 // runBeforeHooks runs the before hooks of a call on a copy of its
 // variables and keeps their changes, except to a secret the hook did not

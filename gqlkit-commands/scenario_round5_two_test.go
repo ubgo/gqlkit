@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
@@ -20,7 +21,14 @@ func round5TwoScenarios() []*scenario {
 		cfg:  commandgen.Config{Scalars: map[string]string{"DateTime": commandspec.ArgTime, "BigInt": commandspec.ArgInt}},
 		opts: []commandgen.Option{commandgen.Hook(round5TwoHook)},
 		edit: func(l *commandspec.List) {
+			// What the answers of these two do not have, in a list no
+			// generator checked (one made by hand): since H4 of blind test 6
+			// generation refuses it, and the runner must still say so.
+			define := l.Command("wrap2").Output.Define
+			define["ln"] = &commandspec.Format{Kind: commandspec.FormatLines, Path: ".name"}
+			define["tp"] = &commandspec.Format{Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.name}}{{end}}\n"}
 			c := l.Command("ts")
+			c.Output.Columns = slices.Insert(c.Output.Columns, 3, commandspec.Columns("OWN=.owner.name")...)
 			c.Output.Columns = append(c.Output.Columns, commandspec.ColumnFromFunc("FN", func(row map[string]any) string {
 				return fmt.Sprintf("%v|%v", row["big"], row["parts"])
 			}))
@@ -133,12 +141,10 @@ func round5TwoHook(m *commandgen.Model) error {
 		m.Edit("search", func(c *commandspec.Command) error { return m.Positional(c, "term", "ids...") }),
 		m.Edit("bulk", func(c *commandspec.Command) error { return m.Positional(c, "name", "ids...") }),
 		round5Edit(m, "ts", func(c *commandspec.Command) {
-			c.Output.Columns = commandspec.Columns("id", "big", "f", "OWN=.owner.name", "PARTS=.parts", "at")
+			c.Output.Columns = commandspec.Columns("id", "big", "f", "PARTS=.parts", "at")
 		}),
 		round5Edit(m, "wrap2", func(c *commandspec.Command) {
 			c.Output = &commandspec.CommandOutput{From: from, Define: map[string]*commandspec.Format{
-				"ln": {Kind: commandspec.FormatLines, Path: ".name"},
-				"tp": {Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.name}}{{end}}\n"},
 				"kf": pair("", "name", "big"), "kj": pair(commandspec.KVJSON, "name", "big"), "kp": pair("", ".name", ".big"),
 			}}
 		}),

@@ -174,7 +174,6 @@ func List() *commandspec.List {
 						Flag: "after",
 					},
 				},
-				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "TITLE", Path: ".title"}, commandspec.Column{Title: "PRICE CENTS", Path: ".priceCents"}}},
 				Secrets: "mask",
 				Answer:  &commandspec.AnswerTypes{Lists: []string{"nodes[]"}},
 			},

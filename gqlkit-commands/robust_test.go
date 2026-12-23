@@ -94,7 +94,7 @@ func TestEmptyQueryFailsCleanly(t *testing.T) {
 	if err := os.WriteFile(p, []byte("type Query\ntype Mutation { reset: Boolean }\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := commandgen.Build(commandgen.Config{Schema: []string{p}, Output: t.TempDir()}); err == nil || !strings.Contains(err.Error(), "must define one or more fields") {
+	if _, err := commandgen.Build(commandgen.Config{Schema: []string{p}, Output: t.TempDir(), Package: "cmdlist"}); err == nil || !strings.Contains(err.Error(), "must define one or more fields") {
 		t.Fatalf("empty Query: %v", err)
 	}
 }

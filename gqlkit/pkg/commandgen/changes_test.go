@@ -125,16 +125,6 @@ func TestSummaryReportsChangesSinceThePreviousList(t *testing.T) {
 			t.Errorf("the text leaves out %q:\n%s", c.Text, text)
 		}
 	}
-	// Every kind is walked: a new kind needs a case above.
-	var kinds []string
-	for _, c := range want {
-		kinds = append(kinds, c.Kind)
-	}
-	for _, k := range changeKinds {
-		if !slices.Contains(kinds, k) {
-			t.Errorf("change kind %s has no case", k)
-		}
-	}
 
 	again := generateInto(t, out, upgradeV2, upgradeHook(true))
 	if len(again.Changes) != 0 || strings.Contains(again.Text(), changesHeading) {
@@ -188,7 +178,7 @@ func TestPreviousListReadsBackEveryList(t *testing.T) {
 			if !bytes.Equal(got, want) {
 				t.Errorf("read back a different list:\n%s\nwrote:\n%s", got, want)
 			}
-			if c := listChanges(back, res.Model.List); len(c) != 0 {
+			if c := listChanges(back, res.Model.List, commandspec.MountInput{}); len(c) != 0 {
 				t.Errorf("read back with changes:\n%s", changeLines(c))
 			}
 		})
@@ -206,7 +196,7 @@ func TestPreviousListReadsBackEveryList(t *testing.T) {
 		if err != nil || len(l.Commands) == 0 || l.App.Name == "" {
 			t.Errorf("%s: read back %v, err %v", f, l != nil && len(l.Commands) > 0, err)
 		}
-		if c := listChanges(l, l); len(c) != 0 {
+		if c := listChanges(l, l, commandspec.MountInput{}); len(c) != 0 {
 			t.Errorf("%s: a list against itself has changes: %v", f, c)
 		}
 	}

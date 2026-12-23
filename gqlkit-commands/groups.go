@@ -20,12 +20,18 @@ func (inv *invocation) mount(root *cobra.Command) error {
 	for _, c := range l.Commands {
 		parent, err := inv.ensureGroups(root, c.Name)
 		if err != nil {
-			errs = append(errs, err.Error())
+			if !slices.Contains(errs, err.Error()) { // once for the whole group
+				errs = append(errs, err.Error())
+			}
 			continue
 		}
 		leaf := c.Name[strings.LastIndex(c.Name, " ")+1:]
 		if clash := childNamed(parent, leaf); clash != nil {
 			errs = append(errs, fmt.Sprintf("command %q of the list clashes with the app's own command %q; rename it in a generator hook (m.Field(\"<field>\").Name = ...)", c.Name, clash.CommandPath()))
+			continue
+		}
+		if clash, word := inv.appsOwn(parent, c.Aliases); clash != nil {
+			errs = append(errs, fmt.Sprintf("alias %q of the list's command %q clashes with the app's own command %q; drop it in a generator hook (m.Field(\"<field>\").Aliases)", word, c.Name, clash.CommandPath()))
 			continue
 		}
 		cc := inv.commandFor(c, leaf)
@@ -84,6 +90,20 @@ func childNamed(parent *cobra.Command, name string) *cobra.Command {
 	return nil
 }
 
+// appsOwn is the app's own subcommand of parent that answers to one of the
+// words, by its name or an alias, and that word: cobra would run it and
+// never the list's.
+func (inv *invocation) appsOwn(parent *cobra.Command, words []string) (*cobra.Command, string) {
+	for _, w := range words {
+		for _, c := range parent.Commands() {
+			if !inv.ours[c] && !inv.generated[c] && (c.Name() == w || slices.Contains(c.Aliases, w)) {
+				return c, w
+			}
+		}
+	}
+	return nil, ""
+}
+
 // ensureGroups creates the group commands of a command path and returns
 // the parent of its leaf. A group with no verb runs its list command.
 func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Command, error) {
@@ -97,14 +117,17 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Co
 		path += w
 		var found *cobra.Command
 		for _, c := range parent.Commands() {
-			if c.Name() == w {
+			if c.Name() == w && inv.ours[c] {
 				found = c
 			}
 		}
-		if found != nil && !inv.ours[found] {
-			return nil, fmt.Errorf("group %q of the list clashes with the app's own command %q; rename the list's commands in a generator hook (m.Field(\"<field>\").Name = ...)", path, found.CommandPath())
-		}
 		if found == nil {
+			if clash, _ := inv.appsOwn(parent, []string{w}); clash != nil {
+				return nil, fmt.Errorf("group %q of the list clashes with the app's own command %q; rename the list's commands in a generator hook (m.Field(\"<field>\").Name = ...)", path, clash.CommandPath())
+			}
+			if clash, word := inv.appsOwn(parent, inv.list.Groups[path]); clash != nil {
+				return nil, fmt.Errorf("alias %q of the list's group %q clashes with the app's own command %q; drop it in a generator hook (m.Groups)", word, path, clash.CommandPath())
+			}
 			found = &cobra.Command{
 				Use:     w,
 				Short:   inv.list.GroupSummary(path),

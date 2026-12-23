@@ -349,7 +349,7 @@ func (c matrixCase) hook(m *commandgen.Model) error {
 		case "when-true":
 			cmd.Confirm = &commandspec.Confirm{When: "true"}
 		case "when-false":
-			cmd.Confirm = &commandspec.Confirm{When: ".nothing"}
+			cmd.Confirm = &commandspec.Confirm{When: "false"}
 		case "match", "match-wrong", "match-none":
 			// The argument the row changes, typed back (G53); a row with
 			// none names one that is not there, which generation refuses.

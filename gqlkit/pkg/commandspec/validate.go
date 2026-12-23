@@ -71,9 +71,10 @@ func (ck *checker) valueName(key, name string) {
 	}
 }
 
-// short records a short flag longer than one letter.
+// short records a short flag of more than one byte (pflag panics on it),
+// and a dash, a blank or a control character, which can never be typed.
 func (ck *checker) short(key, s string) {
-	if len(s) > 1 {
+	if len(s) > 1 || s == "-" || s != "" && s <= " " || s == "\x7f" {
 		ck.bad("%s %q must be one letter", key, s)
 	}
 }

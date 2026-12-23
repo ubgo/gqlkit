@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -1106,16 +1105,10 @@ func scenTTY(s string) Terminal {
 	return term
 }
 
-// closedAddr is a loopback address nothing listens on.
-func closedAddr(t *testing.T) string {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := l.Addr().String()
-	_ = l.Close()
-	return addr
-}
+// closedAddr is a loopback address nothing listens on. Port 1 is never given
+// to a listener that asks for any port, as one just closed is: another
+// test's server then answered there.
+const closedAddr = "127.0.0.1:1"
 
 // runStep runs one command line in-process with a fresh list.
 func (sc *scenario) runStep(t *testing.T, srv *scenServer, listBytes []byte, st step, work string) (result, []scenLogged) {
@@ -1140,7 +1133,7 @@ func (sc *scenario) runStep(t *testing.T, srv *scenServer, listBytes []byte, st 
 	url := srv.srv.URL + "/graphql"
 	if st.hostURL != "" {
 		url = userinfoRe.ReplaceAllString(sc.fill(st.hostURL, work), "$1:$2@")
-		url = strings.Replace(url, "ADDR", closedAddr(t), 1)
+		url = strings.Replace(url, "ADDR", closedAddr, 1)
 	}
 	run := &scenRun{env: st.envs, stderr: &errOut, url: url}
 	token := sc.token

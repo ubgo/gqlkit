@@ -1,0 +1,130 @@
+package commandgen
+
+import (
+	"errors"
+	"fmt"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// fit is one row of the table of settings that name something or that fit
+// only some commands: what it checks and how.
+type fit struct {
+	// settings are the settings the row checks, as the messages name them.
+	settings string
+	check    func(g *generator, c *commandspec.Command) []error
+}
+
+// fits is every check of a command's settings against the schema, its
+// arguments, its document's selection and the settings beside it: a name
+// nothing has, or a setting on something it does not fit, can never work
+// and fails generation here instead of every run. A setting is refused
+// only when it can never work; TestEverySettingIsCheckedOrExplained says
+// for each setting which check reads it, or why nothing can.
+var fits = []fit{
+	{"Name, Aliases, Custom, Arg.Global, Arg.Short, Output.Define", (*generator).namesFit},
+	{"Confirm.When", (*generator).confirmFits},
+	{"Document, Returns, Field, Arg.Var", (*generator).documentFits},
+	{"Arg.Kind, List, File, Bool, Invert, Choices, Flag, Positional, HiddenFlag, Source", (*generator).argsFit},
+	{"Source.Value, Resolve.Uses, Command.Values", (*generator).sourcesFit},
+	{"Paging", (*generator).pagingFits},
+	{"Output.Columns, Output.From, Output.Define", (*generator).outputFits},
+}
+
+// listFits are the checks of the list's own settings.
+var listFits = []struct {
+	settings string
+	check    func(g *generator) []error
+}{
+	{"Groups, Values, Output.Formats", (*generator).listNamesFit},
+	{"Values.Fallback, Arguments.Resolve", (*generator).lookupFits},
+	{"Output.Formats", (*generator).listFormatFits},
+}
+
+// checkFits runs both tables. A setting that Go code of the app can still
+// make work is a note (softened), the rest fail.
+func (g *generator) checkFits() error {
+	var errs []error
+	add := func(prefix string, found []error) {
+		for _, err := range found {
+			var s softError
+			if errors.As(err, &s) {
+				g.notes = append(g.notes, fmt.Sprintf("%s%v", prefix, err))
+				continue
+			}
+			errs = append(errs, fmt.Errorf("%s%w", prefix, err))
+		}
+	}
+	for _, f := range listFits {
+		add("", f.check(g))
+	}
+	for _, c := range g.list.Commands {
+		for _, f := range fits {
+			add("command "+c.Name+": ", f.check(g, c))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// softError is a setting that works only when Go code of the app helps.
+type softError struct {
+	err error
+	but string
+}
+
+func (e softError) Error() string { return e.err.Error() + "; " + e.but }
+
+// softened makes errors notes: but says what must make the setting work.
+func softened(errs []error, but string) []error {
+	for i, err := range errs {
+		errs[i] = softError{err, but}
+	}
+	return errs
+}
+
+// fitError is a setting that can never work: the jq or template text of it,
+// if it is one, and why.
+type fitError struct {
+	setting, text, why string
+}
+
+// misfit is a fitError of a setting that is not jq.
+func misfit(setting, format string, args ...any) error {
+	return &fitError{setting: setting, why: fmt.Sprintf(format, args...)}
+}
+
+func (e *fitError) Error() string {
+	if e.text == "" {
+		return e.setting + ": " + e.why
+	}
+	return e.setting + " " + e.text + ": " + e.why
+}
+
+// one is the error of one check, or none.
+func one(err error) []error {
+	if err == nil {
+		return nil
+	}
+	return []error{err}
+}
+
+// jqFits checks one jq setting over the value it reads.
+func jqFits(setting, text string, in *jqValue, either bool) (*jqValue, error) {
+	out, why := jqMisses(text, in, either)
+	if why != "" {
+		return anyValue, &fitError{setting, text, why}
+	}
+	return out, nil
+}
+
+// confirmFits checks that Confirm.When reads variables the command sends:
+// one it lacks (the schema renamed the argument) is null at every run, so
+// the question would never be asked. If wins over When, and an added
+// command has no variables.
+func (g *generator) confirmFits(c *commandspec.Command) []error {
+	if c.Confirm == nil || c.Confirm.If != nil || c.Document == "" {
+		return nil
+	}
+	_, err := jqFits("Confirm.When", c.Confirm.When, g.variables(c), false)
+	return one(err)
+}
