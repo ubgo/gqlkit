@@ -23,6 +23,9 @@ type check struct {
 	misses []string
 	// reads are the names of the fields that were found.
 	reads []string
+	// lists are the names of the fields read that are lists, iterated those
+	// of the lists whose items were read, picked where one item was.
+	lists, iterated, picked []string
 	// either lets one side of `a // b` name a field that is not there
 	// while the other side reads one that is (one format over two answers).
 	either bool
@@ -61,6 +64,31 @@ func Fields(text string, in *Value) []string {
 	c := &check{}
 	c.expression(text, in)
 	return c.reads
+}
+
+// Lists are the lists of in, itself an object, that what the expression
+// gives comes from, as paths of field names (".data.rows"), each once: those
+// whose items it reads, the outer one of a list in a list, else those it
+// reads whole or a part of. What it makes of the items does not matter, so
+// the lists tell how much an answer held before it was filtered. None when
+// that is a list inside one item of another (.groups[0].rows).
+func Lists(text string, in *Value) []string {
+	c := &check{}
+	c.expression(text, in)
+	from := c.iterated
+	if len(from) == 0 {
+		from = c.lists
+	}
+	var out []string
+	for _, name := range from {
+		name, _, _ = strings.Cut(name, "[]")
+		inOne := slices.Contains(c.picked, name) && !slices.Contains(c.iterated, name) &&
+			slices.ContainsFunc(c.lists, func(l string) bool { return strings.HasPrefix(l, name+"[]") })
+		if !inOne && !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 // NoName is the kind of value the expression gives at every run where that
@@ -116,6 +144,9 @@ func (c *check) field(v *Value, name string) *Value {
 	case v.Field != nil:
 		if f := v.Field(name); f != nil {
 			c.reads = append(c.reads, f.Name)
+			if f.Kind == List {
+				c.lists = append(c.lists, f.Name)
+			}
 			return f
 		}
 		return &Value{absent: &Reason{Full: c.miss("%s", v.Lacks(name)), Plain: absentPlain, orFails: v.Kind == Unknown}}
@@ -135,6 +166,9 @@ func (c *check) items(v *Value) *Value {
 	case v.null():
 		return overAbsent(v)
 	case v.Kind == List:
+		if v.Name != "" {
+			c.iterated = append(c.iterated, v.Name)
+		}
 		return v.Elem
 	case v.Kind == Object && v.Fields != nil:
 		each := &Value{}
@@ -176,6 +210,14 @@ func (c *check) query(q *gojq.Query, in *Value, s scope) *Value {
 	return out
 }
 
+// took adds what a part of the expression, read on its own, reads.
+func (c *check) took(part *check) {
+	c.reads = append(c.reads, part.reads...)
+	c.lists = append(c.lists, part.lists...)
+	c.iterated = append(c.iterated, part.iterated...)
+	c.picked = append(c.picked, part.picked...)
+}
+
 // forEvery reads each of the values v is in turn: one that fails ends the
 // run. It is no miss: which fields an object has is not what .[] is for.
 func (c *check) forEvery(v *Value, read func(*check, *Value) *Value) *Value {
@@ -183,7 +225,7 @@ func (c *check) forEvery(v *Value, read func(*check, *Value) *Value) *Value {
 	for _, one := range v.every {
 		sub := &check{either: c.either, depth: c.depth}
 		outs = append(outs, read(sub, one))
-		c.reads = append(c.reads, sub.reads...)
+		c.took(sub)
 	}
 	return firstFailed(append(outs, &Value{every: outs})...)
 }
@@ -224,7 +266,7 @@ func (c *check) read(q *gojq.Query, in *Value, s scope) *Value {
 	// An assignment: it may make the field it names, but only in an object.
 	left := &check{depth: c.depth}
 	out := left.query(q.Left, in, s)
-	c.reads = append(c.reads, left.reads...)
+	c.took(left)
 	return firstFailed(out, Any)
 }
 
@@ -309,7 +351,8 @@ func (c *check) alternative(q *gojq.Query, in *Value, s scope) *Value {
 			c.miss("%s", m)
 		}
 	}
-	c.reads = append(append(c.reads, left.reads...), right.reads...)
+	c.took(left)
+	c.took(right)
 	if l.fails != nil {
 		// gojq does not go on to the right side after an error, but does
 		// where the left gives no value.

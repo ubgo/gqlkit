@@ -256,15 +256,16 @@ func (c *check) index(x *gojq.Index, v, in *Value, s scope) *Value {
 	case key.Kind == Number && (v.Kind == Object || v.Kind == Number || v.Kind == Bool):
 		return c.fail("it reads an item of "+v.kindName(), "%s, so it has no items", v.What())
 	case key.Kind != Text:
-		return first(v)
+		return c.first(v)
 	}
 	return Any
 }
 
 // first is one item of a list; of a text, its first character, null when
 // it has none.
-func first(v *Value) *Value {
+func (c *check) first(v *Value) *Value {
 	if v.Kind == List {
+		c.picked = append(c.picked, v.Name)
 		return v.Elem
 	}
 	return Any

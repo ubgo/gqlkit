@@ -253,7 +253,7 @@ func (p *pager) next() (bool, error) {
 	}
 	p.read++
 	pg := page{data: ans.value(&call), served: ans.servedValue(&call), hooked: ans.hooked, sent: ans.sent}
-	items, got, err := output.PageItems(pg.data, p.spec.Items)
+	items, got, err := pageRows(pg.data, p.spec.Items)
 	if errors.Is(err, output.ErrNotList) {
 		return false, failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "%s: page %s's items (%s) are not a list", specText(p.c.Name), figure(p.read), specText(p.spec.Items))
 	}
@@ -261,7 +261,7 @@ func (p *pager) next() (bool, error) {
 		return false, err
 	}
 	if pg.hooked {
-		if _, n, err := output.PageItems(pg.served, p.spec.Items); err == nil {
+		if _, n, err := pageRows(pg.served, p.spec.Items); err == nil {
 			got = n
 		}
 	}

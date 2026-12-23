@@ -131,3 +131,44 @@ func TestAStyleAloneNeverGuessesTheItems(t *testing.T) {
 		}
 	}
 }
+
+// TestItemsSayWhichRowsToCount (blind test 8, J22): where only the rows of a
+// page say whether more follow, Items comes from one list of the answer; a
+// style whose answer says so itself takes any.
+func TestItemsSayWhichRowsToCount(t *testing.T) {
+	t.Parallel()
+	schema := `
+type Row { id: ID! live: Boolean! tags: [String!]! }
+type Group { name: String rows: [Row!]! }
+type Page { rows: [Row!]! more: [Row!]! groups: [Group!]! next: String hasMore: Boolean pages: Int }
+type Query { list(limit: Int, offset: Int, page: Int, after: String): Page! }`
+	styles := map[string]commandspec.PagingSpec{
+		"offset":              {Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"},
+		"page":                {Style: commandspec.PagingPage, Limit: "limit", Page: "page"},
+		"page with HasNext":   {Style: commandspec.PagingPage, Limit: "limit", Page: "page", HasNext: ".hasMore"},
+		"page with the total": {Style: commandspec.PagingPage, Limit: "limit", Page: "page", TotalPages: ".pages"},
+		"cursor":              {Style: commandspec.PagingCursor, Limit: "limit", Cursor: "after", Next: ".next"},
+	}
+	for items, refused := range map[string]string{
+		".rows": "", "[.rows[] | select(.live)]": "", ".rows | map(select(.live))": "", "[.rows[] | {id, tag: (.tags | join(\",\"))}]": "",
+		"[.rows[] | select(any(.tags[]; . == \"a\"))]": "", ".rows[:1]": "", ".groups[0].rows": "",
+		"[.rows[], .more[]]":                  "reads .rows and .more",
+		"[.groups[].rows[]]":                  "gives the items of lists inside a list (.groups[].rows)",
+		"[.groups[0].rows[] | select(.live)]": "gives the items of lists inside a list (.groups[].rows)",
+		"[.. | objects | select(.live)]":      "does not say which list",
+	} {
+		for name, spec := range styles {
+			spec.Items = items
+			_, err := genWith(t, schema, Config{}, Hook(func(m *Model) error { return m.Page(m.Field("list"), spec) }))
+			if name == "cursor" || strings.Contains(name, "with") || refused == "" {
+				if err != nil {
+					t.Errorf("%s, %s: %v", name, items, err)
+				}
+				continue
+			}
+			if err == nil || !strings.Contains(err.Error(), "Paging.Items: "+items+" "+refused) {
+				t.Errorf("%s, %s: %v, want it refused: %s", name, items, err, refused)
+			}
+		}
+	}
+}

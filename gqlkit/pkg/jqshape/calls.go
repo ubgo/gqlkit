@@ -153,7 +153,7 @@ func (c *check) call(f *gojq.Func, in *Value, s scope) *Value {
 		return selected(in, arg(0, in))
 	case "first", "last":
 		if n == 0 {
-			return first(in)
+			return c.first(in)
 		}
 		return c.firstOf(f.Args[0], in, s)
 	case "limit":

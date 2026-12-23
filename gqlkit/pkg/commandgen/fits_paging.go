@@ -2,8 +2,10 @@ package commandgen
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/jqshape"
 )
 
 // pagingPart is one part of a PagingSpec: the path or the argument it
@@ -71,7 +73,34 @@ func (g *generator) pagingFits(c *commandspec.Command) []error {
 	if p.Max < 0 {
 		errs = append(errs, misfit("Paging.Max", "%d; it must be 0 (no known limit) or more", p.Max))
 	}
+	if len(errs) == 0 {
+		errs = rowsFit(p, answer)
+	}
 	return append(errs, g.pagingArgsFit(c)...)
+}
+
+// rowsFit checks that a run can count the rows the server put on a page,
+// where only that says whether more follow, or where the next page starts:
+// Items comes from one list of the answer, or is a list of it as it stands.
+func rowsFit(p *commandspec.PagingSpec, answer *jqValue) []error {
+	counts := p.Style == commandspec.PagingOffset || p.Style == commandspec.PagingPage && p.HasNext == "" && p.TotalPages == ""
+	if !counts || answer.Kind != kindObject || p.Items == "" {
+		return nil
+	}
+	lists := jqshape.Lists(p.Items, answer)
+	out, _ := jqshape.Misses(p.Items, answer, false)
+	inLists := out.Elem != nil && strings.Count(out.Elem.Name, "[]") > 1
+	if len(lists) == 1 && !inLists || len(lists) == 0 && out.Name != "" {
+		return nil
+	}
+	const way = "a run counts the rows of a page to tell where the pages end, so Items reads the items of one list it names ([.rows[] | select(.live)])"
+	if inLists {
+		return []error{misfit("Paging.Items", "%s gives the items of lists inside a list (%s); %s", p.Items, strings.TrimSuffix(out.Elem.Name, "[]"), way)}
+	}
+	if len(lists) == 0 {
+		return []error{misfit("Paging.Items", "%s does not say which list of the answer it reads; %s", p.Items, way)}
+	}
+	return []error{misfit("Paging.Items", "%s reads %s; %s", p.Items, strings.Join(lists, " and "), way)}
 }
 
 // pagingArgsFit checks the arguments a paging spec names.

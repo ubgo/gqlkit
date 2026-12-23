@@ -92,6 +92,12 @@ func givenRows(data any, o Options) any {
 	return slices.DeleteFunc(slices.Clone(rows), func(r any) bool { return r == nil })
 }
 
+// PlainPath reports whether a path is read without jq: "" and ".", field
+// names, one field of each element of a list.
+func PlainPath(path string) bool {
+	return path == "" || path == "." || fieldPath.MatchString(path) || elementPath.MatchString(path)
+}
+
 // ErrNotList is a page whose items are not a list.
 var ErrNotList = errors.New("the items are not a list")
 

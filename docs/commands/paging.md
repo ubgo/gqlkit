@@ -246,7 +246,7 @@ In a pipe, `--all` or `--limit` prints one JSON item per line (NDJSON) as each p
 
 ## Step 4 — Page numbered pages, from 1 or from 0
 
-`reports(pageNo, pageSize)` answers `{ rows, totalPages }` and counts pages from 1; `logs(page, perPage)` answers `{ entries, hasMore }` and counts from 0. The page style is never recognised from a schema, so the hook names every part: the argument that takes the page number (`Page`), the page size (`Limit`), where the answer says the pages end (`TotalPages` or `HasNext`, jq paths) and the items (`Items`). `Start` is the first page's number; it is a pointer, so `commandspec.Ptr(0)` can say 0:
+`reports(pageNo, pageSize)` answers `{ rows, totalPages }` and counts pages from 1; `logs(page, perPage)` answers `{ entries, hasMore }` and counts from 0. The page style is never recognised from a schema, so the hook names every part: the arguments for the page number (`Page`) and size (`Limit`), and jq paths to where the pages end (`TotalPages` or `HasNext`) and the items (`Items`). `Start` is the first page's number; it is a pointer, so `commandspec.Ptr(0)` can say 0:
 
 <!-- ds:block id=paging-number-23w6ue98 -->
 **pageByNumber** · [`examples/commands/paging/gen/main.go:102-113`](../../examples/commands/paging/gen/main.go#L102-L113)
@@ -295,7 +295,7 @@ A run of numbered pages keeps one page size, since where page N starts depends o
 
 ## Step 5 — Page an API with its own names
 
-`events(maxResults, nextToken)` answers `{ items, nextToken }`. Naming any part of a `PagingSpec` (`Limit`, `Cursor`, `Offset`, `Page`, `Next`, `HasNext`, `TotalPages`, `Items`) states them all, and nothing is looked up by name. For `reviews(pageSize, pageToken)`, answering `{ reviews, nextPageToken }`, the hook instead adds the API's names to the cursor style's lists in `m.Paging`, so the style alone finds them, here and on any later query with the same names:
+`events(maxResults, nextToken)` answers `{ items, nextToken }`. Naming any part of a `PagingSpec` (`Limit`, `Cursor`, `Offset`, `Page`, `Next`, `HasNext`, `TotalPages`, `Items`) states them all, and nothing is looked up by name. For `reviews(pageSize, pageToken)`, answering `{ reviews, nextPageToken }`, the hook instead adds the API's names to the cursor style's lists in `m.Paging`, so the style alone finds them, here and in later `m.Page` calls:
 
 <!-- ds:block id=paging-names-8t7365ns -->
 **pageOwnNames** · [`examples/commands/paging/gen/main.go:119-130`](../../examples/commands/paging/gen/main.go#L119-L130)
@@ -424,7 +424,7 @@ An error with no data on any page fails the run with that error's exit code. The
 
 ## The summary
 
-`Generate` returns a `Summary` (`Summary.Text()` for a terminal, JSON tags for tools): the paged commands and their style; the commands left unpaged (queries answering a list, a connection, a recognised page shape, or an object holding a list with a whole-number argument); hints a hook could act on (the style is also on `Operation.Paging`); and notes about names. All parts: the [generator reference](generator.md#the-summary).
+`Generate` returns a `Summary` (`Summary.Text()` for a terminal, JSON tags for tools): the paged commands and their style; the commands left unpaged (queries answering a list, a connection, a recognised page shape, or an object holding a list with a whole-number argument); hints a hook could act on (the style is also on `Operation.Paging`); and notes about names. See [generator](generator.md#the-summary).
 
 ## Styles
 
@@ -435,7 +435,7 @@ An error with no data on any page fails the run with that error's exit code. The
 | `offset` | one of `Offset.Limit` (`limit`), one of `Offset.Offset` (`offset`, `skip`) | a list, or an object with one | a page shorter than asked |
 | `page` | `Page` (the page number) and optionally `Limit` (the page size), named by the hook | the items, plus `HasNext` or `TotalPages` | `HasNext` false, the last page by `TotalPages`, else a short page |
 
-Argument names may be input-object fields (`pagination.limit`). An argument name alone never makes a shape (`topProducts(first: Int)`): each style needs its arguments and its answer. An answer with two lists (`warnings` or texts beside the items, or inside an object) does not say which holds the items: a style alone fails generation, and the hint lists them. Name `Items`.
+Argument names may be input-object fields (`pagination.limit`). Each style needs its arguments and its answer. An answer with two lists (`warnings` or texts beside the items, or inside an object) does not say which holds the items: a style alone fails generation, and the hint lists them. Name `Items`. It may filter (`[.rows[] | select(.live)]`): the pages end, and the next offset is counted, by the rows the server sent, so the offset style, and `page` with only `Limit`, need an `Items` that reads one list.
 
 ## How the flags combine
 
@@ -456,7 +456,7 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 ## Pitfalls
 
 - **Without `--all` or `--limit`, the output is the server's page** (`{"nodes":[...],"pageInfo":{...}}`), not items: pass `--limit N`, `--all` or `--jq '.nodes[]'`.
-- **A style alone needs the whole shape:** paging an offset list as Relay fails generation:
+- **A style alone needs the whole shape:**
 
   ```
   commandgen: hook: Edit orders: Page order list: orders does not have the relay shape (arguments first and after, an answer with pageInfo { hasNextPage endCursor } and a list in nodes or edges.node); name its parts (Limit, Cursor, Next, HasNext, Items)
@@ -466,12 +466,11 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 - **An API counting pages from 0 needs `Start: commandspec.Ptr(0)`;** left nil, page 0 is skipped.
 - **A server that sends fewer items than asked, without saying so, ends offset paging early** (and page with only `Limit`): one that answers at most 50 when asked for 500 looks finished after one page. Set `Max`.
 - **One `--limit` can be two things.** On `customer list`, `--limit 100` reads one page of 100. A size in an input object's JSON (`--page-json '{"limit":20}'`) or from `Ctx.CallAll` stays the page size; `--limit` is then only the stop.
-- **Hooks run in order:** names added to `m.Paging` help only later `m.Page` calls.
-- **A failing page in a pipe leaves earlier pages printed.** Check the exit code; collected output prints only whole.
+- **A failing page in a pipe leaves earlier pages printed.** Check the exit code.
 
 ## Where it is tested
 
-- This guide: [`examples/commands/paging/e2e_test.go`](../../examples/commands/paging/e2e_test.go) runs every command above against the fake server and checks output, stderr, exit and requests; [`gen/main_test.go`](../../examples/commands/paging/gen/main_test.go) pins the summary and the two generation errors.
+- This guide: [`examples/commands/paging/e2e_test.go`](../../examples/commands/paging/e2e_test.go) runs every command above; [`gen/main_test.go`](../../examples/commands/paging/gen/main_test.go) pins the summary and the two generation errors.
 - Generator goldens for the synthetic catalog schema, with and without paging: [`testdata/catalog`](../../gqlkit/pkg/commandgen/testdata/catalog), built by [`fixtures_test.go`](../../gqlkit/pkg/commandgen/fixtures_test.go).
 - The catalog app against an in-process server (every style, API arguments keeping their names, the stops, an error on page 3): [`catalog_e2e_test.go`](../../gqlkit-commands/catalog_e2e_test.go).
 - Every style with every mix of page size, position, `--all`, `--limit`, server maximum and output: [`matrix_paging_test.go`](../../gqlkit-commands/matrix_paging_test.go).
