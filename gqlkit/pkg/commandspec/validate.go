@@ -302,7 +302,7 @@ func (ck *checker) command(c *Command) {
 		ck.bad("%s: Document does not contain the text %q, so --select would send the document unchanged; build the selection from SelectPlaceholder (\"{ \" + c.SelectPlaceholder + \" }\") or use Model.Select", key, c.SelectionText())
 	}
 	ck.positionals(key, c)
-	ck.confirmMatch(key, c)
+	ck.confirmReads(key, c)
 	ck.confirmMessage(key, c)
 	ck.commandFlags(key, c)
 	if o := c.Output; o != nil {
@@ -356,19 +356,32 @@ func (ck *checker) confirmMessage(key string, c *Command) {
 	}
 }
 
-// confirmMatch checks Confirm.Match: an argument of the command that a
-// person can type back (a string, int or enum; not secret, not a list), on
-// a command the runner confirms itself (an added command confirms in its
-// handler).
-func (ck *checker) confirmMatch(key string, c *Command) {
-	if c.Confirm == nil || c.Confirm.Match == "" {
+// confirmReads checks what a confirmation reads of the request. An added
+// command has no request: the runner asks its plain question before the
+// handler, and a question that depends on anything is the handler's.
+// Match names an argument a person can type back (a string, int or enum;
+// not secret, not a list).
+func (ck *checker) confirmReads(key string, c *Command) {
+	if c.Confirm == nil {
+		return
+	}
+	if c.Custom != nil && c.Custom.Mode == ModeAdd {
+		for _, f := range []struct {
+			name string
+			set  bool
+		}{{"When", c.Confirm.When != ""}, {"If", c.Confirm.If != nil}, {"Match", c.Confirm.Match != ""}} {
+			if f.set {
+				ck.bad("%s: Confirm.%s reads the request's variables, and an added command has none; ask in its handler (Ctx.Confirm)", key, f.name)
+			}
+		}
+		return
+	}
+	if c.Confirm.Match == "" {
 		return
 	}
 	key += ": Confirm.Match"
 	a := c.MatchArg()
 	switch {
-	case c.Custom != nil && c.Custom.Mode == ModeAdd:
-		ck.bad("%s: an added command confirms in its handler (Ctx.Confirm), so Match would ask nothing", key)
 	case a == nil:
 		ck.bad("%s: %s", key, c.NoArg(c.Confirm.Match))
 	case a.Secret:

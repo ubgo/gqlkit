@@ -76,6 +76,8 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandgen`: a Relay command's default selection keeps the connection's own fields (`totalCount`) beside `pageInfo`, as the other paging styles do (blind test 4, E6).
 - `pkg/commandspec`: `llms.txt` gives an added command's positional words (`CustomSpec.Positional`) and its `MoreArgs` or `Passthrough` tail a line each, as a generated command's arguments have (blind test 4, E15).
 - `pkg/commandspec`: the doc of `Llms` says the page is also the instructions of an agent skill (`SKILL.md`), as the agents guide shows (blind test 4).
+- `Confirm.When`, `If` and `Match` on an added command (`ModeAdd`) are refused at generation (only `Match` was): they read the request's variables, which it does not have, so nothing asked while `describe` said it may. Its plain `Confirm` is asked by the runner before the handler; a question that depends on a flag is the handler's (`Ctx.Confirm`). `Mount` refuses such a list too, so take the setting out when you upgrade (blind test 6, H12).
+- `llms.txt` says of a conditional confirmation with `Match` that another `--confirm` value is exit 10 also when it does not ask (blind test 6, H61).
 
 ## [0.14.4] — 2026-12-23
 

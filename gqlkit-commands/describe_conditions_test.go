@@ -273,7 +273,11 @@ func TestConfirmConditionsDescribed(t *testing.T) {
 						t.Errorf("describe does not hold %s: %s", tc.desc, d)
 					}
 					sometimes := tc.name != "always"
-					if got := strings.Contains(section, "When it does not ask, it runs at once. --dry-run shows the question"); got != sometimes {
+					silent := "When it does not ask, it runs at once"
+					if match != "" && !off {
+						silent += " unless --confirm has another value (exit 10)"
+					}
+					if got := strings.Contains(section, silent+". --dry-run shows the question"); got != sometimes {
 						t.Errorf("the page says a run may not ask: %v, want %v:\n%s", got, sometimes, section)
 					}
 					for id, asks := range map[string]bool{"big": true, "small": !sometimes} {

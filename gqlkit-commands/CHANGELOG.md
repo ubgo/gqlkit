@@ -164,6 +164,8 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A background job of a script (`cmd &`), which a shell starts with the interrupt ignored, no longer dies of the Ctrl-C at the terminal (blind test 6, H62).
 - Two guides said an app whose Go registrations differ from its list panics; every run ends with one error line, exit 1 (blind test 6, H60).
 - A big input costs a small multiple of its size when the run ends in an error. Who hit it: anyone who piped the wrong file, or a stream (`yes`), to an argument that takes JSON: 40 MB of text took 2.6 GB of memory and 10 seconds before `is not JSON`. Stdin whose first character cannot begin a JSON value is now refused without reading the rest, in the same words, and the search of an error line for values it may not repeat no longer keeps a piece of every word of the input or the answer (blind test 6, H64).
+- `--confirm VALUE` is compared whenever it is given, also where the confirmation's `When` or `If` does not ask and with `--dry-run`; another value is exit 10 and nothing is sent (exit 2 when the argument has no value). Who hit it: a script that always passes `--confirm "$id"` as a guard was not guarded where nothing asked (blind test 6, H61).
+- The runner asks the `Confirm` of an added command (`ModeAdd`) before its handler, as for a replaced one: exit 10 without a terminal unless `--yes` is given. Who hit it: `describe` told an agent that the command always asks, and it ran unasked. A handler that asks the same question with `c.Confirm` now asks a second time on a terminal: drop one of the two (`--yes` answers both) (blind test 6, H12).
 
 ## [0.1.2] — 2026-12-23
 

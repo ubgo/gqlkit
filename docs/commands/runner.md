@@ -1,8 +1,8 @@
 # The runner in Go
 
-The runner's Go side, the `commands` package: mount the generated list, then extend it. A Go command gets the generated ones' `Send`, values, hooks, errors, formats and exit codes. A generator hook declares it, for help and `llms.txt`; start-up checks that both agree.
+The runner's Go side, the `commands` package: mount the generated list, then extend it. A Go command gets the generated ones' `Send`, values, hooks, errors, formats and exit codes. A generator hook declares it, for help and `llms.txt`; start-up checks both agree.
 
-Snippets are from [`examples/commands/custom`](../../examples/commands/custom) (`widgets`); outputs are its test files in [`tryit/`](../../examples/commands/custom/tryit). [Which extension point?](../choosing/commands-extension-point.md) compares them.
+Snippets are from [`examples/commands/custom`](../../examples/commands/custom) (`widgets`); outputs are its test files, [`tryit/`](../../examples/commands/custom/tryit). [Which extension point?](../choosing/commands-extension-point.md) compares them.
 
 ## Contents
 
@@ -25,8 +25,8 @@ Snippets are from [`examples/commands/custom`](../../examples/commands/custom) (
 ## Before you start
 
 - A generated list (`cmdlist.List()`), as in [Getting started](getting-started.md), and the [generator reference](generator.md) for the hook side.
-- To run the example: `go run ./cmd/fakeapi` in `examples/commands/custom` (an in-memory API on `127.0.0.1:8099`), then `go build -o widgets .` and run `./widgets` in another terminal.
-- Values (`c.Value`, `Options.Value`, `commands.Query`) have their own guide: [Values and lookups](values.md).
+- To run the example: `go run ./cmd/fakeapi` in `examples/commands/custom` (an in-memory API on `127.0.0.1:8099`), then `go build -o widgets .` and `./widgets` in another terminal.
+- Values (`c.Value`, `Options.Value`, `commands.Query`): [Values and lookups](values.md).
 
 ## Mount: the app and the runner
 
@@ -510,7 +510,7 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.DryRun() bool` | `--dry-run` was given. |
 | `c.IsTerminal() bool` | Stdin is a terminal. |
 | `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal (nothing typed, Ctrl-D: exit 2), else exit 2. |
-| `c.Confirm(msg) error` | `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming that flag. |
+| `c.Confirm(msg) error` | A further question to the list's `Confirm`: `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming that flag. |
 | `c.MaskSecrets() bool`, `c.Mask() string` | Whether [mask mode](agents.md#secrets) is on, and the text a masked value prints. |
 | `c.Now()` | The app's clock (`Options.Now` in tests). |
 

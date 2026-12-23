@@ -77,7 +77,7 @@ Delete a widget.
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag: The widget's id.
 - `--force` bool, default false: Delete it even when orders still name it.
 
-May ask before running (a condition in the app's code decides): type the value of ID (or --id) back to confirm; without a terminal pass --confirm with that value (else exit 10). --yes does not skip it. When it does not ask, it runs at once. --dry-run shows the question, if it asks, and sends nothing.
+May ask before running (a condition in the app's code decides): type the value of ID (or --id) back to confirm; without a terminal pass --confirm with that value (else exit 10). --yes does not skip it. When it does not ask, it runs at once unless --confirm has another value (exit 10). --dry-run shows the question, if it asks, and sends nothing.
 
 ### `shop widget get ID`
 

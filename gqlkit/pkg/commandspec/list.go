@@ -347,7 +347,8 @@ type Invert struct {
 	Flag string `json:"flag"`
 }
 
-// Confirm asks before a command runs.
+// Confirm asks before a command runs. An added command (ModeAdd) has no
+// request to read, so it takes only Message, asked before its handler.
 type Confirm struct {
 	Message string `json:"message,omitempty"`
 	// When is a jq expression over the request's variables; the question
@@ -361,7 +362,8 @@ type Confirm struct {
 	// Match names an argument (Arg.Name) whose value the person types
 	// back to confirm, for a change risky enough that a plain yes is not
 	// enough. --yes does not skip it: without a terminal the run needs
-	// --confirm with the same value (FlagConfirm), else exit 10. The
+	// --confirm with the same value (FlagConfirm), else exit 10; another
+	// --confirm value is exit 10 also when the condition does not ask. The
 	// argument is a string, int or enum, not secret, not a list and not
 	// read from a file.
 	Match string `json:"match,omitempty"`

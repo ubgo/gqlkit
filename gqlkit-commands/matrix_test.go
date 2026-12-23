@@ -540,8 +540,9 @@ type matrixRun struct {
 	args []string
 	// A confirmation with Match: whether its argument has a value, what
 	// the person types at the prompt ("" when nothing), and whether the
-	// right value was given (typed or --confirm).
+	// right value was given (typed, or with --confirm: named).
 	matchHas bool
+	named    bool
 	typed    string
 	matchOK  bool
 }
@@ -607,7 +608,8 @@ func (c matrixCase) runner(l *commandspec.List, vars map[string]any, stdin strin
 			// Typed at the prompt; stdin read by an input leaves none.
 			r.typed, r.matchOK = answer, c.is("confirm", "match")
 		default:
-			r.matchOK = give(commandspec.FlagConfirm, answer) && c.is("confirm", "match")
+			r.named = give(commandspec.FlagConfirm, answer)
+			r.matchOK = r.named && c.is("confirm", "match")
 		}
 	}
 	return r
@@ -649,6 +651,15 @@ var errMatrix = errors.New("no route to the server")
 // exit is the exit code the row must end with.
 func (c matrixCase) exit(r matrixRun) int {
 	if r.dry {
+		// It asks nothing, but a value given with --confirm is compared,
+		// unless a real run looks the argument up.
+		switch {
+		case c.arg("resolved"):
+		case r.named && !r.matchHas:
+			return commandspec.ExitUsage
+		case r.named && !r.matchOK:
+			return commandspec.ExitConfirmationRequired
+		}
 		return commandspec.ExitOK
 	}
 	lookup := c.arg("resolved")
@@ -962,6 +973,9 @@ func (c matrixCase) check(t *testing.T, s *modelServer, r matrixRun, got result,
 	if r.dry {
 		if len(s.requests) != 0 {
 			return errors.New("a dry run sent a request")
+		}
+		if c.exit(r) != commandspec.ExitOK {
+			return nil
 		}
 		return c.checkDryRun(t, s, got.stdout, vars)
 	}

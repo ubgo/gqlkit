@@ -305,6 +305,7 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 		line := asks + ": type the value of " + MatchLabel(a) + " back to confirm; without a terminal "
 		if cf := here(FlagConfirm); cf != "" {
 			line += "pass " + cf + " with that value (else exit 10)."
+			silent = strings.Replace(silent, ", it runs at once", ", it runs at once unless "+cf+" has another value (exit 10)", 1)
 		} else {
 			line += "it ends with exit 10."
 		}
