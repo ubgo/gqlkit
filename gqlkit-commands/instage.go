@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -156,7 +157,7 @@ func admitSecret(a *commandspec.Arg, s string, way inWay, label specText) (any, 
 	if a.Kind != commandspec.ArgJSON && a.Kind != commandspec.ArgObject {
 		return s, nil
 	}
-	v, err := decodeJSON([]byte(s))
+	v, err := decodeInput([]byte(s))
 	if err != nil {
 		return nil, usage("%s takes JSON; what it read is not JSON (not shown: it is secret)", label)
 	}
@@ -200,6 +201,11 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 	switch a.Kind {
 	case commandspec.ArgInt, commandspec.ArgFloat, commandspec.ArgBool:
 		v, ok := wordAs(a.Kind, s)
+		if !ok && a.Kind == commandspec.ArgInt && a.Type != "" {
+			// A GraphQL argument (not a custom command's Go int flag): a
+			// whole number past int64 is a BigInt's, sent exactly.
+			v, ok = bigWhole(s)
+		}
 		if !ok {
 			return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 		}
@@ -216,7 +222,7 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		if err != nil {
 			return nil, err
 		}
-		v, err := decodeJSON([]byte(text))
+		v, err := decodeInput([]byte(text))
 		if err != nil {
 			return nil, notJSON(label, err)
 		}
@@ -235,7 +241,7 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 var kindNoun = map[string]specText{commandspec.ArgInt: "a whole number", commandspec.ArgFloat: "a number", commandspec.ArgBool: "true or false"}
 
 // wordAs reads one text as a whole number (int64), a finite number
-// (float64) or a bool, the spaces around it ignored; ok is false when it
+// (the exact json.Number typed) or a bool, the spaces around it ignored; ok is false when it
 // is not one.
 func wordAs(kind, s string) (any, bool) {
 	s = strings.TrimSpace(s)
@@ -244,13 +250,25 @@ func wordAs(kind, s string) (any, bool) {
 		n, err := strconv.ParseInt(s, 10, 64)
 		return n, err == nil
 	case commandspec.ArgFloat:
+		// Checked as a float64, sent as typed: a long decimal keeps its
+		// digits (the server's scalar decides its own precision).
 		f, err := strconv.ParseFloat(s, 64)
-		return f, err == nil && !math.IsNaN(f) && !math.IsInf(f, 0)
+		return json.Number(s), err == nil && !math.IsNaN(f) && !math.IsInf(f, 0)
 	case commandspec.ArgBool:
 		b, err := strconv.ParseBool(s)
 		return b, err == nil
 	}
 	return s, true
+}
+
+// decodeInput reads a JSON value given as input with every number exact
+// (a json.Number), so a long decimal or a big id goes out as typed.
+func decodeInput(raw []byte) (any, error) {
+	v, err := output.Decode(raw)
+	if err != nil {
+		return nil, err
+	}
+	return output.Exact(v), nil
 }
 
 // matchChoice is the choice s names: exactly, or in any case with fold.
@@ -409,9 +427,15 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 		if n, ok := wholeNumber(v); ok {
 			return n, nil
 		}
+		if n, ok := bigWhole(v); ok {
+			return n, nil
+		}
 		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 	case commandspec.ArgFloat:
 		if f, ok := anyNumber(v); ok {
+			if n, isNum := v.(json.Number); isNum {
+				return n, nil // exact, as given
+			}
 			return f, nil
 		}
 		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
@@ -461,6 +485,25 @@ func wholeNumber(v any) (int64, bool) {
 		return int64(rv.Uint()), true
 	}
 	return 0, false
+}
+
+// bigWhole is a whole number past int64 (a BigInt scalar mapped to
+// ArgInt) as the exact JSON number to send; the scalar's own range is the
+// server's to check. ok is false for anything but a whole number.
+func bigWhole(v any) (json.Number, bool) {
+	var i *big.Int
+	switch n := v.(type) {
+	case string:
+		i, _ = new(big.Int).SetString(strings.TrimSpace(n), 10)
+	case json.Number:
+		i, _ = new(big.Int).SetString(n.String(), 10)
+	case *big.Int:
+		i = n
+	}
+	if i == nil {
+		return "", false
+	}
+	return json.Number(i.String()), true
 }
 
 // anyNumber is v as a finite float64 when it is a number.

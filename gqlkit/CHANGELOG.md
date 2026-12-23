@@ -23,6 +23,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `Arg.NonNullItems` lists the lists of an input-object argument whose items may not be null (`shelves[]`, `shelves[].sections[]`), at every depth; `pkg/commandgen` fills it, so the runner refuses a `null` item before sending.
 - `pkg/commandspec`: `PositionalArgs` (a command's positionals in the order taken), `CommandFormatFlag` (a command's own format flag as mounted, with its formats), `Expressions`, `CheckExpressions` and `CheckExpression` (every jq path and template of a list), `CheckGlobs` and `GlobMatch` (hook globs and `ListVerb` that name no command), `SecretName`, `DestructiveVerb` and `HintSecretKeys` (the hints' words). Why: help, describe, `llms.txt`, the generator and the runner each read these from one place, so they cannot disagree.
 - `pkg/commandspec`: `Placeholder` (a `{name}` in a message), `ConfirmNames` (what `Confirm.Message` may name: arguments, input fields, values) and `NoValue` (`(none)`, shown for a placeholder not given); `APIFlagVarStdin`.
+- `pkg/commandspec`: `CodePagingCut` (`paging_cut`, exit 11): `--all` stopped where the server said more pages follow but gave no way to read them; `CodePagingLoop` is exit 11 too.
 
 ### Changed
 - `pkg/commandgen`: `Model.Positional` keeps the argument's flag (a second way in, shown in help, describe and `llms.txt`); a list generated before keeps its old behaviour until regenerated.

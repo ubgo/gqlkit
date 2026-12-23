@@ -388,9 +388,11 @@ func (s *stage) print(data any, field string, records bool) error {
 
 // printJQ runs --jq once over the value and prints each result. Every
 // result is checked before any is written: a format that reads a field a
-// result lacks fails instead of printing part of the results.
+// result lacks fails instead of printing part of the results. In a table
+// a plain result (a scalar, a list of plain values) prints alone; objects
+// go through the table's columns (exit 12 when they cannot read them).
 func (s *stage) printJQ(data any) error {
-	res, err := jqx.Run(s.inv.g.jq, output.Plain(data), nil)
+	res, err := jqx.Run(s.inv.g.jq, output.Exact(data), nil)
 	if err != nil {
 		return s.inv.jqError(err)
 	}
@@ -400,7 +402,13 @@ func (s *stage) printJQ(data any) error {
 		}
 	}
 	for _, x := range res {
-		err := s.write(x, false)
+		o := s.writeOptions(false)
+		if s.f.def.Kind == commandspec.FormatTable && plainResult(x) {
+			// A plain value prints alone, one per line: no table's columns
+			// or From read a scalar, whoever made them.
+			o.Columns, o.From, o.Format.Columns, o.Format.From = nil, "", nil, ""
+		}
+		err := s.writeWith(x, o)
 		if errors.Is(err, output.ErrColumn) {
 			// The answer came; the --jq result is not rows the table's
 			// columns read. The cell's value stays out of the message.
@@ -415,7 +423,28 @@ func (s *stage) printJQ(data any) error {
 
 // write renders one value.
 func (s *stage) write(data any, records bool) error {
-	err := output.Write(s.inv.app.out, data, s.writeOptions(records))
+	return s.writeWith(data, s.writeOptions(records))
+}
+
+// plainResult reports whether a --jq result is a plain value: a scalar,
+// or a list none of whose items is an object.
+func plainResult(x any) bool {
+	switch t := x.(type) {
+	case map[string]any:
+		return false
+	case []any:
+		for _, it := range t {
+			if _, obj := it.(map[string]any); obj {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// writeWith renders one value with the given settings.
+func (s *stage) writeWith(data any, o output.Options) error {
+	err := output.Write(s.inv.app.out, data, o)
 	if errors.Is(err, output.ErrNoColumns) {
 		if l, ok := data.([]any); ok && len(l) == 0 {
 			return nil // no rows, so no columns to make: nothing to print

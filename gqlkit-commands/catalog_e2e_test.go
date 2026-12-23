@@ -534,7 +534,8 @@ func TestCatalogAPIArgumentsKeepTheirNames(t *testing.T) {
 
 // TestCatalogPagingSafety: --all stops at List.Paging.MaxItems with a note; a
 // server that gives the same cursor again is stopped with paging_loop
-// (exit 1), never an endless loop; an error on page 3 fails with its
+// (exit 11, the items read print), never an endless loop; an error on
+// page 3 fails with its
 // mapped exit. Collected output (a table, YAML, or listStream off) prints
 // nothing when a page fails; streamed NDJSON has already printed the
 // pages before it, and the exit code says the run failed.
@@ -556,7 +557,7 @@ func TestCatalogPagingSafety(t *testing.T) {
 		return map[string]any{"nodes": items(n*2-1, n*2, product), "pageInfo": map[string]any{"hasNextPage": true, "endCursor": "same"}}, nil
 	})
 	r = runBin(t, list, loop.url, "product", "list", "--all", "-o", "yaml")
-	if r.code != commandspec.ExitAPIError || r.stdout != "" || !strings.Contains(r.stderr, `"code":"paging_loop"`) || len(loop.requests()) != 2 {
+	if r.code != commandspec.ExitPartial || strings.Count(r.stdout, "- id: ") != 4 || !strings.Contains(r.stderr, `"code":"paging_loop"`) || len(loop.requests()) != 2 {
 		t.Fatalf("same cursor: exit %d, %d requests %q\n%s", r.code, len(loop.requests()), r.stdout, r.stderr)
 	}
 

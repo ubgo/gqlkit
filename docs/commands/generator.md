@@ -72,10 +72,10 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (the shaping example builds them from a root: `shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in its test). A glob that matches nothing fails. |
+| `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (the shaping example: `shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in its test). A glob that matches nothing fails. |
 | `Output` | `string` | required | Folder the files are written to (created when missing). |
 | `Package` | `string` | base name of `Output` | Go package name of the generated code; an `Output` such as `cmd-list` fails until it is set. |
-| `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDate`, `ArgJSON`). `ArgTime` sends RFC 3339, `ArgDate` a day: `{"Date": commandspec.ArgDate}` ([time or date](../choosing/commands-time-arguments.md)). Any other is a string flag. |
+| `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDate`, `ArgJSON`). `ArgInt` takes any whole number, `ArgTime` RFC 3339, `ArgDate` a day: `{"Date": commandspec.ArgDate}` ([time or date](../choosing/commands-time-arguments.md)). Any other is a string flag. |
 | `Naming` | `commandgen.Naming` | kebab case | How names become command and flag names. |
 | `InputObjects` | `commandgen.InputObjects` | one flag per field | How input-object arguments become flags. `Naming` and `InputObjects` act before the first hook, so a hook that wants other flag names sets `Arg.Flag`. |
 | `Flags` | `map[string]commandspec.FlagSetting` | the defaults | The app's [translation flag](#translation-flags) settings, the same value it passes to `Mount` as `Options.Flags` (`commands.FlagName` is this type). The generated `llms.txt` and the summary's clash notes use it; a hook does not change it. Refused like `Mount` refuses it. |

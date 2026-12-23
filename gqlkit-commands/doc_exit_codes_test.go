@@ -178,6 +178,13 @@ func docExits() []docExit {
 			return runIn(docEnv(t, edit, handler), stdin, args...)
 		}
 	}
+	pageAll := func(page string) func(t *testing.T) (int, int) {
+		return func(t *testing.T) (int, int) {
+			e := docEnv(t, nil, nil)
+			e.fake.on("page", page)
+			return runIn(e, "", "page", "--all")
+		}
+	}
 	answer := func(field, body string) func(e *env) {
 		return func(e *env) {
 			e.fake.handlers[field] = func(gqlReq) (int, string, map[string]string) { return 200, body, nil }
@@ -250,8 +257,8 @@ func docExits() []docExit {
 		{exit: commandspec.ExitUsage, run: docRun(func(m *commandgen.Model) { m.Agents.Describe = commandspec.Ptr(false) }, nil, "", "describe"), claims: []docClaim{
 			{"agents.md", "both are then unknown commands, "},
 		}},
-		{exit: commandspec.ExitOutputFailed, run: shopRun(answer("orders", `{"data":{"orders":{"edges":[{"node":{"id":"o1"},"cursor":"c"}],"pageInfo":{"hasNextPage":false}}}}`), "order", "list", "-o", "table", "--jq", ".edges[].node.id"), claims: []docClaim{
-			{"agents.md", "a result the columns cannot read is "}, {"output.md", "`-o table --jq '.[].id'`) is "},
+		{exit: commandspec.ExitOutputFailed, run: shopRun(answer("orders", `{"data":{"orders":{"edges":[{"node":{"id":"o1"},"cursor":"c"}],"pageInfo":{"hasNextPage":false}}}}`), "order", "list", "-o", "table", "--jq", "[.edges[].node, 1]"), claims: []docClaim{
+			{"agents.md", "objects go through the columns ("}, {"output.md", "objects go through the columns, and one they cannot read is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "get", "o1", "--id", "o2"), claims: []docClaim{
 			{"generator.md", "the word or the flag, not both: "}, {"hooks.md", "both at once is "},
@@ -322,11 +329,19 @@ func docExits() []docExit {
 		{exit: commandspec.ExitOutputFailed, run: docRun(nil, nil, "", "items", "-o", "env"), claims: []docClaim{
 			{"output.md", "is refused before anything is printed, with "},
 		}},
-		{exit: commandspec.ExitAPIError, run: func(t *testing.T) (int, int) {
-			e := docEnv(t, nil, nil)
+		{exit: commandspec.ExitPartial, run: pageAll(`{"items":[{"id":"i1","name":"a"}],"next":"same"}`), claims: []docClaim{{"paging.md", "ends the run with `paging_loop`, "}}},
+		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "or a non-numeric `TotalPages` are "}}},
+		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
+			e := docEnv(t, nil, func(c *Ctx) error {
+				r, err := c.CallAll("page", nil)
+				if err != nil {
+					return err
+				}
+				return r.Partial()
+			})
 			e.fake.on("page", `{"items":[{"id":"i1","name":"a"}],"next":"same"}`)
-			return runIn(e, "", "page", "--all")
-		}, claims: []docClaim{{"paging.md", "with code `paging_loop` and "}}},
+			return runIn(e, "", "run", "--size", "s")
+		}, claims: []docClaim{{"runner.md", "`Partial() error` (an answer's "}}},
 		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
 			e := docEnv(t, nil, nil)
 			e.fake.handlers["page"] = func(gqlReq) (int, string, map[string]string) {
@@ -418,7 +433,7 @@ func docExits() []docExit {
 				return 200, `{"data":{"items":[{"id":"i1","name":"a"}]},"errors":[{"message":"one hidden","path":["items",0,"name"]}]}`, nil
 			}
 			return runIn(e, "", "run", "--size", "s")
-		}, claims: []docClaim{{"runner.md", "A `*Result` of a partial answer prints its data and returns the "}}},
+		}, claims: []docClaim{{"runner.md", "A partial `*Result` prints, then returns its "}}},
 	}
 }
 

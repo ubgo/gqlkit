@@ -45,7 +45,7 @@ The full table of default names and end conditions is in [Paging: styles](../com
 - **A server that silently caps its page ends offset paging early.** A short page reads as the last page; state the cap with `Max`.
 - **Stopping at `MaxItems` is exit 0.** Only a note on stderr says so; a script that must have every item raises `MaxItems` or passes `--limit`.
 - **Without `--all` the output is the server's page,** not a list of items; scripts that want items pass `--all --limit N` or `--jq '.nodes[]'`.
-- **A failing page in a pipe leaves earlier pages printed,** and a repeated cursor stops the run with `paging_loop` (exit 1). Check the exit code, not the output ([Step 7](../commands/paging.md#step-7--see-the-safety-stops)).
+- **A failing page in a pipe leaves earlier pages printed,** and a server whose pages cannot be followed (a repeated cursor, more pages claimed with no cursor or an empty page) ends the run with exit 11 after the items read before. Check the exit code, not the output ([Step 7](../commands/paging.md#step-7--see-the-safety-stops)).
 - **Hooks run in order.** Names added to `m.Paging` help only the `m.Page` calls after them.
 
 ## Related

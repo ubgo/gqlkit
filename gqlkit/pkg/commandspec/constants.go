@@ -221,8 +221,13 @@ const (
 	// CodeInternal: the app's Go code used the runner wrongly (Ctx.Call of
 	// a command that does not exist).
 	CodeInternal = "internal"
-	// CodePagingLoop: the server gave a next cursor it had already given.
+	// CodePagingLoop: the server gave a next cursor it had already given
+	// (exit 11: the items read before print).
 	CodePagingLoop = "paging_loop"
+	// CodePagingCut: the server said more pages follow but gave no way to
+	// read them (no next cursor, an empty page, fewer total pages than an
+	// earlier page said). Exit 11: the items read before print.
+	CodePagingCut = "paging_cut"
 )
 
 // ExitNames names every base exit code, as printed by describe and llms.txt.

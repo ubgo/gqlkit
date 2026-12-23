@@ -1,6 +1,7 @@
 package output
 
 import (
+	"errors"
 	"regexp"
 	"strings"
 
@@ -41,7 +42,7 @@ func Items(data any, path string) ([]any, error) {
 		}
 		return out, nil
 	}
-	res, err := jqx.Run(path, Plain(data), nil)
+	res, err := jqx.Run(path, Exact(data), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -49,6 +50,35 @@ func Items(data any, path string) ([]any, error) {
 		return asList(res[0]), nil
 	}
 	return res, nil
+}
+
+// ErrNotList is a page whose items are not a list.
+var ErrNotList = errors.New("the items are not a list")
+
+// PageItems is Items for a page of a paged answer, which must hold a list
+// (or null) at its items path: one value that is not a list is a
+// wrong-shaped page (ErrNotList), never a list of one. A path that needs
+// jq is read as Items reads it.
+func PageItems(data any, path string) ([]any, error) {
+	_, isList := data.([]any)
+	var v any
+	switch m := elementPath.FindStringSubmatch(path); {
+	case isList:
+		return Items(data, path)
+	case path == "" || path == ".":
+		v = data
+	case fieldPath.MatchString(path):
+		v = at(data, path)
+	case m != nil:
+		v = at(data, m[1])
+	default:
+		return Items(data, path)
+	}
+	switch v.(type) {
+	case nil, []any:
+		return Items(data, path)
+	}
+	return nil, ErrNotList
 }
 
 func asList(v any) []any {

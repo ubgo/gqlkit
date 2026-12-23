@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"math/big"
 	"regexp"
 	"strconv"
 	"strings"
@@ -76,7 +77,7 @@ func Write(w io.Writer, data any, o Options) error {
 		if err != nil {
 			return fmt.Errorf("template format: %w", err)
 		}
-		return templateError(t.Execute(w, templateValue(Plain(data))))
+		return templateError(t.Execute(w, templateValue(Exact(data))))
 	case commandspec.FormatGo:
 		r, ok := o.Renderers[o.Format.Name]
 		if !ok {
@@ -91,8 +92,11 @@ func Write(w io.Writer, data any, o Options) error {
 	return fmt.Errorf("unknown output format kind %q", o.Format.Kind)
 }
 
-// templateValue makes whole numbers ints, in place: text/template prints
-// the float64 123456789 as 1.23456789e+08.
+// templateValue gives a template numbers it can both print and compare,
+// in place: a whole number is an int (a *big.Int past int64), a decimal
+// a float64 that prints without an exponent (text/template prints the
+// float64 123456789.5 as 1.234567895e+08), or, when a float64 cannot hold
+// the decimal, the server's text.
 func templateValue(v any) any {
 	switch t := v.(type) {
 	case map[string]any:
@@ -103,17 +107,42 @@ func templateValue(v any) any {
 		for i, x := range t {
 			t[i] = templateValue(x)
 		}
+	case json.Number:
+		if i, ok := new(big.Int).SetString(t.String(), 10); ok {
+			if i.IsInt64() {
+				return int(i.Int64())
+			}
+			return i
+		}
+		if f, err := t.Float64(); err == nil && sameValue(strconv.FormatFloat(f, 'g', -1, 64), t.String()) {
+			return decimal(f)
+		}
+		return t
 	case float64:
-		// jqx.Number gives larger whole numbers as ints already.
 		if t == math.Trunc(t) && math.Abs(t) <= jqx.MaxExact {
 			return int(t)
 		}
+		return decimal(t)
 	}
 	return v
 }
 
-// yamlValue turns ordered objects into map slices and JSON numbers into Go
-// numbers, so YAML keeps the key order and prints numbers unquoted.
+// decimal is a float64 that prints in plain digits.
+type decimal float64
+
+func (d decimal) String() string { return strconv.FormatFloat(float64(d), 'f', -1, 64) }
+
+// sameValue reports whether two number texts are the same number.
+func sameValue(a, b string) bool {
+	x, ok1 := new(big.Rat).SetString(a)
+	y, ok2 := new(big.Rat).SetString(b)
+	return ok1 && ok2 && x.Cmp(y) == 0
+}
+
+// yamlValue turns ordered objects into map slices, so YAML keeps the key
+// order, and numbers into their JSON text, unquoted: a json.Number as the
+// server wrote it (98765432109876543210 is no float), a jq result's number
+// as JSON writes it.
 func yamlValue(v any) any {
 	switch t := v.(type) {
 	case *Object:
@@ -122,6 +151,9 @@ func yamlValue(v any) any {
 			ms = append(ms, yaml.MapItem{Key: k, Value: yamlValue(t.Values[k])})
 		}
 		return ms
+	case map[string]any:
+		o, _ := asObject(t)
+		return yamlValue(o)
 	case []any:
 		out := make([]any, len(t))
 		for i, x := range t {
@@ -129,18 +161,20 @@ func yamlValue(v any) any {
 		}
 		return out
 	case json.Number:
-		if i, err := strconv.ParseInt(t.String(), 10, 64); err == nil {
-			return i
-		}
-		if u, err := strconv.ParseUint(t.String(), 10, 64); err == nil {
-			return u
-		}
-		if f, err := t.Float64(); err == nil {
-			return f
+		return yamlNumber(t.String())
+	case float64, int, *big.Int:
+		if b, err := marshal(t); err == nil {
+			return yamlNumber(b)
 		}
 	}
 	return v
 }
+
+// yamlNumber is a number's JSON text, which YAML reads as the same number.
+type yamlNumber string
+
+// MarshalYAML writes the text as it is.
+func (n yamlNumber) MarshalYAML() ([]byte, error) { return []byte(n), nil }
 
 // WriteJSONLine writes one compact JSON value and a newline.
 func WriteJSONLine(w io.Writer, v any) error { return writeJSON(w, v, false) }
@@ -167,7 +201,7 @@ func writeLines(w io.Writer, data any, path string) error {
 		return err
 	}
 	for _, r := range rows {
-		res, err := jqx.Run(path, Plain(r), nil)
+		res, err := jqx.Run(path, Exact(r), nil)
 		if err != nil {
 			return err
 		}

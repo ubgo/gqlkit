@@ -92,7 +92,7 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
 | 0 | `ok` | Success. | Read stdout. |
-| 1 | `api_error` | The API refused the request, or the answer is not GraphQL. Also code `hook_failed` (an app hook failed), `paging_loop` (`--all` met a cursor twice) and `internal` (an app bug). | Read `message`. |
+| 1 | `api_error` | The API refused the request, or the answer is not GraphQL. Also code `hook_failed` (an app hook failed) and `internal` (an app bug). | Read `message`. |
 | 2 | `usage` | A bad command line, a missing value, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
 | 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |
@@ -102,7 +102,7 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 | 8 | `unavailable` | Server unreachable, timeout, HTTP 5xx. | Retry later. |
 | 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
 | 10 | `confirmation_required` | No `--yes` (or right `--confirm`) without a terminal, or the answer was no. | Re-run with the flag the message names, if intended. |
-| 11 | `partial` | Data and errors came back; the data is printed. | Use the data, report the errors. |
+| 11 | `partial` | Data and errors came back; the data is printed. Also `paging_loop`, `paging_cut`: `--all` cut short. | Use the data, report the errors. |
 | 12 | `output_failed` | The request ran, but printing its answer failed (a key the style cannot write). | Do not retry a change; read it with `-o json`. |
 | 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
 | 130 | `interrupted` | Ctrl-C, also at a prompt ([output](example-walkthrough.md#errors-and-exit-codes)). | |
@@ -201,7 +201,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 ## Pitfalls
 
 - **A pseudo-terminal is a terminal.** A harness that runs commands in a pty gets tables, indented JSON and a human error line first. Pass `--json` and read stderr's last line.
-- **`--jq` with `-o table`.** jq results print as JSON unless a format is named; with `-o table` they go through the command's columns, and a result the columns cannot read is exit 12.
+- **`--jq` with `-o table`.** Results print as JSON unless a format is named; under `-o table` a plain result prints alone, objects go through the columns (exit 12 when unreadable).
 - **Exit 11 still prints data.** On `partial`, stdout holds the data and stderr the error.
 
 ## Related

@@ -68,7 +68,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 
 // varValue is api graphql's value of variable name from its text: text
 // where q declares the variable a String or an ID, else JSON when it
-// parses, else text.
+// parses (its numbers exact), else text.
 func varValue(q *ast.QueryDocument, name, text string) any {
 	if q != nil {
 		for _, op := range q.Operations {
@@ -77,7 +77,7 @@ func varValue(q *ast.QueryDocument, name, text string) any {
 			}
 		}
 	}
-	if x, err := decodeJSON([]byte(text)); err == nil {
+	if x, err := decodeInput([]byte(text)); err == nil {
 		return x
 	}
 	return text

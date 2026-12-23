@@ -89,11 +89,13 @@ func TestScalarTableHasNoHeader(t *testing.T) {
 
 // G15: a --jq result that does not fit the table's columns ended as exit 1
 // api_error, though the API answered. It is found only once the answer has
-// come, so it is exit 12 output_failed (B1): the request ran.
+// come, so it is exit 12 output_failed (B1): the request ran. A plain
+// result (.[].id) prints alone since D13 (TestTableJQResultsOneRule); a
+// list that mixes rows and a plain value still does not fit.
 func TestJQResultNotFittingTheTable(t *testing.T) {
 	t.Parallel()
 	e := tableFitEnv(t)
-	r := e.run("", "widget", "list", "-o", "table", "--jq", ".[].id")
+	r := e.run("", "widget", "list", "-o", "table", "--jq", "[.[0], 1]")
 	if r.code != commandspec.ExitOutputFailed {
 		t.Fatalf("exit %d, want %d: %s", r.code, commandspec.ExitOutputFailed, r.stderr)
 	}
