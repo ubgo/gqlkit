@@ -245,7 +245,7 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `Output.Default.Pipe` | `json` | Format in a pipe (compact). |
 | `Output.Pretty` | `tty` | Indent JSON on a terminal; `always` or `never`. |
 | `Output.Unwrap` | true | Print the root field's value; off, JSON and YAML keep the field's name around it. |
-| `Output.ListStream` | true | With `--all` in a pipe: NDJSON instead of one array. |
+| `Output.ListStream` | true | `--all` in a pipe without `--jq`: NDJSON, not one array. |
 | `Output.Table.MaxColumns` | 8 | Most default columns; a hook's columns are not cut. |
 | `Output.Table.Time` | `relative` | Times in tables: `relative`, `local` or `rfc3339`. |
 | `Output.Formats` | none | Named [formats](#output-formats) for every command. |

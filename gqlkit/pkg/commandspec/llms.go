@@ -338,6 +338,9 @@ func (p *llmsPage) output() {
 	}
 	if f, on := p.flag(FlagAll); on && IsTrue(p.l.Output.ListStream) && (p.pipeIsJSON() || jsonOn) {
 		line += "; lists with " + f + " are one JSON object per line"
+		if jq, on := p.flag(FlagJQ); on {
+			line += " (with " + jq + ", one list)"
+		}
 	}
 	p.w("%s.\n", line)
 	if f, on := p.flag(FlagOutput); on {
@@ -350,7 +353,11 @@ func (p *llmsPage) output() {
 	}
 	var filters []string
 	if f, on := p.flag(FlagJQ); on {
-		filters = append(filters, f+" EXPR filters the JSON answer")
+		jq := f + " EXPR runs once over the answer"
+		if all, on := p.flag(FlagAll); on {
+			jq += " (with " + all + ", the list of every item)"
+		}
+		filters = append(filters, jq+", on a terminal and in a pipe alike, before the format prints its results")
 	}
 	if f, on := p.flag(FlagSelect); on {
 		filters = append(filters, f+" FIELDS replaces the selection")

@@ -55,7 +55,7 @@ environments:
   name: staging
 ```
 
-`--jq` filters the answer before the format writes it, with no `jq` program needed:
+`--jq` filters the answer with no `jq` program needed. It runs once over the root field's value (under `--all`, the whole list) before any format, wherever stdout goes:
 
 ```console
 $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' --json
@@ -109,7 +109,7 @@ $ acme-env variable get API_URL --project widgets -o yaml
 {"code":"usage","message":"unknown output format \"yaml\"; use one of json, keys, markdown, report, table","exit":2}
 ```
 
-Masks, `--all` and table columns still work on the field's value with `Unwrap` off; only JSON and YAML put the name back.
+With `Unwrap` off, masks, `--all`, `--jq` and table columns work on the field's value; only JSON and YAML put the name back.
 
 ## Step 3 — Choose table columns
 
@@ -181,7 +181,7 @@ When the rows are not the answer itself (a connection's `edges[].node`, a report
 
 ## Step 4 — Choose the fields a command prints
 
-A command asks for its item type's scalar fields and, two levels deep, the scalar fields of the objects it holds, and prints them. `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows the fields it asked for (`""` restores the default). `acme-env` keeps the token itself out of `token list`, so it is not fetched unless asked, and the table has no `TOKEN` column:
+A command asks for its item type's scalar fields and, two levels deep, the scalar fields of the objects it holds, and prints them. `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows the fields it asked for (`""` restores the default). `acme-env` keeps the token out of `token list`, so it is not fetched unless asked:
 
 <!-- ds:block id=tokens-82rkm42g -->
 **tokens** · [`examples/commands/output/gen/main.go:144-153`](../../examples/commands/output/gen/main.go#L144-L153)

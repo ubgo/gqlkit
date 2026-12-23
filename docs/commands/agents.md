@@ -52,7 +52,7 @@ No colour or spinner in a pipe.
 
 ## Output is stable JSON
 
-When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format, such as `.env` lines; `describe --json` says which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
+When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
 
 With `--all`, a [paged](paging.md) list prints one JSON object per line (NDJSON); `--limit N` stops after N items:
 
@@ -61,7 +61,7 @@ $ acme todo list --all --limit 1
 {"id":"1","text":"Try the ping query","done":false,"priority":null,"tags":["demo","ping"],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2025-01-15T09:30:00Z","metadata":{"priority_label":"low","source":"seed"}}
 ```
 
-Only the schema or `--select` changes the shape; `--jq` filters it without a `jq` binary. Data goes to stdout, notes and warnings to stderr.
+Only the schema or `--select` changes the shape. `--jq` (no `jq` binary needed) runs once over the answer wherever stdout goes; under `--all` over the whole list (`--all --jq length` is the count), collected, not streamed. Data goes to stdout, notes and warnings to stderr.
 
 ## Errors are one JSON line
 
@@ -112,7 +112,7 @@ The runner never retries; the app's sender may.
 
 ## Discover commands with describe
 
-`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` prints the same JSON, indented on a terminal. A command's `runnerFlags` are the translation flags it has: `key` is the default name (as in `Options.Flags`), `flag` and `short` how this app spells it there. A flag missing there is refused with exit 2. `describe --json COMMAND` prints one:
+`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` is the same, indented on a terminal. A command's `runnerFlags` are the translation flags it has: `key` is the default name (as in `Options.Flags`), `flag` and `short` how this app spells it there. A flag missing there is refused with exit 2. `describe --json COMMAND` prints one:
 
 ```console
 $ acme describe --json todo stats
@@ -168,7 +168,7 @@ These hold whatever the generator hooks set:
   {"code":"usage","message":"--message is secret and cannot be given on the command line; use --message-stdin or run on a terminal to be asked.","exit":2}
   ```
 - **One reader of stdin.** Two stdin readers (`--<flag>-stdin`, `-`) are exit 2 before either reads.
-- **No secret in errors.** Errors never quote the command line or stdin (broken JSON: flag and byte offset).
+- **No secret in errors.** Errors never quote the command line, stdin or the answer.
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's printed answer too, unless `--show-secrets` is given ([settings](output.md#step-7--mark-secret-answer-fields)).
 - **A mask mode for agents.** A `SecretsShow` command (an export) prints real values on purpose. An app can offer a mode an agent switches on (an `ACME_AGENT=1` variable) through `Options.MaskSecrets`: then every secret field prints as the mask, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
 - **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
@@ -183,7 +183,7 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` repeats (JSON when it parses, else text); `--file` reads the document from a file or `-` (not with `--query`). It asks nothing: a mutation runs unconfirmed.
+`--var NAME=VALUE` repeats (JSON when it parses, else text); `--file` reads the document from a file or `-`. It asks nothing: a mutation runs unconfirmed.
 
 An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 

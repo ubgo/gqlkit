@@ -28,6 +28,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 
 ### Changed
 - A paged command without `--all` gives every format (lines, templates, key-value, Go renderers) its items, as `-o table` does; only JSON and YAML print the page object.
+- `--jq` has one meaning wherever stdout goes: it runs once over the answer, and with `--all` over the list of every item, so `--all --jq length` prints the count on a terminal, in a pipe and under every `-o`. In a pipe it ran once per streamed item before (`length` printed each item's field count, `map(.id)` failed with exit 2 after the request ran); a `--jq` run now collects the pages instead of streaming NDJSON. With `Output.Unwrap` off, `--jq` sees the field's value in JSON and YAML too, as it did in the other formats.
 
 ### Fixed
 - A format the answer cannot fill is refused with exit 2 before the request is sent, so a mutation never runs when its answer cannot print: a lines `Path`, key-value `Key`/`Value` or template field the rows lack, a template range over one object or a plain value, a table of rows with no plain field. The check reads the request document (with `--select`, fragments and `api graphql` documents) and is skipped under `--jq`.
