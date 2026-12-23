@@ -193,7 +193,8 @@ type Result struct {
 
 // Generate reads the schema, builds the command model, runs the hooks and
 // writes the generated files to cfg.Output. It returns the summary (paged
-// commands, hints, notes) for the caller to print (Summary.Text).
+// commands, hints, notes, and the changes since the list it wrote there
+// last time) for the caller to print (Summary.Text).
 func Generate(cfg Config, opts ...Option) (*Summary, error) {
 	if cfg.Output == "" {
 		return nil, errors.New("commandgen: Config.Output is required")
@@ -201,6 +202,11 @@ func Generate(cfg Config, opts ...Option) (*Summary, error) {
 	res, err := Build(cfg, opts...)
 	if err != nil {
 		return nil, err
+	}
+	changes, note := compareWithPrevious(cfg.Output, res.Files, res.Model.List)
+	res.Summary.Changes = changes
+	if note != "" {
+		res.Summary.Notes = append(res.Summary.Notes, note)
 	}
 	if err := res.write(cfg.Output); err != nil {
 		return nil, fmt.Errorf("commandgen: %w", err)
@@ -226,8 +232,9 @@ func (res *Result) write(dir string) error {
 	return nil
 }
 
-// Build is Generate without writing: the model, the files and the summary.
-// Tests and tools that compare the output use it.
+// Build is Generate without writing: the model, the files and the summary,
+// with no changes part (it compares nothing with Config.Output). Tests and
+// tools that compare the output use it.
 func Build(cfg Config, opts ...Option) (*Result, error) {
 	res, err := build(cfg, opts)
 	if err != nil {

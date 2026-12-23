@@ -1,8 +1,8 @@
 # Generator reference
 
-`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. You call it from your own `gen/main.go` (`go run ./gen`); the config and every change to the commands are Go.
+`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. You call it from your `gen/main.go` (`go run ./gen`); the config and every change to the commands are Go.
 
-This page is the reference: every option, field and check. To learn the hooks step by step on a runnable example, read [Shape the generated commands](hooks.md) first.
+This page is the reference: every option, field and check. To learn the hooks step by step, read [Shape the generated commands](hooks.md).
 
 ## Contents
 
@@ -66,7 +66,7 @@ func options() []commandgen.Option {
 
 `Generate(cfg, options...) (*Summary, error)` builds one command per Query and Mutation field, runs the options, checks the result and writes the files to `cfg.Output`. `Build(cfg, options...) (*Result, error)` does the same without writing (`Result.Model`, `Result.Files`, `Result.Summary`).
 
-Nothing is switched on from names: a `delete` mutation is not confirmed, a `password` argument is not secret and a connection is not paged until a hook says so. What the generator recognises (`HintConfirmVerbs`, `commandspec.SecretName`) shows as a hint in the [summary](#the-summary).
+Nothing is switched on from names: a `delete` mutation is not confirmed, a `password` argument not secret, a connection not paged, until a hook says so. What the generator recognises (`HintConfirmVerbs`, `commandspec.SecretName`) shows as a hint in the [summary](#the-summary).
 
 ## Config
 
@@ -78,7 +78,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 | `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDate`, `ArgJSON`). `ArgInt` takes any whole number, `ArgTime` RFC 3339, `ArgDate` a day: `{"Date": commandspec.ArgDate}` ([time or date](../choosing/commands-time-arguments.md)). Any other is a string flag. |
 | `Naming` | `commandgen.Naming` | kebab case | How names become command and flag names. |
 | `InputObjects` | `commandgen.InputObjects` | one flag per field | How input-object arguments become flags. `Naming` and `InputObjects` act before the first hook, so a hook that wants other flag names sets `Arg.Flag`. |
-| `Flags` | `map[string]commandspec.FlagSetting` | the defaults | The app's [translation flag](#translation-flags) settings, the same value it passes to `Mount` as `Options.Flags` (`commands.FlagName` is this type). The generated `llms.txt` and the summary's clash notes use it; a hook does not change it. Refused like `Mount` refuses it. |
+| `Flags` | `map[string]commandspec.FlagSetting` | the defaults | The app's [translation flag](#translation-flags) settings, the same value it passes to `Mount` as `Options.Flags` (`commands.FlagName` is this type). The generated `llms.txt` and the summary's clash notes use it (a hook does not change it); refused as `Mount` refuses it. |
 | `ClashPrefix` | `string` | `cli-` | The app's `Options.ClashPrefix`, for the same reason. |
 
 | `Naming` field | Default | Meaning |
@@ -92,9 +92,9 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 | `Prefix bool` | false | Put the argument's name before every field's flag (`--input-title`). Without it a field has the prefix only where its flag would clash. |
 | `WholeFlag string` | `<arg>-json` | The flag that takes the whole object as JSON; `<arg>` is the argument's flag name. |
 
-`commandgen.GroupVerb(verbs...)` is a ready `Naming.Command` that names commands "noun verb": a verb at the start or end of the field is the verb and the rest, made singular, the group (`createTodo` is `todo create`, `todosConnection` is `todo list`). A query with no verb is `noun list` or `noun get`; a mutation with no verb keeps its kebab-case name. The default verbs are `commandspec.DefaultVerbs`.
+`commandgen.GroupVerb(verbs...)` is a ready `Naming.Command` that names commands "noun verb": a verb at the start or end of the field is the verb and the rest, made singular, the group (`createTodo` is `todo create`, `todosConnection` is `todo list`). A verbless query is `noun list` or `noun get`; a verbless mutation keeps its kebab-case name. Default verbs: `commandspec.DefaultVerbs`.
 
-A name `Naming` gives that is taken (by another command, a group or a built-in) becomes the field in kebab case, then with its kind, then a number, with a note. A name a hook sets is never changed: a clash fails.
+A name `Naming` gives that is taken (by another command, a group or a built-in) becomes the field in kebab case, then with its kind, then a number, with a note. A name a hook sets never changes: a clash fails.
 
 ## Filters
 
@@ -114,7 +114,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 
 ## Hooks and the Model
 
-`Hook(func(m *commandgen.Model) error)` changes the model before the code is written, in order; an error stops generation. `Model` embeds `*commandspec.List`: every [list-wide setting](#list-wide-settings) and `m.Commands` (sorted by name after the hooks) are fields a hook changes. `m.Package` is the Go package name and `m.Schema` the parsed `*ast.Schema`.
+`Hook(func(m *commandgen.Model) error)` changes the model before the code is written, in order; an error stops generation. `Model` embeds `*commandspec.List`: every [list-wide setting](#list-wide-settings) and `m.Commands` (sorted by name after the hooks) are fields. `m.Package` is the Go package name and `m.Schema` the parsed `*ast.Schema`.
 
 | Method | Does |
 |---|---|
@@ -225,7 +225,7 @@ Every field is written into the generated code.
 | `Global` | set after the hooks | On a paged command, the page-size argument whose flag would be `--limit` takes the runner's `--limit`. |
 | `Doc` | the schema description | Flag help. |
 
-Input objects flatten without the argument's prefix (`--text`); a field whose flag would clash keeps it (`--filter-limit`), with a note. Field flags override the whole-object flag. Two arguments whose flags would be one name never fail: the later one gets its own name or a number. An argument named `help` is `--arg-help`.
+Input objects flatten without the argument's prefix (`--text`); a field whose flag would clash keeps it (`--filter-limit`), with a note. Field flags override the whole-object flag. Two arguments whose flags would be one name never fail: the later gets its own name or a number. An argument named `help` is `--arg-help`.
 
 ## List-wide settings
 
@@ -349,15 +349,16 @@ A template that fails, or writes Go that does not parse, fails generation.
 | `Unpaged` | List-like queries left unpaged. |
 | `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`); a hint disappears once acted on. |
 | `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, skipped subscriptions. |
+| `Changes` | From `Generate`: what changed since the list in `Output` that scripts may trip on (commands and flags removed or added, flags now required, positions, paging). |
 
 ## Checks after the hooks
 
-After the last hook the generator fills defaults and checks the whole list; every problem fails `Generate`, naming the command:
+After the last hook the generator fills defaults and checks the list; every problem fails `Generate`, naming the command:
 
 - names: two commands, aliases or a built-in on one path; a command that is also a group;
-- flags: a flag a hook named that another flag of the command has (two names the generator chose are renamed instead, with a note), a short form used twice, `help` or `-h` taken, a short form that is not one letter;
+- flags: a flag a hook named that another flag of the command has (two the generator chose are renamed, with a note), a short form used twice or not one letter, `help` or `-h` taken;
 - positions: a gap, a required one after an optional one, a secret that is positional;
-- documents: every command, lookup and fallback document is valid against the schema;
+- documents: every command, lookup and fallback document is valid;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read;
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
 - custom commands: `replace` and `wrap` only on a generated command, no `Positional` or `Passthrough` on a wrap;
@@ -373,10 +374,11 @@ gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, j
 
 `commandgen.RequireHelp()` fails generation when a visible group or command has no summary or a command shows a flag, positional argument or custom flag with no help, naming each:
 
-```
+```console
 $ go run ./gen -mistake no-help
 gen: commandgen: RequireHelp: 1 without help (describe it in the schema, or set Doc, Summary or GroupSummaries in a hook):
   widget import: --file has no help
+exit status 1
 ```
 
 Fix it in the schema (`"A note for people." note: String`) or with `a.Doc` / `CustomFlag.Doc` in a hook. Hidden commands, filled arguments, hidden flags, `--<flag>-stdin` and the global `--limit` are not checked. `commandgen.MissingHelp(list)` returns the same list.
@@ -387,13 +389,13 @@ The flags the runner adds (`-o`, `--json`, `--jq`, `--select`, `--dry-run`, `--a
 
 ## Precedence
 
-Values and arguments are tried in the order in [Values and lookups](values.md#precedence), which also lists the steps a generated command runs. The output format is the one `FormatFlag`, `-o` or `--json` names (two naming different formats: nothing is sent and it is exit 2); with none: the command's `Output.Default`; else the list's `Output.Default.TTY` or `.Pipe`.
+Values and arguments are tried in the order in [Values and lookups](values.md#precedence), with the steps a generated command runs. The output format is the one `FormatFlag`, `-o` or `--json` names (two naming different formats: nothing is sent and it is exit 2); with none: the command's `Output.Default`; else the list's `Output.Default.TTY` or `.Pipe`.
 
 ## Try it
 
 The shaping example uses most of this page; its tests check every output quoted here and in [the guide](hooks.md):
 
-```
+```console
 $ cd examples/commands/shaping
 $ go run ./gen
 paged: none (nothing is paged unless a hook says so)

@@ -1,6 +1,6 @@
 # Agents and scripts
 
-What a CI job, a script or an AI agent can rely on from every app's generated commands, by default. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
+What a CI job, a script or an AI agent can rely on from every app's generated commands, by default. Each promise has a named runner test (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
 
 ## Before you start
 
@@ -112,16 +112,16 @@ The runner never retries.
 
 ## Discover commands with describe
 
-`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` indents it on a terminal. A command's `runnerFlags` are the translation flags it has (`key`: the default name, as in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
+`describe --json` prints every command (kind, operation, flags, positionals, confirmation, formats, columns, paging), the translation flags as the app named them, values, groups and exit codes. Plain `describe` indents it on a terminal. A command's `runnerFlags` are the translation flags it has (`key`: the default name, as in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
 
 ```console
 $ acme describe --json todo stats
 {"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"}}
 ```
 
-A secret argument shows as its `--<flag>-stdin` switch: `kind` `bool`, the value's `valueKind`, `"secret": true`, and `requiredWithoutTerminal` (a terminal asks) for `required`. Positional arguments are under `positional`. Hidden commands and `HiddenFlag` arguments are only here, with `"hidden": true`: help and `llms.txt` leave them out.
+A secret argument shows as its `--<flag>-stdin` switch: `kind` `bool`, the value's `valueKind`, `"secret": true`, `requiredWithoutTerminal` (a terminal asks) for `required`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments are only here (`"hidden": true`).
 
-COMMAND can be any mounted command: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show their own flags (a bare group: its list command's), `runnerFlags` and a group's `commands`. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
+COMMAND can be any mounted command: a group (`kind` `group`; `runs`: the list command it runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show their flags (a bare group: its list command's), `runnerFlags` and a group's `commands`. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
 
 ## llms.txt
 
@@ -144,9 +144,17 @@ The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/comman
 
 Publish the generated `cmdlist/llms.txt` with the binary; an agent with the binary can read `describe --llms`. They agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and a run's mask mode.
 
+### Ship it as an agent skill
+
+A skill is a `SKILL.md`: front matter (`name`, `description`), then instructions, which `describe --llms` prints. Rebuild it each release:
+
+```sh
+{ printf '%s\n' --- 'name: acme' 'description: Run acme commands.' --- ''; acme describe --llms; } > skills/acme/SKILL.md
+```
+
 ## Preview with --dry-run
 
-`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`, not even for lookups. Secret variables are redacted; `confirm` holds the question a command would ask. URL and headers are not shown.
+`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`, not even for lookups. Secret variables are redacted; `confirm` is the question a command would ask; no URL or headers.
 
 Each lookup a real run would send (a value's fallback, a `commands.Query` lookup in the app's `Value`, a list lookup) is listed under `lookups` with its `document`; the variable it fills carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 
@@ -169,10 +177,10 @@ Whatever the hooks set:
   ```
 - **One reader of stdin.** Two stdin readers (`--<flag>-stdin`, `-`) are exit 2 before either reads.
 - **No secret in errors.** Errors never quote a secret or any other value.
-- **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's printed answer too, unless `--show-secrets` is given ([settings](output.md#step-7--mark-secret-answer-fields)).
-- **A mask mode for agents.** A `SecretsShow` command (an export) prints real values. An app can offer a mode an agent switches on (an `ACME_AGENT=1` variable) through `Options.MaskSecrets`: then every secret field prints as the mask, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
+- **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's print, unless `--show-secrets` ([settings](output.md#step-7--mark-secret-answer-fields)).
+- **A mask mode for agents.** An app can offer a mode an agent switches on (`ACME_AGENT=1`) through `Options.MaskSecrets`: every secret field then prints masked, over `--show-secrets` and a `SecretsShow` command (an export: real values) ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
 - **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
-- **Tokens are the app's.** The runner never reads, stores or prints one; offer no token flag.
+- **Tokens are the app's.** The runner never reads, stores or prints one.
 
 ## Calls the commands do not cover
 
@@ -189,7 +197,7 @@ An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.
 
 ## Try it
 
-Ask for something that is not there; branch on the exit code (5), not the message:
+Ask for something missing; branch on the exit code (5), not the message:
 
 ```console
 $ acme user get 7

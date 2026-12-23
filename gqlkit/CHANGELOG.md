@@ -24,6 +24,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `PositionalArgs` (a command's positionals in the order taken), `CommandFormatFlag` (a command's own format flag as mounted, with its formats), `Expressions`, `CheckExpressions` and `CheckExpression` (every jq path and template of a list), `FieldHint` (the dotted path a bare word meant), `CheckGlobs` and `GlobMatch` (hook globs and `ListVerb` that name no command), `SecretName`, `DestructiveVerb` and `HintSecretKeys` (the hints' words). Why: help, describe, `llms.txt`, the generator and the runner each read these from one place, so they cannot disagree.
 - `pkg/commandspec`: `Placeholder` (a `{name}` in a message), `ConfirmNames` (what `Confirm.Message` may name: arguments, input fields, values) and `NoValue` (`(none)`, shown for a placeholder not given); `APIFlagVarStdin`.
 - `pkg/commandspec`: `CodePagingCut` (`paging_cut`, exit 11): `--all` stopped where the server said more pages follow but gave no way to read them; `CodePagingLoop` is exit 11 too.
+- `pkg/commandgen`: `Summary.Changes` (`SummaryChange`, kinds `ChangeCommandRemoved`, `ChangeCommandAdded`, `ChangeFlagRemoved`, `ChangeFlagAdded`, `ChangeRequired`, `ChangePositional`, `ChangePaged`, `ChangeUnpaged`): on a regeneration, `Generate` reads back the list it wrote into `Output` last time and the summary lists what changed that a script calling the app may trip on: commands removed or added, flags removed or added (a renamed argument is both), flags and words now required, positional words, paging switched on or off. A previous file it cannot read back is a note, never a guess; `Build` compares nothing. Before, regenerating after an upgrade said nothing about a removed command or a renamed flag (blind test 4, E9).
 
 ### Changed
 - `pkg/commandgen`: `Model.Positional` keeps the argument's flag (a second way in, shown in help, describe and `llms.txt`); a list generated before keeps its old behaviour until regenerated.
@@ -53,6 +54,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `llms.txt` names a command's own format flag with its short form and formats, and a clash-renamed runner flag's short form (`--cli-output` (-o)).
 - `pkg/commandgen`: `Arg.Needs` leaves out an object a required field flag below it already sends (`input.from` with `--input-from-name` at `Flatten` 2), so help, describe, `llms.txt` and the summary no longer say only `--input-json` gives it.
 - `pkg/commandgen`: the summary's "not paged" part lists queries only; a mutation answering a list was listed.
+- `pkg/commandspec`: the doc of `Llms` says the page is also the instructions of an agent skill (`SKILL.md`), as the agents guide shows (blind test 4).
 
 ## [0.14.4] — 2026-12-23
 

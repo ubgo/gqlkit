@@ -650,7 +650,9 @@ With `Terminal{In: true}` and `stdin` set to `"the-new-key-1234567\ny\n"`, `rota
 
 ## Try it
 
-```
+<!-- tryit: unchecked: timings differ per run -->
+
+```console
 $ cd examples/commands/custom && go test ./...
 ok  	examples/commands/custom	0.468s
 ?   	examples/commands/custom/cmd/fakeapi	[no test files]

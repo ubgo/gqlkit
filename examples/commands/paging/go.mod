@@ -24,9 +24,12 @@ require (
 	github.com/vektah/gqlparser/v2 v2.5.32 // indirect
 	golang.org/x/sys v0.38.0 // indirect
 	golang.org/x/term v0.37.0 // indirect
+	tryit v0.0.0
 )
 
 replace (
 	github.com/ubgo/gqlkit/gqlkit => ../../../gqlkit
 	github.com/ubgo/gqlkit/gqlkit-commands => ../../../gqlkit-commands
 )
+
+replace tryit => ../tryit

@@ -21,7 +21,10 @@ const (
 // their default names: what it does, the flags, values, every visible
 // command with its flags and an example, output and error rules, and the
 // exit codes. The runner prints the same page with `describe --llms`,
-// with the flag names and clash prefix the app chose (LlmsWith).
+// with the flag names and clash prefix the app chose (LlmsWith). The page
+// is also the instructions of an agent skill for the app: a SKILL.md is
+// front matter (name, description) followed by it (docs/commands/agents.md,
+// "Ship it as an agent skill").
 func Llms(l *List) string { return LlmsWith(l, LlmsOptions{}) }
 
 // LlmsOptions are the app's choices that change flag names in llms.txt:
