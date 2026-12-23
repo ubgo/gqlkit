@@ -33,7 +33,7 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 - **Every format masks, `lines`, `template`, `keyvalue` and `go` too,** unless `--show-secrets` is given or the command is `SecretsShow`; an export that hands values over in `.env` lines sets `SecretsShow`. Before gqlkit-commands v0.1.3 those formats printed real values with no flag.
 - **`Send` sees real variables and raw, unmasked answers.** A debug log of every answer holds every secret; skip `req.Sensitive` and log only while debugging.
 - **`Sensitive` is only a hint.** It changes nothing in the runner; your sender must read it.
-- **Masking happens before `--jq`,** so a filter cannot unmask; and `--show-secrets` exists only on commands with secret fields.
+- **Masking happens before `--jq`,** so a filter cannot unmask; and `--show-secrets` exists only on commands with secret fields (custom commands and `api graphql` only when the list declares some).
 - **A hook without `NeedsSecrets` sees `[redacted]`,** so a check on a secret's value written without it refuses every value.
 - **Two flags that read stdin in one run are exit 2,** so a command can take one secret from stdin at a time.
 - **`HiddenFlag` on a secret also hides its `--<flag>-stdin`** from help; an agent never learns it.

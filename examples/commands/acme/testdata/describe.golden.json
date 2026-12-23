@@ -36,10 +36,6 @@
       "doc": "print the request, send nothing"
     },
     {
-      "flag": "--show-secrets",
-      "doc": "print secret fields unmasked (commands with secret fields)"
-    },
-    {
       "flag": "--no-headers",
       "doc": "tables without a header row (commands with tables)"
     }

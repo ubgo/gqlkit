@@ -50,7 +50,7 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	out.Set("summary", l.App.Summary)
 	var globals []any
 	gaps := inv.flagGaps()
-	for _, f := range commandspec.TranslationFlagList(inv.app.opts.Flags) {
+	for _, f := range commandspec.ListTranslationFlags(l, inv.app.opts.Flags) {
 		o := newObject()
 		o.Set("flag", f.Flag)
 		o.Set("doc", f.Doc)

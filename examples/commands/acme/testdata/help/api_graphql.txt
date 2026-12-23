@@ -16,7 +16,6 @@ Flags:
       --no-headers        tables without a header row
   -o, --output string     output format: json, table, yaml
       --query string      GraphQL document
-      --show-secrets      print secret fields unmasked
       --var stringArray   variable NAME=VALUE (repeatable)
   -y, --yes               answer yes to confirmations
 

@@ -389,7 +389,7 @@ The runner adds these to each generated command (and to a bare group that runs i
 | `--all` | paged commands | Follow every page. |
 | `--limit N` | paged commands | Stop after N items. |
 | `-y, --yes` | commands that confirm, custom commands; with [`Everywhere`](runner.md#mount-options) every command | Answer yes to confirmations. |
-| `--show-secrets` | commands whose answer has, or `--select` can ask for, secret fields; custom commands | Print secret fields unmasked. |
+| `--show-secrets` | commands whose answer has, or `--select` can ask for, secret fields; custom commands and `api graphql` when the list declares secret fields (`Secrets.Fields`); no command when it declares none, and then llms.txt and `describe` say nothing of masking | Print secret fields unmasked. |
 | `--no-headers` | commands that can print a table, custom commands | Tables without a header row. |
 
 Each appears only where it fits, and never where the command's `NoFlags` names it. **The API's own arguments keep their names**: on a command whose argument takes one of these names (`searchProducts(limit: Int)` as a price cap), the argument keeps the flag and its value is sent as given; the runner adds its own as `--cli-<name>` (no short form) only where it needs one, and the summary notes it. A paged command whose page-size argument's flag is `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix.

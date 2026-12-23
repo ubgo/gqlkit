@@ -106,7 +106,7 @@ func (p *llmsPage) intro() {
 
 func (p *llmsPage) flags() {
 	p.w("## Flags of every generated command\n\n")
-	for _, f := range TranslationFlagList(p.o.Flags) {
+	for _, f := range ListTranslationFlags(p.l, p.o.Flags) {
 		p.w("- `%s`: %s\n", f.Flag, f.Doc)
 		for _, g := range p.o.Gaps[f.Key] {
 			if g.Flag == "" {
@@ -288,6 +288,10 @@ func (p *llmsPage) output() {
 	if len(filters) > 0 {
 		p.w("- %s.\n", strings.Join(filters, "; "))
 	}
+	if !HasSecretFields(p.l) {
+		p.w("\n")
+		return
+	}
 	line = "- Secret fields are masked (" + p.l.Secrets.Mask + ")"
 	f, on := p.flag(FlagShowSecrets)
 	switch {
@@ -330,7 +334,7 @@ func (p *llmsPage) pipeFormat() string {
 // mask mode is on), its own formats, its own default (which a pipe uses
 // too).
 func (p *llmsPage) commandOutput(c *Command) {
-	if c.Secrets == SecretsShow && !p.o.MaskAll {
+	if c.Secrets == SecretsShow && !p.o.MaskAll && HasSecretFields(p.l) {
 		p.w("Prints secret fields unmasked: printing them is what it is for.\n\n")
 	}
 	if c.Output == nil {

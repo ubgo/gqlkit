@@ -76,8 +76,10 @@ func FlagFor(set map[string]FlagSetting, flag string) (name, short string, on bo
 // command: --all and --limit on paged commands, --yes where it confirms,
 // --show-secrets where the answer has secret fields or --select can ask for
 // one, --select where the answer has fields, --no-headers where a table is
-// possible (tableable); a new custom command gets all but --select, the
-// rest everywhere; never one in the command's NoFlags. The runner mounts by it and llms.txt and describe
+// possible (tableable); a new custom command (api graphql too) gets all
+// but --select, and --show-secrets only when the list declares secret
+// fields (HasSecretFields); the rest everywhere; never one in the
+// command's NoFlags. The runner mounts by it and llms.txt and describe
 // list by it, so they cannot disagree. It reads the defaults; an app's
 // FlagSetting.Everywhere is read by RunnerAddsWith.
 func RunnerAdds(l *List, c *Command, flag string) bool { return RunnerAddsWith(l, c, flag, nil) }
@@ -99,13 +101,32 @@ func RunnerAddsWith(l *List, c *Command, flag string, set map[string]FlagSetting
 	case FlagYes:
 		return c.Confirm != nil || custom
 	case FlagShowSecrets:
-		return len(c.SecretPaths) > 0 || custom || (len(c.SelectSecrets) > 0 && RunnerAddsWith(l, c, FlagSelect, set))
+		return len(c.SecretPaths) > 0 || custom && HasSecretFields(l) || (len(c.SelectSecrets) > 0 && RunnerAddsWith(l, c, FlagSelect, set))
 	case FlagSelect:
 		return c.Field != "" && fields
 	case FlagNoHeaders:
 		return custom || tableable(l, c)
 	}
 	return true
+}
+
+// HasSecretFields reports whether the list declares secret answer fields
+// (List.Secrets.Fields). Without one nothing is ever masked: no command
+// gets --show-secrets, and llms.txt and describe say nothing of masking.
+func HasSecretFields(l *List) bool { return l != nil && len(l.Secrets.Fields) > 0 }
+
+// ListTranslationFlags is TranslationFlagList for one list: the flags some
+// command of it can take, so --show-secrets only when HasSecretFields.
+// llms.txt and describe list the app's flags by it.
+func ListTranslationFlags(l *List, set map[string]FlagSetting) []TranslationFlag {
+	var out []TranslationFlag
+	for _, f := range TranslationFlagList(set) {
+		if f.Key == FlagShowSecrets && !HasSecretFields(l) {
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
 }
 
 // TranslationFlag is one translation flag as an app mounts it: Key is its
