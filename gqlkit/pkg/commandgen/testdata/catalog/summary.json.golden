@@ -63,9 +63,11 @@
   ],
   "notes": [
     "command document render: --output is the API's argument output, sent as given; the runner adds no --output here (where it needs one, it is --cli-output)",
+    "command featured-product list: query featuredProducts has no known verb (rename it in a hook to choose)",
     "command product export: --all is the API's argument all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)",
     "command product search: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
     "command quota get: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
-    "command refund approve: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --cli-yes)"
+    "command refund approve: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --cli-yes)",
+    "command top-product list: query topProducts has no known verb (rename it in a hook to choose)"
   ]
 }

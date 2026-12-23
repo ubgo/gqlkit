@@ -20,7 +20,7 @@ From this folder:
 ```
 go run ./gen                          # write cmdlist/ and print the summary
 go run ./gen -bare                    # the summary of the config alone; writes nothing
-go run ./gen -mistake name-clash      # one mistake and its error: drop-required, name-clash, no-help, bad-noflag
+go run ./gen -mistake name-clash      # one mistake and its error: drop-required, name-clash, flag-clash, no-help, bad-noflag
 go run . widget ls -o table
 go run . widget delete w2 --force --dry-run
 ```

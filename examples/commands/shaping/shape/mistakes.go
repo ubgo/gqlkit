@@ -24,10 +24,12 @@ const (
 	MistakeNoHelp Mistake = "no-help"
 	// MistakeBadNoFlag names a translation flag that does not exist.
 	MistakeBadNoFlag Mistake = "bad-noflag"
+	// MistakeFlagClash gives an argument a flag another one has.
+	MistakeFlagClash Mistake = "flag-clash"
 )
 
 // Mistakes are every Mistake, in the guide's order.
-var Mistakes = []Mistake{MistakeDropRequired, MistakeNameClash, MistakeNoHelp, MistakeBadNoFlag}
+var Mistakes = []Mistake{MistakeDropRequired, MistakeNameClash, MistakeFlagClash, MistakeNoHelp, MistakeBadNoFlag}
 
 // MistakeOptions are the shop's options with one mistake made.
 func MistakeOptions(mk Mistake) ([]commandgen.Option, error) {
@@ -40,6 +42,8 @@ func MistakeOptions(mk Mistake) ([]commandgen.Option, error) {
 		opts = append(opts, commandgen.FilterArgs(dropDeleteID))
 	case MistakeNameClash:
 		opts = append(opts, commandgen.Hook(nameClash))
+	case MistakeFlagClash:
+		opts = append(opts, commandgen.Hook(flagClash))
 	case MistakeNoHelp:
 		opts = append(opts, commandgen.Hook(importWithoutHelp))
 	case MistakeBadNoFlag:
@@ -58,6 +62,14 @@ func dropDeleteID(op *commandgen.Operation, arg *ast.ArgumentDefinition) bool {
 // ds:def id=shaping-nameclash-y9yhsaus
 func nameClash(m *commandgen.Model) error {
 	return m.Rename("widgetCount", "widget ls")
+}
+
+// flagClash names the height flag like the width's.
+func flagClash(m *commandgen.Model) error {
+	return m.Edit("createWidget", func(c *commandspec.Command) error {
+		c.Arg("input.size.height").Flag = "width"
+		return nil
+	})
 }
 
 // importWithoutHelp declares a custom command and forgets its flag's Doc.

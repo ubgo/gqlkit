@@ -2,7 +2,7 @@
 
 How a generated command reads a long list. Nothing is paged unless a hook pages it with `m.Page`: with no hook, no command gets `--limit` or `--all`, and each sends one request with the arguments given and prints what the server answered. Page a command when people need every item of a list that the API hands out a page at a time: `--all` then follows the pages, `--limit N` stops after N items, and scripts get one JSON item per line as the pages arrive.
 
-This guide pages every kind of list API, one step at a time, with the [`examples/commands/paging`](../../examples/commands/paging) program: `shop`, a command line for a made-up shop whose API has one query per paging shape. Each step is one hook of its [`gen/main.go`](../../examples/commands/paging/gen/main.go), and its [test](../../examples/commands/paging/e2e_test.go) runs every command shown here and checks both the output and the requests.
+This guide pages every kind of list API, one step at a time, with the [`examples/commands/paging`](../../examples/commands/paging) program: `shop`, a command line for a made-up shop whose API has one query per paging shape. Each step is one hook of its [`gen/main.go`](../../examples/commands/paging/gen/main.go), and its [test](../../examples/commands/paging/e2e_test.go) checks every command shown here, output and requests.
 
 - [Before you start](#before-you-start)
 - [Step 1 — Generate and read the summary](#step-1--generate-and-read-the-summary)
@@ -133,13 +133,15 @@ not paged (fetched once, as the server answers):
   featured-product list (featuredProducts)
 hints (nothing changed; a hook can switch these on):
   featured-product list: featuredProducts looks like relay paging; page it in a hook: m.Page(m.Field("featuredProducts"), commandspec.PagingSpec{Style: "relay"})
+notes:
+  command featured-product list: query featuredProducts has no known verb (rename it in a hook to choose)
 ```
 
-With the hooks removed, every query is under "not paged" and the ones with a recognised shape get a hint; here only `featuredProducts` is left, on purpose (Step 2).
+Without hooks every query is "not paged" and a recognised shape gets a hint; only `featuredProducts` is left, on purpose (Step 2), and its name is noted.
 
 ## Step 2 — Page Relay connections
 
-`products(first, after)` answers a Relay connection (`nodes` and `pageInfo { hasNextPage endCursor }`) and refuses more than 250 a page, as many shop APIs do. The hook pages every query whose whole answer has the Relay shape: `Operation.Paging` is the style the generator recognised from the schema, a hint that changes nothing by itself. It then states the products' page maximum with `Max`, and turns paging off again for `featuredProducts`, which never holds more than three, with a zero `PagingSpec`:
+`products(first, after)` answers a Relay connection (`nodes` and `pageInfo { hasNextPage endCursor }`) and refuses more than 250 a page. The hook pages every query whose whole answer has the Relay shape: `Operation.Paging` is the style the generator recognised from the schema, a hint that changes nothing by itself. It then states the products' page maximum with `Max`, and turns paging off again for `featuredProducts`, which never holds more than three, with a zero `PagingSpec`:
 
 <!-- ds:block id=paging-relay-qmt853xf -->
 **pageRelay** · [`examples/commands/paging/gen/main.go:71-84`](../../examples/commands/paging/gen/main.go#L71-L84)
@@ -292,7 +294,7 @@ logs page=3 perPage=5
 
 ## Step 5 — Page an API with its own names
 
-`events(maxResults, nextToken)` answers `{ items, nextToken }`, a token API as many cloud services have. Naming any part of a `PagingSpec` (`Limit`, `Cursor`, `Offset`, `Page`, `Next`, `HasNext`, `TotalPages`, `Items`) states them all, and nothing is looked up by name. For `reviews(pageSize, pageToken)`, answering `{ reviews, nextPageToken }`, the hook instead adds the API's names to the cursor style's lists in `m.Paging`, so the style alone finds them, here and on any later query with the same names:
+`events(maxResults, nextToken)` answers `{ items, nextToken }`. Naming any part of a `PagingSpec` (`Limit`, `Cursor`, `Offset`, `Page`, `Next`, `HasNext`, `TotalPages`, `Items`) states them all, and nothing is looked up by name. For `reviews(pageSize, pageToken)`, answering `{ reviews, nextPageToken }`, the hook instead adds the API's names to the cursor style's lists in `m.Paging`, so the style alone finds them, here and on any later query with the same names:
 
 <!-- ds:block id=paging-names-8t7365ns -->
 **pageOwnNames** · [`examples/commands/paging/gen/main.go:119-130`](../../examples/commands/paging/gen/main.go#L119-L130)
@@ -420,7 +422,7 @@ An error with no data on any page fails the run with that error's exit code. The
 
 ## The summary
 
-`Generate` returns a `Summary` (`Summary.Text()` for a terminal, JSON tags for tools) with four parts: the paged commands and their style; the commands left unpaged, which are queries answering a list, a connection, a recognised page shape, or an object holding a list with a whole-number argument; hints, shapes and names a hook could act on (each operation's paging hint is also on `Operation.Paging`); and notes about renamed flags and commands. The parts are in the [generator reference](generator.md#the-summary).
+`Generate` returns a `Summary` (`Summary.Text()` for a terminal, JSON tags for tools) with four parts: the paged commands and their style; the commands left unpaged, which are queries answering a list, a connection, a recognised page shape, or an object holding a list with a whole-number argument; hints, shapes and names a hook could act on (each operation's paging hint is also on `Operation.Paging`); and notes about renamed flags and commands and names of verbless fields. The parts are in the [generator reference](generator.md#the-summary).
 
 ## Styles
 
@@ -446,7 +448,7 @@ Argument names may be input-object fields (`pagination.limit`). An argument name
 
 ## Arguments named like the runner's flags
 
-The API's own arguments keep their flag names; the runner's becomes `--cli-<name>` where needed (a `searchProducts(limit: Int)` price cap keeps `--limit`, and the runner's stop is `--cli-limit`), as in [translation flags](flags.md#the-apis-own-arguments-keep-their-names). When a paged command's page-size argument's flag is `--limit` (`customer list`, `order list`), `--limit` is that argument: one flag, which sets the page size and the stop.
+The API's own arguments keep their flag names; the runner's becomes `--cli-<name>` where needed (a `searchProducts(limit: Int)` price cap keeps `--limit`, and the runner's stop is `--cli-limit`), as in [translation flags](flags.md#the-apis-own-arguments-keep-their-names). When a paged command's page-size argument's flag is `--limit` (`customer list`, `order list`), `--limit` is that argument, the page size and the stop; help, `describe` and `llms.txt` say so with its name, default and text.
 
 ## Pitfalls
 

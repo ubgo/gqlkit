@@ -140,6 +140,23 @@ func (g *generator) resolveNames() {
 	}
 }
 
+// noteVerbless notes the name Config.Naming gave each field of two or more
+// words with no verb of commandspec.DefaultVerbs (GroupVerb makes
+// dailyReport "daily-report get"), as it notes clashes, so the names show
+// before any hook. A one-word field (user is "user get"), a hidden
+// command, a name a hook set or resolveNames changed, and the default
+// Naming's (the field in kebab case) are not noted.
+func (g *generator) noteVerbless() {
+	if g.cfg.Naming.Command == nil {
+		return
+	}
+	for _, c := range g.list.Commands {
+		if g.verbless[c] && c.Custom == nil && !c.Hidden && g.generated[c] == c.Name {
+			g.notes = append(g.notes, fmt.Sprintf("command %s: %s %s has no known verb (rename it in a hook to choose)", c.Name, c.Kind, c.Field))
+		}
+	}
+}
+
 // namePaths is every path a command answers to: its name and its aliases,
 // a one-word alias standing beside the name in its group ("ls" of "var
 // list" is "var ls").

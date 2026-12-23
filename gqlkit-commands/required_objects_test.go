@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -91,21 +93,284 @@ func TestRequiredObjectFieldsDescribed(t *testing.T) {
 	t.Parallel()
 	e := thingEnv(t, 1)
 	help := e.run("", "thing", "create", "--help").stdout
-	if !strings.Contains(help, "must hold owner, owner.name, parts") {
+	if !strings.Contains(help, "must hold owner, owner.name, parts, parts[].qty, parts[].sku") {
 		t.Errorf("help of create does not name the fields --input-json must hold:\n%s", help)
 	}
 	if help = e.run("", "thing", "update", "--help").stdout; !strings.Contains(help, "required: this flag or its field flags") {
 		t.Errorf("help of update does not say the input is required:\n%s", help)
 	}
 	js := e.run("", "describe", "--json").stdout
-	if !strings.Contains(js, `"needs":["owner","owner.name","parts"]`) {
+	if !strings.Contains(js, `"needs":["owner","owner.name","parts","parts[].qty","parts[].sku"]`) {
 		t.Errorf("describe --json lacks the needed fields:\n%s", js)
 	}
 	page := e.run("", "describe", "--llms").stdout
-	if s := llmsSection(page, "acme", "thing create"); !strings.Contains(s, "must hold owner, owner.name, parts") {
+	if s := llmsSection(page, "acme", "thing create"); !strings.Contains(s, "must hold owner, owner.name, parts, parts[].qty, parts[].sku") {
 		t.Errorf("llms.txt section of create does not name them:\n%s", s)
 	}
 	if s := llmsSection(page, "acme", "thing update"); !strings.Contains(s, "required: this flag or its field flags") {
 		t.Errorf("llms.txt section of update does not say the input is required:\n%s", s)
+	}
+}
+
+// layer is one level between an input object and the field below it: a
+// required or optional object, a required or optional list of objects,
+// or a required list of lists.
+type layer struct {
+	kind     string
+	sdl      string // the field's type around %s
+	brackets string // its path notation
+	required bool
+	lists    int
+}
+
+var layers = []layer{
+	{"obj", "%s!", "", true, 0},
+	{"opt", "%s", "", false, 0},
+	{"list", "[%s!]!", "[]", true, 1},
+	{"optlist", "[%s!]", "[]", false, 1},
+	{"grid", "[[%s!]!]!", "[][]", true, 2},
+}
+
+// shape is a path of layers from the argument down to a leaf input
+// object { v: String! }.
+type shape []layer
+
+func (s shape) name() string {
+	var parts []string
+	for _, l := range s {
+		parts = append(parts, l.kind)
+	}
+	return strings.Join(parts, "/")
+}
+
+// needs is the Arg.Needs the generator should give the argument: each
+// required layer's path, and the leaf's v.
+func (s shape) needs() []string {
+	var out []string
+	p := ""
+	for i, l := range s {
+		if p != "" {
+			p += "."
+		}
+		p += fmt.Sprintf("f%d", i+1)
+		if l.required {
+			out = append(out, p)
+		}
+		p += l.brackets
+	}
+	out = append(out, p+".v")
+	slices.Sort(out)
+	return out
+}
+
+// value builds the argument's JSON down to layer stop (exclusive; the
+// layer at stop is left out, or given as an empty list when empty is
+// set), with leaf as the innermost object; it returns the JSON and the
+// concrete path the runner names (f1[0].f2...).
+func (s shape) value(stop int, empty bool, leaf string) (string, string) {
+	inner, at := leaf, ""
+	if stop < len(s) {
+		inner = "{}"
+		if empty {
+			inner = fmt.Sprintf(`{"f%d":[]}`, stop+1)
+		}
+	}
+	for i := min(stop, len(s)) - 1; i >= 0; i-- {
+		v := inner
+		for range s[i].lists {
+			v = "[" + v + "]"
+		}
+		inner = fmt.Sprintf(`{"f%d":%s}`, i+1, v)
+	}
+	for i := range min(stop+1, len(s)) {
+		if at != "" {
+			at += "."
+		}
+		at += fmt.Sprintf("f%d", i+1)
+		if i < stop {
+			at += strings.Repeat("[0]", s[i].lists)
+		}
+	}
+	if stop >= len(s) {
+		at += ".v"
+	}
+	return inner, at
+}
+
+// shapes are every path of one to three layers.
+func shapes() []shape {
+	var out []shape
+	var walk func(s shape)
+	walk = func(s shape) {
+		if len(s) > 0 {
+			out = append(out, slices.Clone(s))
+		}
+		if len(s) == 3 {
+			return
+		}
+		for _, l := range layers {
+			walk(append(s, l))
+		}
+	}
+	walk(nil)
+	return out
+}
+
+// TestRequiredFieldsAtEveryDepth (G2, B4): a required field of an input
+// object is listed in Arg.Needs and checked before sending at every depth
+// and through every shape: required and optional objects, lists of
+// objects, a list inside a list item, lists of lists. A field under an
+// optional object or a list is checked wherever its parent is sent (each
+// item of a list). A required field inside a list item was sent unchecked
+// and the server refused it (exit 9 or 1 instead of 2).
+func TestRequiredFieldsAtEveryDepth(t *testing.T) {
+	t.Parallel()
+	all := shapes()
+	var sdl strings.Builder
+	for i, s := range all {
+		for j, l := range s {
+			fmt.Fprintf(&sdl, "input S%dL%d { f%d: %s }\n", i, j, j+1, fmt.Sprintf(l.sdl, fmt.Sprintf("S%dL%d", i, j+1)))
+		}
+		fmt.Fprintf(&sdl, "input S%dL%d { v: String! }\n", i, len(s))
+	}
+	sdl.WriteString("type Query { ping: Boolean }\ntype Mutation {\n")
+	for i := range all {
+		fmt.Fprintf(&sdl, "  makeS%d(input: S%dL0!): Boolean\n", i, i)
+	}
+	sdl.WriteString("}\n")
+	list := genListWith(t, sdl.String(), commandgen.Config{}, commandgen.Hook(func(m *commandgen.Model) error {
+		m.App.Name = "acme"
+		return nil
+	}))
+	cmds := map[string]*commandspec.Command{}
+	for _, c := range decodeList(t, list).Commands {
+		cmds[c.Field] = c
+	}
+	e := newEnv(t, list)
+	for i, s := range all {
+		field := fmt.Sprintf("makeS%d", i)
+		e.fake.on(field, "true")
+		c := cmds[field]
+		if c == nil {
+			t.Fatalf("no command for %s", field)
+		}
+		var whole *commandspec.Arg
+		for _, a := range c.Args {
+			if a.Name == "input" && a.Field == "" {
+				whole = a
+			}
+		}
+		if !slices.Equal(whole.Needs, s.needs()) {
+			t.Errorf("%s: needs %v, want %v", s.name(), whole.Needs, s.needs())
+		}
+		args := append(strings.Fields(c.Name), "--"+whole.Flag)
+		run := func(js string) result {
+			e.sent = 0
+			return e.run("", append(args, js)...)
+		}
+		// The whole value: it runs.
+		full, _ := s.value(len(s), false, `{"v":"x"}`)
+		if r := run(full); r.code != 0 || e.sent != 1 {
+			t.Errorf("%s: %s: exit %d, sent %d: %s", s.name(), full, r.code, e.sent, r.stderr)
+		}
+		// Each layer left out (and each list layer given empty): refused
+		// naming its path when it is required, sent when it is optional or
+		// a list with no items; the leaf without v is refused.
+		for stop := range len(s) + 1 {
+			for _, empty := range []bool{false, true} {
+				if empty && (stop == len(s) || s[stop].lists == 0) {
+					continue
+				}
+				js, at := s.value(stop, empty, `{}`)
+				r := run(js)
+				refused := stop == len(s) || s[stop].required && !empty
+				switch {
+				case refused && (r.code != commandspec.ExitUsage || e.sent != 0):
+					t.Errorf("%s: %s: exit %d, sent %d, want exit 2 naming input.%s: %s", s.name(), js, r.code, e.sent, at, r.stderr)
+				case refused && !strings.Contains(r.errLine(t).Message, "input."+at+":") && !strings.Contains(r.errLine(t).Message, "input."+at+",") && !strings.HasSuffix(r.errLine(t).Message, "input."+at):
+					t.Errorf("%s: %s: error %q does not name input.%s", s.name(), js, r.errLine(t).Message, at)
+				case !refused && (r.code != 0 || e.sent != 1):
+					t.Errorf("%s: %s: exit %d, sent %d, want it sent: %s", s.name(), js, r.code, e.sent, r.stderr)
+				}
+			}
+		}
+	}
+}
+
+// TestRequiredFieldsInItemsNamed (B4): help, describe --json and llms.txt
+// name a required field of list items as phones[].number, and an error
+// names the item that lacks it.
+func TestRequiredFieldsInItemsNamed(t *testing.T) {
+	t.Parallel()
+	const sdl = `
+input TagInput { label: String! }
+input PhoneInput { number: String! kind: String tags: [TagInput!] }
+input NewUser { name: String! phones: [PhoneInput!]! }
+type User { id: ID! }
+type Query { user(id: ID!): User }
+type Mutation { createUser(input: NewUser!): User! }
+`
+	e := newEnv(t, genListWith(t, sdl, commandgen.Config{Naming: commandgen.Naming{Command: commandgen.GroupVerb()}}, commandgen.Hook(func(m *commandgen.Model) error {
+		m.App.Name = "acme"
+		return nil
+	})))
+	e.fake.on("createUser", `{"id":"1"}`)
+	const want = "must hold phones, phones[].number, phones[].tags[].label"
+	if help := e.run("", "user", "create", "--help").stdout; !strings.Contains(help, want) {
+		t.Errorf("help does not say %q:\n%s", want, help)
+	}
+	if js := e.run("", "describe", "--json", "user", "create").stdout; !strings.Contains(js, `"needs":["phones","phones[].number","phones[].tags[].label"]`) {
+		t.Errorf("describe --json lacks the item fields:\n%s", js)
+	}
+	if s := llmsSection(e.run("", "describe", "--llms").stdout, "acme", "user create"); !strings.Contains(s, want) {
+		t.Errorf("llms.txt does not say %q:\n%s", want, s)
+	}
+	r := e.run("", "user", "create", "--name", "a", "--input-json", `{"phones":[{"number":"1"},{"kind":"home","tags":[{"label":"x"},{}]}]}`)
+	if r.code != commandspec.ExitUsage || e.sent != 0 {
+		t.Fatalf("exit %d, sent %d: %s", r.code, e.sent, r.stderr)
+	}
+	if msg := r.errLine(t).Message; !strings.Contains(msg, "needs input.phones[1].number, input.phones[1].tags[1].label: give them in --input-json") {
+		t.Errorf("error %q does not name the items", msg)
+	}
+}
+
+// TestRequiredFieldUnderOptionalObject (B4): a required field of an
+// optional input object that has a flag of its own (flattened) is checked
+// when the object is sent, by its flags or its JSON, and the error names
+// that flag too; leaving the object out runs.
+func TestRequiredFieldUnderOptionalObject(t *testing.T) {
+	t.Parallel()
+	const sdl = `
+input SizeInput { width: Int! height: Int! }
+input WidgetInput { name: String! size: SizeInput }
+type Widget { id: ID! }
+type Query { widget(id: ID!): Widget }
+type Mutation { createWidget(input: WidgetInput!): Widget! }
+`
+	two := 2
+	e := newEnv(t, genListWith(t, sdl, commandgen.Config{Naming: commandgen.Naming{Command: commandgen.GroupVerb()}, InputObjects: commandgen.InputObjects{Flatten: &two}}, commandgen.Hook(func(m *commandgen.Model) error {
+		m.App.Name = "acme"
+		return nil
+	})))
+	e.fake.on("createWidget", `{"id":"1"}`)
+	for _, tc := range []struct {
+		args []string
+		want string // "" runs
+	}{
+		{[]string{"--name", "a"}, ""},
+		{[]string{"--name", "a", "--width", "3", "--height", "4"}, ""},
+		{[]string{"--name", "a", "--width", "3"}, "needs input.size.height: give it in --height or --input-json"},
+		{[]string{"--name", "a", "--input-json", `{"size":{}}`}, "needs input.size.height, input.size.width: give them in --height or --width or --input-json"},
+	} {
+		e.sent = 0
+		r := e.run("", append([]string{"widget", "create"}, tc.args...)...)
+		switch {
+		case tc.want == "" && (r.code != 0 || e.sent != 1):
+			t.Errorf("%v: exit %d, sent %d: %s", tc.args, r.code, e.sent, r.stderr)
+		case tc.want != "" && (r.code != commandspec.ExitUsage || e.sent != 0):
+			t.Errorf("%v: exit %d, sent %d, want exit 2: %s", tc.args, r.code, e.sent, r.stderr)
+		case tc.want != "" && !strings.Contains(r.errLine(t).Message, tc.want):
+			t.Errorf("%v: error %q, want %q", tc.args, r.errLine(t).Message, tc.want)
+		}
 	}
 }

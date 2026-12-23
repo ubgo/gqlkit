@@ -42,8 +42,13 @@ not paged (fetched once, as the server answers):
 hints (nothing changed; a hook can switch these on):
   widget delete: deleteWidget looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
 notes:
+  command archive-widgets: mutation archiveWidgets has no known verb (rename it in a hook to choose)
   command help-query: query help would be "help get", which is taken; named "help-query" (rename it in a hook to choose)
+  command reset-demo: mutation resetDemo has no known verb (rename it in a hook to choose)
   command sales-report get: --help (argument help) clashes with cobra's --help; named --arg-help (set its Flag in a hook to choose)
+  command sales-report get: query salesReport has no known verb (rename it in a hook to choose)
+  command tag-widgets: mutation tagWidgets has no known verb (rename it in a hook to choose)
+  command widget-count get: query widgetCount has no known verb (rename it in a hook to choose)
 `
 
 // shapedSummary is what `go run ./gen` prints once every hook ran.
@@ -82,7 +87,7 @@ func TestGeneratedLines(t *testing.T) {
 		80:  `				NoFlags: []string{"jq", "json"},`,
 		89:  `				Hidden:   true,`,
 		125: `				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},`,
-		249: `				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},`,
+		250: `				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},`,
 	} {
 		if n > len(lines) || lines[n-1] != want {
 			t.Errorf("commands_gen.go:%d is not %q: update the grep output in docs/commands/generator.md", n, want)
@@ -96,6 +101,7 @@ func TestMistakes(t *testing.T) {
 	want := map[shape.Mistake]string{
 		shape.MistakeDropRequired: "commandgen: mutation deleteWidget: FilterArgs drops id, which is required and has no default",
 		shape.MistakeNameClash:    `commandgen: command "widget ls" is given by both query widgets and query widgetCount; rename one in a hook`,
+		shape.MistakeFlagClash:    "commandgen: command widget create: --width is given by both argument input.size.width and argument input.size.height; a flag name a hook sets is never renamed: give one another Flag in a hook",
 		shape.MistakeNoHelp: "commandgen: RequireHelp: 1 without help (describe it in the schema, or set Doc, Summary or GroupSummaries in a hook):\n" +
 			"  widget import: --file has no help",
 		shape.MistakeBadNoFlag: `commandgen: command report sales: NoFlags: "dryrun" is not one of output, json, jq, select, all, limit, yes, confirm, dry-run, show-secrets, no-headers`,

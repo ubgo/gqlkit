@@ -168,7 +168,7 @@ func TestHookChecks(t *testing.T) {
 		hook func(m *Model) error
 		want string
 	}{
-		{"two flags one name", on("setVariable", func(_ *Model, c *commandspec.Command) error { c.Arg("mode").Flag = "key"; return nil }), ""},
+		{"two flags one name", on("setVariable", func(_ *Model, c *commandspec.Command) error { c.Arg("mode").Flag = "key"; return nil }), "--key is given by both argument key and argument mode"},
 		{"long short", on("setVariable", func(_ *Model, c *commandspec.Command) error { c.Arg("key").Short = "kk"; return nil }), "must be one letter"},
 		{"bad document", on("variable", func(_ *Model, c *commandspec.Command) error { c.Document = "query { nope }"; return nil }), "invalid document"},
 		{"unknown runner flag", on("variable", func(_ *Model, c *commandspec.Command) error { c.NoFlags = []string{"verbose"}; return nil }), "NoFlags"},
@@ -180,17 +180,7 @@ func TestHookChecks(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			res, err := gen(t, hookSDL, Hook(named), Hook(tc.hook))
-			if tc.want == "" {
-				// A flag clash a hook makes is renamed, with a note.
-				if err != nil {
-					t.Fatal(err)
-				}
-				if !strings.Contains(strings.Join(res.Summary.Notes, "\n"), "--key (argument mode) clashes") {
-					t.Fatalf("no clash note: %v", res.Summary.Notes)
-				}
-				return
-			}
+			_, err := gen(t, hookSDL, Hook(named), Hook(tc.hook))
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("err = %v, want %q", err, tc.want)
 			}

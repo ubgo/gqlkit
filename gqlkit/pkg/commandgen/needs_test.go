@@ -18,8 +18,9 @@ type Query { thing(id: ID!): Thing }
 type Mutation { createThing(input: NewThing!): Thing! updateThing(id: ID!, input: ThingPatch!): Thing! }
 `
 
-// TestRequiredObjectFieldsNoted (G2): the required input fields no flag
-// of their own gives are on the whole-object argument (Arg.Needs), a
+// TestRequiredObjectFieldsNoted (G2, B4): the required input fields no flag
+// of their own gives, in list items and optional objects too, are on the
+// whole-object argument (Arg.Needs), a
 // required input object with no required field flag is marked required,
 // and the summary notes them per command, at every flatten level.
 func TestRequiredObjectFieldsNoted(t *testing.T) {
@@ -28,9 +29,9 @@ func TestRequiredObjectFieldsNoted(t *testing.T) {
 		arg   string
 		needs []string
 	}{
-		0: {"input", []string{"name", "owner", "owner.name", "parts"}},
-		1: {"input", []string{"owner", "owner.name", "parts"}},
-		2: {"input", []string{"owner", "parts"}},
+		0: {"input", []string{"extra.name", "name", "owner", "owner.name", "parts", "parts[].sku"}},
+		1: {"input", []string{"extra.name", "owner", "owner.name", "parts", "parts[].sku"}},
+		2: {"input", []string{"extra.name", "owner", "parts", "parts[].sku"}},
 	} {
 		res, err := genWith(t, needsSDL, Config{Naming: Naming{Command: GroupVerb()}, InputObjects: InputObjects{Flatten: &levels}})
 		if err != nil {
@@ -47,7 +48,12 @@ func TestRequiredObjectFieldsNoted(t *testing.T) {
 			t.Errorf("flatten %d: whole input needs %v, want %v", levels, whole, want.needs)
 		}
 		// With no field flags (flatten 0) every field is the JSON's: no note.
-		note := "thing create: " + strings.Join(prefixed("input.", want.needs), ", ") + " are required and only --" + whole.Flag + " gives them"
+		// A field with its own flag (extra.name at flatten 2) is not in the note.
+		noted := want.needs
+		if levels == 2 {
+			noted = noted[1:]
+		}
+		note := "thing create: " + strings.Join(prefixed("input.", noted), ", ") + " are required and only --" + whole.Flag + " gives them"
 		if slices.Contains(res.Summary.Notes, note) != (levels > 0) {
 			t.Errorf("flatten %d: summary notes %q, want %q: %v", levels, res.Summary.Notes, note, levels > 0)
 		}

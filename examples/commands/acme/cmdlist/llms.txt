@@ -114,10 +114,11 @@ List todos
 - `--min-priority` int
 - `--has-tag` string
 - `--filter-json` JSON, @file or -: The whole TodoFilter; field flags override its fields
+- `--limit` int, page size and stop: API argument pagination.limit, default 10
 - `--offset` int
 - `--pagination-json` JSON, @file or -: The whole PaginationInput; field flags override its fields
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 Runner flags here: `--select`, `--no-headers`.
 

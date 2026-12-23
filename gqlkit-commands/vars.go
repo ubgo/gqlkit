@@ -160,61 +160,6 @@ func positionals(c *commandspec.Command) []*commandspec.Arg {
 	return out
 }
 
-// checkRequired refuses a call that leaves out a required argument, a
-// required input object no flag gave, or a required field only the
-// object's JSON gives (Arg.Needs), naming the flag that gives it.
-func checkRequired(c *commandspec.Command, vars map[string]any) error {
-	for _, a := range c.Args {
-		if !a.Required || a.Kind == commandspec.ArgObject {
-			continue
-		}
-		if _, ok := getVar(vars, a); !ok {
-			return usage("%s: %s is required", c.Name, argLabel(a))
-		}
-	}
-	for _, a := range c.Args {
-		if a.Field != "" || a.Kind != commandspec.ArgObject && len(a.Needs) == 0 {
-			continue
-		}
-		obj, sent := vars[a.Var]
-		if !sent {
-			if a.Kind == commandspec.ArgObject && a.Needed() {
-				return usage("%s: %s is required: give %s or its field flags", c.Name, a.Name, argLabel(a))
-			}
-			continue
-		}
-		var missing []string
-		for _, p := range a.Needs {
-			// A field of a missing object is not named again.
-			under := slices.ContainsFunc(missing, func(m string) bool { return strings.HasPrefix(a.Name+"."+p, m+".") })
-			if !under && !hasPath(obj, p) {
-				missing = append(missing, a.Name+"."+p)
-			}
-		}
-		switch {
-		case len(missing) == 1:
-			return usage("%s: needs %s: give it in %s", c.Name, missing[0], argLabel(a))
-		case len(missing) > 1:
-			return usage("%s: needs %s: give them in %s", c.Name, strings.Join(missing, ", "), argLabel(a))
-		}
-	}
-	return nil
-}
-
-// hasPath reports whether a dotted path holds a value that is not null.
-func hasPath(v any, path string) bool {
-	for _, p := range strings.Split(path, ".") {
-		obj, ok := v.(map[string]any)
-		if !ok {
-			return false
-		}
-		if v, ok = obj[p]; !ok || v == nil {
-			return false
-		}
-	}
-	return true
-}
-
 func boolInt(b bool) int {
 	if b {
 		return 1

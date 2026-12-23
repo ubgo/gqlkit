@@ -183,6 +183,7 @@ Decision pages: which option fits which situation, with a guide and an example p
 | [Flags, values or lookups](choosing/commands-values.md) | where an argument's value comes from: a flag, a default, a shared value, the app, or a lookup |
 | [Which output format and masking mode](choosing/commands-output.md) | formats and masking for people, scripts and AI agents |
 | [How to handle secrets](choosing/commands-secrets.md) | tokens, secret arguments, secret fields, logs and the agent's mask mode |
+| [Time or date argument](choosing/commands-time-arguments.md) | which kind a time scalar gets, and what `7d`, `+7d`, a day or a full time sends |
 
 ## Reference
 

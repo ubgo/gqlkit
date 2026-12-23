@@ -14,8 +14,8 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// limitHelp is the help of the runner's --limit, also where it fills a
-// paged command's page-size argument.
+// limitHelp is the help of the runner's --limit; where it fills a paged
+// command's page-size argument, commandspec.PageSizeHelp says more.
 const limitHelp = "stop after N items"
 
 // pflagString is pflag's type name of a string flag.
@@ -184,7 +184,11 @@ func (inv *invocation) fittingFlags(cc *cobra.Command, c *commandspec.Command, a
 		add(commandspec.FlagAll, func(n, s string) { fs.BoolVarP(&g.all, n, s, false, "follow every page") })
 	}
 	if fits(commandspec.FlagLimit) {
-		add(commandspec.FlagLimit, func(n, s string) { fs.VarP((*itemCount)(&g.limit), n, s, limitHelp) })
+		help := limitHelp
+		if a := c.PageSizeArg(); a != nil {
+			help = commandspec.PageSizeHelp(a)
+		}
+		add(commandspec.FlagLimit, func(n, s string) { fs.VarP((*itemCount)(&g.limit), n, s, help) })
 	}
 	if fits(commandspec.FlagYes) {
 		add(commandspec.FlagYes, func(n, s string) { fs.BoolVarP(&g.yes, n, s, false, "answer yes to confirmations") })
@@ -315,16 +319,24 @@ func (inv *invocation) checkCustom(cc *cobra.Command, c *commandspec.Command, ct
 	return nil
 }
 
-// argFlags mounts the flags of a generated command's arguments.
-func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command) {
+// argFlags mounts the flags of a generated command's arguments. Under a
+// bare group (group), which takes no words, a positional argument's help
+// names only its flag.
+func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command, group bool) {
 	for _, a := range c.Args {
 		if a.Flag == "" || fs.Lookup(a.Flag) != nil {
 			continue
 		}
-		doc := inv.argHelp(a)
+		h := a
+		if group && a.Positional > 0 {
+			flagOnly := *a
+			flagOnly.Positional, flagOnly.Variadic = 0, false
+			h = &flagOnly
+		}
+		doc := inv.argHelp(h)
 		switch {
 		case a.Secret:
-			fs.BoolP(a.Flag+"-stdin", a.Short, false, inv.secretHelp(a))
+			fs.BoolP(a.Flag+"-stdin", a.Short, false, inv.secretHelp(h))
 			fs.String(a.Flag, "", "")
 			_ = fs.MarkHidden(a.Flag)
 		case a.Bool != nil || a.Invert != nil || (a.Kind == commandspec.ArgBool && !a.List):

@@ -326,9 +326,9 @@ func (inv *invocation) describeArg(a *commandspec.Arg) *output.Object {
 	}
 	switch {
 	case a.Global == commandspec.FlagLimit:
-		// The runner's --limit (stop after N items) fills the page size;
-		// the API's text is about one page.
-		f.Set("doc", limitHelp)
+		// The runner's --limit fills the page size: one flag, the page
+		// size and the stop, with the API argument's own text.
+		f.Set("doc", commandspec.PageSizeHelp(a))
 	case a.Doc != "":
 		f.Set("doc", a.Doc)
 	}

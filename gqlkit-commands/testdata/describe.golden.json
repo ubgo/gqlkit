@@ -96,7 +96,7 @@
           "arg": "limit",
           "type": "Int",
           "kind": "int",
-          "doc": "stop after N items"
+          "doc": "page size and stop: API argument limit"
         },
         {
           "flag": "cursor",
@@ -706,7 +706,7 @@
           "arg": "limit",
           "type": "Int",
           "kind": "int",
-          "doc": "stop after N items"
+          "doc": "page size and stop: API argument limit"
         },
         {
           "flag": "offset",

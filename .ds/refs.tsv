@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=6 repo=gqlkit commit=2efbd4e scanned_at=2026-12-23T05:53:59Z
+# docsync refs format=2 extract=6 repo=gqlkit commit=1af6edb scanned_at=2026-12-23T06:51:45Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 header-686qr8zv	gqlkit	docs/commands/example-walkthrough.md	69	block	block		d5bcb6b85d41e9c82fd7e6ec536c35046cef6c93dcd641e60000708fada73b74			id=header-686qr8zv
 inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	294	block	block	9afe552f9da12ffac64d0d03069c93d14da6bb5ce88be5063c9990ab2cb17adb	8c5d973bfd165f9bf0200ea820aee1054ff1982a907bc3dfaad7d565bdd8c397			id=inputs-5a9zjvkd
@@ -15,7 +15,7 @@ shaping-dropproxyargs-dunbngwb	gqlkit	docs/commands/hooks.md	88	block	block		e9b
 shaping-dropstafffields-zu3qbrdd	gqlkit	docs/commands/hooks.md	98	block	block		991d5fc5940c83a0bf98c9648b3c77365b7c8be33037d25745288f45ff231b69			id=shaping-dropstafffields-zu3qbrdd
 shaping-names-vhuznjwr	gqlkit	docs/commands/hooks.md	123	block	block		15c933f85c1d29953a8177fda610d6f2ae40ebe2e432c1f5b5c5219c9726f9db			id=shaping-names-vhuznjwr
 shaping-positions-meudztve	gqlkit	docs/commands/hooks.md	180	block	block		743d564e4682fc62a2ab9759f3c27b0bce9fab2841a98dc6c5af5ef00fb24f84			id=shaping-positions-meudztve
-shaping-safety-stpyuqf6	gqlkit	docs/commands/hooks.md	206	block	block		0e5493da6faaca40277a81f25353316192547cbf76affea2d52c6bea4a3a271a			id=shaping-safety-stpyuqf6
+shaping-safety-stpyuqf6	gqlkit	docs/commands/hooks.md	206	block	block	1576e1bcb28eb052e0058312926aa3a53c37c9fb205ddf2a89eca08392b1d274	0e5493da6faaca40277a81f25353316192547cbf76affea2d52c6bea4a3a271a			id=shaping-safety-stpyuqf6
 shaping-forceddelete-6pf4kxcy	gqlkit	docs/commands/hooks.md	225	block	block		e166910b150ad20ac389b9af16ef238494cb51bec2406c43e4a1f5eb39463663			id=shaping-forceddelete-6pf4kxcy
 shaping-trim-s8f9bu74	gqlkit	docs/commands/hooks.md	259	block	block		05bc8b05c12508e95100a3c72724b0c312cd1615ff5da1800ca9c7db09a4aa21			id=shaping-trim-s8f9bu74
 shaping-documents-bvbfazk9	gqlkit	docs/commands/hooks.md	306	block	block		f47f00f37a82f55fe9a6f6dee4ee33e25f89ef42756c79fbd58db35945d48c1f			id=shaping-documents-bvbfazk9

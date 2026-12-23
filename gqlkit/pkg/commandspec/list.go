@@ -6,6 +6,7 @@
 package commandspec
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -188,12 +189,14 @@ type Arg struct {
 	// this flag or its field flags; the generator sets it only when no
 	// required field flag already makes that so.
 	Required bool `json:"required,omitempty"`
-	// Needs are the required fields of an input-object argument (dotted,
-	// from the argument: "parts", "owner.name") that no flag of their own
-	// gives: objects, lists of objects, fields deeper than
-	// Config.InputObjects.Flatten. Only the JSON of this argument's flag
-	// gives them; the runner refuses a call that sends the object without
-	// one (exit 2), and help, describe and llms.txt name them.
+	// Needs are the required fields of an input-object argument that no
+	// flag of their own gives, as paths from the argument, dotted, with []
+	// for each list level ("parts", "owner.name", "phones[].number"):
+	// objects, lists of objects, fields deeper than
+	// Config.InputObjects.Flatten, fields of list items and of optional
+	// objects. A path is checked wherever its parent is sent (each item of
+	// a list); the runner refuses a call that lacks one (exit 2), and help,
+	// describe and llms.txt name them.
 	Needs []string `json:"needs,omitempty"`
 	// Default is a plain JSON value: string, float64, bool, []any,
 	// map[string]any, or int64 for a whole number a float64 would round.
@@ -280,6 +283,29 @@ func MatchLabel(a *Arg) string {
 		return "--" + a.Flag
 	}
 	return a.Name
+}
+
+// PageSizeArg is the page-size argument the runner's --limit fills
+// (Arg.Global), or nil.
+func (c *Command) PageSizeArg() *Arg {
+	for _, a := range c.Args {
+		if a.Global == FlagLimit {
+			return a
+		}
+	}
+	return nil
+}
+
+// PageSizeHelp is the help of the runner's --limit where it fills a paged
+// command's page-size argument (PageSizeArg): one flag, the page size and
+// the stop, with the argument's name, default and own text, in help,
+// describe and llms.txt alike.
+func PageSizeHelp(a *Arg) string {
+	s := "page size and stop: API argument " + a.Name
+	if a.Default != nil {
+		s += fmt.Sprintf(", default %v", a.Default)
+	}
+	return s + docSuffix(a.Doc)
 }
 
 // MatchArg is the argument a confirmation with Match asks to be typed

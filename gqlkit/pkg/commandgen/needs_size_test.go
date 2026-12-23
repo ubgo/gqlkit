@@ -12,14 +12,30 @@ import (
 // 2^depth of them, and the secret-field hints walked every path too: a
 // fuzzed schema ran the generator out of memory. Both walks stay small
 // and generation quick however the types nest.
+//
+// The walk also enters optional objects and list items (B4), which add no
+// path of their own: diamonds of them, and a type that holds itself
+// through a list, stay bounded too.
 func TestNeedsOfNestedDiamondsStaySmall(t *testing.T) {
 	t.Parallel()
+	for _, field := range []string{"T%d!", "T%d", "[T%d!]", "[[T%d]!]!"} {
+		for _, leaf := range []string{"String!", "String"} {
+			t.Run(field+" "+leaf, func(t *testing.T) {
+				t.Parallel()
+				needsStaySmall(t, field, leaf)
+			})
+		}
+	}
+}
+
+func needsStaySmall(t *testing.T, field, leaf string) {
 	const depth = 40
 	var b strings.Builder
 	for i := range depth {
-		fmt.Fprintf(&b, "input T%d { a: T%d! b: T%d! }\n", i, i+1, i+1)
+		ft := fmt.Sprintf(field, i+1)
+		fmt.Fprintf(&b, "input T%d { a: %s b: %s self: [T%d!] }\n", i, ft, ft, i)
 	}
-	fmt.Fprintf(&b, "input T%d { x: String! }\n", depth)
+	fmt.Fprintf(&b, "input T%d { x: %s }\n", depth, leaf)
 	b.WriteString("type Thing { id: ID! }\ntype Query { thing: Thing }\ntype Mutation { make(input: T0!): Thing! }\n")
 	start := time.Now()
 	res, err := genWith(t, b.String(), Config{})

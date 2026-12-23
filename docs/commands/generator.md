@@ -1,6 +1,6 @@
 # Generator reference
 
-`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. You call it from a program of your own, `gen/main.go`, run with `go run ./gen`. There is no config file: the config is Go, and so is every change to the generated commands.
+`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. You call it from your own `gen/main.go` (`go run ./gen`); the config and every change to the commands are Go.
 
 This page is the reference: every option, field and check. To learn the hooks step by step on a runnable example, read [Shape the generated commands](hooks.md) first.
 
@@ -75,7 +75,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 | `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (the shaping example builds them from a root: `shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in its test). A glob that matches nothing fails. |
 | `Output` | `string` | required | Folder the files are written to (created when missing). |
 | `Package` | `string` | base name of `Output` | Go package name of the generated code; an `Output` such as `cmd-list` fails until it is set. |
-| `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgJSON`), e.g. `{"DateTime": commandspec.ArgTime}`. Any other custom scalar is a string flag. |
+| `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDate`, `ArgJSON`). `ArgTime` sends RFC 3339, `ArgDate` a day: `{"Date": commandspec.ArgDate}` ([time or date](../choosing/commands-time-arguments.md)). Any other is a string flag. |
 | `Naming` | `commandgen.Naming` | kebab case | How names become command and flag names. |
 | `InputObjects` | `commandgen.InputObjects` | one flag per field | How input-object arguments become flags. `Naming` and `InputObjects` act before the first hook, so a hook that wants other flag names sets `Arg.Flag`. |
 | `Flags` | `map[string]commandspec.FlagSetting` | the defaults | The app's [translation flag](#translation-flags) settings, the same value it passes to `Mount` as `Options.Flags` (`commands.FlagName` is this type). The generated `llms.txt` names the flags, their scope and the commands that take them otherwise with it, and the summary's clash notes use the app's names; a hook does not change it. Refused like `Mount` refuses it. |
@@ -88,7 +88,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 
 | `InputObjects` field | Default | Meaning |
 |---|---|---|
-| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects and lists of objects go through the whole-object flag, and the required ones among them are checked before sending (`Arg.Needs`). `commandspec.Ptr(0)` leaves only that flag. |
+| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects and lists of objects go through the whole-object flag, and their required fields, in list items too, are checked before sending (`Arg.Needs`). `commandspec.Ptr(0)` leaves only that flag. |
 | `Prefix bool` | false | Put the argument's name before every field's flag (`--input-title`). Without it a field has the prefix only where its flag would clash. |
 | `WholeFlag string` | `<arg>-json` | The flag that takes the whole object as JSON; `<arg>` is the argument's flag name. |
 
@@ -210,7 +210,7 @@ Every field is written into the generated code.
 | `Var`, `Field` | the variable and the input field path | Where the value goes. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
 | `Required` | non-null with no default | Missing: exit 2. Help says "required" only when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`) it means the object must be sent, by that flag or its field flags ("required: this flag or its field flags"); it is set only when no required field flag already says so. |
-| `Needs` | the required fields no flag of their own gives | On a whole-object or JSON argument: dotted field paths (`parts`, `owner.name`) that are objects, lists of objects or deeper than `Flatten`. A call that sends the object without one is refused with exit 2 before anything is sent, naming the field and the flag (`needs input.parts: give it in --input-json`); help, `describe --json` (`needs`) and `llms.txt` say "must hold ...", and the summary notes them per command. At most 64 paths: input types that reach one type twice nest into more, and the server checks the rest. |
+| `Needs` | the required fields no flag of their own gives | On a whole-object or JSON argument: paths with `[]` per list level (`parts`, `owner.name`, `phones[].number`), at every depth, in list items and optional objects too. Each is checked wherever its parent is sent (every list item). A call lacking one is refused with exit 2 before sending, naming where and the flag (`needs input.phones[1].number: give it in --input-json`); help, `describe --json` (`needs`) and `llms.txt` say "must hold ...". A type inside itself is checked once; past 64 paths the server checks the rest. |
 | `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`). A default on a `Required` argument is always sent. |
 | `Choices` | enum values | Allowed values. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` means no flag. |
@@ -239,7 +239,7 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `ListVerb` | `""` (`list`) | The verb a bare group (`acme todo`) runs. |
 | `Flags.Lists.Comma` | `enums` | A list flag repeats (`--tag a --tag b`); which also split at commas: `enums`, `all`, `none`. |
 | `Flags.Enums.CaseInsensitive` | true | `--role admin` is `ADMIN`. |
-| `Flags.Time.Relative` | true | Time arguments also take ages (`24h`, `7d`). |
+| `Flags.Time.Relative` | true | Time and date arguments take ages: `7d` ago, `+7d` ahead. |
 | `Flags.FileRef` | `@` | `@path` reads a file in JSON flags and file arguments only; `""` turns it off. |
 | `Output.Default.TTY` | table for lists, json otherwise | Format on a terminal. |
 | `Output.Default.Pipe` | `json` | Format in a pipe (compact). |
@@ -347,14 +347,14 @@ A template that fails, or writes Go that does not parse, fails generation.
 | `Paged` | Paged commands and their style. |
 | `Unpaged` | List-like commands left unpaged. |
 | `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`); a hint disappears once acted on. |
-| `Notes` | Renamed flags or commands, API arguments that keep a translation flag's name, skipped subscriptions. |
+| `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, skipped subscriptions. |
 
 ## Checks after the hooks
 
 After the last hook the generator fills defaults and checks the whole list; every problem fails `Generate`, naming the command:
 
 - names: two commands, aliases or a built-in on one path; a command that is also a group;
-- flags: a flag or short form used twice, `help` or `-h` taken, a short form that is not one letter;
+- flags: a flag a hook named that another flag of the command has (two names the generator chose are renamed instead, with a note), a short form used twice, `help` or `-h` taken, a short form that is not one letter;
 - positions: a gap, a required one after an optional one, a secret that is positional;
 - documents: every command, lookup and fallback document is valid against the schema;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read;
@@ -402,7 +402,7 @@ $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
 80:				NoFlags: []string{"jq", "json"},
 89:				Hidden:   true,
 125:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-249:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
+250:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
 Every setting a hook made is a plain field in the generated code, and a Go function (`shape.ForcedDelete`) is a reference the generated file imports. `go run ./gen -bare` prints the summary of the config alone, before any hook.

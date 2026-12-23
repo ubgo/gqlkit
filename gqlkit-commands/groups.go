@@ -43,7 +43,7 @@ func (inv *invocation) mount(root *cobra.Command) error {
 	for group := range inv.ours {
 		for _, sub := range group.Commands() {
 			if c := specOf[sub]; c != nil && sub.Name() == inv.listVerb() {
-				inv.ownCommandFlags(group, c)
+				inv.ownCommandFlags(group, c, true)
 				inv.groupList[group] = c
 				if err := inv.translationFlags(root, group, c); err != nil {
 					errs = append(errs, err.Error())
@@ -216,7 +216,7 @@ func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Co
 		Args:    cobra.ArbitraryArgs,
 		Example: indentExamples(c.Examples),
 	}
-	inv.ownCommandFlags(cmd, c)
+	inv.ownCommandFlags(cmd, c, false)
 	command := c
 	cmd.RunE = func(cc *cobra.Command, args []string) error {
 		return inv.runEntry(cc, command, args)
@@ -225,15 +225,15 @@ func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Co
 }
 
 // ownCommandFlags mounts a list command's own flags on cmd (the command,
-// or the bare group that runs it): its values', its arguments', its format
-// flag and its custom flags, with completion of their choices.
-func (inv *invocation) ownCommandFlags(cmd *cobra.Command, c *commandspec.Command) {
+// or the bare group that runs it, group): its values', its arguments', its
+// format flag and its custom flags, with completion of their choices.
+func (inv *invocation) ownCommandFlags(cmd *cobra.Command, c *commandspec.Command, group bool) {
 	fs := cmd.Flags()
 	inv.valueFlags(fs, c.Values)
 	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
 		inv.customFlags(fs, c.Custom)
 	} else {
-		inv.argFlags(fs, c)
+		inv.argFlags(fs, c, group)
 		if c.Output != nil && c.Output.FormatFlag != "" {
 			fs.StringP(c.Output.FormatFlag, c.Output.FormatShort, "", "output format (same as -o)")
 		}

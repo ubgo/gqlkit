@@ -319,9 +319,15 @@ func neededNotes(c *commandspec.Command) []string {
 		if a.Kind != commandspec.ArgObject || len(a.Needs) == 0 || a.Flag == "" {
 			continue
 		}
-		fields := make([]string, len(a.Needs))
-		for i, n := range a.Needs {
-			fields[i] = a.Name + "." + n
+		var fields []string
+		for _, n := range a.Needs {
+			// A field under an optional object may have its own flag.
+			if !slices.ContainsFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == n && f.Flag != "" }) {
+				fields = append(fields, a.Name+"."+n)
+			}
+		}
+		if len(fields) == 0 {
+			continue
 		}
 		verb := "are required and only --" + a.Flag + " gives them"
 		if len(fields) == 1 {

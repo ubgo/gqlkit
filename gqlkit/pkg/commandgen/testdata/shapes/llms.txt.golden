@@ -44,9 +44,10 @@ Runner flags here: `--select`, `--no-headers`.
 
 List gadget results
 
+- `--limit` int, page size and stop: API argument limit
 - `--cursor` string
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 Runner flags here: `--select`, `--no-headers`.
 
@@ -137,7 +138,7 @@ Create a widget
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
 - `--tags` list of string
 - `--meta` JSON, @file or -
-- `--input-json` JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input-json` must hold parts[].label, JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
@@ -164,7 +165,7 @@ Widgets in Relay pages.
 - `--name` string
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
 - `--tags` list of string
-- `--filter-after` time, RFC 3339 or YYYY-MM-DD, or an age: 7d ago, +7d ahead: Created after this time.
+- `--filter-after` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w): Created after this time.
 - `--filter-json` JSON, @file or -: The whole WidgetFilter; field flags override its fields
 
 Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
@@ -191,7 +192,7 @@ Update a widget
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
 - `--tags` list of string
 - `--meta` JSON, @file or -
-- `--input-json` JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input-json` must hold parts[].label, JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 

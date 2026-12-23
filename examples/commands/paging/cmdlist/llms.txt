@@ -38,9 +38,10 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 
 Activity in cursor pages; this fake server repeats a cursor on page 2.
 
+- `--limit` int, page size and stop: API argument limit
 - `--after` string
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 Runner flags here: `--select`, `--no-headers`.
 
@@ -59,9 +60,10 @@ Runner flags here: `--select`, `--no-headers`.
 
 Customers in cursor pages.
 
+- `--limit` int, page size and stop: API argument limit
 - `--after` string
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 Runner flags here: `--select`, `--no-headers`.
 
@@ -89,9 +91,10 @@ Runner flags here: `--select`, `--no-headers`.
 
 Invoices in offset pages; this fake server fails one invoice on page 2.
 
+- `--limit` int, page size and stop: API argument limit
 - `--offset` int
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 Runner flags here: `--select`, `--no-headers`.
 
@@ -110,9 +113,10 @@ Runner flags here: `--select`, `--no-headers`.
 
 Orders in offset pages.
 
+- `--limit` int, page size and stop: API argument limit
 - `--offset` int
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 Runner flags here: `--select`, `--no-headers`.
 

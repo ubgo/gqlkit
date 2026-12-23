@@ -169,7 +169,7 @@ $ acme todo delete 1 < /dev/null
 Start with [the overview](./docs/commands/README.md) and [getting started](./docs/commands/getting-started.md); the worked example is [`examples/commands/acme/`](./examples/commands/acme/README.md). Then:
 
 - [Commands learning path](./docs/README.md#commands-learning-path): twelve steps from a first generated command to a production command line, each with a guide and a runnable example module.
-- Choosing guides: [Send or HTTPSender](./docs/choosing/commands-sender.md), [which paging style](./docs/choosing/commands-paging-style.md), [flags, values or lookups](./docs/choosing/commands-values.md), [output format and masking](./docs/choosing/commands-output.md), [secrets](./docs/choosing/commands-secrets.md), [which extension point](./docs/choosing/commands-extension-point.md).
+- Choosing guides: [Send or HTTPSender](./docs/choosing/commands-sender.md), [which paging style](./docs/choosing/commands-paging-style.md), [flags, values or lookups](./docs/choosing/commands-values.md), [output format and masking](./docs/choosing/commands-output.md), [secrets](./docs/choosing/commands-secrets.md), [time or date argument](./docs/choosing/commands-time-arguments.md), [which extension point](./docs/choosing/commands-extension-point.md).
 - [Feature reference: command lines](./docs/reference/features.md#command-lines-commandgen-gqlkit-commands): every feature with its guide and example.
 
 ## Why GQLKit?

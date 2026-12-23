@@ -46,7 +46,8 @@ type Config struct {
 	// base name of Output.
 	Package string
 	// Scalars maps a custom scalar to how its flag is parsed: one of
-	// commandspec.ScalarKinds ("DateTime": commandspec.ArgTime). Any other
+	// commandspec.ScalarKinds ("DateTime": commandspec.ArgTime, sent as
+	// RFC 3339; "Date": commandspec.ArgDate, sent as YYYY-MM-DD). Any other
 	// custom scalar is a string flag (the summary hints at each one).
 	Scalars map[string]string
 	// Naming is how operation and argument names become command and flag

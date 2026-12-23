@@ -49,9 +49,10 @@ Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 Customers in cursor pages.
 
+- `--limit` int, page size and stop: API argument limit
 - `--cursor` string
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 Runner flags here: `--select`, `--no-headers`.
 
@@ -108,9 +109,10 @@ Asks before running; pass --yes without a terminal (else exit 10).
 
 Products in offset pages.
 
+- `--limit` int, page size and stop: API argument limit
 - `--offset` int
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 Runner flags here: `--select`, `--no-headers`.
 

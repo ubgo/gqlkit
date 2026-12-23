@@ -279,7 +279,7 @@ $ ./acme todo create --text "Write the docs" --user-id 1 | cat
 {"id":"3","text":"Write the docs","done":false,"priority":null,"tags":[],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2026-12-19T14:37:29Z","metadata":null}
 ```
 
-The `input` argument (`NewTodo`) was flattened into one flag per field; `--input-json` takes the whole object as a JSON object (anything else is exit 2), `@file` or `-` for stdin. A required field that is an object or a list of objects has no flag of its own: help says `--input-json` "must hold" it, and a call without it stops with exit 2 before anything is sent.
+The `input` argument (`NewTodo`) was flattened into one flag per field; `--input-json` takes the whole object as a JSON object (anything else is exit 2), `@file` or `-` for stdin. A required field that is an object or a list of objects, or a field inside one, has no flag of its own: help says `--input-json` "must hold" it (`phones[].number` for a field of each list item), and a call without it stops with exit 2 before anything is sent.
 
 `todo delete` asks first because the hook gave it a `Confirm`. Without a terminal and without `--yes`, nothing is sent and the exit code is 10. On a terminal, an error is a short line for people, then the JSON line for programs:
 

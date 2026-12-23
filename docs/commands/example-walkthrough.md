@@ -137,7 +137,7 @@ Flags:
   -h, --help                     help for list
       --jq string                jq expression over the answer
       --json                     compact JSON (same as -o json)
-      --limit int                stop after N items
+      --limit int                page size and stop: API argument pagination.limit, default 10
       --min-priority int         
       --no-headers               tables without a header row
       --offset int               
@@ -151,7 +151,7 @@ Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)
 ```
 
-`pagination.limit` is the page size, so `--limit` fills it. On `todo page` (not paged) the same field is the API's own `--limit`.
+`--limit` fills `pagination.limit`. On `todo page` (not paged) the same field is the API's own `--limit`.
 
 An enum argument lists its choices in help (`--role string   (one of ADMIN|USER|GUEST)`). `--all` and `--limit` are only on paged commands, `--yes` on commands that confirm, `--show-secrets` where the answer has secret fields, `--select` where the answer has fields and `--no-headers` where a table of rows is possible (`ping` has neither). Every help page is pinned in [`testdata/help/`](../../examples/commands/acme/testdata/help).
 
@@ -373,7 +373,7 @@ $ acme user upsert -n Carol --dry-run
 {"operation":"upsertUser","kind":"mutation","document":"mutation($id: ID, $name: String!, $email: String, $role: Role = USER) { upsertUser(id: $id, name: $name, email: $email, role: $role) { id name email role } }","variables":{"name":"Carol","role":"GUEST"}}
 ```
 
-Three list-wide settings parse flag text (`List.Flags`). `Enums.CaseInsensitive` (on by default) takes `--role admin` for `ADMIN`. `Lists.Comma` says which list flags also split at commas: `enums` (the default), `all` (acme's setting) or `none`; a list flag can always repeat (`--tags a --tags b`). `Time.Relative` (on by default) lets a time argument take an age such as `24h` or `7d`; mockapi has no time argument, so acme cannot show it ([generator reference](generator.md#list-wide-settings)).
+Three list-wide settings parse flag text (`List.Flags`). `Enums.CaseInsensitive` (on by default) takes `--role admin` for `ADMIN`. `Lists.Comma` says which list flags also split at commas: `enums` (the default), `all` (acme's setting) or `none`; list flags repeat too (`--tags a --tags b`). `Time.Relative` (on by default) lets a time or date argument take an age such as `24h` or `7d` (the past; `+7d` is [ahead](../choosing/commands-time-arguments.md)); mockapi has no time argument, so acme cannot show it ([generator reference](generator.md#list-wide-settings)).
 
 ```console
 $ acme user upsert -n Dave --role admin --jq .role

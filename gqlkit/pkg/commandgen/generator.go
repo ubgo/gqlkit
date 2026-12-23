@@ -24,6 +24,13 @@ type generator struct {
 	// generated holds the name Naming gave each generated command; one
 	// that still has it after the hooks may be renamed when it is taken.
 	generated map[*commandspec.Command]string
+	// verbless are the generated commands whose field has two or more
+	// words and no verb of commandspec.DefaultVerbs, for the summary's
+	// notes.
+	verbless map[*commandspec.Command]bool
+	// flags holds the flag name the generator gave each argument; one a
+	// hook changed (or an argument a hook added) is never renamed.
+	flags map[*commandspec.Arg]string
 	// ops is the operation of each generated command; shapes its answer's
 	// shape, for Model.Page and Model.Select.
 	ops     map[*commandspec.Command]*Operation
@@ -54,7 +61,8 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		generated: map[*commandspec.Command]string{}, ops: map[*commandspec.Command]*Operation{},
 		shapes: map[*commandspec.Command]shape{}, selects: map[*commandspec.Command]string{}, scalarsSeen: map[string]bool{},
 		columns:  map[*commandspec.Command][]commandspec.Column{},
-		defaults: map[*commandspec.Arg]any{},
+		defaults: map[*commandspec.Arg]any{}, flags: map[*commandspec.Arg]string{},
+		verbless: map[*commandspec.Command]bool{},
 	}
 }
 
@@ -66,6 +74,11 @@ func (g *generator) build(pkg string) (*Model, error) {
 		return nil, err
 	}
 	m := &Model{List: g.list, Package: pkg, Schema: g.schema, g: g}
+	for _, c := range g.list.Commands {
+		for _, a := range c.Args {
+			g.flags[a] = a.Flag
+		}
+	}
 	for _, h := range g.opts.hooks {
 		if err := h(m); err != nil {
 			return nil, fmt.Errorf("hook: %w", err)
@@ -105,9 +118,12 @@ func (g *generator) finish() error {
 			}
 		}
 		g.limitColumns(c)
-		g.checkFlags(c)
+		if err := g.checkFlags(c); err != nil {
+			return err
+		}
 	}
 	g.resolveNames()
+	g.noteVerbless()
 	g.flushPending()
 	if err := g.checkNames(); err != nil {
 		return err
@@ -281,8 +297,10 @@ func (g *generator) command(rf rootField, op *Operation) (*commandspec.Command, 
 	}
 	sh := g.plainShape(f)
 	cmd.List = sh.list
-	cmd.Name, _ = g.commandName(op)
+	var verb string
+	cmd.Name, verb = g.commandName(op)
 	g.generated[cmd] = cmd.Name
+	g.verbless[cmd] = verb == "" && len(fieldWords(op.Name)) > 1
 	g.ops[cmd] = op
 	if cmd.Summary == "" {
 		cmd.Summary = g.fallbackSummary(f, rf.kind, sh, op.ListLike)

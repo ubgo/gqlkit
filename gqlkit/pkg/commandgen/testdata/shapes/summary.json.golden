@@ -69,11 +69,14 @@
     }
   ],
   "notes": [
+    "command old-widget list: query oldWidgets has no known verb (rename it in a hook to choose)",
     "command widget clash: --limit (filter.limit) clashes with argument other.limit; named --filter-limit",
     "command widget clash: --limit (other.limit) clashes with argument filter.limit; named --other-limit",
     "command widget clash: --name (filter.name) clashes with argument other.name; named --filter-name",
     "command widget clash: --name (other.name) clashes with argument filter.name; named --other-name",
     "command widget list: --after (filter.after) clashes with argument after; named --filter-after",
-    "command widget page: --limit is the API's argument page.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)"
+    "command widget page: --limit is the API's argument page.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "widget create: input.parts[].label is required and only --input-json gives it",
+    "widget update: input.parts[].label is required and only --input-json gives it"
   ]
 }
