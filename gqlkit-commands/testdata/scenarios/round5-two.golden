@@ -1,0 +1,466 @@
+# Scenario round5-two: rewritten by go test -run TestScenarios/round5-two -update; review every change.
+
+## generator summary
+  | paged:
+  |   clash-list (clashList): cursor
+  |   cur-before (curBefore): cursor
+  |   int-cursor (intCursor): cursor
+  |   nested (nested): cursor
+  |   page-only (pageOnly): page
+  | not paged (fetched once, as the server answers):
+  |   clash (clash)
+  |   def-obj (defObj)
+  |   filt (filt)
+  |   id-list (idList)
+  |   search (search)
+  |   ts (ts)
+  | hints (nothing changed; a hook can switch these on):
+  |   nested: argument token may be secret; read it only from stdin or a prompt in a hook: c.Arg("token").Secret = true
+  | notes:
+  |   command clash-list: --all is the API's argument all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)
+  |   command clash-list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command clash: --all is the API's argument all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)
+  |   command clash: --dry-run is the API's argument dryRun, sent as given; the runner adds no --dry-run here (where it needs one, it is --cli-dry-run)
+  |   command clash: --jq is the API's argument jq, sent as given; the runner adds no --jq here (where it needs one, it is --cli-jq)
+  |   command clash: --json is the API's argument json, sent as given; the runner adds no --json here (where it needs one, it is --cli-json)
+  |   command clash: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command clash: --no-headers is the API's argument noHeaders, sent as given; the runner adds no --no-headers here (where it needs one, it is --cli-no-headers)
+  |   command clash: --output is the API's argument output, sent as given; the runner adds no --output here (where it needs one, it is --cli-output)
+  |   command clash: --select is the API's argument select, sent as given; the runner adds no --select here (where it needs one, it is --cli-select)
+  |   command clash: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --cli-yes)
+  |   command def-obj: --all is the API's argument f.all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)
+  |   command def-obj: --json is the API's argument f.json, sent as given; the runner adds no --json here (where it needs one, it is --cli-json)
+  |   command def-obj: --limit is the API's argument f.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command def-obj: --select is the API's argument f.select, sent as given; the runner adds no --select here (where it needs one, it is --cli-select)
+  |   command filt: --all is the API's argument filter.all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)
+  |   command filt: --json is the API's argument filter.json, sent as given; the runner adds no --json here (where it needs one, it is --cli-json)
+  |   command filt: --limit is the API's argument filter.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command filt: --select is the API's argument filter.select, sent as given; the runner adds no --select here (where it needs one, it is --cli-select)
+  |   command search: --all is the API's argument filter.all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)
+  |   command search: --json is the API's argument filter.json, sent as given; the runner adds no --json here (where it needs one, it is --cli-json)
+  |   command search: --limit is the API's argument filter.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command search: --select is the API's argument filter.select, sent as given; the runner adds no --select here (where it needs one, it is --cli-select)
+  |   def-obj: f.range.from is required when f.range is given and only --f-json gives it
+  |   filt: filter.range.from is required when filter.range is given and only --filter-json gives it
+  |   search: filter.range.from is required when filter.range is given and only --filter-json gives it
+
+## F62: a page of numbers as a table
+$ two int-cursor --all -o table
+server answers: {"data":{"intCursor":{"ints":[1,2,3],"next":3}}}
+server answers: {"data":{"intCursor":{"ints":[4],"next":null}}}
+exit: 0
+stdout:
+  | 1
+  | 2
+  | 3
+  | 4
+request 1: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"limit":3}
+request 2: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"after":3,"limit":3}
+
+## F63: a selection its format cannot read
+$ two kvs --select 'page{next}'
+server answers: {"data":{"kvs":{"page":{"next":"a"}}}}
+exit: 2
+stderr:
+  | {"code":"usage","message":"kvs: format kv cannot print this answer: it reads .data.items, which the answer does not have; use -o json","exit":2}
+
+## F72: a key-value format with From, no rows
+$ two kvs
+server answers: {"data":{"kvs":{"data":{"items":[]}}}}
+exit: 0
+request 1: query { kvs { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: null
+
+## F72: with --jq
+$ two kvs --jq .
+server answers: {"data":{"kvs":{"data":{"items":[]}}}}
+exit: 0
+request 1: query { kvs { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: null
+
+## F72: every style
+$ two wrap2
+server answers: {"data":{"wrap2":{"data":{"items":[]}}}}
++ -o kf
+  exit 0
+  request 1 variables: null
++ -o kj
+  exit 0
+  | {}
+  request 1 variables: null
++ -o kp
+  exit 0
+  request 1 variables: null
++ -o ln
+  exit 2
+  stderr:
+  | {"code":"usage","message":"wrap2: format ln cannot print this answer: it reads .name, which the rows do not have; use -o json","exit":2}
+
+## F72: a key-value format with From, no rows
+$ two kvs
+server answers: {"data":{"kvs":{"data":{"items":null}}}}
+exit: 0
+request 1: query { kvs { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: null
+
+## F72: with --jq
+$ two kvs --jq .
+server answers: {"data":{"kvs":{"data":{"items":null}}}}
+exit: 0
+request 1: query { kvs { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: null
+
+## F72: every style
+$ two wrap2
+server answers: {"data":{"wrap2":{"data":{"items":null}}}}
++ -o kf
+  exit 0
+  request 1 variables: null
++ -o kj
+  exit 0
+  | {}
+  request 1 variables: null
++ -o kp
+  exit 0
+  request 1 variables: null
++ -o ln
+  exit 2
+  stderr:
+  | {"code":"usage","message":"wrap2: format ln cannot print this answer: it reads .name, which the rows do not have; use -o json","exit":2}
+
+## F72: one row
+$ two kvs
+server answers: {"data":{"kvs":{"data":{"items":[{"name":"A","big":1}]}}}}
+exit: 0
+stdout:
+  | A=1
+request 1: query { kvs { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: null
+
+## F73: an empty ID in a list of required IDs
+$ two bulk n ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"IDS[0] is empty; it is a required ID","exit":2}
+
+## F73: by its flag
+$ two bulk n --ids ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"IDS[0] is empty; it is a required ID","exit":2}
+
+## F73: beside a good one
+$ two bulk n 1 '' --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"IDS[1] is empty; it is a required ID","exit":2}
+
+## F73: only spaces
+$ two bulk n --ids ' ' --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"IDS[0] is empty; it is a required ID","exit":2}
+
+## F73: one required ID
+$ two t ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"ID (or --id) is empty; it is a required ID","exit":2}
+
+## F73: by its flag
+$ two set-t --id ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"--id is empty; it is a required ID","exit":2}
+
+## ok: arguments named like the runner's flags
+$ two clash --output x --json '{}' --jq .a --select s --limit 3 --all --yes --dry-run --no-headers h --o oo --y 4 -o table
+server answers: {"data":{"clash":{"id":"1","name":"a"}}}
+exit: 0
+stdout:
+  | ID  NAME
+  | 1   a
+request 1: query($output: String, $json: String, $jq: String, $select: String, $limit: Int, $all: Boolean, $yes: Boolean, $dryRun: Boolean, $noHeaders: String, $o: String, $y: Int) { clash(output: $output, json: $json, jq: $jq, select: $select, limit: $limit, all: $all, yes: $yes, dryRun: $dryRun, noHeaders: $noHeaders, o: $o, y: $y) { id name n big f at parts { sku qty } tags } }
+  variables: {"all":true,"dryRun":true,"jq":".a","json":"{}","limit":3,"noHeaders":"h","o":"oo","output":"x","select":"s","y":4,"yes":true}
+
+## ok: the runner's flags under --cli-
+$ two clash
+server answers: {"data":{"clash":{"id":"1","name":"a"}}}
++ --cli-dry-run --all=false
+  exit 0
+  | {"operation":"clash","kind":"query","document":"query($output: String, $json: String, $jq: String, $select: String, $limit: Int, $all: Boolean, $yes: Boolean, $dryRun: Boolean, $noHeaders: String, $o: String, $y: Int) { clash(output: $output, json: $json, jq: $jq, select: $select, limit: $limit, all: $all, yes: $yes, dryRun: $dryRun, noHeaders: $noHeaders, o: $o, y: $y) { id name n big f at parts { sku qty } tags } }","variables":{"all":false}}
++ --cli-jq .id
+  exit 0
+  | "1"
+  request 1 variables: null
++ --cli-select id
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"clash: the answer has the wrong shape: data.clash has a field the request does not ask for (name)","exit":1}
+  request 1 variables: null
++ -o table --cli-no-headers
+  exit 0
+  | 1  a
+  request 1 variables: null
++ --cli-json -o yaml
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--cli-json and --cli-output (-o) choose different formats; pass one of them","exit":2}
+
+## ok: --cli-limit
+$ two clash-list --cli-limit 4 --jq length
+server answers: {"data":{"clashList":{"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"}]},"page":{"next":"a"}}}}
+server answers: {"data":{"clashList":{"data":{"items":[{"id":"4","name":"n4"}]},"page":{"next":null}}}}
+exit: 0
+stdout:
+  | 4
+request 1: query($limit: Int, $all: Boolean, $after: String, $first: Int) { clashList(limit: $limit, all: $all, after: $after, first: $first) { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: {"first":3}
+request 2: query($limit: Int, $all: Boolean, $after: String, $first: Int) { clashList(limit: $limit, all: $all, after: $after, first: $first) { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: {"after":"a","first":1}
+
+## ok: the API's --limit and --all
+$ two clash-list --limit 4 --all
+server answers: {"data":{"clashList":{"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"}]},"page":{"next":"a"}}}}
+server answers: {"data":{"clashList":{"data":{"items":[{"id":"4","name":"n4"}]},"page":{"next":null}}}}
+exit: 0
+stdout:
+  | {"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"}]},"page":{"next":"a"}}
+request 1: query($limit: Int, $all: Boolean, $after: String, $first: Int) { clashList(limit: $limit, all: $all, after: $after, first: $first) { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: {"all":true,"limit":4}
+
+## ok: nested page paths
+$ two nested
+server answers: {"data":{"nested":{"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"}]},"page":{"next":"a","more":true}}}}
+server answers: {"data":{"nested":{"data":{"items":[{"id":"3","name":"n3"}]},"page":{"next":"zz","more":false}}}}
++ --q x --size 9 --all --jq length
+  exit 0
+  | 3
+  request 1 variables: {"q":"x","size":2}
+  request 2 variables: {"q":"x","size":2,"token":"a"}
++ --q x --token T --all
+  exit 0
+  | {"id":"1","name":"n1"}
+  | {"id":"2","name":"n2"}
+  | {"id":"3","name":"n3"}
+  request 1 variables: {"q":"x","size":2,"token":"T"}
+  request 2 variables: {"q":"x","size":2,"token":"a"}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"nested: --q is required","exit":2}
+
+## ok: Int cursors
+$ two int-cursor --all
+server answers: {"data":{"intCursor":{"ints":[1,2,3],"next":3}}}
+server answers: {"data":{"intCursor":{"ints":[4],"next":null}}}
+exit: 0
+stdout:
+  | 1
+  | 2
+  | 3
+  | 4
+request 1: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"limit":3}
+request 2: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"after":3,"limit":3}
+
+## ok: an Int cursor of 0
+$ two int-cursor --all
+server answers: {"data":{"intCursor":{"ints":[1,2,3],"next":0}}}
+server answers: {"data":{"intCursor":{"ints":[4],"next":null}}}
+exit: 0
+stdout:
+  | 1
+  | 2
+  | 3
+  | 4
+request 1: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"limit":3}
+request 2: query($limit: Int, $after: Int) { intCursor(limit: $limit, after: $after) { ints next } }
+  variables: {"after":0,"limit":3}
+
+## ok: pages without a size
+$ two page-only --jq length
+server answers: {"data":{"pageOnly":{"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"}]},"page":{"last":2}}}}
+server answers: {"data":{"pageOnly":{"data":{"items":[{"id":"3","name":"n3"}]},"page":{"last":2}}}}
++ --all
+  exit 0
+  | 3
+  request 1 variables: {"page":1}
+  request 2 variables: {"page":2}
++ --limit 1
+  exit 0
+  | 1
+  request 1 variables: {"page":1}
+
+## ok: from a page
+$ two page-only --page 2 --all --jq length
+server answers: {"data":{"pageOnly":{"data":{"items":[{"id":"3","name":"n3"}]},"page":{"last":2}}}}
+exit: 0
+stdout:
+  | 1
+request 1: query($page: Int!) { pageOnly(page: $page) { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: {"page":2}
+
+## ok: an empty next is the end
+$ two cur-before --all --jq length
+server answers: {"data":{"curBefore":{"data":{"items":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"}]},"page":{"next":"a"}}}}
+server answers: {"data":{"curBefore":{"data":{"items":[{"id":"4","name":"n4"}]},"page":{"next":""}}}}
+exit: 0
+stdout:
+  | 4
+request 1: query($limit: Int, $before: String) { curBefore(limit: $limit, before: $before) { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: {"limit":3}
+request 2: query($limit: Int, $before: String) { curBefore(limit: $limit, before: $before) { data { items { id name n big f at tags } } page { next more total last } } }
+  variables: {"before":"a","limit":3}
+
+## ok: switches that send something else
+$ two mapped --dry-run
++ --replace
+  exit 0
+  | {"operation":"mapped","kind":"query","document":"query($replace: String!, $apply: Boolean, $mode: String) { mapped(replace: $replace, apply: $apply, mode: $mode) }","variables":{"replace":"yes!"}}
++ --replace=false
+  exit 0
+  | {"operation":"mapped","kind":"query","document":"query($replace: String!, $apply: Boolean, $mode: String) { mapped(replace: $replace, apply: $apply, mode: $mode) }","variables":{"replace":"no!"}}
++ --replace --preview
+  exit 0
+  | {"operation":"mapped","kind":"query","document":"query($replace: String!, $apply: Boolean, $mode: String) { mapped(replace: $replace, apply: $apply, mode: $mode) }","variables":{"apply":false,"replace":"yes!"}}
++ --replace --preview=false
+  exit 0
+  | {"operation":"mapped","kind":"query","document":"query($replace: String!, $apply: Boolean, $mode: String) { mapped(replace: $replace, apply: $apply, mode: $mode) }","variables":{"apply":true,"replace":"yes!"}}
++ --replace --mode ALPHA
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--mode must be one of Alpha, beta","exit":2}
++ --replace=maybe
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--replace takes true or false","exit":2}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"mapped: --replace is required","exit":2}
+
+## ok: schema defaults stay in the document
+$ two def-obj --dry-run
++ 
+  exit 0
+  | {"operation":"defObj","kind":"query","document":"query($f: Filter = {limit:3,q:\"d\"}, $ms: [Mode!] = [FAST,SLOW], $n: [Int!] = [1,2]) { defObj(f: $f, ms: $ms, n: $n) { id name n big f at parts { sku qty } tags } }","variables":{}}
++ --f-json '{"range":{}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"def-obj: needs f.range.from: give it in --f-json","exit":2}
++ --user-name u --user-id x --id y
+  exit 0
+  | {"operation":"defObj","kind":"query","document":"query($f: Filter = {limit:3,q:\"d\"}, $ms: [Mode!] = [FAST,SLOW], $n: [Int!] = [1,2]) { defObj(f: $f, ms: $ms, n: $n) { id name n big f at parts { sku qty } tags } }","variables":{"f":{"ID":"y","User_Name":"u","userId":"x"}}}
+
+## ok: words and flags of one argument
+$ two 
++ search t 1 2 --ids 3
+  exit 2
+  stderr:
+  | {"code":"usage","message":"IDS is given twice, as a word and as --ids; give it one way","exit":2}
++ search --term t a --term b
+  exit 2
+  stderr:
+  | {"code":"usage","message":"\"--term\" flag is given twice; give it once","exit":2}
++ bulk n
+  exit 2
+  stderr:
+  | {"code":"usage","message":"bulk: IDS (or --ids) is required","exit":2}
++ bulk n 1 2 --dry-run
+  exit 0
+  | {"operation":"bulk","kind":"mutation","document":"mutation($ids: [ID!]!, $name: String!) { bulk(ids: $ids, name: $name) { id name n big f at parts { sku qty } tags } }","variables":{"ids":["1","2"],"name":"n"}}
+
+## ok: numbers in a template
+$ two ts -o nums
+server answers: {"data":{"ts":[{"id":"1","n":3,"big":99999999999999999999999,"f":0.1234567890123456789,"parts":[{"sku":"s1","qty":1}],"owner":{"id":"9","name":"Ow"},"at":"2026-12-20T10:00:00Z","name":"abcdefghijkl"}]}}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+request 1: query { ts { id name n big f at parts { sku qty } tags } }
+  variables: null
+
+## ok: a template for one row
+$ two ts -o one
+server answers: {"data":{"ts":[{"id":"1","n":3,"big":99999999999999999999999,"f":0.1234567890123456789,"parts":[{"sku":"s1","qty":1}],"owner":{"id":"9","name":"Ow"},"at":"2026-12-20T10:00:00Z","name":"abcdefghijkl"}]}}
+exit: 2
+stderr:
+  | {"code":"usage","message":"ts: format one cannot print this answer: it reads .id, and the answer is a list (range over it: {{range .}}...{{end}}); use -o json","exit":2}
+
+## ok: every format of a row
+$ two ts
+server answers: {"data":{"ts":[{"id":"1","n":3,"big":99999999999999999999999,"f":0.1234567890123456789,"parts":[{"sku":"s1","qty":1}],"owner":{"id":"9","name":"Ow"},"at":"2026-12-20T10:00:00Z","name":"abcdefghijkl"}]}}
++ -o table
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+  request 1 variables: null
++ -o parts
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+  request 1 variables: null
++ -o nl
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+  request 1 variables: null
++ -o wide
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+  request 1 variables: null
+
+## ok: a key that is no dotenv name
+$ two ts -o kvb
+server answers: {"data":{"ts":[{"id":"1","n":3,"big":99999999999999999999999,"f":0.1234567890123456789,"parts":[{"sku":"s1","qty":1}],"owner":{"id":"9","name":"Ow"},"at":"2026-12-20T10:00:00Z","name":"abcdefghijkl"}]}}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+request 1: query { ts { id name n big f at parts { sku qty } tags } }
+  variables: null
+
+## ok: every format of no row
+$ two ts
+server answers: {"data":{"ts":[]}}
++ -o nums
+  exit 0
+  request 1 variables: null
++ -o parts
+  exit 0
+  request 1 variables: null
++ -o nl
+  exit 0
+  request 1 variables: null
++ -o kvb
+  exit 0
+  request 1 variables: null
++ -o json
+  exit 0
+  | []
+  request 1 variables: null
++ -o table
+  exit 0
+  | ID  BIG  F  OWN  PARTS  AT  FN
+  request 1 variables: null
++ -o wide
+  exit 0
+  | ID  NAME  P
+  request 1 variables: null
+
+## ok: a format the command does not offer
+$ two kvs --format ids
+exit: 2
+stderr:
+  | {"code":"usage","message":"kvs: the format given is not one of kv, json, table","exit":2}
+
+## ok: a selection without the format's fields
+$ two kvs --select 'data{items{id}}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"kvs: format kv cannot print this answer: it reads name, which the rows do not have; use -o json","exit":2}
+

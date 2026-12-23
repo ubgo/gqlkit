@@ -1,0 +1,31 @@
+# Scenario round5-whole: rewritten by go test -run TestScenarios/round5-whole -update; review every change.
+
+## generator summary
+  | paged: none (nothing is paged unless a hook says so)
+
+## probe F66: Flatten 0, WholeFlag ""
+  | flags --p-json ⏎(no newline)
+
+## probe F66: Flatten 1, WholeFlag ""
+  | flags --n --p-json ⏎(no newline)
+
+## probe F66: Flatten 2, WholeFlag ""
+  | flags --a --n --p-json ⏎(no newline)
+
+## probe F66: Flatten 0, WholeFlag "<arg>-obj"
+  | flags --p-obj ⏎(no newline)
+
+## probe F66: Flatten 1, WholeFlag "<arg>-obj"
+  | flags --n --p-obj ⏎(no newline)
+
+## probe F66: Flatten 2, WholeFlag "<arg>-obj"
+  | flags --a --n --p-obj ⏎(no newline)
+
+## ok: the whole object and a field over it
+$ whole w --p-json '{"f":{"a":1}}' --n 2
+exit: 0
+stdout:
+  | 1
+request 1: query($p: P) { w(p: $p) }
+  variables: {"p":{"f":{"a":1},"n":2}}
+

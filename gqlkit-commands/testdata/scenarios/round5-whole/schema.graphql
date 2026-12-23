@@ -1,0 +1,1 @@
+input F { a: Int } input P { f: F n: Int } type Query { w(p: P): Int }
