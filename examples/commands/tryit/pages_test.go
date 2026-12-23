@@ -38,6 +38,7 @@ var checkers = map[string][]checker{
 	"docs/commands/agents.md":              {{file: "examples/commands/acme/guide_test.go"}},
 	"docs/commands/example-walkthrough.md": {{file: "examples/commands/acme/guide_test.go", tags: []string{"wrong-endpoint", "interrupted"}}, {file: "examples/commands/acme/gen/variants_test.go", tags: []string{"admin-switch", "no-agents"}}},
 	"docs/commands/getting-started.md":     {{file: "examples/commands/start/main_test.go"}},
+	"docs/commands/input.md":               {{file: "examples/commands/acme/guide_test.go"}},
 	"docs/commands/output.md":              {{file: "examples/commands/output/e2e_test.go"}, {file: "examples/commands/output/gen/main_test.go", tags: []string{"json-look"}}},
 	"docs/commands/hooks.md":               {{file: "examples/commands/shaping/transcripts_test.go"}},
 	"docs/commands/generator.md":           {{file: "examples/commands/shaping/transcripts_test.go"}},

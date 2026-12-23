@@ -1,9 +1,11 @@
 package commands
 
 import (
+	"bytes"
 	"encoding/json"
 	"math"
 	"reflect"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -27,11 +29,14 @@ import (
 //     comes in. An empty or blank required secret or required ID is
 //     refused, by every way.
 //   - admitCall checks a call's variables once they are gathered: every
-//     input object's JSON against its type in List.Inputs at every depth
-//     (admitInputs: an unknown field is refused, each value admitted as
-//     its field's type), every input-object field as its flag would be, required arguments and
-//     fields at every depth, null items where a list takes none, and a
-//     page size below 1.
+//     input object and list of them against its type in List.Inputs at
+//     every depth (admitInputs), every input-object field as its flag
+//     would be, required arguments and fields at every depth, null where
+//     the type takes none, and a page size below 1.
+//   - admitTyped (instage_walk.go) is the one walk of a value over its
+//     GraphQL type, for an argument, an input object's field and an api
+//     graphql variable alike: list levels, input objects, null, required
+//     fields and the scalar at the end.
 //   - admitArgv refuses a secret given on the command line before anything
 //     is read; itemCount is --limit (1 or more); admitCustom checks a
 //     custom command's declared flags, its int and bool ones read here
@@ -48,7 +53,7 @@ import (
 //     (runEntry, admitGenerated).
 //
 // Nothing outside the stage's files parses an argument's text (strconv,
-// time), matches an enum or a choice, or walks Needs and NonNullItems:
+// time), matches an enum or a choice, or walks List.Inputs:
 // TestInputStageHasNoBypass refuses it.
 
 // inWay is the way a value came in.
@@ -87,12 +92,24 @@ func (inv *invocation) admit(a *commandspec.Arg, in inValue) (any, error) {
 	if label == "" {
 		label = specText(argLabel(a))
 	}
+	var v any
+	var err error
 	switch in.way {
 	case inData:
 		return inv.admitData(a, in.data, label)
 	case inStdin, inPrompt:
-		return admitSecret(a, in.words[0], in.way, label)
+		v, err = admitSecret(a, in.words[0], in.way, label)
+	default:
+		v, err = inv.admitText(a, in, label)
 	}
+	if err == nil && v == nil {
+		return inv.admitData(a, v, label) // JSON null: where the type takes it
+	}
+	return v, err
+}
+
+// admitText is admit of text: argv words or a named value's.
+func (inv *invocation) admitText(a *commandspec.Arg, in inValue, label specText) (any, error) {
 	switch {
 	case a.Bool != nil || a.Invert != nil || a.Kind == commandspec.ArgBool && !a.List && !in.items:
 		b, err := inv.admitWord(&commandspec.Arg{Kind: commandspec.ArgBool}, in.words[0], label)
@@ -109,20 +126,42 @@ func (inv *invocation) admit(a *commandspec.Arg, in inValue) (any, error) {
 		}
 		return b, nil
 	case in.items:
-		out := []any{} // no items is an empty list, never null
-		for _, s := range commaItems(inv.list.Flags.Lists.Comma, in.words, a.Kind == commandspec.ArgEnum) {
-			v, err := inv.admitWord(a, s, label)
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, v)
-		}
-		return out, nil
+		return inv.admitItems(a, in.words, label)
 	}
 	if err := emptySecret(a, in.words[0], in.way, label); err != nil {
 		return nil, err
 	}
 	return inv.admitWord(a, in.words[0], label)
+}
+
+// admitItems reads a list's items, one text each: an inner list of a list
+// of lists is walked as its type (an input object's items once the call is
+// gathered: admitInputs), and an empty required ID is refused.
+func (inv *invocation) admitItems(a *commandspec.Arg, words []string, label specText) (any, error) {
+	out := []any{} // no items is an empty list, never null
+	item := itemType(listType(a))
+	at := place{at: label}
+	if label == specText(argLabel(a)) && a.Positional > 0 {
+		at.at = specText(commandspec.EnvName(a.Name)) // IDS[1], not "IDS (or --ids)[1]"
+	}
+	w := &typeWalk{}
+	if a.Kind != commandspec.ArgJSON { // the commas inside JSON are its own
+		words = commaItems(inv.list.Flags.Lists.Comma, words, a.Kind == commandspec.ArgEnum)
+	}
+	for i, s := range words {
+		if err := emptySecret(&commandspec.Arg{Type: item, Required: strings.HasSuffix(item, "!")}, s, inText, at.nth(i).at); err != nil {
+			return nil, err
+		}
+		v, err := inv.admitWord(a, s, label)
+		if err == nil && a.Kind == commandspec.ArgJSON && !inv.walkedLater(a) {
+			v, err = inv.admitTyped(w, leafOf(a), item, v, at.nth(i))
+		}
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, w.nullHere()
 }
 
 // commaItems splits the items of a list flag at commas as
@@ -199,7 +238,16 @@ const idType = "ID"
 // admitWord converts one text to the argument's kind.
 func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (any, error) {
 	if a.File {
-		return inv.readFileArg(a, s)
+		text, err := inv.readFileArg(a, s)
+		if err != nil {
+			return nil, err
+		}
+		return text, utf8Text(label, text)
+	}
+	if a.Kind != commandspec.ArgJSON && a.Kind != commandspec.ArgObject { // which may name a file
+		if err := utf8Text(label, s); err != nil {
+			return nil, err
+		}
 	}
 	switch a.Kind {
 	case commandspec.ArgInt, commandspec.ArgFloat, commandspec.ArgBool:
@@ -223,6 +271,9 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 	case commandspec.ArgJSON, commandspec.ArgObject:
 		text, err := inv.readRef(a, s)
 		if err != nil {
+			return nil, err
+		}
+		if err := utf8Text(label, text); err != nil {
 			return nil, err
 		}
 		v, err := decodeInput([]byte(text))
@@ -253,10 +304,11 @@ func wordAs(kind, s string) (any, bool) {
 		n, err := strconv.ParseInt(s, 10, 64)
 		return n, err == nil
 	case commandspec.ArgFloat:
-		// Checked as a float64, sent as typed: a long decimal keeps its
-		// digits (the server's scalar decides its own precision).
-		f, err := strconv.ParseFloat(s, 64)
-		return json.Number(s), err == nil && !math.IsNaN(f) && !math.IsInf(f, 0)
+		// Checked as a float64, sent with the digits typed: a long decimal
+		// keeps them (the server's scalar decides its own precision).
+		n, ok := decimal(s)
+		_, err := strconv.ParseFloat(s, 64)
+		return n, ok && err == nil
 	case commandspec.ArgBool:
 		b, err := strconv.ParseBool(s)
 		return b, err == nil
@@ -264,10 +316,35 @@ func wordAs(kind, s string) (any, bool) {
 	return s, true
 }
 
+// decimalText is a decimal number as people write one: a sign, leading
+// zeros, and a point with digits on either side of it.
+var decimalText = regexp.MustCompile(`^([+-]?)0*(\d*)(?:\.(\d*))?([eE][+-]?\d+)?$`)
+
+// decimal is a decimal number's text as the JSON number it means, with
+// every digit after the leading zeros kept: ".5" is 0.5, "5." is 5, "+1.5"
+// is 1.5 and "007" is 7, as a whole number's text takes "+5" and "007".
+// Another notation (hex, 1_000) is not one; the caller checks that there
+// is a digit and the range (strconv.ParseFloat).
+func decimal(s string) (json.Number, bool) {
+	m := decimalText.FindStringSubmatch(s)
+	if m == nil {
+		return "", false
+	}
+	sign, whole, part, exp := strings.TrimPrefix(m[1], "+"), m[2], m[3], m[4]
+	if whole == "" {
+		whole = "0"
+	}
+	if part != "" {
+		part = "." + part
+	}
+	return json.Number(sign + whole + part + exp), true
+}
+
 // decodeInput reads a JSON value given as input with every number exact
-// (a json.Number), so a long decimal or a big id goes out as typed.
+// (a json.Number), so a long decimal or a big id goes out as typed. A byte
+// order mark before it, which some editors and shells write, is skipped.
 func decodeInput(raw []byte) (any, error) {
-	v, err := output.Decode(raw)
+	v, err := output.Decode(bytes.TrimPrefix(raw, []byte("\ufeff")))
 	if err != nil {
 		return nil, err
 	}
@@ -381,43 +458,41 @@ func parseAge(s string) (time.Duration, bool) {
 // string is read as the flag's text would be (an enum in any case where
 // the list allows it, a time's age, "5" for a whole number); a number,
 // bool or time.Time must fit the kind; a list's items are checked one by
-// one, and a null item where the type's items may not be null is refused.
-// label names the value in an error (input.shelves[0].label, status). nil
-// (null) stays nil.
+// one, at every level, and null is refused where the type takes none
+// (admitTyped). label names the value in an error
+// (input.shelves[0].label, status).
 func (inv *invocation) admitData(a *commandspec.Arg, v any, label specText) (any, error) {
+	if inv.walkedLater(a) {
+		return v, nil
+	}
+	w := &typeWalk{}
 	if v == nil {
-		return nil, nil
+		if strings.HasSuffix(a.Type, "!") {
+			w.nulls = []place{{at: label}}
+		}
+		return nil, w.nullHere()
 	}
 	if s, ok := v.(string); ok {
 		if err := emptySecret(a, s, inData, label); err != nil {
 			return nil, err
 		}
 	}
-	if !a.List || a.Kind == commandspec.ArgJSON {
+	if !a.List {
 		return inv.admitDataItem(a, v, label)
 	}
-	items, ok := asList(v)
-	if !ok {
-		items = []any{v} // one value where a list goes, as GraphQL takes it
+	n, err := inv.admitTyped(w, leafOf(a), listType(a), v, place{at: label})
+	if err != nil {
+		return nil, err
 	}
-	nonNull := listItemsNonNull(a.Type)
-	out := make([]any, 0, len(items))
-	for i, x := range items {
-		at := label.index(i)
-		if x == nil {
-			if nonNull {
-				return nil, usage("%s is null, and the list takes no null items", at)
-			}
-			out = append(out, nil)
-			continue
-		}
-		n, err := inv.admitDataItem(a, x, at)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, n)
-	}
-	return out, nil
+	return n, w.nullHere()
+}
+
+// walkedLater reports whether an argument's value is walked over its type
+// once the call is gathered (admitInputs), so the error can name the flag
+// that gave each part: an input object, a list of them, and a field that
+// is a list of lists.
+func (inv *invocation) walkedLater(a *commandspec.Arg) bool {
+	return inv.isInput(a) || a.Field != "" && a.List && a.Kind == commandspec.ArgJSON
 }
 
 // asList is any Go slice or array as []any ([]string from a handler,
@@ -435,14 +510,6 @@ func asList(v any) ([]any, bool) {
 		out[i] = rv.Index(i).Interface()
 	}
 	return out, true
-}
-
-// listItemsNonNull reports whether a list type's items may not be null:
-// "[Genre!]" and "[Genre!]!" yes, "[Genre]" no.
-func listItemsNonNull(typ string) bool {
-	inner := strings.TrimSuffix(typ, "!")
-	inner = strings.TrimSuffix(strings.TrimPrefix(inner, "["), "]")
-	return strings.HasSuffix(inner, "!")
 }
 
 // itemCount is the runner's --limit: 1 or more, so "--limit 0" is an

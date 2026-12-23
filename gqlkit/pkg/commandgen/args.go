@@ -74,8 +74,8 @@ func (g *generator) buildArgs(cmd *commandspec.Command, op *Operation) error {
 			cmd.Args = append(cmd.Args, g.flattenInput(a, def)...)
 		} else {
 			arg := g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
-			if def != nil && def.Kind == ast.InputObject && a.Type.Elem == nil {
-				arg.Needs, arg.NonNullItems = g.needs(def, 0), g.nonNullItems(def)
+			if def != nil && def.Kind == ast.InputObject {
+				arg.Needs = g.needs(def, listLevels(a.Type), 0)
 			}
 			cmd.Args = append(cmd.Args, arg)
 		}
@@ -100,11 +100,12 @@ func (g *generator) scalarArg(name, varName, field string, t *ast.Type, def *ast
 	}
 	if arg.List && t.Elem.Elem != nil {
 		// A list of lists: each use of the flag gives one inner list as JSON.
-		arg.Kind = commandspec.ArgJSON
-	} else if d := g.schema.Types[named]; d != nil && d.Kind == ast.Enum {
-		for _, v := range d.EnumValues {
-			arg.Choices = append(arg.Choices, v.Name)
+		if d := g.schema.Types[named]; field == "" && (d == nil || d.Kind != ast.InputObject) {
+			arg.Items = &commandspec.InputField{Name: name, Type: strings.Trim(t.String(), "[]!"), Kind: arg.Kind, Choices: enumValues(d)}
 		}
+		arg.Kind = commandspec.ArgJSON
+	} else {
+		arg.Choices = enumValues(g.schema.Types[named])
 	}
 	if def != nil {
 		if v, err := def.Value(nil); err == nil {
@@ -124,6 +125,18 @@ func (g *generator) scalarArg(name, varName, field string, t *ast.Type, def *ast
 		arg.Flag = strings.ReplaceAll(name, ".", "-")
 	}
 	return arg
+}
+
+// enumValues are an enum type's values; nil for any other type.
+func enumValues(d *ast.Definition) []string {
+	if d == nil || d.Kind != ast.Enum {
+		return nil
+	}
+	var out []string
+	for _, v := range d.EnumValues {
+		out = append(out, v.Name)
+	}
+	return out
 }
 
 // flagName renders a dotted or camel name as a flag with Naming.Flag (each
@@ -169,7 +182,7 @@ func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition)
 	// The object must be sent: a required field flag already says so,
 	// else the whole flag is marked (this flag or its field flags).
 	whole.Required = whole.Required && !slices.ContainsFunc(out, func(f *commandspec.Arg) bool { return f.Required })
-	whole.Needs, whole.NonNullItems = g.needs(def, g.inputLevels()), g.nonNullItems(def)
+	whole.Needs = g.needs(def, "", g.inputLevels())
 	return append(out, whole)
 }
 
@@ -265,11 +278,8 @@ func (g *generator) neededFields(def *ast.Definition, prefix string, level, flag
 				out = append(out, p)
 				w.left--
 			}
-			lists := 0
-			for t := fl.Type; t.Elem != nil; t = t.Elem {
-				lists++
-			}
-			out = append(out, g.neededFields(fd, p+strings.Repeat("[]", lists), level+1, flagLevels, optional || !required || lists > 0, seen, w)...)
+			lists := listLevels(fl.Type)
+			out = append(out, g.neededFields(fd, p+lists, level+1, flagLevels, optional || !required || lists != "", seen, w)...)
 		}
 	}
 	slices.Sort(out)
@@ -537,43 +547,17 @@ const maxInputVisits = 1024
 // needsWalk is what an Arg.Needs walk has left.
 type needsWalk struct{ left, visits int }
 
-// nonNullItems is Arg.NonNullItems of an input object: every list at
-// any depth whose items may not be null, at most maxInputPaths paths.
-func (g *generator) nonNullItems(def *ast.Definition) []string {
-	return g.nonNullLists(def, "", map[string]bool{}, &needsWalk{maxInputPaths, maxInputVisits})
+// listLevels is [] for each list level of a type, as a Needs path has it.
+func listLevels(t *ast.Type) string {
+	s := ""
+	for ; t.Elem != nil; t = t.Elem {
+		s += "[]"
+	}
+	return s
 }
 
-// nonNullLists walks def's fields under prefix for nonNullItems; seen stops
-// a type that holds itself.
-func (g *generator) nonNullLists(def *ast.Definition, prefix string, seen map[string]bool, w *needsWalk) []string {
-	if seen[def.Name] || w.left <= 0 || w.visits <= 0 {
-		return nil
-	}
-	w.visits--
-	seen[def.Name] = true
-	defer delete(seen, def.Name)
-	var out []string
-	for _, fl := range def.Fields {
-		p := fl.Name
-		if prefix != "" {
-			p = prefix + "." + fl.Name
-		}
-		for t := fl.Type; t.Elem != nil && w.left > 0; t = t.Elem {
-			p += "[]"
-			if t.Elem.NonNull {
-				out = append(out, p)
-				w.left--
-			}
-		}
-		if fd := g.schema.Types[fl.Type.Name()]; fd != nil && fd.Kind == ast.InputObject {
-			out = append(out, g.nonNullLists(fd, p, seen, w)...)
-		}
-	}
-	slices.Sort(out)
-	return out
-}
-
-// needs is Arg.Needs of an input object, at most maxInputPaths paths.
-func (g *generator) needs(def *ast.Definition, flagLevels int) []string {
-	return g.neededFields(def, "", 1, flagLevels, false, map[string]bool{}, &needsWalk{maxInputPaths, maxInputVisits})
+// needs is Arg.Needs of an argument of input object def, at most
+// maxInputPaths paths; lists are the list levels around it (listLevels).
+func (g *generator) needs(def *ast.Definition, lists string, flagLevels int) []string {
+	return g.neededFields(def, lists, 1, flagLevels, false, map[string]bool{}, &needsWalk{maxInputPaths, maxInputVisits})
 }

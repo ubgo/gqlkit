@@ -374,3 +374,63 @@ type Mutation { createWidget(input: WidgetInput!): Widget! }
 		}
 	}
 }
+
+// TestListArgumentSaysWhatItsItemsNeed (blind test 5, F11, F55): an
+// argument that is a list of input objects, or a list of lists of them,
+// says in help, describe --json and llms.txt which fields each item must
+// hold, at every depth, and a call without one is exit 2 with nothing
+// sent, naming the item and the flag. Needs stopped at a single input
+// object: `--inputs '{}'` was sent and the server refused it (exit 9).
+func TestListArgumentSaysWhatItsItemsNeed(t *testing.T) {
+	t.Parallel()
+	const sdl = `
+input TagInput { label: String! }
+input SizeInput { w: Int! h: Int! = 1 tags: [TagInput!] }
+type Query { ping: String }
+type Mutation { putMany(inputs: [SizeInput!]!): Boolean putMatrix(m: [[SizeInput!]!]): Boolean }
+`
+	e := newEnv(t, genListWith(t, sdl, commandgen.Config{}, commandgen.Hook(func(m *commandgen.Model) error {
+		m.App.Name = "acme"
+		return nil
+	})))
+	e.fake.on("putMany", "true")
+	e.fake.on("putMatrix", "true")
+	for _, tc := range []struct{ command, needs, js string }{
+		{"put-many", "must hold [].tags[].label, [].w", `"needs":["[].tags[].label","[].w"]`},
+		{"put-matrix", "must hold [][].tags[].label, [][].w", `"needs":["[][].tags[].label","[][].w"]`},
+	} {
+		if help := e.run("", tc.command, "--help").stdout; !strings.Contains(help, tc.needs) {
+			t.Errorf("help of %s does not say %q:\n%s", tc.command, tc.needs, help)
+		}
+		if js := e.run("", "describe", "--json", tc.command).stdout; !strings.Contains(js, tc.js) {
+			t.Errorf("describe --json of %s lacks %s:\n%s", tc.command, tc.js, js)
+		}
+		if s := llmsSection(e.run("", "describe", "--llms").stdout, "acme", tc.command); !strings.Contains(s, tc.needs) {
+			t.Errorf("llms.txt of %s does not say %q:\n%s", tc.command, tc.needs, s)
+		}
+	}
+	for _, tc := range []struct {
+		args []string
+		want string // "" is sent
+	}{
+		{[]string{"put-many", "--inputs", `{"w":1}`}, ""},
+		{[]string{"put-many", "--inputs", `{"w":1}`, "--inputs", `{}`}, "needs inputs[1].w: give it in --inputs"},
+		{[]string{"put-many", "--inputs", `{"w":1,"tags":[{}]}`}, "needs inputs[0].tags[0].label: give it in --inputs"},
+		{[]string{"put-many", "--inputs", `null`}, "inputs[0] is null, and its list takes no null items: give it in --inputs"},
+		{[]string{"put-many", "--inputs", `{"w":1,"h":null}`}, "inputs[0].h is null, and it takes no null: give it in --inputs"},
+		{[]string{"put-matrix", "--m", `[{}]`}, "needs m[0][0].w: give it in --m"},
+		{[]string{"put-matrix", "--m", `[null]`}, "m[0][0] is null"},
+	} {
+		e.sent = 0
+		r := e.run("", tc.args...)
+		if tc.want == "" {
+			if r.code != 0 || e.sent != 1 {
+				t.Errorf("%v: exit %d, sent %d: %s", tc.args, r.code, e.sent, r.stderr)
+			}
+			continue
+		}
+		if r.code != commandspec.ExitUsage || e.sent != 0 || !strings.Contains(r.errLine(t).Message, tc.want) {
+			t.Errorf("%v: exit %d, sent %d, want exit 2 saying %q: %s", tc.args, r.code, e.sent, tc.want, r.stderr)
+		}
+	}
+}

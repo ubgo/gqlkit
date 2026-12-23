@@ -210,7 +210,7 @@ func round1Steps() []step {
 		ln("B3", "user list --limit 2 --select 'address { city }' -o table"),
 		ln("B3", "api graphql --query '{ users(limit:2) { items { id apiKey } } }' -o table"),
 		ln("B3", "api graphql --query '{ teams { slug name } }' -o table"),
-		ln("B3: a mutation through api graphql -o table", `api graphql --query 'mutation { setApiKey(id:"u1", key:"not-secret") { id } }' -o table`),
+		ln("B3: a mutation through api graphql -o table", `api graphql --query 'mutation { setApiKey(id:"u1", key:null) { id } }' -o table`),
 		ln("B4: required fields inside list items are checked", `user create --name Carol --password-stdin --input-json '{"address":{"city":"X","street":"Y"},"phones":[{"kind":"home"}]}'`).input("«pw»\n"),
 		ln("B6: a date flag sends YYYY-MM-DD", "report daily --day 2026-12-01 -n"),
 		ln("B6", "report daily --day 7d -n"),

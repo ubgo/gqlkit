@@ -1,0 +1,58 @@
+# How a command reads its input
+
+What a generated command does with the words, flags, files and JSON it is given. A value is read by one set of rules whichever way it comes in: a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`. A value the rules refuse ends the run with exit 2 before anything is sent, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
+
+## Contents
+
+- [Words and switches](#words-and-switches)
+- [Numbers](#numbers)
+- [Text](#text)
+- [Secrets in a document](#secrets-in-a-document)
+- [Values the type does not take](#values-the-type-does-not-take)
+- [Related](#related)
+
+## Words and switches
+
+A positional argument is a word or its flag, not both; a list takes every word left. Flags and words mix in any order, and `--` ends the flags: every word after it is a word.
+
+A switch (a Boolean, one [mapped to two strings](generator.md#argument-fields), an inverted one, `--json`, `--<flag>-stdin`) is on when given and takes a value with `=` only. A word right after it that is `true`, `false` or one of its two strings is refused, since it would otherwise be taken as a positional word:
+
+```console
+$ acme todo get 1 --json true
+{"code":"usage","message":"--json takes no word after it: give --json=true, or put the word after -- if it is one of its own","exit":2}
+```
+
+Write `--json=true`. After `--` the word is a word: `--replace -- p1 merge` passes `merge` as an argument. Any other word after a switch is an ordinary word (`--replace p1`).
+
+A flag that takes one value is given once; twice is refused, since only the last would count. A switch given twice with the same value is taken, with two values (`--all --all=false`) refused. A list flag repeats, once per item; [`Flags.Lists.Comma`](generator.md#list-wide-settings) says which split at commas too. An item that is JSON never splits (`--sizes '{"w":1,"h":2}'`).
+
+## Numbers
+
+A number is sent with every digit that was typed. The forms people write that JSON does not know are sent as the number they mean:
+
+| Typed | Sent |
+|---|---|
+| `.5`, `00.5` | `0.5` |
+| `5.` | `5` |
+| `+1.5` | `1.5` |
+| `007` | `7` |
+
+Hex (`0x10`) and `1_000` are refused, as is a number past 32 bits where the API's type is `Int`.
+
+## Text
+
+Text is sent byte for byte, a NUL and a byte order mark in it included; a secret read from stdin loses one last newline, a file argument none. Text that is not UTF-8 is refused from every source (a word, a file, stdin, a prompt, JSON, a document), since JSON cannot carry it and another text would be sent; convert it first (`iconv -f latin1 -t utf-8`). A byte order mark before JSON is skipped.
+
+## Secrets in a document
+
+A [secret argument](generator.md#argument-fields)'s value written into the text of a GraphQL document (in the argument, a field of its input object, or a variable's default) is refused in `api graphql --query`, as in `--var`: the command line is visible to other users and in the shell's history. Use a variable with `--var-stdin NAME`, or give the document with `--file`. A document from a file, stdin or your handler's `c.Query` is sent as it is; `--dry-run` and hooks without `NeedsSecrets` see each such value as `"[redacted]"`, and so any text in it that holds a secret the run read (`c.ReadSecret`).
+
+## Values the type does not take
+
+An argument is checked as an input object's field of the same type is, at every depth and in every item of a list: a wrong kind, a field the type does not have, a required field left out, `null` where the type takes none and an empty required ID are refused. The server checks what only it knows: the format of a custom scalar with no [kind](generator.md#config).
+
+## Related
+
+- [Values and lookups](values.md): where a value comes from when nobody types it.
+- [Agents and scripts](agents.md#secrets): secrets in input.
+- [Generator reference](generator.md#argument-fields): what each argument setting does.

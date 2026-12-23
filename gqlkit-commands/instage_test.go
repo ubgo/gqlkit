@@ -13,7 +13,7 @@ import (
 )
 
 // stageEntries are the input stage's functions code outside it may call.
-var stageEntries = []string{"admit", "admitCall", "admitArgv", "admitCustom", "admitVars", "admitSelect", "admitRaw", "admitReadSecret"}
+var stageEntries = []string{"admit", "admitCall", "admitArgv", "admitCustom", "admitVars", "admitSelect", "admitRaw", "admitReadSecret", "admitSwitchWords", "admitTypedDocument", "sameSwitch"}
 
 // stageReaders are receivers whose methods the stage's files declare for
 // everyone: the Flags readers a handler calls, and --limit's pflag.Value.
@@ -56,7 +56,7 @@ func isStageFile(name string) bool {
 // stageBypasses lists every place outside the stage's files that checks
 // or normalises an input value itself: it parses text as a kind, matches
 // a value against Choices, or calls a function of the stage that is not
-// an entry point (the kind parsers, the Needs and NonNullItems walkers,
+// an entry point (the kind parsers, the walk of List.Inputs,
 // the page-size and empty-secret checks).
 func stageBypasses(fset *token.FileSet, files map[string]*ast.File) []string {
 	internal := map[string]bool{}

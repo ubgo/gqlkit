@@ -99,6 +99,8 @@ func TestValidate(t *testing.T) {
 		{"argument: kind", arg(Arg{Kind: "datetime"}), `command x: argument v: Kind: "datetime"`},
 		{"argument: short", arg(Arg{Short: "vv"}), "one letter"},
 		{"argument: needs on a string", arg(Arg{Needs: []string{"x"}}), "Needs is for a whole input-object argument"},
+		{"argument: needs of an unknown type", arg(Arg{Type: "[Size!]!", Kind: ArgJSON, List: true, Needs: []string{"[].w"}}), "its type Size is not in Inputs"},
+		{"argument: items on a string", arg(Arg{Items: &InputField{Kind: ArgInt}}), "Items is for a list of lists"},
 		{"argument: secret positional", arg(Arg{Secret: true, Positional: 1}), "cannot be positional"},
 		{"argument: secret int", arg(Arg{Kind: ArgInt, Secret: true}), "only a single string, JSON or input-object argument"},
 		{"argument: two sources", arg(Arg{Source: &ArgSource{Value: "a", Resolve: "b"}}), "are exclusive"},

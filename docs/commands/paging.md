@@ -464,7 +464,7 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 - **The page style must know where the pages end.** Name `HasNext`, `TotalPages` or `Limit`, or generation fails: `Page reports: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end`.
 - **`Start` is a pointer.** An API counting pages from 0 needs `Start: commandspec.Ptr(0)`; left nil, the first page is 1 and page 0 is skipped.
 - **A server that sends fewer items than asked, without saying so, ends offset paging early.** Offset (and page with only `Limit`) ends on a short page, so a server that answers at most 50 when asked for 500 looks finished after one page. State its maximum with `Max`.
-- **One `--limit` can be two things.** On `customer list`, `--limit 100` asks for pages of 100 and stops at 100, so it reads one page.
+- **One `--limit` can be two things.** On `customer list`, `--limit 100` asks for pages of 100 and stops at 100, so it reads one page. A size in an input object's JSON (`--page-json '{"limit":20}'`) or from `Ctx.CallAll` stays the page size; `--limit` is then only the stop.
 - **Hooks run in order.** Names added to `m.Paging` help only the `m.Page` calls that come after; the shop adds them in the same hook, right before paging reviews.
 - **A failing page in a pipe leaves earlier pages printed.** Check the exit code, not the output; collected output (a table, YAML, a terminal) prints only when every page came back.
 

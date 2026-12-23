@@ -20,15 +20,11 @@ func (g *generator) fillInputs() {
 		inputs[name] = t
 		for _, fl := range def.Fields {
 			named := fl.Type.Name()
-			f := &commandspec.InputField{Name: fl.Name, Type: fl.Type.String(), Kind: g.typeKind(named)}
-			switch fd := g.schema.Types[named]; {
-			case fd != nil && fd.Kind == ast.InputObject:
+			f := &commandspec.InputField{Name: fl.Name, Type: fl.Type.String(), Kind: g.typeKind(named), HasDefault: fl.DefaultValue != nil}
+			f.Choices = enumValues(g.schema.Types[named])
+			if fd := g.schema.Types[named]; fd != nil && fd.Kind == ast.InputObject {
 				f.Kind = commandspec.ArgObject
 				add(named)
-			case fd != nil && fd.Kind == ast.Enum:
-				for _, v := range fd.EnumValues {
-					f.Choices = append(f.Choices, v.Name)
-				}
 			}
 			t.Fields = append(t.Fields, f)
 		}

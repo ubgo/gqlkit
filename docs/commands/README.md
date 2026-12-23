@@ -66,6 +66,7 @@ The schema is read at generation time: the binary does not introspect the server
 | [Generator reference](generator.md) | `Config`, filters, hooks, every field a hook can change, templates, precedence. |
 | [Translation flags](flags.md) | `-o`, `--jq`, `--yes` and the rest: where each appears and how to rename them. |
 | [Output and secrets](output.md) | Formats, tables, key-value lines, templates, a Go renderer, secret fields, mask mode ([`examples/commands/output/`](../../examples/commands/output/README.md)). |
+| [How a command reads its input](input.md) | Words, switches, numbers, lists and JSON: what is taken, what is refused. |
 | [Values and lookups](values.md) | Values from a flag, a default, a fallback query or `Options.Value`; lookups from a slug to an id; precedence. |
 | [Paging](paging.md) | Every style, own names, safety stops ([`examples/commands/paging/`](../../examples/commands/paging/README.md)). |
 | [Agents and scripts](agents.md) | No prompts, stable JSON, the error line, exit codes, `describe`, `--dry-run`, `llms.txt`, secrets. |

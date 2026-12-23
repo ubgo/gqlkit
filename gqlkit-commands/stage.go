@@ -563,13 +563,16 @@ func truncate(data any, n int) any {
 // lookups it would make first and the confirmation it would ask; nothing
 // is sent.
 func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
+	if err := sendable(cl.doc, cl.vars); err != nil {
+		return err
+	}
 	out := newObject()
 	if len(inv.lookups) > 0 {
 		out.Set("lookups", inv.lookups)
 	}
 	out.Set("operation", c.Field)
 	out.Set("kind", cl.kind)
-	out.Set("document", cl.doc)
+	out.Set("document", inv.shownDocument(cl.doc))
 	out.Set("variables", inv.shown(cl.vars, cl.secretVars))
 	msg, need, err := inv.confirmMessage(c, cl)
 	if err != nil {

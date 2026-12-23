@@ -8,6 +8,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // appNamePattern is the allowed shape of List.App.Name.
@@ -38,6 +41,7 @@ func ValidateList(l *List) error {
 	for _, c := range l.Commands {
 		ck.command(c)
 	}
+	ck.secretLookups()
 	slices.SortFunc(ck.errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
 	return errors.Join(ck.errs...)
 }
@@ -249,7 +253,7 @@ func (ck *checker) command(c *Command) {
 		ck.oneOf(key+": NoFlags", f, GlobalFlagValues)
 	}
 	for _, a := range c.Args {
-		ck.arg(key+": argument "+a.Name, a)
+		ck.arg(key+": argument "+a.Name, c, a)
 		if w := secretWhole(c, a); w != nil && a.Flag != "" {
 			ck.bad("%s: argument %s: a field of the secret %s has a flag (--%s), which would put it on the command line; the generator drops it", key, a.Name, w.Name, a.Flag)
 		}
@@ -398,6 +402,43 @@ func secretWhole(c *Command, a *Arg) *Arg {
 	return nil
 }
 
+// secretValue refuses a flag on a value that fills the secret where names:
+// the flag would take the secret on the command line.
+func (ck *checker) secretValue(where, name string) {
+	v := ck.list.Values[name]
+	if v == nil || v.Flag == nil || *v.Flag == "" {
+		return
+	}
+	ck.bad("%s: it is secret, but the value %q that fills it has the flag --%s, which would take the secret on the command line; give the value no flag (Values[%q].Flag = commandspec.Ptr(\"\")) and let the app, a default or a lookup give it", where, name, *v.Flag, name)
+}
+
+// secretLookups refuses a flag on a value a lookup's document passes to a
+// secret argument.
+func (ck *checker) secretLookups() {
+	check := func(key, doc string) {
+		q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the generator checks documents
+		vars := SecretsIn(ck.list, q).Vars
+		for _, name := range slices.Sorted(maps.Keys(vars)) {
+			for _, u := range vars[name] {
+				if u.Arg != nil {
+					ck.secretValue(fmt.Sprintf("%s.Query: argument %s of %s", key, u.Arg.Name, u.Cmd.Field), name)
+					break
+				}
+			}
+		}
+	}
+	for name, v := range ck.list.Values {
+		if v.Fallback != nil {
+			check(fmt.Sprintf("Values[%q].Fallback", name), v.Fallback.Query)
+		}
+	}
+	for name, b := range ck.list.Arguments {
+		if b.Resolve != nil {
+			check(fmt.Sprintf("Arguments[%q].Resolve", name), b.Resolve.Query)
+		}
+	}
+}
+
 // inputs checks List.Inputs: each field's kind, and an input object
 // field's type in Inputs.
 func (ck *checker) inputs() {
@@ -417,18 +458,31 @@ func (ck *checker) inputs() {
 	}
 }
 
-func (ck *checker) arg(key string, a *Arg) {
+// argShape checks what an argument says of the values inside it (Needs,
+// Items).
+func (ck *checker) argShape(key string, a *Arg) {
+	switch {
+	case len(a.Needs) == 0:
+	case a.Kind != ArgObject && a.Kind != ArgJSON || a.Field != "":
+		ck.bad("%s: Needs is for a whole input-object argument (kind object or json, not a field)", key)
+	case ck.list.Inputs[NamedType(a.Type)] == nil:
+		ck.bad("%s: Needs, but its type %s is not in Inputs, so nothing would check them", key, NamedType(a.Type))
+	}
+	if a.Items != nil {
+		if a.Kind != ArgJSON || !a.List || a.Field != "" {
+			ck.bad("%s: Items is for a list of lists (kind json, List, not a field)", key)
+		}
+		ck.oneOf(key+": Items.Kind", a.Items.Kind, ArgKindValues)
+	}
+}
+
+func (ck *checker) arg(key string, c *Command, a *Arg) {
 	ck.oneOf(key+": Kind", a.Kind, ArgKindValues)
 	ck.short(key+": Short", a.Short)
 	if a.Secret && a.Positional > 0 {
 		ck.bad("%s: a secret cannot be positional (a secret never comes from argv)", key)
 	}
-	if len(a.Needs) > 0 && (a.Kind != ArgObject && a.Kind != ArgJSON || a.List || a.Field != "") {
-		ck.bad("%s: Needs is for a whole input-object argument (kind object or json, not a list or a field)", key)
-	}
-	if len(a.NonNullItems) > 0 && (a.Kind != ArgObject && a.Kind != ArgJSON || a.List || a.Field != "") {
-		ck.bad("%s: NonNullItems is for a whole input-object argument (kind object or json, not a list or a field)", key)
-	}
+	ck.argShape(key, a)
 	if a.Secret && (a.Kind != ArgString && a.Kind != ArgJSON && a.Kind != ArgObject || a.List) {
 		ck.bad("%s: only a single string, JSON or input-object argument can be secret", key)
 	}
@@ -449,6 +503,9 @@ func (ck *checker) arg(key string, a *Arg) {
 		ck.bad("%s: Source.Value and Source.Resolve are exclusive", key)
 	case s.Value != "":
 		ck.valueName(key+": Source.Value", s.Value)
+		if a.Secret || secretWhole(c, a) != nil {
+			ck.secretValue(key, s.Value)
+		}
 	case s.Resolve != "":
 		if _, ok := ck.list.Arguments[s.Resolve]; !ok {
 			ck.bad("%s: Source.Resolve %q is not in Arguments", key, s.Resolve)

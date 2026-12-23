@@ -46,7 +46,8 @@ type invocation struct {
 	// line repeats (errors.go).
 	seen seen
 
-	flags Flags // the running command's flags
+	argv  []string // the command line, as given
+	flags Flags    // the running command's flags
 	// onces are the runner's single-value flags, which refuse a second
 	// value in one run (takeOnce).
 	onces []*onceValue
@@ -57,6 +58,8 @@ type invocation struct {
 	values   map[string]resolvedValue
 	resolved map[string]any
 	lookups  []dryLookup // dry-run: requests a real run would make first
+	// standIns are the stand-ins a dry run gave for what it did not look up.
+	standIns map[string]bool
 	// answers caches lookup answers by document and variables, so values
 	// whose fallbacks share one query send it once per run.
 	answers map[string]any
@@ -106,7 +109,7 @@ func registerCompletion(cmd *cobra.Command, flag string, fn cobra.CompletionFunc
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
-	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}, flagMounts: map[*cobra.Command]commandspec.FlagMount{}}
+	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, standIns: map[string]bool{}, ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}, flagMounts: map[*cobra.Command]commandspec.FlagMount{}}
 }
 
 // flagText is a translation flag as the running command mounted it

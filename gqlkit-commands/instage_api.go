@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"cmp"
 	"regexp"
 	"strings"
 
@@ -26,7 +27,7 @@ var graphQLName = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
 // argv is visible to other users and shell history; --var-stdin takes it.
 func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []string, stdinVar string, fromStdin bool) (map[string]any, error) {
 	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
-	secrets := secretVariables(list, q)
+	secrets := secretVars(commandspec.SecretsIn(list, q).Vars)
 	vars := map[string]any{}
 	for _, kv := range raw {
 		k, v, ok := strings.Cut(kv, "=")
@@ -36,12 +37,15 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		case !graphQLName.MatchString(k):
 			return nil, usage("--%s takes NAME=VALUE, NAME a GraphQL variable name (letters, digits and _, not starting with a digit)", specText(commandspec.APIFlagVar))
 		}
+		if err := utf8Text(specText("--"+commandspec.APIFlagVar), v); err != nil {
+			return nil, err
+		}
 		if _, twice := vars[k]; twice {
 			return nil, usage("--%s gives a variable twice; give each once", specText(commandspec.APIFlagVar))
 		}
 		x := varValue(q, k, v)
 		if a := secrets.of(k, x); a != nil {
-			return nil, usage("--%s gives the secret %s of %s on the command line; pass that variable with --%s NAME and its value on stdin", specText(commandspec.APIFlagVar), specText(a.arg.Name), specText(a.cmd.Field), specText(commandspec.APIFlagVarStdin))
+			return nil, usage("--%s gives the secret %s of %s on the command line; pass that variable with --%s NAME and its value on stdin", specText(commandspec.APIFlagVar), specText(a.Arg.Name), specText(a.Cmd.Field), specText(commandspec.APIFlagVarStdin))
 		}
 		vars[k] = x
 	}
@@ -90,9 +94,10 @@ var varKinds = map[string]string{"String": commandspec.ArgString, idType: comman
 // a built-in scalar or an input object of List.Inputs (or a list of one)
 // as a field of that type is admitted (admitTyped): an Int past 32 bits,
 // a value of the wrong kind or a field the input type does not have is
-// exit 2 before sending, label naming the flag. A variable of another
-// type (an enum, a custom scalar) is the server's to check.
-func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, label specText) error {
+// exit 2 before sending, naming the flag and the variable. Of a variable
+// of another type (an enum, a custom scalar) only null is checked here;
+// the rest is the server's.
+func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, flag specText) error {
 	if q == nil {
 		return nil
 	}
@@ -102,16 +107,17 @@ func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, 
 			if vd == nil {
 				continue
 			}
-			name, typ := vd.Type.Name(), vd.Type.String()
-			var f *commandspec.InputField
-			if kind, ok := varKinds[name]; ok {
-				f = &commandspec.InputField{Name: k, Type: typ, Kind: kind}
-			} else if inv.list.Inputs[name] == nil {
-				continue
-			}
-			n, err := inv.admitTyped(f, typ, vars[k], label)
-			if err != nil {
+			name := vd.Variable
+			leaf := &commandspec.Arg{Name: name, Kind: cmp.Or(varKinds[vd.Type.Name()], commandspec.ArgJSON)}
+			w := &typeWalk{}
+			n, err := inv.admitTyped(w, leaf, vd.Type.String(), vars[k], place{at: flag + " " + specText(name)})
+			switch {
+			case err != nil:
 				return err
+			case len(w.nulls) > 0:
+				return w.nullHere()
+			case len(w.missing) > 0:
+				return usage("needs %s", joinedTexts(w.missingAt(), ", "))
 			}
 			vars[k] = n
 			break
@@ -140,99 +146,37 @@ func varValue(q *ast.QueryDocument, name, text string) any {
 // admitRaw is the way in of a document written by hand: api graphql,
 // Ctx.Query, a resolver's or a value's lookup. Its call's secret
 // variables are the ones the document passes to a secret argument or
-// input field (secretVariables), which --dry-run and hooks show as
-// [redacted].
+// input field (commandspec.SecretsIn), which --dry-run and hooks show as [redacted];
+// a secret written into the document's text is known as secret from here.
 func (inv *invocation) admitRaw(command, kind, doc string, vars map[string]any) *call {
 	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
-	return &call{command: command, kind: kind, doc: doc, vars: vars, secretVars: secretVariables(inv.list, q).names()}
-}
-
-// secretUse is a secret argument of the list a document's variable is
-// passed to: the argument (a whole object holding secret fields
-// included) and the command of the root field it belongs to.
-type secretUse struct {
-	arg *commandspec.Arg
-	cmd *commandspec.Command
-	// fields are the secret fields of a whole input object, which its
-	// JSON must not hold.
-	fields []*commandspec.Arg
+	secrets := commandspec.SecretsIn(inv.list, q)
+	for _, l := range secrets.Literals {
+		inv.seen.secret(l.Raw)
+	}
+	return &call{command: command, kind: kind, doc: doc, vars: vars, secretVars: secretVars(secrets.Vars).names()}
 }
 
 // secretVars are a document's variables passed to secret arguments, by
 // variable name.
-type secretVars map[string][]secretUse
+type secretVars map[string][]commandspec.SecretUse
 
 // of is the secret use variable k with value x makes, or nil: k is
 // passed to a secret argument or field, or to an input object whose JSON
 // x holds a secret field of.
-func (s secretVars) of(k string, x any) *secretUse {
+func (s secretVars) of(k string, x any) *commandspec.SecretUse {
 	for i, u := range s[k] {
-		if u.arg != nil && u.arg.Secret {
+		if u.Arg != nil && u.Arg.Secret {
 			return &s[k][i]
 		}
 		obj, _ := x.(map[string]any)
-		for _, f := range u.fields {
+		for _, f := range u.Fields {
 			if obj != nil && holdsPath(obj, f.Field) {
-				return &secretUse{arg: f, cmd: u.cmd}
+				return &commandspec.SecretUse{Arg: f, Cmd: u.Cmd}
 			}
 		}
 	}
 	return nil
-}
-
-// secretVariables finds, in each operation of q, the variables passed to
-// a root field's argument that the list's command for that field marks
-// secret: as the argument, as a field of an input-object literal at any
-// depth or an item of a list, or as a whole input object with secret
-// fields. Root fields selected through fragments count.
-func secretVariables(list *commandspec.List, q *ast.QueryDocument) secretVars {
-	out := secretVars{}
-	if q == nil {
-		return out
-	}
-	for _, op := range q.Operations {
-		for _, f := range rootFields(q, op.SelectionSet, map[string]bool{}) {
-			for _, c := range commandsOfField(list, f.Name, string(op.Operation)) {
-				for _, a := range f.Arguments {
-					walkVariables(a.Value, a.Name, func(path, variable string) {
-						u := secretUse{cmd: c}
-						for _, arg := range c.Args {
-							switch {
-							case arg.Name == path:
-								u.arg = arg
-							case arg.Secret && strings.HasPrefix(arg.Name, path+"."):
-								u.fields = append(u.fields, &commandspec.Arg{Name: arg.Name, Field: strings.TrimPrefix(arg.Name, path+"."), Secret: true})
-							}
-						}
-						if u.arg != nil && u.arg.Secret || len(u.fields) > 0 {
-							out[variable] = append(out[variable], u)
-						}
-					})
-				}
-			}
-		}
-	}
-	return out
-}
-
-// walkVariables calls fn with each variable in an argument's value and
-// its path from the argument (input.token for {token: $t}).
-func walkVariables(v *ast.Value, path string, fn func(path, variable string)) {
-	if v == nil {
-		return
-	}
-	switch v.Kind {
-	case ast.Variable:
-		fn(path, v.Raw)
-	case ast.ObjectValue:
-		for _, ch := range v.Children {
-			walkVariables(ch.Value, path+"."+ch.Name, fn)
-		}
-	case ast.ListValue:
-		for _, ch := range v.Children {
-			walkVariables(ch.Value, path, fn)
-		}
-	}
 }
 
 // admitSelect checks --select (label is the flag as mounted): exactly one
@@ -243,6 +187,9 @@ func walkVariables(v *ast.Value, path string, fn func(path, variable string)) {
 // parses as the one selection set of a shorthand query, and it names no
 // fragment (the document defines none). Nothing is sent when it fails.
 func admitSelect(label specText, sel string) error {
+	if err := utf8Text(label, sel); err != nil {
+		return err
+	}
 	bad := usage("%s is not a GraphQL selection (text not shown)", label)
 	lx := lexer.New(&ast.Source{Input: sel})
 	depth := 0
@@ -295,34 +242,13 @@ func namesFragment(set ast.SelectionSet) bool {
 	return false
 }
 
-// rootFields are the root fields an operation selects, through inline
-// fragments and fragment spreads at the root.
-func rootFields(q *ast.QueryDocument, set ast.SelectionSet, seen map[string]bool) []*ast.Field {
-	var out []*ast.Field
-	for _, sel := range set {
-		switch s := sel.(type) {
-		case *ast.Field:
-			out = append(out, s)
-		case *ast.InlineFragment:
-			out = append(out, rootFields(q, s.SelectionSet, seen)...)
-		case *ast.FragmentSpread:
-			if f := q.Fragments.ForName(s.Name); f != nil && !seen[s.Name] {
-				seen[s.Name] = true
-				out = append(out, rootFields(q, f.SelectionSet, seen)...)
-			}
-		}
+// admitTypedDocument refuses a document given on the command line (--query)
+// that holds a secret argument's value: argv is visible to other users and
+// shell history, as for --var.
+func (inv *invocation) admitTypedDocument(doc string) error {
+	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
+	for _, l := range commandspec.SecretsIn(inv.list, q).Literals {
+		return usage("--%s holds the secret %s of %s on the command line; make it a variable and pass that with --%s NAME, or give the document with --%s", specText(commandspec.APIFlagQuery), specText(l.Use.Arg.Name), specText(l.Use.Cmd.Field), specText(commandspec.APIFlagVarStdin), specText(commandspec.APIFlagFile))
 	}
-	return out
-}
-
-// commandsOfField are the list's generated commands for a root field of
-// an operation kind.
-func commandsOfField(list *commandspec.List, field, kind string) []*commandspec.Command {
-	var out []*commandspec.Command
-	for _, c := range list.Commands {
-		if c.Field == field && c.Document != "" && commandKind(c) == kind {
-			out = append(out, c)
-		}
-	}
-	return out
+	return nil
 }

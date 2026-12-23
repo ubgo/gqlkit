@@ -88,7 +88,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 
 | `InputObjects` field | Default | Meaning |
 |---|---|---|
-| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects and lists of objects go through the whole-object flag, checked before sending (`Arg.Needs`, `Arg.NonNullItems`); every field of the JSON is checked as its type ([`Inputs`](#list-wide-settings)), a required one wherever its object goes. `commandspec.Ptr(0)` leaves only that flag. |
+| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects and lists of objects go through the whole-object flag ([checked](#list-wide-settings) before sending). `commandspec.Ptr(0)` leaves only that flag. |
 | `Prefix bool` | false | Put the argument's name before every field's flag (`--input-title`). Without it a field has the prefix only where its flag would clash. |
 | `WholeFlag string` | `<arg>-json` | The flag that takes the whole object as JSON; `<arg>` is the argument's flag name. |
 
@@ -128,7 +128,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 | `m.Select(c, "id key value")` | Set the item selection (printed by default, replaced by `--select`); for a paged or connection answer, one item's selection. `""` restores the default. |
 | `m.Fill(c, arg, value)` | The argument is filled by the app: no flag; its value comes from the named [value](#values-and-lookups), which is added to `m.Values` with no flag when missing. |
 | `m.FillAll(arg, value)` | `Fill` on every command that has the argument. |
-| `m.Positional(c, "key", "files...")` | Take arguments by position, in this order (help, `describe` and `llms.txt` show it); each keeps its flag as a second way in (the word or the flag, not both: exit 2). A name ending in `...` is a list and must be last. |
+| `m.Positional(c, "key", "files...")` | Take arguments by position, in this order (help, `describe` and `llms.txt` show it); each keeps its flag as a second way in (the word or the flag, not both: exit 2; [switches](input.md#words-and-switches)). A name ending in `...` is a list and must be last. |
 | `c.Arg(name)` | A command's argument (a flattened input field is `"input.title"`), or nil. |
 | `c.Whole(name)` | The whole-object flag of an input argument (`--input-json`), or nil; `c.Whole("input").Secret = true` makes the whole object secret. |
 
@@ -210,8 +210,8 @@ Every field is written into the generated code.
 | `Var`, `Field` | the variable and the input field path | Where the value goes. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
 | `Required` | non-null with no default | Missing: exit 2. Help says "required" only when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`) it means the object must be sent, by that flag or its field flags ("required: this flag or its field flags"); it is set only when no required field flag already says so. |
-| `Needs` | the required fields no flag of their own gives | On a whole-object or JSON argument: paths with `[]` per list level (`parts`, `owner.name`, `phones[].number`), at every depth, checked wherever the parent is sent. A call lacking one is exit 2 before sending, naming it and the flag (`needs input.phones[1].number: give it in --input-json`); help, `describe --json` and `llms.txt` say "must hold ...". Not an object a required field flag already sends. A type inside itself is checked once; past 64 paths, the server checks. |
-| `NonNullItems` | lists taking no null items | As `Needs` (`shelves[]`); a `null` item: exit 2. |
+| `Needs` | the required fields no flag of their own gives | On an input object or a list of them: paths with `[]` per list level (`owner.name`, `phones[].number`; `[].sku` in a list argument), at every depth. Help, `describe --json` and `llms.txt` say "must hold ...". A call lacking one is exit 2 (`needs input.phones[1].number: give it in --input-json`). Not an object a required field flag already sends. At most 64 are named; all are checked. |
+| `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how its innermost value is read. |
 | `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`). A default on a `Required` argument is always sent. |
 | `Choices` | enum values | Allowed values. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` means no flag. |
@@ -238,7 +238,7 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `Groups` | none | Group aliases: `map[string][]string{"var": {"vars"}}`. |
 | `GroupSummaries` | "Commands for <word>" | A group's line in help, `describe` and `llms.txt`: `map[string]string{"var": "Read and set variables"}`. |
 | `ListVerb` | `""` (`list`) | The verb a bare group (`acme todo`) runs. |
-| `Inputs` | from the schema | Input object types the arguments reach, with their fields: their JSON is checked at every depth. |
+| `Inputs` | from the schema | Input object types the arguments reach, with their fields. At every depth, argument or field, an unknown field, a wrong kind, a required field left out, `null` or an empty ID where the type takes none is exit 2. |
 | `Flags.Lists.Comma` | `enums` | A list flag repeats (`--tag a --tag b`); which also split at commas: `enums`, `all`, `none`. |
 | `Flags.Enums.CaseInsensitive` | true | `--role admin` is `ADMIN`. |
 | `Flags.Time.Relative` | true | Time and date arguments take ages: `7d` ago, `+7d` ahead. |
@@ -358,7 +358,7 @@ After the last hook the generator fills defaults and checks the list; every prob
 
 - names: two commands, aliases or a built-in on one path; a command that is also a group;
 - flags: a flag a hook named that another flag of the command has (two the generator chose are renamed, with a note), a short form used twice or not one letter, `help` or `-h` taken;
-- positions: a gap, a required one after an optional one, a secret that is positional;
+- positions: a gap, a required one after an optional one, a positional or [flag-filled](values.md#pitfalls) secret;
 - documents: every command, lookup and fallback document is valid;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read;
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
@@ -408,7 +408,7 @@ $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
 81:				NoFlags: []string{"jq", "json"},
 90:				Hidden:   true,
 126:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-252:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
+251:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
 Every setting a hook made is a plain field there; a Go function (`shape.ForcedDelete`) is an import. `go run ./gen -bare` summarises the config before any hook.

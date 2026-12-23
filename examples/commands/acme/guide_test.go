@@ -26,6 +26,7 @@ import (
 // Pages whose transcripts acme backs.
 const (
 	agentsPage      = "../../../docs/commands/agents.md"
+	inputPage       = "../../../docs/commands/input.md"
 	walkthroughPage = "../../../docs/commands/example-walkthrough.md"
 	// readmePage's command-line section is a terminal: stdout and
 	// stderr are one unless the command pipes or redirects them.
@@ -117,6 +118,9 @@ func checkPage(t *testing.T, page string, least int) {
 }
 
 func TestAgentsPageTranscripts(t *testing.T) { checkPage(t, agentsPage, 10) }
+
+// TestInputPageTranscripts runs the input page.
+func TestInputPageTranscripts(t *testing.T) { checkPage(t, inputPage, 1) }
 
 // TestReadmeTranscripts runs the root README's command-line transcript on
 // a terminal, as a reader types it: the table, then a refused delete's

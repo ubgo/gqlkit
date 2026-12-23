@@ -76,7 +76,7 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file, stdinVar string, r
 		return err
 	}
 	inv.written = append(inv.written, doc)
-	cl := inv.admitRaw(apiGraphQL, documentKind(doc), doc, vars)
+	cl := inv.admitRaw(apiGraphQL, commandspec.DocumentKind(doc), doc, vars)
 	if cc.Flags().Changed(commandspec.APIFlagVarStdin) {
 		// The way in for a secret: what stdin gave is never shown.
 		cl.secretVars[stdinVar] = true
@@ -104,23 +104,30 @@ func (inv *invocation) apiDocument(query, file string) (string, error) {
 	if query != "" && file != "" {
 		return "", usage("--query and --file both give the document; pass one of them")
 	}
-	doc := query
+	doc, input := query, specText("--"+commandspec.APIFlagQuery)
 	if file != "" {
+		input = specText("--" + commandspec.APIFlagFile)
 		var b []byte
 		var err error
 		if file == stdinPath {
-			s, rerr := inv.readStdin(specText("--" + commandspec.APIFlagFile))
-			b, err = []byte(s), rerr
-		} else {
-			b, err = os.ReadFile(file)
-		}
-		if err != nil {
+			s, err := inv.readStdin(input)
+			if err != nil {
+				return "", err
+			}
+			b = []byte(s)
+		} else if b, err = os.ReadFile(file); err != nil {
 			return "", usage("--file: cannot read the file")
 		}
 		doc = string(b)
 	}
 	if strings.TrimSpace(doc) == "" {
 		return "", usage("api graphql needs --query or --file")
+	}
+	if err := utf8Text(input, doc); err != nil {
+		return "", err
+	}
+	if query != "" {
+		return doc, inv.admitTypedDocument(doc)
 	}
 	return doc, nil
 }

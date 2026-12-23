@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"github.com/goccy/go-yaml"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -915,10 +916,25 @@ func (c matrixCase) given(cmd *commandspec.Command, vars map[string]any) map[str
 	out := map[string]any{}
 	for _, a := range cmd.Args {
 		v, ok := getVar(vars, a)
-		skip := a.Name == c.op.target && c.arg("filled", "resolved", "default")
-		if ok && !skip {
-			out[a.Name] = v
+		filled := c.arg("filled", "resolved", "default")
+		if !ok || filled && a.Name == c.op.target {
+			continue
 		}
+		if field, under := strings.CutPrefix(c.op.target, a.Name+"."); under && filled {
+			// The object given whole leaves the filled field out too: one
+			// it holds is given, and wins (blind test 5, F1).
+			v = output.Clone(v)
+			obj, last := v, field
+			for {
+				head, rest, more := strings.Cut(last, ".")
+				if !more {
+					break
+				}
+				obj, last = obj.(map[string]any)[head], rest
+			}
+			delete(obj.(map[string]any), last)
+		}
+		out[a.Name] = v
 	}
 	return out
 }

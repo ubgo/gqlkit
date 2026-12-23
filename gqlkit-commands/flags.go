@@ -284,18 +284,37 @@ func (t *typedText) Set(v string) error { t.text = v; return nil }
 
 func (t *typedText) Type() string { return t.kind }
 
+// guardSwitchWords makes a command of the runner's refuse a word that is
+// a value of the switch before it (admitSwitchWords), before cobra counts
+// its words.
+func (inv *invocation) guardSwitchWords(cc *cobra.Command) {
+	next := cc.Args
+	cc.Args = func(cc *cobra.Command, args []string) error {
+		if err := inv.admitSwitchWords(cc); err != nil {
+			return err
+		}
+		if next == nil {
+			return nil
+		}
+		return next(cc, args)
+	}
+}
+
 // takeOnce makes every flag of the runner's own commands that takes one
-// value (not a switch, not a list) refuse a second one: pflag keeps the
-// last silently, so `--status DRAFT --status DELIVERED` or a typed-back
-// `--confirm w2 --confirm w1` would run on whichever came last. The
+// value (not a list) refuse a second one: pflag keeps the last silently,
+// so `--status DRAFT --status DELIVERED` or a typed-back `--confirm w2
+// --confirm w1` would run on whichever came last. A switch refuses a
+// second value that differs (`--b --b=false`); the same one again says
+// nothing new. The
 // app's own flags are left alone. Run starts each run with none given.
 func (inv *invocation) takeOnce(root *cobra.Command) {
 	walkCommands(root, func(cc *cobra.Command) {
 		if inv.specOf[cc] == nil && inv.groupList[cc] == nil && !inv.builtinCmds[cc] && !inv.builtinCmds[cc.Parent()] {
 			return
 		}
+		inv.guardSwitchWords(cc)
 		cc.LocalFlags().VisitAll(func(f *pflag.Flag) {
-			if _, done := f.Value.(*onceValue); done || f.NoOptDefVal != "" || f.Value.Type() == "bool" {
+			if _, done := f.Value.(*onceValue); done {
 				return
 			}
 			if _, list := f.Value.(pflag.SliceValue); list {
@@ -308,17 +327,22 @@ func (inv *invocation) takeOnce(root *cobra.Command) {
 	})
 }
 
-// onceValue is a flag's value that takes one Set per run (takeOnce).
+// onceValue is a flag's value that takes one value per run (takeOnce).
 type onceValue struct {
 	pflag.Value
 	given bool
+	text  string // the value given
 }
 
 func (o *onceValue) Set(s string) error {
-	if o.given {
+	switch {
+	case !o.given:
+	case o.Type() == boolType && sameSwitch(o.text, s):
+		return nil
+	default:
 		return givenTwice{}
 	}
-	o.given = true
+	o.given, o.text = true, s
 	return o.Value.Set(s)
 }
 

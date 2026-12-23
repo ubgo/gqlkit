@@ -1,9 +1,14 @@
 package commands
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/lexer"
+	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // Redaction follows the secret, not the way the request was built. A
@@ -18,7 +23,11 @@ import (
 //     variable;
 //   - every value the run knows is secret (read for a secret from stdin
 //     or a prompt, Ctx.ReadSecret's answer, a secret variable sent
-//     before), wherever it stands in the variables.
+//     before), wherever it stands in the variables, inside a longer text
+//     too.
+//
+// A document is shown the same way (shownDocument): a value written into it
+// in a secret argument's place, or that holds a secret the run knows.
 //
 // The error stage records the same values (send), so no error line
 // repeats them either.
@@ -37,10 +46,10 @@ func (s secretVars) names() map[string]bool {
 	out := map[string]bool{}
 	for variable, uses := range s {
 		for _, u := range uses {
-			if u.arg != nil && u.arg.Secret {
+			if u.Arg != nil && u.Arg.Secret {
 				out[variable] = true
 			}
-			for _, f := range u.fields {
+			for _, f := range u.Fields {
 				out[variable+"."+f.Field] = true
 			}
 		}
@@ -54,14 +63,7 @@ func (s secretVars) names() map[string]bool {
 // their value, which runBeforeHooks gives back their real value.
 func (inv *invocation) shownVars(vars map[string]any, names map[string]bool) (shown map[string]any, byValue [][]any) {
 	shown = redactVars(vars, names)
-	known := map[string]bool{}
-	for _, s := range inv.seen.secrets {
-		for _, v := range []string{s, trimNewline(s), strings.TrimSpace(s)} {
-			if v != "" && v != redacted {
-				known[v] = true
-			}
-		}
-	}
+	known := inv.knownSecrets()
 	if len(known) == 0 {
 		return shown, nil
 	}
@@ -77,7 +79,7 @@ func (inv *invocation) shownVars(vars map[string]any, names map[string]bool) (sh
 				x[i] = walk(item, append(append([]any{}, at...), i))
 			}
 		case string:
-			if known[x] {
+			if known.in(x) {
 				byValue = append(byValue, at)
 				return redacted
 			}
@@ -88,6 +90,43 @@ func (inv *invocation) shownVars(vars map[string]any, names map[string]bool) (sh
 		shown[k] = walk(v, []any{k})
 	}
 	return shown, byValue
+}
+
+// secretSet are the values the run knows as secret, each as it was read
+// and without the spaces around it.
+type secretSet map[string]bool
+
+// knownSecrets are the run's secretSet.
+func (inv *invocation) knownSecrets() secretSet {
+	out := secretSet{}
+	for _, s := range inv.seen.secrets {
+		for _, v := range []string{s, trimNewline(s), strings.TrimSpace(s)} {
+			if v != "" && v != redacted {
+				out[v] = true
+			}
+		}
+	}
+	return out
+}
+
+// in reports whether text holds a secret: it is one, or one of at least
+// minSecretRun characters stands in it ("Bearer <token>").
+func (s secretSet) in(text string) bool {
+	if s[text] {
+		return true
+	}
+	for v := range s {
+		if len(v) >= minSecretRun && strings.Contains(text, v) {
+			return true
+		}
+	}
+	return false
+}
+
+// cut is text with each secret replaced where it stands, in any encoding,
+// found as an error line finds it (hider).
+func (s secretSet) cut(text string) string {
+	return strings.ReplaceAll(newHider(s, nil).hide(text), notShown, redacted)
 }
 
 // shown is shownVars without the places.
@@ -200,4 +239,71 @@ func putBack(given, next map[string]any, at []any) {
 			g, n = gl[k], nl[k]
 		}
 	}
+}
+
+// docToken matches the raw text of the tokens a secret may stand in, one
+// for one with the lexer's: a block string, a string, a comment, a number
+// or a name.
+var docToken = regexp.MustCompile(`"""(?s:(?:\\"""|.)*?)"""|"(?:\\.|[^"\\\n\r])*"|#[^\n\r]*|-?[0-9][-+.0-9A-Za-z_]*|[A-Za-z_][0-9A-Za-z_]*`)
+
+// shownDocument is a request's document as --dry-run and a hook without
+// NeedsSecrets see it: every value written in a secret argument's place,
+// and every string, number and comment that holds a value the run knows is
+// secret, is "[redacted]". The document that is sent stays as it is.
+func (inv *invocation) shownDocument(doc string) string {
+	q, _ := parser.ParseQuery(&ast.Source{Input: doc})
+	marked := map[int]bool{}
+	for _, l := range commandspec.SecretsIn(inv.list, q).Literals {
+		marked[l.At] = true
+	}
+	known := inv.knownSecrets()
+	if len(marked) == 0 && len(known) == 0 {
+		return doc
+	}
+	if q == nil {
+		// Not a document: the text itself is searched.
+		return known.cut(doc)
+	}
+	raws := docToken.FindAllStringIndex(doc, -1)
+	lx := lexer.New(&ast.Source{Input: doc})
+	var b strings.Builder
+	from := 0
+	for {
+		tok, err := lx.ReadToken()
+		if err != nil || tok.Kind == lexer.EOF {
+			break
+		}
+		hide := marked[tok.Pos.Start]
+		switch tok.Kind {
+		case lexer.String, lexer.BlockString, lexer.Comment, lexer.Int, lexer.Float:
+			hide = hide || known.in(tok.Value)
+		case lexer.Name:
+		default:
+			continue
+		}
+		if len(raws) == 0 {
+			return known.cut(doc)
+		}
+		at := raws[0]
+		raws = raws[1:]
+		if !hide {
+			continue
+		}
+		b.WriteString(doc[from:at[0]])
+		if tok.Kind == lexer.Comment {
+			b.WriteString("# " + redacted)
+		} else {
+			b.WriteString(`"` + redacted + `"`)
+		}
+		from = at[1]
+	}
+	b.WriteString(doc[from:])
+	// A secret with a quote or a space in it, put between quotes as it is,
+	// is several tokens.
+	for v := range known {
+		if len(v) < minSecretRun || !strings.ContainsAny(v, "\" \\\n") {
+			delete(known, v)
+		}
+	}
+	return known.cut(b.String())
 }

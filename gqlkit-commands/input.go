@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"golang.org/x/term"
@@ -51,14 +52,38 @@ func (inv *invocation) readStdin(input part) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if err := utf8Text(input, text); err != nil {
+		return "", err
+	}
 	inv.stdinTaken, inv.stdinText = input, text
 	inv.seen.texts = append(inv.seen.texts, text)
 	return text, nil
 }
 
-// readSecretPrompt asks for a secret (what: "value") without echo on a
-// terminal; without a terminal it fails naming the flag to use.
+// utf8Text refuses text that is not UTF-8, naming the input it came from
+// and never showing it: JSON carries only UTF-8, and Go's encoder puts
+// U+FFFD for every other byte without a word, so another text (another
+// password) would be sent. A NUL and a byte order mark are UTF-8, and are
+// sent as given.
+func utf8Text(input part, s string) error {
+	if utf8.ValidString(s) {
+		return nil
+	}
+	return usage("%s is not UTF-8 text; convert it first (text not shown)", input)
+}
+
+// readSecretPrompt is askSecret, refusing an answer that is not UTF-8.
 func (inv *invocation) readSecretPrompt(what part, prompt string, stdinFlag part) (string, error) {
+	s, err := inv.askSecret(what, prompt, stdinFlag)
+	if err != nil {
+		return "", err
+	}
+	return s, utf8Text(what, s)
+}
+
+// askSecret asks for a secret (what: "value") without echo on a
+// terminal; without a terminal it fails naming the flag to use.
+func (inv *invocation) askSecret(what part, prompt string, stdinFlag part) (string, error) {
 	if inv.noInput() {
 		return "", usage("no terminal to ask for the %s; pass it with --%s", what, stdinFlag)
 	}

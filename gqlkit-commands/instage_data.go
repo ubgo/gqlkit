@@ -35,10 +35,10 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 		}
 		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 	case commandspec.ArgFloat:
+		if n, isNum := v.(json.Number); isNum {
+			return inv.admitWord(a, n.String(), label) // exact, as given
+		}
 		if f, ok := anyNumber(v); ok {
-			if n, isNum := v.(json.Number); isNum {
-				return n, nil // exact, as given
-			}
 			return f, nil
 		}
 		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
