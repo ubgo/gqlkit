@@ -103,7 +103,7 @@ const (
 var fitShapes = []fitShape{
 	{name: "object", cmds: []string{"item", "setitem"}, full: fitItem, fits: []string{"lines", "kv", "kvjson", "card", "cols"}},
 	{name: "list", cmds: []string{"items", "setitems"}, full: fitItems, empty: []string{"[]", "null"}, fits: fitRows},
-	{name: "page", cmds: []string{"rows"}, full: `{"rows":` + fitItems + `,"totalPages":1}`, empty: []string{`{"rows":[],"totalPages":0}`, `{"rows":null,"totalPages":null}`, "null"}, fits: fitRows},
+	{name: "page", cmds: []string{"rows"}, full: `{"rows":` + fitItems + `,"totalPages":1}`, empty: []string{`{"rows":[],"totalPages":0}`, `{"rows":null,"totalPages":null}`}, fits: fitRows},
 	{name: "nested page", cmds: []string{"deeprows"}, full: `{"data":{"rows":` + fitItems + `,"totalPages":1}}`, empty: []string{`{"data":{"rows":[],"totalPages":0}}`, `{"data":null}`}, fits: fitRows},
 	{name: "page of words", cmds: []string{"wordrows"}, full: `{"rows":["a","b"],"totalPages":1}`, empty: []string{`{"rows":[],"totalPages":0}`}, fits: []string{"tablefrom"}},
 	{name: "rows with no plain field", cmds: []string{"bare"}, full: `[{"owner":{"name":"o"}}]`, empty: []string{"[]"}, noTable: true},

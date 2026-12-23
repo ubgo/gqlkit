@@ -41,7 +41,7 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 			known = withAwaited(g.vars, g.later)
 		}
 		if g.turn == turnGiven || len(g.later) < len(args) {
-			if err := inv.admitCall(c, known, g.flagged); err != nil {
+			if err := inv.admitGathered(g, c, known); err != nil {
 				return err
 			}
 		}
@@ -49,15 +49,16 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 			if err := ready(); err != nil {
 				return err
 			}
+			if err := inv.refuseTwice(g, c, g.later); err != nil {
+				return err
+			}
 		}
 		if args = g.later; len(args) == 0 {
 			return nil
 		}
 		if g.turn == turnApp {
-			for _, a := range args {
-				if err := inv.lookupReady(a); err != nil {
-					return err
-				}
+			if err := inv.planLookups(g, c, args); err != nil {
+				return err
 			}
 		}
 	}
@@ -82,7 +83,7 @@ func (inv *invocation) turnOf(a *commandspec.Arg, now turn) (turn, error) {
 		return turnGiven, nil
 	case inv.app.opts.Value != nil && now < turnApp:
 		return turnApp, nil
-	case !a.Required || v.Fallback == nil:
+	case v.Fallback == nil:
 		return turnGiven, nil // nothing to look up: set, or missing
 	}
 	rv, _, err := inv.findValue(name, false)
@@ -129,7 +130,7 @@ func (inv *invocation) lookupReady(a *commandspec.Arg) error {
 		return inv.valueReady(a.Source.Value, map[string]bool{})
 	}
 	b := inv.list.Arguments[a.Source.Resolve]
-	if b == nil || b.Resolve == nil || !a.Required && !inv.canResolve(a.Source.Resolve) {
+	if b == nil || b.Resolve == nil {
 		return nil
 	}
 	seen := map[string]bool{}

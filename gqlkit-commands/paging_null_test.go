@@ -176,7 +176,8 @@ func spoil(page map[string]any, field, fault string) any {
 // collected, streamed and c.CallAll. A run that ends with exit 0 printed
 // every item the server has but those in the spoiled part (or the answer
 // says, in the style's own words, that it ends: endsClean); any other run
-// ends with exit 11 or, for a wrong kind, exit 1, and no wrong value is
+// ends with exit 11 (5 where the first page is null) or, for a wrong kind,
+// exit 1, and no wrong value is
 // printed. --all ended with exit 0 and a cut list on a null page and on a
 // null hasNext, totalPages or the object that holds one.
 func TestNoPagingFaultCutsTheListSilently(t *testing.T) {
@@ -222,6 +223,11 @@ func TestNoPagingFaultCutsTheListSilently(t *testing.T) {
 							}
 						}
 						switch {
+						case field == "" && fault == "null" && at == 1 && cmd != "off":
+							// The object of the page is not there: not found, as unpaged.
+							if r.code != commandspec.ExitNotFound || r.stdout != "" {
+								t.Errorf("%s: exit %d %q %s, want 5", label, r.code, r.stdout, r.stderr)
+							}
 						case r.code == 0 && !slices.Equal(got, want) && !endsClean(cmd, field, fault, at):
 							t.Errorf("%s: exit 0 with %v of %v (%d requests)", label, got, want, n)
 						case r.code == 0 && fault == "wrong" && at == 3 && (strings.HasSuffix(field, "endCursor") || field == "next" && cmd == "cur"):

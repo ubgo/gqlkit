@@ -13,7 +13,7 @@
   | hints (nothing changed; a hook can switch these on):
   |   scalar uuid: arguments take it as a string; set Config.Scalars["uuid"] (one of string, int, float, bool, time, date, json) to parse it
   |   users insert-many: --objects can carry objects.api_key, which may be secret; mark it secret in a hook: c.Arg("objects").Secret = true
-  |   users stats: users_aggregate looks like offset paging; page it in a hook: m.Page(m.Field("users_aggregate"), commandspec.PagingSpec{Style: "offset"})
+  |   users stats: users_aggregate looks like offset paging; a hook cannot page it as it is: Cannot query field "aggregate" on type "users".
   |   users update: argument _set.api_key may be secret; read it only from stdin or a prompt in a hook: c.Arg("_set.api_key").Secret = true
   |   users update-many: argument _set.api_key may be secret; read it only from stdin or a prompt in a hook: c.Arg("_set.api_key").Secret = true
   | notes:

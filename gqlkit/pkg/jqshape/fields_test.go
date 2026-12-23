@@ -51,3 +51,46 @@ func TestFieldsAreAllTheFieldsRead(t *testing.T) {
 		}
 	}
 }
+
+// TestListsAreWhereTheItemsComeFrom: a paged run counts the rows of the list
+// an expression reads, whatever it leaves of them, so that list must be the
+// one the items come from, or none.
+func TestListsAreWhereTheItemsComeFrom(t *testing.T) {
+	var object func(name string) *Value
+	object = func(name string) *Value {
+		return &Value{Kind: Object, Name: name, Field: func(f string) *Value {
+			at := name + "." + f
+			switch f {
+			case "rows", "tags", "groups", "facets":
+				return &Value{Kind: List, Name: at, Elem: object(at + "[]")}
+			case "data", "node":
+				return object(at)
+			}
+			return &Value{Name: at, Scalar: true}
+		}}
+	}
+	for text, want := range map[string][]string{
+		".rows":                                      {".rows"},
+		"[.data.rows[] | select(.live)]":             {".data.rows"},
+		".data | .rows | map(select(.live))":         {".data.rows"},
+		".rows // [] | map(select(.live))":           {".rows"},
+		".rows // [] | map({t: [.tags[].id]})":       {".rows"},
+		"if .more then .rows[] else empty end":       {".rows"},
+		".rows[:1]":                                  {".rows"},
+		"[.rows[0]]":                                 {".rows"},
+		"[.rows[0] | .id]":                           {".rows"},
+		"[.rows[] | {id, tags: (.tags | map(.id))}]": {".rows"},
+		"[.rows[] | select(any(.tags[]; .live))]":    {".rows"},
+		".facets as $f | [.rows[] | . + {f: $f}]":    {".rows"},
+		"[.rows[], .facets[]]":                       {".rows", ".facets"},
+		"[.groups[].rows[]]":                         {".groups"},
+		".groups[0].rows":                            nil,
+		"[.groups[0].rows[] | select(.live)]":        nil,
+		".groups | first | .rows | map(.id)":         nil,
+		"[.. | objects]":                             nil,
+	} {
+		if got := Lists(text, object("")); !slices.Equal(got, want) {
+			t.Errorf("%s comes from %q, want %q", text, got, want)
+		}
+	}
+}

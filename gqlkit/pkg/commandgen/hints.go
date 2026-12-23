@@ -1,11 +1,14 @@
 package commandgen
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
@@ -19,8 +22,8 @@ func (g *generator) hintShape(op *Operation, c *commandspec.Command, sh shape, h
 	switch {
 	case c.Paging == nil && op.Paging != "":
 		// A hook may have filled or dropped an argument the style needs.
-		if g.shapeOf(op.Paging, c, op.Field, g.schema.Types[op.Field.Type.Name()]) != nil {
-			hint(c, HintPaging, fmt.Sprintf("%s looks like %s paging; page it in a hook: m.Page(%s, commandspec.PagingSpec{Style: %q})", op.Name, op.Paging, g.hookField(op), op.Paging))
+		if found := g.shapeOf(op.Paging, c, op.Field, g.schema.Types[op.Field.Type.Name()]); found != nil {
+			hint(c, HintPaging, fmt.Sprintf("%s looks like %s paging; %s", op.Name, op.Paging, g.pageHint(op, c, *found)))
 		}
 	case c.Paging == nil && sh.itemType != nil && g.isConnection(sh.itemType) && (c.Output == nil || c.Output.From == ""):
 		from, _ := g.connectionItems(sh.itemType)
@@ -29,6 +32,87 @@ func (g *generator) hintShape(op *Operation, c *commandspec.Command, sh shape, h
 			hint(c, HintTable, text+line)
 		}
 	}
+}
+
+// pageHint is the line of a hook that pages a command whose answer has the
+// shape found, or what the hook must name. The style alone is enough where
+// the answer has one list, and no Relay edges, whose items are the nodes.
+// Else the items are what the command's Output.From already reads.
+func (g *generator) pageHint(op *Operation, c *commandspec.Command, found shape) string {
+	style := commandspec.PagingSpec{Style: op.Paging}
+	var specs []commandspec.PagingSpec
+	nodes, _ := g.connectionItems(g.schema.Types[op.Field.Type.Name()])
+	if op.Paging == commandspec.PagingRelay || op.Field.Type.Elem != nil {
+		nodes = ""
+	}
+	if nodes != "" {
+		specs = append(specs, namedParts(*found.paging, nodes))
+	}
+	if c.Output != nil && c.Output.From != "" {
+		specs = append(specs, namedParts(*found.paging, c.Output.From))
+	}
+	if len(found.lists) < 2 {
+		at := len(specs)
+		if nodes == "" {
+			at = 0
+		}
+		specs = slices.Insert(specs, at, style)
+	}
+	why := ""
+	for _, spec := range specs {
+		no := g.refusesPage(op, c, spec)
+		if no == "" {
+			return fmt.Sprintf("page it in a hook: m.Page(%s, commandspec.PagingSpec{%s})", g.hookField(op), specText(spec))
+		}
+		why = cmp.Or(why, no)
+	}
+	if len(found.lists) > 1 {
+		return fmt.Sprintf("its answer has more than one list, so the style alone cannot page it; in a hook, page it with %s and Items, the one of %s that holds the items", partsText(*found.paging), strings.Join(found.lists, ", "))
+	}
+	return "a hook cannot page it as it is: " + strings.TrimPrefix(why, "command "+c.Name+": ")
+}
+
+// specText is a paging spec as the fields of its Go literal.
+func specText(p commandspec.PagingSpec) string {
+	return fmt.Sprintf("Style: %q", p.Style) + map[bool]string{true: ", " + partsText(p)}[p.NamesParts()]
+}
+
+// partsText is the parts a paging spec names, as Go fields.
+func partsText(p commandspec.PagingSpec) string {
+	var out []string
+	for _, f := range [][2]string{{"Limit", p.Limit}, {"Cursor", p.Cursor}, {"Offset", p.Offset}, {"Next", p.Next}, {"HasNext", p.HasNext}, {"Items", p.Items}} {
+		if f[1] != "" {
+			out = append(out, fmt.Sprintf("%s: %q", f[0], f[1]))
+		}
+	}
+	return strings.Join(out, ", ")
+}
+
+// refusesPage says why generation would refuse a command paged so, "" when
+// it would not.
+func (g *generator) refusesPage(op *Operation, c *commandspec.Command, spec commandspec.PagingSpec) string {
+	var errs []error
+	why := g.refuses(c, func(x *commandspec.Command) {
+		g.ops[x], g.selects[x], g.columns[x] = op, g.selects[c], g.columns[c]
+		if err := (&Model{List: g.list, g: g}).Page(x, spec); err != nil {
+			errs = []error{err}
+			return
+		}
+		// The other checks read the new document; the last one stays loaded.
+		q, bad := gqlparser.LoadQueryWithRules(g.schema, x.Document, nil)
+		if len(bad) > 0 {
+			errs = []error{errors.New(bad[0].Message)}
+			return
+		}
+		g.docs[x.Document] = q
+		errs = g.pagingFits(x)
+	})
+	for _, err := range errs {
+		if note := (softError{}); err != nil && !errors.As(err, &note) {
+			return err.Error()
+		}
+	}
+	return why
 }
 
 // hookField is how a hook names the command of an operation: m.Field, or

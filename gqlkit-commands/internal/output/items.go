@@ -53,9 +53,7 @@ func itemsAt(data any, path, mask string) ([]any, error) {
 	case m != nil:
 		var out []any
 		for _, x := range asList(maskedAt(data, m[1], mask)) {
-			if v := maskedAt(x, m[2], mask); v != nil {
-				out = append(out, v)
-			}
+			out = append(out, maskedAt(x, m[2], mask)) // a null one too, as in a list of the page
 		}
 		return out, nil
 	}
@@ -92,6 +90,12 @@ func givenRows(data any, o Options) any {
 	return slices.DeleteFunc(slices.Clone(rows), func(r any) bool { return r == nil })
 }
 
+// PlainPath reports whether a path is read without jq: "" and ".", field
+// names, one field of each element of a list.
+func PlainPath(path string) bool {
+	return path == "" || path == "." || fieldPath.MatchString(path) || elementPath.MatchString(path)
+}
+
 // ErrNotList is a page whose items are not a list.
 var ErrNotList = errors.New("the items are not a list")
 
@@ -99,8 +103,7 @@ var ErrNotList = errors.New("the items are not a list")
 // (or null) at its items path: one value that is not a list is a
 // wrong-shaped page (ErrNotList), never a list of one. A path that needs
 // jq is read as Items reads it. got is how many elements the server's page
-// has: more than its items where a path reads one field of each element
-// ("[.edges[].node]") and some are null.
+// has.
 func PageItems(data any, path string) (items []any, got int, err error) {
 	_, isList := data.([]any)
 	v, elements := data, elementPath.FindStringSubmatch(path)

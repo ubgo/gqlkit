@@ -34,6 +34,7 @@ type PageInfo { hasNextPage: Boolean! endCursor: String }
 type Edge { node: T! cursor: String! }
 type Conn { edges: [Edge!]! pageInfo: PageInfo! }
 type Nodes { nodes: [T!]! totalCount: Int }
+type Two { warnings: [String!] items: [T!]! }
 type Cursor { items: [T!]! nextCursor: String }
 type Query {
   one(token: String!, id: ID): T
@@ -42,6 +43,8 @@ type Query {
   relay(first: Int, after: String): Conn!
   cur(limit: Int, cursor: String): Cursor!
   off(limit: Int, offset: Int): [T!]!
+  offConn(limit: Int, offset: Int): Conn!
+  two(limit: Int, offset: Int): Two!
   both(limit: Int, offset: Int): [T!]!
   conn: Conn!
   nodes: Nodes!
@@ -69,9 +72,9 @@ var hintLines = []struct {
 	form *regexp.Regexp
 	run  func(m *Model, c *commandspec.Command, s []string) error
 }{
-	{regexp.MustCompile(`^m\.Page\(m\.(Field|Query|Mutation)\("(\w+)"\), commandspec\.PagingSpec\{Style: "(\w+)"\}\)$`), func(m *Model, _ *commandspec.Command, s []string) error {
+	{regexp.MustCompile(`^m\.Page\(m\.(Field|Query|Mutation)\("(\w+)"\), commandspec\.PagingSpec\{(Style: .*)\}\)$`), func(m *Model, _ *commandspec.Command, s []string) error {
 		of := map[string]func(string) *commandspec.Command{"Field": m.Field, "Query": m.Query, "Mutation": m.Mutation}
-		return m.Page(of[s[1]](s[2]), commandspec.PagingSpec{Style: s[3]})
+		return m.Page(of[s[1]](s[2]), pagingSpec(s[3]))
 	}},
 	{regexp.MustCompile(`^c\.Confirm = &commandspec\.Confirm\{\}$`), func(_ *Model, c *commandspec.Command, _ []string) error {
 		c.Confirm = &commandspec.Confirm{}
@@ -106,6 +109,16 @@ var hintLines = []struct {
 		c.Output.Columns = commandspec.Columns(unquote(s[1]))
 		return nil
 	}},
+}
+
+// pagingSpec is a paging spec's Go fields (Style: "offset", Limit: "limit").
+func pagingSpec(fields string) commandspec.PagingSpec {
+	var spec commandspec.PagingSpec
+	parts := map[string]*string{"Style": &spec.Style, "Limit": &spec.Limit, "Cursor": &spec.Cursor, "Offset": &spec.Offset, "Next": &spec.Next, "HasNext": &spec.HasNext, "Items": &spec.Items}
+	for _, p := range regexp.MustCompile(`(\w+): ("[^"]*")`).FindAllStringSubmatch(fields, -1) {
+		*parts[p[1]] = unquote(p[2])
+	}
+	return spec
 }
 
 func unquote(s string) string {

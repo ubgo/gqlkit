@@ -202,9 +202,17 @@ func (inv *invocation) checkWalk(c *commandspec.Command, a *commandspec.Arg, w *
 		return nil
 	}
 	at, labels := w.missingAt(), []specText{}
+	add := func(label specText) {
+		if label != "" && !slices.Contains(labels, label) {
+			labels = append(labels, label)
+		}
+	}
 	for _, p := range w.missing {
-		if f := flagOf(p.field); f != nil && !slices.Contains(labels, specText(argLabel(f))) {
-			labels = append(labels, specText(argLabel(f)))
+		if i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p.field && p.field != "" }); i >= 0 {
+			add(inv.flagsFor(c.Args[i]))
+		}
+		if f := flagOf(p.field); f != nil {
+			add(specText(argLabel(f)))
 		}
 	}
 	it := specText("it")

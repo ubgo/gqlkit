@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -30,6 +31,9 @@ type pager struct {
 	limited   bool
 
 	limitArg, cursorArg, offsetArg, pageArg *commandspec.Arg
+
+	// unsent are what unsentObjects says, by variable.
+	unsent map[string]any
 
 	// Where the next page starts.
 	offset, page int
@@ -95,6 +99,7 @@ func (inv *invocation) newPagerTo(c *commandspec.Command, cl *call, out *stage, 
 	if limit > 0 {
 		p.max, p.limited = limit, true
 	}
+	p.unsent = p.unsentObjects()
 	p.startAt(cl.vars)
 	return p
 }
@@ -156,23 +161,72 @@ func (p *pager) startAt(vars map[string]any) {
 			p.size = min(n, p.spec.Max)
 		}
 	}
-	if n, ok := p.inv.pagingInt(vars, p.offsetArg); ok {
+	if n, ok := p.position(vars, p.offsetArg); ok {
 		p.offset = n
 	}
-	if n, ok := p.inv.pagingInt(vars, p.pageArg); ok {
+	if n, ok := p.position(vars, p.pageArg); ok {
 		p.page = n
 	}
 	switch {
 	case p.pageArg == nil || given:
-	case p.page > p.spec.FirstPage():
+	case p.page > p.spec.FirstPage() && !sizeNeeded(p.limitArg):
 		// Where page 3 starts depends on the size: the API's own, as
 		// where the page is asked for alone.
 		p.size = 0
+	case p.page > p.spec.FirstPage():
+		// The API's own is none: the list's.
 	default:
 		// A run of numbered pages has one size from its first page to its
 		// last.
 		p.size = min(p.size, p.max)
 	}
+}
+
+// sizeNeeded reports whether the API has no page size of its own for a field
+// of an input object, which is sent for the run's sake.
+func sizeNeeded(a *commandspec.Arg) bool {
+	return a != nil && a.Field != "" && a.Default == nil && strings.HasSuffix(a.Type, "!")
+}
+
+// position is where the run starts by argument a (an offset, a page number):
+// what is sent for it, else the schema's default, which the server puts in
+// for a run without paging too and help shows.
+func (p *pager) position(vars map[string]any, a *commandspec.Arg) (int, bool) {
+	if a == nil {
+		return 0, false
+	}
+	v, ok := getVar(vars, a)
+	if !ok {
+		v = a.Default
+		if x, held := getVar(p.unsent, a); held {
+			v = x
+		}
+	}
+	return toInt(v)
+}
+
+// unsentObjects are the schema's defaults of the input objects that hold a
+// paging argument and that the call leaves out, or sends for the runner's
+// --limit alone. A page's size and position go into such an object, which
+// then stands in place of its whole default.
+func (p *pager) unsentObjects() map[string]any {
+	out := map[string]any{}
+	for _, a := range []*commandspec.Arg{p.limitArg, p.cursorArg, p.offsetArg, p.pageArg} {
+		if a == nil || a.Field == "" {
+			continue
+		}
+		if sent, there := p.cl.vars[a.Var]; there {
+			obj, _ := sent.(map[string]any)
+			_, limited := obj[a.Field]
+			if a.Global == "" || !limited || len(obj) > 1 {
+				continue
+			}
+		}
+		if whole := p.c.Whole(a.Var); whole != nil && whole.Default != nil {
+			out[a.Var] = whole.Default
+		}
+	}
+	return out
 }
 
 // pagingInt is a whole number the person gave for a paging argument. The
@@ -207,8 +261,11 @@ func (p *pager) next() (bool, error) {
 		p.partial = partial
 	}
 	p.read++
+	if v := ans.value(&call); v == nil && p.read == 1 && partial == nil && foundNothing(p.c) {
+		return false, foundNone(p.c)
+	}
 	pg := page{data: ans.value(&call), served: ans.servedValue(&call), hooked: ans.hooked, sent: ans.sent}
-	items, got, err := output.PageItems(pg.data, p.spec.Items)
+	items, got, err := pageRows(pg.data, p.spec.Items)
 	if errors.Is(err, output.ErrNotList) {
 		return false, failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "%s: page %s's items (%s) are not a list", specText(p.c.Name), figure(p.read), specText(p.spec.Items))
 	}
@@ -216,7 +273,7 @@ func (p *pager) next() (bool, error) {
 		return false, err
 	}
 	if pg.hooked {
-		if _, n, err := output.PageItems(pg.served, p.spec.Items); err == nil {
+		if _, n, err := pageRows(pg.served, p.spec.Items); err == nil {
 			got = n
 		}
 	}
@@ -313,11 +370,19 @@ func (p *pager) wrongShape(path, kind string) error {
 // vars is the call's variables with the page's size and position.
 func (p *pager) vars(size int) map[string]any {
 	vars := output.Clone(p.cl.vars).(map[string]any)
+	for name, v := range p.unsent {
+		vars[name] = output.Clone(v)
+	}
 	if p.limitArg != nil && size > 0 {
 		setVar(vars, p.limitArg, size)
 	}
-	if p.cursorArg != nil && p.cursor != nil {
-		setVar(vars, p.cursorArg, p.cursor)
+	if a := p.cursorArg; a != nil {
+		if whole := p.c.Whole(a.Var); a.Field != "" && whole != nil && whole.Needed() && vars[a.Var] == nil {
+			vars[a.Var] = map[string]any{} // the first page has no cursor yet
+		}
+		if p.cursor != nil {
+			setVar(vars, a, p.cursor)
+		}
 	}
 	if p.offsetArg != nil && p.spec.Style == commandspec.PagingOffset {
 		setVar(vars, p.offsetArg, p.offset)

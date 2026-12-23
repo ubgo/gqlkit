@@ -40,13 +40,13 @@ The full table of default names and end conditions is in [Paging: styles](../com
 
 ## Pitfalls
 
-- **A style alone needs the whole shape.** Paging an offset list as Relay fails generation and names the missing parts; name them in the `PagingSpec` or pick the style the API really has.
+- **A style alone needs the whole shape, with one list.** Of an answer with two (`warnings` beside `orders`), name the one that holds the items (`Items`). Paging an offset list as Relay fails generation and names the missing parts; name them in the `PagingSpec` or pick the style the API really has.
 - **The page style is never recognised from a schema.** Every part must be named, and generation fails when nothing says where the pages end.
 - **A server that silently caps its page ends offset paging early.** A short page reads as the last page; state the cap with `Max`.
 - **Stopping at `MaxItems` with more to come is exit 11 (`paging_capped`).** The items read print; a script that must have every item raises `MaxItems` or passes a `--limit` above it.
 - **Without `--all` or `--limit` the output is the server's page,** not a list of items; scripts that want items pass `--limit N`, `--all` or `--jq '.nodes[]'`.
 - **A failing page in a pipe leaves earlier pages printed,** and a server whose pages cannot be followed (a repeated cursor, more pages claimed with no cursor or an empty page, 100 pages in a row without an item) ends the run with exit 11 after the items read before. Check the exit code, not the output ([Step 7](../commands/paging.md#step-7--see-the-safety-stops)).
-- **`Items` may be any jq that gives a list** (`[.edges[].node]`, `.data.rows`, `[.rows[] | select(.live)]`), and `m.Select` and `--select` are then still one item's fields. A field the paging itself reads (`live`, or `id` where `Next` is `.rows[-1].id`) must stay in the selection: generation refuses an `m.Select` without it, and `--all --select` without it is exit 2. Jq that makes rows of its own (`[.rows[] | {id}]`) leaves the selection the whole page's.
+- **`Items` may be any jq that gives a list** (`[.edges[].node]`, `.data.rows`, `[.rows[] | select(.live)]`), and `m.Select` and `--select` are then still one item's fields. A field the paging itself reads (`live`, or `id` where `Next` is `.rows[-1].id`) must stay in the selection: generation refuses an `m.Select` without it, and `--all --select` without it is exit 2. Jq that makes rows of its own (`[.rows[] | {id}]`) leaves the selection the whole page's. A filter ends no run early: rows are counted as the server sent them, so the offset style, and the page style with only `Limit`, refuse an `Items` that reads two lists, the lists inside a list, or none it names.
 - **Hooks run in order.** Names added to `m.Paging` help only the `m.Page` calls after them.
 
 ## Related

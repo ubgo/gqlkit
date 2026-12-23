@@ -18,6 +18,9 @@ type shape struct {
 	// itemSel is the default selection of an item; "" is that of itemType.
 	itemSel string
 	list    bool
+	// lists are the lists of the answer that a paging style alone may take
+	// for the items (pageLists); more than one, and it cannot tell.
+	lists []string
 	// otherRows: the rows are not known to be itemType's objects (plain
 	// values, lists, items at a path the generator does not follow), so its
 	// fields make no columns: the runner reads them off the rows.

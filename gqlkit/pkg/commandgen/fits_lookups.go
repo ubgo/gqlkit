@@ -6,6 +6,8 @@ import (
 	"slices"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // sortedKeys are a map's keys in order.
@@ -109,26 +111,86 @@ func (g *generator) lookupVariables(at, query string, uses []string) []error {
 	return errs
 }
 
-// sourcesFit notes a value that fills an argument of the command, itself
-// or through a lookup, but whose flag the command does not take: only the
-// app's own settings (Options.Value) can give it then.
-func (g *generator) sourcesFit(c *commandspec.Command) []error {
-	var errs []error
+// valuesUsed are the values that fill the command's arguments: named by
+// their Source, read by their lookups, and read by the fallbacks of those.
+func (g *generator) valuesUsed(c *commandspec.Command) []string {
+	var used []string
+	var add func(names ...string)
+	add = func(names ...string) {
+		for _, name := range names {
+			v := g.list.Values[name]
+			if v == nil || slices.Contains(used, name) {
+				continue
+			}
+			used = append(used, name)
+			if v.Fallback != nil {
+				add(documentVariables(v.Fallback.Query)...)
+			}
+		}
+	}
 	for _, a := range c.Args {
 		if a.Source == nil {
 			continue
 		}
-		names := []string{a.Source.Value}
+		add(a.Source.Value)
 		if b := g.list.Arguments[a.Source.Resolve]; b != nil && b.Resolve != nil {
-			names = b.Resolve.Uses
+			add(b.Resolve.Uses...)
+			add(documentVariables(b.Resolve.Query)...)
 		}
-		for _, name := range names {
-			v := g.list.Values[name]
-			if v == nil || slices.Contains(c.Values, name) || commandspec.OrDefault(v.Flag, "") == "" || v.Default != nil || v.Fallback != nil {
-				continue
-			}
-			errs = append(errs, softError{fmt.Errorf("argument %s: the value %s that fills it is not in the command's Values, so --%s is no flag of it", a.Name, name, *v.Flag), "only the app's Options.Value can give it"})
+	}
+	return used
+}
+
+// documentVariables are the variables a lookup's document declares, none
+// for one that does not parse (validateDocuments says so).
+func documentVariables(doc string) []string {
+	q, err := parser.ParseQuery(&ast.Source{Input: doc})
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, op := range q.Operations {
+		for _, v := range op.VariableDefinitions {
+			names = append(names, v.Variable)
 		}
+	}
+	return names
+}
+
+// takeValues adds the values that fill a command's arguments to its Values,
+// so it takes their flags: an error that asks for --project is one the
+// person can answer. A flag the command has already, for something else,
+// stays what it is (sourcesFit says so).
+func (g *generator) takeValues(c *commandspec.Command) {
+	for _, name := range g.valuesUsed(c) {
+		if flag := commandspec.OrDefault(g.list.Values[name].Flag, ""); flag == "" || !g.flagTaken(c, flag) {
+			c.Values = append(c.Values, name)
+		}
+	}
+}
+
+// flagTaken reports whether a command has the flag for something other than
+// a value. A HiddenFlag of an argument a lookup fills gives way (hookFlags).
+func (g *generator) flagTaken(c *commandspec.Command, flag string) bool {
+	if c.Custom != nil && c.Custom.Flags[flag] != nil {
+		return true
+	}
+	return slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool {
+		return a.Flag != "" && (a.Flag == flag && (!a.HiddenFlag || a.Source == nil) || a.Secret && a.Flag+"-stdin" == flag)
+	})
+}
+
+// sourcesFit notes a value that fills an argument of the command, itself
+// or through a lookup, but whose flag is another one of the command: only
+// the app's own settings (Options.Value) can give it then.
+func (g *generator) sourcesFit(c *commandspec.Command) []error {
+	var errs []error
+	for _, name := range g.valuesUsed(c) {
+		v := g.list.Values[name]
+		if slices.Contains(c.Values, name) || v.Default != nil || v.Fallback != nil {
+			continue
+		}
+		errs = append(errs, softError{fmt.Errorf("--%s is a flag of its own on this command, so it does not give the value %s that fills an argument; name one of the two otherwise", *v.Flag, name), "only the app's Options.Value can give it"})
 	}
 	return errs
 }

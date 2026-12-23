@@ -10,22 +10,6 @@ import (
 	"github.com/vektah/gqlparser/v2/parser"
 )
 
-// canResolve reports whether every value a resolver uses can be found
-// without failing (for an optional resolved argument).
-func (inv *invocation) canResolve(key string) bool {
-	b := inv.list.Arguments[key]
-	if b == nil || b.Resolve == nil {
-		return false
-	}
-	for _, u := range b.Resolve.Uses {
-		rv, err := inv.value(u, false)
-		if err != nil || !rv.set {
-			return false
-		}
-	}
-	return true
-}
-
 // resolve runs a resolver (cached per run unless cache is "none") and
 // returns the argument's value. In a dry run it records the lookup and
 // returns a placeholder.

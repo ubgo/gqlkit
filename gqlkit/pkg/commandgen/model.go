@@ -107,7 +107,7 @@ func (m *Model) Remove(c *commandspec.Command) {
 // Page pages a generated command: --limit and --all follow its pages. A
 // style alone (relay, cursor, offset; Max allowed) finds the parts by the
 // style's names in List.Paging and fails when the answer does not have
-// that shape; naming the parts (Limit, Cursor, Offset, Page, Next,
+// that shape, or has more than one list that may be the items; naming the parts (Limit, Cursor, Offset, Page, Next,
 // HasNext, TotalPages, Items) states them all, and the page style needs
 // them. A zero PagingSpec turns paging off. The document, the item
 // selection and the default columns follow the new shape.
@@ -137,6 +137,9 @@ func (m *Model) Page(c *commandspec.Command, p commandspec.PagingSpec) error {
 		got := g.shapeOf(p.Style, c, f, def)
 		if got == nil {
 			return fmt.Errorf("Page %s: %s does not have the %s shape (%s); name its parts (Limit, Cursor, Next, HasNext, Items)", c.Name, f.Name, p.Style, g.shapeNeeds(p.Style))
+		}
+		if len(got.lists) > 1 {
+			return fmt.Errorf("Page %s: the answer of %s has more than one list (%s), and the %s style alone cannot tell which holds the items; name its parts: %s, and Items, one of these lists", c.Name, f.Name, strings.Join(got.lists, ", "), p.Style, partsText(*got.paging))
 		}
 		got.paging.Max = p.Max
 		sh = *got
@@ -178,7 +181,8 @@ func argOrObject(c *commandspec.Command, name string) *commandspec.Arg {
 	return whole
 }
 
-// Fill makes an argument filled by the app: it gets no flag, and the
+// Fill makes an argument filled by the app: it gets no flag (a secret one
+// keeps --<argument>-stdin, for a value given for one run), and the
 // runner asks for the named value (the app's Options.Value, then the
 // value's default and fallback in List.Values). The value is added to
 // List.Values (with no flag of its own) when it is not there.
@@ -191,6 +195,9 @@ func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
 		return fmt.Errorf("Fill %s: %s", c.Name, c.NoArg(arg))
 	}
 	a.Source = &commandspec.ArgSource{Value: value}
+	if a.Flag != "" {
+		m.g.filled[a] = a.Flag
+	}
 	a.Flag, a.Short, a.Positional, a.Variadic, a.HiddenFlag = "", "", 0, false, false
 	c.Values = append(c.Values, value)
 	if m.Values == nil {

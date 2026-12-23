@@ -118,7 +118,7 @@ type ItemPage { items: [Item!]! next: String }
 input TagInput { name: String! }
 input LoginInput { user: String! tags: [TagInput!] }
 enum Color { RED BLUE }
-type Query { items(color: Color): [Item!]! item(id: ID!): Item boxes: [Box!]! page(cursor: String): ItemPage! }
+type Query { items(color: Color): [Item!]! item(id: ID!): Item boxes: [Box!]! page(cursor: String): ItemPage }
 type Mutation { signIn(password: String!, input: LoginInput): Boolean! drop(id: ID!): Boolean! }
 `
 
@@ -361,6 +361,7 @@ func docExits() []docExit {
 			{"output.md", "In a partial answer ("},
 		}},
 		{exit: commandspec.ExitPartial, run: pageAll(`{"items":[{"id":"i1","name":"a"}],"next":"same"}`), claims: []docClaim{{"paging.md", "ends the run with `paging_loop`, "}}},
+		{exit: commandspec.ExitNotFound, run: pageAll(`null`), claims: []docClaim{{"paging.md", "for a nullable page object: "}}},
 		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "a fractional `TotalPages`: "}}},
 		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
 			e := docEnv(t, nil, func(c *Ctx) error {
@@ -417,14 +418,14 @@ func docExits() []docExit {
 			{"runner.md", "command, argument or value) is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(func(e *env) { e.appValues = map[string]string{} }, "var", "list"), claims: []docClaim{
-			{"values.md", "(a missing required one is "}, {"values.md", "| `Fallback` query | missing and required: "},
+			{"values.md", "(a missing required one is "}, {"values.md", "is typed is used, or the run is "}, {"values.md", "| `Fallback` query | missing and required: "},
 		}},
 		{exit: commandspec.ExitAPIError, run: shopRun(func(e *env) {
 			e.value = func(_ context.Context, _ *cobra.Command, _ string) (string, bool, error) {
 				_, err := Query(context.Background(), "query { me { id } }", nil)
 				return "", false, err
 			}
-		}, "var", "list"), claims: []docClaim{{"values.md", "Another: "}}},
+		}, "var", "list"), claims: []docClaim{{"values.md", "got:** another is "}}},
 		{exit: commandspec.ExitNotFound, run: shopRun(nil, "var", "list", "-e", "staging"), claims: []docClaim{
 			{"values.md", "A list lookup "}, {"values.md", "| `NotFound` | The "},
 		}},

@@ -127,7 +127,7 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 // commandspec.CodeNotFound tells it apart). A command or an argument the
 // list does not have is an "internal" error.
 func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
-	cmd, cl, err := c.prepareCall("Ctx.Call", name, vars)
+	cmd, cl, err := c.prepareCall("Ctx.Call", name, vars, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +157,7 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 // cursor given twice, 100 pages in a row without an item) keep the items read,
 // and Result.Partial reports the exit-11 error.
 func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
-	cmd, cl, err := c.prepareCall("Ctx.CallAll", name, vars)
+	cmd, cl, err := c.prepareCall("Ctx.CallAll", name, vars, &pageRun{})
 	if err != nil {
 		return nil, err
 	}
@@ -177,8 +177,9 @@ func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 }
 
 // prepareCall finds a generated command by name and builds its call from
-// vars, for Call and CallAll (what names the caller in errors).
-func (c *Ctx) prepareCall(what specText, name string, vars map[string]any) (*commandspec.Command, *call, error) {
+// vars, for Call and CallAll (what names the caller in errors). pages is set
+// where every page is asked for.
+func (c *Ctx) prepareCall(what specText, name string, vars map[string]any, pages *pageRun) (*commandspec.Command, *call, error) {
 	cmd := c.inv.list.Command(name)
 	if cmd == nil || cmd.Kind == commandspec.KindCustom && cmd.Field == "" {
 		return nil, nil, internal(`%s: "%s" is not a generated command`, what, codeName(name))
@@ -196,8 +197,11 @@ func (c *Ctx) prepareCall(what specText, name string, vars map[string]any) (*com
 		given.vars = output.Clone(r.vars).(map[string]any)
 		base = &given
 	}
+	if pages == nil && cmd == c.command {
+		pages = c.inv.pageRun(cmd)
+	}
 	doc := cmd.Document
-	cl, err := c.inv.buildVars(nil, cmd, nil, vars, base, func() (err error) {
+	cl, err := c.inv.buildVars(nil, cmd, nil, vars, base, pages, func() (err error) {
 		if cmd == c.command {
 			// The command this handler replaces: --select is about its answer.
 			doc, err = c.inv.document(cmd)

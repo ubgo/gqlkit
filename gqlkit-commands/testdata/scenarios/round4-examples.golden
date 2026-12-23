@@ -8,7 +8,7 @@
   |   todo page (todosConnection)
   |   user list (users)
   | hints (nothing changed; a hook can switch these on):
-  |   todo page: todosConnection looks like offset paging; page it in a hook: m.Page(m.Field("todosConnection"), commandspec.PagingSpec{Style: "offset"})
+  |   todo page: todosConnection looks like offset paging; page it in a hook: m.Page(m.Field("todosConnection"), commandspec.PagingSpec{Style: "offset", Limit: "pagination.limit", Offset: "pagination.offset", Items: "[.edges[].node]"})
   | notes:
   |   command todo page: --limit is the API's argument pagination.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
 

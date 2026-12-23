@@ -39,7 +39,7 @@ type OffsetPaging struct {
 // Model.Page and the runner reads the finished one.
 //
 // With a Style alone (and Max), Model.Page finds the parts by that style's
-// names (List.Paging); naming any part (Limit, Cursor, Offset, Page, Next,
+// names (List.Paging), in an answer with one list; naming any part (Limit, Cursor, Offset, Page, Next,
 // HasNext, TotalPages, Items) states them all instead.
 type PagingSpec struct {
 	Style  string `json:"style"`

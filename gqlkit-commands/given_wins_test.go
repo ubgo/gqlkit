@@ -263,7 +263,7 @@ func runGiven(t *testing.T, what string, tc givenCase, src string, hidden, given
 	}
 	text, _ := json.Marshal(got)
 	if !given {
-		if code != 0 || strings.Contains(string(text), "MINE") || sent == nil {
+		if code != 0 || strings.Contains(string(text), "MINE") || got == nil {
 			t.Errorf("%s: exit %d, sent %v; want it filled: %s", what, code, sent, errOut.String())
 		}
 		return
