@@ -46,6 +46,7 @@ var specIdents = map[string][]string{
 	"jsonHint":      {"n"},            // the mounted name of the output flag
 	"withShort":     {"flag"},         // inv.flagName or a command's Output.FormatFlag: a flag as mounted
 	"bracketed":     {"names"},        // declared and registered names: the list's custom commands, hooks and formats
+	"admitObject":   {"name"},         // an input object type's name: a List.Inputs key
 }
 
 // partBuilders are the calls whose format is a runner message's: the

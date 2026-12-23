@@ -18,6 +18,7 @@ func List() *commandspec.List {
 		Errors:    commandspec.Errors{CodePath: ".extensions.code", Exact: map[string]int{"ORDER_ALREADY_SHIPPED": 6}, HTTP: map[string]int{"401": 3, "403": 4, "404": 5, "409": 6, "429": 7, "5xx": 8}},
 		Hooks:     commandspec.Hooks{Before: []commandspec.HookRef{}, After: []commandspec.HookRef{}},
 		Agents:    commandspec.Agents{Describe: commandspec.Ptr(true), LlmsTxt: commandspec.Ptr("llms.txt"), RawAPI: commandspec.Ptr(true)},
+		Inputs:    map[string]*commandspec.InputType{"ProductInput": &commandspec.InputType{Fields: []*commandspec.InputField{&commandspec.InputField{Name: "title", Type: "String!", Kind: "string"}, &commandspec.InputField{Name: "priceCents", Type: "Int!", Kind: "int"}, &commandspec.InputField{Name: "tags", Type: "[String!]", Kind: "string"}}}},
 
 		Commands: []*commandspec.Command{
 			{

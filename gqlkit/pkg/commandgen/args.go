@@ -31,8 +31,15 @@ var builtinScalars = []string{"String", "ID", "Int", "Float", "Boolean"}
 // Config.InputObjects.WholeFlag.
 const wholeArgPlaceholder = "<arg>"
 
-// kindOf maps a named GraphQL type to how its flag is parsed.
+// kindOf maps a named GraphQL type to how its flag is parsed, and notes a
+// custom scalar with no kind for the hints.
 func (g *generator) kindOf(typeName string) string {
+	g.customScalar(g.schema.Types[typeName])
+	return g.typeKind(typeName)
+}
+
+// typeKind is kindOf with no note.
+func (g *generator) typeKind(typeName string) string {
 	if k, ok := g.cfg.Scalars[typeName]; ok {
 		return k
 	}
@@ -40,7 +47,6 @@ func (g *generator) kindOf(typeName string) string {
 		return k
 	}
 	if d := g.schema.Types[typeName]; d != nil {
-		g.customScalar(d)
 		switch d.Kind {
 		case ast.Enum:
 			return commandspec.ArgEnum

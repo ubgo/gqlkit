@@ -1,6 +1,6 @@
 # The runner in Go
 
-The runner's Go side, the `commands` package: mount the generated list under your own command, then extend it in Go. A Go command gets the generated ones' `Send`, values, hooks, error mapping, formats and exit codes. A generator hook declares it too, so it shows in `--help`, `describe` and `llms.txt`; the app checks at start-up that both sides agree.
+The runner's Go side, the `commands` package: mount the generated list under your command, then extend it in Go. A Go command gets the generated ones' `Send`, values, hooks, errors, formats and exit codes. A generator hook declares it too, so it shows in `--help`, `describe` and `llms.txt`; the app checks at start-up that both agree.
 
 Every snippet is from [`examples/commands/custom`](../../examples/commands/custom), a `widgets` app that uses every extension point; the outputs are its test files in [`tryit/`](../../examples/commands/custom/tryit). [Which extension point?](../choosing/commands-extension-point.md) compares them.
 
@@ -67,7 +67,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 
 `main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` returns the exit code; every failure is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile, as are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
 
-`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (or `HTTPSenderWith`, with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for mapping. Transport errors show only host and path. Retries, timeouts, logging and app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your own `Sender`:
+`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (or `HTTPSenderWith`, with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for mapping. Transport errors show host and path only. Retries, timeouts, logging and app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your own `Sender`:
 
 | Type | Fields |
 |---|---|
@@ -536,7 +536,7 @@ exit 2
 
 ## Mount options
 
-`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root; `commands.MustMount` panics instead (the list is generated code, so a failure is a build error a test catches).
+`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root, on its own copy (one list may be mounted many times, at once); `commands.MustMount` panics instead (a failure is a build error a test catches).
 
 | Option | Meaning |
 |---|---|

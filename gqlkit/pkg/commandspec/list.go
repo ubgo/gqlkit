@@ -35,9 +35,48 @@ type List struct {
 	GroupSummaries map[string]string `json:"groupSummaries,omitempty"`
 	// ListVerb is the verb a bare group command runs when it is not
 	// "list".
-	ListVerb string     `json:"listVerb,omitempty"`
-	Commands []*Command `json:"commands"`
+	ListVerb string `json:"listVerb,omitempty"`
+	// Inputs are the input object types the commands' arguments take, by
+	// GraphQL type name, with every field: the runner checks an input
+	// object's JSON (inline, a file, stdin, a Ctx.Call variable) against
+	// them at every depth, before anything is sent: an unknown field, a
+	// value of the wrong kind or an enum value outside its type is exit 2.
+	// The generator fills it after the hooks, from the schema; a type it
+	// does not hold is checked only at the fields that have flags.
+	Inputs   map[string]*InputType `json:"inputs,omitempty"`
+	Commands []*Command            `json:"commands"`
 }
+
+// InputType is one input object type of List.Inputs: its fields in the
+// schema's order.
+type InputType struct {
+	Fields []*InputField `json:"fields"`
+}
+
+// InputField is one field of an input object type: its GraphQL type
+// ("String!", "[ShelfInput!]"), how a value of it is read (an argument's
+// Kind; ArgObject for an input object, whose type List.Inputs holds) and
+// an enum's values.
+type InputField struct {
+	Name    string   `json:"name"`
+	Type    string   `json:"type"`
+	Kind    string   `json:"kind"`
+	Choices []string `json:"choices,omitempty"`
+}
+
+// Field is the field of the type with the given name, or nil.
+func (t *InputType) Field(name string) *InputField {
+	for _, f := range t.Fields {
+		if f.Name == name {
+			return f
+		}
+	}
+	return nil
+}
+
+// NamedType is the type name of a GraphQL type: "ShelfInput" of
+// "[ShelfInput!]!".
+func NamedType(typ string) string { return strings.Trim(typ, "[]!") }
 
 // Command returns the entry with the given name, or nil.
 func (l *List) Command(name string) *Command {
@@ -126,6 +165,30 @@ func (c *Command) Arg(name string) *Arg {
 		}
 	}
 	return nil
+}
+
+// maxArgsNamed caps the argument names NoArg lists; the rest are counted.
+const maxArgsNamed = 10
+
+// NoArg is the text of a hook helper or setting that names an argument
+// the command does not have (renamed in the schema, say): "no argument
+// id; the command has widgetId, verbose", the names Arg finds, in order.
+func (c *Command) NoArg(name string) string {
+	var names []string
+	for _, a := range c.Args {
+		if a.Kind != ArgObject {
+			names = append(names, a.Name)
+		}
+	}
+	if len(names) == 0 {
+		return "no argument " + name + "; the command has no arguments"
+	}
+	more := ""
+	if len(names) > maxArgsNamed {
+		more = fmt.Sprintf(" and %d more", len(names)-maxArgsNamed)
+		names = names[:maxArgsNamed]
+	}
+	return "no argument " + name + "; the command has " + strings.Join(names, ", ") + more
 }
 
 // Whole returns the whole-object flag of the input-object argument name

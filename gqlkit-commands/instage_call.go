@@ -36,10 +36,114 @@ func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any, fl
 		}
 		setVar(vars, a, n)
 	}
+	if err := inv.admitInputs(c, vars); err != nil {
+		return err
+	}
 	if err := checkRequired(c, vars, flagged); err != nil {
 		return err
 	}
 	return checkPageSize(c, vars)
+}
+
+// admitInputs checks every input object the call sends, whichever way it
+// came in (its JSON inline, from a file or stdin, a Ctx.Call variable, its
+// field flags), against its type in List.Inputs at every depth: a field
+// the type does not have is refused, and each value is admitted as an
+// argument of its field's type and kind would be (admitDataItem), in
+// lists at every level. A null is left to the required checks. The
+// variable sent is the admitted one (an enum as the schema spells it, an
+// ID given as a whole number as its text). A type the list does not hold
+// is checked only at the fields that have flags.
+func (inv *invocation) admitInputs(c *commandspec.Command, vars map[string]any) error {
+	for _, a := range c.Args {
+		if a.Field != "" || inv.list.Inputs[commandspec.NamedType(a.Type)] == nil {
+			continue
+		}
+		v, ok := vars[a.Var]
+		if !ok || v == nil {
+			continue
+		}
+		n, err := inv.admitTyped(nil, a.Type, v, specText(a.Name))
+		if err != nil {
+			return err
+		}
+		vars[a.Var] = n
+	}
+	return nil
+}
+
+// admitTyped admits v as a value of the GraphQL type typ ("[ShelfInput!]",
+// "ID!"): an input object of List.Inputs, or the scalar or enum of the
+// field f (nil at the argument itself, which is an input object or a list
+// of them). label names the value in an error (input.shelves[0].label).
+func (inv *invocation) admitTyped(f *commandspec.InputField, typ string, v any, label specText) (any, error) {
+	if v == nil {
+		return nil, nil
+	}
+	if t := strings.TrimSuffix(typ, "!"); strings.HasPrefix(t, "[") && strings.HasSuffix(t, "]") {
+		inner := t[1 : len(t)-1]
+		items, ok := asList(v)
+		if !ok {
+			// One value where a list goes, as GraphQL takes it: admitted
+			// as the list's one item, and sent as given.
+			return inv.admitTyped(f, inner, v, label)
+		}
+		out := make([]any, len(items))
+		for i, x := range items {
+			n, err := inv.admitTyped(f, inner, x, label.index(i))
+			if err != nil {
+				return nil, err
+			}
+			out[i] = n
+		}
+		return out, nil
+	}
+	name := commandspec.NamedType(typ)
+	if it := inv.list.Inputs[name]; it != nil {
+		return inv.admitObject(it, name, v, label)
+	}
+	if f == nil || f.Kind == commandspec.ArgJSON {
+		return v, nil // JSON a scalar takes as it is
+	}
+	a := &commandspec.Arg{Name: f.Name, Type: typ, Kind: f.Kind, Choices: f.Choices, Required: strings.HasSuffix(typ, "!")}
+	if s, ok := v.(string); ok {
+		if err := emptySecret(a, s, inData, label); err != nil {
+			return nil, err
+		}
+	}
+	return inv.admitDataItem(a, v, label)
+}
+
+// maxFieldsNamed caps the fields an unknown-field error lists.
+const maxFieldsNamed = 20
+
+// admitObject admits the fields of one input object of type it (named
+// name): every key must be one of its fields.
+func (inv *invocation) admitObject(it *commandspec.InputType, name string, v any, label specText) (any, error) {
+	obj, ok := v.(map[string]any)
+	if !ok {
+		return nil, usage("%s must be an input object (%s)", label, specText(name))
+	}
+	out := make(map[string]any, len(obj))
+	for _, key := range sortedKeys(obj) {
+		f := it.Field(key)
+		if f == nil {
+			names := make([]specText, 0, len(it.Fields))
+			for _, x := range it.Fields {
+				names = append(names, specText(x.Name))
+			}
+			if len(names) > maxFieldsNamed {
+				names = append(names[:maxFieldsNamed], specText(strconv.Itoa(len(names)-maxFieldsNamed))+" more")
+			}
+			return nil, usage("%s has no field%s; %s takes %s", label, userWord(key), specText(name), joinedTexts(names, ", "))
+		}
+		n, err := inv.admitTyped(f, f.Type, obj[key], label.field(specText(f.Name)))
+		if err != nil {
+			return nil, err
+		}
+		out[key] = n
+	}
+	return out, nil
 }
 
 // admitArgv refuses a secret argument, or the JSON of an object that

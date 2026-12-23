@@ -1,6 +1,7 @@
 package commandspec
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 )
@@ -106,7 +107,7 @@ func ArgNotes(l *List, a *Arg) []string {
 		notes = append(notes, "must hold "+strings.Join(a.Needs, ", "))
 	}
 	if len(a.Choices) > 0 {
-		notes = append(notes, "one of "+strings.Join(a.Choices, "|"))
+		notes = append(notes, ChoicesNote(a.Choices))
 	}
 	if a.File {
 		notes = append(notes, "a file path, or - for stdin")
@@ -178,6 +179,35 @@ func TimeForms(l *List, kind string) string {
 	return forms
 }
 
+// MaxChoicesShown caps the values a "one of" note of help and llms.txt,
+// and a refused value's error line, names inline; the rest are counted
+// (shell completion and describe --json list them all).
+const MaxChoicesShown = 12
+
+// ChoicesMore is what a capped list of choices says of the rest, after
+// their count.
+const ChoicesMore = "more; shell completion or describe --json lists them all"
+
+// ShownChoices are the choices named inline (at most MaxChoicesShown) and
+// how many more there are.
+func ShownChoices(choices []string) (shown []string, more int) {
+	if len(choices) <= MaxChoicesShown {
+		return choices, 0
+	}
+	return choices[:MaxChoicesShown], len(choices) - MaxChoicesShown
+}
+
+// ChoicesNote is the "one of A|B|C" note of an enum argument or a custom
+// flag with Choices, capped: "one of A|B|... (588 more; shell completion
+// or describe --json lists them all)".
+func ChoicesNote(choices []string) string {
+	shown, more := ShownChoices(choices)
+	if more == 0 {
+		return "one of " + strings.Join(shown, "|")
+	}
+	return fmt.Sprintf("one of %s|... (%d %s)", strings.Join(shown, "|"), more, ChoicesMore)
+}
+
 // CustomFlagNotes are a custom flag's notes for help, describe and
 // llms.txt: required, its choices, a duration's forms.
 func CustomFlagNotes(f *CustomFlag) []string {
@@ -186,7 +216,7 @@ func CustomFlagNotes(f *CustomFlag) []string {
 		notes = append(notes, "required")
 	}
 	if len(f.Choices) > 0 {
-		notes = append(notes, "one of "+strings.Join(f.Choices, "|"))
+		notes = append(notes, ChoicesNote(f.Choices))
 	}
 	if f.Type == CustomFlagDuration {
 		notes = append(notes, "90m, 1h30m, 7d or 2w")

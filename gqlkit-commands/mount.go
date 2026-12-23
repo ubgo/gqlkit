@@ -141,9 +141,11 @@ type hookReg struct {
 // and api commands, under the app's own root command. The root keeps its
 // own flags and commands (sign-in, --host, --profile); a name or flag of
 // the list that clashes with one of them fails here, naming both, so it is
-// renamed in a generator hook or in Options.Flags. The list is filled
-// with its defaults in place (commandspec.FillList), and one with no
-// App.Name takes the root's name. Run the app with App.Run.
+// renamed in a generator hook or in Options.Flags. Mount works on its
+// own copy of the list (commandspec.Clone), filled with its defaults
+// (commandspec.FillList); one with no App.Name takes the root's name. The
+// list given is never changed, so one list may be mounted any number of
+// times, from goroutines at once too. Run the app with App.Run.
 func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, error) {
 	if root == nil {
 		return nil, errors.New(errPrefix + "Mount needs the app's root command")
@@ -154,6 +156,7 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	if opts.Send == nil {
 		return nil, errors.New(errPrefix + "Options.Send is required: the app sends every request")
 	}
+	list = commandspec.Clone(list)
 	if list.App.Name == "" {
 		list.App.Name = root.Name()
 	}
@@ -326,7 +329,10 @@ func (a *App) Run(args []string) int {
 	started := false
 	markStarted(root, &started)
 	defer catchSigpipe()()
-	cmd, err := execute(ctx, root)
+	cmd, err := inv.unknownVerb(root, args)
+	if err == nil {
+		cmd, err = execute(ctx, root)
+	}
 	if err == nil || a.pipe.closed {
 		// A reader of stdout that stopped reading (| head -1) chose to:
 		// the run ends quietly with exit 0, whatever failed after.

@@ -135,6 +135,7 @@ func (g *generator) finish() error {
 	if err := g.validateDocuments(); err != nil {
 		return err
 	}
+	g.fillInputs()
 	if err := commandspec.ValidateList(l); err != nil {
 		return err
 	}

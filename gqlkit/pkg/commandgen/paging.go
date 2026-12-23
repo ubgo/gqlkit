@@ -197,7 +197,7 @@ func (g *generator) offsetShape(cmd *commandspec.Command, f *ast.FieldDefinition
 func checkPagingParts(cmd *commandspec.Command, field string, spec *commandspec.PagingSpec) error {
 	for _, n := range []string{spec.Limit, spec.Cursor, spec.Offset, spec.Page} {
 		if n != "" && slices.IndexFunc(cmd.Args, func(a *commandspec.Arg) bool { return a.Name == n && a.Kind != commandspec.ArgObject }) < 0 {
-			return fmt.Errorf("Page %s: %q is not an argument", field, n)
+			return fmt.Errorf("Page %s: %s", field, cmd.NoArg(n))
 		}
 	}
 	for _, p := range []string{spec.Next, spec.HasNext, spec.TotalPages, spec.Items} {

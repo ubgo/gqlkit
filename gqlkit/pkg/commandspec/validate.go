@@ -3,6 +3,7 @@ package commandspec
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -33,6 +34,7 @@ func ValidateList(l *List) error {
 	ck.positive("Paging.MaxItems", ck.list.Paging.MaxItems)
 	ck.errors()
 	ck.hooks()
+	ck.inputs()
 	for _, c := range l.Commands {
 		ck.command(c)
 	}
@@ -324,7 +326,7 @@ func (ck *checker) confirmMatch(key string, c *Command) {
 	case c.Custom != nil && c.Custom.Mode == ModeAdd:
 		ck.bad("%s: an added command confirms in its handler (Ctx.Confirm), so Match would ask nothing", key)
 	case a == nil:
-		ck.bad("%s: the command has no argument named %q", key, c.Confirm.Match)
+		ck.bad("%s: %s", key, c.NoArg(c.Confirm.Match))
 	case a.Secret:
 		ck.bad("%s: argument %s is secret; typing it back would show it", key, a.Name)
 	case a.List:
@@ -394,6 +396,25 @@ func secretWhole(c *Command, a *Arg) *Arg {
 		}
 	}
 	return nil
+}
+
+// inputs checks List.Inputs: each field's kind, and an input object
+// field's type in Inputs.
+func (ck *checker) inputs() {
+	for _, name := range slices.Sorted(maps.Keys(ck.list.Inputs)) {
+		t := ck.list.Inputs[name]
+		if t == nil {
+			ck.bad("Inputs[%s]: nil", name)
+			continue
+		}
+		for _, f := range t.Fields {
+			key := "Inputs[" + name + "]." + f.Name
+			ck.oneOf(key+": Kind", f.Kind, ArgKindValues)
+			if f.Kind == ArgObject && ck.list.Inputs[NamedType(f.Type)] == nil {
+				ck.bad("%s: input object %s is not in Inputs", key, NamedType(f.Type))
+			}
+		}
+	}
 }
 
 func (ck *checker) arg(key string, a *Arg) {

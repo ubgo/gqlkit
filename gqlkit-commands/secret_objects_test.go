@@ -96,7 +96,7 @@ func TestSecretObjectNeverInArgv(t *testing.T) {
 		// Its field flags would put the fields in argv: there are none.
 		refusedQuietly(t, e, "", "sign-in", "--user", "alice", "--yes")
 		// Missing fields of the object are named, never its value.
-		r = refusedQuietly(t, e, `{"user":"alice","note":"hunter2"}`, "sign-in", "--input-json-stdin", "--yes")
+		r = refusedQuietly(t, e, `{"user":"hunter2"}`, "sign-in", "--input-json-stdin", "--yes")
 		if !strings.Contains(r.stderr, "input.password") {
 			t.Errorf("the missing field is not named: %s", r.stderr)
 		}

@@ -172,7 +172,7 @@ func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
 	}
 	a := c.Arg(arg)
 	if a == nil {
-		return fmt.Errorf("Fill %s: no argument %q", c.Name, arg)
+		return fmt.Errorf("Fill %s: %s", c.Name, c.NoArg(arg))
 	}
 	a.Source = &commandspec.ArgSource{Value: value}
 	a.Flag, a.Short, a.Positional, a.Variadic, a.HiddenFlag = "", "", 0, false, false
@@ -209,8 +209,11 @@ func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 		variadic := strings.HasSuffix(p, "...")
 		name := strings.TrimSuffix(p, "...")
 		a := c.Arg(name)
-		if a == nil || a.Source != nil {
-			return fmt.Errorf("Positional %s: %q is not an argument that takes a flag", c.Name, name)
+		switch {
+		case a == nil:
+			return fmt.Errorf("Positional %s: %s", c.Name, c.NoArg(name))
+		case a.Source != nil:
+			return fmt.Errorf("Positional %s: argument %s is filled by the %s (%s), so it takes no flag or word", c.Name, name, sourceText(a.Source), sourceHelper(a.Source))
 		}
 		if variadic && (i != len(names)-1 || !a.List) {
 			return fmt.Errorf("Positional %s: %q... must be a list and the last positional", c.Name, name)
@@ -219,6 +222,23 @@ func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 		a.Positional, a.Variadic = i+1, variadic
 	}
 	return nil
+}
+
+// sourceText names what fills an argument: "value widget" or "resolver
+// widgetId".
+func sourceText(s *commandspec.ArgSource) string {
+	if s.Value != "" {
+		return "value " + s.Value
+	}
+	return "resolver " + s.Resolve
+}
+
+// sourceHelper is the setting that filled an argument.
+func sourceHelper(s *commandspec.ArgSource) string {
+	if s.Value != "" {
+		return "Fill"
+	}
+	return "List.Arguments"
 }
 
 // errNoCommand is a helper called with the nil m.Field or m.Command gives
