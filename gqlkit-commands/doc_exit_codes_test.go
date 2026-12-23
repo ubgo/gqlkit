@@ -406,6 +406,10 @@ func docExits() []docExit {
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(*Ctx) error { return errors.New("boom") }, "", "run", "--size", "s"), claims: []docClaim{
 			{"runner.md", "Any other error from a handler is "},
 		}},
+		{exit: commandspec.ExitAPIError, unsent: true, run: docRun(nil, func(c *Ctx) error {
+			_, err := c.Call("items", map[string]any{"color": make(chan int)})
+			return err
+		}, "", "run", "--size", "s"), claims: []docClaim{{"input.md", "a value that is no JSON (a channel) is "}}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(c *Ctx) error { _, err := c.Call("nope", nil); return err }, "", "run", "--size", "s"), claims: []docClaim{
 			{"runner.md", "or argument, a value) is "},
 		}},

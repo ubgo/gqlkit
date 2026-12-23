@@ -112,7 +112,10 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 // arguments. Each var is checked and normalised as its flag would be (an
 // enum in any case where the list allows it, choices, kinds, times, a
 // string read as the flag's text), input-object fields too; a wrong value
-// is an exit-2 usage error. It sends one request: a paged command answers with the
+// is an exit-2 usage error. A var is any Go value, read as the JSON
+// encoding/json writes for it: a struct, a pointer, a named type, a
+// json.RawMessage such as another Result's Raw. A []byte is refused where
+// text goes, and a nil slice is an empty list. It sends one request: a paged command answers with the
 // page the variables ask for (use CallAll for every item). The command
 // the handler replaces starts from the run's own arguments, which the
 // runner checked and confirmed before the handler ran (vars win over

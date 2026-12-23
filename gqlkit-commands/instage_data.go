@@ -18,12 +18,14 @@ import (
 
 // admitDataItem is admitData of one value of the argument's kind.
 func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) (any, error) {
-	if a.File || a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject {
-		// A file argument's text, given as data, is the text; JSON is
-		// sent as it is (an input object's fields are checked by field).
-		return v, nil
+	if a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject {
+		// Sent as it is (an input object's fields are checked by field).
+		return asJSONText(v), nil
 	}
 	if s, ok := v.(string); ok {
+		if a.File {
+			return s, nil // a file argument's text, given as data, is the text
+		}
 		return inv.admitWord(a, s, label)
 	}
 	switch a.Kind {
@@ -74,7 +76,7 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 		}
 		return nil, usage("%s takes text or a whole number (an ID)", label)
 	}
-	return v, nil // a custom scalar's value: the server reads it
+	return asJSONText(v), nil // a custom scalar's value: the server reads it
 }
 
 // stringType is GraphQL's String scalar.

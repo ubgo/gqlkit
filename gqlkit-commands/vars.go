@@ -397,7 +397,7 @@ func setVar(vars map[string]any, a *commandspec.Arg, v any) {
 		return
 	}
 	obj, ok := vars[a.Var].(map[string]any)
-	if !ok {
+	if !ok || obj == nil {
 		obj = map[string]any{}
 		vars[a.Var] = obj
 	}

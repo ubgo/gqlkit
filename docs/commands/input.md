@@ -2,6 +2,8 @@
 
 What a generated command does with the words, flags, files and JSON it is given. A value is read by one set of rules whichever way it comes in: a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`, a default the app's hook sets. A value the rules refuse ends the run with exit 2 before anything is sent, lookups included, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
 
+A `Ctx.Call` variable may be any Go value: a struct, a pointer, a named type, a slice, a `json.RawMessage` such as another call's `Result.Raw`. It is read as the JSON `encoding/json` writes for it, then checked as above. Three rules differ: a nil slice is a list with no items where a list goes, a `[]byte` is refused where text or a number goes (its JSON is base64), and a value that is no JSON (a channel) is exit 1, code `internal`.
+
 ## Contents
 
 - [Words and switches](#words-and-switches)

@@ -77,6 +77,14 @@ func utf8Text(input part, s string) error {
 	return usage("%s is not UTF-8 text; convert it first (text not shown)", input)
 }
 
+// utf8Var refuses a variable whose text is not UTF-8.
+func utf8Var(name string, ok bool) error {
+	if ok {
+		return nil
+	}
+	return usage("the variable %s is not UTF-8 text; convert it first (text not shown)", codeName(name))
+}
+
 // readSecretPrompt is askSecret, refusing an answer that is not UTF-8.
 func (inv *invocation) readSecretPrompt(what part, prompt string, stdinFlag part) (string, error) {
 	s, err := inv.askSecret(what, prompt, stdinFlag)
