@@ -20,6 +20,10 @@ Checks:
   layout    - every example lives under examples/: no example* folder at the
               repository root but examples/ itself, and no go.work module
               named like an example outside examples/
+  versions  - no doc names a module version that is not released (a heading
+              of the module's CHANGELOG): "Before gqlkit-commands v0.1.3"
+              in a page is wrong the day the next tag is another number;
+              unreleased work is "earlier releases" or "before this change"
 
 Exit code is 1 if any check fails.
 """
@@ -182,8 +186,44 @@ def check_layout() -> list[str]:
     return errs
 
 
+# The modules whose versions a doc may name, by the name docs use.
+MODULES = ["gqlkit", "gqlkit-commands", "gqlkit-sdl", "gqlkit-ts"]
+# A module and a version: "gqlkit-commands v0.1.3", "gqlkit@v0.14.0",
+# "gqlkit/v0.14.0", "`github.com/ubgo/gqlkit/gqlkit` v0.14.2".
+MODULE_VERSION = re.compile(r"\b(gqlkit(?:-commands|-sdl|-ts)?)`?[ @/]v?([0-9]+\.[0-9]+\.[0-9]+)\b")
+# A bare version in a command-line page means one of the two command-line
+# modules.
+BARE_VERSION = re.compile(r"(?<![\w.@/-])v([0-9]+\.[0-9]+\.[0-9]+)\b")
+COMMAND_PAGES = re.compile(r"^(docs/commands/|docs/choosing/commands-|gqlkit-commands/README|examples/commands/)")
+
+
+def released(module: str) -> set[str]:
+    log = REPO / module / "CHANGELOG.md"
+    if not log.exists():
+        return set()
+    return set(re.findall(r"^## \[([0-9]+\.[0-9]+\.[0-9]+)\]", log.read_text(), flags=re.M))
+
+
+def check_versions() -> list[str]:
+    errs = []
+    known = {m: released(m) for m in MODULES}
+    for f in sorted(REPO.rglob("*.md")):
+        r = rel(f)
+        if f.name == "CHANGELOG.md" or "node_modules" in f.parts or r.startswith((".git/", "gqlkit-ts-demo/")):
+            continue
+        for i, line in enumerate(f.read_text().splitlines(), 1):
+            for m in MODULE_VERSION.finditer(line):
+                if m.group(2) not in known[m.group(1)]:
+                    errs.append(f"{r}:{i}: {m.group(0)!r} is not a released version of {m.group(1)}; say 'earlier releases' or 'before this change'")
+            if COMMAND_PAGES.match(r):
+                for m in BARE_VERSION.finditer(MODULE_VERSION.sub("", line)):
+                    if m.group(1) not in known["gqlkit"] | known["gqlkit-commands"]:
+                        errs.append(f"{r}:{i}: {m.group(0)!r} is not a released version; say 'earlier releases' or 'before this change'")
+    return errs
+
+
 def main() -> int:
-    errs = check_layout() + check_stale_go() + check_docs() + check_budgets()
+    errs = check_layout() + check_stale_go() + check_docs() + check_budgets() + check_versions()
     for e in errs:
         print(e)
     return 1 if errs else 0
