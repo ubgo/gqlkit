@@ -280,7 +280,7 @@ func Trim(m *commandgen.Model) error {
 <!-- /ds:block hash=05bc8b -->
 
 - `m.Remove(c)` takes a command out. A `Filter` does the same for an operation; `Remove` is for a decision that needs the model, as here (`m.Operation(c)` is the operation a command came from). Collect first: `Remove` changes `m.Commands`.
-- `Hidden` leaves a command out of help and `llms.txt`; it still runs and is still in `describe --json`.
+- `Hidden` leaves a command out of help and `llms.txt`; it still runs and is still in `describe --json`. A group whose every command is hidden is left out of help too.
 - `NoFlags` names translation flags (by their default names, `commandspec.FlagJQ`...) the runner does not add to this command. The report is plain text, so `--jq` and `--json` go.
 
 ```

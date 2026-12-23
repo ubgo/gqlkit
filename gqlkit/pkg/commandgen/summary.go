@@ -122,6 +122,7 @@ func (g *generator) finishSummary() {
 			s.Unpaged = append(s.Unpaged, SummaryCommand{Command: c.Name, Field: c.Field})
 		}
 		g.hintShape(op, c, sh, hint)
+		g.hintRows(op, c, hint)
 		_, verb := g.commandName(op)
 		if op.Kind == commandspec.KindMutation && c.Confirm == nil && slices.Contains(commandspec.HintConfirmVerbs, verb) {
 			hint(c, HintConfirm, fmt.Sprintf("%s looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}", op.Name))
@@ -151,6 +152,48 @@ func (g *generator) hintShape(op *Operation, c *commandspec.Command, sh shape, h
 	case c.Paging == nil && sh.itemType != nil && g.isConnection(sh.itemType) && (c.Output == nil || c.Output.From == ""):
 		from, _ := g.connectionItems(sh.itemType)
 		hint(c, HintTable, fmt.Sprintf("%s returns a connection; table its items in a hook: set Output.From to %q", op.Name, from))
+	}
+}
+
+// hintRows hints at a command whose rows have no plain field to show in a
+// table (every field it selects is an object or a list) and that no hook
+// gave columns or a row path: the runner prints JSON on a terminal instead
+// and refuses -o table. A single object whose every field is an object is
+// not one: the runner tables it by key, a row per field. Nor are a union's
+// or an interface's rows, nor a command a paging or connection hint is
+// about.
+func (g *generator) hintRows(op *Operation, c *commandspec.Command, hint hintFunc) {
+	sh, ok := g.shapes[c]
+	// A union's or an interface's rows have each type's fields; a paging
+	// or connection hint already names what gives the rows.
+	if !ok || sh.itemType == nil || sh.itemType.Kind != ast.Object || c.SelectPlaceholder == "" {
+		return
+	}
+	if c.Paging == nil && (op.Paging != "" || g.isConnection(sh.itemType)) {
+		return
+	}
+	if o := c.Output; o != nil && (len(o.Columns) > 0 || o.From != "") {
+		return
+	}
+	table := false
+	for _, name := range commandspec.FormatNames(g.list, c) {
+		if f, ok := commandspec.FormatDef(g.list, c, name); ok && f.Kind == commandspec.FormatTable {
+			table = true
+		}
+	}
+	if !table || len(g.defaultColumns(sh.itemType, g.selects[c])) > 0 {
+		return
+	}
+	rows := sh.list || c.Paging != nil
+	if !rows {
+		for _, f := range g.selectable(sh.itemType) {
+			if f.Type.Elem != nil {
+				rows = true
+			}
+		}
+	}
+	if rows {
+		hint(c, HintTable, op.Name+" answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns in a hook: Output.Columns (a jq path each), or Output.From for the rows")
 	}
 }
 

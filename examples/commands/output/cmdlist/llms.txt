@@ -23,8 +23,6 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 
 ### `acme-env token create`
 
-Create an API token.
-
 Create an API token. The answer is the only place its value is shown.
 
 - `--name` string, required

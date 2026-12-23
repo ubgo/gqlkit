@@ -2,6 +2,7 @@ package commands
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -15,6 +16,9 @@ type format struct {
 	name    string
 	def     commandspec.Format
 	compact bool // --json or a pipe: one-line JSON
+	// byDefault is a format no flag named: the command's or the app's
+	// default. A default table whose rows have no plain field prints JSON.
+	byDefault bool
 }
 
 // formatFor resolves the output format: -o / --json / the command's
@@ -23,7 +27,7 @@ type format struct {
 // table prints JSON: the jq results have their own shape, which the
 // command's columns do not fit (one value per line, as in a pipe).
 func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, error) {
-	name, compact, jqJSON := "", false, false
+	name, compact, jqJSON, byDefault := "", false, false, false
 	if c != nil && c.Output != nil && c.Output.FormatFlag != "" {
 		name = inv.flags.String(c.Output.FormatFlag)
 	}
@@ -34,6 +38,7 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 	case inv.g.json:
 		name, compact = commandspec.FormatJSON, true
 	default:
+		byDefault = true
 		tty := inv.app.tty(stdout)
 		name = commandspec.DefaultFormat(inv.list, c, isList, tty)
 		compact = !tty && (c == nil || c.Output == nil || c.Output.Default == "")
@@ -45,7 +50,7 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 		return format{}, usage("%s: format %q is not one of %s", c.Name, name, strings.Join(c.Output.Formats, ", "))
 	}
 	if f, ok := commandspec.FormatDef(inv.list, c, name); ok {
-		return format{name: name, def: f, compact: compact || !inv.pretty()}, nil
+		return format{name: name, def: f, compact: compact || !inv.pretty(), byDefault: byDefault}, nil
 	}
 	return format{}, usage("unknown output format %q; use one of %s", name, strings.Join(commandspec.FormatNames(inv.list, c), ", "))
 }
@@ -106,6 +111,14 @@ func (inv *invocation) print(c *commandspec.Command, data any, isList bool, fiel
 	if inv.g.limit > 0 {
 		data = truncate(data, inv.g.limit)
 	}
+	if f.byDefault && f.def.Kind == commandspec.FormatTable && inv.g.jq == "" && !output.TableFits(data, inv.writeOptions(c, f)) {
+		// A table would print blank lines: rows whose every field is an
+		// object or a list. The default gives way to JSON; a table named
+		// with -o is refused (write).
+		if jf, ok := commandspec.FormatDef(inv.list, c, commandspec.FormatJSON); ok {
+			f.name, f.def = commandspec.FormatJSON, jf
+		}
+	}
 	if field != "" && (f.def.Kind == commandspec.FormatJSON || f.def.Kind == commandspec.FormatYAML) {
 		o := newObject()
 		o.Set(field, data)
@@ -124,15 +137,58 @@ func (inv *invocation) printAs(c *commandspec.Command, data any, f format) error
 		return usage("%s: %v", inv.flagName(commandspec.FlagJQ), err)
 	}
 	for _, x := range res {
-		if err := inv.write(c, x, f); err != nil {
+		err := inv.write(c, x, f)
+		if errors.Is(err, output.ErrColumn) {
+			// The answer came; the --jq result is not rows the table's
+			// columns read. The cell's value stays out of the message.
+			return usage("%s: a result is not a row the %s table's columns can read; print it with %s", inv.flagName(commandspec.FlagJQ), f.name, inv.formatHint(commandspec.FormatJSON))
+		}
+		if err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
+// formatHint is how the person names an output format on this command
+// ("-o json"), with the output flag as it is mounted.
+func (inv *invocation) formatHint(name string) string {
+	if n, ok := inv.mounted[inv.cmd][commandspec.FlagOutput]; ok {
+		if f := inv.cmd.Flags().Lookup(n); f != nil && f.Shorthand != "" {
+			return "-" + f.Shorthand + " " + name
+		}
+		return "--" + n + " " + name
+	}
+	return "-o " + name
+}
+
 // write renders one value.
 func (inv *invocation) write(c *commandspec.Command, data any, f format) error {
+	err := output.Write(inv.app.out, data, inv.writeOptions(c, f))
+	if errors.Is(err, output.ErrNoColumns) {
+		msg := fmt.Sprintf("%s: the rows have no plain fields to show in a table; use %s", commandName(c), inv.formatHint(commandspec.FormatJSON))
+		if s, ok := inv.flagText(commandspec.FlagSelect); ok {
+			msg += ", or " + s + " with plain fields"
+		}
+		return usage("%s", msg)
+	}
+	if errors.Is(err, output.ErrUsage) {
+		return usage("%s", strings.TrimPrefix(err.Error(), output.ErrUsage.Error()+": "))
+	}
+	return err
+}
+
+// commandName is the command's name in a message; api graphql has no
+// list entry.
+func commandName(c *commandspec.Command) string {
+	if c == nil || c.Name == "" {
+		return apiGraphQL
+	}
+	return c.Name
+}
+
+// writeOptions are the output settings of one value in format f.
+func (inv *invocation) writeOptions(c *commandspec.Command, f format) output.Options {
 	o := output.Options{
 		Format:     f.def,
 		Pretty:     !f.compact,
@@ -153,11 +209,7 @@ func (inv *invocation) write(c *commandspec.Command, data any, f format) error {
 	if o.From == "" && c != nil && c.Paging != nil && inv.g.jq == "" {
 		o.From = c.Paging.Items
 	}
-	err := output.Write(inv.app.out, data, o)
-	if errors.Is(err, output.ErrUsage) {
-		return usage("%s", strings.TrimPrefix(err.Error(), output.ErrUsage.Error()+": "))
-	}
-	return err
+	return o
 }
 
 // truncate keeps the first n items of a list answer (or its page items).

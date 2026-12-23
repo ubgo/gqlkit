@@ -192,8 +192,10 @@ func longName(shown string) string { return shown[strings.LastIndex(shown, "--")
 // tree: the root, groups, describe, api, help, completion, the app's own
 // commands and every generated one. For each command what describe --json
 // and describe --llms claim must be what cobra has on it, and each claimed
-// form must parse when run. It never asks the runner which commands should
-// have a flag: the flags are read from cobra, the claims from the output.
+// form must parse when run. Each command's runnerFlags in describe --json
+// COMMAND must be exactly the runner flags cobra has on it. It never asks
+// the runner which commands should have a flag: the flags are read from
+// cobra, the claims from the output.
 func TestScopeClaimsMatchTheWholeTree(t *testing.T) {
 	t.Parallel()
 	list := treeList(t)
@@ -243,6 +245,25 @@ func TestScopeClaimsMatchTheWholeTree(t *testing.T) {
 					return
 				}
 				path := cc.CommandPath()
+				if cc != a.Root() {
+					// describe --json COMMAND lists the runner flags the
+					// command takes; each must be what cobra has, and
+					// cobra must have no other.
+					d, code, out := describeOneJSON(t, list, tc.flags, strings.Fields(strings.TrimPrefix(path, a.Root().Name()))...)
+					if code != 0 {
+						t.Errorf("describe --json %s: exit %d: %s", path, code, out)
+					}
+					listed := map[string]string{}
+					for _, f := range d.RunnerFlags {
+						listed[f.Key] = commandspec.ShowFlag(f.Flag, f.Short)
+					}
+					for key := range runnerUsage {
+						if got := actualFlag(cc, key); got != listed[key] {
+							t.Errorf("%s: runnerFlags lists %s as %q, cobra has %q", path, key, listed[key], got)
+						}
+						checked++
+					}
+				}
 				for key, shown := range fromJSON.shown {
 					claimed, inScope := shown, everywhere[key]
 					if !inScope && generated[path] {

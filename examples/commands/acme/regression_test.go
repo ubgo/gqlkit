@@ -110,20 +110,23 @@ type commandRun struct {
 	name  string
 	stdin string
 	args  []string
+	// scalar is an answer that is one plain value: its table is the
+	// value alone, with no header row.
+	scalar bool
 }
 
 // everyCommand names a run of every command describe lists, except fail
 // (which always fails; TestExitCodes runs it).
 var everyCommand = []commandRun{
-	{name: "echo", stdin: "hi\n", args: []string{"echo", "--message-stdin"}},
-	{name: "ping", args: []string{"ping"}},
-	{name: "request-header", args: []string{"request-header", "X-Acme-Client"}},
+	{name: "echo", stdin: "hi\n", args: []string{"echo", "--message-stdin"}, scalar: true},
+	{name: "ping", args: []string{"ping"}, scalar: true},
+	{name: "request-header", args: []string{"request-header", "X-Acme-Client"}, scalar: true},
 	{name: "search", args: []string{"search", "a"}},
 	{name: "server-info", args: []string{"server-info"}},
-	{name: "sum", args: []string{"sum", "2", "3"}},
-	{name: "todo complete-all", args: []string{"todo", "complete-all", "--yes"}},
+	{name: "sum", args: []string{"sum", "2", "3"}, scalar: true},
+	{name: "todo complete-all", args: []string{"todo", "complete-all", "--yes"}, scalar: true},
 	{name: "todo create", args: []string{"todo", "create", "--text", "Buy milk", "--user-id", "1", "--tags", "a", "--tags", "b", "--priority", "2"}},
-	{name: "todo delete", args: []string{"todo", "delete", "2", "--yes"}},
+	{name: "todo delete", args: []string{"todo", "delete", "2", "--yes"}, scalar: true},
 	{name: "todo get", args: []string{"todo", "get", "1"}},
 	{name: "todo list", args: []string{"todo", "list", "--open", "--limit", "5"}},
 	{name: "todo page", args: []string{"todo", "page", "--text-contains", "o"}},
@@ -136,7 +139,8 @@ var everyCommand = []commandRun{
 
 // TestEveryCommandEveryOutput runs every command three times on a fresh
 // mockapi: as JSON (valid JSON), as a table (a header row and at least one
-// row), and with --dry-run (the request as JSON, no token in it, and
+// row where the answer has fields; a scalar answer's table is its value,
+// with no header), and with --dry-run (the request as JSON, no token in it, and
 // nothing sent). A command describe lists that has no row here fails the
 // test, so a new command cannot skip it.
 func TestEveryCommandEveryOutput(t *testing.T) {
@@ -159,7 +163,7 @@ func TestEveryCommandEveryOutput(t *testing.T) {
 			}
 			r = s.run(c.stdin, append(slices.Clone(c.args), "-o", "table")...)
 			lines := strings.Split(strings.TrimRight(r.stdout, "\n"), "\n")
-			if r.code != 0 || len(lines) < 2 || strings.ToUpper(lines[0]) != lines[0] || strings.TrimSpace(lines[1]) == "" {
+			if r.code != 0 || strings.TrimSpace(lines[0]) == "" || (!c.scalar && (len(lines) < 2 || strings.ToUpper(lines[0]) != lines[0] || strings.TrimSpace(lines[1]) == "")) {
 				t.Fatalf("-o table: %d\n%s\n%s", r.code, r.stdout, r.stderr)
 			}
 			before := sent.Load()

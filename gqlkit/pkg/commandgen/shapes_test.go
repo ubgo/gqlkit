@@ -154,3 +154,43 @@ func hasHint(out *Result, kind, command, text string) bool {
 	}
 	return false
 }
+
+// G5: rows with no plain field (a line is two amounts) print no table: a
+// terminal falls back to JSON and -o table is refused. The summary says so
+// while no hook gave the command columns; rows with a plain field, a
+// single object the runner tables by key, and a command with columns get
+// no hint.
+func TestHintRowsWithNoPlainField(t *testing.T) {
+	sdl := `type Money { amount: Float! currency: String! }
+		type Line { price: Money! tax: Money! }
+		type Order { lines: [Line!]! total: Money! }
+		type Widget { id: ID! price: Money! }
+		type Query { lines: [Line!]! line: Line widgets: [Widget!]! order: Order }`
+	o, err := gen(t, sdl, Hook(named))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns in a hook: Output.Columns (a jq path each), or Output.From for the rows`
+	for _, name := range []string{"line list", "order get"} {
+		if !hasHint(o, HintTable, name, want) {
+			t.Errorf("%s: no table hint: %+v", name, o.Summary.Hints)
+		}
+	}
+	for _, h := range o.Summary.Hints {
+		if h.Kind == HintTable && (h.Command == "line get" || h.Command == "widget list") {
+			t.Errorf("hint on %s: %s", h.Command, h.Text)
+		}
+	}
+	o, err = gen(t, sdl, Hook(named), Hook(func(m *Model) error {
+		m.Field("lines").Output = &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.ColumnFromPath("price.amount")}}
+		return nil
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range o.Summary.Hints {
+		if h.Kind == HintTable && h.Command == "line list" {
+			t.Errorf("hint after a hook set columns: %s", h.Text)
+		}
+	}
+}

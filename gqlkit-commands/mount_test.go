@@ -128,6 +128,10 @@ func TestMountRefusesClashes(t *testing.T) {
 			return withCommand("var")
 		}, Options{Send: send}, `group "var" of the list clashes`},
 		{"unknown flag key", appRoot, Options{Send: send, Flags: map[string]FlagName{"host": {Off: true}}}, `not a translation flag`},
+		{"rename onto another flag", appRoot, Options{Send: send, Flags: map[string]FlagName{commandspec.FlagJSON: {Name: "dry-run"}}}, `both take the flag --dry-run`},
+		{"one short twice", appRoot, Options{Send: send, Flags: map[string]FlagName{commandspec.FlagJQ: {Short: "y"}}}, `both take the short flag -y`},
+		{"long short", appRoot, Options{Send: send, Flags: map[string]FlagName{commandspec.FlagJQ: {Short: "qq"}}}, `must be one ASCII letter or digit`},
+		{"dashed name", appRoot, Options{Send: send, Flags: map[string]FlagName{commandspec.FlagJQ: {Name: "--q"}}}, `is not a flag name`},
 		{"no sender", appRoot, Options{}, `Options.Send is required`},
 		{"bad clash prefix", appRoot, Options{Send: send, ClashPrefix: "--X "}, `Options.ClashPrefix "--X " must start with a letter`},
 	}

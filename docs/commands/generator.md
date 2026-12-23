@@ -181,7 +181,7 @@ Every field is written into the generated code.
 | `Summary` | first sentence of the schema description, else built from the name ("Create a todo", "List todos") | One line in help. A deprecated operation says so. |
 | `Doc` | the schema description | Long help. |
 | `Examples` | none | Shown in `--help`, `describe` and `llms.txt`. |
-| `Hidden` | false | Callable, but left out of help and `llms.txt` (still in `describe --json`). |
+| `Hidden` | false | Callable, but left out of help and `llms.txt` (still in `describe --json`). A group whose every command is hidden is hidden from help too. |
 | `Sensitive` | false | `Request.Sensitive` tells the sender not to log the answer. |
 | `Returns` | the field's type | Shown by `describe`. |
 | `List` | true for a list answer | Tables, NDJSON. |
@@ -408,7 +408,7 @@ app := commands.MustMount(root, cmdlist.List(), commands.Options{
 })
 ```
 
-A clash with a flag of the app's root fails at `Mount`. `describe` shows the names the app chose; so does the generated `llms.txt` when `gen/main.go` gets the same settings.
+A clash with a flag of the app's root fails at `Mount`, and so do settings that cannot be mounted as written: a `Name` that is not a plain flag name (`"--q"`; give it without the dashes), a `Short` that is not one ASCII letter or digit, and two translation flags with one name or one short form once the defaults are counted (`FlagJSON: {Name: "dry-run"}` while `--dry-run` keeps its name, `FlagLimit: {Short: "o"}` while `--output` keeps `-o`), or `--help` and `-h`, which are cobra's. The generator refuses the same `Config.Flags`. `describe` shows the names the app chose; so does the generated `llms.txt` when `gen/main.go` gets the same settings.
 
 ### Share the flag settings with Mount
 

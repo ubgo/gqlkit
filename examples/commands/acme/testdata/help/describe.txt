@@ -1,4 +1,4 @@
-Describe every command, or one. --json prints a machine-readable description (flags, values, output, paging, exit codes); --llms prints the llms.txt page.
+Describe every command, or one: a command of the list, a group, describe, api graphql or one of the app's own. --json prints a machine-readable description (flags, the runner flags each command takes, values, output, paging, exit codes); --llms prints the whole llms.txt page.
 
 Usage:
   acme describe [COMMAND] [flags]

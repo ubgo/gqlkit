@@ -23,8 +23,6 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 
 ### `acme request-header NAME`
 
-Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.
-
 Echoes the named HTTP request header (case-insensitive), or null when the
 request did not send it. requestHeader(name: "Authorization") shows the
 auth header a client sent.

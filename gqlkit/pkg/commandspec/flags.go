@@ -3,6 +3,7 @@ package commandspec
 import (
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -27,9 +28,17 @@ type FlagSetting struct {
 // on every command: the ones that do nothing where they do not fit.
 var EverywhereFlags = []string{FlagYes}
 
+// shortPattern is a translation flag's short form: one ASCII letter or
+// digit (pflag panics on a longer one).
+var shortPattern = regexp.MustCompile(`^[A-Za-z0-9]$`)
+
 // CheckFlagSettings reports a setting that cannot be mounted: a key that is
-// not a translation flag, Everywhere on a flag not in EverywhereFlags, or
-// Everywhere on a flag that is turned off.
+// not a translation flag, Everywhere on a flag not in EverywhereFlags,
+// Everywhere on a flag that is turned off, a Name that is not a plain flag
+// name ("--q"), a Short that is not one ASCII letter or digit, and two
+// translation flags with one name or one short form once the defaults are
+// counted (a rename onto --dry-run, -o on --limit while --output keeps it),
+// or with cobra's --help or -h.
 func CheckFlagSettings(set map[string]FlagSetting) error {
 	for _, k := range slices.Sorted(maps.Keys(set)) {
 		f := set[k]
@@ -40,7 +49,30 @@ func CheckFlagSettings(set map[string]FlagSetting) error {
 			return fmt.Errorf("Options.Flags[%q].Everywhere: only %s can be on every command", k, strings.Join(EverywhereFlags, ", "))
 		case f.Everywhere && f.Off:
 			return fmt.Errorf("Options.Flags[%q] sets both Everywhere and Off", k)
+		case f.Name != "" && !flagPattern.MatchString(f.Name):
+			return fmt.Errorf("Options.Flags[%q].Name %q is not a flag name: letters, digits, '-', '_' and '.', without the leading dashes", k, f.Name)
+		case f.Short != "" && !shortPattern.MatchString(f.Short):
+			return fmt.Errorf("Options.Flags[%q].Short %q must be one ASCII letter or digit", k, f.Short)
 		}
+	}
+	names, shorts := map[string]string{FlagHelp: "cobra's help"}, map[string]string{helpShort: "cobra's help"}
+	for _, k := range GlobalFlagValues {
+		name, short, on := FlagFor(set, k)
+		if !on {
+			continue
+		}
+		by := fmt.Sprintf("Options.Flags[%q]", k)
+		if taken, ok := names[name]; ok {
+			return fmt.Errorf("%s and %s both take the flag --%s; give one another Name", taken, by, name)
+		}
+		names[name] = by
+		if short == "" {
+			continue
+		}
+		if taken, ok := shorts[short]; ok {
+			return fmt.Errorf("%s and %s both take the short flag -%s; give one another Short", taken, by, short)
+		}
+		shorts[short] = by
 	}
 	return nil
 }

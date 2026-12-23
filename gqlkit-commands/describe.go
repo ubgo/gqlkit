@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -15,7 +16,7 @@ func (inv *invocation) describeCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "describe [COMMAND]",
 		Short: "Describe every command (or one) for people and AI agents",
-		Long:  "Describe every command, or one. --json prints a machine-readable description (flags, values, output, paging, exit codes); --llms prints the llms.txt page.",
+		Long:  "Describe every command, or one: a command of the list, a group, describe, api graphql or one of the app's own. --json prints a machine-readable description (flags, the runner flags each command takes, values, output, paging, exit codes); --llms prints the whole llms.txt page.",
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(cc *cobra.Command, args []string) error {
 			return inv.describe(strings.Join(args, " "), asJSON || inv.g.json, llms)
@@ -28,19 +29,26 @@ func (inv *invocation) describeCommand() *cobra.Command {
 
 func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	l := inv.list
+	if llms && name != "" {
+		return usage("--llms prints the whole page; run `%s describe --json %s` to describe one command", l.App.Name, name)
+	}
 	if llms {
 		_, err := io.WriteString(inv.app.out, commandspec.LlmsWith(l, commandspec.LlmsOptions{Flags: inv.app.opts.Flags, ClashPrefix: inv.app.clashPrefix, Gaps: inv.flagGaps(), MaskAll: inv.forceMask()}))
 		return err
 	}
 	if name != "" {
-		c := inv.findCommand(name)
-		if c == nil {
+		var one *output.Object
+		if c := inv.findCommand(name); c != nil {
+			one = inv.describeOne(c)
+		} else if cc := inv.mountedCommand(name); cc != nil {
+			one = inv.describeTree(cc)
+		} else {
 			return usage("no command %q; run `%s describe` for the list", name, l.App.Name)
 		}
 		out := newObject()
 		out.Set("app", l.App.Name)
 		out.Set("version", inv.app.opts.Version)
-		out.Set("command", inv.describeOne(c))
+		out.Set("command", one)
 		out.Set("exitCodes", inv.exitCodes())
 		return inv.describeWrite(out, asJSON)
 	}
@@ -165,6 +173,7 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 		o.Set("positional", positional)
 	}
 	o.Set("flags", flags)
+	o.Set("runnerFlags", inv.runnerFlags(inv.mountedCommand(c.Name)))
 	var values []any
 	for _, v := range c.Values {
 		if inv.list.Values[v] != nil {
@@ -321,6 +330,131 @@ func (inv *invocation) exitCodes() *output.Object {
 	return o
 }
 
+// mountedCommand is the command at a path under the root ("api graphql",
+// "order list", an alias path); nil when there is none, or the path names
+// the root.
+func (inv *invocation) mountedCommand(name string) *cobra.Command {
+	root := inv.app.root
+	cc, rest, err := root.Find(strings.Fields(name))
+	if err != nil || cc == nil || len(rest) > 0 || cc == root {
+		return nil
+	}
+	return cc
+}
+
+// runnerFlags are the translation flags cc takes, as they are mounted
+// there: the key (the flag's default name, as Options.Flags has it), the
+// name and the short form. They are read from what was mounted, which
+// follows commandspec.RunnerAddsWith and the app's settings, so a script
+// sees that a command has no --select before it passes one.
+func (inv *invocation) runnerFlags(cc *cobra.Command) []any {
+	out := []any{}
+	if cc == nil {
+		return out
+	}
+	for _, key := range commandspec.GlobalFlagValues {
+		name, ok := inv.mounted[cc][key]
+		if !ok {
+			continue
+		}
+		pf := cc.Flags().Lookup(name)
+		if pf == nil {
+			continue
+		}
+		o := newObject()
+		o.Set("key", key)
+		o.Set("flag", pf.Name)
+		if pf.Shorthand != "" {
+			o.Set("short", pf.Shorthand)
+		}
+		out = append(out, o)
+	}
+	return out
+}
+
+// describeTree describes a mounted command the list does not have: a
+// group, describe, api and api graphql, or one of the app's own. It is
+// read from the cobra tree: name, summary, its own flags with their help
+// (the runner's under runnerFlags), the runner flags and the commands
+// under it.
+func (inv *invocation) describeTree(cc *cobra.Command) *output.Object {
+	o := newObject()
+	o.Set("name", strings.TrimPrefix(cc.CommandPath(), inv.app.root.Name()+" "))
+	if len(cc.Aliases) > 0 {
+		o.Set("aliases", cc.Aliases)
+	}
+	o.Set("kind", inv.treeKind(cc))
+	if cc.Hidden {
+		o.Set("hidden", true)
+	}
+	o.Set("summary", cc.Short)
+	if cc.Long != "" && cc.Long != cc.Short {
+		o.Set("doc", cc.Long)
+	}
+	if cc.Example != "" {
+		o.Set("example", cc.Example)
+	}
+	var subs []string
+	for _, sub := range cc.Commands() {
+		if !sub.Hidden {
+			subs = append(subs, sub.Name())
+		}
+	}
+	if subs != nil {
+		o.Set("commands", subs)
+	}
+	if inv.ours[cc] {
+		// A bare group runs its list command.
+		for _, sub := range cc.Commands() {
+			if sub.Name() == inv.listVerb() && inv.generated[sub] {
+				o.Set("runs", strings.TrimPrefix(sub.CommandPath(), inv.app.root.Name()+" "))
+			}
+		}
+	}
+	runner := map[string]bool{}
+	for _, n := range inv.mounted[cc] {
+		runner[n] = true
+	}
+	flags := []any{}
+	cc.NonInheritedFlags().VisitAll(func(pf *pflag.Flag) {
+		if runner[pf.Name] || pf.Name == commandspec.FlagHelp {
+			return
+		}
+		f := newObject()
+		f.Set("flag", pf.Name)
+		if pf.Shorthand != "" {
+			f.Set("short", pf.Shorthand)
+		}
+		f.Set("type", pf.Value.Type())
+		if pf.DefValue != "" && pf.DefValue != "false" && pf.DefValue != "[]" {
+			f.Set("default", pf.DefValue)
+		}
+		if pf.Hidden {
+			f.Set("hidden", true)
+		}
+		if pf.Usage != "" {
+			f.Set("doc", pf.Usage)
+		}
+		flags = append(flags, f)
+	})
+	o.Set("flags", flags)
+	o.Set("runnerFlags", inv.runnerFlags(cc))
+	return o
+}
+
+// treeKind is the kind describe gives a command the list does not have.
+func (inv *invocation) treeKind(cc *cobra.Command) string {
+	if inv.ours[cc] {
+		return describeKindGroup
+	}
+	for c := cc; c != nil; c = c.Parent() {
+		if inv.builtinCmds[c] {
+			return describeKindBuiltin
+		}
+	}
+	return describeKindApp
+}
+
 // clashFlags are the translation flags this command takes under the clash
 // name (--cli-output where an API argument owns --output), read from the
 // mounted command: each with the runner flag it stands for.
@@ -347,3 +481,12 @@ func (inv *invocation) clashFlags(c *commandspec.Command) []any {
 	}
 	return out
 }
+
+// Kinds describe gives a command that is not in the list: a group of the
+// list's commands, the runner's describe and api, and the app's own (cobra's
+// help and completion too).
+const (
+	describeKindGroup   = "group"
+	describeKindBuiltin = "builtin"
+	describeKindApp     = "app"
+)

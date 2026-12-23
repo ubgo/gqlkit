@@ -127,3 +127,81 @@ func TestRunnerAddsWithEverywhere(t *testing.T) {
 		}
 	}
 }
+
+// A flag setting that cannot be mounted as written is refused, not mounted
+// some other way: a rename onto another translation flag's name made
+// --dry-run the --json flag (so --dry-run sent requests), two flags one
+// short form, a short of two letters (pflag panics at start-up) and a name
+// written with its dashes ("----q" in help). Defaults count: a rename onto
+// a default name or short form clashes with that flag unless it is off.
+func TestCheckFlagSettingsRefusesBrokenNamesAndShorts(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		set  map[string]FlagSetting
+		want string
+	}{
+		{"name onto a default name", map[string]FlagSetting{FlagJSON: {Name: "dry-run"}}, `Options.Flags["json"] and Options.Flags["dry-run"] both take the flag --dry-run`},
+		{"two renames one name", map[string]FlagSetting{FlagJSON: {Name: "fmt"}, FlagOutput: {Name: "fmt"}}, `both take the flag --fmt`},
+		{"short onto a default short", map[string]FlagSetting{FlagLimit: {Short: "o"}}, `Options.Flags["output"] and Options.Flags["limit"] both take the short flag -o`},
+		{"two shorts", map[string]FlagSetting{FlagJQ: {Short: "q"}, FlagSelect: {Short: "q"}}, `both take the short flag -q`},
+		{"long short", map[string]FlagSetting{FlagJQ: {Short: "qq"}}, `Options.Flags["jq"].Short "qq" must be one ASCII letter or digit`},
+		{"non-ASCII short", map[string]FlagSetting{FlagJQ: {Short: "é"}}, `must be one ASCII letter or digit`},
+		{"dash short", map[string]FlagSetting{FlagJQ: {Short: "-"}}, `must be one ASCII letter or digit`},
+		{"name with dashes", map[string]FlagSetting{FlagJQ: {Name: "--q"}}, `Options.Flags["jq"].Name "--q" is not a flag name`},
+		{"name with a blank", map[string]FlagSetting{FlagJQ: {Name: "j q"}}, `is not a flag name`},
+		{"help", map[string]FlagSetting{FlagJQ: {Name: "help"}}, `cobra's help and Options.Flags["jq"] both take the flag --help`},
+		{"short h", map[string]FlagSetting{FlagJQ: {Short: "h"}}, `cobra's help and Options.Flags["jq"] both take the short flag -h`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := CheckFlagSettings(tc.set)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("CheckFlagSettings: %v, want %q", err, tc.want)
+			}
+		})
+	}
+	for _, ok := range []map[string]FlagSetting{
+		nil,
+		{FlagOutput: {Off: true}, FlagLimit: {Short: "o"}},
+		{FlagJSON: {Off: true}, FlagJQ: {Name: "json"}},
+		{FlagOutput: {Name: "format", Short: "f"}, FlagYes: {Short: "Y", Everywhere: true}},
+		{FlagJQ: {Short: "7"}},
+	} {
+		if err := CheckFlagSettings(ok); err != nil {
+			t.Errorf("CheckFlagSettings(%v): %v, want nil", ok, err)
+		}
+	}
+}
+
+// A command's section in llms.txt says its first sentence once: the
+// generator takes the summary from the doc's first sentence, and the page
+// printed the summary and then the doc that starts with it.
+func TestLlmsSaysTheSummaryOnce(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, summary, doc string
+		times              int // "List widgets" in the page
+		want               string
+	}{
+		{"doc starts with it", "List widgets.", "List widgets. Newest first,\nfifty a page.", 1, "List widgets. Newest first,\nfifty a page.\n\n"},
+		{"summary without a period", "List widgets", "List widgets. Newest first.", 1, "List widgets. Newest first.\n\n"},
+		{"wrapped doc", "List widgets of a project.", "List widgets of\na project. Newest first.", 1, "List widgets of\na project. Newest first.\n\n"},
+		{"same text", "List widgets.", "List widgets.", 1, "List widgets.\n\n"},
+		{"doc goes on in the sentence", "List widgets", "List widgets of a project.", 2, "List widgets\n\nList widgets of a project.\n\n"},
+		{"another doc", "List widgets.", "Newest first.", 1, "List widgets.\n\nNewest first.\n\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			l := &List{App: App{Name: "acme"}, Commands: []*Command{{
+				Name: "widget list", Kind: KindQuery, Field: "widgets", Document: "x", Summary: tc.summary, Doc: tc.doc,
+			}}}
+			FillList(l)
+			page := LlmsWith(l, LlmsOptions{})
+			if !strings.Contains(page, tc.want) {
+				t.Errorf("no %q in the page:\n%s", tc.want, page)
+			}
+			if n := strings.Count(page, "List widgets"); n != tc.times {
+				t.Errorf("\"List widgets\" is said %d times, want %d:\n%s", n, tc.times, page)
+			}
+		})
+	}
+}

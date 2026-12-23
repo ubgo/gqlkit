@@ -2,6 +2,7 @@ package output
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -16,7 +17,18 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-func writeTable(w io.Writer, data any, o Options) error {
+// ErrNoColumns is a table of rows that have no plain field to show (every
+// field an object or a list): it would print only blank lines.
+var ErrNoColumns = errors.New("the rows have no plain fields to show in a table")
+
+// ErrColumn is a column that cannot read a row (a jq path over a value
+// that is not an object): the rows do not fit the table's columns.
+var ErrColumn = errors.New("a row does not fit the table's columns")
+
+// tableLayout is a table's rows, its columns and whether it has a header
+// row: a table of plain values (a scalar answer, a list of strings) has
+// none, as there is no field to name.
+func tableLayout(data any, o Options) (rows []any, cols []commandspec.Column, header bool, err error) {
 	from, cols := o.From, o.Columns
 	if o.Format.From != "" {
 		from = o.Format.From
@@ -24,20 +36,43 @@ func writeTable(w io.Writer, data any, o Options) error {
 	if len(o.Format.Columns) > 0 {
 		cols = o.Format.Columns
 	}
-	rows, err := Items(data, from)
+	rows, err = Items(data, from)
 	if err != nil {
-		return err
+		return nil, nil, false, err
 	}
+	header = !o.NoHeaders
 	if len(cols) == 0 {
 		rows = keyedRows(rows)
-		cols = scalarColumns(rows, o.MaxColumns)
+		var values bool
+		cols, values = scalarColumns(rows, o.MaxColumns)
+		if values {
+			header = false
+		}
+	}
+	if len(cols) == 0 {
+		return nil, nil, false, ErrNoColumns
+	}
+	return rows, cols, header, nil
+}
+
+// TableFits reports whether data has something to show as a table with o:
+// columns of its own, or rows with at least one plain field.
+func TableFits(data any, o Options) bool {
+	_, _, _, err := tableLayout(data, o)
+	return !errors.Is(err, ErrNoColumns)
+}
+
+func writeTable(w io.Writer, data any, o Options) error {
+	rows, cols, header, err := tableLayout(data, o)
+	if err != nil {
+		return err
 	}
 	// Every cell, the last included, ends with a tab, so empty trailing
 	// cells of one row still line up with filled ones of another (a union
 	// list); the padding left at the line ends is trimmed after.
 	var buf bytes.Buffer
 	tw := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
-	if !o.NoHeaders {
+	if header {
 		titles := make([]string, len(cols))
 		for i, c := range cols {
 			titles[i] = c.Title
@@ -50,7 +85,7 @@ func writeTable(w io.Writer, data any, o Options) error {
 		for i, c := range cols {
 			s, err := columnCell(c, pr, o)
 			if err != nil {
-				return err
+				return fmt.Errorf("%w: %w", ErrColumn, err)
 			}
 			if c.Width > 0 && len([]rune(s)) > c.Width {
 				s = string([]rune(s)[:c.Width-1]) + "…"
@@ -137,9 +172,10 @@ const keyColumn = "key"
 
 // scalarColumns are the top-level scalar fields of the rows, in the order
 // they first appear: every row's, so a list of mixed types (a union or an
-// interface) shows each type's fields, not only the first row's.
-func scalarColumns(rows []any, max int) []commandspec.Column {
-	var cols []commandspec.Column
+// interface) shows each type's fields, not only the first row's. Rows that
+// are no objects (plain values, or none) are one VALUE column, and values
+// is true: such a table has no header row.
+func scalarColumns(rows []any, max int) (cols []commandspec.Column, values bool) {
 	seen := map[string]bool{}
 	objects := 0
 	for _, r := range rows {
@@ -171,9 +207,9 @@ func scalarColumns(rows []any, max int) []commandspec.Column {
 		}
 	}
 	if objects == 0 {
-		return []commandspec.Column{{Title: "VALUE", Path: "."}}
+		return []commandspec.Column{{Title: "VALUE", Path: "."}}, true
 	}
-	return cols
+	return cols, false
 }
 
 // cell renders one table value.
