@@ -1071,7 +1071,8 @@
           "flag": "value-stdin",
           "arg": "value",
           "type": "String",
-          "kind": "string",
+          "kind": "bool",
+          "valueKind": "string",
           "secret": true
         },
         {

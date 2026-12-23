@@ -270,13 +270,7 @@ func (inv *invocation) describeArg(a *commandspec.Arg) *output.Object {
 	}
 	f.Set("arg", a.Name)
 	f.Set("type", strings.TrimSuffix(a.Type, "!"))
-	f.Set("kind", a.Kind)
-	if a.List {
-		f.Set("list", true)
-	}
-	if a.Needed() {
-		f.Set("required", true)
-	}
+	describeKind(f, a)
 	if len(a.Needs) > 0 {
 		// Required fields only this flag's JSON gives.
 		f.Set("needs", a.Needs)
@@ -311,6 +305,27 @@ func (inv *invocation) describeArg(a *commandspec.Arg) *output.Object {
 		f.Set("doc", a.Doc)
 	}
 	return f
+}
+
+// describeKind sets a flag's kind and whether it is required. A secret's
+// --<flag>-stdin is a switch: the value (valueKind) comes on stdin, and a
+// terminal asks for it when the switch is left out.
+func describeKind(f *output.Object, a *commandspec.Arg) {
+	if a.Secret {
+		f.Set("kind", commandspec.ArgBool)
+		f.Set("valueKind", a.Kind)
+		if a.Needed() {
+			f.Set("requiredWithoutTerminal", true)
+		}
+		return
+	}
+	f.Set("kind", a.Kind)
+	if a.List {
+		f.Set("list", true)
+	}
+	if a.Needed() {
+		f.Set("required", true)
+	}
 }
 
 // describeOutput is how a command prints: its formats, columns and secret

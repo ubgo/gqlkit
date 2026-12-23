@@ -97,7 +97,7 @@ Set a new signing key on a widget, asking first
 Set the key a widget signs its reports with.
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
-- `--key-stdin` string, required, secret: read from stdin
+- `--key-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret
 - `--workspace` value workspaceId
 
 ### `widgets widget show ID`

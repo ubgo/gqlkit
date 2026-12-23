@@ -426,12 +426,12 @@ func argDoc(l *List, a *Arg) string {
 		kind = "list of " + kind
 	}
 	notes := ArgNotes(l, a)
-	if a.List || a.Kind != ArgObject && a.Kind != ArgJSON {
-		// The note on JSON says that kind already.
+	if !a.Secret && (a.List || a.Kind != ArgObject && a.Kind != ArgJSON) {
+		// The note on JSON, or on a secret's stdin, says that kind already.
 		notes = append([]string{kind}, notes...)
 	}
 	if a.Secret {
-		notes = append(notes, "secret: read from stdin")
+		notes = append(notes, "secret")
 	}
 	return s + " " + strings.Join(notes, ", ") + docSuffix(a.Doc)
 }

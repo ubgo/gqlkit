@@ -29,7 +29,7 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 
 Run the echo query
 
-- `--message-stdin` string, required, secret: read from stdin: the message, read from stdin
+- `--message-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret: the message, read from stdin
 
 ### `acme fail`
 

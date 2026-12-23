@@ -27,6 +27,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 ### Fixed
 - `pkg/commandgen`: `Arg.Needs` and the secret-field hints stop at 64 paths, so input objects that reach one type twice, nested deep, no longer run generation out of memory.
 - `pkg/commandgen`: the generated code now writes every field of the list; a test fails when a field of `List`, `Command` or `Arg` is missing from the template.
+- `pkg/commandspec`: `llms.txt` described a secret's `--<flag>-stdin` as a flag of the value's kind ("`--key-stdin` string, required"), so an agent wrote `--key-stdin VALUE`. `ArgNotes` now says it takes no value and the value is piped on stdin (`StdinValue` names it: text, JSON or JSON object), and a required one is "required without a terminal; a terminal asks for it".
 
 ## [0.14.4] — 2026-12-23
 

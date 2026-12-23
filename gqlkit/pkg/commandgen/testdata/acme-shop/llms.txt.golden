@@ -33,7 +33,7 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 Create an API key; its secret is in the answer.
 
 - `--name` string, required
-- `--seed-stdin` string, required, secret: read from stdin: Extra entropy for the key, read from stdin
+- `--seed-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret: Extra entropy for the key, read from stdin
 
 ### `acme-shop api-key reveal ID`
 

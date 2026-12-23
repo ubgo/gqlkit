@@ -36,7 +36,7 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 - **`Sensitive` is only a hint.** It changes nothing in the runner; your sender must read it.
 - **Masking happens before `--jq`,** so a filter cannot unmask; and `--show-secrets` exists only on commands with secret fields (custom commands and `api graphql` only when the list declares some).
 - **A hook without `NeedsSecrets` sees `[redacted]`,** so a check on a secret's value written without it refuses every value.
-- **Two flags that read stdin in one run are exit 2,** so a command can take one secret from stdin at a time.
+- **Two inputs that read stdin in one run are exit 2,** before either reads it, so a command can take one secret from stdin at a time.
 - **`HiddenFlag` on a secret also hides its `--<flag>-stdin`** from help and `llms.txt`; only `describe --json` lists it (`"hidden": true`).
 - **A misspelt `Type.field` in `Secrets.Fields` fails generation;** a field read through an interface counts for every type behind it, and the root field makes the whole answer secret.
 

@@ -25,11 +25,16 @@ func Usage(name string, c *Command) string {
 }
 
 // ArgNotes is what a person must know to give an argument, beside its
-// description: that it is required (a whole-object flag: it or its field
-// flags), the fields only its JSON gives (Needs), its choices, and how a
-// file or JSON is given. The help and llms.txt print the same notes.
+// description: that a secret's --<flag>-stdin is a switch whose value
+// comes on stdin, that it is required (a whole-object flag: it or its
+// field flags; a secret: without a terminal, as a terminal asks for it),
+// the fields only its JSON gives (Needs), its choices, and how a file or
+// JSON is given. The help and llms.txt print the same notes.
 func ArgNotes(l *List, a *Arg) []string {
 	var notes []string
+	if a.Secret {
+		notes = append(notes, "no value: pipe the "+StdinValue(a)+" on stdin")
+	}
 	word := ""
 	if a.Positional > 0 && a.Flag != "" {
 		word = "the word " + EnvName(a.Name)
@@ -38,7 +43,9 @@ func ArgNotes(l *List, a *Arg) []string {
 		}
 	}
 	switch {
-	case a.Needed() && a.Kind == ArgObject && !a.Secret:
+	case a.Needed() && a.Secret:
+		notes = append(notes, "required without a terminal", "a terminal asks for it")
+	case a.Needed() && a.Kind == ArgObject:
 		notes = append(notes, "required: this flag or its field flags")
 	case a.Needed() && word != "":
 		notes = append(notes, "required: "+word+" or this flag")
@@ -60,8 +67,8 @@ func ArgNotes(l *List, a *Arg) []string {
 		notes = append(notes, TimeForms(l, a.Kind))
 	}
 	switch {
-	case (a.Kind == ArgObject || a.Kind == ArgJSON) && a.Secret:
-		notes = append(notes, "JSON")
+	case a.Secret:
+		// The stdin note names the value.
 	case a.Kind == ArgObject || a.Kind == ArgJSON:
 		if ref := OrDefault(l.Flags.FileRef, ""); ref != "" {
 			notes = append(notes, "JSON, "+ref+"file or -")
@@ -70,6 +77,18 @@ func ArgNotes(l *List, a *Arg) []string {
 		}
 	}
 	return notes
+}
+
+// StdinValue names what a secret's --<flag>-stdin reads: "text", "JSON"
+// or "JSON object".
+func StdinValue(a *Arg) string {
+	switch a.Kind {
+	case ArgObject:
+		return "JSON object"
+	case ArgJSON:
+		return "JSON"
+	}
+	return "text"
 }
 
 // TimeForms says which forms a time or date flag takes, for help,
