@@ -1,8 +1,10 @@
 package commandspec
 
 import (
+	"fmt"
 	"maps"
 	"slices"
+	"strings"
 )
 
 // FlagSetting is how an app mounts one translation flag: its name, its
@@ -11,6 +13,39 @@ type FlagSetting struct {
 	Name  string
 	Short string
 	Off   bool
+	// Everywhere mounts the flag on every command, also where it does
+	// nothing, so a script can pass it to any command: --yes on a command
+	// that asks nothing is accepted and changes nothing. Only the flags in
+	// EverywhereFlags take it. The clash rule and NoFlags still apply.
+	Everywhere bool
+}
+
+// EverywhereFlags are the translation flags FlagSetting.Everywhere can put
+// on every command: the ones that do nothing where they do not fit.
+var EverywhereFlags = []string{FlagYes}
+
+// CheckFlagSettings reports a setting that cannot be mounted: a key that is
+// not a translation flag, Everywhere on a flag not in EverywhereFlags, or
+// Everywhere on a flag that is turned off.
+func CheckFlagSettings(set map[string]FlagSetting) error {
+	for _, k := range slices.Sorted(maps.Keys(set)) {
+		f := set[k]
+		switch {
+		case !slices.Contains(GlobalFlagValues, k):
+			return fmt.Errorf("Options.Flags[%q] is not a translation flag (one of %s)", k, strings.Join(GlobalFlagValues, ", "))
+		case f.Everywhere && !slices.Contains(EverywhereFlags, k):
+			return fmt.Errorf("Options.Flags[%q].Everywhere: only %s can be on every command", k, strings.Join(EverywhereFlags, ", "))
+		case f.Everywhere && f.Off:
+			return fmt.Errorf("Options.Flags[%q] sets both Everywhere and Off", k)
+		}
+	}
+	return nil
+}
+
+// everywhere reports whether set puts flag on every command.
+func everywhere(set map[string]FlagSetting, flag string) bool {
+	f, ok := set[flag]
+	return ok && f.Everywhere && !f.Off && slices.Contains(EverywhereFlags, flag)
 }
 
 // defaultShort are the translation flags' default short forms.
@@ -40,10 +75,18 @@ func FlagFor(set map[string]FlagSetting, flag string) (name, short string, on bo
 // one, --select where the answer has fields, --no-headers where a table is
 // possible (tableable); a new custom command gets all but --select, the
 // rest everywhere; never one in the command's NoFlags. The runner mounts by it and llms.txt and describe
-// list by it, so they cannot disagree.
-func RunnerAdds(l *List, c *Command, flag string) bool {
+// list by it, so they cannot disagree. It reads the defaults; an app's
+// FlagSetting.Everywhere is read by RunnerAddsWith.
+func RunnerAdds(l *List, c *Command, flag string) bool { return RunnerAddsWith(l, c, flag, nil) }
+
+// RunnerAddsWith is RunnerAdds with the app's flag settings: a flag set
+// Everywhere is added to every command but one whose NoFlags names it.
+func RunnerAddsWith(l *List, c *Command, flag string, set map[string]FlagSetting) bool {
 	if slices.Contains(c.NoFlags, flag) {
 		return false
+	}
+	if everywhere(set, flag) {
+		return true
 	}
 	custom := c.Kind == KindCustom
 	fields := c.SelectPlaceholder != ""
@@ -53,7 +96,7 @@ func RunnerAdds(l *List, c *Command, flag string) bool {
 	case FlagYes:
 		return c.Confirm != nil || custom
 	case FlagShowSecrets:
-		return len(c.SecretPaths) > 0 || custom || (len(c.SelectSecrets) > 0 && RunnerAdds(l, c, FlagSelect))
+		return len(c.SecretPaths) > 0 || custom || (len(c.SelectSecrets) > 0 && RunnerAddsWith(l, c, FlagSelect, set))
 	case FlagSelect:
 		return c.Field != "" && fields
 	case FlagNoHeaders:
@@ -90,9 +133,18 @@ func TranslationFlags(set map[string]FlagSetting) [][2]string {
 		if short != "" {
 			shown = "-" + short + ", " + shown
 		}
-		out = append(out, [2]string{shown, docs[f]})
+		doc := docs[f]
+		if everywhere(set, f) {
+			doc = everywhereDocs[f]
+		}
+		out = append(out, [2]string{shown, doc})
 	}
 	return out
+}
+
+// everywhereDocs say where a flag set Everywhere appears.
+var everywhereDocs = map[string]string{
+	FlagYes: "answer yes to confirmations (every command; does nothing where nothing asks)",
 }
 
 // ownFlag is one flag a command mounts itself, and the setting it is from.

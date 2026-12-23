@@ -70,6 +70,9 @@ func (p *llmsPage) intro() {
 	pass := ""
 	if yes, on := p.flag(FlagYes); on {
 		pass = yes + " for commands that ask, and "
+		if everywhere(p.o.Flags, FlagYes) {
+			pass = yes + " (every command takes it; it does nothing where nothing asks), and "
+		}
 	}
 	p.w("Nothing ever prompts when stdin is not a terminal: pass %ssecrets through their --<flag>-stdin flag.\n\n", pass)
 }
@@ -165,7 +168,7 @@ func (p *llmsPage) runnerFlags(c *Command) {
 	here := func(flag string) string {
 		name, _, on := FlagFor(p.o.Flags, flag)
 		switch {
-		case !on || !RunnerAdds(p.l, c, flag):
+		case !on || !RunnerAddsWith(p.l, c, flag, p.o.Flags):
 			return ""
 		case own[name]:
 			return "--" + p.o.ClashPrefix + name

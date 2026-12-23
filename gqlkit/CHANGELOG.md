@@ -6,6 +6,11 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ## [Unreleased]
 
+## [0.14.3] — 2026-12-23
+
+### Added
+- `pkg/commandspec`: `FlagSetting.Everywhere` puts a translation flag on every command; only `--yes` takes it (`EverywhereFlags`), so a script can pass `-y` to any command of an app built with `gqlkit-commands`. `RunnerAddsWith(l, c, flag, settings)` is `RunnerAdds` with the app's settings, the one rule the runner, `describe` and `LlmsWith` read; `RunnerAdds` keeps the default behaviour. `CheckFlagSettings` reports a setting that cannot be mounted.
+
 ## [0.14.2] — 2026-12-23
 
 ### Added
@@ -220,6 +225,7 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 - Stable download URLs (no version in artifact names).
 - Generated SDK structure: `types/`, `enums/`, `inputs/`, `scalars/`, `fields/`, `queries/`, `mutations/`, `builder/`.
 
+[0.14.3]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.3
 [0.14.2]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.2
 [0.14.1]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.1
 [0.14.0]: https://github.com/ubgo/gqlkit/releases/tag/gqlkit%40v0.14.0

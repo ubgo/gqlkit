@@ -176,7 +176,7 @@ var matrixDims = []struct {
 	{"dry-run", []string{"no", "yes"}},
 	{"show-secrets", []string{"no", "yes"}},
 	{"mask-mode", []string{"off", "on"}},
-	{"flags", []string{"default", "renamed", "some-off"}},
+	{"flags", []string{"default", "renamed", "some-off", "yes-everywhere"}},
 	{"clash", []string{"default", "custom"}},
 	{"terminal", []string{"no", "yes"}},
 	{"yes", []string{"no", "yes"}},
@@ -222,6 +222,9 @@ var matrixFlags = map[string]map[string]FlagName{
 		commandspec.FlagShowSecrets: {Name: "reveal"}, commandspec.FlagNoHeaders: {Name: "bare"},
 	},
 	"some-off": {commandspec.FlagJSON: {Off: true}, commandspec.FlagJQ: {Off: true}, commandspec.FlagSelect: {Off: true}},
+	// --yes on every command: a row that passes it where nothing asks
+	// must run as without it.
+	"yes-everywhere": {commandspec.FlagYes: {Everywhere: true}},
 }
 
 var matrixPrefix = map[string]string{"default": "", "custom": "my-"}
@@ -512,7 +515,7 @@ func (c matrixCase) runner(l *commandspec.List) matrixRun {
 	var r matrixRun
 	give := func(flag string, value ...string) bool {
 		name, _, on := commandspec.FlagFor(matrixFlags[c.at["flags"]], flag)
-		if !on || !commandspec.RunnerAdds(l, cmd, flag) {
+		if !on || !commandspec.RunnerAddsWith(l, cmd, flag, matrixFlags[c.at["flags"]]) {
 			return false
 		}
 		if own[name] {

@@ -35,7 +35,7 @@ Every snippet is from [`examples/commands/custom`](../../examples/commands/custo
 The app builds its own cobra root (its flags, sign-in and `version` commands stay its own), mounts the list with `commands.MustMount` and registers its Go code by the names the list declares:
 
 <!-- ds:block id=custom-newapp-kjz3yan4 -->
-**newApp** · [`examples/commands/custom/main.go:45-69`](../../examples/commands/custom/main.go#L45-L69)
+**newApp** · [`examples/commands/custom/main.go:45-72`](../../examples/commands/custom/main.go#L45-L72)
 
 ```go
 func newApp(getenv func(string) string, opts commands.Options) *commands.App {
@@ -49,6 +49,9 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	opts.Flags = map[string]commands.FlagName{
 		commandspec.FlagDryRun: {Short: "n"}, // -n as well as --dry-run
 		commandspec.FlagJSON:   {Off: true},  // -o json is enough
+		// Scripts pass -y to every command; it answers yes where a command
+		// asks and does nothing elsewhere.
+		commandspec.FlagYes: {Everywhere: true},
 	}
 	opts.ClashPrefix = "x-" // widget export keeps --output for the API
 	app := commands.MustMount(root, cmdlist.List(), opts)
@@ -64,7 +67,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	return app
 }
 ```
-<!-- /ds:block hash=c2f96d -->
+<!-- /ds:block hash=054063 -->
 
 `main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root command and returns the exit code; every failure, the app's own included, is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile.
 
@@ -542,7 +545,7 @@ exit 2
 |---|---|
 | `Send` | Required. `func(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error)`. `cmd` is the running command (nil for a lookup made outside one). |
 | `Value` | Fills a [value](values.md#values) from the app's settings or a `commands.Query` lookup. |
-| `Flags` | `map[string]commands.FlagName{Name, Short, Off}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](generator.md#translation-flags). |
+| `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](generator.md#translation-flags); `Everywhere` on `FlagYes` mounts `-y, --yes` on every command, a no-op where nothing asks (renames, `--cli-yes` and `NoFlags` still apply). |
 | `ClashPrefix` | Put before a translation flag's name on a command whose API argument takes it (default `cli-`). Lowercase letters, digits and hyphens, starting with a letter. |
 | `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. |
 | `Version` | Shown by `describe`. |
@@ -554,10 +557,10 @@ exit 2
 
 ### Step 10 — Rename translation flags and keep the API's names
 
-The example adds `-n` to `--dry-run`, turns `--json` off, and sets `ClashPrefix` to `x-` (see `newApp` above). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there, with no short form:
+The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command so scripts can always pass it ([`Everywhere`](generator.md#translation-flags); `widget export` asks nothing, so `-y` does nothing there), and sets `ClashPrefix` to `x-` (see `newApp` above). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there, with no short form:
 
 <!-- ds:block id=custom-out-export-help-csbu7dnk title="output" -->
-**output** · [`examples/commands/custom/tryit/export-help.txt:1-13`](../../examples/commands/custom/tryit/export-help.txt#L1-L13)
+**output** · [`examples/commands/custom/tryit/export-help.txt:1-14`](../../examples/commands/custom/tryit/export-help.txt#L1-L14)
 
 ```text
 $ widgets widget export --help
@@ -573,8 +576,9 @@ Flags:
       --output string      (required)
   -w, --workspace string   workspace id (default: the API key's workspace)
       --x-output string    output format: json, table, yaml
+  -y, --yes                answer yes to confirmations
 ```
-<!-- /ds:block hash=3e2543 -->
+<!-- /ds:block hash=4d6e39 -->
 
 <!-- ds:block id=custom-out-export-hag4uxsw title="output" -->
 **output** · [`examples/commands/custom/tryit/export.txt:1-4`](../../examples/commands/custom/tryit/export.txt#L1-L4)

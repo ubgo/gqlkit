@@ -1,8 +1,8 @@
-# docsync ledger format=2 extract=6 repo=gqlkit commit=93301bc scanned_at=2026-12-22T17:15:59Z
+# docsync ledger format=2 extract=6 repo=gqlkit commit=82fdba3 scanned_at=2026-12-23T02:01:43Z
 id	repo	kind	file	symbol	lines	hash	owner	stability	env	args
 adminswitch-nfgm6yc6	gqlkit	func	examples/commands/acme/gen/main.go	adminSwitch	203-210	8352a928b2f6e6ab6590cfd55f733cbe7df2dc46a1ef205238c51712f4864930		stable		id=adminswitch-nfgm6yc6
 behaviour-smk5f986	gqlkit	func	examples/commands/acme/gen/main.go	behaviour	110-137	41223c64653f7c0b826d59d489fc8d401269d9f29135c08c2805cf4317e1bb8e		stable		id=behaviour-smk5f986
-custom-appvalue-v4vahuf8	gqlkit	func	examples/commands/custom/main.go	appValue	76-95	7eb2df4e8fa9a8aae156c19346d910330a41f288bae88e44991cd7d6df9b2b10		stable		id=custom-appvalue-v4vahuf8
+custom-appvalue-v4vahuf8	gqlkit	func	examples/commands/custom/main.go	appValue	79-98	7eb2df4e8fa9a8aae156c19346d910330a41f288bae88e44991cd7d6df9b2b10		stable		id=custom-appvalue-v4vahuf8
 custom-audit-592k85gm	gqlkit	func	examples/commands/custom/hooks.go	audit	21-33	16323d87dfce3366353f9a6057c1310fdf22f26c73282146e5021022acddc91d		stable		id=custom-audit-592k85gm
 custom-checkkey-ssurm5kx	gqlkit	func	examples/commands/custom/hooks.go	checkKey	39-45	5467aef52cad0ec1fac88b9e092cd578f64f74e8c3fdf87b05abab0846a62c39		stable		id=custom-checkkey-ssurm5kx
 custom-custom-qatb5sd9	gqlkit	func	examples/commands/custom/gen/main.go	custom	166-194	c91ea6164add2a74a78d549ffd9ee618f0741bcac6ddad1ccb4fb930a3461cc2		stable		id=custom-custom-qatb5sd9
@@ -10,7 +10,7 @@ custom-deletewidget-nq7jstpu	gqlkit	func	examples/commands/custom/handlers.go	de
 custom-execprogram-une5amye	gqlkit	func	examples/commands/custom/handlers.go	execProgram	151-170	2a32be47cb6ab851e6f6f57a0606a2e2dcb415c6fcb983eee8b3bb5b72d4f5ea		stable		id=custom-execprogram-une5amye
 custom-extensions-ndnsgb3a	gqlkit	func	examples/commands/custom/gen/main.go	extensions	142-162	08928caf1e8795a9e97b10867e476f13ae6f7d6d5f51c8c73a898eca381df8f7		stable		id=custom-extensions-ndnsgb3a
 custom-lookups-84v74mxr	gqlkit	func	examples/commands/custom/gen/main.go	lookups	98-115	9155c23ca84888c5005e59bda890e11ff6e83a79ab8a3f5ad765eb7822e5c3a9		stable		id=custom-lookups-84v74mxr
-custom-newapp-kjz3yan4	gqlkit	func	examples/commands/custom/main.go	newApp	45-69	c2f96d386ffe4313369d0d82ac3bb87dc7e6e7318b708a8d0edf33bbf3fd76a8		stable		id=custom-newapp-kjz3yan4
+custom-newapp-kjz3yan4	gqlkit	func	examples/commands/custom/main.go	newApp	45-72	0540639d94c43b4ab6569cd3ef2fd500c396b5e2fa111f8c33d3526127f723c8		stable		id=custom-newapp-kjz3yan4
 custom-out-clash-translation-wzf62nee	gqlkit	file	examples/commands/custom/tryit/clash-translation.txt	file	1	12a48b5bb0b59ff988cd9d57d7bbc68478df0090c0ec6c51ca1673a251f10931		stable		file=examples/commands/custom/tryit/clash-translation.txt id=custom-out-clash-translation-wzf62nee pick=file
 custom-out-clash-value-ca7jh2vh	gqlkit	file	examples/commands/custom/tryit/clash-value.txt	file	1	3fb1b6c0f8fc926e601ce657011064c3fa33aea3499854329ad7bd8fd65298b2		stable		file=examples/commands/custom/tryit/clash-value.txt id=custom-out-clash-value-ca7jh2vh pick=file
 custom-out-delete-76mtqh52	gqlkit	file	examples/commands/custom/tryit/delete.txt	file	1-4	7219384d5abb2a0f556a61874549b5147550833e314a929388ff11d45881df57		stable		file=examples/commands/custom/tryit/delete.txt id=custom-out-delete-76mtqh52 pick=file
@@ -19,7 +19,7 @@ custom-out-exec-g3yac2cx	gqlkit	file	examples/commands/custom/tryit/exec.txt	fil
 custom-out-exec-missing-9wrmqp9y	gqlkit	file	examples/commands/custom/tryit/exec-missing.txt	file	1-3	bf7ab6c2914827e7f60b1a8d80580026e0636c1da8dd83b1ed2b8292f24f8211		stable		file=examples/commands/custom/tryit/exec-missing.txt id=custom-out-exec-missing-9wrmqp9y pick=file
 custom-out-exists-7jcqdnee	gqlkit	file	examples/commands/custom/tryit/exists.txt	file	1-2	e112d8df8a34cf34c814d98da6962229c20491896e457a84170ac5d2212f1132		stable		file=examples/commands/custom/tryit/exists.txt id=custom-out-exists-7jcqdnee pick=file
 custom-out-export-hag4uxsw	gqlkit	file	examples/commands/custom/tryit/export.txt	file	1-4	75400e202d6051d565d8651b2e07b62351961bfbc0000656793ce3c7c5e3faa6		stable		file=examples/commands/custom/tryit/export.txt id=custom-out-export-hag4uxsw pick=file
-custom-out-export-help-csbu7dnk	gqlkit	file	examples/commands/custom/tryit/export-help.txt	file	1-13	3e2543718cbb8ec12d7b066490574fe3c8550b6ac1f3346a994ace0a2366bb55		stable		file=examples/commands/custom/tryit/export-help.txt id=custom-out-export-help-csbu7dnk pick=file
+custom-out-export-help-csbu7dnk	gqlkit	file	examples/commands/custom/tryit/export-help.txt	file	1-14	4d6e39f8e7cd682bcea698f9ea9286a6a493a7a1c9650ef8b04625059fc4742c		stable		file=examples/commands/custom/tryit/export-help.txt id=custom-out-export-help-csbu7dnk pick=file
 custom-out-list-dry-run-ha7n7ybh	gqlkit	file	examples/commands/custom/tryit/list-dry-run.txt	file	1-2	7f243beb262f3fe8c8ddb97179a69b27ca2e6fe6a8d04efc6e4cbafdf3d7a566		stable		file=examples/commands/custom/tryit/list-dry-run.txt id=custom-out-list-dry-run-ha7n7ybh pick=file
 custom-out-list-not-found-ay4x5sev	gqlkit	file	examples/commands/custom/tryit/list-not-found.txt	file	1-3	905c531e223c8617ee80d40c0afde5fdb2db3b44d195313f3b9e203c77ff0ef6		stable		file=examples/commands/custom/tryit/list-not-found.txt id=custom-out-list-not-found-ay4x5sev pick=file
 custom-out-list-project-5ngfkwf9	gqlkit	file	examples/commands/custom/tryit/list-project.txt	file	1-2	3eb46357fa1b1f06c34adb799f47187747340244202dc3404bc67b331a66e8b0		stable		file=examples/commands/custom/tryit/list-project.txt id=custom-out-list-project-5ngfkwf9 pick=file
