@@ -72,7 +72,7 @@ $ acme fail --code todo.NOT_FOUND
 {"code":"todo.NOT_FOUND","message":"fail called","exit":5,"path":["fail"]}
 ```
 
-A terminal first gets `acme: fail called`. No error holds a variable, request body, answer value or secret: it shows as `(not shown)`. Command-line mistakes are exit 2 and name the flag or command, an unknown one only when no value of the run is that word:
+A terminal first gets `acme: fail called`. `(not shown)` replaces a value of the run in the message, path or request id, and a secret in any field. Command-line mistakes are exit 2 and name the flag or command, an unknown one only when no value of the run is that word:
 
 ```console
 $ acme ping "--bogus-flag secretvalue"
@@ -176,7 +176,7 @@ Whatever the hooks set:
   {"code":"usage","message":"--message is secret and cannot be given on the command line; use --message-stdin or run on a terminal to be asked.","exit":2}
   ```
 - **One reader of stdin.** Two stdin readers (`--<flag>-stdin`, `-`) are exit 2 before either reads.
-- **No secret in errors.** Errors never quote a secret or any other value.
+- **No secret in errors.** No field of the error line quotes one ([limits](../choosing/commands-secrets.md#what-an-error-line-hides)).
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's print, unless `--show-secrets` ([settings](output.md#step-7--mark-secret-answer-fields)).
 - **A mask mode for agents.** An app can offer a mode an agent switches on (`ACME_AGENT=1`) through `Options.MaskSecrets`: every secret field then prints masked, over `--show-secrets` and `SecretsShow` (an export's real values) ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
 - **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).

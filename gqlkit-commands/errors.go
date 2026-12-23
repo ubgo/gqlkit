@@ -51,6 +51,12 @@ import (
 //     failure, a format's reason, HTTPSender's transport failure) is split
 //     by errorText: the runner's words stay the runner's, whatever stands
 //     around them is foreign.
+//   - The other fields of the line are foreign too, and lose every secret.
+//     Each name of path and requestId are judged as tokens (known.token),
+//     whole. A script branches on the code, so one of a code's shape keeps
+//     a word the person also typed (known.code). A code the runner or the
+//     list knows, a field of the documents sent and a list index are
+//     names, and stay whatever the run's values are.
 //   - The runner's own words and names are never touched: they hold no
 //     value of the run, so a run whose id is "the" reads as any other.
 
@@ -350,7 +356,54 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 		said = theirs(line.Message)
 	}
 	line.Message = k.say(said)
+	line.Code = k.code(line.Code, inv.codeNames())
+	line.Path = k.path(line.Path, inv.pathNames())
+	line.RequestID = k.token(line.RequestID)
 	return &line, line.Exit
+}
+
+// codeNames are the error codes that are names: the runner's own and those
+// the list maps or gives an exit.
+func (inv *invocation) codeNames() map[string]bool {
+	names := map[string]bool{}
+	for _, c := range runnerCodes {
+		names[c] = true
+	}
+	for _, c := range commandspec.ExitNames {
+		names[c] = true
+	}
+	if inv.list == nil {
+		return names
+	}
+	for c := range inv.list.Errors.Exact {
+		names[c] = true
+	}
+	for _, c := range inv.list.Errors.Exits {
+		names[c] = true
+	}
+	return names
+}
+
+// runnerCodes are the runner's codes beside the exit names.
+var runnerCodes = []string{commandspec.CodeHook, commandspec.CodeInternal, commandspec.CodePagingLoop, commandspec.CodePagingCut, commandspec.CodePagingCapped}
+
+// pathNames are the names an error's path may hold: the fields, aliases
+// and arguments of the documents sent, and the fields of the list's input
+// objects.
+func (inv *invocation) pathNames() map[string]bool {
+	names := map[string]bool{}
+	for _, doc := range inv.seen.docs {
+		docNames(doc, names)
+	}
+	if inv.list == nil {
+		return names
+	}
+	for _, t := range inv.list.Inputs {
+		for _, f := range t.Fields {
+			names[f.Name] = true
+		}
+	}
+	return names
 }
 
 // ownText is an error whose own text the runner wrote, from parts.

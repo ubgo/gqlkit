@@ -30,6 +30,9 @@ type seen struct {
 	texts   []string
 	secrets []string
 	answers []any
+	// docs are the documents sent, whose field names an error's path
+	// repeats.
+	docs []string
 	// path is the commands the argv words named, root first (Run sets it
 	// before the error line): those words are names, not values.
 	path []*cobra.Command
@@ -379,6 +382,60 @@ func (k known) token(s string) string {
 	}
 	return k.hideSecrets(s)
 }
+
+// code is an error's code: a name (codeNames) as it is, any other text of
+// a code's shape without a secret (a script branches on it, so a word a
+// person also typed, as in --code LOCKED, stays), and one of another
+// shape scrubbed as a message is.
+func (k known) code(code string, names map[string]bool) string {
+	switch {
+	case names[code]:
+		return code
+	case tokenShape.MatchString(code):
+		return k.hideSecrets(code)
+	}
+	return k.scrub(code)
+}
+
+// path is an error's path: field names and list indexes as they are, any
+// other text as a token, and anything a path should not hold (an object)
+// as its JSON, scrubbed.
+func (k known) path(path []any, names map[string]bool) []any {
+	if path == nil {
+		return nil
+	}
+	out := make([]any, len(path))
+	for i, p := range path {
+		switch v := p.(type) {
+		case nil, bool:
+			out[i] = v
+		case string:
+			if out[i] = v; !names[v] {
+				out[i] = k.token(v)
+			}
+		case float64, json.Number, int:
+			if out[i] = v; !k.index(textOf(v)) {
+				out[i] = notShown
+			}
+		default:
+			b, _ := json.Marshal(v)
+			out[i] = k.scrub(string(b))
+		}
+	}
+	return out
+}
+
+// index reports whether a number of a path may show: a list index, or any
+// number that is no value of the run; a secret one never.
+func (k known) index(n string) bool {
+	if k.hideSecrets(n) != n && len(n) >= minSecretRun {
+		return false
+	}
+	return listIndex.MatchString(n) || !k.values[n]
+}
+
+// listIndex is a list index as JSON writes it.
+var listIndex = regexp.MustCompile(`^[0-9]{1,9}$`)
 
 // replaceValue replaces v in msg outside the (not shown) already there:
 // anywhere, or only where it stands as a word.

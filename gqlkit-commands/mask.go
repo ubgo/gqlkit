@@ -105,19 +105,47 @@ func (inv *invocation) aliases() []alias {
 
 // docAliases are the aliases of one document; none when it does not parse.
 func docAliases(doc string) []alias {
+	var out []alias
+	docFields(doc, func(f *ast.Field) {
+		if f.Alias != f.Name {
+			out = append(out, alias{f.Alias, f.Name})
+		}
+	})
+	return out
+}
+
+// docNames adds the names a server may put in an error's path for one
+// document: its fields, their aliases and arguments, and its variables.
+func docNames(doc string, names map[string]bool) {
+	q := docFields(doc, func(f *ast.Field) {
+		names[f.Name], names[f.Alias] = true, true
+		for _, a := range f.Arguments {
+			names[a.Name] = true
+		}
+	})
+	if q == nil {
+		return
+	}
+	for _, op := range q.Operations {
+		for _, v := range op.VariableDefinitions {
+			names[v.Variable] = true
+		}
+	}
+}
+
+// docFields calls fn with every field of a document, at any depth; the
+// result is nil when it does not parse.
+func docFields(doc string, fn func(*ast.Field)) *ast.QueryDocument {
 	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil {
 		return nil
 	}
-	var out []alias
 	var walk func(set ast.SelectionSet)
 	walk = func(set ast.SelectionSet) {
 		for _, s := range set {
 			switch v := s.(type) {
 			case *ast.Field:
-				if v.Alias != v.Name {
-					out = append(out, alias{v.Alias, v.Name})
-				}
+				fn(v)
 				walk(v.SelectionSet)
 			case *ast.InlineFragment:
 				walk(v.SelectionSet)
@@ -130,5 +158,5 @@ func docAliases(doc string) []alias {
 	for _, f := range q.Fragments {
 		walk(f.SelectionSet)
 	}
-	return out
+	return q
 }

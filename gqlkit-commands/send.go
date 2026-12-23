@@ -93,6 +93,7 @@ func (inv *invocation) send(c *call) (*Response, error) {
 	}
 	req := Request{Command: c.command, Operation: c.field, Kind: c.kind, Document: c.doc, Variables: nonNil(vars), Sensitive: c.sensitive}
 	inv.seen.answers = append(inv.seen.answers, req.Variables)
+	inv.seen.docs = append(inv.seen.docs, req.Document)
 	inv.seen.secretVars(c.vars, c.secretVars)
 	inv.seen.secretVars(req.Variables, c.secretVars)
 	resp, err := inv.app.opts.Send(inv.ctx, inv.cmd, req)
