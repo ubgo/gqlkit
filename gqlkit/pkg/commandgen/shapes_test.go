@@ -59,6 +59,7 @@ func TestFlattenedFlagsHaveNoPrefix(t *testing.T) {
 		}
 	}
 	want := []string{
+		`command old-widget list: query oldWidgets has no known verb (rename it in a hook to choose)`,
 		"command widget clash: --limit (filter.limit) clashes with argument other.limit; named --filter-limit",
 		"command widget clash: --limit (other.limit) clashes with argument filter.limit; named --other-limit",
 		"command widget clash: --name (filter.name) clashes with argument other.name; named --filter-name",

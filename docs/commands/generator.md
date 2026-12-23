@@ -1,6 +1,6 @@
 # Generator reference
 
-`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. You call it from a program of your own, `gen/main.go`, run with `go run ./gen`. There is no config file: the config is Go, and so is every change to the generated commands.
+`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. You call it from your own `gen/main.go` (`go run ./gen`); the config and every change to the commands are Go.
 
 This page is the reference: every option, field and check. To learn the hooks step by step on a runnable example, read [Shape the generated commands](hooks.md) first.
 
@@ -347,7 +347,7 @@ A template that fails, or writes Go that does not parse, fails generation.
 | `Paged` | Paged commands and their style. |
 | `Unpaged` | List-like commands left unpaged. |
 | `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`); a hint disappears once acted on. |
-| `Notes` | Renamed flags or commands, API arguments that keep a translation flag's name, skipped subscriptions. |
+| `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, skipped subscriptions. |
 
 ## Checks after the hooks
 

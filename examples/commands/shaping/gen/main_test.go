@@ -42,8 +42,13 @@ not paged (fetched once, as the server answers):
 hints (nothing changed; a hook can switch these on):
   widget delete: deleteWidget looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
 notes:
+  command archive-widgets: mutation archiveWidgets has no known verb (rename it in a hook to choose)
   command help-query: query help would be "help get", which is taken; named "help-query" (rename it in a hook to choose)
+  command reset-demo: mutation resetDemo has no known verb (rename it in a hook to choose)
   command sales-report get: --help (argument help) clashes with cobra's --help; named --arg-help (set its Flag in a hook to choose)
+  command sales-report get: query salesReport has no known verb (rename it in a hook to choose)
+  command tag-widgets: mutation tagWidgets has no known verb (rename it in a hook to choose)
+  command widget-count get: query widgetCount has no known verb (rename it in a hook to choose)
 `
 
 // shapedSummary is what `go run ./gen` prints once every hook ran.

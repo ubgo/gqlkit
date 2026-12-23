@@ -46,6 +46,8 @@ not paged (fetched once, as the server answers):
   featured-product list (featuredProducts)
 hints (nothing changed; a hook can switch these on):
   featured-product list: featuredProducts looks like relay paging; page it in a hook: m.Page(m.Field("featuredProducts"), commandspec.PagingSpec{Style: "relay"})
+notes:
+  command featured-product list: query featuredProducts has no known verb (rename it in a hook to choose)
 `
 
 func TestSummary(t *testing.T) {

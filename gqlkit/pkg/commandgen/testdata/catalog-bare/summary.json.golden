@@ -80,11 +80,17 @@
   ],
   "notes": [
     "command approve-refund: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --cli-yes)",
+    "command approve-refund: mutation approveRefund has no known verb (rename it in a hook to choose)",
     "command customer list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "command featured-product list: query featuredProducts has no known verb (rename it in a hook to choose)",
     "command order list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
     "command product export: --all is the API's argument all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)",
     "command rate-limit get: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "command rate-limit get: query rateLimit has no known verb (rename it in a hook to choose)",
     "command render-document get: --output is the API's argument output, sent as given; the runner adds no --output here (where it needs one, it is --cli-output)",
-    "command search-product list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)"
+    "command render-document get: query renderDocument has no known verb (rename it in a hook to choose)",
+    "command search-product list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "command search-product list: query searchProducts has no known verb (rename it in a hook to choose)",
+    "command top-product list: query topProducts has no known verb (rename it in a hook to choose)"
   ]
 }

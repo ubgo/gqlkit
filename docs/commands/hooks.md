@@ -1,6 +1,6 @@
 # Shape the generated commands
 
-The generator gives every Query and Mutation field a command, named and flagged from the schema. That is a start, not a command line people enjoy: ids want to be typed by position, a delete wants a question first, a field the proxy fills wants no flag. This guide shapes one small API step by step with the generator's config, filters, hooks and templates, and shows what each step changes in the binary.
+The generator gives every Query and Mutation field a command, named and flagged from the schema. That is a start. This guide shapes one small API step by step with the generator's config, filters, hooks and templates, and shows what each step changes in the binary.
 
 You want it when you have run [Getting started](getting-started.md) and the commands work but read like the schema. Every field and method used here is listed in the [Generator reference](generator.md); paging has [its own guide](paging.md).
 
@@ -62,7 +62,7 @@ func Config(root string) commandgen.Config {
 
 - `GroupVerb()` names commands "noun verb": `createWidget` is `widget create`.
 - `Naming.Flag` is called on each dash-separated part of a name; here it keeps the `snake_case` flags of the shop's older scripts (`--price_cents`). It changes the API's flags only: the runner's own flags stay `--dry-run` and `--no-headers`.
-- `InputObjects.Flatten` is how many levels of an input object get one flag per field. `WidgetInput.size` is a second level, so `Ptr(2)` gives `--width` and `--height`; `commandspec.Ptr` makes the pointer the optional fields need. `WholeFlag` names the flag that takes the whole object as JSON (`<arg>` is the argument's flag), here in the same style.
+- `InputObjects.Flatten` is how many levels of an input object get one flag per field. `WidgetInput.size` is a second level, so `Ptr(2)` gives `--width` and `--height`; `WholeFlag` names the flag that takes the whole object as JSON (`<arg>` is the argument's flag), here in the same style.
 
 Before any hook, ask the generator what it decided. `-bare` builds with the config alone and writes nothing:
 
@@ -75,11 +75,16 @@ not paged (fetched once, as the server answers):
 hints (nothing changed; a hook can switch these on):
   widget delete: deleteWidget looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
 notes:
+  command archive-widgets: mutation archiveWidgets has no known verb (rename it in a hook to choose)
   command help-query: query help would be "help get", which is taken; named "help-query" (rename it in a hook to choose)
+  command reset-demo: mutation resetDemo has no known verb (rename it in a hook to choose)
   command sales-report get: --help (argument help) clashes with cobra's --help; named --arg-help (set its Flag in a hook to choose)
+  command sales-report get: query salesReport has no known verb (rename it in a hook to choose)
+  command tag-widgets: mutation tagWidgets has no known verb (rename it in a hook to choose)
+  command widget-count get: query widgetCount has no known verb (rename it in a hook to choose)
 ```
 
-Read the notes first. `help` is cobra's, so the `help` query fell back to its field name, then to `help-query`; `describe`, `api` and `completion` are taken the same way. An argument named `help` became `--arg-help`. `tagWidgets` has no verb `GroupVerb` knows, so it kept its kebab-case name. Nothing is confirmed, positional or hidden until a hook says so. The steps below act on each line.
+Read the notes first. `help` is cobra's, so the `help` query fell back to its field name, then to `help-query`; `describe`, `api` and `completion` are taken the same way. An argument named `help` became `--arg-help`. The steps below act on each line.
 
 ## Step 2 — Drop arguments and fields
 
@@ -175,7 +180,7 @@ $ go run . widget list --jq length
 
 ## Step 4 — Take arguments by position
 
-`m.Positional(c, names...)` takes arguments by position, in order. Each keeps its flag as a second way in (`widget get w1` or `widget get --id w1`; both at once is exit 2), and help, `describe --json` and `llms.txt` show both. A name ending in `...` takes every remaining word as a list and must come last; its list flag works too (`--ids w1 --ids w2`):
+`m.Positional(c, names...)` takes arguments by position, in order. Each keeps its flag as a second way in (`widget get w1` or `widget get --id w1`; both at once is exit 2). A name ending in `...` takes every remaining word as a list and must come last; its list flag works too (`--ids w1 --ids w2`):
 
 <!-- ds:block id=shaping-positions-meudztve -->
 **Positions** · [`examples/commands/shaping/shape/hooks.go:50-56`](../../examples/commands/shaping/shape/hooks.go#L50-L56)
@@ -201,7 +206,7 @@ $ go run . widget tag sale w1 w2 --jq 'map({id, tags})'
 
 ## Step 5 — Ask before data is lost
 
-`Command.Confirm` asks a question before the request is sent. An unconditional question on every delete trains people to type `--yes`, so both questions here ask only when the call loses data: `When` is a jq expression over the variables, `If` the same test as a Go function (it wins over `When`):
+`Command.Confirm` asks a question before the request is sent. Both questions here ask only when the call loses data: `When` is a jq expression over the variables, `If` the same test as a Go function (it wins over `When`):
 
 <!-- ds:block id=shaping-safety-stpyuqf6 -->
 **Safety** · [`examples/commands/shaping/shape/hooks.go:62-73`](../../examples/commands/shaping/shape/hooks.go#L62-L73)
