@@ -164,15 +164,6 @@ func TestNaming(t *testing.T) {
 	}
 }
 
-func TestDepluralise(t *testing.T) {
-	t.Parallel()
-	for in, want := range map[string]string{"todos": "todo", "entries": "entry", "boxes": "box", "classes": "class", "status": "status", "users": "user", "news": "new", "ids": "ids"} {
-		if got := depluralise(in); got != want {
-			t.Errorf("depluralise(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
 // TestOutputCheckedFirst: a missing Config.Output is reported before the
 // schema is read and the hooks run.
 func TestOutputCheckedFirst(t *testing.T) {

@@ -132,6 +132,9 @@ type Operation struct {
 	// Paging is the paging style the answer looks like (relay, cursor,
 	// offset), or "": a hint only; Model.Page pages the command.
 	Paging string
+	// nouns are the last words of the schema's names, by which GroupVerb
+	// reads a plural.
+	nouns map[string]bool
 }
 
 // Option changes how Generate works: Filter, FilterArgs, FilterFields,
