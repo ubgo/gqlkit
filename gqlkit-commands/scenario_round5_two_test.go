@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -24,8 +25,9 @@ func round5TwoScenarios() []*scenario {
 				return fmt.Sprintf("%v|%v", row["big"], row["parts"])
 			}))
 		},
-		// Every line has the server's answers beside it, or sends nothing.
-		resolve: func(*scenCall) any { return nil },
+		// The other lines have the server's answers beside them, or send
+		// nothing.
+		resolve: round5TwoResolve,
 		token:   "tok-sentinel-r5t",
 		steps:   round5TwoSteps(),
 	}
@@ -73,6 +75,19 @@ func round5TwoScenarios() []*scenario {
 		}
 	}
 	return []*scenario{two, whole}
+}
+
+// round5TwoResolve answers clash and ts, of which the server sends only
+// the fields a document selects.
+func round5TwoResolve(c *scenCall) any {
+	switch c.Field {
+	case "clash":
+		return obj{"id": "1", "name": "a"}
+	case "ts":
+		return []any{obj{"id": "1", "n": 3, "big": json.Number("99999999999999999999999"), "f": json.Number("0.1234567890123456789"), "parts": []any{obj{"sku": "s1", "qty": 1}},
+			"owner": obj{"id": "9", "name": "Ow"}, "at": "2026-12-20T10:00:00Z", "name": "abcdefghijkl"}}
+	}
+	return nil
 }
 
 func round5TwoHook(m *commandgen.Model) error {
@@ -138,8 +153,6 @@ func round5TwoSteps() []step {
 	rows := round5Rows
 	kvs := func(items string) string { return round5Data("kvs", `{"data":{"items":`+items+`}}`) }
 	wrap2 := func(items string) string { return round5Data("wrap2", `{"data":{"items":`+items+`}}`) }
-	clash := round5Data("clash", `{"id":"1","name":"a"}`)
-	ts := round5Data("ts", `[{"id":"1","n":3,"big":99999999999999999999999,"f":0.1234567890123456789,"parts":[{"sku":"s1","qty":1}],"owner":{"id":"9","name":"Ow"},"at":"2026-12-20T10:00:00Z","name":"abcdefghijkl"}]`)
 	intPages := []string{round5Data("intCursor", `{"ints":[1,2,3],"next":3}`), round5Data("intCursor", `{"ints":[4],"next":null}`)}
 	clashPages := []string{page("clashList", rows(1, 3), `{"next":"a"}`), page("clashList", rows(4, 1), `{"next":null}`)}
 	nestedPages := []string{page("nested", rows(1, 2), `{"next":"a","more":true}`), page("nested", rows(3, 1), `{"next":"zz","more":false}`)}
@@ -153,8 +166,13 @@ func round5TwoSteps() []step {
 		steps = append(steps,
 			ln("F72: a key-value format with From, no rows", "kvs").answer(kvs(empty)).exits(0).prints(""),
 			ln("F72: with --jq", "kvs --jq .").answer(kvs(empty)).exits(0).prints(""),
-			ln("F72: every style", "wrap2").answer(wrap2(empty)).exits(0).each(v("-o kf").prints(""), v("-o kj").prints("{}\n"), v("-o kp").prints(""), v("-o ln").prints("")))
+			ln("F72: every style", "wrap2").answer(wrap2(empty)).exits(0).each(v("-o kf").prints(""), v("-o kj").prints("{}\n"), v("-o kp").prints("")))
 	}
+	// Not of F72, which is about key-value formats: a lines or template
+	// format has no From (output.md, the table of kinds), so these two read
+	// the answer itself, an object without a name, and are refused before
+	// sending whatever the server would answer.
+	steps = append(steps, ln("ok: a lines or template format has no From", "wrap2").exits(2).sends().each(v("-o ln").says("it reads .name, which the rows do not have"), v("-o tp")))
 	steps = append(steps,
 		ln("F72: one row", "kvs").answer(kvs(`[{"name":"A","big":1}]`)).exits(0).prints("A=1\n"),
 		ln("F73: an empty ID in a list of required IDs", "bulk n ''").exits(2).sends(),
@@ -165,10 +183,10 @@ func round5TwoSteps() []step {
 		ln("F73: by its flag", "set-t --id ''").exits(2).sends(),
 	)
 	return append(steps,
-		ln("ok: arguments named like the runner's flags", "clash --output x --json '{}' --jq .a --select s --limit 3 --all --yes --dry-run --no-headers h --o oo --y 4 -o table").answer(clash).exits(0).
+		ln("ok: arguments named like the runner's flags", "clash --output x --json '{}' --jq .a --select s --limit 3 --all --yes --dry-run --no-headers h --o oo --y 4 -o table").exits(0).
 			sends(`{"all":true,"dryRun":true,"jq":".a","json":"{}","limit":3,"noHeaders":"h","o":"oo","output":"x","select":"s","y":4,"yes":true}`).shows("ID", "a"),
-		ln("ok: the runner's flags under --cli-", "clash").answer(clash).each(v("--cli-dry-run --all=false").exits(0).sends().shows(`"all":false`), v("--cli-jq .id").exits(0).prints(`"1"`+"\n"),
-			v("--cli-select id").exits(0), v("-o table --cli-no-headers").exits(0).never("NAME"), v("--cli-json -o yaml").exits(2).sends()),
+		ln("ok: the runner's flags under --cli-", "clash").each(v("--cli-dry-run --all=false").exits(0).sends().shows(`"all":false`), v("--cli-jq .id").exits(0).prints(`"1"`+"\n"),
+			v("--cli-select id").exits(0).prints(`{"id":"1"}`+"\n"), v("-o table --cli-no-headers").exits(0).never("NAME"), v("--cli-json -o yaml").exits(2).sends()),
 		ln("ok: --cli-limit", "clash-list --cli-limit 4 --jq length").answer(clashPages...).exits(0).prints("4\n").sends(`"first":3`, `"first":1`),
 		ln("ok: the API's --limit and --all", "clash-list --limit 4 --all").answer(clashPages...).exits(0).sends(`{"all":true,"limit":4}`),
 		ln("ok: nested page paths", "nested").answer(nestedPages...).each(v("--q x --size 9 --all --jq length").exits(0).prints("3\n").sends(`"size":2`, `"size":2,"token":"a"`),
@@ -182,10 +200,10 @@ func round5TwoSteps() []step {
 			v("--replace --preview=false").shows(`"apply":true`), v("--replace --mode ALPHA").exits(2), v("--replace=maybe").exits(2), v("").exits(2)),
 		ln("ok: schema defaults stay in the document", "def-obj --dry-run").each(v("").exits(0).shows(`"variables":{}`), v(`--f-json '{"range":{}}'`).exits(2), v("--user-name u --user-id x --id y").exits(0).shows(`"User_Name":"u"`, `"userId":"x"`, `"ID":"y"`)),
 		ln("ok: words and flags of one argument", "").each(v("search t 1 2 --ids 3").exits(2).sends().says("given twice"), v("search --term t a --term b").exits(2).sends(), v("bulk n").exits(2).sends(), v("bulk n 1 2 --dry-run").exits(0).shows(`"ids":["1","2"]`)),
-		ln("ok: numbers in a template", "ts -o nums").answer(ts).exits(0).prints("1 big=99999999999999999999999 n=3 f=0.1234567890123456789 gt\n"),
-		ln("ok: a template for one row", "ts -o one").answer(ts).exits(2).sends().says("range"),
-		ln("ok: every format of a row", "ts").answer(ts).exits(0).each(v("-o table"), v("-o parts").prints("s1\n"), v("-o nl"), v("-o wide")),
-		ln("ok: a key that is no dotenv name", "ts -o kvb").answer(ts).exits(12).says("is not a name the dotenv style can write"),
+		ln("ok: numbers in a template", "ts -o nums").exits(0).prints("1 big=99999999999999999999999 n=3 f=0.1234567890123456789 gt\n"),
+		ln("ok: a template for one row", "ts -o one").exits(2).sends().says("range"),
+		ln("ok: every format of a row", "ts").exits(0).each(v("-o table"), v("-o parts").prints("s1\n"), v("-o nl"), v("-o wide")),
+		ln("ok: a key that is no dotenv name", "ts -o kvb").exits(12).says("is not a name the dotenv style can write"),
 		ln("ok: every format of no row", "ts").answer(round5Data("ts", "[]")).exits(0).each(v("-o nums").prints(""), v("-o parts").prints(""), v("-o nl").prints(""), v("-o kvb").prints(""), v("-o json").prints("[]\n"), v("-o table"), v("-o wide")),
 		ln("ok: a format the command does not offer", "kvs --format ids").exits(2).sends(),
 		ln("ok: a selection without the format's fields", "kvs --select 'data{items{id}}'").exits(2).sends(),
