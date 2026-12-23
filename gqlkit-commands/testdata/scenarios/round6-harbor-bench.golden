@@ -609,7 +609,7 @@ $ harbor vessel delete --id 1
 server mode: raw 204 
 exit: 1
 stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
 request 1: mutation($id: ID!, $force: Boolean = false) { deleteVessel(id: $id, force: $force) }
   variables: {"id":"1"}
 
@@ -618,7 +618,7 @@ $ harbor scrap-vessels --ids 1
 server mode: raw 204 
 exit: 1
 stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
 request 1: mutation($ids: [ID!]!, $reason: String) { scrapVessels(ids: $ids, reason: $reason) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
   variables: {"ids":["1"]}
 
@@ -627,7 +627,7 @@ $ harbor vessel delete --id 1
 server answers: {"data":{"deleteVessel":null}}
 exit: 1
 stderr:
-  | {"code":"api_error","message":"vessel delete: the answer has the wrong shape: data.deleteVessel is null where the request asks for a value (its type is not nullable)","exit":1}
+  | {"code":"api_error","message":"vessel delete: the answer has the wrong shape: data.deleteVessel is null where the request asks for a value (its type is not nullable) (the change was sent and may have run)","exit":1}
 request 1: mutation($id: ID!, $force: Boolean = false) { deleteVessel(id: $id, force: $force) }
   variables: {"id":"1"}
 
@@ -637,19 +637,19 @@ $ harbor vessel delete --id 1
   server answers {"data":null}
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"1"}
 + 
   server answers {}
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"1"}
 + 
   server answers {"data":{}}
   exit 1
   stderr:
-  | {"code":"api_error","message":"vessel delete: the answer has no deleteVessel, the field the request asks for","exit":1}
+  | {"code":"api_error","message":"vessel delete: the answer has no deleteVessel, the field the request asks for (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"1"}
 
 ## H7: an empty Response
@@ -657,21 +657,21 @@ $ harbor vessel delete --id 1
 env: SEND=empty
 exit: 1
 stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
 
 ## H7: null data
 $ harbor vessel delete --id 1
 env: SEND=null
 exit: 1
 stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
 
 ## H7: null for the field
 $ harbor vessel delete --id 1
 env: SEND=null field
 exit: 1
 stderr:
-  | {"code":"api_error","message":"vessel delete: the answer has the wrong shape: data.deleteVessel is null where the request asks for a value (its type is not nullable)","exit":1}
+  | {"code":"api_error","message":"vessel delete: the answer has the wrong shape: data.deleteVessel is null where the request asks for a value (its type is not nullable) (the change was sent and may have run)","exit":1}
 
 ## H8: a wrapper's own result prints
 $ harbor vessel get --id 1
@@ -934,7 +934,7 @@ $ harbor x ask --pw-stdin
 stdin: "«heron»"
 exit: 1
 stderr:
-  | {"code":"api_error","message":"could not use (not shown)","exit":1}
+  | {"code":"api_error","message":"could not use (not shown) (the change had run)","exit":1}
 request 1: mutation($personId: ID!, $pin: String!) { setPin(personId: $personId, pin: $pin) }
   variables: {"personId":"1","pin":"«heron»"}
 
@@ -1002,7 +1002,7 @@ $ harbor vessel delete --id 1
 env: HOOK=after error
 exit: 1
 stderr:
-  | {"code":"hook_failed","message":"the hook says no","exit":1}
+  | {"code":"hook_failed","message":"the hook says no (the change had run)","exit":1}
 request 1: mutation($id: ID!, $force: Boolean = false) { deleteVessel(id: $id, force: $force) }
   variables: {"id":"1"}
 
@@ -1024,15 +1024,13 @@ stdout:
 request 1: query { me { id name email pin } }
   variables: null
 
-## ok: a redacted secret stays as it is
+## ok: a redacted secret written over is refused
 $ harbor pin set --person-id 1 --pin-stdin
 stdin: "«heron»"
 env: HOOK=pin
-exit: 0
-stdout:
-  | true
-request 1: mutation($personId: ID!, $pin: String!) { setPin(personId: $personId, pin: $pin) }
-  variables: {"personId":"1","pin":"«heron»"}
+exit: 1
+stderr:
+  | {"code":"hook_failed","message":"a before hook wrote over a secret it was not shown ([redacted]); nothing was sent (a hook that sets secrets needs commands.NeedsSecrets)","exit":1}
 
 ## ok: with NeedsSecrets it changes
 $ harbor pin set --person-id 1 --pin-stdin
@@ -1055,7 +1053,7 @@ $ harbor vessel delete --id 1
 env: SEND=nothing
 exit: 1
 stderr:
-  | {"code":"api_error","message":"the sender returned no answer","exit":1}
+  | {"code":"api_error","message":"the sender returned no answer (the change was sent and may have run)","exit":1}
 
 ## ok: a sender's answer: 401
 $ harbor vessel delete --id 1
@@ -1069,28 +1067,28 @@ $ harbor vessel delete --id 1
 env: SEND=500
 exit: 8
 stderr:
-  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  | {"code":"unavailable","message":"the server answered HTTP 500 (the change was sent and may have run)","exit":8}
 
 ## ok: a sender's answer: timeout
 $ harbor vessel delete --id 1
 env: SEND=timeout
 exit: 8
 stderr:
-  | {"code":"unavailable","message":"the request timed out","exit":8}
+  | {"code":"unavailable","message":"the request timed out (the change was sent and may have run)","exit":8}
 
 ## ok: a sender's answer: another field
 $ harbor vessel delete --id 1
 env: SEND=another field
 exit: 1
 stderr:
-  | {"code":"api_error","message":"vessel delete: the answer has no deleteVessel, the field the request asks for","exit":1}
+  | {"code":"api_error","message":"vessel delete: the answer has no deleteVessel, the field the request asks for (the change was sent and may have run)","exit":1}
 
 ## ok: a sender's answer: panic
 $ harbor vessel delete --id 1
 env: SEND=panic
 exit: 1
 stderr:
-  | {"code":"internal","message":"gqlkit-commands: the app's code panicked (a bug in the app; the panic's value and stack are not shown)","exit":1}
+  | {"code":"internal","message":"gqlkit-commands: the app's code panicked (a bug in the app; the panic's value and stack are not shown) (the change was sent and may have run)","exit":1}
 
 ## ok: a sender's answer: partial
 $ harbor vessel delete --id 1
@@ -1099,7 +1097,7 @@ exit: 11
 stdout:
   | true
 stderr:
-  | {"code":"partial","message":"half","exit":11,"path":["deleteVessel"]}
+  | {"code":"partial","message":"half (the change had run)","exit":11,"path":["deleteVessel"]}
 
 ## ok: a value's source: error
 $ harbor setting list

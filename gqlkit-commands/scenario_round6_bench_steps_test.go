@@ -130,7 +130,7 @@ func round6BenchRuns() []step {
 		ln("ok: an after hook's error", del).env("HOOK", "after error").exits(1).sends(`{"id":"1"}`).says("hook_failed"),
 		ln("ok: an after hook's broken data", "me get").env("HOOK", "after broken").exits(1).prints("").says("JSON"),
 		ln("ok: a field it adds under a secret's name", "me get --jq .pin").env("HOOK", "after pin").exits(0).prints(`"••••••"` + "\n"),
-		ln("ok: a redacted secret stays as it is", "pin set --person-id 1 --pin-stdin").env("HOOK", "pin").input("«heron»").sends(`"pin":"«heron»"`),
+		ln("ok: a redacted secret written over is refused", "pin set --person-id 1 --pin-stdin").env("HOOK", "pin").input("«heron»").exits(1).sends().says("hook_failed", "NeedsSecrets"),
 		ln("ok: with NeedsSecrets it changes", "pin set --person-id 1 --pin-stdin").env("FULL", "pin").input("«heron»").exits(0).sends(`"pin":"new-pin"`),
 		ln("ok: a handler's panic", "x panic").exits(1).sends().says("internal"),
 

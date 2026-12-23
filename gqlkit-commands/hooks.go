@@ -29,7 +29,9 @@ const (
 // Without NeedsSecrets it sees no secret there either: each secret field of
 // Data (List.Secrets), and each text that holds a secret, is a string
 // "[redacted:1]", "[redacted:2]"..., which is the real value again wherever
-// the hook leaves it, and Errors hold [redacted] in place of a secret.
+// the hook leaves it, and Errors hold [redacted] in place of a secret. An
+// after hook that fails on an answer the API refused leaves the API's code
+// and exit, unless it returns an *Error of its own (Exit).
 type HookCtx struct {
 	Phase     Phase
 	Command   string

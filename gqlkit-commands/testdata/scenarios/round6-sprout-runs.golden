@@ -666,7 +666,7 @@ exit: 12
 stdout:
   | t ⏎(no newline)
 stderr:
-  | {"code":"output_failed","message":"the request was answered, but printing it failed: write /dev/stdout: no space left on device","exit":12}
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: write /dev/stdout: no space left on device (the change had run)","exit":12}
 request 1: mutation($id: ID!) { deletePlant(id: $id) }
   variables: {"id":"p1"}
 

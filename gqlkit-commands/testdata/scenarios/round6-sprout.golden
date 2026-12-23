@@ -19,7 +19,7 @@ $ sprout plant delete p1 --yes
 server mode: raw 202 <html>Sign in</html>
 exit: 1
 stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
 request 1: mutation($id: ID!) { deletePlant(id: $id) }
   variables: {"id":"p1"}
 
@@ -100,37 +100,37 @@ $ sprout plant delete p1 --yes
 + (server mode raw 201 <html>login</html>)
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 202 <html>login</html>)
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 203 <html>login</html>)
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 204 <html>login</html>)
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 205 <html>login</html>)
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 206 <html>login</html>)
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 299 <html>login</html>)
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 
 ## H51: every body that is no answer
@@ -138,92 +138,92 @@ $ sprout plant delete p1 --yes
 + (server mode raw 200 )
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 202 )
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 206 )
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 200 {})
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 202 {})
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 206 {})
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 200 null)
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 202 null)
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 206 null)
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 200 [])
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 202 [])
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 206 [])
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 200 {"ok":true})
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 202 {"ok":true})
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 206 {"ok":true})
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 200 {"data":null})
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 202 {"data":null})
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 + (server mode raw 206 {"data":null})
   exit 1
   stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
   request 1 variables: {"id":"p1"}
 
 ## H51: an error in such an answer is still one
@@ -251,7 +251,7 @@ $ sprout plant delete p1 --yes
 env: SEND=empty
 exit: 1
 stderr:
-  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
 
 ## H53: an id with a line break is not two ids
 $ sprout plant list --limit 9 -o ids

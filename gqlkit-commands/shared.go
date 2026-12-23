@@ -25,10 +25,11 @@ type runFlags struct {
 	jsonNamed atomic.Bool
 	// sent says a request was handed to the app's Send.
 	sent atomic.Bool
-	// open are the changes sent and not answered as done, changed says one
-	// was (change).
+	// open are the changes sent that may have run, changed says one ran
+	// and refused that one after it did not (changes.go).
 	open    atomic.Int32
 	changed atomic.Bool
+	refused atomic.Bool
 }
 
 // callTime is the one "now" of the calls being gathered: goroutines that

@@ -1179,7 +1179,7 @@ stderr:
 $ probe put --s x --jq .id.a
 exit: 12
 stderr:
-  | {"code":"output_failed","message":"the request was answered, but printing it failed: --jq: expected an object but got: string (details not shown)","exit":12}
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: --jq: expected an object but got: string (details not shown) (the change had run)","exit":12}
 request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
   variables: {"input":{"s":"x"}}
 

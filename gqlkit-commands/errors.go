@@ -388,6 +388,9 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 	if said.String() != line.Message {
 		said = theirs(line.Message)
 	}
+	if line.Code != commandspec.CodeInterrupted || line.Exit != commandspec.ExitInterrupted {
+		said = said.then(inv.did.words()) // interrupted says it itself
+	}
 	if !exitFits(line.Exit) {
 		said = said.then(text{format: " (the app gave the exit code %s, outside 0 to 255)", parts: []part{figure(line.Exit)}})
 		line.Exit = commandspec.ExitAPIError
@@ -489,18 +492,6 @@ func (inv *invocation) completionFailed(cmd *cobra.Command, err error) {
 // code internal, exit 1; the panic's value is not shown.
 func panicked() *Error {
 	return internal("the app's code panicked (a bug in the app; the panic's value and stack are not shown)")
-}
-
-// interrupted is the error of a run Ctrl-C ended (exit 130). It never
-// reads as if nothing happened when a change ran or may have.
-func (inv *invocation) interrupted() *Error {
-	switch inv.did.change() {
-	case changeSent:
-		return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted; the change was sent and may have run")
-	case changeRan:
-		return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted after the change had run")
-	}
-	return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted")
 }
 
 // errCtrlC is Ctrl-C read as a key: the terminal, raw, sent no signal.

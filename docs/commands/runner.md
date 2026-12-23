@@ -426,17 +426,17 @@ A hook sees (`*commands.HookCtx`):
 | Field | Meaning |
 |---|---|
 | `Phase` | `commands.PhaseBefore` or `commands.PhaseAfter`. |
-| `Command` | The command's name (`widget list`), or `lookup` / `resolve <key>`. |
-| `Document` | The GraphQL document. |
+| `Command` | `widget list`, `lookup` or `resolve <key>`. |
+| `Document` | The document. |
 | `Variables` | A copy with secret ones as `[redacted]` (real with `NeedsSecrets`). What a before hook leaves is sent, removals and a new map included; a `[redacted]` it leaves is sent as the secret, one it writes over is refused. |
 | `Data` | After: the answer's `data`; replace it to change what is printed. A secret is a string `[redacted:1]`..., the real value again where the hook leaves it. |
-| `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. |
+| `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. A hook that fails then keeps the API's code; `commands.Exit` does not. |
 
-No hook sees headers or tokens: they are the sender's. A before hook runs for every page and lookup, not in a dry run.
+No hook sees headers or tokens: they are the sender's. Hooks run for every page and lookup, not in a dry run.
 
 ## Format: a Go renderer
 
-A format the built-in kinds cannot express is a `func(w io.Writer, data any) error`, declared with kind `commandspec.FormatGo` in `m.Output.Formats` and registered with `app.Format(name, renderer)`; see [Output and secrets](output.md#step-5--add-formats-every-command-can-use).
+A format of your own is a `func(w io.Writer, data any) error`, declared with kind `commandspec.FormatGo` in `m.Output.Formats` and registered with `app.Format(name, renderer)`; see [Output and secrets](output.md#step-5--add-formats-every-command-can-use).
 
 ## Ctx reference
 
@@ -526,7 +526,7 @@ A `Ctx` may be used from several goroutines: lookups are shared, prints stay who
 | `commands.PassExit(err)` | Pass a child's `*exec.ExitError` code on silently (128+n for signal n); `nil` and other errors pass through. |
 | `commands.SilentExit(code)` | End silently with `code`. Codes outside 0 to 255 are exit 1, in a line. |
 
-Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a name your code got wrong (`c.Call` of an unknown command or argument, a value) is exit 1 (`internal`), as is a panic. A nil pointer returned as an `error` is no error. Return `c.Call` and `c.Query` errors unchanged.
+Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a name your code got wrong (a command, argument or value) is exit 1 (`internal`), as is a panic. A nil pointer returned as an `error` is no error. Return `c.Call` and `c.Query` errors unchanged.
 
 <!-- ds:block id=custom-out-exec-missing-9wrmqp9y title="output" -->
 **output** · [`examples/commands/custom/tryit/exec-missing.txt:1-3`](../../examples/commands/custom/tryit/exec-missing.txt#L1-L3)

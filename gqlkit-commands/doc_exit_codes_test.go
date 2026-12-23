@@ -404,7 +404,7 @@ func docExits() []docExit {
 			{"runner.md", "Any other error from a handler is "}, {"runner.md", "Codes outside 0 to 255 are "},
 		}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(c *Ctx) error { _, err := c.Call("nope", nil); return err }, "", "run", "--size", "s"), claims: []docClaim{
-			{"runner.md", "or argument, a value) is "},
+			{"runner.md", "command, argument or value) is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(func(e *env) { e.appValues = map[string]string{} }, "var", "list"), claims: []docClaim{
 			{"values.md", "(a missing required one is "}, {"values.md", "| `Fallback` query | missing and required: "},
