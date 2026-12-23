@@ -87,13 +87,11 @@ func round7OrchardBase(m *commandgen.Model) error {
 		m.Page(m.Field("harvests"), commandspec.PagingSpec{Style: commandspec.PagingCursor}),
 		m.Page(m.Field("readings"), commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "page", Limit: "perPage", HasNext: ".hasMore", Items: ".readings"}),
 	}
-	for field, name := range map[string]string{
+	errs = append(errs, round7Renames(m, map[string]string{
 		"treeCard": "tree card", "exportSettings": "setting export", "countTrees": "tree count", "tags": "tag list", "grid": "grid", "search": "search", "stats": "stats",
 		"plantTree": "tree plant", "removeTree": "tree remove", "pruneTrees": "tree prune", "rotateSensor": "sensor rotate", "registerWorker": "worker register",
 		"moveHarvest": "harvest move", "readings": "reading list",
-	} {
-		errs = append(errs, m.Rename(field, name))
-	}
+	})...)
 	return errors.Join(errs...)
 }
 
@@ -127,12 +125,9 @@ func round7OrchardOutputs(m *commandgen.Model) error {
 		"dump":  {Kind: commandspec.FormatGo},
 		"count": {Kind: commandspec.FormatTemplate, Text: "{{len .}} rows\n"},
 	}
-	define := map[string]*commandspec.Format{}
-	for name, style := range map[string]string{
+	define := keyValueFormats(map[string]string{
 		"dotenv": commandspec.KVDotenv, "shell": commandspec.KVShell, "plain": commandspec.KVPlain, "kvjson": commandspec.KVJSON, "kvyaml": commandspec.KVYAML,
-	} {
-		define[name] = &commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "key", Value: "value", Style: style}
-	}
+	})
 	m.Field("settings").Output = &commandspec.CommandOutput{Define: define, Columns: commandspec.Columns("key", "value", "secret")}
 	export := m.Field("exportSettings")
 	export.Output = &commandspec.CommandOutput{

@@ -10,6 +10,9 @@ import (
 
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // Blind test 7 (2026-12-23), two testers. Tester A (the app author,
@@ -118,4 +121,46 @@ func round7Scalar(kind, field string, n int) any {
 		return obj{"k": n}
 	}
 	return fmt.Sprintf("%s-%d", field, n)
+}
+
+// round7Config groups commands by resource, as each of tester A's apps does.
+func round7Config(depth int, scalars map[string]string) commandgen.Config {
+	return commandgen.Config{
+		Naming:       commandgen.Naming{Command: commandgen.GroupVerb()},
+		Scalars:      scalars,
+		InputObjects: commandgen.InputObjects{Flatten: commandspec.Ptr(depth)},
+	}
+}
+
+func round7Renames(m *commandgen.Model, names map[string]string) []error {
+	var errs []error
+	for field, name := range names {
+		errs = append(errs, m.Rename(field, name))
+	}
+	return errs
+}
+
+// keyValueFormats are formats over rows with a key and a value, by name and
+// style.
+func keyValueFormats(styles map[string]string) map[string]*commandspec.Format {
+	formats := map[string]*commandspec.Format{}
+	for name, style := range styles {
+		formats[name] = &commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "key", Value: "value", Style: style}
+	}
+	return formats
+}
+
+// round7AsksWhen makes a command ask when the condition is true.
+func round7AsksWhen(command, when string) func(*commandspec.List) {
+	return round7Asks(command, commandspec.Confirm{When: when})
+}
+
+// round7Asked are lines that ask and send nothing, then one that does not
+// ask.
+func round7Asked(runs step, asked ...string) []step {
+	var steps []step
+	for _, line := range asked {
+		steps = append(steps, v(line).exits(10).sends())
+	}
+	return append(steps, runs)
 }

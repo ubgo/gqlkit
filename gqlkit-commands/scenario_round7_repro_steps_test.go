@@ -82,13 +82,13 @@ func round7ReproSteps() []step {
 	return []step{
 		ln("I1: a field with a default is not required", "insert --email e --constraint pk").exits(0).sends(`{"email":"e","on_conflict":{"constraint":"pk"}}`),
 		ln("I1: in help", "insert --help").exits(0).never("one of email|name; required"),
-		ln("I2: any result that is true", "set-roles --login l").edited(round7Asks("set-roles", commandspec.Confirm{When: `.roles[] == "owner"`})).each(
-			v("--roles owner").exits(10).sends(), v("--roles owner --roles member").exits(10).sends(), v("--roles member --roles owner").exits(10).sends(), v("--roles member").exits(0).sends(`{"login":"l","roles":["member"]}`)),
-		ln("I3: a default two objects deep", "create").edited(round7Asks("create", commandspec.Confirm{When: `.input.price.currency == "USD"`})).each(
-			v(`--input-json '{"price":{"amount":"1"}}'`).exits(10).sends(), v(`--input-json '{"price":{"amount":"1","currency":"USD"}}'`).exits(10).sends(), v(`--input-json '{"price":{"amount":"1","currency":"EUR"}}'`).exits(0).sends(`"currency":"EUR"`)),
-		ln("I3: in a list's item", "ports").edited(round7Asks("ports", commandspec.Confirm{When: `any(.p[]; .proto == "tcp")`})).each(
-			v(`--p '{"n":80}'`).exits(10).sends(), v(`--p '{"n":80,"proto":"udp"}'`).exits(0).sends(`{"p":[{"n":80,"proto":"udp"}]}`)),
-		ln("I3: an argument whose default is []", "purge").edited(round7Asks("purge", commandspec.Confirm{When: `.ids == []`})).each(v("").exits(10).sends(), v("--ids a").exits(0).sends(`{"ids":["a"]}`)),
+		ln("I2: any result that is true", "set-roles --login l").edited(round7AsksWhen("set-roles", `.roles[] == "owner"`)).each(
+			round7Asked(v("--roles member").exits(0).sends(`{"login":"l","roles":["member"]}`), "--roles owner", "--roles owner --roles member", "--roles member --roles owner")...),
+		ln("I3: a default two objects deep", "create").edited(round7AsksWhen("create", `.input.price.currency == "USD"`)).each(
+			round7Asked(v(`--input-json '{"price":{"amount":"1","currency":"EUR"}}'`).exits(0).sends(`"currency":"EUR"`), `--input-json '{"price":{"amount":"1"}}'`, `--input-json '{"price":{"amount":"1","currency":"USD"}}'`)...),
+		ln("I3: in a list's item", "ports").edited(round7AsksWhen("ports", `any(.p[]; .proto == "tcp")`)).each(
+			round7Asked(v(`--p '{"n":80,"proto":"udp"}'`).exits(0).sends(`{"p":[{"n":80,"proto":"udp"}]}`), `--p '{"n":80}'`)...),
+		ln("I3: an argument whose default is []", "purge").edited(round7AsksWhen("purge", `.ids == []`)).each(v("").exits(10).sends(), v("--ids a").exits(0).sends(`{"ids":["a"]}`)),
 		// The server sends 3, not 3.0: the field is a Float all the same.
 		ln("I4: a whole number in a Float field", "probes -o line").answer(`{"data":{"probes":[{"id":"a","cpu":3},{"id":"b","cpu":0.5}]}}`).exits(0).prints("a 3.00 busy\nb 0.50\n"),
 		ln("I6: what is wrong is found before the lookup", "scale --env DEV").each(v("--replicas x").exits(2).sends(), v("").exits(2).sends()),

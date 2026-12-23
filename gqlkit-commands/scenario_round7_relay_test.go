@@ -21,11 +21,7 @@ const (
 func round7RelayScenarios() []*scenario {
 	return []*scenario{{
 		name: "round7-relay", app: "relay",
-		cfg: commandgen.Config{
-			Naming:       commandgen.Naming{Command: commandgen.GroupVerb()},
-			Scalars:      map[string]string{"DateTime": commandspec.ArgTime, "Date": commandspec.ArgDate, "JSON": commandspec.ArgJSON},
-			InputObjects: commandgen.InputObjects{Flatten: commandspec.Ptr(2)},
-		},
+		cfg: round7Config(2, map[string]string{"DateTime": commandspec.ArgTime, "Date": commandspec.ArgDate, "JSON": commandspec.ArgJSON}),
 		opts: []commandgen.Option{
 			commandgen.Filter(func(op *commandgen.Operation) bool { return op.Name != "node" && op.Name != "nodes" }),
 			commandgen.Hook(round7RelayShape), commandgen.Hook(round7RelayTables), commandgen.Hook(round7RelayGuard),
@@ -44,15 +40,12 @@ func round7RelayShape(m *commandgen.Model) error {
 	m.Groups = map[string][]string{"customer": {"cust", "customers"}}
 	m.GroupSummaries = map[string]string{"customer": "Customers of the shop"}
 	m.Errors.Exact = map[string]int{"THROTTLED": commandspec.ExitRateLimited}
-	var errs []error
-	for field, name := range map[string]string{
+	errs := round7Renames(m, map[string]string{
 		"shop": "shop", "customerByIdentifier": "customer find", "ordersCount": "order count", "customerMerge": "customer merge",
 		"productsPublish": "product publish", "productMediaAdd": "product add-media", "tagsAdd": "tag add", "tagsRemove": "tag rm",
 		"orderClose": "order close", "orderCancel": "order cancel", "search": "search", "media": "product media",
 		"featured": "product featured", "currencyRates": "rates",
-	} {
-		errs = append(errs, m.Rename(field, name))
-	}
+	})
 	for field, words := range map[string][]string{
 		"customer": {"id"}, "order": {"id"}, "product": {"id"}, "webhook": {"id"}, "customerDelete": {"id"}, "orderCancel": {"id"},
 		"orderClose": {"id"}, "customerUpdate": {"input.id"}, "tagsAdd": {"id", "tags..."}, "tagsRemove": {"id", "tags..."},

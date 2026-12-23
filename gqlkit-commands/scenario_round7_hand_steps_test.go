@@ -3,8 +3,6 @@ package commands
 import (
 	"slices"
 	"strings"
-
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 func round7HandSteps() []step {
@@ -19,10 +17,10 @@ func round7HandFindings() []step {
 		return `{"data":{"logs":{"lines":` + items + `,"next":` + next + `}}}`
 	}
 	return []step{
-		ln("I2: any role that asks", "user roles ada").edited(round7Asks("user roles", commandspec.Confirm{When: `.roles[] == "owner"`})).each(
-			v("owner").exits(10).sends(), v("owner member").exits(10).sends(), v("member owner").exits(10).sends(), v("member guest").exits(0).sends(`{"login":"ada","roles":["member","guest"]}`)),
-		ln("I3: a default inside a list's item", "port set --service s").edited(round7Asks("port set", commandspec.Confirm{When: `any(.ports[]; .protocol == "tcp")`})).each(
-			v(`--ports '{"container":80}'`).exits(10).sends(), v(`--ports '{"container":80,"protocol":"tcp"}'`).exits(10).sends(), v(`--ports '{"container":80,"protocol":"udp"}'`).exits(0).sends(`"protocol":"udp"`)),
+		ln("I2: any role that asks", "user roles ada").edited(round7AsksWhen("user roles", `.roles[] == "owner"`)).each(
+			round7Asked(v("member guest").exits(0).sends(`{"login":"ada","roles":["member","guest"]}`), "owner", "owner member", "member owner")...),
+		ln("I3: a default inside a list's item", "port set --service s").edited(round7AsksWhen("port set", `any(.ports[]; .protocol == "tcp")`)).each(
+			round7Asked(v(`--ports '{"container":80,"protocol":"udp"}'`).exits(0).sends(`"protocol":"udp"`), `--ports '{"container":80}'`, `--ports '{"container":80,"protocol":"tcp"}'`)...),
 		ln("I6: a wrong number is found before the lookup", "service scale api two").exits(2).sends().says("REPLICAS"),
 		ln("I6: so is one that is missing", "service scale api").exits(2).sends(),
 		ln("I6: a right call looks up", "service scale api 2").exits(0).sends(web, `{"projectId":"id-1","replicas":2,"service":"api"}`),

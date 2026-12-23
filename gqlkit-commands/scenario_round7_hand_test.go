@@ -23,11 +23,7 @@ const (
 func round7HandScenarios() []*scenario {
 	return []*scenario{{
 		name: "round7-hand", app: "hand",
-		cfg: commandgen.Config{
-			Naming:       commandgen.Naming{Command: commandgen.GroupVerb()},
-			Scalars:      map[string]string{"Time": commandspec.ArgTime, "Day": commandspec.ArgDate, "Labels": commandspec.ArgJSON},
-			InputObjects: commandgen.InputObjects{Flatten: commandspec.Ptr(3)},
-		},
+		cfg: round7Config(3, map[string]string{"Time": commandspec.ArgTime, "Day": commandspec.ArgDate, "Labels": commandspec.ArgJSON}),
 		opts: []commandgen.Option{
 			commandgen.Hook(round7HandNames), commandgen.Hook(round7HandValues), commandgen.Hook(round7HandOutput), commandgen.Hook(round7HandArguments),
 		},

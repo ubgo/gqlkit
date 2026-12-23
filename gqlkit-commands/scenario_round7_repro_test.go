@@ -95,9 +95,9 @@ func round7ReproSetup(a *App, r *scenRun) {
 		}
 		return nil
 	})
-	a.Hook("trace", func(h *HookCtx) error { fmt.Fprintln(r.stderr, "trace:", h.Command); return nil })
+	a.Hook("trace", func(h *HookCtx) error { _, err := fmt.Fprintln(r.stderr, "trace:", h.Command); return err })
 	seen := func(c *Ctx) {
-		fmt.Fprintf(c.Stderr, "reason=%q keep=%d age=%v scope=%q\n", c.Flags.String("reason"), c.Flags.Int("keep"), c.Flags.Duration("age"), c.Flags.String("scope"))
+		_, _ = fmt.Fprintf(c.Stderr, "reason=%q keep=%d age=%v scope=%q\n", c.Flags.String("reason"), c.Flags.Int("keep"), c.Flags.Duration("age"), c.Flags.String("scope"))
 	}
 	a.Wrap("sweep", func(c *Ctx, next func() (*Result, error)) (*Result, error) { seen(c); return next() })
 	a.Handle("clear", func(c *Ctx) error {
@@ -115,8 +115,8 @@ func round7ReproSetup(a *App, r *scenRun) {
 			in["title"] = in["pin"]
 		}
 		b, err := json.Marshal(h.Variables)
-		fmt.Fprintf(r.stderr, "audit: %s\n", b)
-		return err
+		_, printed := fmt.Fprintf(r.stderr, "audit: %s\n", b)
+		return errors.Join(err, printed)
 	})
 	a.Handle("uses", round7Uses)
 	a.Handle("keep-pin", round7KeepPin)

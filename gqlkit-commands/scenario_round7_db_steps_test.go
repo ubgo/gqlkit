@@ -23,6 +23,7 @@ func round7DBSteps() []step {
 		}
 		return `{"data":{"events":` + out + `]}}`
 	}
+	atMostFour := func(l *commandspec.List) { l.Paging.PageSize, l.Paging.MaxItems = 2, 4 }
 	return []step{
 		// The default [] makes "ignore on conflict"; help said to give a column,
 		// which makes it "update on conflict".
@@ -34,9 +35,9 @@ func round7DBSteps() []step {
 		ln("I6: a right call looks up", "invoices update 7 --set-total 1").exits(0).sends("null", `{"_set":{"total":1},"pk_columns":{"number":7,"tenant_id":1}}`),
 		ln("I8: a list of objects that is secret", "users insert-many --objects-stdin").edited(func(l *commandspec.List) { l.Command("users insert-many").Arg("objects").Secret = true }).
 			input(`[{"email":"e","api_key":"«given»"}]`).exits(0).each(v("").sends(`{"objects":[{"api_key":"«given»","email":"e"}]}`), v("--dry-run").sends().shows("[redacted]")),
-		ln("I30: a list of exactly the most items is whole", "events list --all --select id").edited(func(l *commandspec.List) { l.Paging.PageSize, l.Paging.MaxItems = 2, 4 }).
+		ln("I30: a list of exactly the most items is whole", "events list --all --select id").edited(atMostFour).
 			answer(rows(1, 2), rows(3, 2), rows(5, 0)).exits(0).prints(`{"id":1}` + "\n" + `{"id":2}` + "\n" + `{"id":3}` + "\n" + `{"id":4}` + "\n"),
-		ln("ok: one more is cut", "events list --all --select id").edited(func(l *commandspec.List) { l.Paging.PageSize, l.Paging.MaxItems = 2, 4 }).
+		ln("ok: one more is cut", "events list --all --select id").edited(atMostFour).
 			answer(rows(1, 2), rows(3, 2), rows(5, 1)).exits(11).says("paging_capped"),
 		ln("I53: a refusal says what was sent", "invoices delete 7").exits(10).sends("null").never("nothing was sent"),
 
