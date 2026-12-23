@@ -140,8 +140,8 @@ Flags:
       --limit int                page size and stop: API argument pagination.limit, default 10
       --min-priority int         
       --no-headers               tables without a header row
-      --offset int               
-      --open                     only todos not done
+      --offset int               (default 0)
+      --open                     only todos not done (the opposite of filter.done: --open sends false and --open=false sends true)
   -o, --output string            output format: json, table, yaml
       --pagination-json string   The whole PaginationInput; field flags override its fields (JSON, @file or -)
       --select string            GraphQL selection that replaces the default
@@ -346,7 +346,7 @@ $ acme todo list --open --dry-run
 {"operation":"todos","kind":"query","document":"query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }","variables":{"filter":{"done":false}}}
 ```
 
-A default a hook sets is sent when the flag is not given (the generator sets `Arg.SendDefault`); a schema default, like `role`'s `USER`, is left to the server. Help does not print either default; `--dry-run` shows what is sent. A required argument with a default is no longer marked required (`Arg.Needed`). `Arg.Short` gives `-n`, and `Arg.HiddenFlag` keeps `--id` working while help and `llms.txt` leave it out (`describe --json` lists it as hidden):
+A default a hook sets is sent when the flag is not given (`Arg.SendDefault`); a schema default, like `role`'s `USER`, is left to the server. Help prints both; `--dry-run` shows what is sent. A required argument with a default is no longer marked required (`Arg.Needed`). `Arg.Short` gives `-n`, and `Arg.HiddenFlag` keeps `--id` working while help and `llms.txt` leave it out (`describe --json` lists it as hidden):
 
 ```console
 $ acme user upsert --help
@@ -364,7 +364,7 @@ Flags:
   -n, --name string     (required)
       --no-headers      tables without a header row
   -o, --output string   output format: json, table, yaml
-      --role string     (one of ADMIN|USER|GUEST)
+      --role string     (one of ADMIN|USER|GUEST; default GUEST)
       --select string   GraphQL selection that replaces the default
 
 Global Flags:
@@ -552,7 +552,7 @@ $ acme user list --jq 'map(.name)'
 - **`@path` is for JSON flags and file arguments.** `--filter-json @filter.json` reads the file; a plain string flag sends `@notes.txt` as text. Make it a file argument (`Arg.File`) to read files.
 - **A file argument keeps the last newline.** `echo` adds one; trim it in a hook or the server, or write the file without one.
 - **`Lists.Comma` `all` splits every list flag.** A tag that holds a comma can then only be sent through `--input-json`.
-- **A hidden flag is hidden from most agents too.** Help and `llms.txt` leave out a `HiddenFlag`, and only `describe --json` lists it (as hidden); keep it for overrides people rarely need.
+- **A hidden flag is hidden from most agents too.** Only `describe --json` lists a `HiddenFlag`; keep it for overrides people rarely need.
 - **A switch's `False` needs `=false`.** Without the flag, `Arg.Bool` sends the default, not `False`; give the argument a default if no flag should mean `False`.
 - **A default set in a hook is sent.** Moving `role` to `GUEST` changes what the server receives for every caller that leaves the flag out.
 - **An app exit code needs a name.** A mapping to a code that is neither a base code nor named in `Errors.Exits` (64 to 113) fails generation.

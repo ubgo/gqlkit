@@ -15,7 +15,9 @@
   |   command options: --reveal is the API's argument reveal, sent as given; the runner adds no --reveal here (where it needs one, it is --x-reveal)
   |   command purge-warehouse: mutation purgeWarehouse has no known verb (rename it in a hook to choose)
   |   command rotate-carrier-key: mutation rotateCarrierKey has no known verb (rename it in a hook to choose)
-  |   shipment create: input.parcels, input.parcels[].customs.code, input.parcels[].customs.value, input.parcels[].items, input.parcels[].items[].dims.lengthMm, input.parcels[].items[].qty, input.parcels[].items[].sku, input.parcels[].label are required and only --input-json gives them
+  |   shipment create: input.parcels, input.parcels[].items, input.parcels[].items[].qty, input.parcels[].items[].sku, input.parcels[].label are required and only --input-json gives them
+  |   shipment create: input.parcels[].customs.code, input.parcels[].customs.value are required when input.parcels[].customs is given and only --input-json gives them
+  |   shipment create: input.parcels[].items[].dims.lengthMm is required when input.parcels[].items[].dims is given and only --input-json gives it
 
 ## probe D10: an invalid Confirm.When fails generation
   | error: commandgen: command archive: Confirm.When: jq ".id ===" does not parse: unexpected token "=" ⏎(no newline)
@@ -144,7 +146,7 @@ stdout:
   |       --carrier string    (required: the word CARRIER or this flag; one of FASTCO|SLOWCO|AIRCO|SEACO)
   |       --fields string     GraphQL selection that replaces the default
   |       --filter string     jq expression over the answer
-  |       --force             
+  |       --force             (--force=false for false)
   |   -h, --help              help for relabel
   |       --ids stringArray   (required: the words IDS... or this flag)
   |   -O, --out string        output format: json, md, table, yaml
@@ -155,7 +157,7 @@ stdout:
 $ freight describe --json relabel
 exit: 0
 stdout:
-  | {"app":"freight","version":"v1.0.0","command":{"name":"relabel","kind":"mutation","operation":"relabel","summary":"Run the relabel mutation","positional":["carrier","ids"],"flags":[{"flag":"ids","arg":"ids","type":"[ID!]","kind":"string","list":true,"required":true,"positional":2},{"flag":"carrier","arg":"carrier","type":"Carrier","kind":"enum","required":true,"choices":["FASTCO","SLOWCO","AIRCO","SEACO"],"positional":1},{"flag":"force","arg":"force","type":"Boolean","kind":"bool"}],"runnerFlags":[{"key":"output","flag":"out","short":"O"},{"key":"jq","flag":"filter"},{"key":"select","flag":"fields"},{"key":"yes","flag":"assume-yes","short":"Y"},{"key":"dry-run","flag":"preview","short":"n"},{"key":"show-secrets","flag":"reveal"},{"key":"no-headers","flag":"bare"}],"confirm":{},"output":{"formats":["json","md","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"REFERENCE","path":".reference"},{"title":"STATUS","path":".status"},{"title":"CARRIER","path":".carrier"},{"title":"TRACKING SECRET","path":".trackingSecret"},{"title":"CREATED ON","path":".createdOn"}],"secretPaths":[".[].trackingSecret",".[].shipper.apiToken",".[].label.pdfToken"],"secrets":"mask"},"returns":"[Shipment!]!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"carrier_down","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"freight","version":"v1.0.0","command":{"name":"relabel","kind":"mutation","operation":"relabel","summary":"Run the relabel mutation","positional":["carrier","ids"],"flags":[{"flag":"ids","arg":"ids","type":"[ID!]","kind":"string","list":true,"required":true,"positional":2},{"flag":"carrier","arg":"carrier","type":"Carrier","kind":"enum","required":true,"choices":["FASTCO","SLOWCO","AIRCO","SEACO"],"positional":1},{"flag":"force","arg":"force","type":"Boolean","kind":"bool","falseForm":"--force=false"}],"runnerFlags":[{"key":"output","flag":"out","short":"O"},{"key":"jq","flag":"filter"},{"key":"select","flag":"fields"},{"key":"yes","flag":"assume-yes","short":"Y"},{"key":"dry-run","flag":"preview","short":"n"},{"key":"show-secrets","flag":"reveal"},{"key":"no-headers","flag":"bare"}],"confirm":{"asks":"sometimes","if":"a condition in the app's code"},"output":{"formats":["json","md","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"REFERENCE","path":".reference"},{"title":"STATUS","path":".status"},{"title":"CARRIER","path":".carrier"},{"title":"TRACKING SECRET","path":".trackingSecret"},{"title":"CREATED ON","path":".createdOn"}],"secretPaths":[".[].trackingSecret",".[].shipper.apiToken",".[].label.pdfToken"],"secrets":"mask"},"returns":"[Shipment!]!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"carrier_down","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## D4: the order taken
 $ freight relabel s1 s2 FASTCO -Y
@@ -251,7 +253,7 @@ stdout:
   |       --input-from-name string       (required)
   |       --input-grid stringArray       (JSON, @file or -)
   |       --input-hazards stringArray    (one of NONE|FLAMMABLE|FRAGILE)
-  |       --input-json string            The whole ShipmentInput; field flags override its fields (must hold parcels, parcels[].customs.code, parcels[].customs.value, parcels[].items, parcels[].items[].dims.lengthMm, parcels[].items[].qty, parcels[].items[].sku, parcels[].label; JSON, @file or -; inline JSON may not hold apiKey: give it with - or a file)
+  |       --input-json string            The whole ShipmentInput; field flags override its fields (must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label; must hold parcels[].customs.code, parcels[].customs.value when parcels[].customs is given; must hold parcels[].items[].dims.lengthMm when parcels[].items[].dims is given; JSON, @file or -; inline JSON may not hold apiKey: give it with - or a file)
   |       --input-notes string           (JSON, @file or -)
   |       --input-reference string       (required)
   |       --input-serials stringArray    (JSON, @file or -)
@@ -926,26 +928,26 @@ stdout:
   |   freight options [flags]
   | 
   | Flags:
-  |       --all               
+  |       --all               (--all=false for false)
   |   -Y, --assume-yes        answer yes to confirmations
   |       --confirm string    
-  |       --dry-run           
+  |       --dry-run           (--dry-run=false for false)
   |       --filter string     
   |   -h, --help              help for options
   |       --jq string         
-  |       --json              
+  |       --json              (--json=false for false)
   |       --limit int         
   |       --max int           
-  |       --no-headers        
+  |       --no-headers        (--no-headers=false for false)
   |   -O, --out string        output format: json, md, table, yaml
   |       --output string     
-  |       --preview           
-  |       --reveal            
+  |       --preview           (--preview=false for false)
+  |       --reveal            (--reveal=false for false)
   |       --select string     
-  |       --show-secrets      
+  |       --show-secrets      (--show-secrets=false for false)
   |       --x-filter string   jq expression over the answer
   |   -n, --x-preview         print the request and send nothing
-  |       --yes
+  |       --yes               (--yes=false for false)
 
 ## ok: and are sent
 $ freight options --output o --limit 1 --select s --all --jq j --dry-run --yes --confirm c --show-secrets --json --no-headers --filter f --max 2 --preview --reveal --x-preview
@@ -1150,9 +1152,9 @@ stdout:
   | Run the archive mutation
   | 
   | - `--before` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
-  | - `--older-than-days` int
+  | - `--older-than-days` int, default 30
   | 
-  | Asks before running; pass --assume-yes without a terminal (else exit 10).
+  | May ask before running (only when the jq expression `.olderThanDays < 7` is true of the variables, defaults included); pass --assume-yes without a terminal (else exit 10). When it does not ask, it runs at once. --preview shows the question, if it asks, and sends nothing.
   | 
   | ### `freight big-number get`
   | 
@@ -1198,18 +1200,18 @@ stdout:
   | - `--output` string
   | - `--limit` int
   | - `--select` string
-  | - `--all` bool
+  | - `--all` bool, --all=false for false
   | - `--jq` string
-  | - `--dry-run` bool
-  | - `--yes` bool
+  | - `--dry-run` bool, --dry-run=false for false
+  | - `--yes` bool, --yes=false for false
   | - `--confirm` string
-  | - `--show-secrets` bool
-  | - `--json` bool
-  | - `--no-headers` bool
+  | - `--show-secrets` bool, --show-secrets=false for false
+  | - `--json` bool, --json=false for false
+  | - `--no-headers` bool, --no-headers=false for false
   | - `--filter` string
   | - `--max` int
-  | - `--preview` bool
-  | - `--reveal` bool
+  | - `--preview` bool, --preview=false for false
+  | - `--reveal` bool, --reveal=false for false
   | 
   | `--filter` is the API's argument; the runner's is `--x-filter` here; `--max` is the API's argument; `--preview` is the API's argument; the runner's is `--x-preview` (-n) here; `--reveal` is the API's argument.
   | 
@@ -1236,9 +1238,9 @@ stdout:
   | 
   | - `IDS` (position 2, or `--ids`) list of string, required: the words IDS... or this flag
   | - `CARRIER` (position 1, or `--carrier`) enum, required: the word CARRIER or this flag, one of FASTCO|SLOWCO|AIRCO|SEACO
-  | - `--force` bool
+  | - `--force` bool, --force=false for false
   | 
-  | Asks before running; pass --assume-yes without a terminal (else exit 10).
+  | May ask before running (a condition in the app's code decides); pass --assume-yes without a terminal (else exit 10). When it does not ask, it runs at once. --preview shows the question, if it asks, and sends nothing.
   | 
   | Scoped runner flags here: `--fields`, `--reveal`, `--bare`.
   | 
@@ -1288,7 +1290,7 @@ stdout:
   | - `--input-serials` list of json, JSON, @file or -
   | - `--input-api-key-stdin` no value: pipe the text on stdin, secret
   | - `--input-notes` JSON, @file or -
-  | - `--input-json` must hold parcels, parcels[].customs.code, parcels[].customs.value, parcels[].items, parcels[].items[].dims.lengthMm, parcels[].items[].qty, parcels[].items[].sku, parcels[].label, JSON, @file or -, inline JSON may not hold apiKey: give it with - or a file: The whole ShipmentInput; field flags override its fields
+  | - `--input-json` must hold parcels, parcels[].items, parcels[].items[].qty, parcels[].items[].sku, parcels[].label, must hold parcels[].customs.code, parcels[].customs.value when parcels[].customs is given, must hold parcels[].items[].dims.lengthMm when parcels[].items[].dims is given, JSON, @file or -, inline JSON may not hold apiKey: give it with - or a file: The whole ShipmentInput; field flags override its fields
   | 
   | Scoped runner flags here: `--fields`, `--reveal`, `--bare`.
   | 
@@ -1349,10 +1351,10 @@ stdout:
   | 
   | ## Output
   | 
-  | - Piped: compact JSON of the answer; lists with --every or --max are one JSON object per line (with --filter, one list).
+  | - Piped: compact JSON of the answer.
   | - --out FORMAT: json, table, yaml, md.
   | - --filter EXPR runs once over the answer (with --every or --max, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --fields FIELDS replaces the selection.
-  | - A paged command prints the one page the server sent (in JSON and YAML, the page object); with --every or --max N, the items. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --max N above 10000 reads N.
+  | - A paged command prints the one page the server sent (in JSON and YAML, the page object); with --every or --max N, the items: in a pipe, one JSON item per line (NDJSON); on a terminal, or with --filter, JSON is one array. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --max N above 10000 reads N.
   | - Secret fields are masked (••••••) unless --reveal is given.
   | 
   | ## Errors and exit codes

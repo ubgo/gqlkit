@@ -138,7 +138,9 @@ func (g *generator) finishSummary() {
 		}
 		hintSecrets(c, hint)
 		g.hintSecretInputs(c, hint)
-		s.Notes = append(s.Notes, neededNotes(c)...)
+		if g.inputLevels() > 0 {
+			s.Notes = append(s.Notes, neededNotes(g.list, c)...)
+		}
 	}
 	slices.SortFunc(s.Unpaged, func(a, b SummaryCommand) int { return strings.Compare(a.Command, b.Command) })
 	for _, name := range slices.Sorted(maps.Keys(g.scalarsSeen)) {
@@ -209,10 +211,11 @@ func (g *generator) hintRows(op *Operation, c *commandspec.Command, hint hintFun
 }
 
 // hintSecrets hints at arguments named like a secret. A paging token
-// (nextToken, pageToken) is not one.
+// (nextToken, pageToken) is not one, and an argument with no flag or word
+// (a field of an object that is secret itself) is on no command line.
 func hintSecrets(c *commandspec.Command, hint hintFunc) {
 	for _, a := range c.Args {
-		if a.Secret || a.Source != nil || a.Kind != commandspec.ArgString || a.List {
+		if a.Secret || a.Source != nil || a.Kind != commandspec.ArgString || a.List || a.Flag == "" && a.Positional == 0 {
 			continue
 		}
 		if looksSecret(a.Name) {
@@ -328,29 +331,40 @@ func saysSecret(desc string) bool {
 
 // neededNotes name, per whole-object flag, the required fields only its
 // JSON gives (Arg.Needs): a person who reads the field flags in help
-// would not know them. An argument with no field flags (Flatten 0) is
-// all JSON and gets no note.
-func neededNotes(c *commandspec.Command) []string {
+// would not know them. A field of an optional object is noted with that
+// object (commandspec.NeedsOf). With Flatten 0 every argument is all JSON
+// and gets no note.
+func neededNotes(l *commandspec.List, c *commandspec.Command) []string {
 	var out []string
 	for _, a := range c.Args {
 		if a.Kind != commandspec.ArgObject || len(a.Needs) == 0 || a.Flag == "" {
 			continue
 		}
-		var fields []string
-		for _, n := range a.Needs {
+		fields := map[string][]string{} // by the object they go with
+		for _, n := range commandspec.NeedsOf(l, a) {
 			// A field under an optional object may have its own flag.
-			if !slices.ContainsFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == n && f.Flag != "" }) {
-				fields = append(fields, a.Name+"."+n)
+			if !slices.ContainsFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == n.Field && f.Flag != "" }) {
+				fields[n.When] = append(fields[n.When], a.Name+"."+n.Field)
 			}
 		}
-		if len(fields) == 0 {
-			continue
+		flag := "--" + a.Flag
+		if a.Secret {
+			flag += "-stdin"
 		}
-		verb := "are required and only --" + a.Flag + " gives them"
-		if len(fields) == 1 {
-			verb = "is required and only --" + a.Flag + " gives it"
+		for _, when := range slices.Sorted(maps.Keys(fields)) {
+			is, it := "are required", "them"
+			if len(fields[when]) == 1 {
+				is, it = "is required", "it"
+			}
+			switch when {
+			case "":
+			case a.Name:
+				is += " when " + a.Name + " is given"
+			default:
+				is += " when " + a.Name + "." + when + " is given"
+			}
+			out = append(out, fmt.Sprintf("%s: %s %s and only %s gives %s", c.Name, strings.Join(fields[when], ", "), is, flag, it))
 		}
-		out = append(out, fmt.Sprintf("%s: %s %s", c.Name, strings.Join(fields, ", "), verb))
 	}
 	return out
 }

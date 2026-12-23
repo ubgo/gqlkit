@@ -136,11 +136,11 @@ Run the widget count query
 Create a widget
 
 - `--name` string, required
-- `--count` int
-- `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
+- `--count` int, default 1
+- `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN, default PUBLIC
 - `--tags` list of string
 - `--meta` JSON, @file or -
-- `--input-json` must hold parts[].label, JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input-json` must hold parts[].label when parts is given, JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
@@ -190,11 +190,11 @@ Update a widget
 
 - `--id` string, required
 - `--name` string, required
-- `--count` int
-- `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
+- `--count` int, default 1
+- `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN, default PUBLIC
 - `--tags` list of string
 - `--meta` JSON, @file or -
-- `--input-json` must hold parts[].label, JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input-json` must hold parts[].label when parts is given, JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
@@ -213,10 +213,10 @@ Scoped runner flags here: `--show-secrets`, `--no-headers`.
 
 ## Output
 
-- Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
+- Piped (or --json): compact JSON of the answer.
 - --output FORMAT: json, table, yaml.
 - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
-- A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --limit N above 10000 reads N.
+- A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items: in a pipe, with or without --json, one JSON item per line (NDJSON); on a terminal, or with --jq, JSON is one array. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --limit N above 10000 reads N.
 - Secret fields are masked (••••••) unless --show-secrets is given.
 
 ## Errors and exit codes

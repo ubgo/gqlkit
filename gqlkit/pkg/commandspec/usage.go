@@ -76,39 +76,26 @@ func CommandFormatFlag(l *List, c *Command) (FormatFlag, bool) {
 // ArgNotes is what a person must know to give an argument, beside its
 // description: that a secret's --<flag>-stdin is a switch whose value
 // comes on stdin, that it is required (a whole-object flag: it or its
-// field flags; a secret: without a terminal, as a terminal asks for it),
-// the fields only its JSON gives (Needs), its choices, and how a file or
-// JSON is given. The help and llms.txt print the same notes.
+// field flags; a secret: without a terminal, as a terminal asks for it;
+// a field of an optional object: once the object is given), the fields
+// only its JSON gives and when (NeedsOf), what a switch sends, its
+// choices, its default, and how a file or JSON is given. The help and
+// llms.txt print the same notes.
 func ArgNotes(l *List, a *Arg) []string {
 	var notes []string
 	if a.Secret {
 		notes = append(notes, "no value: pipe the "+StdinValue(a)+" on stdin")
 	}
-	word := ""
-	if a.Positional > 0 && a.Flag != "" {
-		word = "the word " + EnvName(a.Name)
-		if a.Variadic {
-			word = "the words " + EnvName(a.Name) + "..."
-		}
-	}
-	switch {
-	case a.Needed() && a.Secret:
-		notes = append(notes, "required without a terminal", "a terminal asks for it")
-	case a.Needed() && a.Kind == ArgObject:
-		notes = append(notes, "required: this flag or its field flags")
-	case a.Needed() && word != "":
-		notes = append(notes, "required: "+word+" or this flag")
-	case word != "":
-		notes = append(notes, "or "+word)
-	case a.Needed():
-		notes = append(notes, "required")
-	}
-	if len(a.Needs) > 0 {
-		notes = append(notes, "must hold "+strings.Join(a.Needs, ", "))
+	notes = append(appendNotes(notes, requiredNotes(l, a)...), needsNotes(l, a)...)
+	if a.Switch() && !a.Secret {
+		// A switch takes no word: the argument's choices, file and forms
+		// are not what the person gives.
+		return appendNotes(notes, switchNote(a), defaultNote(a))
 	}
 	if len(a.Choices) > 0 {
 		notes = append(notes, ChoicesNote(a.Choices))
 	}
+	notes = appendNotes(notes, defaultNote(a))
 	if a.File {
 		notes = append(notes, "a file path, or - for stdin")
 	}
@@ -127,6 +114,48 @@ func ArgNotes(l *List, a *Arg) []string {
 	}
 	if f := SecretFields(l, a); len(f) > 0 {
 		notes = append(notes, "inline JSON may not hold "+strings.Join(f, ", ")+": give it with - or a file")
+	}
+	return notes
+}
+
+// requiredNotes say when an argument must be given and by which ways:
+// none for one that never must and has one way.
+func requiredNotes(l *List, a *Arg) []string {
+	word := ""
+	if a.Positional > 0 && a.Flag != "" {
+		word = "the word " + EnvName(a.Name)
+		if a.Variadic {
+			word = "the words " + EnvName(a.Name) + "..."
+		}
+	}
+	switch {
+	case a.Needed() && a.Secret:
+		return []string{"required without a terminal", "a terminal asks for it"}
+	case a.Needed() && a.Kind == ArgObject && HasFieldFlags(commandOf(l, a), a):
+		return []string{"required: this flag or its field flags"}
+	case a.Needed() && word != "":
+		return []string{"required: " + word + " or this flag"}
+	case word != "":
+		note := "or " + word
+		if when := RequiredWhen(l, a); when != "" {
+			note = "required when " + when + " is given: " + word + " or this flag"
+		}
+		return []string{note}
+	case a.Needed():
+		return []string{"required"}
+	}
+	if when := RequiredWhen(l, a); when != "" {
+		return []string{"required when " + when + " is given"}
+	}
+	return nil
+}
+
+// appendNotes adds the notes that are not empty.
+func appendNotes(notes []string, more ...string) []string {
+	for _, n := range more {
+		if n != "" {
+			notes = append(notes, n)
+		}
 	}
 	return notes
 }

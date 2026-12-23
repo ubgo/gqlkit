@@ -226,7 +226,7 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command, group
 			fs.BoolP(a.Flag+"-stdin", a.Short, false, inv.secretHelp(h))
 			fs.String(a.Flag, "", "")
 			_ = fs.MarkHidden(a.Flag)
-		case a.Bool != nil || a.Invert != nil || (a.Kind == commandspec.ArgBool && !a.List):
+		case a.Switch():
 			// A switch (--archived alone is true) whose text the input
 			// stage reads, as every other kind's.
 			fs.VarP(&typedText{kind: commandspec.ArgBool}, a.Flag, a.Short, doc)

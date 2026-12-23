@@ -60,9 +60,9 @@ func TestRequiredObjectFieldsChecked(t *testing.T) {
 		{"update with no input", []string{"thing", "update", "--id", "1"}, []string{"input", "--input-json"}, 1},
 		{"update with a field flag", []string{"thing", "update", "--id", "1", "--name", "b"}, nil, 1},
 		{"update with the whole flag", []string{"thing", "update", "--id", "1", "--input-json", `{}`}, nil, 1},
-		{"one JSON flag: no parts", []string{"thing", "create", "--input", `{"name":"a","owner":{"name":"b"}}`}, []string{"input.parts", "--input"}, 0},
-		{"one JSON flag: no name", []string{"thing", "create", "--input", `{"parts":[],"owner":{"name":"b"}}`}, []string{"input.name", "--input"}, 0},
-		{"one JSON flag: everything", []string{"thing", "create", "--input", `{"name":"a","parts":[],"owner":{"name":"b"}}`}, nil, 0},
+		{"one JSON flag: no parts", []string{"thing", "create", "--input-json", `{"name":"a","owner":{"name":"b"}}`}, []string{"input.parts", "--input-json"}, 0},
+		{"one JSON flag: no name", []string{"thing", "create", "--input-json", `{"parts":[],"owner":{"name":"b"}}`}, []string{"input.name", "--input-json"}, 0},
+		{"one JSON flag: everything", []string{"thing", "create", "--input-json", `{"name":"a","parts":[],"owner":{"name":"b"}}`}, nil, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -315,11 +315,11 @@ type Mutation { createUser(input: NewUser!): User! }
 		return nil
 	})))
 	e.fake.on("createUser", `{"id":"1"}`)
-	const want = "must hold phones, phones[].number, phones[].tags[].label"
+	const want = "must hold phones, phones[].number"
 	if help := e.run("", "user", "create", "--help").stdout; !strings.Contains(help, want) {
 		t.Errorf("help does not say %q:\n%s", want, help)
 	}
-	if js := e.run("", "describe", "--json", "user", "create").stdout; !strings.Contains(js, `"needs":["phones","phones[].number","phones[].tags[].label"]`) {
+	if js := e.run("", "describe", "--json", "user", "create").stdout; !strings.Contains(js, `"needs":["phones","phones[].number"],"needsWhen":[{"field":"phones[].tags[].label","when":"phones[].tags"}]`) {
 		t.Errorf("describe --json lacks the item fields:\n%s", js)
 	}
 	if s := llmsSection(e.run("", "describe", "--llms").stdout, "acme", "user create"); !strings.Contains(s, want) {

@@ -292,14 +292,24 @@
           "flag": "replace",
           "arg": "mode",
           "type": "String",
-          "kind": "string"
+          "kind": "bool",
+          "sends": {
+            "true": "replace",
+            "false": "merge"
+          },
+          "falseForm": "--replace=false"
         },
         {
           "flag": "preview",
           "arg": "apply",
           "type": "Boolean",
           "kind": "bool",
-          "default": true
+          "sends": {
+            "true": false,
+            "false": true
+          },
+          "falseForm": "--preview=false",
+          "default": false
         }
       ],
       "runnerFlags": [
@@ -347,6 +357,7 @@
       ],
       "confirm": {
         "message": "Replace every key?",
+        "asks": "sometimes",
         "when": ".mode == \"replace\" and .apply"
       },
       "output": {
@@ -459,7 +470,8 @@
         }
       ],
       "confirm": {
-        "message": "Cancel order {id}?"
+        "message": "Cancel order {id}?",
+        "asks": "always"
       },
       "output": {
         "formats": [
@@ -929,7 +941,8 @@
         }
       ],
       "confirm": {
-        "message": "Delete {key} from {project}/{environment}?"
+        "message": "Delete {key} from {project}/{environment}?",
+        "asks": "always"
       },
       "output": {
         "formats": [
@@ -1092,7 +1105,8 @@
           "flag": "secret",
           "arg": "secret",
           "type": "Boolean",
-          "kind": "bool"
+          "kind": "bool",
+          "falseForm": "--secret=false"
         },
         {
           "flag": "note",

@@ -36,9 +36,9 @@ func TestSecretInputFieldHints(t *testing.T) {
 			`store: argument input.value may be secret; read it only from stdin or a prompt in a hook: c.Arg("input.value").Secret = true`,
 		},
 		0: {
-			`connect: --input can carry input.creds.token, which may be secret; mark it secret in a hook: c.Arg("input").Secret = true`,
-			`sign-in: --input can carry input.password, which may be secret; mark it secret in a hook: c.Arg("input").Secret = true`,
-			`store: --input can carry input.value, which may be secret; mark it secret in a hook: c.Arg("input").Secret = true`,
+			`connect: --input-json can carry input.creds.token, which may be secret; mark the whole object secret in a hook: c.Whole("input").Secret = true`,
+			`sign-in: --input-json can carry input.password, which may be secret; mark the whole object secret in a hook: c.Whole("input").Secret = true`,
+			`store: --input-json can carry input.value, which may be secret; mark the whole object secret in a hook: c.Whole("input").Secret = true`,
 		},
 	} {
 		res, err := genWith(t, secretHintSDL, Config{InputObjects: InputObjects{Flatten: &levels}})
@@ -59,7 +59,7 @@ func TestSecretInputFieldHints(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := texts(res); strings.Contains(got, "input.creds.token") {
+	if got := texts(res); strings.Contains(got, "connect:") {
 		t.Errorf("a secret object is still hinted:\n%s", got)
 	}
 	// Its field flags would put its fields on the command line: dropped,

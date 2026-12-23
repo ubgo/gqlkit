@@ -41,16 +41,16 @@ Show the shop's help text for a topic.
 Report sales for a period.
 
 - `--period` string, required: The period, like 7d.
-- `--explain` bool: Add a line that explains each number.
+- `--explain` bool, --explain=false for false: Add a line that explains each number.
 
 ### `shop widget archive`
 
 Archive the widgets of one color.
 
 - `--color` enum, required, one of RED|GREEN|BLUE: The color to archive.
-- `--older_than_days` int: Only widgets older than this many days; 0 archives every one.
+- `--older_than_days` int, default 30: Only widgets older than this many days; 0 archives every one.
 
-Asks before running; pass --yes without a terminal (else exit 10).
+May ask before running (only when the jq expression `.olderThanDays == 0` is true of the variables, defaults included); pass --yes without a terminal (else exit 10). When it does not ask, it runs at once. --dry-run shows the question, if it asks, and sends nothing.
 
 ### `shop widget count`
 
@@ -64,9 +64,9 @@ Create a widget.
 - `--color` enum, one of RED|GREEN|BLUE: The widget's color.
 - `--tags` list of string: Labels to find the widget by.
 - `--price_cents` int, required: Price in cents.
-- `--width` int: Width in millimetres.
-- `--height` int: Height in millimetres.
-- `--input_json` must hold size.height, size.width, JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--width` int, required when input.size is given: Width in millimetres.
+- `--height` int, required when input.size is given: Height in millimetres.
+- `--input_json` must hold size.height, size.width when size is given, JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -75,9 +75,9 @@ Scoped runner flags here: `--select`, `--no-headers`.
 Delete a widget.
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag: The widget's id.
-- `--force` bool: Delete it even when orders still name it.
+- `--force` bool, default false: Delete it even when orders still name it.
 
-Asks before running: type the value of ID (or --id) back to confirm; without a terminal pass --confirm with that value (else exit 10). --yes does not skip it.
+May ask before running (a condition in the app's code decides): type the value of ID (or --id) back to confirm; without a terminal pass --confirm with that value (else exit 10). --yes does not skip it. When it does not ask, it runs at once. --dry-run shows the question, if it asks, and sends nothing.
 
 ### `shop widget get ID`
 
@@ -92,7 +92,7 @@ Scoped runner flags here: `--select`, `--no-headers`.
 List the widgets.
 
 - `--color` enum, one of RED|GREEN|BLUE: Only widgets of this color.
-- `--sort` enum, one of NAME|NEWEST: Sort order.
+- `--sort` enum, one of NAME|NEWEST, default NEWEST: Sort order.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -120,7 +120,7 @@ Scoped runner flags here: `--no-headers`.
 
 ## Output
 
-- Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
+- Piped (or --json): compact JSON of the answer.
 - --output FORMAT: json, table, yaml.
 - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
 

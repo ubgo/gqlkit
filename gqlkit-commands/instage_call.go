@@ -223,7 +223,11 @@ func checkRequired(c *commandspec.Command, vars map[string]any, flagged map[*com
 		obj, sent := vars[a.Var]
 		if !sent {
 			if a.Kind == commandspec.ArgObject && a.Needed() {
-				return usage("%s: %s is required: give %s or its field flags", specText(c.Name), specText(a.Name), specText(argLabel(a)))
+				give := specText(argLabel(a))
+				if commandspec.HasFieldFlags(c, a) {
+					give += " or its field flags"
+				}
+				return usage("%s: %s is required: give %s", specText(c.Name), specText(a.Name), give)
 			}
 			continue
 		}

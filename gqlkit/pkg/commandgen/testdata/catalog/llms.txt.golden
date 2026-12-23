@@ -115,7 +115,7 @@ Asks before running; pass --yes without a terminal (else exit 10).
 
 Products to export; all includes archived ones.
 
-- `--all` bool: Include archived products.
+- `--all` bool, --all=false for false: Include archived products.
 
 `--all` is the API's argument.
 
@@ -159,7 +159,7 @@ Scoped runner flags here: `--select`, `--no-headers`.
 Approve a refund; yes is the API's own acknowledgement flag.
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
-- `--yes` bool: Acknowledge the refund policy.
+- `--yes` bool, --yes=false for false: Acknowledge the refund policy.
 
 `--yes` is the API's argument; the runner's is `--cli-yes` (-y) here.
 
@@ -203,10 +203,10 @@ Scoped runner flags here: `--no-headers`.
 
 ## Output
 
-- Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
+- Piped (or --json): compact JSON of the answer.
 - --output FORMAT: json, table, yaml.
 - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
-- A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items. A run reads at most 2000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 2000 items mean at least 2000; --limit N above 2000 reads N.
+- A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items: in a pipe, with or without --json, one JSON item per line (NDJSON); on a terminal, or with --jq, JSON is one array. A run reads at most 2000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 2000 items mean at least 2000; --limit N above 2000 reads N.
 
 ## Errors and exit codes
 

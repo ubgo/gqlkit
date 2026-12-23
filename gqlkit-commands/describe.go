@@ -189,11 +189,7 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 	if values != nil {
 		o.Set("values", values)
 	}
-	if c.Confirm != nil {
-		o.Set("confirm", c.Confirm)
-	} else {
-		o.Set("confirm", nil)
-	}
+	o.Set("confirm", describeConfirm(c.Confirm))
 	o.Set("output", inv.describeOutput(c))
 	if c.Paging != nil {
 		o.Set("paging", c.Paging)
@@ -204,151 +200,39 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 	return o
 }
 
-// describeInput is a command's positional arguments (nil when it has none)
-// and its flags, as mounted on cc: the command, or a bare group that runs
-// it (which takes its flags but no words). One builder for both, so a
-// group describes its flags with the same objects as the command.
-func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) (positional, flags []any) {
-	flags = []any{}
-	words := !inv.ours[cc]
-	if words {
-		for _, a := range positionals(c) {
-			positional = append(positional, a.Name)
-		}
-	}
-	for _, a := range c.Args {
-		if f := inv.describeArg(a, inv.flagMounts[cc]); f != nil {
-			if a.Positional > 0 && words {
-				// The flag is the second way in: the word at that position.
-				f.Set("positional", a.Positional)
-			}
-			flags = append(flags, f)
-		}
-	}
-	if ff, ok := commandspec.CommandFormatFlag(inv.list, c); ok {
-		f := newObject()
-		f.Set("flag", ff.Name)
-		if ff.Short != "" {
-			f.Set("short", ff.Short)
-		}
-		f.Set("kind", commandspec.ArgString)
-		f.Set("choices", ff.Formats)
-		f.Set("doc", ff.Doc())
-		flags = append(flags, f)
-	}
-	if c.Custom != nil {
-		for _, p := range c.Custom.Positional {
-			positional = append(positional, p)
-		}
-		if c.Custom.MoreArgs && words {
-			positional = append(positional, "...")
-		}
-		for _, n := range sortedKeys(c.Custom.Flags) {
-			d := c.Custom.Flags[n]
-			f := newObject()
-			f.Set("flag", n)
-			if d.Short != "" {
-				f.Set("short", d.Short)
-			}
-			f.Set("kind", d.Type)
-			if d.Required {
-				f.Set("required", true)
-			}
-			if len(d.Choices) > 0 {
-				f.Set("choices", d.Choices)
-			}
-			if d.Doc != "" {
-				f.Set("doc", d.Doc)
-			}
-			flags = append(flags, f)
-		}
-	}
-	return positional, append(flags, inv.clashFlags(cc)...)
-}
-
-// describeArg is the flag of an argument; nil when no flag gives it. m is
-// the translation flags of the command it is mounted on.
-func (inv *invocation) describeArg(a *commandspec.Arg, m commandspec.FlagMount) *output.Object {
-	if a.Flag == "" && a.Global == "" {
+// describeConfirm is a command's confirmation, nil when it has none: asks
+// is confirmAlways, or confirmSometimes with when (a jq expression over
+// the variables) or if (the app's Go code decides, Confirm.If, which wins
+// over When).
+func describeConfirm(c *commandspec.Confirm) any {
+	if c == nil {
 		return nil
 	}
-	f := newObject()
+	o := newObject()
+	if c.Message != "" {
+		o.Set("message", c.Message)
+	}
+	if c.Match != "" {
+		o.Set("match", c.Match)
+	}
 	switch {
-	case a.Global != "":
-		// The runner's flag fills it (the page size of a paged command),
-		// under the name it has on the command.
-		g, on := m.Get(a.Global)
-		if !on {
-			return nil
-		}
-		f.Set("flag", g.Name)
-	case a.Secret:
-		f.Set("flag", a.Flag+"-stdin")
+	case c.If != nil:
+		o.Set("asks", confirmSometimes)
+		o.Set("if", c.Condition())
+	case c.When != "":
+		o.Set("asks", confirmSometimes)
+		o.Set("when", c.When)
 	default:
-		f.Set("flag", a.Flag)
+		o.Set("asks", confirmAlways)
 	}
-	if a.Short != "" {
-		f.Set("short", a.Short)
-	}
-	f.Set("arg", a.Name)
-	f.Set("type", strings.TrimSuffix(a.Type, "!"))
-	describeKind(f, a)
-	if len(a.Needs) > 0 {
-		// Required fields only this flag's JSON gives.
-		f.Set("needs", a.Needs)
-	}
-	if len(a.Choices) > 0 {
-		f.Set("choices", a.Choices)
-	}
-	if a.Default != nil {
-		f.Set("default", a.Default)
-	}
-	if a.Secret {
-		f.Set("secret", true)
-	}
-	if a.File {
-		f.Set("file", true)
-	}
-	if a.Kind == commandspec.ArgTime || a.Kind == commandspec.ArgDate {
-		f.Set("forms", commandspec.TimeForms(inv.list, a.Kind))
-	}
-	if a.HiddenFlag {
-		f.Set("hidden", true)
-	}
-	if a.Source != nil {
-		f.Set("source", a.Source)
-	}
-	switch {
-	case a.Global == commandspec.FlagLimit:
-		// The runner's --limit fills the page size: one flag, the page
-		// size and the stop, with the API argument's own text.
-		f.Set("doc", commandspec.PageSizeHelp(a))
-	case a.Doc != "":
-		f.Set("doc", a.Doc)
-	}
-	return f
+	return o
 }
 
-// describeKind sets a flag's kind and whether it is required. A secret's
-// --<flag>-stdin is a switch: the value (valueKind) comes on stdin, and a
-// terminal asks for it when the switch is left out.
-func describeKind(f *output.Object, a *commandspec.Arg) {
-	if a.Secret {
-		f.Set("kind", commandspec.ArgBool)
-		f.Set("valueKind", a.Kind)
-		if a.Needed() {
-			f.Set("requiredWithoutTerminal", true)
-		}
-		return
-	}
-	f.Set("kind", a.Kind)
-	if a.List {
-		f.Set("list", true)
-	}
-	if a.Needed() {
-		f.Set("required", true)
-	}
-}
+// How often describe says a confirmation asks.
+const (
+	confirmAlways    = "always"
+	confirmSometimes = "sometimes"
+)
 
 // describeOutput is how a command prints: its formats, columns and secret
 // fields.

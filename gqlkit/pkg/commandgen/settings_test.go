@@ -25,7 +25,7 @@ func TestInputObjectSettings(t *testing.T) {
 	}{
 		{"default", InputObjects{}, "name input-json"},
 		{"two levels", InputObjects{Flatten: commandspec.Ptr(2)}, "name city zip input-json"},
-		{"whole only", InputObjects{Flatten: commandspec.Ptr(0)}, "input"},
+		{"whole only", InputObjects{Flatten: commandspec.Ptr(0)}, "input-json"},
 		{"prefix", InputObjects{Flatten: commandspec.Ptr(2), Prefix: true}, "input-name input-address-city input-address-zip input-json"},
 		{"whole flag", InputObjects{WholeFlag: "json-<arg>"}, "name json-input"},
 		{"fixed whole flag", InputObjects{WholeFlag: "body"}, "name body"},

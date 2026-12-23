@@ -79,7 +79,7 @@ func (inv *invocation) takesFile(cc *cobra.Command, flag string) bool {
 
 // fileKind reports whether an argument's value may be a file path.
 func fileKind(a *commandspec.Arg) bool {
-	return a.File || a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject
+	return !a.Switch() && (a.File || a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject)
 }
 
 // completeWords is a list command's completion of its positional words:

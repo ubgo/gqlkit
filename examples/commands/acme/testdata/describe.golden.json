@@ -407,7 +407,8 @@
         }
       ],
       "confirm": {
-        "message": "Mark every todo done?"
+        "message": "Mark every todo done?",
+        "asks": "always"
       },
       "output": {
         "formats": [
@@ -539,7 +540,8 @@
         }
       ],
       "confirm": {
-        "message": "Delete todo {id}?"
+        "message": "Delete todo {id}?",
+        "asks": "always"
       },
       "output": {
         "formats": [
@@ -622,6 +624,11 @@
           "arg": "filter.done",
           "type": "Boolean",
           "kind": "bool",
+          "sends": {
+            "true": false,
+            "false": true
+          },
+          "falseForm": "--open=false",
           "doc": "only todos not done"
         },
         {
@@ -755,7 +762,8 @@
           "flag": "done",
           "arg": "filter.done",
           "type": "Boolean",
-          "kind": "bool"
+          "kind": "bool",
+          "falseForm": "--done=false"
         },
         {
           "flag": "min-priority",
@@ -952,7 +960,8 @@
           "flag": "done",
           "arg": "input.done",
           "type": "Boolean",
-          "kind": "bool"
+          "kind": "bool",
+          "falseForm": "--done=false"
         },
         {
           "flag": "priority",

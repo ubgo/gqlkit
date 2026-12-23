@@ -41,7 +41,7 @@ Every command under Commands takes each flag below where its note says (no note:
 Approve a refund; yes is the API's own acknowledgement flag.
 
 - `--id` string, required
-- `--yes` bool: Acknowledge the refund policy.
+- `--yes` bool, --yes=false for false: Acknowledge the refund policy.
 
 `--yes` is the API's argument.
 
@@ -104,7 +104,7 @@ Delete a product.
 
 Products to export; all includes archived ones.
 
-- `--all` bool: Include archived products.
+- `--all` bool, --all=false for false: Include archived products.
 
 `--all` is the API's argument.
 
@@ -188,7 +188,7 @@ Scoped runner flags here: `--no-headers`.
 
 ## Output
 
-- Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
+- Piped (or --json): compact JSON of the answer.
 - --output FORMAT: json, table, yaml.
 - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
 

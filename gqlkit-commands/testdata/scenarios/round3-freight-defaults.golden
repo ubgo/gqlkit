@@ -22,7 +22,9 @@
   |   command options: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --cli-yes)
   |   command purge-warehouse: mutation purgeWarehouse has no known verb (rename it in a hook to choose)
   |   command rotate-carrier-key: mutation rotateCarrierKey has no known verb (rename it in a hook to choose)
-  |   shipment create: input.parcels, input.parcels[].customs.code, input.parcels[].customs.value, input.parcels[].items, input.parcels[].items[].dims.lengthMm, input.parcels[].items[].qty, input.parcels[].items[].sku, input.parcels[].label are required and only --input-json gives them
+  |   shipment create: input.parcels, input.parcels[].items, input.parcels[].items[].qty, input.parcels[].items[].sku, input.parcels[].label are required and only --input-json gives them
+  |   shipment create: input.parcels[].customs.code, input.parcels[].customs.value are required when input.parcels[].customs is given and only --input-json gives them
+  |   shipment create: input.parcels[].items[].dims.lengthMm is required when input.parcels[].items[].dims is given and only --input-json gives it
 
 ## 2b: runner flags move to --cli-*
 $ freight options --help
@@ -34,32 +36,32 @@ stdout:
   |   freight options [flags]
   | 
   | Flags:
-  |       --all                 
+  |       --all                 (--all=false for false)
   |       --cli-dry-run         print the request and send nothing
   |       --cli-jq string       jq expression over the answer
   |       --cli-json            compact JSON (same as -o json)
   |   -o, --cli-output string   output format: json, md, table, yaml
   |       --confirm string      
-  |       --dry-run             
+  |       --dry-run             (--dry-run=false for false)
   |       --filter string       
   |   -h, --help                help for options
   |       --jq string           
-  |       --json                
+  |       --json                (--json=false for false)
   |       --limit int           
   |       --max int             
-  |       --no-headers          
+  |       --no-headers          (--no-headers=false for false)
   |       --output string       
-  |       --preview             
-  |       --reveal              
+  |       --preview             (--preview=false for false)
+  |       --reveal              (--reveal=false for false)
   |       --select string       
-  |       --show-secrets        
-  |       --yes
+  |       --show-secrets        (--show-secrets=false for false)
+  |       --yes                 (--yes=false for false)
 
 ## 2b: the notes in describe
 $ freight describe --json options
 exit: 0
 stdout:
-  | {"app":"freight","version":"v1.0.0","command":{"name":"options","kind":"query","operation":"options","summary":"Run the options query","flags":[{"flag":"output","arg":"output","type":"String","kind":"string"},{"flag":"limit","arg":"limit","type":"Int","kind":"int"},{"flag":"select","arg":"select","type":"String","kind":"string"},{"flag":"all","arg":"all","type":"Boolean","kind":"bool"},{"flag":"jq","arg":"jq","type":"String","kind":"string"},{"flag":"dry-run","arg":"dryRun","type":"Boolean","kind":"bool"},{"flag":"yes","arg":"yes","type":"Boolean","kind":"bool"},{"flag":"confirm","arg":"confirm","type":"String","kind":"string"},{"flag":"show-secrets","arg":"showSecrets","type":"Boolean","kind":"bool"},{"flag":"json","arg":"json","type":"Boolean","kind":"bool"},{"flag":"no-headers","arg":"noHeaders","type":"Boolean","kind":"bool"},{"flag":"filter","arg":"filter","type":"String","kind":"string"},{"flag":"max","arg":"max","type":"Int","kind":"int"},{"flag":"preview","arg":"preview","type":"Boolean","kind":"bool"},{"flag":"reveal","arg":"reveal","type":"Boolean","kind":"bool"},{"flag":"cli-output","short":"o","runner":"output","doc":"output format: json, md, table, yaml"},{"flag":"cli-json","runner":"json","doc":"compact JSON (same as -o json)"},{"flag":"cli-jq","runner":"jq","doc":"jq expression over the answer"},{"flag":"cli-dry-run","runner":"dry-run","doc":"print the request and send nothing"}],"runnerFlags":[{"key":"output","flag":"cli-output","short":"o"},{"key":"json","flag":"cli-json"},{"key":"jq","flag":"cli-jq"},{"key":"dry-run","flag":"cli-dry-run"}],"confirm":null,"output":{"formats":["json","md","table","yaml"]},"returns":"String!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"carrier_down","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"freight","version":"v1.0.0","command":{"name":"options","kind":"query","operation":"options","summary":"Run the options query","flags":[{"flag":"output","arg":"output","type":"String","kind":"string"},{"flag":"limit","arg":"limit","type":"Int","kind":"int"},{"flag":"select","arg":"select","type":"String","kind":"string"},{"flag":"all","arg":"all","type":"Boolean","kind":"bool","falseForm":"--all=false"},{"flag":"jq","arg":"jq","type":"String","kind":"string"},{"flag":"dry-run","arg":"dryRun","type":"Boolean","kind":"bool","falseForm":"--dry-run=false"},{"flag":"yes","arg":"yes","type":"Boolean","kind":"bool","falseForm":"--yes=false"},{"flag":"confirm","arg":"confirm","type":"String","kind":"string"},{"flag":"show-secrets","arg":"showSecrets","type":"Boolean","kind":"bool","falseForm":"--show-secrets=false"},{"flag":"json","arg":"json","type":"Boolean","kind":"bool","falseForm":"--json=false"},{"flag":"no-headers","arg":"noHeaders","type":"Boolean","kind":"bool","falseForm":"--no-headers=false"},{"flag":"filter","arg":"filter","type":"String","kind":"string"},{"flag":"max","arg":"max","type":"Int","kind":"int"},{"flag":"preview","arg":"preview","type":"Boolean","kind":"bool","falseForm":"--preview=false"},{"flag":"reveal","arg":"reveal","type":"Boolean","kind":"bool","falseForm":"--reveal=false"},{"flag":"cli-output","short":"o","runner":"output","doc":"output format: json, md, table, yaml"},{"flag":"cli-json","runner":"json","doc":"compact JSON (same as -o json)"},{"flag":"cli-jq","runner":"jq","doc":"jq expression over the answer"},{"flag":"cli-dry-run","runner":"dry-run","doc":"print the request and send nothing"}],"runnerFlags":[{"key":"output","flag":"cli-output","short":"o"},{"key":"json","flag":"cli-json"},{"key":"jq","flag":"cli-jq"},{"key":"dry-run","flag":"cli-dry-run"}],"confirm":null,"output":{"formats":["json","md","table","yaml"]},"returns":"String!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"carrier_down","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## 2b: -o kept on --cli-output
 $ freight options --output o -o yaml

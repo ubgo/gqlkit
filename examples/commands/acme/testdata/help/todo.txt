@@ -25,8 +25,8 @@ Flags:
       --limit int                page size and stop: API argument pagination.limit, default 10
       --min-priority int         
       --no-headers               tables without a header row
-      --offset int               
-      --open                     only todos not done
+      --offset int               (default 0)
+      --open                     only todos not done (the opposite of filter.done: --open sends false and --open=false sends true)
   -o, --output string            output format: json, table, yaml
       --pagination-json string   The whole PaginationInput; field flags override its fields (JSON, @file or -)
       --select string            GraphQL selection that replaces the default

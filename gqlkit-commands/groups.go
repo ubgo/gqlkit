@@ -305,7 +305,7 @@ func (inv *invocation) ownCommandFlags(cmd *cobra.Command, c *commandspec.Comman
 // enum's values) and a custom flag's Choices for their flags.
 func (inv *invocation) completeChoices(cmd *cobra.Command, c *commandspec.Command) {
 	for _, a := range c.Args {
-		if len(a.Choices) == 0 || a.Flag == "" || cmd.Flags().Lookup(a.Flag) == nil {
+		if len(a.Choices) == 0 || a.Switch() || a.Flag == "" || cmd.Flags().Lookup(a.Flag) == nil {
 			continue
 		}
 		inv.completeValues(cmd, a.Flag, a.Choices)

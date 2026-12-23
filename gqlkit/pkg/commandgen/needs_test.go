@@ -51,9 +51,11 @@ func TestRequiredObjectFieldsNoted(t *testing.T) {
 		}
 		// With no field flags (flatten 0) every field is the JSON's: no note.
 		// A field with its own flag (extra.name at flatten 2) is not in the note.
-		noted := want.needs
-		if levels == 2 {
-			noted = noted[1:]
+		// It goes with its optional object, so it is noted apart.
+		noted := want.needs[1:]
+		extra := "thing create: input.extra.name is required when input.extra is given and only --" + whole.Flag + " gives it"
+		if slices.Contains(res.Summary.Notes, extra) != (levels == 1) {
+			t.Errorf("flatten %d: summary notes %q, want %q: %v", levels, res.Summary.Notes, extra, levels == 1)
 		}
 		note := "thing create: " + strings.Join(prefixed("input.", noted), ", ") + " are required and only --" + whole.Flag + " gives them"
 		if slices.Contains(res.Summary.Notes, note) != (levels > 0) {
