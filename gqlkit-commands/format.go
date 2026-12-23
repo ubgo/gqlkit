@@ -142,7 +142,7 @@ func (inv *invocation) printAs(c *commandspec.Command, data any, f format) error
 		if errors.Is(err, output.ErrColumn) {
 			// The answer came; the --jq result is not rows the table's
 			// columns read. The cell's value stays out of the message.
-			return usage("%s: a result is not a row the %s table's columns can read; print it with %s", inv.flagName(commandspec.FlagJQ), f.name, inv.formatHint(commandspec.FormatJSON))
+			return usage("%s: a result is not a row the %s format's columns can read; print it with %s", inv.flagName(commandspec.FlagJQ), f.name, inv.formatHint(commandspec.FormatJSON))
 		}
 		if err != nil {
 			return err

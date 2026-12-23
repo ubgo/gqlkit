@@ -96,7 +96,7 @@ func TestJQResultNotFittingTheTable(t *testing.T) {
 	if r.code != commandspec.ExitUsage {
 		t.Fatalf("exit %d, want %d: %s", r.code, commandspec.ExitUsage, r.stderr)
 	}
-	if el := r.errLine(t); el.Code != commandspec.CodeUsage || !strings.Contains(el.Message, "--jq") || !strings.Contains(el.Message, "table") {
+	if el := r.errLine(t); el.Code != commandspec.CodeUsage || !strings.Contains(el.Message, "--jq") || !strings.Contains(el.Message, "the table format's columns") {
 		t.Errorf("error %+v", el)
 	}
 	// Results that are rows still print as a table.
