@@ -290,7 +290,7 @@ How an answer prints.
 | `--all` follows every page, `--limit N` stops after N; both start at the position given | `gqlkit-commands` | [Paging, Step 6](../commands/paging.md#step-6--set-the-page-size-and-the-stop-of---all), [How the flags combine](../commands/paging.md#how-the-flags-combine) | [`e2e_test.go` (test)](../../examples/commands/acme/e2e_test.go), [`e2e_test.go` (paging test)](../../examples/commands/paging/e2e_test.go) |
 | NDJSON in a pipe with `--all` (`Output.ListStream`) | `gqlkit-commands` | [Agents: output is stable JSON](../commands/agents.md#output-is-stable-json) | [`e2e_test.go` (test)](../../examples/commands/acme/e2e_test.go) |
 | Page size and the stop of `--all` (`List.Paging.PageSize`, `MaxItems`) | `gqlkit/pkg/commandspec` | [Paging: step 6](../commands/paging.md#step-6--set-the-page-size-and-the-stop-of---all), [Generator: paging](../commands/generator.md#paging) | [`gen/main.go` (paging)](../../examples/commands/paging/gen/main.go) |
-| Safety stops: a repeated cursor (`paging_loop`), `MaxItems`, partial pages end with exit 11 | `gqlkit-commands` | [Paging: step 7](../commands/paging.md#step-7--see-the-safety-stops) | [`e2e_test.go` (paging test)](../../examples/commands/paging/e2e_test.go) |
+| Safety stops: `MaxItems`; a repeated cursor (`paging_loop`), pages that claim more than they give (`paging_cut`) and partial pages end with exit 11 | `gqlkit-commands` | [Paging: step 7](../commands/paging.md#step-7--see-the-safety-stops) | [`e2e_test.go` (paging test)](../../examples/commands/paging/e2e_test.go) |
 
 ### Commands: errors
 

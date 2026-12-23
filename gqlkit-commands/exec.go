@@ -35,6 +35,19 @@ func (r *Result) Decode(v any) error {
 	return json.Unmarshal(r.Raw, v)
 }
 
+// Partial is the exit-11 error of an answer that is not whole (nil when
+// it is): an answer with data and errors, or a paged run (Ctx.CallAll)
+// whose pages the server said go on but could not be followed (codes
+// partial, paging_cut, paging_loop). c.Print of the Result returns it
+// after printing; a handler that reads the items itself (a count, a
+// report) checks it so a cut list is not taken as the whole one.
+func (r *Result) Partial() error {
+	if r == nil || r.partial == nil {
+		return nil
+	}
+	return r.partial
+}
+
 // newResult builds a Result from an ordered value.
 func newResult(c *commandspec.Command, data any, partial *Error) (*Result, error) {
 	raw, err := json.Marshal(data)

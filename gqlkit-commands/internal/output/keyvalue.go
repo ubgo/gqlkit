@@ -16,7 +16,7 @@ import (
 func field(item any, name string) (string, error) {
 	var v any
 	if strings.HasPrefix(name, ".") {
-		res, err := jqx.Run(name, Plain(item), nil)
+		res, err := jqx.Run(name, Exact(item), nil)
 		if err != nil {
 			return "", err
 		}

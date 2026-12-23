@@ -395,16 +395,15 @@ func pageFaulty(m *commandgen.Model) error {
 
 ### Try it
 
-A next cursor the server already gave stops the run with code `paging_loop` and exit 1. In a pipe the items of the pages before are already out (NDJSON streams); collected output prints nothing:
+A repeated next cursor ends the run with `paging_loop`, exit 11, after the items read print; a page claiming more pages with no next cursor, an empty page or fewer total pages than before ends it as `paging_cut`:
 
 ```
 $ ./shop activity list --all | wc -l
-{"code":"paging_loop","message":"activity list: page 2 gave a next cursor the server already gave; stopped instead of reading the same pages again","exit":1}
+{"code":"paging_loop","message":"activity list: page 2 gave a next cursor the server already gave; stopped after 20 items instead of reading the same pages again","exit":11}
       20
-$ ./shop activity list --all -o table; echo "exit $?"
-{"code":"paging_loop","message":"activity list: page 2 gave a next cursor the server already gave; stopped instead of reading the same pages again","exit":1}
-exit 1
 ```
+
+Items not a list, a non-boolean `HasNext` or a non-numeric `TotalPages` are exit 1. `c.CallAll` reports a cut in `Result.Partial()`.
 
 A page with data and errors keeps its items; the run goes on to the last page and ends with exit 11 (`partial`):
 

@@ -176,13 +176,13 @@ func TestTryIt(t *testing.T) {
 		},
 		// Step 6: safety.
 		"repeated cursor": {
-			args: []string{"activity", "list", "--all"}, exit: 1, lines: 20,
-			stderr:   `{"code":"paging_loop","message":"activity list: page 2 gave a next cursor the server already gave; stopped instead of reading the same pages again","exit":1}` + "\n",
+			args: []string{"activity", "list", "--all"}, exit: 11, lines: 20,
+			stderr:   `{"code":"paging_loop","message":"activity list: page 2 gave a next cursor the server already gave; stopped after 20 items instead of reading the same pages again","exit":11}` + "\n",
 			requests: []string{"activity limit=10", "activity after=a10 limit=10"},
 		},
-		"repeated cursor, collected output prints nothing": {
-			args: []string{"activity", "list", "--all", "-o", "table"}, exit: 1, lines: 0,
-			stderr:   `{"code":"paging_loop","message":"activity list: page 2 gave a next cursor the server already gave; stopped instead of reading the same pages again","exit":1}` + "\n",
+		"repeated cursor, collected output prints the items read": {
+			args: []string{"activity", "list", "--all", "-o", "table"}, exit: 11, lines: 21,
+			stderr:   `{"code":"paging_loop","message":"activity list: page 2 gave a next cursor the server already gave; stopped after 20 items instead of reading the same pages again","exit":11}` + "\n",
 			requests: []string{"activity limit=10", "activity after=a10 limit=10"},
 		},
 		"partial page": {

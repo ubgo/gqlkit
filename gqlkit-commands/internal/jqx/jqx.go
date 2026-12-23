@@ -192,7 +192,9 @@ const MaxExact = 1 << 53
 // ok reports whether a decoded value only holds gojq types.
 func ok(v any) bool {
 	switch t := v.(type) {
-	case nil, bool, string, float64, int, *big.Int:
+	case nil, bool, string, float64, int, *big.Int, json.Number:
+		// gojq reads a json.Number as a number and gives a path's value
+		// back as it came, so an answer's digits survive --jq.
 		return true
 	case map[string]any:
 		for _, x := range t {

@@ -2,6 +2,7 @@ package output
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -9,10 +10,10 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"text/tabwriter"
 	"time"
 	"unicode"
 
+	"github.com/mattn/go-runewidth"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -76,46 +77,65 @@ func writeTable(w io.Writer, data any, o Options) error {
 	if err != nil {
 		return err
 	}
-	// Every cell, the last included, ends with a tab, so empty trailing
-	// cells of one row still line up with filled ones of another (a union
-	// list); the padding left at the line ends is trimmed after.
-	var buf bytes.Buffer
-	tw := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
+	var lines [][]string
 	if header {
 		titles := make([]string, len(cols))
 		for i, c := range cols {
 			titles[i] = c.Title
 		}
-		_, _ = fmt.Fprintln(tw, strings.Join(titles, "\t")+"\t")
+		lines = append(lines, titles)
 	}
 	for _, r := range rows {
 		cells := make([]string, len(cols))
-		pr := Plain(r)
+		pr, er := Plain(r), Exact(r)
 		for i, c := range cols {
-			s, err := columnCell(c, pr, o)
+			row := er
+			if c.Func != nil {
+				row = pr // a Go function takes float64 numbers (Column.Func)
+			}
+			s, err := columnCell(c, row, o)
 			if err != nil {
 				return fmt.Errorf("%w: %w", ErrColumn, err)
 			}
-			if c.Width > 0 && len([]rune(s)) > c.Width {
-				s = string([]rune(s)[:c.Width-1]) + "…"
+			if c.Width > 0 && displayWidth.StringWidth(s) > c.Width {
+				s = displayWidth.Truncate(s, c.Width, "…")
 			}
 			cells[i] = s
 		}
-		_, _ = fmt.Fprintln(tw, strings.Join(cells, "\t")+"\t")
+		lines = append(lines, cells)
 	}
-	if err := tw.Flush(); err != nil {
-		return err
-	}
-	for _, line := range strings.SplitAfter(buf.String(), "\n") {
-		if line == "" {
-			continue
+	// Each column is as wide as its widest cell on a terminal (a CJK
+	// character or an emoji takes two columns, a combining mark none),
+	// plus two spaces; the padding left at the line ends is trimmed, so
+	// empty trailing cells of one row still line up with filled ones of
+	// another (a union list).
+	widths := make([]int, len(cols))
+	for _, cells := range lines {
+		for i, c := range cells {
+			widths[i] = max(widths[i], displayWidth.StringWidth(c))
 		}
-		if _, err := io.WriteString(w, strings.TrimRight(line, " \n")+"\n"); err != nil {
-			return err
-		}
 	}
-	return nil
+	var buf bytes.Buffer
+	for _, cells := range lines {
+		var line strings.Builder
+		for i, c := range cells {
+			line.WriteString(c)
+			line.WriteString(strings.Repeat(" ", widths[i]+tablePadding-displayWidth.StringWidth(c)))
+		}
+		buf.WriteString(strings.TrimRight(line.String(), " ") + "\n")
+	}
+	_, err = w.Write(buf.Bytes())
+	return err
 }
+
+// tablePadding is the spaces between two table columns.
+const tablePadding = 2
+
+// displayWidth measures text in terminal columns: East Asian wide and
+// fullwidth characters and emoji take two, combining marks none. Ambiguous
+// characters take one whatever the locale, so a table prints the same
+// everywhere.
+var displayWidth = &runewidth.Condition{EastAsianWidth: false}
 
 // Printable is text on one line of a terminal: line breaks and tabs are
 // spaces, and other control characters are dropped, so an answer can
@@ -258,6 +278,8 @@ func cell(v any, o Options) string {
 		return ""
 	case string:
 		return timeCell(t, o)
+	case json.Number:
+		return t.String() // the digits the server wrote
 	case float64:
 		return strconv.FormatFloat(t, 'f', -1, 64)
 	case bool:

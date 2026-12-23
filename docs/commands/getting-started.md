@@ -383,7 +383,7 @@ $ go run . user list | cat
 
 ## Pitfalls
 
-- **`--jq` with `-o table`.** A table named on the line keeps the command's columns, so a filter that changes the rows' shape (`.[] | .text`) fails there; leave `-o` out and the results print as JSON.
+- **`--jq` with `-o table`.** A plain result (`.[0].id`) prints alone; objects keep the command's columns, so a filter that reshapes them may not fit; leave `-o` out and the results print as JSON.
 - **A terminal and a pipe print differently.** A single object is indented on a terminal and compact in a pipe; an error adds a line for people (`acme: ...`) before the JSON line on a terminal. A script reads stdout as JSON and the last line of stderr.
 - **Stale generated code.** `cmdlist/` is written only by `go run ./gen`. After the schema changes, regenerate and commit; the example's freshness test (`gen/main_test.go`) fails until you do. Copy the test.
 - **`go mod tidy` before the first generate.** `main.go` imports `cmdlist/`, which only `go run ./gen` writes, so tidy fails until then: generate first, then tidy.

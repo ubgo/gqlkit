@@ -19,8 +19,9 @@ func isErrStageFile(name string) bool {
 }
 
 // specFields are the fields whose value is a name from the command list or
-// the code: a specText may be made of them.
-var specFields = []string{"Name", "Flag", "Short", "Shorthand", "FormatFlag", "Formats", "Choices", "Key", "Value", "Path", "Field", "name"}
+// the code: a specText may be made of them (Items, Next, HasNext: a
+// PagingSpec's paths).
+var specFields = []string{"Name", "Flag", "Short", "Shorthand", "FormatFlag", "Formats", "Choices", "Key", "Value", "Path", "Field", "name", "Items", "Next", "HasNext"}
 
 // specFuncs are the functions whose result is a name from the list or the
 // code, made from the list's entries: a specText may be made of them.
@@ -39,7 +40,8 @@ var specIdents = map[string][]string{
 	"missingAt":     {"name"},         // a part of an Arg.Needs path
 	"nullItemsAt":   {"name"},         // a part of an Arg.NonNullItems path
 	"admitCustom":   {"names"},        // the custom command's Positional names
-	"nextPage":      {"name", "path"}, // the Paging setting and its path
+	"readPath":      {"name", "path"}, // the Paging setting and its path
+	"wrongShape":    {"path", "kind"}, // a Paging path; the kind is the pager's constant word
 	"resolve":       {"key"},          // the list's Arguments key of a resolver
 	"jsonHint":      {"n"},            // the mounted name of the output flag
 }

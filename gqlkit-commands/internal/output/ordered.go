@@ -153,6 +153,29 @@ func Plain(v any) any {
 	return v
 }
 
+// Exact is Plain with every number kept as the server wrote it (a
+// json.Number): the shape --jq and the formats' paths read, so a value
+// they print keeps its digits (98765432109876543210, 1.2345678901234567890123,
+// 1e21). Plain stays for Go functions (a column's Func), which take
+// float64 numbers.
+func Exact(v any) any {
+	switch t := v.(type) {
+	case *Object:
+		m := make(map[string]any, len(t.Keys))
+		for _, k := range t.Keys {
+			m[k] = Exact(t.Values[k])
+		}
+		return m
+	case []any:
+		out := make([]any, len(t))
+		for i, x := range t {
+			out[i] = Exact(x)
+		}
+		return out
+	}
+	return v
+}
+
 // Clone deep-copies an ordered value.
 func Clone(v any) any {
 	switch t := v.(type) {

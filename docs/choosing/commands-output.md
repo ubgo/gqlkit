@@ -52,7 +52,7 @@ Formats for every command go in `List.Output.Formats`; formats for one command (
 
 - **`lines`, `template`, `keyvalue` and `go` formats print real secrets** outside the agent's mode; write templates and renderers that print no secret field.
 - **A pseudo-terminal is a terminal.** An agent harness that uses a pty gets tables and indented JSON; tell the agent to pass `--json`.
-- **`--jq` prints JSON unless a format is named.** On a terminal a list's default table gives way to JSON, as in a pipe; `-o table --jq '...'` keeps the command's columns, so the filter must keep the rows' shape (a result the columns cannot read is exit 2).
+- **`--jq` prints JSON unless a format is named.** On a terminal a list's default table gives way to JSON, as in a pipe; `-o table --jq '...'` prints a plain result alone and objects through the command's columns (one they cannot read is exit 12).
 - **Rows with no plain field print JSON.** When every field of the rows is an object or a list, the terminal's default table gives way to JSON and `-o table` is exit 2; give such a command `Output.Columns` (jq paths into the objects) or `Output.From` in a hook.
 - **Masking happens before `--jq`,** so a filter cannot read a masked value back; `--dry-run` ignores `--jq`.
 - **An unknown `-o` or a `--jq` that does not parse is exit 2 before sending,** so nothing runs; a misspelt format name in a hook fails generation.

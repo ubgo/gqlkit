@@ -180,6 +180,11 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 	switch a.Kind {
 	case commandspec.ArgInt, commandspec.ArgFloat, commandspec.ArgBool:
 		v, ok := wordAs(a.Kind, s)
+		if !ok && a.Kind == commandspec.ArgInt && a.Type != "" {
+			// A GraphQL argument (not a custom command's Go int flag): a
+			// whole number past int64 is a BigInt's, sent exactly.
+			v, ok = bigWhole(s)
+		}
 		if !ok {
 			return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 		}
@@ -389,6 +394,9 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 		if n, ok := wholeNumber(v); ok {
 			return n, nil
 		}
+		if n, ok := bigWhole(v); ok {
+			return n, nil
+		}
 		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 	case commandspec.ArgFloat:
 		if f, ok := anyNumber(v); ok {
@@ -441,6 +449,25 @@ func wholeNumber(v any) (int64, bool) {
 		return int64(rv.Uint()), true
 	}
 	return 0, false
+}
+
+// bigWhole is a whole number past int64 (a BigInt scalar mapped to
+// ArgInt) as the exact JSON number to send; the scalar's own range is the
+// server's to check. ok is false for anything but a whole number.
+func bigWhole(v any) (json.Number, bool) {
+	var i *big.Int
+	switch n := v.(type) {
+	case string:
+		i, _ = new(big.Int).SetString(strings.TrimSpace(n), 10)
+	case json.Number:
+		i, _ = new(big.Int).SetString(n.String(), 10)
+	case *big.Int:
+		i = n
+	}
+	if i == nil {
+		return "", false
+	}
+	return json.Number(i.String()), true
 }
 
 // anyNumber is v as a finite float64 when it is a number.
