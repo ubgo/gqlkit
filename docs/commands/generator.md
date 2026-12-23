@@ -316,7 +316,7 @@ m.Add(&commandspec.Command{
 
 | `CustomSpec` field | Meaning |
 |---|---|
-| `Mode` | `add` (a new command), `replace` or `wrap` (both set on a generated command only). `add` takes `Positional` and `Flags`, not `Args`. |
+| `Mode` | `add` (a new command; takes `Positional` and `Flags`, not `Args`), `replace` or `wrap` (on a generated command only). |
 | `Positional` | The words a new command takes, in order, shown upper-case in help (`ID`); more words are refused (exit 2) unless `MoreArgs` or `Passthrough`. |
 | `MoreArgs` | A new command takes any number of words after its `Positional` ones. |
 | `Flags` | `map[string]*CustomFlag{Type (string, bool, int, strings, duration), Doc, Short, Required, Choices}`. The runner refuses a run without a `Required` flag or with a value outside `Choices` (exit 2) before the handler runs, completes `Choices` in the shell, and splits a `strings` value at commas as `Flags.Lists.Comma` says. |
@@ -356,10 +356,10 @@ A failing template, any other block no template calls, text outside a block and 
 After the last hook the generator fills defaults and checks the list; a problem fails `Generate`, naming the command:
 
 - names: two commands, aliases or a built-in on one path; a command that is also a group; an alias in another group; a word a shell reads for itself;
-- flags: a flag a hook named that another flag of the command has (two the generator chose are renamed, with a note), a short form used twice, without its flag or not one letter, `help` or `-h` taken;
+- flags: one a hook named that the command already has (two the generator chose are renamed, with a note), a short form used twice, without its flag or not one letter, `help` or `-h` taken;
 - positions: a gap, a positional or [flag-filled](values.md#pitfalls) secret;
 - documents: every one is valid; a command's answers its `Field`, takes the variable of each argument and needs no other;
-- arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`) fits its type, and a required one can be given (unless the command is `Hidden`);
+- arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`) fits its type, as does what a lookup picks; `Field` names an input field; a required one can be given (unless `Hidden`);
 - lookups: `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read, each of the right kind, as are the arguments named;
 - what `Confirm.When` reads: a variable, input field or enum value the command lacks, or a comparison with a value of another kind (keys jq builds are not checked);

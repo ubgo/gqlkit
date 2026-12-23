@@ -43,6 +43,7 @@ func (g *generator) lookupFits() []error {
 			errs = append(errs, softError{misfit(fmt.Sprintf("Arguments[%q]", name), "no argument's Source names it"), "it never runs"})
 		}
 		errs = append(errs, g.pickFits(at, r.Query, r.Pick, plain)...)
+		errs = append(errs, g.pickedFits(at, name, r)...)
 		errs = append(errs, g.lookupVariables(at, r.Query, "", r.Uses)...)
 		for _, m := range commandspec.Placeholder.FindAllString(r.NotFound, -1) {
 			if u := m[1 : len(m)-1]; !slices.Contains(r.Uses, u) {
@@ -61,6 +62,28 @@ func (g *generator) pickFits(at, query, pick string, plain bool) []error {
 		err = &fitError{at + "Pick", pick, v.what() + ", not one plain value"}
 	}
 	return one(err)
+}
+
+// pickedFits checks that a lookup which finds true or false fills no
+// argument of another built-in type. Text and numbers are left to the run:
+// either may be read as the other.
+func (g *generator) pickedFits(at, name string, r *commandspec.Resolve) []error {
+	v, err := jqFits(at+"Pick", r.Pick, g.data(r.Query), true)
+	if err != nil || v.kind != kindBool {
+		return nil
+	}
+	for _, c := range g.list.Commands {
+		for _, a := range c.Args {
+			t := g.sentType(c, a)
+			if a.Source == nil || a.Source.Resolve != name || t == nil || t.Elem != nil || !slices.Contains(builtinScalars, t.Name()) {
+				continue
+			}
+			if t.Name() != "Boolean" {
+				return one(&fitError{at + "Pick", r.Pick, fmt.Sprintf("%s, and argument %s of %s is %s", v.what(), a.Name, c.Name, t.String())})
+			}
+		}
+	}
+	return nil
 }
 
 // lookupVariables checks that a value gives each variable of a lookup's

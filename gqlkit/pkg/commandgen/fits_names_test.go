@@ -60,6 +60,16 @@ func TestNamesCanBeTyped(t *testing.T) {
 		{"capitals and letters", rename("Löschen Log-In"), "", ""},
 		{"digits and signs", rename("v2 a.b_c:d"), "", ""},
 		{"add with arguments", add("nuke", commandspec.CustomSpec{}, &commandspec.Arg{Name: "id", Var: "id", Type: "ID!", Kind: commandspec.ArgString, Flag: "id"}), "Custom: mode add takes Positional and Flags, not Args (id); on a generated command, use replace or wrap", ""},
+		{"add with a format flag", func(m *Model) error {
+			if err := add("nuke", commandspec.CustomSpec{})(m); err != nil {
+				return err
+			}
+			m.Command("nuke").Output = &commandspec.CommandOutput{FormatFlag: "format"}
+			return nil
+		}, "Output.FormatFlag: mode add takes no --format from it; name the flag in Custom.Flags", ""},
+		{"replace with a format flag", edit("drop", func(c *commandspec.Command) {
+			c.Custom, c.Output = &commandspec.CustomSpec{Mode: commandspec.ModeReplace}, &commandspec.CommandOutput{FormatFlag: "format"}
+		}), "", ""},
 		{"add on a generated command", edit("drop", func(c *commandspec.Command) { c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeAdd} }), "not Args (id, force, note)", ""},
 		{"replace on a generated command", edit("drop", func(c *commandspec.Command) { c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace} }), "", ""},
 		{"a global flag that fills nothing", edit("ws", func(c *commandspec.Command) { c.Arg("limit").Global = "size" }), `argument limit: Global: "size" fills nothing; only limit does`, ""},

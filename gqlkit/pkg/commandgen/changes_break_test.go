@@ -110,7 +110,10 @@ func TestChangesReportWhatBreaksAScript(t *testing.T) {
 			"answer | boat list: the answer no longer holds label", "answer | setting get: the answer no longer holds label"),
 		{name: "answer fields deprecated", old: "boat(id: ID!): Boat", cur: "boat(id: ID!): Crate", want: []string{"answer | boat get: the answer no longer holds tags, owner"}},
 		replace("a list in the answer", "boat(id: ID!): Boat", "boat(id: ID!): Tagged", "answer | boat get: tags in the answer is a list, was one value"),
-		{name: "the answer a list", old: "boat(id: ID!): Boat", cur: "boat(id: ID!): [Boat!]", now: func(m *Model) error { m.Field("boats").Name, m.Field("boat").Name = "boat list", "boat get"; return nil }, want: []string{"answer | boat get: answers [Boat], was Boat"}},
+		{name: "the answer a list", old: "boat(id: ID!): Boat", cur: "boat(id: ID!): [Boat!]", now: func(m *Model) error {
+			m.Field("boats").Name, m.Field("boat").Name = "boat list", "boat get"
+			return nil
+		}, want: []string{"answer | boat get: answers [Boat], was Boat"}},
 		replace("a field with a flag no longer required", "email: String! phones", "email: String phones"),
 		replace("a field with a flag now required", "mode: Mode }", "mode: Mode! }", input+"mode is now required"),
 

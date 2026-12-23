@@ -168,6 +168,8 @@ func TestOutputSourcesReadTheSelection(t *testing.T) {
 		{"words", "", define(commandspec.Format{Kind: commandspec.FormatLines, Path: "."})},
 		{"words", `.[] is text (String!), so it has no "id"`, define(commandspec.Format{Kind: commandspec.FormatLines, Path: ".id"})},
 		{"grid", `.[] is a list ([W!]!), so it has no "id"`, define(commandspec.Format{Kind: commandspec.FormatLines, Path: ".id"})},
+		{"ws", `.id is an ID (ID!), so it has no "zork"`, define(commandspec.Format{Kind: commandspec.FormatLines, Path: ".id.zork"})},
+		{"ws", `.id is an ID (ID!), so it has no items`, define(commandspec.Format{Kind: commandspec.FormatLines, Path: ".id[]"})},
 		{"named", "", define(commandspec.Format{Kind: commandspec.FormatLines, Path: ".__typename"})},
 		{"w", "", text("{{.id}} {{.owner.email}} {{with .owner}}{{.email}}{{end}} {{range .tags}}{{.}}{{end}} {{$.title}}{{if .meta.x}}y{{end}}")},
 		{"ws", "", text("{{range .}}{{.id}}{{else}}none{{end}}{{range $i, $w := .}}{{$i}}{{$w.id}}{{end}}")},

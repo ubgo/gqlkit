@@ -57,6 +57,9 @@ func (g *generator) namesFit(c *commandspec.Command) []error {
 		}
 		errs = append(errs, misfit("Custom", "mode %s takes Positional and Flags, not Args (%s); on a generated command, use %s or %s", commandspec.ModeAdd, someNames(names), commandspec.ModeReplace, commandspec.ModeWrap))
 	}
+	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd && c.Output != nil && c.Output.FormatFlag != "" {
+		errs = append(errs, misfit("Output.FormatFlag", "mode %s takes no --%s from it; name the flag in Custom.Flags", commandspec.ModeAdd, c.Output.FormatFlag))
+	}
 	for _, a := range c.Args {
 		if a.Global != "" && a.Global != commandspec.FlagLimit {
 			errs = append(errs, inside("argument "+a.Name+": ", misfit("Global", "%q fills nothing; only %s does", a.Global, commandspec.FlagLimit)))

@@ -42,6 +42,9 @@ type jqValue struct {
 	// literal is the value's text as jq writes it, for one the expression
 	// spells (3, "OPEN", true).
 	literal string
+	// scalar is one plain value of a kind only the answer tells: an ID,
+	// which is text or a number.
+	scalar bool
 }
 
 // anyValue is a value nothing is known of; every read of it passes.
@@ -53,10 +56,14 @@ func (v *jqValue) what() string {
 	if name == "" {
 		name = "the value"
 	}
+	kind := string(v.kind)
+	if v.scalar {
+		kind = "an ID"
+	}
 	if typ != "" {
 		typ = " (" + typ + ")"
 	}
-	return name + " is " + string(v.kind) + typ
+	return name + " is " + kind + typ
 }
 
 // jqCheck reads a parsed jq expression over a value without running it and
@@ -128,6 +135,9 @@ func (c *jqCheck) miss(format string, args ...any) *jqValue {
 func (c *jqCheck) field(v *jqValue, name string) *jqValue {
 	switch v.kind {
 	case kindAny, kindNull, kindNone:
+		if v.scalar {
+			return c.miss("%s, so it has no %q", v.what(), name)
+		}
 		return anyValue
 	case kindObject:
 		f := v.field(name)
@@ -146,6 +156,9 @@ func (c *jqCheck) field(v *jqValue, name string) *jqValue {
 func (c *jqCheck) items(v *jqValue) *jqValue {
 	switch v.kind {
 	case kindAny, kindNull, kindNone, kindObject:
+		if v.scalar {
+			return c.miss("%s, so it has no items", v.what())
+		}
 		return anyValue
 	case kindList:
 		return v.elem

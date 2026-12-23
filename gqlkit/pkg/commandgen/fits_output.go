@@ -44,7 +44,7 @@ func columnsFit(where string, cols []commandspec.Column, row *jqValue) []error {
 	var errs []error
 	for _, col := range cols {
 		if col.Func == nil {
-			_, err := jqFits(where+": column "+col.Title, col.Path, row, true)
+			_, err := jqFits(strings.TrimSpace(where+": column "+col.Title), col.Path, row, true)
 			errs = append(errs, one(err)...)
 		}
 	}

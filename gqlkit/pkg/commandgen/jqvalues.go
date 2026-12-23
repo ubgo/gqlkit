@@ -39,8 +39,10 @@ func (g *generator) namedValue(name string, t *ast.Type, object func(name string
 		v.kind = kindText
 	case def.Name == "Boolean":
 		v.kind = kindBool
+	case def.Name == "ID":
+		v.scalar = true
 	default:
-		return anyValue // a custom scalar, and an ID, which may be a number
+		return anyValue // a custom scalar
 	}
 	return v
 }
