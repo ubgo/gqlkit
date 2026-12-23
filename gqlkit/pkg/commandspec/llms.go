@@ -98,7 +98,7 @@ func (p *llmsPage) intro() {
 	if p.l.App.Summary != "" {
 		p.w("> %s\n\n", strings.TrimSuffix(p.l.App.Summary, ".")+".")
 	}
-	p.w("Sign-in, the server address and the app's own flags are described by `%s --help`.\n", name)
+	p.w(llmsSignIn+"`%s --help`.\n", name)
 	own := ""
 	for _, c := range p.l.Commands {
 		if !c.Hidden && c.Output != nil && c.Output.Default != "" {

@@ -198,8 +198,8 @@ type Result struct {
 
 // Generate reads the schema, builds the command model, runs the hooks and
 // writes the generated files to cfg.Output. It returns the summary (paged
-// commands, hints, notes, and the changes since the list it wrote there
-// last time) for the caller to print (Summary.Text).
+// commands, hints, notes, with one for each file it wrote there before and
+// no longer does, and the changes since the list it wrote there last time) for the caller to print (Summary.Text).
 func Generate(cfg Config, opts ...Option) (*Summary, error) {
 	if cfg.Output == "" {
 		return nil, errors.New("commandgen: Config.Output is required")
@@ -213,6 +213,7 @@ func Generate(cfg Config, opts ...Option) (*Summary, error) {
 	if note != "" {
 		res.Summary.Notes = append(res.Summary.Notes, note)
 	}
+	res.Summary.Notes = append(res.Summary.Notes, noteLeftovers(cfg.Output, res.Files)...)
 	if err := res.write(cfg.Output); err != nil {
 		return nil, fmt.Errorf("commandgen: %w", err)
 	}
