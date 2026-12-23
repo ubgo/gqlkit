@@ -108,6 +108,73 @@ func (inv *invocation) readStdin(input part, limit int64) (string, error) {
 	return text, nil
 }
 
+// jsonStart reads stdin up to its first character that is no space, and
+// says whether it can begin a JSON value; stdin is left as it was. Where it
+// cannot, head is what was read, up to that character, or with what else is
+// there already where that is not UTF-8 (the better thing to say).
+func (inv *invocation) jsonStart() (head string, starts bool, err error) {
+	inv.prompting.Lock()
+	defer inv.prompting.Unlock()
+	if inv.stdinTaken != nil {
+		return "", true, nil // read before: readStdin has it, or refuses
+	}
+	from := inv.reader()
+	var ended error
+	starts = true
+	head, err = inv.await(func() (string, error) {
+		var read []byte
+		at := 0 // where the first character is
+		for int64(len(read)) <= inv.app.limits.input {
+			b, err := from.ReadByte()
+			if err != nil {
+				ended = err // the end, too, is met again by who reads on
+				break
+			}
+			read = append(read, b)
+			switch rest := read[at:]; {
+			case at == 0 && len(rest) < len(byteOrderMark) && strings.HasPrefix(byteOrderMark, string(rest)):
+			case at == 0 && string(rest) == byteOrderMark, strings.IndexByte(" \t\r\n", rest[0]) >= 0:
+				at = len(read)
+			case utf8.FullRune(rest):
+				starts = strings.IndexByte("{[\"-0123456789tfn", rest[0]) >= 0
+				return string(read), nil
+			}
+		}
+		return string(read), nil
+	})
+	if err != nil {
+		return "", true, err
+	}
+	if !starts {
+		there, _ := from.Peek(from.Buffered())
+		if all := wholeRunes(head + string(there)); !utf8.ValidString(all) {
+			return all, false, nil
+		}
+		return head, false, nil // refused: nothing reads on
+	}
+	back := io.MultiReader(strings.NewReader(head), from)
+	if ended != nil {
+		back = io.MultiReader(strings.NewReader(head), failingReader{ended})
+	}
+	inv.stdin = bufio.NewReader(back)
+	return "", true, nil
+}
+
+// failingReader gives an error met before.
+type failingReader struct{ err error }
+
+func (r failingReader) Read([]byte) (int, error) { return 0, r.err }
+
+// wholeRunes is s without a character cut at its end.
+func wholeRunes(s string) string {
+	for i := max(len(s)-utf8.UTFMax, 0); i < len(s); i++ {
+		if !utf8.FullRuneInString(s[i:]) {
+			return s[:i]
+		}
+	}
+	return s
+}
+
 // utf8Text refuses text that is not UTF-8, naming the input it came from
 // and never showing it: JSON carries only UTF-8, and Go's encoder puts
 // U+FFFD for every other byte without a word, so another text (another

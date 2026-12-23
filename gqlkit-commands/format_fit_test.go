@@ -118,10 +118,11 @@ var fitShapes = []fitShape{
 }
 
 // fitJQ are --jq expressions over an answer that has items, and the shape
-// each result has.
+// each result has: "own fields" are for the built-in table only, "strange"
+// for none.
 var fitJQ = map[string]string{
-	".": "", "map({n:.id})": "strange", "map({id,name})": "list", "map(.id)": "words", ".[0]": "object", "to_entries": "strange",
-	"{}": "strange", "{A1:{id:\"x\"}}": "strange", "[.[]|[.]]": "list of lists", "[]": "none", "empty": "none",
+	".": "", "map({n:.id})": "own fields", "map({id,name})": "list", "map(.id)": "words", ".[0]": "object", "to_entries": "own fields",
+	"{}": "strange", "{A1:{id:\"x\"}}": "own fields", "[.[]|[.]]": "list of lists", "[]": "none", "empty": "none",
 }
 
 // runFit runs a command of fitList over an answer and counts the requests.
@@ -316,8 +317,9 @@ func TestFormatFitCases(t *testing.T) {
 		{[]string{"box", "--select", "data { __typename }", "-o", "kvfrom"}, "", 2, "it reads .data.items, which the answer does not have"},
 		{[]string{"items", "--select", "id", "-o", "cols"}, "", 2, "it reads .name, which the rows do not have"},
 		{[]string{"api", "graphql", "--query", "{ items { id name } flag }", "-o", "cols"}, "", 2, "it reads .id, which the rows do not have"},
-		{[]string{"items", "--jq", "map({n:.id})", "-o", "table"}, fitItems, 12, "a row of the --jq result has no field the table format's columns read"},
-		{[]string{"items", "--jq", "{}", "-o", "table"}, fitItems, 12, "a row of the --jq result has no field"},
+		{[]string{"items", "--jq", "map({n:.id})", "-o", "table"}, fitItems, 0, "N\nA1\nA2\n"},
+		{[]string{"items", "--jq", "map({n:.id})", "-o", "cols"}, fitItems, 12, "a row of the --jq result has no field the cols format's columns read"},
+		{[]string{"items", "--jq", "{}", "-o", "table"}, fitItems, 12, "the rows have no plain fields to show in a table; use -o json"},
 		{[]string{"json", "-o", "lines"}, `[{"id":"1"}]`, 0, "1\n"},
 		{[]string{"box", "-o", "kvfrom", "--jq", "."}, `{"data":{"items":[]}}`, 0, ""},
 		{[]string{"json", "-o", "kvfrom"}, `{"data":[1]}`, 12, "it reads .data.items, which the answer does not have"},

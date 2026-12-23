@@ -47,8 +47,9 @@ type List struct {
 	Inputs map[string]*InputType `json:"inputs,omitempty"`
 	// Types are the enums and custom scalars of the commands' documents
 	// whose Kind or Choices no argument and no field of Inputs says any
-	// more, since a hook changed or removed those that did. The generator
-	// fills it after the hooks; TypeNamed reads it.
+	// more, since a hook changed or removed those that did, and the scalars
+	// that Config.Scalars says are text (IsText). The generator fills it
+	// after the hooks; TypeNamed reads it.
 	Types map[string]*InputField `json:"types,omitempty"`
 	// Outputs are the GraphQL types of the fields the commands' documents
 	// ask for, by object type and field ("Boat": {"label": "String!"}); an

@@ -65,9 +65,9 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 ```
 <!-- /ds:block hash=9714c8 -->
 
-`main` is `commands.End(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` returns the exit code; every failure is one JSON line on stderr. `commands.End` is `os.Exit`, but after Ctrl-C ends by the signal: bash stops a loop only then. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile, as are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
+`main` is `commands.End(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` returns the exit code; every failure is one JSON line on stderr. `commands.End` is `os.Exit`, but after Ctrl-C ends by the signal: bash stops a loop only then. Names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile, as are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
 
-`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (or `HTTPSenderWith`, with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for mapping. Transport errors show the host only; none quotes its credentials ([`commands.MarkSecret`](../choosing/commands-secrets.md#what-an-error-line-hides) for your own). Retries, timeouts, logs, app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your own `Sender`:
+`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (`HTTPSenderWith`: with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. Redirects [stay on the host](../choosing/commands-sender.md#what-httpsender-does-for-you). A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps code and message for mapping. Transport errors show the host only; none quotes credentials ([`commands.MarkSecret`](../choosing/commands-secrets.md#what-an-error-line-hides) for your own). Retries, timeouts, logs, app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your `Sender`:
 
 | Type | Fields |
 |---|---|
@@ -498,7 +498,7 @@ What a handler gets:
 |---|---|
 | `c.Args` | Positional arguments (before `--`); a replaced or wrapped command's from words or flags. |
 | `c.Passthrough` | Everything after `--`, with `Passthrough: true`. |
-| `c.Flags.String(name)`, `.Bool(name)`, `.Int(name)`, `.Strings(name)`, `.Duration(name)`, `.Changed(name)` | Its flags; unknown: zero value. `.Duration` reads a `duration` flag (`90m`, `7d`, `2w`). |
+| `c.Flags.String(name)`, `.Bool(name)`, `.Int(name)`, `.Strings(name)`, `.Duration(name)`, `.Changed(name)` | Its flags; unknown: zero value. A `duration` flag takes a Go duration (`90m`, `500ms`, `0`), `7d` or `2w`. |
 | `c.Stdin`, `c.Stdout`, `c.Stderr` | The app's streams. |
 | `c.Context` | The run's `context.Context`; cancelled on Ctrl-C (`c.Print` still prints). |
 | `c.Name()` | The command's name. |

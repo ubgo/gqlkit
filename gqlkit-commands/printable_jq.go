@@ -89,7 +89,11 @@ func (s rowShape) object(name string, set ast.SelectionSet, path string) *jqshap
 	var fields func() []string
 	if s.judged() {
 		fields = func() (names []string) {
-			eachField(set, s.frags, func(f *ast.Field) { names = append(names, responseKey(f)) })
+			eachAsked(set, s.frags, func(f *ast.Field, when asked) {
+				if when != askedNever {
+					names = append(names, responseKey(f))
+				}
+			})
 			return names
 		}
 	}

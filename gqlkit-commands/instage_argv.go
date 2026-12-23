@@ -123,8 +123,55 @@ func (inv *invocation) commandFirst(root *cobra.Command, args []string) []string
 		last := len(args) - 1
 		return slices.Concat(args[:1], inv.commandFirst(root, args[1:last]), args[last:])
 	}
-	out, _ := inv.wordsFirst(root, args)
+	out, c := inv.wordsFirst(root, args)
+	if (inv.ours[c] || inv.generated[c] || inv.builtinCmds[c] || inv.specOf[c] != nil) && !c.DisableFlagParsing {
+		return inv.longEmpty(c, out)
+	}
 	return out
+}
+
+// longEmpty is args with each short flag of c given empty (-u=) in its long
+// form (--user=): pflag takes the sign for the value there, so -u="$NAME"
+// with NAME not set would send "=". The switches before it in one word (-pu=)
+// keep a word of their own.
+func (inv *invocation) longEmpty(c *cobra.Command, args []string) []string {
+	var out []string
+	for i := 0; i < len(args); i++ {
+		word := args[i]
+		if word == "--" {
+			return append(out, args[i:]...)
+		}
+		if len(word) > 1 && word[0] == '-' && inv.takesWord(c, args[i:]) && i+1 < len(args) {
+			out = append(out, word, args[i+1])
+			i++
+			continue
+		}
+		if f, before := shortEmpty(c, word); f != nil {
+			if before != "-" {
+				out = append(out, before)
+			}
+			word = "--" + f.Name + "="
+		}
+		out = append(out, word)
+	}
+	return out
+}
+
+// shortEmpty is the flag of c a word like -u= or -pu= gives empty, and what
+// is before it in the word; nil for any other word.
+func shortEmpty(c *cobra.Command, word string) (f *pflag.Flag, before string) {
+	letters, empty := strings.CutSuffix(word, "=")
+	if !empty || len(letters) < 2 || letters[0] != '-' || letters[1] == '-' {
+		return nil, ""
+	}
+	last := len(letters) - 1
+	for i := 1; i <= last; i++ {
+		f = lookupFlag(c, "", letters[i:i+1])
+		if f == nil || i < last && f.NoOptDefVal == "" {
+			return nil, "" // unknown, or the rest is its value
+		}
+	}
+	return f, letters[:last]
 }
 
 // wordsFirst is commandFirst from command c on, and the command found.

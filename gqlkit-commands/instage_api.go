@@ -21,8 +21,8 @@ var graphQLName = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
 // admitVars reads api graphql's variables: each --var NAME=VALUE and the
 // one --var-stdin NAME reads from stdin. NAME is a GraphQL variable name,
 // given once. A value is text where the document declares its variable a
-// String or an ID (so "1234" stays the text it is), else the JSON value it
-// parses as, else text; admitVarTypes checks it against the type. A
+// String, an ID or a scalar of kind string (so "1234" stays the text it
+// is), else the JSON value it parses as, else text; admitVarTypes checks it against the type. A
 // variable the document passes to a secret argument of the list (or to an
 // input object whose secret field its JSON holds) is refused on --var:
 // argv is visible to other users and shell history; --var-stdin takes it.
@@ -44,7 +44,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		if _, twice := vars[k]; twice {
 			return nil, usage("--%s gives a variable twice; give each once", specText(commandspec.APIFlagVar))
 		}
-		x := varValue(q, k, v)
+		x := varValue(list, q, k, v)
 		if a := secrets.of(k, x); a != nil {
 			return nil, usage("--%s gives the secret %s of %s on the command line; pass that variable with --%s NAME and its value on stdin", specText(commandspec.APIFlagVar), specText(a.Arg.Name), specText(a.Cmd.Field), specText(commandspec.APIFlagVarStdin))
 		}
@@ -62,12 +62,24 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	if _, twice := vars[stdinVar]; twice {
 		return nil, usage("--%s and --%s both give the variable%s; give it once", specText(commandspec.APIFlagVar), specText(commandspec.APIFlagVarStdin), userWord(stdinVar))
 	}
-	text, err := inv.readStdin(specText("--"+commandspec.APIFlagVarStdin), inv.app.limits.input)
-	if err != nil {
-		return nil, err
+	text, starts := "", true
+	var err error
+	if inv.isInputVar(q, stdinVar) {
+		// One that is no JSON is refused for its start, as it would be whole.
+		if text, starts, err = inv.jsonStart(); err != nil {
+			return nil, err
+		}
+		if err := utf8Text(specText("--"+commandspec.APIFlagVarStdin), text); err != nil {
+			return nil, err
+		}
+	}
+	if starts {
+		if text, err = inv.readStdin(specText("--"+commandspec.APIFlagVarStdin), inv.app.limits.input); err != nil {
+			return nil, err
+		}
 	}
 	text = trimNewline(text)
-	stdinVars := map[string]any{stdinVar: varValue(q, stdinVar, text)}
+	stdinVars := map[string]any{stdinVar: varValue(list, q, stdinVar, text)}
 	// A value read as text is the variable's whole value, kept out of
 	// every line as a secret; a JSON object or list keeps its field names
 	// readable and only the leaves the document passes to a secret
@@ -85,6 +97,15 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	}
 	vars[stdinVar] = stdinVars[stdinVar]
 	return vars, nil
+}
+
+// isInputVar reports whether the document declares variable name an input
+// object the list knows, or a list of them: nothing but JSON gives one.
+func (inv *invocation) isInputVar(q *ast.QueryDocument, name string) bool {
+	return q != nil && slices.ContainsFunc(q.Operations, func(op *ast.OperationDefinition) bool {
+		vd := op.VariableDefinitions.ForName(name)
+		return vd != nil && inv.list.Inputs[vd.Type.Name()] != nil
+	})
 }
 
 // varKinds are the kinds of GraphQL's built-in scalars, as a variable of
@@ -142,12 +163,12 @@ func (inv *invocation) varLeaf(vd *ast.VariableDefinition) *commandspec.Arg {
 }
 
 // varValue is api graphql's value of variable name from its text: text
-// where q declares the variable a String or an ID, else JSON when it
+// where q declares the variable an ID or text (List.IsText), else JSON when it
 // parses (its numbers exact), else text.
-func varValue(q *ast.QueryDocument, name, text string) any {
+func varValue(list *commandspec.List, q *ast.QueryDocument, name, text string) any {
 	if q != nil {
 		for _, op := range q.Operations {
-			if vd := op.VariableDefinitions.ForName(name); vd != nil && vd.Type.Elem == nil && (vd.Type.NamedType == "String" || vd.Type.NamedType == idType) {
+			if vd := op.VariableDefinitions.ForName(name); vd != nil && vd.Type.Elem == nil && (vd.Type.NamedType == idType || list.IsText(vd.Type.NamedType)) {
 				return text
 			}
 		}
@@ -273,18 +294,45 @@ func selectFault(sel string) specText {
 // reads (Paging.Keep) for a run that follows pages: its rows would be
 // filtered away, or the pages end early, without a word.
 func (inv *invocation) admitSelectPaged(c *commandspec.Command, doc string) error {
-	if doc == c.Document || len(c.Paging.Keep) == 0 {
+	return inv.admitSelectKeeps(c, doc, c.Paging.Keep)
+}
+
+// admitSelectItems is admitSelectPaged for a run of one page whose format
+// prints the page's items: what Items reads must stay.
+func (inv *invocation) admitSelectItems(c *commandspec.Command, doc string) error {
+	reads, _ := namesRead(c.Paging.Items, false)
+	return inv.admitSelectKeeps(c, doc, slices.DeleteFunc(slices.Clone(c.Paging.Keep), func(path string) bool {
+		return slices.ContainsFunc(strings.Split(path, "."), func(name string) bool { return !slices.Contains(reads, name) })
+	}))
+}
+
+// admitSelectKeeps refuses a --select without one of the fields keep: each
+// must be asked for itself, on every run (asksItself). Another field under
+// its name would be taken for it, and a cursor of another field skips rows.
+func (inv *invocation) admitSelectKeeps(c *commandspec.Command, doc string, keep []string) error {
+	if doc == c.Document || len(keep) == 0 {
 		return nil
 	}
-	q, err := parser.ParseQuery(&ast.Source{Input: "{ " + inv.g.selectSet + " }"})
-	if err != nil {
-		return nil // admitSelect said so
+	given, own := selectionOf(inv.g.selectSet), selectionOf(c.SelectPlaceholder)
+	flag := specText(inv.flagName(commandspec.FlagSelect))
+	i := slices.IndexFunc(keep, func(path string) bool { return !asksItself(given, own, strings.Split(path, ".")) })
+	if given == nil || i < 0 {
+		return nil // admitSelect said what does not parse
 	}
-	given := rowShape{known: true, set: q.Operations[0].SelectionSet}
-	if slices.ContainsFunc(c.Paging.Keep, func(field string) bool { _, missing := given.at("." + field); return missing }) {
-		return usage("%s must ask for %s, which the pages of %s are read by", specText(inv.flagName(commandspec.FlagSelect)), joined(c.Paging.Keep, ", "), specText(c.Name))
+	path := keep[i]
+	if _, missing := (rowShape{known: true, set: given}).at("." + path); !missing {
+		return usage("%s must ask for %s itself, with no other field under that name and no @skip or @include: the pages of %s are read by it", flag, specText(path), specText(c.Name))
 	}
-	return nil
+	return usage("%s must ask for %s, which the pages of %s are read by", flag, joined(keep, ", "), specText(c.Name))
+}
+
+// selectionOf is the selection set a --select text stands for.
+func selectionOf(text string) ast.SelectionSet {
+	q, err := parser.ParseQuery(&ast.Source{Input: "{ " + text + " }"})
+	if err != nil || len(q.Operations) != 1 {
+		return nil
+	}
+	return q.Operations[0].SelectionSet
 }
 
 // namesFragment reports whether a selection set spreads a named fragment,

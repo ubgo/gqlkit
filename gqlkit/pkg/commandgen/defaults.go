@@ -48,7 +48,13 @@ func (g *generator) asFlagText(a *commandspec.Arg, d any) (any, error) {
 		return d, nil // the text the file would hold
 	}
 	if s, isText := d.(string); isText && a.PlainList() {
-		if words := commandspec.ListItems(g.list, a, []string{s}); len(words) != 1 {
+		words := commandspec.ListItems(g.list, a, []string{s})
+		for _, w := range words {
+			if commandspec.EmptyItem(g.list, a, w) {
+				return nil, fmt.Errorf("%s has an empty item (%s is an empty list)", strconv.Quote(s), commandspec.EmptyList)
+			}
+		}
+		if len(words) != 1 {
 			items := make([]any, len(words))
 			for i, w := range words {
 				items[i] = w

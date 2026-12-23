@@ -1,10 +1,8 @@
 # Output and secrets
 
-How a generated command line prints its answers: built-in formats, table columns, fields, formats of your own and secret fields.
+How a generated command line prints its answers. Read [Getting started](getting-started.md) first.
 
-Read [Getting started](getting-started.md) first.
-
-Every snippet is a whole function from [`examples/commands/output`](../../examples/commands/output), `acme-env`, a small app for a project's variables (some secret) and API tokens; its test checks every transcript.
+Every snippet is a whole function from [`examples/commands/output`](../../examples/commands/output), `acme-env`, a small app for a project's variables (some secret) and API tokens; a test checks every transcript.
 
 ## Contents
 
@@ -23,7 +21,7 @@ Every snippet is a whole function from [`examples/commands/output`](../../exampl
 
 ## Before you start
 
-You need Go 1.25 and a clone of the repository. Start the fake API in one terminal and build the app in another:
+You need Go 1.25 and a clone of the repository. Start the fake API and, in another terminal, build the app:
 
 ```sh
 cd examples/commands/output
@@ -35,11 +33,11 @@ cd examples/commands/output
 go build -o acme-env . && export PATH="$PWD:$PATH"
 ```
 
-The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi/schema.graphqls). Every hook lives in [`gen/main.go`](../../examples/commands/output/gen/main.go); after changing one, run `go run ./gen`. The Go side is [`main.go`](../../examples/commands/output/main.go).
+The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi/schema.graphqls). Hooks live in [`gen/main.go`](../../examples/commands/output/gen/main.go) (then run `go run ./gen`), the Go side in [`main.go`](../../examples/commands/output/main.go).
 
 ## Step 1 — Know the built-in formats and their defaults
 
-A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a terminal gets a table for a list and JSON otherwise, a pipe compact JSON, so a script never parses a table. Rows with no plain field, and lists of lists, print as JSON with no `-o` (`--all` too), and `-o table` is refused with exit 2 before sending (in `api graphql` too), naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. `List.Output.Default.TTY` and `.Pipe` change these defaults; a command's `CommandOutput.Default` wins.
+A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a terminal gets a table for a list and JSON otherwise, a pipe compact JSON. Rows with no plain field, lists of lists and lists of objects beside plain values print as JSON with no `-o` (`--all` too), and `-o table` is refused with exit 2 before sending where the document tells; the generator's summary hints at such a command until a hook gives it columns. `List.Output.Default.TTY` and `.Pipe` change these defaults; a command's `CommandOutput.Default` wins.
 
 ```console
 $ acme-env variable get API_URL --project widgets --json
@@ -63,7 +61,7 @@ $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' -
 "SIGNING_KEY"
 ```
 
-An unknown format, or a `--jq` that does not parse or fails over every possible answer (`.name` of a list), is exit 2, nothing sent. Under `-o table` a plain `--jq` result (`.[0].id`, a list of values) prints as the text itself, like `jq -r`: no quotes, no ages, line breaks kept (a terminal gets no other control characters); objects go through the columns, and one with none of their fields is exit 12 (`output_failed`). Numbers keep every digit, sent or printed (a template prints `1.10` as `1.1`).
+An unknown format, or a `--jq` that does not parse or fails over every possible answer (`.name` of a list, `test("(")`), is exit 2, nothing sent. Under `-o table` a plain `--jq` result (`.[0].id`, a list of values) prints as the text itself, like `jq -r`: no quotes, no ages, line breaks kept (a terminal gets no other control characters). Objects with every field the command's columns read go through these; others (counts, a renamed field) show their plain fields. With none, or none a named format's columns read, it is exit 12 (`output_failed`). Numbers keep every digit, sent or printed (a template prints `1.10` as `1.1`).
 
 ## Step 2 — Change how JSON and YAML look
 
@@ -162,7 +160,7 @@ SIGNING_KEY   ••••••                   true    production
 feature.beta  on                       false   staging
 ```
 
-`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes up shows the selection's first three plain fields; columns a hook set are never cut, and where the request lacks the field a default table gives way to JSON. A single object is one row (a handler's or `--jq` object of objects: a row per key); `--no-headers` drops the title row. A plain value (a scalar, a list of strings) prints alone, one per line, untitled, so such a command has no `--no-headers`. Columns align by terminal width (CJK, emoji). Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
+`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes shows the selection's first three plain fields; columns a hook set are never cut, and where the request lacks the field a default table gives way to JSON. A single object is one row (a handler's or `--jq` object of objects: a row per key); `--no-headers` drops the title row. A plain value (a scalar, a list of strings) prints alone, one per line, untitled, so such a command has no `--no-headers`. Columns align by terminal width (CJK, emoji). Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
 
 ```console
 $ acme-env variable get DB_PASSWORD --project widgets -o table
@@ -181,7 +179,7 @@ t2  ci      40d ago
 
 ## Step 4 — Choose the fields a command prints
 
-A command asks for its item type's scalar fields and, two levels deep, those of the objects it holds, no type twice on the way down (a chain's `next`). `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows its top-level scalar fields (`""` restores the default). `acme-env` keeps the token out of `token list`:
+A command asks for its item type's scalar fields and, two levels deep, those of the objects it holds, no type twice on the way down (a chain's `next`). `Model.Select(c, "...")` sets that selection (`""` restores it), and the table's default columns with it; `--select` replaces it for one run, and a table then shows its top-level scalar fields; given empty it is exit 2. `acme-env` keeps the token out of `token list`:
 
 <!-- ds:block id=tokens-82rkm42g -->
 **tokens** · [`examples/commands/output/gen/main.go:144-153`](../../examples/commands/output/gen/main.go#L144-L153)

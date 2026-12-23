@@ -35,6 +35,11 @@ func (s *stage) beforeSend(doc string) error {
 // answerFits is beforeSend's check of the format against what the document
 // asks for, for a Result a handler prints too.
 func (s *stage) answerFits(doc string) error {
+	if s.readsPage() && !s.fieldsAdded() {
+		if err := s.inv.admitSelectItems(s.c, doc); err != nil {
+			return err
+		}
+	}
 	sh := printedShape(s.c, doc)
 	s.decided = sh.known
 	err := s.fit(sh)
@@ -262,6 +267,9 @@ func (s *stage) tableMisfit(sh rowShape) error {
 		if rows.nested || !output.TableFits(sh.value, o) {
 			return s.inv.noColumns(s.c)
 		}
+		if items, err := output.MaskedItems(sh.value, from, o.Mask); err == nil && mixedRows(items, o.Mask) {
+			return s.refused("some rows" + s.ofJQ() + " are objects and some are not")
+		}
 		return nil
 	case len(cols) == 0:
 		if rows.known && (rows.nested || rows.fields != nil && !hasPlain(rows)) {
@@ -284,6 +292,31 @@ func (s *stage) tableMisfit(sh rowShape) error {
 	return nil
 }
 
+// mixedRows reports whether some of the rows are objects and others plain
+// values or lists: no columns read both. Nulls and masked rows go with
+// either.
+func mixedRows(rows []any, mask string) bool {
+	objects, others := false, false
+	for _, r := range rows {
+		switch output.Plain(r).(type) {
+		case nil:
+		case map[string]any:
+			objects = true
+		default:
+			others = others || r != any(mask)
+		}
+	}
+	return objects && others
+}
+
+// ofJQ says that a value's rows are those of the --jq result, where they are.
+func (s *stage) ofJQ() specText {
+	if s.inv.g.jq == "" {
+		return ""
+	}
+	return " of the " + specText(s.inv.flagName(commandspec.FlagJQ)) + " result"
+}
+
 // rowsMisfit refuses a value in hand with a row none of the columns can
 // read.
 func (s *stage) rowsMisfit(v any, from string, cols []commandspec.Column) error {
@@ -291,10 +324,7 @@ func (s *stage) rowsMisfit(v any, from string, cols []commandspec.Column) error 
 	if err != nil {
 		return nil // the writer says why
 	}
-	row, columns := specText("a row"), "the "+specText(s.f.name)+" format's columns"
-	if s.inv.g.jq != "" {
-		row += " of the " + specText(s.inv.flagName(commandspec.FlagJQ)) + " result"
-	}
+	row, columns := "a row"+s.ofJQ(), "the "+specText(s.f.name)+" format's columns"
 	allFuncs := !slices.ContainsFunc(cols, func(col commandspec.Column) bool { return col.Func == nil })
 	for _, r := range rows {
 		if r == nil || r == any(s.inv.list.Secrets.Mask) {

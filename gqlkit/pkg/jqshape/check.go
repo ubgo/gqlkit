@@ -1,6 +1,7 @@
 package jqshape
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -31,6 +32,10 @@ type check struct {
 	either bool
 	// depth is how many functions of the expression's own are being read.
 	depth int
+	// wrong is the first argument that no value can make right, outside a
+	// try or a `?`: it is a mistake also where a run may never come to it
+	// (wrongArgument).
+	wrong *Reason
 }
 
 // Misses is what the expression makes of in, and why it can never work
@@ -46,11 +51,14 @@ func Misses(text string, in *Value, either bool) (*Value, string) {
 // Reads is what the expression makes of in at a run, and why it fails or
 // finds null at every one (nil when it may find something). An expression
 // that fails says so only for a value that is there: over null, or over a
-// list with no items, it may print nothing. fails tells the two apart.
+// list with no items, it may print nothing; but an argument no value can
+// make right (a pattern that is none) is said wherever it stands. fails
+// tells the two apart.
 func Reads(text string, in *Value) (out *Value, why *Reason, fails bool) {
-	out = (&check{either: true}).expression(text, in)
-	if out.fails != nil {
-		return out, out.fails, true
+	c := &check{either: true}
+	out = c.expression(text, in)
+	if why = cmp.Or(out.fails, c.wrong); why != nil {
+		return out, why, true
 	}
 	return out, out.absent, false
 }
@@ -210,8 +218,10 @@ func (c *check) query(q *gojq.Query, in *Value, s scope) *Value {
 	return out
 }
 
-// took adds what a part of the expression, read on its own, reads.
+// took adds what a part of the expression, read on its own, reads, and what
+// is wrong with it.
 func (c *check) took(part *check) {
+	c.wrong = cmp.Or(c.wrong, part.wrong)
 	c.reads = append(c.reads, part.reads...)
 	c.lists = append(c.lists, part.lists...)
 	c.iterated = append(c.iterated, part.iterated...)

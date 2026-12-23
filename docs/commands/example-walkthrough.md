@@ -551,7 +551,7 @@ $ acme user list --jq 'map(.name)'
 - **`Invert.Flag` and `BoolMap.Flag` rename the flag.** The generator copies them into the argument's `Flag`, so `Invert{Flag: "open"}` gives `--open` and the old `--done` is gone; a list made by hand sets both to the same name, or `Mount` refuses it.
 - **`@path` is for JSON flags and file arguments.** `--filter-json @filter.json` reads the file; a plain string flag sends `@notes.txt` as text. Make it a file argument (`Arg.File`) to read files.
 - **A file argument keeps the last newline.** `echo` adds one; trim it in a hook or the server, or write the file without one.
-- **`Lists.Comma` `all` splits every list flag.** A tag that holds a comma can then only be sent through `--input-json`.
+- **`Lists.Comma` `all` splits every list flag.** A tag that holds a comma, or an empty one, can then only be sent through `--input-json`.
 - **A hidden flag is hidden from most agents too.** Only `describe --json` lists a `HiddenFlag`; keep it for overrides people rarely need.
 - **A switch's `False` needs `=false`.** Without the flag, `Arg.Bool` sends the default, not `False`; give the argument a default if no flag should mean `False`.
 - **A default set in a hook is sent.** Moving `role` to `GUEST` changes what the server receives for every caller that leaves the flag out.

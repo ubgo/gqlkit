@@ -456,9 +456,12 @@ func round5ProbeFindings() []step {
 		refused("F63: an object without its fields", "deep -o tab2"),
 		refused("F63: api graphql", "api graphql --query '{ items { id name } int }' -o tab2"),
 	)
+	// Since J10 of blind test 8 the built-in table shows a result's own fields.
+	for _, own := range [][2]string{{"items --jq 'map({n:.id})' -o table", "N\n1\n2\n"}, {"items --jq '[.[]|{(.id):.name}]|add' -o table", "1  2\na  b\n"}} {
+		add(ln("F64, J10: a --jq result with fields of its own", own[0]).answer(two).exits(0).prints(own[1]))
+	}
 	for _, line := range []string{
-		"items --jq 'map({n:.id})' -o table", "items --jq 'map({n:.id})' -o tab2", "items --jq to_entries -o table",
-		"items --jq '[.[]|{(.id):.name}]|add' -o table", "items --jq '{}' -o table", "items --jq 'map({n:.id})' -o ids",
+		"items --jq 'map({n:.id})' -o tab2", "items --jq '{}' -o table", "items --jq 'map({n:.id})' -o ids",
 	} {
 		add(ln("F64: a --jq result without the table's fields", line).answer(two).exits(12).says("output_failed").prints(""))
 	}

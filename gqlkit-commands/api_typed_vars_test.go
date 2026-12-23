@@ -15,10 +15,11 @@ scalar Dec
 scalar Yes
 scalar When
 scalar Day
+scalar Zip
 scalar Plain
 enum Color { RED DARK_BLUE }
 type Query {
-  fColor(v: Color): Int fBig(v: Big): Int fDec(v: Dec): Int fYes(v: Yes): Int fWhen(v: When): Int fDay(v: Day): Int fPlain(v: Plain): Int
+  fColor(v: Color): Int fBig(v: Big): Int fDec(v: Dec): Int fYes(v: Yes): Int fWhen(v: When): Int fDay(v: Day): Int fZip(v: Zip): Int fPlain(v: Plain): Int
   take(id: ID!): Int
 }
 `
@@ -31,6 +32,7 @@ var typedVarWords = map[string][]string{
 	"Yes":   {"true", "false", "TRUE", "t", "maybe"},
 	"When":  {"7d", "2030-01-02T03:04:05Z", "2030-01-02", "x", "5"},
 	"Day":   {"7d", "2030-01-02", "x", "20300102"},
+	"Zip":   {"12345", "x", " 7", "true", "null", `{"a":1}`, `"q"`, "[1]"},
 }
 
 // TestAVariableIsReadAsTheFlag (blind test 7, I43): a text for an enum or a
@@ -80,11 +82,13 @@ func TestAVariableIsReadAsTheFlag(t *testing.T) {
 // Config.Scalars gives no kind keeps the JSON it was given.
 func TestAVariableOfAScalarWithNoKindIsTheServers(t *testing.T) {
 	t.Parallel()
-	list := decodeList(t, typedVarsList(t, "Plain", false))
-	for word, want := range map[string]string{`{"a":1}`: `{"a":1}`, "5": "5", "x": `"x"`} {
-		r := runJSONList(t, list, "", "", nil, "api", "graphql", "--query", "query($v: Plain) { fPlain(v: $v) }", "--var", "v="+word)
-		if b, _ := json.Marshal(r.sent["v"]); r.code != 0 || string(b) != want {
-			t.Errorf("%s: exit %d, sent %s: %s", word, r.code, b, r.stderr)
+	for _, hooked := range []bool{false, true} {
+		list := decodeList(t, typedVarsList(t, "Plain", hooked))
+		for word, want := range map[string]string{`{"a":1}`: `{"a":1}`, "5": "5", "x": `"x"`} {
+			r := runJSONList(t, list, "", "", nil, "api", "graphql", "--query", "query($v: Plain) { fPlain(v: $v) }", "--var", "v="+word)
+			if b, _ := json.Marshal(r.sent["v"]); r.code != 0 || string(b) != want {
+				t.Errorf("%s (hooked %v): exit %d, sent %s: %s", word, hooked, r.code, b, r.stderr)
+			}
 		}
 	}
 }
@@ -94,7 +98,7 @@ func TestAVariableOfAScalarWithNoKindIsTheServers(t *testing.T) {
 func typedVarsList(t *testing.T, typ string, hooked bool) []byte {
 	t.Helper()
 	return genListWith(t, typedVarsSDL, commandgen.Config{Scalars: map[string]string{
-		"Big": commandspec.ArgInt, "Dec": commandspec.ArgFloat, "Yes": commandspec.ArgBool, "When": commandspec.ArgTime, "Day": commandspec.ArgDate,
+		"Big": commandspec.ArgInt, "Dec": commandspec.ArgFloat, "Yes": commandspec.ArgBool, "When": commandspec.ArgTime, "Day": commandspec.ArgDate, "Zip": commandspec.ArgString,
 	}}, hook(func(m *commandgen.Model) error {
 		m.App.Name = "acme"
 		m.Add(&commandspec.Command{Name: "probe call", Kind: commandspec.KindCustom, Summary: "Not used", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
@@ -102,6 +106,8 @@ func typedVarsList(t *testing.T, typ string, hooked bool) []byte {
 		resolveAll(m, "id", &commandspec.Resolve{Uses: []string{"given"}, Query: fmt.Sprintf("query($given: %s) { f%s(v: $given) }", typ, typ), Pick: ".f" + typ})
 		if a := m.Field("f" + typ).Arg("v"); hooked && typ == "Color" {
 			a.Choices = []string{"DARK_BLUE"}
+		} else if hooked && (typ == "Zip" || typ == "Plain") {
+			a.Kind = commandspec.ArgInt
 		} else if hooked {
 			a.Kind = commandspec.ArgString
 		}

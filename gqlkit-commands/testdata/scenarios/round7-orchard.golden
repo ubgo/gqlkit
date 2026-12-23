@@ -150,9 +150,10 @@ $ orchard stats -o table --jq
 
 ## I59: a Go column beside columns with no field
 $ orchard tree get t1 --jq '{x:1}' -o table
-exit: 12
-stderr:
-  | {"code":"output_failed","message":"the request was answered, but printing it failed: tree get: format table cannot print this answer: a row of the --jq result has no field the table format's columns read; use -o json","exit":12}
+exit: 0
+stdout:
+  | X
+  | 1
 request 1: query { currentOrchard { id } }
   variables: null
 request 2: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }

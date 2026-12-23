@@ -55,28 +55,42 @@ func (g *generator) fillInputs() {
 
 // fillTypes fills List.Types: every enum and custom scalar an argument of a
 // generated command has in the schema, where the list says nothing of it
-// or something else.
+// or something else, and every scalar Config.Scalars says is text
+// (commandspec.ArgString): a scalar it does not name has a text flag too,
+// but its JSON may be anything.
 func (g *generator) fillTypes() {
 	g.list.Types = nil
-	for _, c := range g.list.Commands {
-		op := g.operationOf(c.Document)
-		if op == nil {
-			continue
+	add := func(name string) {
+		d := g.schema.Types[name]
+		if d == nil || d.Kind != ast.Enum && d.Kind != ast.Scalar || slices.Contains(builtinScalars, name) {
+			return
 		}
-		for _, v := range op.VariableDefinitions {
-			name := v.Type.Name()
-			d := g.schema.Types[name]
-			if d == nil || d.Kind != ast.Enum && d.Kind != ast.Scalar || slices.Contains(builtinScalars, name) {
-				continue
+		want := &commandspec.InputField{Name: name, Type: name, Kind: g.typeKind(name), Choices: enumValues(d)}
+		_, named := g.cfg.Scalars[name]
+		isText := named && want.Kind == commandspec.ArgString
+		if has := g.list.TypeNamed(name); has != nil && has.Kind == want.Kind && slices.Equal(has.Choices, want.Choices) && !isText {
+			return
+		}
+		if want.Kind == commandspec.ArgString && !named {
+			want.Kind = commandspec.ArgJSON
+		}
+		if g.list.Types == nil {
+			g.list.Types = map[string]*commandspec.InputField{}
+		}
+		g.list.Types[name] = want
+	}
+	for _, c := range g.list.Commands {
+		if op := g.operationOf(c.Document); op != nil {
+			for _, v := range op.VariableDefinitions {
+				add(v.Type.Name())
 			}
-			want := &commandspec.InputField{Name: name, Type: name, Kind: g.typeKind(name), Choices: enumValues(d)}
-			if has := g.list.TypeNamed(name); has != nil && has.Kind == want.Kind && slices.Equal(has.Choices, want.Choices) {
-				continue
+		}
+	}
+	for _, in := range g.list.Inputs {
+		for _, f := range in.Fields {
+			if f.Kind == commandspec.ArgString {
+				add(commandspec.NamedType(f.Type))
 			}
-			if g.list.Types == nil {
-				g.list.Types = map[string]*commandspec.InputField{}
-			}
-			g.list.Types[name] = want
 		}
 	}
 }

@@ -335,6 +335,9 @@ $ two mapped --dry-run
   exit 0
   | {"operation":"mapped","kind":"query","document":"query($replace: String!, $apply: Boolean, $mode: String) { mapped(replace: $replace, apply: $apply, mode: $mode) }","variables":{"apply":true,"replace":"yes!"}}
 + --replace --mode ALPHA
+  exit 0
+  | {"operation":"mapped","kind":"query","document":"query($replace: String!, $apply: Boolean, $mode: String) { mapped(replace: $replace, apply: $apply, mode: $mode) }","variables":{"mode":"Alpha","replace":"yes!"}}
++ --replace --mode gamma
   exit 2
   stderr:
   | {"code":"usage","message":"--mode must be one of Alpha, beta","exit":2}

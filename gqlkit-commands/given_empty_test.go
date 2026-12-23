@@ -104,6 +104,53 @@ func TestAFlagGivenEmptyIsNotLeftOut(t *testing.T) {
 	}
 }
 
+// TestEveryTextFlagGivenEmptyIsRefused (class guard, blind test 8, J11): the
+// output page said that --select "" restores the default selection; it was a
+// refusal that spoke of a selection. Every flag of the runner's that takes a
+// text or a number, given empty or blank, is refused naming it, nothing
+// sent: --select "$FIELDS" with FIELDS not set is a mistake, as -o "" is.
+func TestEveryTextFlagGivenEmptyIsRefused(t *testing.T) {
+	t.Parallel()
+	list := genListWith(t, `type Item { id: ID! name: String } type Page { rows: [Item!]! totalPages: Int! } type Query { rows(page: Int, limit: Int): Page! } type Mutation { drop(id: ID!): Boolean }`, commandgen.Config{}, hook(func(m *commandgen.Model) error {
+		m.App.Name = "acme"
+		if err := m.Page(m.Field("rows"), commandspec.PagingSpec{Style: "page", Page: "page", Limit: "limit", Items: ".rows", TotalPages: ".totalPages"}); err != nil {
+			return err
+		}
+		m.Field("drop").Confirm = &commandspec.Confirm{Match: "id"}
+		return do(m.Positional(m.Field("drop"), "id"))
+	}))
+	query := []string{"api", "graphql", "--query", "query($v: Int) { rows(page: $v) { totalPages } }"}
+	for flag, cmd := range map[string][]string{
+		"--select": {"rows"}, "--output": {"rows"}, "--jq": {"rows"}, "--limit": {"rows"}, "--confirm": {"drop", "3"},
+		"--query": {"api", "graphql"}, "--file": {"api", "graphql"}, "--var": query, "--var-stdin": query,
+	} {
+		for _, empty := range []string{"", " "} {
+			for _, more := range [][]string{nil, {"--dry-run"}} {
+				for _, given := range [][]string{{flag, empty}, {flag + "=" + empty}} {
+					e := newEnv(t, list)
+					args := slices.Concat(cmd, given, more)
+					r := e.run("5", args...)
+					want := commandspec.ExitUsage
+					if flag == "--confirm" {
+						want = commandspec.ExitConfirmationRequired // as any value that does not match
+					}
+					if r.code != want || r.stdout != "" || len(e.fake.requests()) > 0 || !strings.Contains(r.stderr, flag) {
+						t.Errorf("%q: exit %d %q %s", args, r.code, r.stdout, r.stderr)
+					}
+					if slices.Contains([]string{"--select", "--output", "--jq", "--query", "--file"}, flag) && !strings.Contains(r.stderr, "is empty: give a value, or leave the flag out") {
+						t.Errorf("%q does not say that it is empty: %s", args, r.stderr)
+					}
+				}
+			}
+		}
+	}
+	// The other source of the document does not make up for it.
+	e := newEnv(t, list)
+	if r := e.run("query { rows { totalPages } }", "api", "graphql", "--query=", "--file", "-"); r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, "--query is empty") {
+		t.Errorf("--query= beside --file: exit %d %s", r.code, r.stderr)
+	}
+}
+
 // nameOfField is the name of the list's command of a root field.
 func nameOfField(t *testing.T, list []byte, field string) string {
 	t.Helper()

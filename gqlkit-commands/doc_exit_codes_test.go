@@ -265,7 +265,7 @@ func docExits() []docExit {
 			{"agents.md", "both are then unknown commands, "},
 		}},
 		{exit: commandspec.ExitOutputFailed, run: shopRun(answer("orders", `{"data":{"orders":{"edges":[{"node":{"id":"o1"},"cursor":"c"}],"pageInfo":{"hasNextPage":false}}}}`), "order", "list", "-o", "table", "--jq", "[.edges[].node, 1]"), claims: []docClaim{
-			{"agents.md", "objects go through the columns ("}, {"output.md", "objects go through the columns, and one with none of their fields is "},
+			{"output.md", "With none, or none a named format's columns read, it is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "get", "o1", "--id", "o2"), claims: []docClaim{
 			{"generator.md", "the word or the flag, not both: "}, {"hooks.md", "both at once is "},
@@ -319,14 +319,17 @@ func docExits() []docExit {
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "run", "--size", "xl"), claims: []docClaim{
 			{"generator.md", "with a value outside `Choices` ("},
 		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--select", ""), claims: []docClaim{
+			{"output.md", "given empty it is "},
+		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "boxes", "-o", "table"), claims: []docClaim{
 			{"output.md", "`-o table` is refused with "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--jq", ".["), claims: []docClaim{
-			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list), is "},
+			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list, `test(\"(\")`), is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--jq", ".name"), claims: []docClaim{
-			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list), is "},
+			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list, `test(\"(\")`), is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "-o", "names"), claims: []docClaim{
 			{"output.md", "a range over one object) is refused with "},
@@ -444,7 +447,7 @@ func docExits() []docExit {
 			{"agents.md", "An empty or blank required secret or ID is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "list", "--first", "1", "--first", "2"), claims: []docClaim{
-			{"flags.md", "A one-value flag given twice is "}, {"input.md", "A value the rules refuse ends the run with "},
+			{"flags.md", "A one-value flag given twice is "}, {"input.md", "A value they refuse is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `{"user":"a","tags":[{}]}`), claims: []docClaim{
 			{"generator.md", "A call lacking one is "},
@@ -454,7 +457,7 @@ func docExits() []docExit {
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: func(t *testing.T) (int, int) {
 			return runIn(newEnv(t, keepList(t, "conn", commandspec.PagingSpec{Style: commandspec.PagingCursor, Cursor: "after", Next: ".nodes[-1].id", Items: ".nodes"})), "", "conn", "list", "--all", "--select", "name")
-		}, claims: []docClaim{{"paging.md", "must stay, else "}}},
+		}, claims: []docClaim{{"paging.md", "without `@skip`: else "}}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, strings.Repeat("x", 4<<20+1), "sign-in", "--password-stdin"), claims: []docClaim{
 			{"input.md", "Longer input is "},
 		}},

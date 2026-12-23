@@ -116,7 +116,10 @@ func pageShape(c *commandspec.Command, sh rowShape) rowShape {
 // known is false for a fragment the document lacks.
 func (s rowShape) read(set ast.SelectionSet) (map[string]bool, bool) {
 	out := map[string]bool{}
-	known := eachField(set, s.frags, func(f *ast.Field) {
+	known := eachAsked(set, s.frags, func(f *ast.Field, when asked) {
+		if when == askedNever {
+			return
+		}
 		out[responseKey(f)] = out[responseKey(f)] || len(f.SelectionSet) == 0
 	})
 	if !known {
@@ -128,8 +131,8 @@ func (s rowShape) read(set ast.SelectionSet) (map[string]bool, bool) {
 // child is the selection of one response name, fragments followed: the
 // fields of every place that asks for it, merged.
 func (s rowShape) child(set ast.SelectionSet, name string) (inner ast.SelectionSet, found bool) {
-	eachField(set, s.frags, func(f *ast.Field) {
-		if responseKey(f) == name {
+	eachAsked(set, s.frags, func(f *ast.Field, when asked) {
+		if responseKey(f) == name && when != askedNever {
 			inner, found = append(inner, f.SelectionSet...), true
 		}
 	})

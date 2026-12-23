@@ -147,7 +147,7 @@ func checkGoValues(t *testing.T, e *env, c *Ctx, kinds []string) {
 					switch {
 					case strings.HasPrefix(k, "l") || k == "g":
 						want = strings.Replace(want, "null", "[]", 1)
-					case k != "d" && k != "c":
+					case k != "d":
 						want, wantErr = "", errors.New("a list where none goes")
 					}
 				}

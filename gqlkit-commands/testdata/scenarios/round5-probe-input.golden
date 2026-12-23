@@ -239,11 +239,11 @@ $ probe put --input-json
 + '{"grid":[[null]]}'
   exit 2
   stderr:
-  | {"code":"usage","message":"put: input.grid[0][0] is null, and its list takes no null items: give it in --input-json","exit":2}
+  | {"code":"usage","message":"put: input.grid[0][0] is null, and its list takes no null items; it came from --input-json","exit":2}
 + '{"grid":[null]}'
   exit 2
   stderr:
-  | {"code":"usage","message":"put: input.grid[0] is null, and its list takes no null items: give it in --input-json","exit":2}
+  | {"code":"usage","message":"put: input.grid[0] is null, and its list takes no null items; it came from --input-json","exit":2}
 + '{"grid":[[2147483648]]}'
   exit 2
   stderr:
@@ -267,7 +267,7 @@ $ probe put --input-json
 + '{"sizes":[null]}'
   exit 2
   stderr:
-  | {"code":"usage","message":"put: input.sizes[0] is null, and its list takes no null items: give it in --input-json","exit":2}
+  | {"code":"usage","message":"put: input.sizes[0] is null, and its list takes no null items; it came from --input-json","exit":2}
 + '{"next":{"next":{"i":"x"}}}'
   exit 2
   stderr:

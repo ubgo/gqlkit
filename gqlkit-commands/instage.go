@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -157,6 +156,9 @@ func (inv *invocation) admitItems(a *commandspec.Arg, words []string, label spec
 		if err := emptySecret(&commandspec.Arg{Type: item, Required: strings.HasSuffix(item, "!")}, s, inText, at.nth(i).at); err != nil {
 			return nil, err
 		}
+		if commandspec.EmptyItem(inv.list, a, s) {
+			return nil, emptyItem(label)
+		}
 		v, err := inv.admitWord(a, s, label)
 		if err == nil && a.Kind == commandspec.ArgJSON && !inv.walkedLater(a) {
 			v, err = inv.admitTyped(w, leafOf(a), item, v, at.nth(i))
@@ -167,6 +169,13 @@ func (inv *invocation) admitItems(a *commandspec.Arg, words []string, label spec
 		out = append(out, v)
 	}
 	return out, w.nullHere()
+}
+
+// emptyItem refuses a list's item with no text where that is no value: sent
+// or dropped, an unset variable would change what a filter or a mutation is
+// about.
+func emptyItem(label specText) error {
+	return usage("%s has an empty item: take it out, or give %s alone for an empty list", label, specText(commandspec.EmptyList))
 }
 
 // admitSecret takes a secret's text read from stdin or a prompt. An empty
@@ -200,46 +209,24 @@ func secretNotJSON(label specText) error {
 	return usage("%s takes JSON; what it read is not JSON (not shown: it is secret)", label)
 }
 
-// jsonHead is how much of a JSON input is looked at before the rest is
-// read.
-const jsonHead = 512
-
 // admitStart looks at the start of stdin before a's JSON is read from it,
 // and refuses one whose first character cannot begin a JSON value: no more
-// is read (a stream may be big, or never end). Any other start is let
-// through: it may be JSON, or another message says better what is wrong.
+// is read (a stream may be big, never end, or be a terminal's).
 func (inv *invocation) admitStart(a *commandspec.Arg, label specText) error {
 	if !takesJSON(a) {
 		return nil
 	}
-	inv.prompting.Lock()
-	if inv.stdinTaken != nil {
-		inv.prompting.Unlock()
-		return nil
-	}
-	head, err := inv.await(func() (string, error) {
-		// What stops it (the end, a read error) is met again by readStdin.
-		b, _ := inv.reader().Peek(jsonHead)
-		return string(b), nil
-	})
-	inv.prompting.Unlock()
-	if err != nil {
+	head, starts, err := inv.jsonStart()
+	if err != nil || starts {
 		return err
 	}
-	start := strings.TrimLeft(strings.TrimPrefix(head, byteOrderMark), " \t\r\n")
-	for i, r := range start {
-		if r == utf8.RuneError && (len(head) < jsonHead || len(start)-i >= utf8.UTFMax) {
-			return nil // not UTF-8, unless the look cut a character
-		}
-	}
-	if start == "" || strings.IndexByte("{[\"-0123456789tfn", start[0]) >= 0 {
-		return nil
-	}
 	if a.Secret {
-		return secretNotJSON(label)
+		return cmp.Or(utf8Text(specText("--"+a.Flag+"-stdin"), head), secretNotJSON(label))
 	}
-	_, size := utf8.DecodeRuneInString(start)
-	_, err = decodeInput([]byte(head[:len(head)-len(start)+size]))
+	if err := utf8Text(label, head); err != nil {
+		return err
+	}
+	_, err = decodeInput([]byte(head))
 	return notJSON(label, err)
 }
 
@@ -295,11 +282,6 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 			return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 		}
 		return v, cmp.Or(intRange(a, v, label), inv.amongChoices(a, s, label))
-	case commandspec.ArgEnum:
-		if ch, ok := commandspec.MatchChoice(a.Choices, s, commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)); ok {
-			return ch, nil
-		}
-		return nil, notAChoice(label, a.Choices)
 	case commandspec.ArgTime, commandspec.ArgDate:
 		v, err := inv.admitWhen(label, s, a.Kind)
 		return v, cmp.Or(err, inv.amongChoices(a, s, label))
@@ -320,16 +302,24 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		}
 		return v, nil
 	}
-	return s, inv.amongChoices(a, s, label)
+	return inv.choice(a, s, label)
 }
 
-// amongChoices refuses a value of any kind but an enum's that is none of
-// the argument's choices (Arg.Choices); s is the text it was given as.
-func (inv *invocation) amongChoices(a *commandspec.Arg, s string, label specText) error {
-	if commandspec.TakesChoice(inv.list, a, s, inv.clock()) {
-		return nil
+// choice is the choice a text or an enum value names, as the app wrote it
+// (the text itself where the argument has none).
+func (inv *invocation) choice(a *commandspec.Arg, s string, label specText) (any, error) {
+	ch, ok := commandspec.TakesChoice(inv.list, a, s, inv.clock())
+	if !ok || a.Kind == commandspec.ArgEnum && len(a.Choices) == 0 {
+		return nil, notAChoice(label, a.Choices)
 	}
-	return notAChoice(label, a.Choices)
+	return ch, nil
+}
+
+// amongChoices refuses a number or a time that is none of the argument's
+// choices (Arg.Choices); s is the text it was given as.
+func (inv *invocation) amongChoices(a *commandspec.Arg, s string, label specText) error {
+	_, err := inv.choice(a, s, label)
+	return err
 }
 
 // kindNoun is what a whole number, a number and a bool take, in words.

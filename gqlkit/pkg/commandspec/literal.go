@@ -90,8 +90,13 @@ func ReadTime(s, kind string, relative bool, now time.Time) (string, bool) {
 	return t.Format(layout), ok
 }
 
+// ageText is an age as TimeForms names it: hours, minutes and seconds
+// ("1h30m"), or a number of days or weeks alone. A Go duration takes more: a
+// bare 0 (an unset counter would mean now) and units below a second.
+var ageText = regexp.MustCompile(`^(?:(?:(?:\d+\.?\d*|\.\d+)[hms])+|(?:\d+\.?\d*|\.\d+)[dw])$`)
+
 // relativeTime reads an age: no sign or "-" is that long ago, "+" that long
-// ahead. A negative age is refused, so "--24h" cannot mean the future.
+// ahead. A second sign is refused, so "--24h" cannot mean the future.
 func relativeTime(s string, now time.Time) (time.Time, bool) {
 	sign := time.Duration(-1)
 	switch {
@@ -101,7 +106,7 @@ func relativeTime(s string, now time.Time) (time.Time, bool) {
 		s = s[1:]
 	}
 	d, ok := ReadAge(s)
-	if !ok || d < 0 || strings.HasPrefix(s, "+") || strings.HasPrefix(s, "-") {
+	if !ok || !ageText.MatchString(s) {
 		return time.Time{}, false
 	}
 	return now.Add(sign * d).UTC(), true
@@ -110,7 +115,8 @@ func relativeTime(s string, now time.Time) (time.Time, bool) {
 // ageUnits are the suffixes of an age that time.ParseDuration does not know.
 var ageUnits = map[string]time.Duration{"d": 24 * time.Hour, "w": 7 * 24 * time.Hour}
 
-// ReadAge reads a Go duration or a number of days ("7d") or weeks ("2w").
+// ReadAge reads a length of time: a Go duration (0 and "500ms" too) or a
+// number of days ("7d") or weeks ("2w"). An age (ReadTime) takes fewer forms.
 // A number of days that is not finite or does not fit a time.Duration is
 // refused: converting it would give an arbitrary time.
 func ReadAge(s string) (time.Duration, bool) {
@@ -218,7 +224,7 @@ func (ck *checker) literal(a *Arg, leaf *InputField, typ string, v any) string {
 	if s, ok := v.(string); ok {
 		return ck.word(one, s)
 	}
-	return data(one, v)
+	return data(ck.list, one, v)
 }
 
 // word says why the text s can not be sent for a, one value of its kind.
@@ -240,7 +246,7 @@ func (ck *checker) word(a *Arg, s string) string {
 		if !ok {
 			return shown + "is not a whole number"
 		}
-		return data(a, n)
+		return data(ck.list, a, n)
 	case a.Kind == ArgFloat:
 		if _, ok := ReadWord(a.Kind, s); !ok {
 			return shown + "is not a number"
@@ -254,7 +260,7 @@ func (ck *checker) word(a *Arg, s string) string {
 			return shown + "is not a " + a.Kind + " (" + TimeForms(ck.list, a.Kind) + ")"
 		}
 	}
-	if !TakesChoice(ck.list, a, s, time.Unix(0, 0)) {
+	if _, ok := TakesChoice(ck.list, a, s, time.Unix(0, 0)); !ok {
 		return shown + "is not one of its choices"
 	}
 	return ""
@@ -283,38 +289,51 @@ func MatchChoice(choices []string, s string, fold bool) (string, bool) {
 	return found, found != ""
 }
 
-// TakesChoice reports whether s, a text of argument a's kind, is one of its
-// Choices (any text is where it has none): the same value however it is
-// written (05 and 5, an age and the time it means at now), an enum's in any
-// case where the list says so.
-func TakesChoice(l *List, a *Arg, s string, now time.Time) bool {
-	if len(a.Choices) > 0 && a.Kind == ArgEnum {
-		_, ok := MatchChoice(a.Choices, s, IsTrue(l.Flags.Enums.CaseInsensitive))
-		return ok
+// TakesChoice is the choice of argument a that s, a text of its kind, names
+// (s itself where it has none), and whether there is one: a text's or an
+// enum's in any case where the list says so (MatchChoice), any other kind's
+// by its value, however it is written (05 and 5, an age and the time it
+// means at now).
+func TakesChoice(l *List, a *Arg, s string, now time.Time) (choice string, ok bool) {
+	if len(a.Choices) == 0 {
+		return s, true
 	}
-	return len(a.Choices) == 0 || slices.ContainsFunc(a.Choices, func(ch string) bool {
-		switch {
-		case ch == s:
-			return true
-		case a.Kind == ArgTime || a.Kind == ArgDate:
-			relative := IsTrue(l.Flags.Time.Relative)
-			t, okT := ReadTime(ch, a.Kind, relative, now)
-			u, okU := ReadTime(s, a.Kind, relative, now)
-			return okT && okU && t == u
+	var same func(string) bool
+	switch a.Kind {
+	case ArgTime, ArgDate:
+		relative := IsTrue(l.Flags.Time.Relative)
+		t, isTime := ReadTime(s, a.Kind, relative, now)
+		same = func(ch string) bool {
+			u, ok := ReadTime(ch, a.Kind, relative, now)
+			return isTime && ok && t == u
 		}
-		v, okV := ReadWord(a.Kind, ch)
-		w, okW := ReadWord(a.Kind, s)
-		if n, isNumber := v.(json.Number); isNumber && okV && okW {
-			x, _ := n.Float64()
-			y, _ := w.(json.Number).Float64()
-			return x == y
+	case ArgInt, ArgFloat:
+		v, isNumber := ReadWord(a.Kind, s)
+		same = func(ch string) bool {
+			w, ok := ReadWord(a.Kind, ch)
+			if !isNumber || !ok {
+				return false
+			}
+			if n, exact := v.(json.Number); exact {
+				x, _ := n.Float64()
+				y, _ := w.(json.Number).Float64()
+				return x == y
+			}
+			return v == w
 		}
-		return okV && okW && v == w
-	})
+	default:
+		return MatchChoice(a.Choices, s, IsTrue(l.Flags.Enums.CaseInsensitive))
+	}
+	for _, ch := range a.Choices {
+		if ch == s || same(ch) {
+			return ch, true
+		}
+	}
+	return "", false
 }
 
 // data says why v, a value that is no text, can not be sent for a.
-func data(a *Arg, v any) string {
+func data(l *List, a *Arg, v any) string {
 	if a.Secret || a.File || a.Kind == ArgJSON || a.Kind == ArgObject {
 		return ""
 	}
@@ -344,16 +363,16 @@ func data(a *Arg, v any) string {
 	case ArgString:
 		if named == "ID" && !isWhole {
 			takes = "text or a whole number"
-		} else if named == "String" {
+		} else if l.IsText(named) {
 			takes = "text"
 		}
 	default: // an enum, a time or a date
 		takes = "text"
 	}
-	switch {
-	case takes != "":
+	if takes != "" {
 		return string(b) + " is not " + takes
-	case !TakesChoice(&List{}, a, string(b), time.Time{}):
+	}
+	if _, ok := TakesChoice(&List{}, a, string(b), time.Time{}); !ok {
 		return string(b) + " is not one of its choices"
 	}
 	return ""
@@ -375,6 +394,9 @@ func (ck *checker) valueText(a *Arg, s string) string {
 	one := *a
 	one.Type, one.Required = NamedType(a.Type), a.Required && !a.List
 	for _, item := range ListItems(ck.list, a, []string{s}) {
+		if EmptyItem(ck.list, a, item) {
+			return strconv.Quote(s) + " has an empty item (" + EmptyList + " is an empty list)"
+		}
 		if why := ck.word(&one, item); why != "" {
 			return why
 		}
@@ -404,32 +426,51 @@ func (c *Command) ValueRepeats(value string) bool {
 	return repeats
 }
 
+// EmptyList is the text that gives a list flag or word no items ("[]"),
+// where no item may be that text (ListItems).
+const EmptyList = "[]"
+
 // ListItems are the items of argument a's words: for a list, each word
 // split at its commas as List.Flags.Lists.Comma says (CommaAll every list,
-// CommaEnums only a list of choices). The commas inside JSON are its own.
+// CommaEnums only a list of enum values). The commas inside JSON are its
+// own. An empty item stays one, for the caller to refuse (EmptyItem).
 func ListItems(l *List, a *Arg, words []string) []string {
 	if !a.List || a.Kind == ArgJSON {
 		return words
 	}
-	return SplitItems(l.Flags.Lists.Comma, words, a.Kind == ArgEnum)
+	return SplitItems(l.Flags.Lists.Comma, words, a.Kind == ArgEnum, a.anyText())
 }
 
 // SplitItems is ListItems of a list of the given comma rule; choices says
-// whether it is a list of choices.
-func SplitItems(comma string, words []string, choices bool) []string {
-	if comma != CommaAll && (comma != CommaEnums || !choices) {
+// whether it is a list of choices, anyText whether an item may be any text.
+func SplitItems(comma string, words []string, choices, anyText bool) []string {
+	splits := comma == CommaAll || comma == CommaEnums && choices
+	switch {
+	case len(words) == 1 && strings.TrimSpace(words[0]) == EmptyList && (splits || !anyText):
+		return []string{}
+	case !splits:
 		return words
 	}
 	var out []string
 	for _, w := range words {
 		for _, p := range strings.Split(w, ",") {
-			if p = strings.TrimSpace(p); p != "" {
-				out = append(out, p)
-			}
+			out = append(out, strings.TrimSpace(p))
 		}
 	}
 	return out
 }
+
+// EmptyItem reports whether an item of ListItems is a mistake for being
+// empty, not a value (an unset variable, "a,,b"): any where the list splits
+// at commas or takes no text of any kind. Only where one word is one item of
+// text is "" the text it is.
+func EmptyItem(l *List, a *Arg, item string) bool {
+	comma := l.Flags.Lists.Comma
+	return strings.TrimSpace(item) == "" && a.PlainList() && (comma == CommaAll || !a.anyText())
+}
+
+// anyText reports whether an argument's value may be any text.
+func (a *Arg) anyText() bool { return a.Kind == ArgString && len(a.Choices) == 0 }
 
 // PlainValue is a value written in a schema or a document (a default) as a
 // plain JSON value: an empty list is an empty list, never nil (no value),

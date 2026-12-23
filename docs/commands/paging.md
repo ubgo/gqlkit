@@ -447,7 +447,7 @@ Argument names may be input-object fields (`pagination.limit`); a paged run fill
 | `--all --limit N` | every page until N items, above `MaxItems` too; a `null` item or `edges` node counts and prints |
 | the API's position (`--after`, `--offset`, `--page-no`), or its default | the run starts there; past the first page number, in the API's own page size |
 | the API's page size (`--first`, `--page-size`) | the run asks for that size (capped by `Max`) |
-| `--select` | the fields of one item; those the paging reads (`.nodes[-1].id`) must stay, else exit 2 |
+| `--select` | the fields of one item; those the paging (`.nodes[-1].id`), or `Items` under any format but JSON and YAML, reads must stay, unaliased, without `@skip`: else exit 2 |
 
 ## Arguments named like the runner's flags
 
@@ -455,7 +455,7 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 
 ## Pitfalls
 
-- **Without `--all` or `--limit`, the output is the server's page** (`{"nodes":[...],"pageInfo":{...}}`), not items: pass `--limit N`, `--all` or `--jq '.nodes[]'`.
+- **Without `--all` or `--limit`, the output is the server's page**, not items: pass `--limit N`, `--all` or `--jq '.nodes[]'`.
 - **A style alone needs the whole shape:**
 
   ```
@@ -464,7 +464,7 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 
 - **The page style must know its end.** Name `HasNext`, `TotalPages` or `Limit`, or generation fails: `Page reports: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end`.
 - **Pages from 0 need `Start: commandspec.Ptr(0)`,** or page 0 is skipped.
-- **A server that sends fewer items than asked, without saying so, ends offset paging early** (and page with only `Limit`): one that answers at most 50 when asked for 500 looks finished after one page. Set `Max`.
+- **A server that silently sends fewer items than asked ends offset paging early** (and page with only `Limit`): one that caps 500 at 50 looks finished after one page. Set `Max`.
 - **One `--limit` can be two things.** On `customer list`, `--limit 100` reads one page of 100. A size in an input object's JSON (`--page-json '{"limit":20}'`) or from `Ctx.CallAll` stays the page size; `--limit` is then only the stop.
 - **A failing page in a pipe leaves earlier pages printed.** Check the exit code.
 

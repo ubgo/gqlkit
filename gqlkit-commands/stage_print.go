@@ -9,6 +9,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/jqshape"
 )
 
 // The printing half of the output stage (stage.go): what a Result, a value of
@@ -190,8 +191,10 @@ func (s *stage) print(data any, field string, records bool) error {
 // printJQ runs --jq once over the value and prints each result, all or,
 // when a format cannot print one of them, none. Under a table a plain
 // result (a scalar, a list of plain values) prints as the text it is
-// (output.WriteText); objects go through the table's columns (exit 12
-// when they cannot read them).
+// (output.WriteText); objects go through the command's columns where they
+// have the fields those read (columnsFit), else each of their own plain
+// fields is a column. A named format's own columns always hold (exit 12
+// when they cannot read a row).
 func (s *stage) printJQ(data any) error {
 	res, err := jqx.RunContext(s.ctx, s.inv.g.jq, output.Exact(data), nil)
 	if err != nil {
@@ -201,6 +204,7 @@ func (s *stage) printJQ(data any) error {
 		if s.f.def.Kind == commandspec.FormatTable && plainResult(x) {
 			continue // printed as it is, with no columns
 		}
+		s.ownFields = !s.columnsFit(x)
 		if err := s.misfit(s.valueShape(x, false)); err != nil {
 			return err
 		}
@@ -213,6 +217,7 @@ func (s *stage) printJQ(data any) error {
 			}
 			continue
 		}
+		s.ownFields = !s.columnsFit(x)
 		o := s.writeOptions(false)
 		o.Next = s.inv.printed.Load() || i > 0
 		err := s.render(&out, x, o)
@@ -226,6 +231,39 @@ func (s *stage) printJQ(data any) error {
 		}
 	}
 	return s.flush(&out)
+}
+
+// columnsFit reports whether the command's own columns are for the rows of
+// a --jq result: each reads a field that some row has, and none fails over
+// a row. Else the result has a shape of its own (counts, a renamed field),
+// which the columns would hide. A Go column alone reads no field we know of,
+// so it stays.
+func (s *stage) columnsFit(v any) bool {
+	if s.f.def.Kind != commandspec.FormatTable || s.c == nil || s.c.Output == nil {
+		return true
+	}
+	if _, missing := s.valueShape(v, false).at(s.c.Output.From); missing {
+		return false
+	}
+	rows, err := output.MaskedItems(v, s.c.Output.From, s.inv.list.Secrets.Mask)
+	if err != nil || mixedRows(rows, s.inv.list.Secrets.Mask) {
+		return false
+	}
+	shape := heldShape(output.Plain(rows))
+	for _, col := range s.c.Output.Columns {
+		if col.Func != nil {
+			continue
+		}
+		if _, why := jqshape.Misses(col.Path, shape.row(rowName), true); why != "" {
+			return false
+		}
+		for _, r := range rows {
+			if _, err := jqx.Run(col.Path, output.Exact(r), nil); err != nil && !output.HoldsMask(r, s.inv.list.Secrets.Mask) {
+				return false
+			}
+		}
+	}
+	return s.rowsMisfit(v, s.c.Output.From, s.c.Output.Columns) == nil // no row the columns read nothing of
 }
 
 // write prints one value, whole or, when it cannot be, not at all.

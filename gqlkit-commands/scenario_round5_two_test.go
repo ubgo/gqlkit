@@ -212,7 +212,7 @@ func round5TwoSteps() []step {
 		ln("ok: from a page", "page-only --page 2 --all --jq length").answer(pageOnly[1]).exits(0).prints("1\n"),
 		ln("ok: an empty next is the end", "cur-before --all --jq length").answer(page("curBefore", rows(1, 3), `{"next":"a"}`), page("curBefore", rows(4, 1), `{"next":""}`)).exits(0).prints("4\n"),
 		ln("ok: switches that send something else", "mapped --dry-run").each(v("--replace").shows(`"replace":"yes!"`), v("--replace=false").shows(`"replace":"no!"`), v("--replace --preview").shows(`"apply":false`),
-			v("--replace --preview=false").shows(`"apply":true`), v("--replace --mode ALPHA").exits(2), v("--replace=maybe").exits(2), v("").exits(2)),
+			v("--replace --preview=false").shows(`"apply":true`), v("--replace --mode ALPHA").shows(`"mode":"Alpha"`), v("--replace --mode gamma").exits(2), v("--replace=maybe").exits(2), v("").exits(2)),
 		ln("ok: schema defaults stay in the document", "def-obj --dry-run").each(v("").exits(0).shows(`"variables":{}`), v(`--f-json '{"range":{}}'`).exits(2), v("--user-name u --user-id x --id y").exits(0).shows(`"User_Name":"u"`, `"userId":"x"`, `"ID":"y"`)),
 		ln("ok: words and flags of one argument", "").each(v("search t 1 2 --ids 3").exits(2).sends().says("given twice"), v("search --term t a --term b").exits(2).sends(), v("bulk n").exits(2).sends(), v("bulk n 1 2 --dry-run").exits(0).shows(`"ids":["1","2"]`)),
 		ln("ok: numbers in a template", "ts -o nums").exits(0).prints("1 big=99999999999999999999999 n=3 f=0.1234567890123456789 gt\n"),

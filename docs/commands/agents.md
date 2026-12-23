@@ -190,7 +190,7 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` repeats (each name once; text for a `String` or `ID` variable, else JSON if it parses; known types are read as flags are); a secret argument's takes `--var-stdin NAME`, never `--query`. `--file` reads it from a file or `-`. A mutation runs unconfirmed.
+`--var NAME=VALUE` repeats (each name once; text for `String`, `ID` and scalars of kind `string`, else JSON if it parses; known types as flags are); a secret argument's takes `--var-stdin NAME`, never `--query`. `--file` takes its file, or `-`. A mutation runs unconfirmed.
 
 An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 
@@ -208,7 +208,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 ## Pitfalls
 
 - **A pseudo-terminal is a terminal:** tables, prompts and a human error line first; pass `--json` (no prompts), read stderr's last line.
-- **`--jq` with `-o table`.** A plain result prints as unquoted text; objects go through the columns (exit 12 when unreadable).
+- **`--jq` with `-o table`.** A plain result prints as unquoted text; objects with other fields than the columns show those.
 
 ## Related
 

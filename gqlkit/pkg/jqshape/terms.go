@@ -12,6 +12,7 @@ import (
 
 // term is a term with what follows it: .name, [0], [], ?.
 func (c *check) term(t *gojq.Term, in *Value, s scope) *Value {
+	wrong := c.wrong
 	v := c.termValue(t, in, s)
 	failed := false // before the last suffix, which `?` does not catch
 	for _, x := range t.SuffixList {
@@ -27,7 +28,7 @@ func (c *check) term(t *gojq.Term, in *Value, s scope) *Value {
 			}
 			v = c.index(x.Index, v, in, s)
 		case x.Optional && !failed:
-			v = caught(v)
+			v, c.wrong = caught(v), wrong
 		}
 	}
 	return v
@@ -168,6 +169,8 @@ func (c *check) negated(v *Value) *Value {
 		return v
 	case v.null():
 		return overAbsent(v)
+	case v.Kind == Number && v.literal != "" && v.literal[0] != '-':
+		return &Value{Kind: Number, literal: "-" + v.literal}
 	case v.Kind == Unknown || v.Kind == None || v.Kind == Number:
 		return &Value{Kind: Number}
 	}
@@ -176,7 +179,9 @@ func (c *check) negated(v *Value) *Value {
 
 // try is `try body catch catch`.
 func (c *check) try(t *gojq.Try, in *Value, s scope) *Value {
+	wrong := c.wrong
 	body := c.query(t.Body, in, s)
+	c.wrong = wrong
 	if t.Catch == nil {
 		return caught(body)
 	}

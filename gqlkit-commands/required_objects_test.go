@@ -424,8 +424,8 @@ type Mutation { putMany(inputs: [SizeInput!]!): Boolean putMatrix(m: [[SizeInput
 		{[]string{"put-many", "--inputs", `{"w":1}`}, ""},
 		{[]string{"put-many", "--inputs", `{"w":1}`, "--inputs", `{}`}, "needs inputs[1].w: give it in --inputs"},
 		{[]string{"put-many", "--inputs", `{"w":1,"tags":[{}]}`}, "needs inputs[0].tags[0].label: give it in --inputs"},
-		{[]string{"put-many", "--inputs", `null`}, "inputs[0] is null, and its list takes no null items: give it in --inputs"},
-		{[]string{"put-many", "--inputs", `{"w":1,"h":null}`}, "inputs[0].h is null, and it takes no null: give it in --inputs"},
+		{[]string{"put-many", "--inputs", `null`}, "inputs[0] is null, and its list takes no null items; it came from --inputs"},
+		{[]string{"put-many", "--inputs", `{"w":1,"h":null}`}, "inputs[0].h is null, and it takes no null; it came from --inputs"},
 		{[]string{"put-matrix", "--m", `[{}]`}, "needs m[0][0].w: give it in --m"},
 		{[]string{"put-matrix", "--m", `[null]`}, "m[0][0] is null"},
 	} {

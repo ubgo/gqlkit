@@ -62,10 +62,13 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 	if len(a.Choices) > 0 {
 		return nil, notAChoice(label, a.Choices)
 	}
-	switch commandspec.NamedType(a.Type) {
-	case stringType:
+	switch name := commandspec.NamedType(a.Type); {
+	case inv.list.IsText(name):
+		if b, isBytes := v.([]byte); isBytes && name != "String" {
+			return asJSONText(b), nil // a scalar of the app's own may be base64
+		}
 		return nil, usage("%s takes text", label)
-	case idType:
+	case name == idType:
 		// GraphQL takes a whole number for an ID; it is sent as its text,
 		// which every server reads as the same ID.
 		if n, ok := wholeNumber(v); ok {
@@ -78,9 +81,6 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 	}
 	return asJSONText(v), nil // a custom scalar's value: the server reads it
 }
-
-// stringType is GraphQL's String scalar.
-const stringType = "String"
 
 // The range of GraphQL's Int: a signed 32-bit whole number.
 const (

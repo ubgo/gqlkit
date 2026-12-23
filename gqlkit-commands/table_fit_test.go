@@ -102,7 +102,7 @@ func TestJQResultNotFittingTheTable(t *testing.T) {
 	if r.code != commandspec.ExitOutputFailed {
 		t.Fatalf("exit %d, want %d: %s", r.code, commandspec.ExitOutputFailed, r.stderr)
 	}
-	if el := r.errLine(t); el.Code != commandspec.CodeOutputFailed || !strings.Contains(el.Message, "--jq") || !strings.Contains(el.Message, "the table format's columns") {
+	if el := r.errLine(t); el.Code != commandspec.CodeOutputFailed || !strings.Contains(el.Message, "--jq") || !strings.Contains(el.Message, "some rows of the --jq result are objects and some are not") {
 		t.Errorf("error %+v", el)
 	}
 	// Results that are rows still print as a table.
