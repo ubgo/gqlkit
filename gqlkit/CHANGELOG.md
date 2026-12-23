@@ -6,6 +6,25 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ## [Unreleased]
 
+Why: an app that mounts with its own flag settings published an `llms.txt` that disagreed with `describe --llms` (it said `-y` only on commands that confirm, where the app puts it everywhere). A gap hunt over build-time vs run-time, claims vs behaviour, settings not honoured and asymmetries found 48 such gaps across both modules; these are the generator and list halves.
+
+### Added
+- `pkg/commandgen`: `Config.Flags` (the same `map[string]commandspec.FlagSetting` as the runner's `Options.Flags`) and `Config.ClashPrefix`, so the generated `llms.txt` and the summary's clash notes use the app's flag names, shorts, `Off` and `Everywhere`. Keep one variable for both (see `examples/commands/custom/names`). A flag on every command notes that the app's own commands are not known at generation time.
+- `pkg/commandspec`: `ListFlagGaps` names, from the list alone, the commands that take a translation flag otherwise (`--cli-output` beside an API argument `output`), so the generated page lists them as `describe --llms` does; `CheckFlagSettings` refuses a bad flag name, a short that is not one ASCII letter or digit, and two flags with one name or short form (defaults and cobra's help counted).
+- `pkg/commandspec`: `List.GroupSummaries` gives a group its line in help, `describe` and `llms.txt` (new Groups section, with the group's other names); `RequireHelp` names a visible group without one.
+- `pkg/commandspec`: a `date` argument kind (`YYYY-MM-DD`, or an age), and `TimeForms` naming the forms a time or date flag takes, in help, describe and `llms.txt`.
+- `pkg/commandspec`: `CustomSpec.MoreArgs`; `CustomFlag.Required`, `Choices` and the `duration` type, so an added command's input is checked before its handler runs.
+- `pkg/commandspec`: `Arg.Needs` lists the required fields of an input object that have no flag of their own; `Arg.Secret` is allowed on a JSON argument and a whole input object (`Command.Whole`); `HasSecretFields` and `ListTranslationFlags` show `--show-secrets` only when the list declares secret fields.
+- `pkg/commandgen`: `Model.Query(name)` and `Model.Mutation(name)` tell a query and a mutation of one name apart.
+
+### Changed
+- `pkg/commandspec`: `llms.txt` follows the list: the pipe format (`Output.Default.Pipe`), whether `--all` streams, each command's own formats and default, mask mode (`LlmsOptions.MaskAll`) and `SecretsShow`; a command's first sentence is said once.
+- `pkg/commandgen`: a paged command's default selection keeps the page's nested objects beside the items (a total count is in the answer); a page-size argument keeps its own `--limit` flag where the runner's is off.
+- `pkg/commandgen`: the summary hints at rows with no plain field, input fields that look secret, and required object fields.
+
+### Fixed
+- `pkg/commandgen`: the generated code now writes every field of the list; a test fails when a field of `List`, `Command` or `Arg` is missing from the template.
+
 ## [0.14.4] — 2026-12-23
 
 ### Added

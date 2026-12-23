@@ -6,6 +6,29 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 
 ## [Unreleased]
 
+Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its behaviour disagreed in many places, and some settings were accepted but not honoured, so an AI agent or a script reading them was misled. A gap hunt found 48 such gaps across both modules; these are the runner's. Requires the `github.com/ubgo/gqlkit/gqlkit` release made from the same branch.
+
+### Breaking
+- Every output format masks secret fields (key-value, dotenv, lines, templates and Go renderers too), unless `--show-secrets` or the command is `SecretsShow`. `api graphql` and a custom command's raw `c.Print` mask by field name by default.
+- A time age means the past (`7d`, `-7d`); `+7d` is the future. `-7d` meant the future before.
+- An added command refuses words beyond its `Positional` (exit 2); set `CustomSpec.MoreArgs` or `Passthrough` to take more.
+- A plain value's table has no header row.
+- `--show-secrets` is mounted on custom commands and `api graphql` only when the app declares secret fields.
+
+### Added
+- `describe --json` lists each command's `runnerFlags` and the groups; `describe --json COMMAND` describes any mounted command (a group, a built-in, the app's own).
+- A group shows its `List.GroupSummaries` line in help.
+- Custom flags: `Required`, `Choices` (completed in the shell), the `duration` type (`Flags.Duration`) and the list's comma rule for strings.
+- Shell completion of enum values and `-o` formats.
+
+### Fixed
+- `describe --llms` follows `Options.MaskSecrets` and each command's output settings; describe gives the runner's text for `--limit`.
+- A required input object and its required object fields are checked before sending (exit 2) instead of failing on the server (exit 9); a secret JSON or input object is read only from `--<flag>-stdin` and never shown in a dry run.
+- A table of rows with no plain field prints JSON, and `-o table` there is exit 2; a `--jq` result the table cannot show is exit 2, not exit 1.
+- A bare group takes its list command's own flags; a group of only hidden commands is hidden; `help <unknown>` is exit 2 with the JSON error line.
+- `--all --dry-run` shows the first page's real variables; `Ctx.Call` of a replaced command pages and limits; a wrapper sees the items under `--all`; after hooks see the variables that were sent.
+- `Mount` refuses flag settings that cannot be mounted as written, and a page-size argument filled by `--limit` where that flag is off.
+
 ## [0.1.2] — 2026-12-23
 
 Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.4.
