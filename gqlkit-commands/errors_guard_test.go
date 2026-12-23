@@ -20,9 +20,9 @@ func isErrStageFile(name string) bool {
 
 // specFields are the fields whose value is a name from the command list or
 // the code: a specText may be made of them (Items, Next, HasNext: a
-// PagingSpec's paths; command and field: a call's command name and root
+// PagingSpec's paths; From: a format's; command and field: a call's command name and root
 // field).
-var specFields = []string{"Name", "Flag", "Short", "Shorthand", "FormatFlag", "Formats", "Choices", "Key", "Value", "Path", "Field", "name", "Items", "Next", "HasNext", "TotalPages", "command", "field"}
+var specFields = []string{"Name", "Flag", "Short", "Shorthand", "FormatFlag", "Formats", "Choices", "Key", "Value", "Path", "Field", "name", "Items", "Next", "HasNext", "TotalPages", "command", "field", "From"}
 
 // specFuncs are the functions whose result is a name from the list or the
 // code, made from the list's entries: a specText may be made of them.
@@ -49,6 +49,7 @@ var specIdents = map[string][]string{
 	"bracketed":     {"names"},        // declared and registered names: the list's custom commands, hooks and formats
 	"cutError":      {"says"},         // the paging's HasNext or TotalPages path
 	"check":         {"key"},          // a key of the answer the request's document asks for (answerNode.kid found it): a field name or alias, never an answer's value
+	"tableMisfit":   {"from"},         // the format's or the command's From path
 	"admitObject":   {"name"},         // an input object type's name: a List.Inputs key
 }
 

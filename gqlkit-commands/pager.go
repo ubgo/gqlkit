@@ -101,7 +101,7 @@ func (inv *invocation) newPagerTo(c *commandspec.Command, cl *call, out *stage, 
 
 // result is the collected items as one list Result (real values).
 func (p *pager) result() (*Result, error) {
-	res, err := newResult(p.c, p.items, p.partial)
+	res, err := newResult(p.c, p.cl.doc, p.items, p.partial)
 	if err != nil {
 		return nil, err
 	}

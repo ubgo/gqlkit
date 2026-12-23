@@ -91,7 +91,7 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file, stdinVar string, r
 	if err != nil {
 		return err
 	}
-	res, err := newResult(nil, data, partial)
+	res, err := newResult(nil, doc, data, partial)
 	if err != nil {
 		return err
 	}
