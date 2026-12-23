@@ -89,8 +89,9 @@ type Options struct {
 	ClashPrefix string
 	// MaskSecrets, when it returns true, masks every secret field in every
 	// output format for this run, over --show-secrets and a command whose
-	// Secrets is SecretsShow (an export that prints values on purpose), and
-	// fields named like a secret field in raw API answers. The app decides
+	// Secrets is SecretsShow (an export that prints values on purpose).
+	// Raw answers (api graphql, a custom command's c.Print of a value) are
+	// masked by field name in this mode and by default. The app decides
 	// when (an environment variable, a flag of its own): an agent's mode
 	// that never puts a secret into its transcript. Nil: off.
 	MaskSecrets func() bool

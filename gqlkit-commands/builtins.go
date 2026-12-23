@@ -70,7 +70,7 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file string, rawVars []s
 	if err != nil {
 		return err
 	}
-	inv.written = doc
+	inv.written = append(inv.written, doc)
 	cl := &call{command: apiGraphQL, kind: documentKind(doc), doc: doc, vars: vars}
 	if inv.g.dryRun {
 		return inv.printDryRun(&commandspec.Command{}, cl)

@@ -126,6 +126,9 @@ func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
 // as Call does: a mutation never runs in a dry run.
 func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 	cl := &call{command: c.Name(), kind: documentKind(doc), doc: doc, vars: vars}
+	// Its answer printed with c.Print is masked by field name: aliases
+	// of this document count.
+	c.inv.written = append(c.inv.written, doc)
 	if c.inv.g.dryRun {
 		return c.inv.printDryRun(&commandspec.Command{}, cl)
 	}
@@ -148,7 +151,10 @@ func (c *Ctx) Name() string {
 }
 
 // Print writes v through the selected output format, with --jq and
-// masking of the command's secret fields. A *Result of a partial answer
+// masking: a *Result at its command's secret paths, any other value by
+// field name (every field named like a List.Secrets field, aliases of the
+// c.Query documents followed), unless --show-secrets is given or the
+// command's Secrets is SecretsShow; in the app's mask mode always. A *Result of a partial answer
 // prints its data and returns the exit-11 error, as a generated command
 // does, so `return c.Print(res)` keeps exit 11.
 func (c *Ctx) Print(v any) error {
@@ -174,7 +180,7 @@ func (c *Ctx) Print(v any) error {
 		data = d
 	}
 	_, isList := data.([]any)
-	return c.inv.print(c.command, data, isList, "")
+	return c.inv.print(c.command, data, isList, "", true)
 }
 
 // IsTerminal reports whether stdin is a terminal.

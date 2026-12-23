@@ -82,7 +82,7 @@ func (inv *invocation) printResult(c *commandspec.Command, r *Result) error {
 	if c != nil && !commandspec.IsTrue(inv.list.Output.Unwrap) {
 		field = c.Field
 	}
-	if err := inv.print(c, output.Clone(r.data), c != nil && c.List, field); err != nil {
+	if err := inv.print(c, output.Clone(r.data), c != nil && c.List, field, false); err != nil {
 		return err
 	}
 	if r.partial != nil {
@@ -94,14 +94,15 @@ func (inv *invocation) printResult(c *commandspec.Command, r *Result) error {
 // print writes one value through the selected format, masked and cut to
 // --limit. A field (List.Output.Unwrap off) puts the value back under its
 // root field in JSON and YAML; the other formats read their paths from the
-// value itself.
-func (inv *invocation) print(c *commandspec.Command, data any, isList bool, field string) error {
+// value itself. byName masks a value whose shape the command's secret
+// paths do not describe (a custom command's raw c.Print) by field name.
+func (inv *invocation) print(c *commandspec.Command, data any, isList bool, field string, byName bool) error {
 	f, err := inv.formatFor(c, isList)
 	if err != nil {
 		return err
 	}
 	if !inv.showSecrets(c, f.def) {
-		data = inv.mask(c, data)
+		data = inv.mask(c, data, byName)
 	}
 	if inv.g.limit > 0 {
 		data = truncate(data, inv.g.limit)

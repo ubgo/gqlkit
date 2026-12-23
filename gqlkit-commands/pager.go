@@ -154,7 +154,7 @@ func (p *pager) next() (bool, error) {
 		p.partial = partial
 	}
 	if !p.inv.showSecrets(p.c, p.f.def) {
-		data = p.inv.mask(p.c, data)
+		data = p.inv.mask(p.c, data, false)
 	}
 	items, err := output.Items(data, p.spec.Items)
 	if err != nil {

@@ -23,10 +23,10 @@ You have a generated list as in [Getting started](../commands/getting-started.md
 | Data any program reads | built-in `json` (`--json` for compact) | yes | always there |
 | Nested data a person reads | built-in `yaml` | yes | on unless `Output.YAML` is off |
 | Rows and columns | built-in `table`, or `FormatTable` with its own `Columns` and `From` | yes | default columns, or `CommandOutput.Columns` |
-| One value per line | `FormatLines` (`Path`) | no | `List.Output.Formats` |
-| Text shaped by a template | `FormatTemplate` (`Text`) | no | `List.Output.Formats` |
-| `KEY=value` lines | `FormatKeyValue` (`Key`, `Value`, `From`, `Style`) | no | usually one command's `CommandOutput.Define` |
-| Anything Go can write | `FormatGo` plus `app.Format(name, renderer)` | no | `List.Output.Formats` and `newApp` |
+| One value per line | `FormatLines` (`Path`) | yes | `List.Output.Formats` |
+| Text shaped by a template | `FormatTemplate` (`Text`) | yes | `List.Output.Formats` |
+| `KEY=value` lines | `FormatKeyValue` (`Key`, `Value`, `From`, `Style`) | yes | usually one command's `CommandOutput.Define` |
+| Anything Go can write | `FormatGo` plus `app.Format(name, renderer)` | yes | `List.Output.Formats` and `newApp` |
 
 Formats for every command go in `List.Output.Formats`; formats for one command (and its own `--format` flag) in its `CommandOutput`. The rules are in [Generator reference: output formats](../commands/generator.md#output-formats).
 
@@ -34,11 +34,11 @@ Formats for every command go in `List.Output.Formats`; formats for one command (
 
 | Situation | Setting | What prints | Guide |
 | --- | --- | --- | --- |
-| An answer field holds a secret (a password, a token) | `m.Secrets.Fields = []string{"Type.field"}` | the mask (`••••••`) in `json`, `yaml` and `table`; the real value with `--show-secrets` | [Step 7](../commands/output.md#step-7--mark-secret-answer-fields) |
+| An answer field holds a secret (a password, a token) | `m.Secrets.Fields = []string{"Type.field"}` | the mask (`••••••`) in every format; the real value with `--show-secrets` | [Step 7](../commands/output.md#step-7--mark-secret-answer-fields) |
 | Only some rows are secret (a variable flagged `secret: true`) | `m.Secrets.When = map[string]string{"Type.field": "boolField"}` | masked where the Boolean is true or missing | [Step 7](../commands/output.md#step-7--mark-secret-answer-fields) |
-| A command exists to hand the values over (an export, a token create) | `Command.Secrets = commandspec.SecretsShow` | real values in JSON and YAML; its table still masks | [Step 7](../commands/output.md#step-7--mark-secret-answer-fields) |
-| An agent runs the command line and keeps a transcript | `Options.MaskSecrets` returning true (from an env var or a flag of the app's) | the mask in every format, over `--show-secrets` and `SecretsShow`; `api graphql` masks fields named like a secret field | [Step 8](../commands/output.md#step-8--mask-every-secret-in-an-agents-mode) |
-| A custom command prints a value it got from `c.Call` | `c.MaskSecrets()` and `c.Mask()` in the handler | what the handler writes | [Step 8](../commands/output.md#step-8--mask-every-secret-in-an-agents-mode) |
+| A command exists to hand the values over (an export, a token create) | `Command.Secrets = commandspec.SecretsShow` | real values in every format but the table, which still masks | [Step 7](../commands/output.md#step-7--mark-secret-answer-fields) |
+| An agent runs the command line and keeps a transcript | `Options.MaskSecrets` returning true (from an env var or a flag of the app's) | the mask in every format, over `--show-secrets` and `SecretsShow` | [Step 8](../commands/output.md#step-8--mask-every-secret-in-an-agents-mode) |
+| A custom command prints an answer with `c.Print`, or writes a value itself | `c.Print` masks on its own; for a value the handler writes, `c.MaskSecrets()` and `c.Mask()` | `c.Print` of a `*Result` masks its command's secret fields; of any other value (a raw `c.Query` answer) every field named like a secret field, aliases followed; real values with `--show-secrets` or `Secrets: SecretsShow` on the command; a handler's own writes are what it writes | [Step 8](../commands/output.md#step-8--mask-every-secret-in-an-agents-mode) |
 
 ## If X, then Y
 

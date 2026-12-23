@@ -30,9 +30,10 @@ type invocation struct {
 	g    globals
 	// cmd is the running cobra command, handed to Send and Value.
 	cmd *cobra.Command
-	// written is the document when the person wrote (part of) it: api
-	// graphql, --select. Masking follows its aliases.
-	written    string
+	// written are the documents written by hand (part of them): api
+	// graphql, --select, a custom command's c.Query. Masking follows
+	// their aliases.
+	written    []string
 	stdin      *bufio.Reader // over the app's stdin, made on first use (reader)
 	stdinTaken string        // the input that read all of stdin, so a second one is refused
 	stdinText  string        // what it read

@@ -10,27 +10,21 @@ import (
 	"github.com/vektah/gqlparser/v2/parser"
 )
 
-// masks reports whether a format masks secret fields.
-func masks(f commandspec.Format) bool {
-	switch f.Kind {
-	case commandspec.FormatJSON, commandspec.FormatYAML, commandspec.FormatTable:
-		return true
-	}
-	return false
-}
-
-// showSecrets reports whether secrets print unmasked for a command.
+// showSecrets reports whether secrets print unmasked for a command, in
+// every format alike: a format the app defines (keyvalue, lines, template,
+// go) masks as json does, since a format cannot tell a value that is meant
+// to be handed over from one printed by mistake. --show-secrets unmasks;
+// a command whose Secrets is SecretsShow prints them on purpose in every
+// format but the table.
 func (inv *invocation) showSecrets(c *commandspec.Command, f commandspec.Format) bool {
 	if inv.forceMask() {
 		// The app's mask mode (an agent at the keyboard) masks in every
 		// format, over --show-secrets and Command.Secrets SecretsShow.
 		return false
 	}
-	if inv.g.showSecrets || !masks(f) {
+	if inv.g.showSecrets {
 		return true
 	}
-	// SecretsShow shows real values in the formats made to hand values
-	// over; the table still masks.
 	return c != nil && c.Secrets == commandspec.SecretsShow && f.Kind != commandspec.FormatTable
 }
 
@@ -41,14 +35,14 @@ func (inv *invocation) forceMask() bool {
 }
 
 // mask returns an answer with its secret fields masked (in place, except a
-// scalar answer that is itself secret).
-func (inv *invocation) mask(c *commandspec.Command, data any) any {
+// scalar answer that is itself secret). A command's own answer is masked
+// at its secret paths; an answer whose shape the list does not know (api
+// graphql, a custom command's c.Print of a raw value: byName) is masked by
+// field name, every field named like a List.Secrets field, aliases of the
+// documents written by hand followed.
+func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 	text := inv.list.Secrets.Mask
-	switch {
-	case c == nil && !inv.forceMask():
-		return data // api graphql: raw answers outside the mask mode
-	case c == nil:
-		// The runner has no schema, so every field named like a secret one.
+	if c == nil || byName || c.Kind == commandspec.KindCustom && len(c.SecretPaths) == 0 {
 		keys, when := inv.secretKeys(inv.list.Secrets.Fields)
 		output.MaskKeysWhen(data, keys, when, text)
 		return data
@@ -98,14 +92,20 @@ func (inv *invocation) secretKeys(fields []string) (map[string]bool, map[string]
 // alias is a field asked for under another key.
 type alias struct{ alias, name string }
 
-// aliases are the aliases of the document the person wrote (api graphql,
-// --select). A document that does not parse has none: the server refuses
-// it.
+// aliases are the aliases of the documents written by hand (api graphql,
+// --select, a custom command's c.Query). A document that does not parse
+// has none: the server refuses it.
 func (inv *invocation) aliases() []alias {
-	if inv.written == "" {
-		return nil
+	var out []alias
+	for _, doc := range inv.written {
+		out = append(out, docAliases(doc)...)
 	}
-	q, err := parser.ParseQuery(&ast.Source{Input: inv.written})
+	return out
+}
+
+// docAliases are the aliases of one document; none when it does not parse.
+func docAliases(doc string) []alias {
+	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil {
 		return nil
 	}
