@@ -30,7 +30,7 @@ func (g *generator) documentFits(c *commandspec.Command) []error {
 	if op == nil || c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
 		return nil
 	}
-	var errs []error
+	errs := g.oneOperation("Document", c.Document)
 	sent := map[string]bool{}
 	for _, a := range c.Args {
 		way := giver(a)
@@ -47,6 +47,8 @@ func (g *generator) documentFits(c *commandspec.Command) []error {
 	for _, v := range op.VariableDefinitions {
 		if v.Type.NonNull && v.DefaultValue == nil && !sent[v.Variable] {
 			errs = append(errs, misfit("Document", "it needs $%s, which no argument sends (an argument's Var names it)", v.Variable))
+		} else if v.Type.NonNull && v.DefaultValue == nil {
+			errs = append(errs, g.alwaysSent(c, v)...)
 		}
 	}
 	if c.Kind != commandspec.KindCustom && c.Kind != string(op.Operation) {
@@ -66,6 +68,58 @@ func (g *generator) documentFits(c *commandspec.Command) []error {
 		return softened(errs, "a before hook must change the document or the variables")
 	}
 	return errs
+}
+
+// oneOperation checks that a document a setting holds is one operation: a
+// request names none, so the server cannot tell which of two is meant.
+func (g *generator) oneOperation(setting, doc string) []error {
+	q := g.docs[doc]
+	if q == nil || len(q.Operations) < 2 {
+		return nil
+	}
+	var names []string
+	for _, op := range q.Operations {
+		names = append(names, op.Name)
+	}
+	return one(misfit(setting, "it holds %d operations (%s), and a request names none: keep one", len(names), strings.Join(names, ", ")))
+}
+
+// alwaysSent checks that every run sends the variable v, which the
+// document requires: that the command requires an argument of it, or
+// something other than the person gives one. What a value or a lookup
+// finds, and what paging sends, only a run knows. One the schema itself
+// requires is not the document's doing: a hook left its object to the field
+// flags, and a run with any of them works.
+func (g *generator) alwaysSent(c *commandspec.Command, v *ast.VariableDefinition) []error {
+	if op := g.ops[c]; op != nil {
+		if a := op.Field.Arguments.ForName(v.Variable); a != nil && a.Type.NonNull && a.DefaultValue == nil {
+			return nil
+		}
+	}
+	flag := ""
+	for _, a := range c.Args {
+		if a.Var != v.Variable {
+			continue
+		}
+		if a.Required || a.Source != nil || a.Default != nil && a.SendDefault || a.Global != "" {
+			return nil
+		}
+		if p := c.Paging; p != nil && a.Field == "" && slices.Contains([]string{p.Limit, p.Offset, p.Page}, a.Name) {
+			return nil
+		}
+		if a.Flag != "" && (flag == "" || a.Field == "") {
+			flag = a.Flag
+		}
+	}
+	way := "no run sends one"
+	if flag != "" {
+		way = "a run without --" + flag + " sends none"
+	}
+	err := misfit("Document", "it needs $%s (%s), and %s: take the ! out, or set the argument's Required", v.Variable, v.Type.String(), way)
+	if c.Hidden || c.Custom != nil {
+		err = softError{err, "Go code must give it"}
+	}
+	return one(err)
 }
 
 // fieldFits checks that an argument's Field is a path the input object of

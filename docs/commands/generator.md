@@ -346,7 +346,7 @@ A failing template, any other block no template calls, text outside a block and 
 | `Paged` | Paged commands and their style. |
 | `Unpaged` | List-like queries left unpaged. |
 | `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go works as is, or it says why none would. |
-| `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with only `__typename` to select, skipped subscriptions, files no longer generated (kept). |
+| `Notes` | Renamed flags and commands, names given to verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with only `__typename` to select, skipped subscriptions, files no longer generated. |
 | `Changes` | From `Generate`: what changed since the list in `Output`, once per command or app setting: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, lookups, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped, nullable, masked or unmasked), then additions, a second way to give an argument and wider types. Not compared: facts an older list lacks, help texts, your Go code. |
 
 ## Checks after the hooks
@@ -354,13 +354,13 @@ A failing template, any other block no template calls, text outside a block and 
 A problem fails `Generate`, naming the command:
 
 - names: two commands, aliases or built-ins (`help`, `completion`) on one path, or a command and a group; an alias in another group; a word a shell reads for itself;
-- flags: one a hook named that the command has (the generator's own are renamed, with a note), a short form used twice, flagless or not one letter, `help` or `-h` taken;
+- flags: one a hook named that the command has (the generator's own are renamed, with a note), a short form twice, flagless or not one letter, `help` or `-h` taken;
 - positions: a gap, a positional or [flag-filled](values.md#pitfalls) secret;
-- documents: every one is valid; a command's answers its `Field`, takes the variable of each argument and needs no other;
+- documents: every one is valid and one operation; a command's answers its `Field`, takes each argument's variable and needs none a run may not send;
 - arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`, `Default`) fits its type, as does a lookup's pick; `Field` names an input field; a required one can be given (unless `Hidden`);
 - lookups: `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read; they and the arguments named are of the right kind;
-- what `Confirm.When` reads: a variable, input field or enum value the command lacks, a comparison with another kind (an ID or a time is text; not keys jq builds);
+- what `Confirm.When` reads: a variable, input field or enum value the command lacks, a comparison with another kind (an ID or time is text; not keys jq builds);
 - what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document lacks (a note where an after hook or wrapper may add it; for `Output.Formats`, one no command has);
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
 - custom commands: `replace` and `wrap` on a generated command, a wrap with no `Positional` or `Passthrough`;
@@ -383,7 +383,7 @@ gen: commandgen: RequireHelp: 1 without help (describe it in the schema, or set 
 exit status 1
 ```
 
-Fix it in the schema or with `a.Doc` / `CustomFlag.Doc` in a hook. Not checked: hidden commands and flags, filled arguments, `--<flag>-stdin`, the global `--limit`. `commandgen.MissingHelp(list)` returns the same list.
+Fix it in the schema or with `Doc` in a hook. Not checked: hidden commands and flags, filled arguments, `--<flag>-stdin`, the global `--limit`. `commandgen.MissingHelp(list)` returns the same list.
 
 ## Translation flags
 
