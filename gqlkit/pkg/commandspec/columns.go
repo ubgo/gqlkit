@@ -1,6 +1,8 @@
 package commandspec
 
 import (
+	"cmp"
+	"encoding/json"
 	"regexp"
 	"strconv"
 	"strings"
@@ -59,7 +61,7 @@ func jqEquals(before, after string) bool {
 // fieldName matches a field name, or names joined with dots ("owner.name"),
 // written without the dot jq starts a path with. A name may hold a "-", as
 // a key of a JSON scalar or of a handler's value may.
-var fieldName = regexp.MustCompile(`^[\p{L}_][\p{L}\p{N}_-]*(\.[\p{L}_][\p{L}\p{N}_-]*)*$`)
+var fieldName = regexp.MustCompile(`^[\p{L}_][\p{L}\p{M}\p{N}_-]*(\.[\p{L}_][\p{L}\p{M}\p{N}_-]*)*$`)
 
 // IsFieldName reports whether a text is a field's name ("name",
 // "owner.name") where a name or jq may stand: a key-value format's Key and
@@ -82,6 +84,21 @@ func FieldPath(text string) string {
 	return path.String()
 }
 
+// ColumnFromKey builds the column of one key of an object, whatever is in
+// it: "updatedAt" as ColumnFromPath does, and a key that is no plain name
+// ("north east", "p.95", "7d") as it stands, {P.95, ."p.95"}.
+func ColumnFromKey(key string) Column {
+	if IsFieldName(key) && !strings.Contains(key, ".") {
+		return ColumnFromPath(key)
+	}
+	quoted, _ := json.Marshal(key) // jq reads a JSON text as itself
+	title := strings.ToUpper(key)
+	if strings.TrimSpace(key) == "" {
+		title = string(quoted)
+	}
+	return Column{Title: title, Path: "." + string(quoted)}
+}
+
 // ColumnFromPath builds a column from a field name or jq (FieldPath): "updatedAt"
 // becomes {UPDATED, .updatedAt}. A trailing "At" is dropped from the title.
 func ColumnFromPath(s string) Column {
@@ -91,5 +108,5 @@ func ColumnFromPath(s string) Column {
 	if len(words) > 1 && words[len(words)-1] == "at" {
 		words = words[:len(words)-1]
 	}
-	return Column{Title: strings.ToUpper(strings.Join(words, " ")), Path: path}
+	return Column{Title: strings.ToUpper(cmp.Or(strings.Join(words, " "), name)), Path: path}
 }

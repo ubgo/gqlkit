@@ -80,7 +80,7 @@ func writeTable(w io.Writer, data any, o Options) error {
 	if header {
 		titles := make([]string, len(cols))
 		for i, c := range cols {
-			titles[i] = c.Title
+			titles[i] = Printable(c.Title)
 		}
 		lines = append(lines, titles)
 	}
@@ -217,13 +217,21 @@ func keyedRows(rows []any) ([]any, bool) {
 	if !ok || len(o.Keys) == 0 {
 		return rows, false
 	}
-	out := make([]any, 0, len(o.Keys))
-	for _, k := range o.Keys {
-		inner, ok := asObject(o.Values[k])
-		if !ok {
+	inners, outer := make([]*Object, len(o.Keys)), keyColumn
+	for i, k := range o.Keys {
+		if inners[i], ok = asObject(o.Values[k]); !ok {
 			return rows, false
 		}
-		row := &Object{Keys: append([]string{keyColumn}, inner.Keys...), Values: map[string]any{keyColumn: k}}
+	}
+	// A field of the inner objects may have the name: "_key" has the title
+	// too.
+	for slices.ContainsFunc(inners, func(o *Object) bool { _, has := o.Values[outer]; return has }) {
+		outer = "_" + outer
+	}
+	out := make([]any, 0, len(o.Keys))
+	for i, k := range o.Keys {
+		inner := inners[i]
+		row := &Object{Keys: append([]string{outer}, inner.Keys...), Values: map[string]any{outer: k}}
 		for _, ik := range inner.Keys {
 			row.Values[ik] = inner.Values[ik]
 		}
@@ -286,7 +294,7 @@ func scalarColumns(rows []any, max int, order []string) (cols []commandspec.Colu
 			if max > 0 && len(cols) == max {
 				continue
 			}
-			cols = append(cols, commandspec.ColumnFromPath(k))
+			cols = append(cols, commandspec.ColumnFromKey(k))
 		}
 	}
 	if objects == 0 {

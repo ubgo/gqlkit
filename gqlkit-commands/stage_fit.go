@@ -296,15 +296,18 @@ func (s *stage) rowsMisfit(v any, from string, cols []commandspec.Column) error 
 	if s.inv.g.jq != "" {
 		row += " of the " + specText(s.inv.flagName(commandspec.FlagJQ)) + " result"
 	}
+	allFuncs := !slices.ContainsFunc(cols, func(col commandspec.Column) bool { return col.Func == nil })
 	for _, r := range rows {
 		if r == nil || r == any(s.inv.list.Secrets.Mask) {
 			continue
 		}
 		one := heldShape([]any{output.Plain(r)})
+		// What a Go column reads is not known, so it says nothing of a row
+		// that has no field of the others.
 		reads := func(col commandspec.Column) bool {
-			return col.Func != nil || unread(one, specText(col.Path), false) == ""
+			return col.Func == nil && unread(one, specText(col.Path), false) == ""
 		}
-		if slices.ContainsFunc(cols, reads) {
+		if slices.ContainsFunc(cols, reads) || allFuncs {
 			continue
 		}
 		switch {
