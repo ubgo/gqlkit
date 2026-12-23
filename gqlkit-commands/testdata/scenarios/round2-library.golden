@@ -478,7 +478,7 @@ $ lib branch create --admin-token-stdin --name W --input-json '{"shelves":[null]
 stdin: "«admintoken»\n"
 exit: 2
 stderr:
-  | {"code":"usage","message":"branch create: input.shelves[0] is null, and its list takes no null items: give it in --input-json","exit":2}
+  | {"code":"usage","message":"branch create: input.shelves[0] is null, and its list takes no null items; it came from --input-json","exit":2}
 
 ## C10: an empty item names the field
 $ lib branch create --admin-token-stdin --name W --input-json '{"shelves":[{}]}'

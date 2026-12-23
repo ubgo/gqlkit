@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"cmp"
 	"strings"
 	"testing"
 
@@ -57,7 +58,7 @@ func TestConfirmConditionAsksOnAnyTrueResult(t *testing.T) {
 				e := newEnv(t, list)
 				e.fake.on("grant", `true`)
 				e.setup = asGenerated(mode, "grant")
-				r := e.run("", "grant", "--id=g1", "--roles="+roles)
+				r := e.run("", "grant", "--id=g1", "--roles="+cmp.Or(roles, "[]"))
 				if sent := len(e.fake.requests()); r.code != code || (sent == 1) != (code == runs) || code == refused && !strings.Contains(r.stderr, "Confirm.When") {
 					t.Errorf("When %s, mode %q, roles %q: exit %d, %d sent; want exit %d: %s", when, mode, roles, r.code, sent, code, r.stderr)
 				}

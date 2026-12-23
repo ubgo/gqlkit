@@ -178,9 +178,11 @@ func (w *typeWalk) nullText() specText {
 }
 
 // checkWalk refuses a call whose argument a holds null where its type
-// takes none or lacks a required field, naming the flag that gives it: the
-// field's own where it has one (for a null, where that flag gave it, in
-// flagged), else the argument's.
+// takes none or lacks a required field. It names the flag to give a missing
+// field with, or the one a null came from (never "give it in", which reads
+// as "give the null there"): the field's own where it has one (for a null,
+// where that flag gave it, in flagged), else the argument's. A null the app
+// gave (a Ctx.Call variable) came from no flag.
 func (inv *invocation) checkWalk(c *commandspec.Command, a *commandspec.Arg, w *typeWalk, flagged map[*commandspec.Arg]bool) error {
 	flagOf := func(field string) *commandspec.Arg {
 		i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool {
@@ -192,11 +194,13 @@ func (inv *invocation) checkWalk(c *commandspec.Command, a *commandspec.Arg, w *
 		return c.Args[i]
 	}
 	if len(w.nulls) > 0 {
-		give := inv.labelOf(a)
 		if f := flagOf(w.nulls[0].field); f != nil && flagged[f] {
-			give = specText(argLabel(f))
+			return usage("%s: %s; it came from %s", specText(c.Name), w.nullText(), specText(argLabel(f)))
 		}
-		return usage("%s: %s: give it in %s", specText(c.Name), w.nullText(), give)
+		if flagged[a] {
+			return usage("%s: %s; it came from %s", specText(c.Name), w.nullText(), inv.labelOf(a))
+		}
+		return usage("%s: %s", specText(c.Name), w.nullText()) // the app gave it
 	}
 	if len(w.missing) == 0 {
 		return nil

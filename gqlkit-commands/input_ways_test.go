@@ -499,11 +499,11 @@ func waysBlameTheirFlag(t *testing.T, list []byte, file string) {
 		args        []string
 		blame       string
 	}{
-		{"field flag", "", []string{"probe-input", "--g", `[1,null]`}, "give it in --g"},
-		{"field flag over the JSON", "", []string{"probe-input", "--input-json", `{"g":[[1]]}`, "--g", `[1,null]`}, "give it in --g"},
-		{"--input-json", "", []string{"probe-input", "--input-json", text}, "give it in --input-json"},
-		{"--input-json @file", "", []string{"probe-input", "--input-json", "@" + file}, "give it in --input-json"},
-		{"--input-json -", text, []string{"probe-input", "--input-json", "-"}, "give it in --input-json"},
+		{"field flag", "", []string{"probe-input", "--g", `[1,null]`}, "it came from --g"},
+		{"field flag over the JSON", "", []string{"probe-input", "--input-json", `{"g":[[1]]}`, "--g", `[1,null]`}, "it came from --g"},
+		{"--input-json", "", []string{"probe-input", "--input-json", text}, "it came from --input-json"},
+		{"--input-json @file", "", []string{"probe-input", "--input-json", "@" + file}, "it came from --input-json"},
+		{"--input-json -", text, []string{"probe-input", "--input-json", "-"}, "it came from --input-json"},
 	} {
 		r := runWays(t, list, &waysCall{}, tc.stdin, tc.args...)
 		if r.code != commandspec.ExitUsage || r.sent != nil || !strings.Contains(r.stderr, "input.g[0][1] is null") || !strings.Contains(r.stderr, tc.blame) {

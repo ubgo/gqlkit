@@ -19,8 +19,8 @@ import (
 // values: each input-object field the object's JSON or a Call variable
 // gave is admitted as its flag would be; then required arguments and
 // fields at every depth, null items where a list takes none, and the page
-// size. flagged are the field arguments whose own flag gave their value,
-// so an error blames that flag and not the object's JSON.
+// size. flagged are the arguments the person gave by flag or word, so an
+// error blames that and nothing else.
 func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any, flagged map[*commandspec.Arg]bool) error {
 	for _, a := range c.Args {
 		if a.Field == "" {
@@ -286,6 +286,10 @@ func (inv *invocation) admitCustom(cc *cobra.Command, c *commandspec.Command, ct
 			if _, ok := commandspec.ReadAge(fl.Value.String()); !ok {
 				return usage("%s takes a length of time (90m, 1h30m, 7d, 2w)", label)
 			}
+		case d.Type == commandspec.CustomFlagList && slices.ContainsFunc(ctx.Flags.Strings(key), func(s string) bool {
+			return commandspec.EmptyItem(inv.list, &commandspec.Arg{List: true, Kind: commandspec.ArgString, Choices: d.Choices}, s)
+		}):
+			return emptyItem(label)
 		case len(d.Choices) > 0:
 			list := d.Type == commandspec.CustomFlagList
 			vals := []string{ctx.Flags.String(key)}
@@ -303,6 +307,9 @@ func (inv *invocation) admitCustom(cc *cobra.Command, c *commandspec.Command, ct
 			// The handler reads the choice as the list spells it, as an
 			// enum argument sends it.
 			if sv, ok := flagValueOf(fl).(pflag.SliceValue); ok && list {
+				if len(vals) == 0 {
+					continue // the flag keeps its [], which reads as no items
+				}
 				if err := sv.Replace(vals); err != nil {
 					return err
 				}
@@ -366,7 +373,7 @@ func (f Flags) Strings(name string) []string {
 	if d == nil {
 		return items
 	}
-	return commandspec.SplitItems(f.comma, items, len(d.Choices) > 0)
+	return commandspec.SplitItems(f.comma, items, len(d.Choices) > 0, len(d.Choices) == 0)
 }
 
 // Duration is a duration flag's value (CustomFlagDuration): a Go duration

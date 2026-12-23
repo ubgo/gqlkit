@@ -157,6 +157,9 @@ func (inv *invocation) admitItems(a *commandspec.Arg, words []string, label spec
 		if err := emptySecret(&commandspec.Arg{Type: item, Required: strings.HasSuffix(item, "!")}, s, inText, at.nth(i).at); err != nil {
 			return nil, err
 		}
+		if commandspec.EmptyItem(inv.list, a, s) {
+			return nil, emptyItem(label)
+		}
 		v, err := inv.admitWord(a, s, label)
 		if err == nil && a.Kind == commandspec.ArgJSON && !inv.walkedLater(a) {
 			v, err = inv.admitTyped(w, leafOf(a), item, v, at.nth(i))
@@ -167,6 +170,13 @@ func (inv *invocation) admitItems(a *commandspec.Arg, words []string, label spec
 		out = append(out, v)
 	}
 	return out, w.nullHere()
+}
+
+// emptyItem refuses a list's item with no text where that is no value: sent
+// or dropped, an unset variable would change what a filter or a mutation is
+// about.
+func emptyItem(label specText) error {
+	return usage("%s has an empty item: take it out, or give %s alone for an empty list", label, specText(commandspec.EmptyList))
 }
 
 // admitSecret takes a secret's text read from stdin or a prompt. An empty

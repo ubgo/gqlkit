@@ -29,7 +29,7 @@
 $ probe pos-in null
 exit: 2
 stderr:
-  | {"code":"usage","message":"pos-in: input is null, and it takes no null: give it in INPUT (or --input-json)","exit":2}
+  | {"code":"usage","message":"pos-in: input is null, and it takes no null; it came from INPUT (or --input-json)","exit":2}
 
 ## ok: an object as a word
 $ probe pos-in

@@ -68,7 +68,7 @@ type gathered struct {
 	// gave are the input-object variables the person (or a Ctx.Call) gave
 	// whole: what the object holds wins over a field's Source and default.
 	gave map[string]bool
-	// flagged are the field arguments whose own flag gave their value.
+	// flagged are the arguments the person gave themselves, by flag or word.
 	flagged map[*commandspec.Arg]bool
 	// turn is what may be asked now, and later the arguments left for a
 	// later turn (gatherInTurns).
@@ -85,8 +85,9 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 		return err
 	}
 	val, has, err := inv.givenValue(g.fs, a, g.positional, g.args)
-	if has && a.Field == "" {
-		g.gave[a.Var] = true
+	if has {
+		g.gave[a.Var] = g.gave[a.Var] || a.Field == ""
+		g.flagged[a] = true
 	}
 	if !has && err == nil {
 		if a.Field != "" && g.gave[a.Var] && objectSays(g.vars, a) {
@@ -104,9 +105,6 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 	}
 	if err != nil {
 		return err
-	}
-	if has && a.Field != "" && a.Flag != "" && g.fs.Changed(a.Flag) {
-		g.flagged[a] = true
 	}
 	if !has {
 		if val, has, err = inv.defaultValue(a); err != nil || !has {

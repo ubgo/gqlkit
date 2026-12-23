@@ -465,7 +465,7 @@ stderr:
 $ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json '{"parcels":[{"label":"P","items":[{"sku":"S","qty":1}]}]}' --input-grid '[1,null]' -n
 exit: 2
 stderr:
-  | {"code":"usage","message":"shipment create: input.grid[0][1] is null, and its list takes no null items: give it in --input-grid","exit":2}
+  | {"code":"usage","message":"shipment create: input.grid[0][1] is null, and its list takes no null items; it came from --input-grid","exit":2}
 
 ## D18: a JSON value of the wrong type
 $ freight shipment create --input-reference R1 --input-from-name A --input-from-line1 L --input-from-city C --input-from-country SE --input-to-name B --input-to-line1 L --input-to-city C --input-to-country NO --input-json '{"parcels":"x"}' -n

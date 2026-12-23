@@ -21,7 +21,7 @@ var graphQLName = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
 // admitVars reads api graphql's variables: each --var NAME=VALUE and the
 // one --var-stdin NAME reads from stdin. NAME is a GraphQL variable name,
 // given once. A value is text where the document declares its variable a
-// String or an ID (so "1234" stays the text it is), else the JSON value it
+// String, an ID or a scalar the app says is text (so "1234" stays the text it is), else the JSON value it
 // parses as, else text; admitVarTypes checks it against the type. A
 // variable the document passes to a secret argument of the list (or to an
 // input object whose secret field its JSON holds) is refused on --var:
@@ -44,7 +44,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		if _, twice := vars[k]; twice {
 			return nil, usage("--%s gives a variable twice; give each once", specText(commandspec.APIFlagVar))
 		}
-		x := varValue(q, k, v)
+		x := varValue(list, q, k, v)
 		if a := secrets.of(k, x); a != nil {
 			return nil, usage("--%s gives the secret %s of %s on the command line; pass that variable with --%s NAME and its value on stdin", specText(commandspec.APIFlagVar), specText(a.Arg.Name), specText(a.Cmd.Field), specText(commandspec.APIFlagVarStdin))
 		}
@@ -67,7 +67,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		return nil, err
 	}
 	text = trimNewline(text)
-	stdinVars := map[string]any{stdinVar: varValue(q, stdinVar, text)}
+	stdinVars := map[string]any{stdinVar: varValue(list, q, stdinVar, text)}
 	// A value read as text is the variable's whole value, kept out of
 	// every line as a secret; a JSON object or list keeps its field names
 	// readable and only the leaves the document passes to a secret
@@ -142,12 +142,12 @@ func (inv *invocation) varLeaf(vd *ast.VariableDefinition) *commandspec.Arg {
 }
 
 // varValue is api graphql's value of variable name from its text: text
-// where q declares the variable a String or an ID, else JSON when it
+// where q declares the variable an ID or text (List.IsText), else JSON when it
 // parses (its numbers exact), else text.
-func varValue(q *ast.QueryDocument, name, text string) any {
+func varValue(list *commandspec.List, q *ast.QueryDocument, name, text string) any {
 	if q != nil {
 		for _, op := range q.Operations {
-			if vd := op.VariableDefinitions.ForName(name); vd != nil && vd.Type.Elem == nil && (vd.Type.NamedType == "String" || vd.Type.NamedType == idType) {
+			if vd := op.VariableDefinitions.ForName(name); vd != nil && vd.Type.Elem == nil && (vd.Type.NamedType == idType || list.IsText(vd.Type.NamedType)) {
 				return text
 			}
 		}

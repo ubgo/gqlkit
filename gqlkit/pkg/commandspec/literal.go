@@ -224,7 +224,7 @@ func (ck *checker) literal(a *Arg, leaf *InputField, typ string, v any) string {
 	if s, ok := v.(string); ok {
 		return ck.word(one, s)
 	}
-	return data(one, v)
+	return data(ck.list, one, v)
 }
 
 // word says why the text s can not be sent for a, one value of its kind.
@@ -246,7 +246,7 @@ func (ck *checker) word(a *Arg, s string) string {
 		if !ok {
 			return shown + "is not a whole number"
 		}
-		return data(a, n)
+		return data(ck.list, a, n)
 	case a.Kind == ArgFloat:
 		if _, ok := ReadWord(a.Kind, s); !ok {
 			return shown + "is not a number"
@@ -333,7 +333,7 @@ func TakesChoice(l *List, a *Arg, s string, now time.Time) (choice string, ok bo
 }
 
 // data says why v, a value that is no text, can not be sent for a.
-func data(a *Arg, v any) string {
+func data(l *List, a *Arg, v any) string {
 	if a.Secret || a.File || a.Kind == ArgJSON || a.Kind == ArgObject {
 		return ""
 	}
@@ -363,7 +363,7 @@ func data(a *Arg, v any) string {
 	case ArgString:
 		if named == "ID" && !isWhole {
 			takes = "text or a whole number"
-		} else if named == "String" {
+		} else if l.IsText(named) {
 			takes = "text"
 		}
 	default: // an enum, a time or a date
@@ -394,6 +394,9 @@ func (ck *checker) valueText(a *Arg, s string) string {
 	one := *a
 	one.Type, one.Required = NamedType(a.Type), a.Required && !a.List
 	for _, item := range ListItems(ck.list, a, []string{s}) {
+		if EmptyItem(ck.list, a, item) {
+			return strconv.Quote(s) + " has an empty item (" + EmptyList + " is an empty list)"
+		}
 		if why := ck.word(&one, item); why != "" {
 			return why
 		}
@@ -423,32 +426,51 @@ func (c *Command) ValueRepeats(value string) bool {
 	return repeats
 }
 
+// EmptyList is the text that gives a list flag or word no items ("[]"),
+// where no item may be that text (ListItems).
+const EmptyList = "[]"
+
 // ListItems are the items of argument a's words: for a list, each word
 // split at its commas as List.Flags.Lists.Comma says (CommaAll every list,
-// CommaEnums only a list of choices). The commas inside JSON are its own.
+// CommaEnums only a list of enum values). The commas inside JSON are its
+// own. An empty item stays one, for the caller to refuse (EmptyItem).
 func ListItems(l *List, a *Arg, words []string) []string {
 	if !a.List || a.Kind == ArgJSON {
 		return words
 	}
-	return SplitItems(l.Flags.Lists.Comma, words, a.Kind == ArgEnum)
+	return SplitItems(l.Flags.Lists.Comma, words, a.Kind == ArgEnum, a.anyText())
 }
 
 // SplitItems is ListItems of a list of the given comma rule; choices says
-// whether it is a list of choices.
-func SplitItems(comma string, words []string, choices bool) []string {
-	if comma != CommaAll && (comma != CommaEnums || !choices) {
+// whether it is a list of choices, anyText whether an item may be any text.
+func SplitItems(comma string, words []string, choices, anyText bool) []string {
+	splits := comma == CommaAll || comma == CommaEnums && choices
+	switch {
+	case len(words) == 1 && strings.TrimSpace(words[0]) == EmptyList && (splits || !anyText):
+		return []string{}
+	case !splits:
 		return words
 	}
 	var out []string
 	for _, w := range words {
 		for _, p := range strings.Split(w, ",") {
-			if p = strings.TrimSpace(p); p != "" {
-				out = append(out, p)
-			}
+			out = append(out, strings.TrimSpace(p))
 		}
 	}
 	return out
 }
+
+// EmptyItem reports whether an item of ListItems is a mistake for being
+// empty, not a value (an unset variable, "a,,b"): any where the list splits
+// at commas or takes no text of any kind. Only where one word is one item of
+// text is "" the text it is.
+func EmptyItem(l *List, a *Arg, item string) bool {
+	comma := l.Flags.Lists.Comma
+	return strings.TrimSpace(item) == "" && a.PlainList() && (comma == CommaAll || !a.anyText())
+}
+
+// anyText reports whether an argument's value may be any text.
+func (a *Arg) anyText() bool { return a.Kind == ArgString && len(a.Choices) == 0 }
 
 // PlainValue is a value written in a schema or a document (a default) as a
 // plain JSON value: an empty list is an empty list, never nil (no value),
