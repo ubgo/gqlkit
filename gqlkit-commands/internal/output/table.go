@@ -43,7 +43,10 @@ func tableLayout(data any, o Options) (rows []any, cols []commandspec.Column, he
 	header = !o.NoHeaders
 	if len(cols) == 0 {
 		var keyed bool
-		rows, keyed = keyedRows(rows)
+		if !o.Records && !listAt(data, from) {
+			// One object, not a list of one: a list's rows are rows.
+			rows, keyed = keyedRows(rows)
+		}
 		var order []string
 		if !keyed {
 			_, list := Plain(data).([]any)
@@ -160,7 +163,7 @@ func asObject(v any) (*Object, bool) {
 }
 
 // keyedRows turns one object whose every value is an object (counts per
-// user, say) into one row per key: a KEY field first, then the inner
+// user, say; never a list of one, nor Options.Records) into one row per key: a KEY field first, then the inner
 // fields; keyed is true then. Anything else is returned as it is.
 func keyedRows(rows []any) ([]any, bool) {
 	if len(rows) != 1 {
@@ -183,6 +186,22 @@ func keyedRows(rows []any) ([]any, bool) {
 		out = append(out, row)
 	}
 	return out, true
+}
+
+// listAt reports whether the rows at path (Items) come from a list: the
+// value there is one, or the path reads one field of each element.
+func listAt(data any, path string) bool {
+	switch {
+	case path == "" || path == ".":
+	case fieldPath.MatchString(path):
+		if _, list := data.([]any); !list {
+			data = at(data, path)
+		}
+	default:
+		return true
+	}
+	_, list := data.([]any)
+	return list
 }
 
 // keyColumn is the field keyedRows adds for the outer key.

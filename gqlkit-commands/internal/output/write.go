@@ -38,6 +38,11 @@ type Options struct {
 	// command's, or --select's): columns the runner makes from the rows
 	// follow its order, not the order of the answer's keys.
 	Selection string
+	// Records: the value's objects are records a request document
+	// selected field by field, so one object of objects is one row (with
+	// no plain field), never a row per key; that layout is for values no
+	// document fixed (a handler's value, a --jq result, a JSON scalar).
+	Records bool
 	// MaxColumns caps generated columns.
 	MaxColumns int
 	NoHeaders  bool

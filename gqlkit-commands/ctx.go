@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -139,17 +138,13 @@ func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 	if cmd.Paging == nil {
 		return nil, internal("Ctx.CallAll: %s is not paged; use Call", name)
 	}
-	f, err := c.inv.formatFor(cmd, true)
-	if err != nil {
-		return nil, err
-	}
-	p := c.inv.newPagerTo(cmd, cl, f, false, 0)
+	p := c.inv.newPagerTo(cmd, cl, nil, 0)
 	if c.inv.g.dryRun {
 		first := *cl
 		first.vars = p.firstVars()
 		return nil, c.inv.printDryRun(cmd, &first)
 	}
-	return c.inv.collect(cmd, p)
+	return collect(p)
 }
 
 // prepareCall finds a generated command by name and builds its call from
@@ -221,30 +216,10 @@ func (c *Ctx) Name() string {
 // prints its data and returns the exit-11 error, as a generated command
 // does, so `return c.Print(res)` keeps exit 11.
 func (c *Ctx) Print(v any) error {
-	var data any
-	switch t := v.(type) {
-	case *Result:
-		return c.inv.printResult(t.command, t, true)
-	case json.RawMessage:
-		d, err := output.Decode(t)
-		if err != nil {
-			return err
-		}
-		data = d
-	default:
-		b, err := json.Marshal(v)
-		if err != nil {
-			return err
-		}
-		d, err := output.Decode(b)
-		if err != nil {
-			return err
-		}
-		data = d
+	if r, ok := v.(*Result); ok {
+		return c.inv.printResult(r)
 	}
-	_, isList := data.([]any)
-	// The handler's requests ran: a printing failure is exit 12.
-	return outputFailed(c.inv.print(c.command, data, isList, "", true, true))
+	return c.inv.printValue(c.command, v)
 }
 
 // IsTerminal reports whether stdin is a terminal.

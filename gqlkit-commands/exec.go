@@ -7,7 +7,6 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
@@ -22,8 +21,10 @@ type Result struct {
 	command *commandspec.Command
 	partial *Error
 	// items marks the items of every page a paged run collected: printed
-	// as a list, never put back under the command's field.
+	// as a list, never put back under the command's field; pages are the
+	// pages they came from (the output stage masks a page).
 	items bool
+	pages []keptPage
 }
 
 // Decode unmarshals the answer into v.
@@ -48,7 +49,7 @@ func newResult(c *commandspec.Command, data any, partial *Error) (*Result, error
 func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args []string) error {
 	inv.flags = inv.flagsOf(cc, c)
 	inv.cmd = cc
-	if err := inv.checkOutput(c); err != nil {
+	if _, err := inv.stageFor(c, c.List); err != nil {
 		return err
 	}
 	if c.Custom != nil && c.Custom.Mode != commandspec.ModeWrap {
@@ -68,13 +69,13 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 		if res == nil {
 			return nil
 		}
-		return inv.printResult(c, res, false)
+		return inv.printResult(res)
 	}
 	res, err := inv.execGenerated(cc, c, args, true)
 	if err != nil || res == nil {
 		return err
 	}
-	return inv.printResult(c, res, false)
+	return inv.printResult(res)
 }
 
 // execGenerated builds and sends a generated command. With --dry-run it
@@ -91,7 +92,11 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 	if err != nil {
 		return nil, err
 	}
-	if err := inv.checkPrintable(c, cl.doc); err != nil {
+	out, err := inv.stageFor(c, c.List || paged)
+	if err != nil {
+		return nil, err
+	}
+	if err := out.beforeSend(cl.doc); err != nil {
 		return nil, err
 	}
 	if inv.g.dryRun {
@@ -101,7 +106,7 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 		return nil, err
 	}
 	if paged && mayStream {
-		return nil, inv.runPaged(c, cl)
+		return nil, inv.runPaged(c, cl, out)
 	}
 	return inv.fetch(c, cl, paged)
 }
@@ -133,12 +138,8 @@ func (inv *invocation) dryRunCall(c *commandspec.Command, cl *call, paged bool) 
 	if !paged {
 		return inv.printDryRun(c, cl)
 	}
-	f, err := inv.formatFor(c, true)
-	if err != nil {
-		return err
-	}
 	first := *cl
-	first.vars = inv.newPager(c, cl, f, false).firstVars()
+	first.vars = inv.newPagerTo(c, cl, nil, inv.g.limit).firstVars()
 	return inv.printDryRun(c, &first)
 }
 
@@ -148,24 +149,15 @@ func (inv *invocation) fetch(c *commandspec.Command, cl *call, paged bool) (*Res
 	if !paged {
 		return inv.callResult(c, cl)
 	}
-	f, err := inv.formatFor(c, true)
-	if err != nil {
-		return nil, err
-	}
-	return inv.collect(c, inv.newPager(c, cl, f, false))
+	return collect(inv.newPagerTo(c, cl, nil, inv.g.limit))
 }
 
 // collect runs a pager to its stop and makes one list Result of the items.
-func (inv *invocation) collect(c *commandspec.Command, p *pager) (*Result, error) {
+func collect(p *pager) (*Result, error) {
 	if err := p.run(); err != nil {
 		return nil, err
 	}
-	res, err := newResult(c, p.items, p.partial)
-	if err != nil {
-		return nil, err
-	}
-	res.items = true
-	return res, nil
+	return p.result()
 }
 
 // callResult sends a generated command's call and makes its Result. A get
@@ -395,23 +387,4 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 		}
 	}
 	return fill(msg, all), true, nil
-}
-
-// printDryRun prints the request a real run would send through the app's
-// Send (operation, document, variables with secrets redacted), with the
-// lookups it would make first and the confirmation it would ask; nothing
-// is sent.
-func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
-	out := newObject()
-	if len(inv.lookups) > 0 {
-		out.Set("lookups", inv.lookups)
-	}
-	out.Set("operation", c.Field)
-	out.Set("kind", cl.kind)
-	out.Set("document", cl.doc)
-	out.Set("variables", redactVars(cl.vars, cl.secretVars))
-	if msg, need, err := inv.confirmMessage(c, cl); err == nil && need {
-		out.Set("confirm", msg)
-	}
-	return output.WriteJSONLine(inv.app.out, out)
 }
