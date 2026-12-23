@@ -202,6 +202,24 @@ func GlobMatch(glob, name string) bool {
 	return ok
 }
 
+// GlobsMatch reports whether a Hooks entry's globs choose the command: one
+// matches its name and no "!" one does. Globs that only exclude choose
+// every other command.
+func GlobsMatch(globs []string, name string) bool {
+	matched, onlyExcludes := false, true
+	for _, g := range globs {
+		if ex, ok := strings.CutPrefix(g, "!"); ok {
+			if GlobMatch(ex, name) {
+				return false
+			}
+			continue
+		}
+		onlyExcludes = false
+		matched = matched || GlobMatch(g, name)
+	}
+	return matched || onlyExcludes && len(globs) > 0
+}
+
 // sortedNames are a map's keys in order.
 func sortedNames[V any](m map[string]V) []string {
 	out := make([]string, 0, len(m))

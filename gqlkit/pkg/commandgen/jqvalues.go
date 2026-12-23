@@ -143,3 +143,109 @@ func parseType(s string) *ast.Type {
 	}
 	return q.Operations[0].VariableDefinitions[0].Type
 }
+
+// answer is the value a command's document answers under its root field,
+// called "." in messages; nil when the document does not ask for it.
+func (g *generator) answer(c *commandspec.Command) *jqValue {
+	q := g.docs[c.Document]
+	if q == nil || len(q.Operations) == 0 {
+		return anyValue
+	}
+	return g.selectedField(".", fieldsUnder(q.Operations[0].SelectionSet)[c.Field])
+}
+
+// printed is what a command's formats print: its answer, for a paged
+// command its pages' items.
+func (g *generator) printed(c *commandspec.Command) *jqValue {
+	return pageItems(c, g.answer(c))
+}
+
+// printable is printed with every field --select could ask for.
+func (g *generator) printable(c *commandspec.Command) *jqValue {
+	q := g.docs[c.Document]
+	if q == nil || len(q.Operations) == 0 {
+		return anyValue
+	}
+	fields := fieldsUnder(q.Operations[0].SelectionSet)[c.Field]
+	if len(fields) == 0 || fields[0].Definition == nil {
+		return anyValue
+	}
+	return pageItems(c, g.namedValue(".", fields[0].Definition.Type, nil))
+}
+
+// pageItems is the items of a page of a paged command, or v itself.
+func pageItems(c *commandspec.Command, v *jqValue) *jqValue {
+	if v == nil {
+		return anyValue
+	}
+	if c.Paging == nil {
+		return v
+	}
+	items, why := jqMisses(c.Paging.Items, v, false)
+	if why != "" || items.kind != kindList {
+		return &jqValue{kind: kindList, name: ".", elem: anyValue}
+	}
+	return items
+}
+
+// fieldsUnder is a selection's fields by response key, its fragments' in
+// place; a key asked for twice has both.
+func fieldsUnder(set ast.SelectionSet) map[string][]*ast.Field {
+	out := map[string][]*ast.Field{}
+	var walk func(set ast.SelectionSet)
+	walk = func(set ast.SelectionSet) {
+		for _, s := range set {
+			switch v := s.(type) {
+			case *ast.Field:
+				out[v.Alias] = append(out[v.Alias], v)
+			case *ast.InlineFragment:
+				walk(v.SelectionSet)
+			case *ast.FragmentSpread:
+				if v.Definition != nil {
+					walk(v.Definition.SelectionSet)
+				}
+			}
+		}
+	}
+	walk(set)
+	return out
+}
+
+// selectedField is the value the fields of one response key answer, nil
+// for none.
+func (g *generator) selectedField(name string, fields []*ast.Field) *jqValue {
+	if len(fields) == 0 {
+		return nil
+	}
+	if fields[0].Definition == nil {
+		return anyValue
+	}
+	var set ast.SelectionSet
+	for _, f := range fields {
+		set = append(set, f.SelectionSet...)
+	}
+	return g.namedValue(name, fields[0].Definition.Type, func(name string, def *ast.Definition) *jqValue {
+		return g.selected(name, def, set)
+	})
+}
+
+// selected is an object of type def with the fields a selection asks for.
+func (g *generator) selected(name string, def *ast.Definition, set ast.SelectionSet) *jqValue {
+	fields := fieldsUnder(set)
+	return &jqValue{
+		kind: kindObject, name: name, typ: def.Name,
+		field: func(n string) *jqValue { return g.selectedField(joinPath(name, n), fields[n]) },
+		lacks: func(n string) string {
+			var names []string
+			for k := range fields {
+				names = append(names, k)
+			}
+			slices.Sort(names)
+			why := fmt.Sprintf("the document does not select %q; it has %s", n, someNames(names))
+			if g.typeFields(name, def).field(n) != nil {
+				why += fmt.Sprintf(" (%s has it: select it to read it)", def.Name)
+			}
+			return why
+		},
+	}
+}

@@ -40,6 +40,9 @@ type generator struct {
 	// tell them from ones a hook set.
 	columns map[*commandspec.Command][]commandspec.Column
 	summary Summary
+	// docs are the documents checked against the schema (validateDocuments),
+	// by text: the commands', the lookups' and the fallbacks'.
+	docs map[string]*ast.QueryDocument
 	// defaults are the schema's argument defaults, so finish can tell them
 	// from ones a hook set.
 	defaults map[*commandspec.Arg]any
@@ -62,7 +65,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		shapes: map[*commandspec.Command]shape{}, selects: map[*commandspec.Command]string{}, scalarsSeen: map[string]bool{},
 		columns:  map[*commandspec.Command][]commandspec.Column{},
 		defaults: map[*commandspec.Arg]any{}, flags: map[*commandspec.Arg]string{},
-		verbless: map[*commandspec.Command]bool{},
+		verbless: map[*commandspec.Command]bool{}, docs: map[string]*ast.QueryDocument{},
 	}
 }
 

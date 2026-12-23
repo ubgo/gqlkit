@@ -24,6 +24,7 @@ func (g *generator) validateDocuments() error {
 			errs = append(errs, fmt.Sprintf("%s: invalid document: %v\n  %s", where, list, doc))
 			return nil
 		}
+		g.docs[doc] = q
 		return q
 	}
 	for _, c := range g.list.Commands {

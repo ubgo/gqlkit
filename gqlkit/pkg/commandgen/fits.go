@@ -23,19 +23,68 @@ type fit struct {
 // for each setting which check reads it, or why nothing can.
 var fits = []fit{
 	{"Confirm.When", (*generator).confirmFits},
+	{"Output.Columns, Output.From, Output.Define", (*generator).outputFits},
 }
 
-// checkFits runs the table.
+// listFits are the checks of the list's own settings.
+var listFits = []struct {
+	settings string
+	check    func(g *generator) []error
+}{
+	{"Output.Formats", (*generator).listFormatFits},
+}
+
+// checkFits runs both tables. A setting that Go code of the app can still
+// make work is a note (softened), the rest fail.
 func (g *generator) checkFits() error {
 	var errs []error
+	add := func(prefix string, found []error) {
+		for _, err := range found {
+			var s softError
+			if errors.As(err, &s) {
+				g.notes = append(g.notes, fmt.Sprintf("%s%v", prefix, err))
+				continue
+			}
+			errs = append(errs, fmt.Errorf("%s%w", prefix, err))
+		}
+	}
+	for _, f := range listFits {
+		add("", f.check(g))
+	}
 	for _, c := range g.list.Commands {
 		for _, f := range fits {
-			for _, err := range f.check(g, c) {
-				errs = append(errs, fmt.Errorf("command %s: %w", c.Name, err))
-			}
+			add("command "+c.Name+": ", f.check(g, c))
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// softError is a setting that works only when Go code of the app helps.
+type softError struct {
+	err error
+	but string
+}
+
+func (e softError) Error() string { return e.err.Error() + "; " + e.but }
+
+// softened makes errors notes: but says what must make the setting work.
+func softened(errs []error, but string) []error {
+	for i, err := range errs {
+		errs[i] = softError{err, but}
+	}
+	return errs
+}
+
+// fitError is a jq setting or a template that reads what is not there.
+type fitError struct {
+	setting, text, why string
+}
+
+func (e *fitError) Error() string {
+	if e.text == "" {
+		return e.setting + ": " + e.why
+	}
+	return e.setting + " " + e.text + ": " + e.why
 }
 
 // one is the error of one check, or none.
@@ -50,7 +99,7 @@ func one(err error) []error {
 func jqFits(setting, text string, in *jqValue, either bool) (*jqValue, error) {
 	out, why := jqMisses(text, in, either)
 	if why != "" {
-		return anyValue, fmt.Errorf("%s %s: %s", setting, text, why)
+		return anyValue, &fitError{setting, text, why}
 	}
 	return out, nil
 }

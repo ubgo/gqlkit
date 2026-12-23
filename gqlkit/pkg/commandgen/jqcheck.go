@@ -47,7 +47,7 @@ type jqValue struct {
 // anyValue is a value nothing is known of; every read of it passes.
 var anyValue = &jqValue{}
 
-// what names a value in a message: ".tags is a list ([String!])".
+// what says what a value is, for a message: ".tags is a list ([String!])".
 func (v *jqValue) what() string {
 	name, typ := v.name, v.typ
 	if name == "" {
@@ -449,18 +449,6 @@ func (c *jqCheck) call(f *gojq.Func, in *jqValue, s jqScope) *jqValue {
 	case "select":
 		arg(0, in)
 		return in
-	case "map":
-		return &jqValue{kind: kindList, elem: arg(0, c.items(in))}
-	case "any", "all":
-		switch n {
-		case 0:
-			c.items(in)
-		case 1:
-			arg(0, c.items(in))
-		case 2:
-			arg(1, arg(0, in))
-		}
-		return &jqValue{kind: kindBool}
 	case "first", "last":
 		if n == 0 {
 			return c.items(in)
@@ -482,6 +470,37 @@ func (c *jqCheck) call(f *gojq.Func, in *jqValue, s jqScope) *jqValue {
 		}
 		c.each(f.Args[n-1], func(q *gojq.Query) { c.compare(over, c.query(q, in, s)) })
 		return &jqValue{kind: kindBool}
+	}
+	if v := c.itemsCall(f, in, s); v != nil {
+		return v
+	}
+	kind, ok := jqResults[f.Name]
+	if !ok {
+		return anyValue
+	}
+	for i := range f.Args {
+		arg(i, in)
+	}
+	return &jqValue{kind: kind}
+}
+
+// itemsCall is a call of a function that reads each item of a list, or nil
+// for any other.
+func (c *jqCheck) itemsCall(f *gojq.Func, in *jqValue, s jqScope) *jqValue {
+	arg := func(i int, over *jqValue) *jqValue { return c.query(f.Args[i], over, s) }
+	switch f.Name {
+	case "map":
+		return &jqValue{kind: kindList, elem: arg(0, c.items(in))}
+	case "any", "all":
+		switch len(f.Args) {
+		case 0:
+			c.items(in)
+		case 1:
+			arg(0, c.items(in))
+		case 2:
+			arg(1, arg(0, in))
+		}
+		return &jqValue{kind: kindBool}
 	case "sort", "reverse", "unique":
 		return in
 	case "min", "max":
@@ -497,14 +516,7 @@ func (c *jqCheck) call(f *gojq.Func, in *jqValue, s jqScope) *jqValue {
 		}
 		return in
 	}
-	kind, ok := jqResults[f.Name]
-	if !ok {
-		return anyValue
-	}
-	for i := range f.Args {
-		arg(i, in)
-	}
-	return &jqValue{kind: kind}
+	return nil
 }
 
 // each calls do on the parts of `a, b, c`.
