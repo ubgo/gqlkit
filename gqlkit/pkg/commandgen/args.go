@@ -98,7 +98,7 @@ func (g *generator) scalarArg(name, varName, field string, t *ast.Type, def *ast
 	}
 	if arg.List && t.Elem.Elem != nil {
 		// A list of lists: each use of the flag gives one inner list as JSON.
-		if d := g.schema.Types[named]; field == "" && (d == nil || d.Kind != ast.InputObject) {
+		if d := g.schema.Types[named]; d == nil || d.Kind != ast.InputObject {
 			arg.Items = &commandspec.InputField{Name: name, Type: strings.Trim(t.String(), "[]!"), Kind: arg.Kind, Choices: enumValues(d)}
 		}
 		arg.Kind = commandspec.ArgJSON

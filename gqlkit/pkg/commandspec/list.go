@@ -361,7 +361,7 @@ type Arg struct {
 	// GraphQL type without the lists, Kind and Choices), where that is not
 	// an input object: each use of the flag gives one inner list as JSON,
 	// so Kind is json and does not say it. The generator fills it on an
-	// argument of its own; a field of an input object has List.Inputs.
+	// argument and on a field of an input object alike.
 	Items *InputField `json:"items,omitempty"`
 	// Default is a plain JSON value: string, float64, bool, []any,
 	// map[string]any, or int64 for a whole number a float64 would round.

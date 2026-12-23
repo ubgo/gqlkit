@@ -18,8 +18,8 @@ func (ck *checker) argShape(key string, a *Arg) {
 		ck.bad("%s: Needs, but its type %s is not in Inputs, so nothing would check them", key, NamedType(a.Type))
 	}
 	if a.Items != nil {
-		if a.Kind != ArgJSON || !a.List || a.Field != "" {
-			ck.bad("%s: Items is for a list of lists (kind json, List, not a field)", key)
+		if a.Kind != ArgJSON || !a.List {
+			ck.bad("%s: Items is for a list of lists (kind json, List)", key)
 		}
 		ck.oneOf(key+": Items.Kind", a.Items.Kind, ArgKindValues)
 	}
