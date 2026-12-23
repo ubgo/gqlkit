@@ -9,7 +9,7 @@ Flags:
   -h, --help                help for render
       --id string           (required)
       --jq string           jq expression over the answer
-      --json                compact JSON (same as -o json)
+      --json                compact JSON (-o json on one line)
       --no-headers          tables without a header row
       --output string       Format the server renders: html or text.
       --select string       GraphQL selection that replaces the default

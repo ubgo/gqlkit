@@ -75,7 +75,10 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 			fs.StringVarP(&g.output, n, s, "", "output format: "+strings.Join(formats, ", "))
 			inv.completeValues(cc, n, formats)
 		},
-		commandspec.FlagJSON: func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (same as -o json)") },
+		commandspec.FlagJSON: func(n, s string) {
+			o, on := m.Get(commandspec.FlagOutput)
+			fs.BoolVarP(&g.json, n, s, false, commandspec.JSONFlagHelp(o.Name, o.Short, on))
+		},
 		commandspec.FlagJQ:   func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") },
 		commandspec.FlagSelect: func(n, s string) {
 			fs.StringVarP(&g.selectSet, n, s, "", "GraphQL selection that replaces the default")

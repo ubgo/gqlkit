@@ -81,6 +81,8 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - Shell completion offers no enum values or file names after a switch (`BoolMap`), which takes none; a missing input object with no field flags no longer tells the person to give "its field flags".
 
 ### Fixed
+- Shell completion offers no file names after a command, a group or a built-in that takes no word: `shop product list <Tab>` put a file of the folder on the line, a usage error (blind test 7, I81).
+- Help of `--json`, `describe`, `llms.txt` and the errors that name a way to JSON speak of the output flag by the name the app chose (`-F json`), and of none where it is off; they said `-o json`, which was exit 2 in an app that renamed `-o` (blind test 7, I70).
 - The exit table of the agents guide says that HTTP 404 is exit 5 (`not_found`) and to check the address then: an agent that followed it took a wrong address, or a gateway's 404, for a record that does not exist (blind test 7, I36).
 - Help names a flag's value by its kind when its description has a word in backquotes: "Only `archived` ones" on a switch read `--old archived`, as if it took a value. Such a word shows in plain quotes. An app that named the value on purpose, by a backquoted word in a `Doc`, sees the kind now (blind test 7, I25).
 - `describe --json GROUP` gives the `values`, `confirm`, `output` and `paging` of the command the bare group runs, and `describe --json api graphql` its output formats. An agent that ran `service` instead of `service list` did not learn of `--project` (blind test 7, I27).

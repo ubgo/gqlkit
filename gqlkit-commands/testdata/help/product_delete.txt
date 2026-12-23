@@ -8,7 +8,7 @@ Flags:
   -h, --help            help for delete
       --id string       (required: the word ID or this flag)
       --jq string       jq expression over the answer
-      --json            compact JSON (same as -o json)
+      --json            compact JSON (-o json on one line)
   -o, --output string   output format: json, table, yaml
   -y, --yes             answer yes to confirmations
 

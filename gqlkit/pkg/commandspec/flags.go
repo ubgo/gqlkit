@@ -172,7 +172,7 @@ func TranslationFlags(set map[string]FlagSetting) [][2]string {
 func TranslationFlagList(set map[string]FlagSetting) []TranslationFlag {
 	docs := map[string]string{
 		FlagOutput:      "output format",
-		FlagJSON:        "compact JSON (same as -o json)",
+		FlagJSON:        JSONFlagHelp(FlagFor(set, FlagOutput)),
 		FlagJQ:          "jq expression over the answer",
 		FlagSelect:      "GraphQL selection that replaces the default (commands whose answer has fields)",
 		FlagAll:         "follow every page (paged commands)",
@@ -196,6 +196,19 @@ func TranslationFlagList(set map[string]FlagSetting) []TranslationFlag {
 		out = append(out, TranslationFlag{Key: f, Flag: ShowFlag(name, short), Doc: doc})
 	}
 	return out
+}
+
+// JSONFlagHelp is the help of --json beside an output flag of this name
+// and short form, as the app named it: "-F json" after -o was renamed to
+// -F, no other flag where the output flag is off.
+func JSONFlagHelp(output, short string, on bool) string {
+	switch {
+	case !on:
+		return "compact JSON on one line"
+	case short != "":
+		return "compact JSON (-" + short + " json on one line)"
+	}
+	return "compact JSON (--" + output + " json on one line)"
 }
 
 // everywhereDocs say where a flag set Everywhere appears.

@@ -774,7 +774,7 @@ $ sprout __complete
   | --help	help for empty
   | --id	(required: the word ID or this flag)
   | --jq	jq expression over the answer
-  | --json	compact JSON (same as -o json)
+  | --json	compact JSON (-o json on one line)
   | --output	output format: ids, json, table, yaml
   | --yes	answer yes to confirmations
   | :4
@@ -798,7 +798,7 @@ stdout:
   | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `sprout describe` and the app's own commands take none of them, but a flag whose note says every command.
   | 
   | - `-o, --output`: output format
-  | - `--json`: compact JSON (same as -o json)
+  | - `--json`: compact JSON (-o json on one line)
   | - `--jq`: jq expression over the answer
   | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
   | - `--all`: follow every page (paged commands)

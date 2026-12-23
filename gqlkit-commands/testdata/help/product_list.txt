@@ -10,7 +10,7 @@ Flags:
       --first int       Items a page, 250 at most.
   -h, --help            help for list
       --jq string       jq expression over the answer
-      --json            compact JSON (same as -o json)
+      --json            compact JSON (-o json on one line)
       --limit int       give the first N items, following the pages
       --no-headers      tables without a header row
   -o, --output string   output format: json, table, yaml
