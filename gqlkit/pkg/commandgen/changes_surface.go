@@ -19,7 +19,8 @@ type surface struct {
 	shorts map[string]string // short form -> the flag it stands for
 	// runner are the runner's own flags, by their default names.
 	runner map[string]string
-	// alone are the positional words with no flag beside them.
+	// alone are the positional words with no flag beside them, and the
+	// values with none ("the value region").
 	alone  map[string]flagFacts
 	paging string
 }
@@ -29,7 +30,7 @@ func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) fl
 	f := flagFacts{
 		arg: a.Name, typ: a.Type, enum: a.Kind == commandspec.ArgEnum, values: a.Choices,
 		object: a.Kind == commandspec.ArgObject || l.Inputs[commandspec.NamedType(a.Type)] != nil,
-		splits: a.List && a.Kind != commandspec.ArgJSON && l.Flags.Lists.Comma == commandspec.CommaAll,
+		splits: a.PlainList() && l.Flags.Lists.Comma == commandspec.CommaAll,
 	}
 	switch when := commandspec.RequiredWhen(l, a); {
 	case a.Needed():
@@ -43,8 +44,11 @@ func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) fl
 		f.sent = strings.HasSuffix(a.Type, "!") && a.Default == nil && a.Source == nil
 		f.fields = commandspec.HasFieldFlags(c, a)
 	}
-	if l.Inputs == nil && a.Kind == commandspec.ArgJSON {
+	if l.Inputs == nil && a.Kind == commandspec.ArgJSON && a.Items == nil {
 		f.typ = "" // an older list does not say whether it is an object
+	}
+	if a.Items != nil {
+		f.values, f.enum = a.Items.Choices, a.Items.Kind == commandspec.ArgEnum
 	}
 	switch {
 	case a.Switch():
@@ -92,12 +96,12 @@ func commandSurface(l *commandspec.List, c *commandspec.Command, mount commandsp
 		s.words = append(s.words, w)
 	}
 	for _, name := range c.Values {
-		if v := l.Values[name]; v != nil && commandspec.OrDefault(v.Flag, "") != "" {
-			f := flagFacts{}
-			if v.Default != nil {
-				f.def = jsonOf(*v.Default)
-			}
-			flag(*v.Flag, v.Short, f)
+		switch v := l.Values[name]; {
+		case v == nil:
+		case commandspec.OrDefault(v.Flag, "") != "":
+			flag(*v.Flag, v.Short, valueFacts(l, c, name))
+		default:
+			s.alone["the value "+name] = valueFacts(l, c, name)
 		}
 	}
 	for _, a := range c.Args {

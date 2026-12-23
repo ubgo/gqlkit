@@ -23,7 +23,9 @@ type flagFacts struct {
 	sends  string // what a switch sends when it is on
 	values []string
 	def    string // its default as JSON, "" for none
-	unsaid bool   // it has a default the list does not give
+	// appFills says that the app's own settings may give it (Options.Value).
+	appFills bool
+	unsaid   bool // it has a default the list does not give
 }
 
 // need is when a run needs a flag: never (""), always, or " when x is
@@ -58,6 +60,9 @@ func factDiffs(was, now flagFacts) []factDiff {
 		text := "is now required" + now.needed.when()
 		if now.fields {
 			text += ": it or its field flags"
+		}
+		if now.appFills {
+			text += ", unless the app's settings give it"
 		}
 		add(ChangeRequired, "required", true, "%s", text)
 	}

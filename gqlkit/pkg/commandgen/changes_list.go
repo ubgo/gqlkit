@@ -2,7 +2,6 @@ package commandgen
 
 import (
 	"cmp"
-	"maps"
 	"slices"
 	"strings"
 
@@ -67,40 +66,6 @@ func listChanges(old, cur *commandspec.List, mount commandspec.MountInput) []Sum
 		return cmp.Or(strings.Compare(a.Command, b.Command), slices.Index(changeKinds, a.Kind)-slices.Index(changeKinds, b.Kind), strings.Compare(a.Text, b.Text))
 	})
 	return out
-}
-
-// appChanges reports what changed for every command: the exit code of an
-// error, and how many items --all reads.
-func appChanges(old, cur *commandspec.List, set *changeSet) {
-	e, f := old.Errors, cur.Errors
-	for _, m := range []struct {
-		what     string
-		was, now map[string]int
-	}{{"error code", e.Exact, f.Exact}, {"error code prefix", e.Prefix, f.Prefix}, {"error code part", e.Segment, f.Segment}, {"HTTP status", e.HTTP, f.HTTP}} {
-		codes := maps.Clone(m.was)
-		if codes == nil {
-			codes = map[string]int{}
-		}
-		maps.Copy(codes, m.now)
-		for _, code := range sortedKeys(codes) {
-			was, had := m.was[code]
-			switch now, has := m.now[code]; {
-			case had && has && was != now:
-				set.breaks(ChangeExit, "%s %s exits %d, was %d", m.what, code, now, was)
-			case !had:
-				set.breaks(ChangeExit, "%s %s exits %d, was not set", m.what, code, now)
-			case !has:
-				set.breaks(ChangeExit, "%s %s has no exit code of its own, was %d", m.what, code, was)
-			}
-		}
-	}
-	if was, now := old.Paging.MaxItems, cur.Paging.MaxItems; was != 0 && now != 0 && was != now {
-		add := set.keeps
-		if now < was {
-			add = set.breaks
-		}
-		add(ChangePaged, "--all stops at %d items, was %d", now, was)
-	}
 }
 
 // runsAt is the command each path of a list runs: its name and aliases,

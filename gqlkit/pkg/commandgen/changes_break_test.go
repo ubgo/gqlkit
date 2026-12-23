@@ -84,9 +84,7 @@ func TestChangesReportWhatBreaksAScript(t *testing.T) {
 		{name: "a value's short form", was: harbor, now: hooks(harbor, func(m *Model) error { m.Values["harbor"].Short = ""; return nil }), want: []string{
 			"flag-removed | setting get: -b (--harbor) removed",
 		}},
-		{name: "a value's default", was: harbor, now: hooks(harbor, func(m *Model) error { m.Values["harbor"].Default = commandspec.Ptr("h1"); return nil }), want: []string{
-			`default | setting get: --harbor is "h1" when left out, was not sent`,
-		}},
+		{name: "a value's default", was: harbor, now: hooks(harbor, func(m *Model) error { m.Values["harbor"].Default = commandspec.Ptr("h1"); return nil })},
 
 		replace("a required nested field", "input Phone {", "input Phone { area: Int!", input+"phones[].area added, required"),
 		replace("a required field", "input Contact {", "input Contact { role: String!", "flag-added | boat create: --role added, required when contact is given"),
