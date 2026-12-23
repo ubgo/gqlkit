@@ -68,13 +68,13 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 		if res == nil {
 			return nil
 		}
-		return inv.printResult(c, res)
+		return inv.printResult(c, res, false)
 	}
 	res, err := inv.execGenerated(cc, c, args, true)
 	if err != nil || res == nil {
 		return err
 	}
-	return inv.printResult(c, res)
+	return inv.printResult(c, res, false)
 }
 
 // execGenerated builds and sends a generated command. With --dry-run it

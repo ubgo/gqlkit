@@ -52,7 +52,7 @@ No colour or spinner in a pipe.
 
 ## Output is stable JSON
 
-When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format, such as `.env` lines; `describe --json` says which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
+When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
 
 With `--all`, a [paged](paging.md) list prints one JSON object per line (NDJSON); `--limit N` stops after N items:
 
@@ -61,7 +61,7 @@ $ acme todo list --all --limit 1
 {"id":"1","text":"Try the ping query","done":false,"priority":null,"tags":["demo","ping"],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2025-01-15T09:30:00Z","metadata":{"priority_label":"low","source":"seed"}}
 ```
 
-Only the schema or `--select` changes the shape; `--jq` filters it without a `jq` binary. Data goes to stdout, notes and warnings to stderr.
+Only the schema or `--select` changes the shape. `--jq` (no `jq` binary needed) runs once over the answer wherever stdout goes; under `--all` over the collected list (`--all --jq length` counts). Data goes to stdout, notes and warnings to stderr.
 
 ## Errors are one JSON line
 
@@ -72,7 +72,7 @@ $ acme fail --code todo.NOT_FOUND --message "no such todo"
 {"code":"todo.NOT_FOUND","message":"no such todo","exit":5,"path":["fail"]}
 ```
 
-On a terminal a human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat a value, a `--jq` expression's included (a format, file or mistyped command name may come back):
+On a terminal a human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat a value, not even a `--jq` expression (a format, file or mistyped command name may come back):
 
 ```console
 $ acme --bogus-flag secretvalue ping
@@ -112,7 +112,7 @@ The runner never retries; the app's sender may.
 
 ## Discover commands with describe
 
-`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` prints the same JSON, indented on a terminal. A command's `runnerFlags` are the translation flags it has (`key`: the default name, as in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
+`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` is the same, indented on a terminal. A command's `runnerFlags` are the translation flags it has (`key`: the default name, as in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
 
 ```console
 $ acme describe --json todo stats
@@ -155,7 +155,7 @@ $ acme todo complete-all --dry-run
 {"operation":"completeAllTodos","kind":"mutation","document":"mutation { completeAllTodos }","variables":{},"confirm":"Mark every todo done?"}
 ```
 
-Hooks do not run on a dry run. `--dry-run` ignores `--jq`: filter the line with a `jq` of your own.
+Hooks do not run on a dry run; `--dry-run` ignores `--jq`.
 
 ## Secrets
 
@@ -168,7 +168,7 @@ These hold whatever the generator hooks set:
   {"code":"usage","message":"--message is secret and cannot be given on the command line; use --message-stdin or run on a terminal to be asked.","exit":2}
   ```
 - **One reader of stdin.** Two stdin readers (`--<flag>-stdin`, `-`) are exit 2 before either reads.
-- **No secret in errors.** Errors never quote the command line or stdin (broken JSON: flag and byte offset).
+- **No secret in errors.** Errors never quote the command line, stdin or answer values.
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's printed answer too, unless `--show-secrets` is given ([settings](output.md#step-7--mark-secret-answer-fields)).
 - **A mask mode for agents.** A `SecretsShow` command (an export) prints real values on purpose. An app can offer a mode an agent switches on (an `ACME_AGENT=1` variable) through `Options.MaskSecrets`: then every secret field prints as the mask, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
 - **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
@@ -183,7 +183,7 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` repeats (JSON when it parses, else text); `--file` reads the document from a file or `-` (not with `--query`). It asks nothing: a mutation runs unconfirmed.
+`--var NAME=VALUE` repeats (JSON when it parses, else text); `--file` reads the document from a file or `-`. It asks nothing: a mutation runs unconfirmed.
 
 An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 
@@ -201,7 +201,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 ## Pitfalls
 
 - **A pseudo-terminal is a terminal.** A harness that runs commands in a pty gets tables, indented JSON and a human error line first. Pass `--json` and read stderr's last line.
-- **`--jq` with `-o table`.** jq results print as JSON unless a format is named; with `-o table` they go through the command's columns, and a result the columns cannot read is exit 2.
+- **`--jq` with `-o table`.** jq results print as JSON unless a format is named; with `-o table` they go through the command's columns, and a result the columns cannot read is exit 12.
 - **Exit 11 still prints data.** On `partial`, stdout holds the data and stderr the error.
 
 ## Related

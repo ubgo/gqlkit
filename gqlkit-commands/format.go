@@ -110,12 +110,14 @@ func (inv *invocation) pretty() bool {
 }
 
 // printResult writes a command's answer: mask, --jq, --limit, format.
-func (inv *invocation) printResult(c *commandspec.Command, r *Result) error {
+// check: the format was not checked against the request before sending (a
+// custom command's c.Print), so it is checked against the answer.
+func (inv *invocation) printResult(c *commandspec.Command, r *Result, check bool) error {
 	field := ""
 	if c != nil && !commandspec.IsTrue(inv.list.Output.Unwrap) && !r.items {
 		field = c.Field
 	}
-	if err := inv.print(c, output.Clone(r.data), r.items || c != nil && c.List, field, false); err != nil {
+	if err := inv.print(c, output.Clone(r.data), r.items || c != nil && c.List, field, false, check); err != nil {
 		return outputFailed(err)
 	}
 	if r.partial != nil {
@@ -126,10 +128,11 @@ func (inv *invocation) printResult(c *commandspec.Command, r *Result) error {
 
 // print writes one value through the selected format, masked and cut to
 // --limit. A field (List.Output.Unwrap off) puts the value back under its
-// root field in JSON and YAML; the other formats read their paths from the
-// value itself. byName masks a value whose shape the command's secret
+// root field in JSON and YAML when no --jq is given; the other formats, and
+// --jq in every format, read the value itself. byName masks a value whose shape the command's secret
 // paths do not describe (a custom command's raw c.Print) by field name.
-func (inv *invocation) print(c *commandspec.Command, data any, isList bool, field string, byName bool) error {
+// check refuses a format the value cannot fill (printAs).
+func (inv *invocation) print(c *commandspec.Command, data any, isList bool, field string, byName, check bool) error {
 	f, err := inv.formatFor(c, isList)
 	if err != nil {
 		return err
@@ -158,22 +161,38 @@ func (inv *invocation) print(c *commandspec.Command, data any, isList bool, fiel
 			f.name, f.def = commandspec.FormatJSON, jf
 		}
 	}
-	if field != "" && (f.def.Kind == commandspec.FormatJSON || f.def.Kind == commandspec.FormatYAML) {
+	if field != "" && inv.g.jq == "" && (f.def.Kind == commandspec.FormatJSON || f.def.Kind == commandspec.FormatYAML) {
+		// --jq sees the field's value in every format; its results print
+		// as they are.
 		o := newObject()
 		o.Set(field, data)
 		data = o
 	}
-	return inv.printAs(c, data, f)
+	return inv.printAs(c, data, f, check)
 }
 
 // printAs writes a value that is ready to print: --jq, then the format.
-func (inv *invocation) printAs(c *commandspec.Command, data any, f format) error {
+// Before anything is written, a value no request document described (each
+// --jq result, and with check the value itself) is checked as a document
+// is before sending: a format that reads a field the rows lack fails
+// instead of printing nothing.
+func (inv *invocation) printAs(c *commandspec.Command, data any, f format, check bool) error {
 	if inv.g.jq == "" {
+		if check {
+			if err := inv.checkValue(c, f, data); err != nil {
+				return err
+			}
+		}
 		return inv.write(c, data, f)
 	}
 	res, err := jqx.Run(inv.g.jq, output.Plain(data), nil)
 	if err != nil {
 		return inv.jqError(err)
+	}
+	for _, x := range res {
+		if err := inv.checkValue(c, f, x); err != nil {
+			return err
+		}
 	}
 	for _, x := range res {
 		err := inv.write(c, x, f)
@@ -205,6 +224,9 @@ func (inv *invocation) formatHint(name string) string {
 func (inv *invocation) write(c *commandspec.Command, data any, f format) error {
 	err := output.Write(inv.app.out, data, inv.writeOptions(c, f))
 	if errors.Is(err, output.ErrNoColumns) {
+		if l, ok := data.([]any); ok && len(l) == 0 {
+			return nil // no rows, so no columns to make: nothing to print
+		}
 		return inv.noColumns(c)
 	}
 	if errors.Is(err, output.ErrUsage) {

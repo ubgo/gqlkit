@@ -2,7 +2,7 @@
 
 The runner's Go side, the `commands` package: mount the generated list under your own command, then extend it in Go. A command written in Go gets the same `Send`, values, hooks, error mapping, output formats and exit codes as the generated ones. It is declared in a generator hook too, so it shows in `--help`, `describe` and `llms.txt`, and the app checks at start-up that both sides agree.
 
-Every snippet is from [`examples/commands/custom`](../../examples/commands/custom), a `widgets` app for a synthetic API that uses every extension point; the outputs are its test files in [`tryit/`](../../examples/commands/custom/tryit). Which extension point fits which job is in [Which extension point?](../choosing/commands-extension-point.md).
+Every snippet is from [`examples/commands/custom`](../../examples/commands/custom), a `widgets` app that uses every extension point; the outputs are its test files in [`tryit/`](../../examples/commands/custom/tryit). Which extension point fits which job is in [Which extension point?](../choosing/commands-extension-point.md).
 
 ## Contents
 
@@ -65,9 +65,9 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 ```
 <!-- /ds:block hash=9714c8 -->
 
-`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root command and returns the exit code; every failure, the app's own included, is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile; so are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
+`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root command and returns the exit code; every failure is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile; so are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
 
-`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` makes one POST of `{query, variables}` with the run's context; `prepare` adds headers to each `*http.Request` and may refuse it. `commands.HTTPSenderWith(client, url, prepare)` takes an `*http.Client`. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for the error mapping. Retries, timeouts, logging and reading the app's own flags (acme's `--host` in [`examples/commands/acme/main.go`](../../examples/commands/acme/main.go)) belong in a `Sender` of your own:
+`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` makes one POST of `{query, variables}` with the run's context; `prepare` adds headers to each `*http.Request` and may refuse it. `commands.HTTPSenderWith(client, url, prepare)` takes an `*http.Client`. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for the error mapping. Retries, timeouts, logging and the app's own flags (acme's `--host` in [`main.go`](../../examples/commands/acme/main.go)) belong in a `Sender` of your own:
 
 | Type | Fields |
 |---|---|
@@ -221,7 +221,7 @@ The dry run prints the stand-in `$fallback:workspaceId`: a dry run sends no look
 
 ### Step 4 — Take over a generated command
 
-`replace` hands a generated command to Go under its name, keeping its flags, positional arguments and document. Calling the replaced name with `c.Call` runs the original operation. The hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds the widget's web address:
+`replace` hands a generated command to Go under its name, keeping its flags, positional arguments and document. `c.Call` of the replaced name runs the original operation. The hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds the widget's web address:
 
 <!-- ds:block id=custom-showwidget-wubjchvn -->
 **showWidget** · [`examples/commands/custom/handlers.go:77-91`](../../examples/commands/custom/handlers.go#L77-L91)
@@ -504,7 +504,7 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Call(command, vars) (*Result, error)` | Run a generated command by name, with its `Send`, values, lookups, hooks and errors. `vars` are keyed by argument name and may leave out filled arguments. No confirmation. Under `--dry-run` it prints the request and returns `nil, nil`. A query for one object answered `null` returns the exit-5 `not_found` error. One request: a paged command gives one page. For the command the handler replaces, `--all` and `--limit` page it as usual, the items as one list. |
 | `c.CallAll(command, vars) (*Result, error)` | `c.Call` following every page through the command's paging, as `--all` does (not `--limit`), up to `Paging.MaxItems`; one list. `--dry-run`: the first page's request, `nil, nil`. Not paged: exit 1 (`internal`). |
 | `c.Query(doc, vars, &out) error` | Send any document through `Send` and the hooks; decodes `data` into `out` (when not nil). Under `--dry-run` it prints the request, sends nothing and leaves `out` untouched. |
-| `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name (aliases of `c.Query` documents followed), unless `--show-secrets` or `SecretsShow`; in mask mode always. A `*Result` of a partial answer prints its data and returns the exit-11 error. |
+| `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name (aliases of `c.Query` documents followed), unless `--show-secrets` or `SecretsShow`; in mask mode always. A `*Result` of a partial answer prints its data and returns the exit-11 error. A format the value cannot fill is exit 12 naming the field; an empty list prints nothing (JSON: `[]`). |
 | `c.DryRun() bool` | Whether `--dry-run` was given. |
 | `c.IsTerminal() bool` | Whether stdin is a terminal. |
 | `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal, else exit 2. |
@@ -554,7 +554,7 @@ exit 2
 
 ### Step 10 — Rename translation flags and keep the API's names
 
-The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command ([`Everywhere`](flags.md#rename-shorten-or-turn-them-off)) and sets `ClashPrefix` to `x-`. `names.Flags` and `names.ClashPrefix` go to `commandgen.Config` too, so `cmdlist/llms.txt` says what `widgets describe --llms` says ([the pattern](flags.md#share-the-flag-settings-with-mount)). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there, with no short form (`-o` is gone too):
+The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command ([`Everywhere`](flags.md#rename-shorten-or-turn-them-off)) and sets `ClashPrefix` to `x-`. `names.Flags` and `names.ClashPrefix` go to `commandgen.Config` too, so `cmdlist/llms.txt` says what `widgets describe --llms` says ([the pattern](flags.md#share-the-flag-settings-with-mount)). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there, with no short form:
 
 <!-- ds:block id=custom-out-export-help-csbu7dnk title="output" -->
 **output** · [`examples/commands/custom/tryit/export-help.txt:1-15`](../../examples/commands/custom/tryit/export-help.txt#L1-L15)
@@ -613,9 +613,9 @@ gqlkit-commands: widget list: translation flag --jq clashes with a flag of the a
 
 Two things can drift: the Go registrations against the list, and the committed generated code against the schema and `gen/main.go`.
 
-`app.Run` first compares the custom commands, wrappers, hooks and `go` formats the list declares with what Go registered, and panics on a difference. `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and also parses every jq path and template of the list; [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
+`app.Run` first compares the custom commands, wrappers, hooks and `go` formats the list declares with what Go registered, and panics on a difference. `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and parses every jq path and template of the list; [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
 
-For the generated code, [`gen/main_test.go`](../../examples/commands/custom/gen/main_test.go) runs `commandgen.Build` with the same config and options: the files must match the committed ones, and the compiled `List()` must equal the model the hooks built (`commandspec.Equal`, which compares Go functions such as a column's `Func` by identity).
+For the generated code, [`gen/main_test.go`](../../examples/commands/custom/gen/main_test.go) runs `commandgen.Build` with the same settings: the files must match the committed ones, and the compiled `List()` must equal the model the hooks built (`commandspec.Equal` compares Go functions such as a column's `Func` by identity).
 
 ### Step 11 — Test the app in-process
 

@@ -113,9 +113,9 @@ Scoped runner flags here: `--no-headers`.
 
 ## Output
 
-- Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line.
+- Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line (with --jq, one list).
 - --output FORMAT: json, table, yaml.
-- --jq EXPR filters the JSON answer; --select FIELDS replaces the selection.
+- --jq EXPR runs once over the answer (with --all, the list of every item), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
 
 ## Errors and exit codes
 

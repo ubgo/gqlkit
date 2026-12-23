@@ -357,7 +357,8 @@ func TestPaging(t *testing.T) {
 		}
 		return 200, `{"data":{"customers":{"customers":[{"id":"c2","email":"b@example.com","name":"B"}],"next":null}}}`, nil
 	}
-	if r = e.run("", "customer", "list", "--all", "--jq", ".id"); r.stdout != "\"c1\"\n\"c2\"\n" {
+	// --jq sees the whole list under --all, in a pipe too (C1).
+	if r = e.run("", "customer", "list", "--all", "--jq", ".[].id"); r.stdout != "\"c1\"\n\"c2\"\n" {
 		t.Fatalf("cursor: %q %s", r.stdout, r.stderr)
 	}
 
@@ -372,7 +373,7 @@ func TestPaging(t *testing.T) {
 		}
 		return 200, `{"data":{"products":[` + strings.Join(items, ",") + `]}}`, nil
 	}
-	if r = e.run("", "product", "list", "--all", "--limit", "4", "--jq", ".id"); r.stdout != "\"p1\"\n\"p2\"\n\"p3\"\n\"p4\"\n" {
+	if r = e.run("", "product", "list", "--all", "--limit", "4", "--jq", ".[].id"); r.stdout != "\"p1\"\n\"p2\"\n\"p3\"\n\"p4\"\n" {
 		t.Fatalf("offset limit: %q %s", r.stdout, r.stderr)
 	}
 	r = e.run("", "product", "list", "--all", "--jq", "length", "-o", "yaml")

@@ -2,10 +2,13 @@ package commands
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 	"text/template/parse"
 
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
@@ -166,8 +169,8 @@ func firstName(path string, bare bool) string {
 // cannot print what the document asks for: a table of rows with no plain
 // field, a key-value, lines or template format that reads a field the rows
 // do not have, or a field of a list or of a plain value. --jq results have
-// shapes of their own and are not checked; a default table gives way to
-// JSON instead.
+// shapes of their own, checked as they come (printAs); a default table
+// gives way to JSON instead.
 func (inv *invocation) checkPrintable(c *commandspec.Command, doc string) error {
 	if inv.g.jq != "" {
 		return nil
@@ -176,7 +179,12 @@ func (inv *invocation) checkPrintable(c *commandspec.Command, doc string) error 
 	if err != nil {
 		return err
 	}
-	sh := printedShape(c, doc)
+	return inv.checkShape(c, f, printedShape(c, doc))
+}
+
+// checkShape refuses a format that cannot print a value of shape sh (what a
+// document asks for, or a value already in hand); an unknown shape passes.
+func (inv *invocation) checkShape(c *commandspec.Command, f format, sh rowShape) error {
 	if !sh.known {
 		return nil
 	}
@@ -186,7 +194,8 @@ func (inv *invocation) checkPrintable(c *commandspec.Command, doc string) error 
 	field := func(rows rowShape, path string, bare bool) error {
 		name := firstName(path, bare)
 		switch {
-		case !rows.known || name == "":
+		case !rows.known || name == "" || rows.fields == nil && !rows.scalar:
+			// fields nil: an empty list in hand, whose rows are unknown.
 			return nil
 		case rows.scalar:
 			return refuse("it reads " + path + " of each row, and a row is a plain value")
@@ -229,7 +238,7 @@ func (inv *invocation) tableMisfit(c *commandspec.Command, f format, sh rowShape
 	if from == "" && c != nil && c.Output != nil {
 		from = c.Output.From
 	}
-	if rows := sh.at(from); rows.known && !rows.scalar && !hasPlain(rows) {
+	if rows := sh.at(from); rows.known && !rows.scalar && rows.fields != nil && !hasPlain(rows) {
 		return inv.noColumns(c)
 	}
 	return nil
@@ -351,4 +360,97 @@ func pipeMisfit(p *parse.PipeNode, d tdot) string {
 		}
 	}
 	return ""
+}
+
+// checkValue refuses a format that cannot print a value in hand. A table
+// is left to the writer, which lays out the rows it gets (one object of
+// objects is a row per key) and refuses rows with nothing to show.
+func (inv *invocation) checkValue(c *commandspec.Command, f format, v any) error {
+	if f.def.Kind == commandspec.FormatTable {
+		return nil
+	}
+	return inv.checkShape(c, f, valueShape(v))
+}
+
+// valueShape is the shape of a value in hand (a custom command's c.Print,
+// a --jq result), for the checks a request document gets before sending:
+// its fields are the keys it has, a list's merged over its rows. An empty
+// list is a list of unknown rows; null, or a list of objects and plain
+// values together, is unknown.
+func valueShape(v any) rowShape {
+	v = output.Plain(v)
+	if l, ok := v.([]any); ok {
+		if len(l) == 0 {
+			return rowShape{known: true, list: true}
+		}
+		set, scalar, known := rowsSelection(l)
+		if !known {
+			return rowShape{}
+		}
+		sh := rowShape{known: true, list: true, scalar: scalar, set: set}
+		if !scalar {
+			sh.fields, _ = sh.read(set)
+		}
+		return sh
+	}
+	switch t := v.(type) {
+	case nil:
+		return rowShape{}
+	case map[string]any:
+		sh := rowShape{known: true, set: objectSelection(t)}
+		sh.fields, _ = sh.read(sh.set)
+		return sh
+	}
+	return rowShape{known: true, scalar: true}
+}
+
+// rowsSelection is the selection of a list's rows: their keys merged
+// (nulls skipped), or scalar when every row is a plain value.
+func rowsSelection(rows []any) (set ast.SelectionSet, scalar, known bool) {
+	objects, plain := 0, 0
+	seen := map[string]bool{}
+	for _, r := range rows {
+		switch t := r.(type) {
+		case nil:
+		case map[string]any:
+			objects++
+			for _, f := range objectSelection(t) {
+				if name := f.(*ast.Field).Name; !seen[name] {
+					seen[name] = true
+					set = append(set, f)
+				}
+			}
+		default:
+			plain++
+		}
+	}
+	switch {
+	case objects > 0 && plain == 0:
+		return set, false, true
+	case plain > 0 && objects == 0:
+		return nil, true, true
+	}
+	return nil, false, false
+}
+
+// objectSelection is a selection with a field per key of o: an object or a
+// list of objects selects its own keys, anything else is a leaf.
+func objectSelection(o map[string]any) ast.SelectionSet {
+	set := make(ast.SelectionSet, 0, len(o))
+	for _, k := range slices.Sorted(maps.Keys(o)) {
+		f := &ast.Field{Name: k}
+		switch t := o[k].(type) {
+		case map[string]any:
+			f.SelectionSet = objectSelection(t)
+		case []any:
+			if inner, scalar, known := rowsSelection(t); known && !scalar {
+				f.SelectionSet = inner
+			}
+		}
+		if len(f.SelectionSet) == 0 {
+			f.SelectionSet = nil
+		}
+		set = append(set, f)
+	}
+	return set
 }

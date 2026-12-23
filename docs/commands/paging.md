@@ -241,7 +241,7 @@ customers after=c100 limit=100
 orders limit=500 offset=140
 ```
 
-In a pipe, `--all` prints one JSON item per line (NDJSON) as each page arrives; on a terminal, or with `-o table` or `-o yaml`, the items are collected and printed once every page came back.
+In a pipe, `--all` prints one JSON item per line (NDJSON) as each page arrives; otherwise (a terminal, `-o table`, `-o yaml`, `--jq`) the items are printed once every page came back, and `--jq` sees the whole list.
 
 ## Step 4 — Page numbered pages, from 1 or from 0
 

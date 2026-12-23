@@ -1,0 +1,399 @@
+package commands
+
+import (
+	"context"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// docExitPages are the pages whose exit-code claims are checked: every
+// guide of the command line and the root llms.txt.
+func docExitPages(t *testing.T) []string {
+	t.Helper()
+	pages, err := filepath.Glob("../docs/commands/*.md")
+	if err != nil || len(pages) == 0 {
+		t.Fatalf("no docs/commands pages: %v", err)
+	}
+	return append(pages, "../llms.txt")
+}
+
+// exitClaim matches "exit 2", "exits 10", "exit code 5" and "exit-11".
+var exitClaim = regexp.MustCompile(`\bexit(?:s|ed)?(?: code)?[ -](\d+)\b`)
+
+// docClaim is a place a page states an exit code: the page's base name
+// and a piece of the text just before the code that tells it apart from
+// the page's other claims.
+type docClaim struct{ page, text string }
+
+// docExit is one documented case: the exit the pages claim for it, where
+// they claim it, and the proof: a run that must end with that exit (and,
+// with unsent, send nothing), or a test or a line of code elsewhere that
+// does (a file and a text it must hold).
+type docExit struct {
+	exit   int
+	claims []docClaim
+	run    func(t *testing.T) (code int, sent int)
+	unsent bool
+	file   string
+	holds  string
+}
+
+// TestDocsExitCodesMatchTheCode (C7): every exit code a page of the
+// command-line docs or llms.txt states (prose, not console output, which
+// the example tests compare) is bound to a case in docExits whose proof
+// ends with that exit. A new claim with no case fails, as does a case
+// whose claim is gone or whose run ends otherwise.
+func TestDocsExitCodesMatchTheCode(t *testing.T) {
+	t.Parallel()
+	cases := docExits()
+	used := make([]bool, len(cases))
+	for _, page := range docExitPages(t) {
+		b, err := os.ReadFile(page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fenced := false
+		for i, line := range strings.Split(string(b), "\n") {
+			if strings.HasPrefix(strings.TrimSpace(line), "```") {
+				fenced = !fenced
+				continue
+			}
+			if fenced {
+				continue
+			}
+			for _, m := range exitClaim.FindAllStringSubmatchIndex(line, -1) {
+				code, _ := strconv.Atoi(line[m[2]:m[3]])
+				before := line[max(0, m[0]-160):m[0]]
+				found := false
+				for k, c := range cases {
+					for _, cl := range c.claims {
+						if cl.page == filepath.Base(page) && c.exit == code && strings.Contains(before, cl.text) {
+							found, used[k] = true, true
+						}
+					}
+				}
+				if !found {
+					t.Errorf("%s:%d states exit %d with no case in docExits: %q", filepath.Base(page), i+1, code, strings.TrimSpace(line[max(0, m[0]-80):m[1]]))
+				}
+			}
+		}
+	}
+	for k, c := range cases {
+		if !used[k] {
+			t.Errorf("docExits case %v (exit %d) matches no claim on its pages: update it", c.claims, c.exit)
+		}
+		switch {
+		case c.run != nil:
+			code, sent := c.run(t)
+			if code != c.exit || c.unsent && sent > 0 {
+				t.Errorf("%v: the run ended with exit %d (sent %d), the docs say exit %d", c.claims, code, sent, c.exit)
+			}
+		case c.file != "":
+			b, err := os.ReadFile(c.file)
+			if err != nil || !strings.Contains(string(b), c.holds) {
+				t.Errorf("%v: %s does not hold %q (%v)", c.claims, c.file, c.holds, err)
+			}
+		default:
+			t.Errorf("%v: no proof", c.claims)
+		}
+	}
+}
+
+// docSDL is the app the doc cases run against, beside the shop app.
+const docSDL = `
+type Owner { name: String! }
+type Box { owner: Owner! }
+type Item { id: ID! name: String! }
+type ItemPage { items: [Item!]! next: String }
+input TagInput { name: String! }
+input LoginInput { user: String! tags: [TagInput!] }
+type Query { items: [Item!]! item(id: ID!): Item boxes: [Box!]! page(cursor: String): ItemPage! }
+type Mutation { signIn(password: String!, input: LoginInput): Boolean! drop(id: ID!): Boolean! }
+`
+
+// docEnv is docSDL with formats, paging, a secret argument and a custom
+// command whose handler is set by the case.
+func docEnv(t *testing.T, edit func(m *commandgen.Model), handler Handler) *env {
+	t.Helper()
+	list := genListWith(t, docSDL, commandgen.Config{}, hook(func(m *commandgen.Model) error {
+		m.App.Name = "acme"
+		m.Output.Formats = map[string]*commandspec.Format{
+			"names": {Kind: commandspec.FormatLines, Path: ".nope"},
+			"env":   {Kind: commandspec.FormatKeyValue, Key: "name", Value: "id", Style: commandspec.KVShell},
+			"md":    {Kind: commandspec.FormatGo},
+		}
+		m.Field("signIn").Arg("password").Secret = true
+		m.Values = map[string]*commandspec.Value{"workspace": {Flag: commandspec.Ptr("workspace")}}
+		m.Add(&commandspec.Command{Name: "run", Kind: commandspec.KindCustom, Summary: "Run a case", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{
+			"pw-stdin": {Type: commandspec.CustomFlagBool, Doc: "read the secret from stdin"},
+			"size":     {Type: commandspec.CustomFlagString, Doc: "a size", Required: true, Choices: []string{"s", "m"}},
+		}}})
+		if edit != nil {
+			edit(m)
+		}
+		return m.Page(m.Field("page"), commandspec.PagingSpec{Style: commandspec.PagingCursor, Cursor: "cursor", Next: ".next", Items: ".items"})
+	}))
+	e := newEnv(t, list)
+	e.fake.on("items", `[{"id":"i1","name":"a-b"}]`)
+	e.fake.on("boxes", `[{"owner":{"name":"n"}}]`)
+	e.setup = func(a *App) {
+		if handler == nil {
+			handler = func(c *Ctx) error { return nil }
+		}
+		a.Handle("run", handler)
+		a.Format("md", func(io.Writer, any) error { return errors.New("no") })
+	}
+	return e
+}
+
+// runIn runs args in e and reports the exit and the requests sent.
+func runIn(e *env, stdin string, args ...string) (int, int) {
+	r := e.run(stdin, args...)
+	return r.code, len(e.fake.requests())
+}
+
+func docExits() []docExit {
+	shopRun := func(edit func(e *env), args ...string) func(t *testing.T) (int, int) {
+		return func(t *testing.T) (int, int) {
+			e := shopEnv(t)
+			if edit != nil {
+				edit(e)
+			}
+			return runIn(e, "", args...)
+		}
+	}
+	docRun := func(edit func(m *commandgen.Model), handler Handler, stdin string, args ...string) func(t *testing.T) (int, int) {
+		return func(t *testing.T) (int, int) {
+			return runIn(docEnv(t, edit, handler), stdin, args...)
+		}
+	}
+	answer := func(field, body string) func(e *env) {
+		return func(e *env) {
+			e.fake.handlers[field] = func(gqlReq) (int, string, map[string]string) { return 200, body, nil }
+		}
+	}
+	failWith := func(code string, status int) func(e *env) {
+		return func(e *env) {
+			e.fake.handlers["order"] = func(gqlReq) (int, string, map[string]string) {
+				return status, `{"errors":[{"message":"no","extensions":{"code":"` + code + `"}}]}`, nil
+			}
+		}
+	}
+	return []docExit{
+		{exit: commandspec.ExitConfirmationRequired, unsent: true, run: shopRun(nil, "order", "cancel", "o1"), claims: []docClaim{
+			{"README.md", "![What an agent sees: "}, {"README.md", "Confirmations (`--yes`, "}, {"agents.md", "without it they "},
+			{"agents.md", "sends nothing and "}, {"example-walkthrough.md", "`todo complete-all` "}, {"getting-started.md", "in a script.** Without a terminal it "},
+			{"hooks.md", "are the arguments' values. Without a terminal it "}, {"hooks.md", "otherwise the command "}, {"llms.txt", "A command marked to confirm sends nothing and "},
+		}},
+		{exit: commandspec.ExitConfirmationRequired, unsent: true, run: func(t *testing.T) (int, int) {
+			e := docEnv(t, func(m *commandgen.Model) {
+				m.Field("drop").Confirm = &commandspec.Confirm{Message: "Drop {id}?", Match: "id"}
+			}, nil)
+			return runIn(e, "", "drop", "--id", "i1", "--confirm", "i2")
+		}, claims: []docClaim{{"flags.md", "That value, without a terminal; another is "}}},
+		{exit: commandspec.ExitNotFound, run: shopRun(answer("order", `{"data":{"order":null}}`), "order", "get", "o1"), claims: []docClaim{
+			{"README.md", "and a get that finds nothing ("}, {"agents.md", "a query for one object answered `null` is "},
+			{"example-walkthrough.md", "comes back `null` is "}, {"getting-started.md", "single nullable object that comes back `null` "}, {"llms.txt", "A single nullable object answered `null` "},
+		}},
+		{exit: commandspec.ExitNotFound, run: shopRun(failWith("record.not_found", 200), "order", "get", "o1"), claims: []docClaim{
+			{"README.md", "a mapped error with "}, {"example-walkthrough.md", "with a `NOT_FOUND` part is "},
+		}},
+		{exit: commandspec.ExitAPIError, run: shopRun(failWith("MOCK_FAILURE", 200), "order", "get", "o1"), claims: []docClaim{
+			{"example-walkthrough.md", "(`MOCK_FAILURE` stays "}, {"example-walkthrough.md", "`MOCK_FAILURE` is "}, {"generator.md", "GraphQL errors included), then "},
+		}},
+		{exit: 70, run: func(t *testing.T) (int, int) {
+			e := docEnv(t, func(m *commandgen.Model) {
+				m.Errors.HTTP = map[string]int{"404": 70}
+				m.Errors.Exits = map[string]string{"70": "wrong_endpoint"}
+			}, nil)
+			e.fake.handlers["items"] = func(gqlReq) (int, string, map[string]string) { return 404, `not here`, nil }
+			return runIn(e, "", "items")
+		}, claims: []docClaim{{"agents.md", "acme's ["}, {"example-walkthrough.md", "HTTP 404 becomes acme's own "}}},
+		{exit: commandspec.ExitSchemaMismatch, run: shopRun(failWith("GRAPHQL_VALIDATION_FAILED", 200), "order", "get", "o1"), claims: []docClaim{
+			{"generator.md", "then `GRAPHQL_VALIDATION_FAILED` as "}, {"example-walkthrough.md", "A field the server does not know is "},
+		}},
+		{exit: commandspec.ExitUnavailable, run: shopRun(func(e *env) { e.sendErr = errors.New("dial tcp: refused") }, "order", "get", "o1"), claims: []docClaim{
+			{"example-walkthrough.md", "A server that cannot be reached is "}, {"runner.md", "any other error is "},
+		}},
+		{exit: commandspec.ExitInterrupted, file: "../examples/commands/acme/guide_test.go", holds: "code != commandspec.ExitInterrupted", claims: []docClaim{
+			{"example-walkthrough.md", "the request is cancelled, and the run "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "sign-in"), claims: []docClaim{
+			{"agents.md", "a needed prompt is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "var", "set", "DB", "--value", "x"), claims: []docClaim{
+			{"llms.txt", "`--<flag> VALUE` is refused with "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "get", "o1", "--nope"), claims: []docClaim{
+			{"agents.md", "Command-line mistakes are "}, {"llms.txt", "an unknown flag or a wrong argument count is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(func(e *env) { e.flags = map[string]FlagName{commandspec.FlagJQ: {Off: true}} }, "order", "get", "o1", "--jq", "."), claims: []docClaim{
+			{"agents.md", "any other is refused with "},
+		}},
+		{exit: commandspec.ExitUsage, run: shopRun(nil, "describe", "--llms", "--json"), claims: []docClaim{
+			{"agents.md", "with COMMAND or `--json` it is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, `{"user":"alice"}`, "sign-in", "--password-stdin", "--input-json", "-"), claims: []docClaim{
+			{"agents.md", "Two stdin readers (`--<flag>-stdin`, `-`) are "},
+		}},
+		{exit: commandspec.ExitUsage, run: docRun(func(m *commandgen.Model) { m.Agents.Describe = commandspec.Ptr(false) }, nil, "", "describe"), claims: []docClaim{
+			{"agents.md", "both are then unknown commands, "},
+		}},
+		{exit: commandspec.ExitOutputFailed, run: shopRun(answer("orders", `{"data":{"orders":{"edges":[{"node":{"id":"o1"},"cursor":"c"}],"pageInfo":{"hasNextPage":false}}}}`), "order", "list", "-o", "table", "--jq", ".edges[].node.id"), claims: []docClaim{
+			{"agents.md", "a result the columns cannot read is "}, {"output.md", "`-o table --jq '.[].id'`) is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "get", "o1", "--id", "o2"), claims: []docClaim{
+			{"generator.md", "the word or the flag, not both: "}, {"hooks.md", "both at once is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "product", "create", "--price-cents", "5"), claims: []docClaim{
+			{"generator.md", "| non-null with no default | Missing: "}, {"values.md", "| the schema's default (not sent) | missing and required: "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `{"user":"alice","tags":[{}]}`), claims: []docClaim{
+			{"generator.md", "A call lacking one is refused with "}, {"getting-started.md", "and a call without it stops with "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `[1]`), claims: []docClaim{
+			{"getting-started.md", "(anything else is "},
+		}},
+		{exit: commandspec.ExitOK, run: func(t *testing.T) (int, int) {
+			e := docEnv(t, func(m *commandgen.Model) { m.Paging.MaxItems = 2 }, nil)
+			e.fake.on("page", `{"items":[{"id":"i1","name":"a"},{"id":"i2","name":"b"}],"next":"c2"}`)
+			r := e.run("", "page", "--all")
+			if !strings.Contains(r.stderr, "stopped at 2 items") {
+				t.Errorf("--all at MaxItems: no note on stderr: %q", r.stderr)
+			}
+			return r.code, 0
+		}, claims: []docClaim{
+			{"generator.md", "with a note on stderr and "}, {"paging.md", "with a note on stderr and "}, {"paging.md", "stopping at `MaxItems` is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "run", "--size", "s", "extra"), claims: []docClaim{
+			{"generator.md", "more words are refused ("},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "run", "--size", "xl"), claims: []docClaim{
+			{"generator.md", "with a value outside `Choices` ("},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "boxes", "-o", "table"), claims: []docClaim{
+			{"output.md", "`-o table` is refused with "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--jq", ".["), claims: []docClaim{
+			{"output.md", "a `--jq` that does not parse is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "-o", "names"), claims: []docClaim{
+			{"output.md", "a range over one object) is refused with "},
+		}},
+		{exit: commandspec.ExitOutputFailed, run: docRun(nil, nil, "", "items", "-o", "names", "--jq", "map({id})"), claims: []docClaim{
+			{"output.md", "a `--jq` result or `c.Print` value, "}, {"llms.txt", "that fails over the answer is "},
+		}},
+		{exit: commandspec.ExitOutputFailed, run: docRun(nil, func(c *Ctx) error { return c.Print([]any{map[string]any{"id": "i1"}}) }, "", "run", "--size", "s", "-o", "names"), claims: []docClaim{
+			{"runner.md", "A format the value cannot fill is "},
+		}},
+		{exit: commandspec.ExitOutputFailed, run: docRun(nil, nil, "", "items", "-o", "md"), claims: []docClaim{
+			{"output.md", "data any) error`; its error is "},
+		}},
+		{exit: commandspec.ExitOutputFailed, run: docRun(nil, nil, "", "items", "-o", "env"), claims: []docClaim{
+			{"output.md", "is refused before anything is printed, with "},
+		}},
+		{exit: commandspec.ExitAPIError, run: func(t *testing.T) (int, int) {
+			e := docEnv(t, nil, nil)
+			e.fake.on("page", `{"items":[{"id":"i1","name":"a"}],"next":"same"}`)
+			return runIn(e, "", "page", "--all")
+		}, claims: []docClaim{{"paging.md", "with code `paging_loop` and "}}},
+		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
+			e := docEnv(t, nil, nil)
+			e.fake.handlers["page"] = func(gqlReq) (int, string, map[string]string) {
+				return 200, `{"data":{"page":{"items":[{"id":"i1","name":"a"}],"next":null}},"errors":[{"message":"one hidden","path":["page","items",0,"name"]}]}`, nil
+			}
+			return runIn(e, "", "page", "--all")
+		}, claims: []docClaim{{"paging.md", "the run goes on to the last page and ends with "}}},
+		{exit: commandspec.ExitAPIError, run: func(t *testing.T) (int, int) {
+			e := docEnv(t, func(m *commandgen.Model) {
+				m.Hooks.Before = []commandspec.HookRef{{Hook: "check", Commands: []string{"*"}}}
+			}, nil)
+			setup := e.setup
+			e.setup = func(a *App) {
+				setup(a)
+				a.Hook("check", func(*HookCtx) error { return errors.New("key too short") })
+			}
+			return runIn(e, "", "items")
+		}, claims: []docClaim{{"runner.md", "stops the command with "}}},
+		{exit: commandspec.ExitAPIError, run: docRun(nil, func(c *Ctx) error { _, err := c.CallAll("items", nil); return err }, "", "run", "--size", "s"), claims: []docClaim{
+			{"runner.md", "the first page's request, `nil, nil`. Not paged: "},
+		}},
+		{exit: commandspec.ExitUsage, run: docRun(nil, func(c *Ctx) error { _, err := c.ReadSecret("Secret:", "pw-stdin"); return err }, "", "run", "--size", "s"), claims: []docClaim{
+			{"runner.md", "else a no-echo prompt on a terminal, else "},
+		}},
+		{exit: commandspec.ExitAPIError, run: docRun(nil, func(*Ctx) error { return errors.New("boom") }, "", "run", "--size", "s"), claims: []docClaim{
+			{"runner.md", "Any other error from a handler is "},
+		}},
+		{exit: commandspec.ExitAPIError, run: docRun(nil, func(c *Ctx) error { _, err := c.Call("nope", nil); return err }, "", "run", "--size", "s"), claims: []docClaim{
+			{"runner.md", "an unknown value) is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(func(e *env) { e.appValues = map[string]string{} }, "var", "list"), claims: []docClaim{
+			{"values.md", "(a missing required one is "}, {"values.md", "| `Fallback` query | missing and required: "},
+		}},
+		{exit: commandspec.ExitAPIError, run: shopRun(func(e *env) {
+			e.value = func(_ context.Context, _ *cobra.Command, _ string) (string, bool, error) {
+				_, err := Query(context.Background(), "query { me { id } }", nil)
+				return "", false, err
+			}
+		}, "var", "list"), claims: []docClaim{{"values.md", "Called with any other context it fails with "}}},
+		{exit: commandspec.ExitNotFound, run: shopRun(nil, "var", "list", "-e", "staging"), claims: []docClaim{
+			{"values.md", "A list lookup "}, {"values.md", "| `NotFound` | The "},
+		}},
+		{exit: commandspec.ExitUsage, run: docRun(nil, func(c *Ctx) error { _, err := c.RequireValue("workspace"); return err }, "", "run", "--size", "s"), claims: []docClaim{
+			{"runner.md", "with its source, or the "}, {"values.md", "`c.RequireValue(name)` returns the "},
+		}},
+		{exit: commandspec.ExitNotFound, run: func(t *testing.T) (int, int) {
+			e := docEnv(t, nil, func(c *Ctx) error { _, err := c.Call("item", map[string]any{"id": "i9"}); return err })
+			e.fake.on("item", "null")
+			return runIn(e, "", "run", "--size", "s")
+		}, claims: []docClaim{{"runner.md", "answered `null` returns the "}}},
+		{exit: commandspec.ExitConfirmationRequired, run: docRun(nil, func(c *Ctx) error { return c.Confirm("Go on?") }, "", "run", "--size", "s"), claims: []docClaim{
+			{"runner.md", "with neither, the "},
+		}},
+		{exit: 1, file: "../gqlkit/pkg/schemagql/schemagql_test.go", holds: `"did not match any files"`, claims: []docClaim{
+			{"llms.txt", "A pattern matching nothing "},
+		}},
+		{exit: 0, file: "../gqlkit/cmd/gqlkit/root.go", holds: "os.Exit(1)", claims: []docClaim{{"llms.txt", "Both CLIs "}}},
+		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
+			e := docEnv(t, nil, func(c *Ctx) error {
+				res, err := c.Call("items", nil)
+				if err != nil || res == nil {
+					return err
+				}
+				return c.Print(res)
+			})
+			e.fake.handlers["items"] = func(gqlReq) (int, string, map[string]string) {
+				return 200, `{"data":{"items":[{"id":"i1","name":"a"}]},"errors":[{"message":"one hidden","path":["items",0,"name"]}]}`, nil
+			}
+			return runIn(e, "", "run", "--size", "s")
+		}, claims: []docClaim{{"runner.md", "A `*Result` of a partial answer prints its data and returns the "}}},
+	}
+}
+
+// TestDocExitClaimPattern: the claim pattern finds each way a page states
+// an exit code, and nothing else.
+func TestDocExitClaimPattern(t *testing.T) {
+	t.Parallel()
+	for text, want := range map[string]string{
+		"is exit 2 before": "2", "exits 10 without": "10", "with exit 12 (": "12", "the exit-11 error": "11", "exit code 5": "5",
+		"exit codes are fixed": "", "an exit of its own": "",
+	} {
+		got := ""
+		if m := exitClaim.FindStringSubmatch(text); m != nil {
+			got = m[1]
+		}
+		if got != want {
+			t.Errorf("%q: found %q, want %q", text, got, want)
+		}
+	}
+}

@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"regexp"
 	"strconv"
+	"strings"
 	"text/template"
 	"time"
 
@@ -69,13 +71,17 @@ func Write(w io.Writer, data any, o Options) error {
 		if err != nil {
 			return fmt.Errorf("template format: %w", err)
 		}
-		return t.Execute(w, templateValue(Plain(data)))
+		return templateError(t.Execute(w, templateValue(Plain(data))))
 	case commandspec.FormatGo:
 		r, ok := o.Renderers[o.Format.Name]
 		if !ok {
 			return fmt.Errorf("output format %q is not registered (app.Format)", o.Format.Name)
 		}
-		return r(w, data)
+		if err := r(w, data); err != nil {
+			// The renderer's own text may quote the answer.
+			return fmt.Errorf("the %s format could not write the answer (its error is not shown: it may hold a value)", o.Format.Name)
+		}
+		return nil
 	}
 	return fmt.Errorf("unknown output format kind %q", o.Format.Kind)
 }
@@ -178,4 +184,43 @@ func writeLines(w io.Writer, data any, path string) error {
 		}
 	}
 	return nil
+}
+
+// templateSafe are text/template's reasons that hold no value of the data
+// (a field, function or type name of the template); any other reason may
+// quote one ("range can't iterate over <value>").
+var templateSafe = []*regexp.Regexp{
+	regexp.MustCompile(`^can't evaluate field [\w]+ in type [\w.\[\]{}* ]+$`),
+	regexp.MustCompile(`^nil pointer evaluating [\w.\[\]{}* ]+$`),
+	regexp.MustCompile(`^incompatible types for comparison$`),
+	regexp.MustCompile(`^wrong number of args for \w+: want \d+ got \d+$`),
+	regexp.MustCompile(`^wrong type for value; expected [\w.\[\]{}* ]+; got [\w.\[\]{}* ]+$`),
+}
+
+// templateAt is where a template stopped: the action it ran.
+var templateAt = regexp.MustCompile(`executing "[^"]*" at <([^>]*)>: (.*)$`)
+
+// templateError is a template's run error without a value of the data:
+// the action it stopped at and a reason that holds no value.
+func templateError(err error) error {
+	if err == nil {
+		return nil
+	}
+	m := templateAt.FindStringSubmatch(err.Error())
+	if m == nil {
+		return errors.New("template format: it could not run over the answer (details not shown)")
+	}
+	reason := "it could not run over the value there (details not shown)"
+	if strings.HasPrefix(m[2], "range can't iterate over ") {
+		reason = "range can't iterate over the value there (details not shown)"
+	}
+	for _, re := range templateSafe {
+		if re.MatchString(m[2]) {
+			reason = m[2]
+		}
+	}
+	if name, _, ok := strings.Cut(m[2], ":"); ok && strings.HasPrefix(name, "error calling ") && !strings.ContainsAny(name, "\"'({[") {
+		reason = name + " (details not shown)"
+	}
+	return fmt.Errorf("template format: at <%s>: %s", m[1], reason)
 }

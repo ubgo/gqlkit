@@ -221,7 +221,7 @@ func (c *Ctx) Print(v any) error {
 	var data any
 	switch t := v.(type) {
 	case *Result:
-		return c.inv.printResult(t.command, t)
+		return c.inv.printResult(t.command, t, true)
 	case json.RawMessage:
 		d, err := output.Decode(t)
 		if err != nil {
@@ -240,7 +240,8 @@ func (c *Ctx) Print(v any) error {
 		data = d
 	}
 	_, isList := data.([]any)
-	return c.inv.print(c.command, data, isList, "", true)
+	// The handler's requests ran: a printing failure is exit 12.
+	return outputFailed(c.inv.print(c.command, data, isList, "", true, true))
 }
 
 // IsTerminal reports whether stdin is a terminal.

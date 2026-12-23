@@ -39,7 +39,7 @@ The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi
 
 ## Step 1 — Know the built-in formats and their defaults
 
-A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a command prints a table for a list and JSON for anything else on a terminal, and compact JSON in a pipe, so a script never parses a table. Rows with no plain field (every field an object or a list) leave a table nothing to show: with no `-o` the terminal prints them as JSON, and `-o table` is refused with exit 2 before sending (in `api graphql` too), naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. The defaults are `List.Output.Default.TTY` and `.Pipe` if a hook wants others; one command's `CommandOutput.Default` wins over both.
+A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a command prints a table for a list and JSON for anything else on a terminal, and compact JSON in a pipe, so a script never parses a table. Rows with no plain field leave a table nothing to show: with no `-o` the terminal prints them as JSON, and `-o table` is refused with exit 2 before sending (in `api graphql` too), naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. The defaults are `List.Output.Default.TTY` and `.Pipe` if a hook wants others; one command's `CommandOutput.Default` wins over both.
 
 ```console
 $ acme-env variable get API_URL --project widgets --json
@@ -55,7 +55,7 @@ environments:
   name: staging
 ```
 
-`--jq` filters the answer before the format writes it, with no `jq` program needed:
+`--jq` filters the answer with no `jq` program needed. It runs once over the root field's value (under `--all`, the whole list) before any format, wherever stdout goes:
 
 ```console
 $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' --json
@@ -63,7 +63,7 @@ $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' -
 "SIGNING_KEY"
 ```
 
-An unknown format or a `--jq` that does not parse is exit 2 before anything is sent, so a mutation never runs only to fail at the printing. A `--jq` result that the table's columns cannot read (`-o table --jq '.[].id'`) is exit 2 too, without the value: the API answered, the command line asked for a shape the table cannot show.
+An unknown format or a `--jq` that does not parse is exit 2 before anything is sent, so a mutation never runs only to fail at the printing. A `--jq` result that the table's columns cannot read (`-o table --jq '.[].id'`) is exit 12 (`output_failed`), without the value: the API answered, the command line asked for a shape the table cannot show.
 
 ## Step 2 — Change how JSON and YAML look
 
@@ -109,7 +109,7 @@ $ acme-env variable get API_URL --project widgets -o yaml
 {"code":"usage","message":"unknown output format \"yaml\"; use one of json, keys, markdown, report, table","exit":2}
 ```
 
-Masks, `--all` and table columns still work on the field's value with `Unwrap` off; only JSON and YAML put the name back.
+With `Unwrap` off, masks, `--all`, `--jq` and table columns work on the field's value; only JSON and YAML put the name back.
 
 ## Step 3 — Choose table columns
 
@@ -181,7 +181,7 @@ When the rows are not the answer itself (a connection's `edges[].node`, a report
 
 ## Step 4 — Choose the fields a command prints
 
-A command asks for its item type's scalar fields and, two levels deep, the scalar fields of the objects it holds, and prints them. `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows the fields it asked for (`""` restores the default). `acme-env` keeps the token itself out of `token list`, so it is not fetched unless asked, and the table has no `TOKEN` column:
+A command asks for its item type's scalar fields and, two levels deep, the scalar fields of the objects it holds, and prints them. `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows the fields it asked for (`""` restores the default). `acme-env` keeps the token out of `token list`:
 
 <!-- ds:block id=tokens-82rkm42g -->
 **tokens** · [`examples/commands/output/gen/main.go:144-153`](../../examples/commands/output/gen/main.go#L144-L153)
@@ -223,7 +223,7 @@ A field `--select` asks for is masked like any other secret field, under an alia
 | `FormatKeyValue` | `Key`, `Value`, `From`, `Style` | Key-value lines; see [Step 6](#step-6--give-one-command-formats-of-its-own). |
 | `FormatTable` | `Columns`, `From` | A table of its own columns. |
 
-A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value` or template field the rows lack, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing.
+A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value` or template field the rows lack, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing; a `--jq` result or `c.Print` value, exit 12.
 
 <!-- ds:block id=formats-je8ht9np -->
 **formats** · [`examples/commands/output/gen/main.go:88-96`](../../examples/commands/output/gen/main.go#L88-L96)
@@ -241,7 +241,7 @@ func formats(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=4eaeb9 -->
 
-The Go format is a `commands.Renderer`, `func(w io.Writer, data any) error`. `data` is the answer after `--jq`; its objects are the runner's own ordered type, so marshal it and decode into a type of yours:
+The Go format is a `commands.Renderer`, `func(w io.Writer, data any) error`; its error is exit 12, its text not shown. `data` is the answer after `--jq`; its objects are the runner's ordered type, so marshal it and decode into a type of yours:
 
 <!-- ds:block id=markdown-px5bxrqp -->
 **markdown** · [`examples/commands/output/main.go:106-126`](../../examples/commands/output/main.go#L106-L126)
@@ -366,11 +366,11 @@ LOG_LEVEL: "info"
 SIGNING_KEY: "hmac $alt 7"
 ```
 
-The dotenv style single-quotes `hmac $alt 7`, so `docker compose` does not expand `$alt`. A key a style cannot write is refused before anything is printed, with exit 12 (the request ran): under `eval`, a key such as `feature.beta` would not be a variable name, and a crafted one could be a command. A format the command does not allow is refused too:
+The dotenv style single-quotes `hmac $alt 7`, so `docker compose` does not expand `$alt`. A key a style cannot write is refused before anything is printed, with exit 12 (the request ran): under `eval`, `feature.beta` would not be a variable name, and a crafted key could be a command. A format the command lacks is refused too:
 
 ```console
 $ acme-env variable export --project widgets --environment staging -f shell
-{"code":"output_failed","message":"the request was answered, but printing it failed: \"feature.beta\" is not a name the shell style can write; use the json style","exit":12}
+{"code":"output_failed","message":"the request was answered, but printing it failed: a row's key (field key) is not a name the shell style can write; use the json style","exit":12}
 $ acme-env variable export --project widgets --environment staging -o table
 {"code":"usage","message":"variable export: format \"table\" is not one of dotenv, shell, plain, json, yaml","exit":2}
 ```

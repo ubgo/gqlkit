@@ -19,7 +19,8 @@ type pager struct {
 	f    format
 	// stream prints every item as one JSON line as it arrives; without it
 	// the items are collected and printed as one list only when every page
-	// came back, so a failing page prints nothing.
+	// came back, so a failing page prints nothing. A --jq run collects:
+	// its expression sees the whole list, as on a terminal.
 	stream bool
 	// size is the page size asked for, max where the run stops and limited
 	// whether --limit set that stop.
@@ -54,7 +55,7 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call) error {
 		return err
 	}
 	if !p.stream {
-		if err := inv.printAs(c, p.items, f); err != nil {
+		if err := inv.printAs(c, p.items, f, false); err != nil {
 			return outputFailed(err)
 		}
 	}
@@ -77,7 +78,7 @@ func (inv *invocation) newPagerTo(c *commandspec.Command, cl *call, f format, ma
 	spec := c.Paging
 	p := &pager{
 		inv: inv, c: c, cl: cl, spec: spec, f: f,
-		stream: mayStream && !inv.app.tty(stdout) && commandspec.IsTrue(inv.list.Output.ListStream) && f.def.Kind == commandspec.FormatJSON,
+		stream: mayStream && !inv.app.tty(stdout) && commandspec.IsTrue(inv.list.Output.ListStream) && f.def.Kind == commandspec.FormatJSON && inv.g.jq == "",
 		size:   inv.list.Paging.PageSize, max: inv.list.Paging.MaxItems,
 		limitArg: c.Arg(spec.Limit), cursorArg: c.Arg(spec.Cursor), offsetArg: c.Arg(spec.Offset), pageArg: c.Arg(spec.Page),
 		page: spec.FirstPage(), seen: map[string]bool{}, items: []any{},
@@ -239,7 +240,7 @@ func (p *pager) take(items []any) error {
 		return nil
 	}
 	for _, it := range items {
-		if err := p.inv.streamItem(it); err != nil {
+		if err := output.WriteJSONLine(p.inv.app.out, it); err != nil {
 			return err
 		}
 	}
@@ -325,21 +326,4 @@ func toInt(v any) (int, bool) {
 		return int(i), err == nil
 	}
 	return 0, false
-}
-
-// streamItem writes one item as a JSON line (with --jq applied).
-func (inv *invocation) streamItem(it any) error {
-	if inv.g.jq == "" {
-		return output.WriteJSONLine(inv.app.out, it)
-	}
-	res, err := jqx.Run(inv.g.jq, output.Plain(it), nil)
-	if err != nil {
-		return inv.jqError(err)
-	}
-	for _, x := range res {
-		if err := output.WriteJSONLine(inv.app.out, x); err != nil {
-			return err
-		}
-	}
-	return nil
 }

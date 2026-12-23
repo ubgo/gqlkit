@@ -147,6 +147,18 @@ func columnCell(c commandspec.Column, row any, o Options) (string, error) {
 	return Printable(strings.Join(parts, ",")), nil
 }
 
+// asObject is an ordered object, or a plain one (a --jq result) with its
+// keys sorted.
+func asObject(v any) (*Object, bool) {
+	switch t := v.(type) {
+	case *Object:
+		return t, true
+	case map[string]any:
+		return &Object{Keys: slices.Sorted(maps.Keys(t)), Values: t}, true
+	}
+	return nil, false
+}
+
 // keyedRows turns one object whose every value is an object (counts per
 // user, say) into one row per key: a KEY field first, then the inner
 // fields; keyed is true then. Anything else is returned as it is.
@@ -154,13 +166,13 @@ func keyedRows(rows []any) ([]any, bool) {
 	if len(rows) != 1 {
 		return rows, false
 	}
-	o, ok := rows[0].(*Object)
+	o, ok := asObject(rows[0])
 	if !ok || len(o.Keys) == 0 {
 		return rows, false
 	}
 	out := make([]any, 0, len(o.Keys))
 	for _, k := range o.Keys {
-		inner, ok := o.Values[k].(*Object)
+		inner, ok := asObject(o.Values[k])
 		if !ok {
 			return rows, false
 		}
