@@ -1,10 +1,10 @@
 # Output and secrets
 
-How a generated command line prints its answers: the built-in formats and their defaults, table columns (one computed in Go), the fields a command prints, formats of your own (one value per line, a template, key-value lines for `.env` files, a renderer written in Go), and secret answer fields: masked by default, shown on purpose by an export, masked everywhere in an agent's mode, and kept out of your logs.
+How a generated command line prints its answers: built-in formats, table columns, the fields it prints, formats of your own (lines, a template, `.env` lines, a Go renderer), and secret answer fields: masked by default, shown on purpose by an export, masked in an agent's mode, kept out of your logs.
 
-You want this page once your app's commands run (see [Getting started](getting-started.md)) and you want their output to fit the person or program reading it: a readable table on a terminal, stable JSON in a pipe, a `.env` file for `docker compose`, and no secret on a screen or in an agent's transcript unless someone asked for it.
+You want this page once your app's commands run (see [Getting started](getting-started.md)) and want their output to fit its reader: a table on a terminal, JSON in a pipe, a `.env` file, and no secret on a screen unless asked for.
 
-Every snippet is a whole function from [`examples/commands/output`](../../examples/commands/output), a small app called `acme-env` that manages a project's variables (some secret) and API tokens against an in-memory fake API. Every "Try it" transcript below is run by that example's test, which compares the page with the real output.
+Every snippet is a whole function from [`examples/commands/output`](../../examples/commands/output), a small app called `acme-env` that manages a project's variables (some secret) and API tokens against a fake API. Every "Try it" transcript is checked by that example's test.
 
 ## Contents
 
@@ -35,11 +35,11 @@ cd examples/commands/output
 go build -o acme-env . && export PATH="$PWD:$PATH"
 ```
 
-The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi/schema.graphqls): `variables`, `variable`, `exportVariables` and `tokens` queries, a `createToken` mutation. Every hook below lives in [`gen/main.go`](../../examples/commands/output/gen/main.go); after changing one, run `go run ./gen` to write the command list again (package `cmdlist`). The Go side is [`main.go`](../../examples/commands/output/main.go).
+The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi/schema.graphqls): `variables`, `variable`, `exportVariables` and `tokens` queries, a `createToken` mutation. Every hook below lives in [`gen/main.go`](../../examples/commands/output/gen/main.go); after changing one, run `go run ./gen`. The Go side is [`main.go`](../../examples/commands/output/main.go).
 
 ## Step 1 — Know the built-in formats and their defaults
 
-A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a command prints a table for a list and JSON for anything else on a terminal, and compact JSON in a pipe, so a script never parses a table. Rows with no plain field (every field an object or a list) leave a table nothing to show: with no `-o` the terminal prints them as JSON, and `-o table` is refused with exit 2, naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. The defaults are `List.Output.Default.TTY` and `.Pipe` if a hook wants others; one command's `CommandOutput.Default` wins over both.
+A command has `-o json`, `-o table` (a table only where the answer has rows) and, with `List.Output.YAML` on, `-o yaml`, and `--json` for compact JSON; a command's `CommandOutput.Formats` narrows the list and `NoFlags` can drop `-o` or `--json`. With no `-o`, a command prints a table for a list and JSON for anything else on a terminal, and compact JSON in a pipe, so a script never parses a table. Rows with no plain field (every field an object or a list) leave a table nothing to show: with no `-o` the terminal prints them as JSON, and `-o table` is refused with exit 2 before sending (in `api graphql` too), naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. The defaults are `List.Output.Default.TTY` and `.Pipe` if a hook wants others; one command's `CommandOutput.Default` wins over both.
 
 ```console
 $ acme-env variable get API_URL --project widgets --json
@@ -162,7 +162,7 @@ SIGNING_KEY   ••••••                   true    production
 feature.beta  on                       false   staging
 ```
 
-`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes up from an answer has three columns at most; columns a hook set are never cut. A single object is one row; `--no-headers` drops the title row for `cut` or `awk`. A plain value (a scalar answer, a list of strings) prints alone, one per line, with no title row, so such a command has no `--no-headers`. Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
+`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes up has three columns at most; columns a hook set are never cut. A single object is one row; `--no-headers` drops the title row for `cut` or `awk`. A plain value (a scalar answer, a list of strings) prints alone, one per line, with no title row, so such a command has no `--no-headers`. Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
 
 ```console
 $ acme-env variable get DB_PASSWORD --project widgets -o table
@@ -181,7 +181,7 @@ When the rows are not the answer itself (a connection's `edges[].node`, a report
 
 ## Step 4 — Choose the fields a command prints
 
-A command asks for its item type's scalar fields and, two levels deep, the scalar fields of the objects it holds, and prints them. `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows the fields it asked for (`""` restores the default). `acme-env` keeps the token itself out of `token list`, so it is not even fetched unless someone asks; the table's default columns follow the selection, so `token list` has no `TOKEN` column:
+A command asks for its item type's scalar fields and, two levels deep, the scalar fields of the objects it holds, and prints them. `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows the fields it asked for (`""` restores the default). `acme-env` keeps the token itself out of `token list`, so it is not fetched unless asked, and the table has no `TOKEN` column:
 
 <!-- ds:block id=tokens-82rkm42g -->
 **tokens** · [`examples/commands/output/gen/main.go:144-153`](../../examples/commands/output/gen/main.go#L144-L153)
@@ -222,6 +222,8 @@ A field `--select` asks for is masked like any other secret field, under an alia
 | `FormatGo` | `Name` (default: the format's name) | Whatever a function registered with `app.Format` writes. |
 | `FormatKeyValue` | `Key`, `Value`, `From`, `Style` | Key-value lines; see [Step 6](#step-6--give-one-command-formats-of-its-own). |
 | `FormatTable` | `Columns`, `From` | A table of its own columns. |
+
+A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value` or template field the rows lack, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing.
 
 <!-- ds:block id=formats-je8ht9np -->
 **formats** · [`examples/commands/output/gen/main.go:88-96`](../../examples/commands/output/gen/main.go#L88-L96)
@@ -299,7 +301,7 @@ SIGNING_KEY
 
 ## Step 6 — Give one command formats of its own
 
-`CommandOutput` shapes one command's output: `Define` holds formats only it has (and may redefine a built-in name for it), `Formats` lists the names it allows, `Default` is its format when none is named (on a terminal and in a pipe), and `FormatFlag` with `FormatShort` add a flag of your naming that sets the format beside `-o`. `variable export` prints key-value lines (`FormatKeyValue`): `Key` and `Value` are field names or jq paths over each item, `From` a jq path to the items when they are not the answer itself, and `Style` one of five:
+`CommandOutput` shapes one command's output: `Define` holds formats only it has (and may redefine a built-in name for it), `Formats` lists the names it allows, `Default` is its format when none is named, and `FormatFlag` with `FormatShort` add a flag of your naming that sets the format beside `-o`. `variable export` prints key-value lines (`FormatKeyValue`): `Key` and `Value` are field names or jq paths over each item, `From` a jq path to the items when they are not the answer itself, and `Style` one of five:
 
 | Style | Writes | For |
 |---|---|---|
@@ -364,18 +366,18 @@ LOG_LEVEL: "info"
 SIGNING_KEY: "hmac $alt 7"
 ```
 
-The dotenv style single-quotes `hmac $alt 7`, so `docker compose` does not expand `$alt`. A key a style cannot write is refused before anything is printed: under `eval`, a key such as `feature.beta` would not be a variable name, and a crafted one could be a command. A format the command does not allow is refused too:
+The dotenv style single-quotes `hmac $alt 7`, so `docker compose` does not expand `$alt`. A key a style cannot write is refused before anything is printed, with exit 12 (the request ran): under `eval`, a key such as `feature.beta` would not be a variable name, and a crafted one could be a command. A format the command does not allow is refused too:
 
 ```console
 $ acme-env variable export --project widgets --environment staging -f shell
-{"code":"usage","message":"\"feature.beta\" is not a name the shell style can write; use the json style","exit":2}
+{"code":"output_failed","message":"the request was answered, but printing it failed: \"feature.beta\" is not a name the shell style can write; use the json style","exit":12}
 $ acme-env variable export --project widgets --environment staging -o table
 {"code":"usage","message":"variable export: format \"table\" is not one of dotenv, shell, plain, json, yaml","exit":2}
 ```
 
 ## Step 7 — Mark secret answer fields
 
-`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`; the generator checks each against the schema, so a misspelt one fails `go run ./gen` instead of masking nothing. `Secrets.When` makes one conditional: the field is masked only where the Boolean field named beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default).
+`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`; the generator checks each against the schema, so a misspelt one fails `go run ./gen`. `Secrets.When` makes one conditional: the field is masked only where the Boolean field named beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default).
 
 <!-- ds:block id=secrets-zwvx2cyk -->
 **secrets** · [`examples/commands/output/gen/main.go:77-81`](../../examples/commands/output/gen/main.go#L77-L81)

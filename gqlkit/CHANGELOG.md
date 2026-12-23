@@ -17,6 +17,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `Arg.Needs` lists the required fields of an input object that have no flag of their own; `Arg.Secret` is allowed on a JSON argument and a whole input object (`Command.Whole`); `HasSecretFields` and `ListTranslationFlags` show `--show-secrets` only when the list declares secret fields.
 - `pkg/commandgen`: `Model.Query(name)` and `Model.Mutation(name)` tell a query and a mutation of one name apart.
 - `pkg/commandspec`: `Confirm.Match` names an argument whose value the person types back to confirm (`--yes` does not skip it); `FlagConfirm` (`--confirm`) answers it without a terminal; `Command.MatchArg`, `MatchLabel`, `HasMatch` and `MatchKinds`. Generation refuses a Match that names no argument, a secret, list or file one, or one that is not a string, int or enum. `llms.txt` says per command "type the value of ... back to confirm" and lists `--confirm` only when some command has a Match.
+- `pkg/commandspec`: exit 12 `output_failed` (`ExitOutputFailed`, `CodeOutputFailed`): the request was answered, but printing its answer failed; `describe` and `llms.txt` list it.
 
 ### Changed
 - `pkg/commandgen`: `Model.Positional` keeps the argument's flag (a second way in, shown in help, describe and `llms.txt`); a list generated before keeps its old behaviour until regenerated.

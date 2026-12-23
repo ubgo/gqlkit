@@ -22,11 +22,16 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A group shows its `List.GroupSummaries` line in help.
 - Custom flags: `Required`, `Choices` (completed in the shell), the `duration` type (`Flags.Duration`) and the list's comma rule for strings.
 - Shell completion of enum values, custom `Choices` and `-o` formats, registered by `App.Run` only when the shell asks (cobra keeps registered functions for the whole process).
+- Exit 12 `output_failed`: the request was answered (a mutation ran), but its answer could not be printed (a key the style cannot write, a renderer's error, a `--jq` result the table cannot show). It was exit 1 or 2 before, which read as "nothing happened".
+
+### Changed
+- A paged command without `--all` gives every format (lines, templates, key-value, Go renderers) its items, as `-o table` does; only JSON and YAML print the page object.
 
 ### Fixed
+- A format the answer cannot fill is refused with exit 2 before the request is sent, so a mutation never runs when its answer cannot print: a lines `Path`, key-value `Key`/`Value` or template field the rows lack, a template range over one object or a plain value, a table of rows with no plain field. The check reads the request document (with `--select`, fragments and `api graphql` documents) and is skipped under `--jq`.
 - `describe --llms` follows `Options.MaskSecrets` and each command's output settings; describe gives the runner's text for `--limit`.
 - A required input object and its required object fields are checked before sending (exit 2) instead of failing on the server (exit 9); a secret JSON or input object is read only from `--<flag>-stdin` and never shown in a dry run.
-- A table of rows with no plain field prints JSON, and `-o table` there is exit 2; a `--jq` result the table cannot show is exit 2, not exit 1.
+- A table of rows with no plain field prints JSON, and `-o table` there is exit 2; a `--jq` result the table cannot show is exit 12, not exit 1.
 - A bare group takes its list command's own flags; a group of only hidden commands is hidden; `help <unknown>` is exit 2 with the JSON error line.
 - `--all --dry-run` shows the first page's real variables; `Ctx.Call` of a replaced command pages and limits; a wrapper sees the items under `--all`; after hooks see the variables that were sent.
 - `Mount` refuses flag settings that cannot be mounted as written, and a page-size argument filled by `--limit` where that flag is off.

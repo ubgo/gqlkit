@@ -1168,6 +1168,7 @@
     "9": "schema_mismatch",
     "10": "confirmation_required",
     "11": "partial",
+    "12": "output_failed",
     "130": "interrupted"
   }
 }

@@ -81,7 +81,7 @@ func TestAnswerCannotReachTheShell(t *testing.T) {
 	e := newEnv(t, list)
 	e.fake.on("pairs", `[{"key":"A","value":"1"},{"key":"B=1; rm -rf ~; C","value":"2"}]`)
 	r := e.run("", append(strings.Fields(name), "-o", "shell")...)
-	if r.code != 2 || r.stdout != "" || !strings.Contains(r.stderr, "is not a name the shell style can write") {
+	if r.code != commandspec.ExitOutputFailed || r.stdout != "" || !strings.Contains(r.stderr, "is not a name the shell style can write") {
 		t.Errorf("shell: exit %d, printed %q, %s", r.code, r.stdout, r.stderr)
 	}
 	e.fake.on("pairs", `[{"key":"A\u001b[2J","value":"one\ntwo\tthree"}]`)

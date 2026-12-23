@@ -231,6 +231,7 @@ func TestExitCodes(t *testing.T) {
 		{"schema mismatch", []string{"api", "graphql", "--query", "query { nope }"}, commandspec.ExitSchemaMismatch, "GRAPHQL_VALIDATION_FAILED"},
 		{"confirmation required", []string{"todo", "delete", "1"}, commandspec.ExitConfirmationRequired, "confirmation_required"},
 		{"partial", []string{"api", "graphql", "--query", "query { ping fail }"}, commandspec.ExitPartial, "partial"},
+		{"output failed", []string{"todo", "list", "-o", "table", "--jq", ".[].id"}, commandspec.ExitOutputFailed, "output_failed"},
 		{"raw failure is not partial", []string{"api", "graphql", "--query", "query { fail }"}, commandspec.ExitAPIError, "MOCK_FAILURE"},
 	}
 	documented := map[int]bool{}

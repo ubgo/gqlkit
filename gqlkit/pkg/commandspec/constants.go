@@ -187,7 +187,10 @@ const (
 	ExitSchemaMismatch       = 9
 	ExitConfirmationRequired = 10
 	ExitPartial              = 11
-	ExitInterrupted          = 130
+	// ExitOutputFailed: the request was answered (a mutation ran), but its
+	// answer could not be printed in the format asked.
+	ExitOutputFailed = 12
+	ExitInterrupted  = 130
 )
 
 // App exit codes must fall inside this range (List.Errors.Exits).
@@ -212,6 +215,7 @@ const (
 	CodeConfirmationRequired = "confirmation_required"
 	CodePartial              = "partial"
 	CodeInterrupted          = "interrupted"
+	CodeOutputFailed         = "output_failed"
 	// CodeHook: a hook failed with an error of no exit code of its own.
 	CodeHook = "hook_failed"
 	// CodeInternal: the app's Go code used the runner wrongly (Ctx.Call of
@@ -235,6 +239,7 @@ var ExitNames = map[int]string{
 	ExitSchemaMismatch:       CodeSchemaMismatch,
 	ExitConfirmationRequired: CodeConfirmationRequired,
 	ExitPartial:              CodePartial,
+	ExitOutputFailed:         CodeOutputFailed,
 	ExitInterrupted:          CodeInterrupted,
 }
 

@@ -91,6 +91,9 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 	if err != nil {
 		return nil, err
 	}
+	if err := inv.checkPrintable(c, cl.doc); err != nil {
+		return nil, err
+	}
 	if inv.g.dryRun {
 		return nil, inv.dryRunCall(c, cl, paged)
 	}

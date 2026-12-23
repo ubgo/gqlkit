@@ -52,7 +52,7 @@ There is no colour and no spinner in a pipe.
 
 ## Output is stable JSON
 
-When stdout is not a terminal, a generated command prints compact JSON of the answer (unless the list or the command names another pipe format, such as `.env` lines; `llms.txt` and `describe --json` say which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation that answers `null` prints `null`; a query for one object answered `null` is exit 5.
+When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format, such as `.env` lines; `describe --json` says which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
 
 With `--all`, a [paged](paging.md) list prints one JSON object per line (NDJSON); `--limit N` stops after N items:
 
@@ -92,7 +92,7 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
 | 0 | `ok` | Success. | Read stdout. |
-| 1 | `api_error` | The API refused the request (no mapping is more specific), or the answer is not GraphQL. Also code `hook_failed` (an app hook failed), `paging_loop` (`--all` met a next cursor it had already followed) and `internal` (the app's Go code is wrong). | Read `message`. |
+| 1 | `api_error` | The API refused the request, or the answer is not GraphQL. Also code `hook_failed` (an app hook failed), `paging_loop` (`--all` met a cursor twice) and `internal` (an app bug). | Read `message`. |
 | 2 | `usage` | A bad command line, a missing value, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
 | 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |
@@ -103,6 +103,7 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 | 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
 | 10 | `confirmation_required` | No `--yes` (or right `--confirm`) without a terminal, or the answer was no. | Re-run with the flag the message names, if intended. |
 | 11 | `partial` | Data and errors came back; the data is printed. | Use the data, report the errors. |
+| 12 | `output_failed` | The request ran, but printing its answer failed (a key the style cannot write, a renderer's error). | Do not retry a change; read it with `-o json`. |
 | 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
 | 130 | `interrupted` | Ctrl-C, also at a prompt ([output](example-walkthrough.md#errors-and-exit-codes)). | |
 | 128+n | | A program run by a custom command was killed by signal n. | |
@@ -111,16 +112,16 @@ The runner never retries; the app's sender may.
 
 ## Discover commands with describe
 
-`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, the groups (name, other names, summary) and exit codes. A command's `runnerFlags` are the translation flags it has: `key` is the default name (as in `Options.Flags`), `flag` and `short` how this app spells it there (`cli-output` beside an API argument named `output`). A flag missing there is refused with exit 2 (a command whose answer is a plain value has no `select`). `describe --json COMMAND` prints one:
+`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, the groups (name, other names, summary) and exit codes. A command's `runnerFlags` are the translation flags it has: `key` is the default name (as in `Options.Flags`), `flag` and `short` how this app spells it there. A flag missing there is refused with exit 2 (a command whose answer is a plain value has no `select`). `describe --json COMMAND` prints one:
 
 ```console
 $ acme describe --json todo stats
-{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","130":"interrupted","70":"wrong_endpoint"}}
+{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted","70":"wrong_endpoint"}}
 ```
 
 A secret argument shows as its `--<flag>-stdin` flag with `"secret": true`. Positional arguments are under `positional`. Hidden commands and `HiddenFlag` arguments are only here, with `"hidden": true`: help and `llms.txt` leave them out.
 
-COMMAND can be any command under the app's root: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show name, summary, their own flags with type, default and help, `runnerFlags`, and `commands` under a group. `describe --llms` always prints the whole page, so `describe --llms COMMAND` is refused with exit 2.
+COMMAND can be any command under the app's root: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show name, summary, their own flags with type, default and help, `runnerFlags`, and `commands` under a group. `describe --llms COMMAND` is refused with exit 2: the page is always whole.
 
 ## llms.txt
 
@@ -145,7 +146,7 @@ Publish the generated `cmdlist/llms.txt` with the binary; an agent with the bina
 
 ## Preview with --dry-run
 
-`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`, not even for lookups. Secret variables are redacted; `confirm` holds the question a command would ask. URL and headers are the sender's, so they are not shown.
+`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`, not even for lookups. Secret variables are redacted; `confirm` holds the question a command would ask. URL and headers are not shown.
 
 Each lookup a real run would send (a value's fallback, a `commands.Query` lookup in the app's `Value`, a list lookup) is listed under `lookups` with its `document`; the variable it fills carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 

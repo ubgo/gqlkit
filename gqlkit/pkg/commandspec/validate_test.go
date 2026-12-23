@@ -133,10 +133,10 @@ func TestEveryBaseExitMaps(t *testing.T) {
 			t.Errorf("exit %d: %v", exit, err)
 		}
 	}
-	l := &List{Errors: Errors{Exact: map[string]int{"X": 12}}}
+	l := &List{Errors: Errors{Exact: map[string]int{"X": 13}}}
 	FillList(l)
 	if err := ValidateList(l); err == nil {
-		t.Error("exit 12, neither base nor the app's, was taken")
+		t.Error("exit 13, neither base nor the app's, was taken")
 	}
 }
 

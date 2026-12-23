@@ -88,7 +88,7 @@ func (inv *invocation) printResult(c *commandspec.Command, r *Result) error {
 		field = c.Field
 	}
 	if err := inv.print(c, output.Clone(r.data), r.items || c != nil && c.List, field, false); err != nil {
-		return err
+		return outputFailed(err)
 	}
 	if r.partial != nil {
 		return r.partial
@@ -108,6 +108,16 @@ func (inv *invocation) print(c *commandspec.Command, data any, isList bool, fiel
 	}
 	if !inv.showSecrets(c, f.def) {
 		data = inv.mask(c, data, byName)
+	}
+	if _, items := data.([]any); c != nil && c.Paging != nil && !items && f.def.Kind != commandspec.FormatJSON && f.def.Kind != commandspec.FormatYAML && inv.g.jq == "" {
+		// A page run without --all: every format but JSON and YAML prints
+		// the page's items, as --all does, after the masks (whose paths
+		// lead from the page).
+		items, err := output.Items(data, c.Paging.Items)
+		if err != nil {
+			return err
+		}
+		data = items
 	}
 	if inv.g.limit > 0 {
 		data = truncate(data, inv.g.limit)
@@ -167,16 +177,39 @@ func (inv *invocation) formatHint(name string) string {
 func (inv *invocation) write(c *commandspec.Command, data any, f format) error {
 	err := output.Write(inv.app.out, data, inv.writeOptions(c, f))
 	if errors.Is(err, output.ErrNoColumns) {
-		msg := fmt.Sprintf("%s: the rows have no plain fields to show in a table; use %s", commandName(c), inv.formatHint(commandspec.FormatJSON))
-		if s, ok := inv.flagText(commandspec.FlagSelect); ok {
-			msg += ", or " + s + " with plain fields"
-		}
-		return usage("%s", msg)
+		return inv.noColumns(c)
 	}
 	if errors.Is(err, output.ErrUsage) {
 		return usage("%s", strings.TrimPrefix(err.Error(), output.ErrUsage.Error()+": "))
 	}
 	return err
+}
+
+// noColumns is the usage error of a table whose rows have no plain field.
+func (inv *invocation) noColumns(c *commandspec.Command) error {
+	msg := fmt.Sprintf("%s: the rows have no plain fields to show in a table; use %s", commandName(c), inv.formatHint(commandspec.FormatJSON))
+	if s, ok := inv.flagText(commandspec.FlagSelect); ok {
+		msg += ", or " + s + " with plain fields"
+	}
+	return usage("%s", msg)
+}
+
+// outputFailed is a printing failure after the request was answered: exit
+// 12, so a caller knows the request ran (a mutation changed data) and
+// must not be retried for it.
+func outputFailed(err error) error {
+	if err == nil {
+		return nil
+	}
+	var e *Error
+	if errors.As(err, &e) && e.Code != commandspec.CodeUsage {
+		return err // exit 11 (partial) and the app's own codes stay
+	}
+	msg := err.Error()
+	if e != nil {
+		msg = e.Message
+	}
+	return &Error{Code: commandspec.CodeOutputFailed, Message: "the request was answered, but printing it failed: " + msg, Exit: commandspec.ExitOutputFailed}
 }
 
 // commandName is the command's name in a message; api graphql has no
@@ -206,9 +239,6 @@ func (inv *invocation) writeOptions(c *commandspec.Command, f format) output.Opt
 		// --select chose the fields: the table shows them (every row's
 		// scalar fields), not the columns of the command's own selection.
 		o.Columns = nil
-	}
-	if o.From == "" && c != nil && c.Paging != nil && inv.g.jq == "" {
-		o.From = c.Paging.Items
 	}
 	return o
 }

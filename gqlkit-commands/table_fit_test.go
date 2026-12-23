@@ -88,15 +88,16 @@ func TestScalarTableHasNoHeader(t *testing.T) {
 }
 
 // G15: a --jq result that does not fit the table's columns ended as exit 1
-// api_error, though the API answered: it is the command line's fault.
+// api_error, though the API answered. It is found only once the answer has
+// come, so it is exit 12 output_failed (B1): the request ran.
 func TestJQResultNotFittingTheTable(t *testing.T) {
 	t.Parallel()
 	e := tableFitEnv(t)
 	r := e.run("", "widget", "list", "-o", "table", "--jq", ".[].id")
-	if r.code != commandspec.ExitUsage {
-		t.Fatalf("exit %d, want %d: %s", r.code, commandspec.ExitUsage, r.stderr)
+	if r.code != commandspec.ExitOutputFailed {
+		t.Fatalf("exit %d, want %d: %s", r.code, commandspec.ExitOutputFailed, r.stderr)
 	}
-	if el := r.errLine(t); el.Code != commandspec.CodeUsage || !strings.Contains(el.Message, "--jq") || !strings.Contains(el.Message, "the table format's columns") {
+	if el := r.errLine(t); el.Code != commandspec.CodeOutputFailed || !strings.Contains(el.Message, "--jq") || !strings.Contains(el.Message, "the table format's columns") {
 		t.Errorf("error %+v", el)
 	}
 	// Results that are rows still print as a table.

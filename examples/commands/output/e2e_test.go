@@ -108,7 +108,7 @@ func TestExitCodes(t *testing.T) {
 		args []string
 		code int
 	}{
-		{[]string{"variable", "export", "--project", fakeapi.Project, "--environment", fakeapi.EnvStaging, "-f", names.FormatShell}, 2},
+		{[]string{"variable", "export", "--project", fakeapi.Project, "--environment", fakeapi.EnvStaging, "-f", names.FormatShell}, 12},
 		{[]string{"variable", "export", "--project", fakeapi.Project, "--environment", fakeapi.EnvStaging, "-o", "table"}, 2},
 		{[]string{"variable", "value", "--project", fakeapi.Project}, 2},
 		{[]string{"variable", "list", "--project", fakeapi.Project, "-o", names.FormatKeys}, 0},
