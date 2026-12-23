@@ -120,7 +120,7 @@ Use "acme [command] --help" for more information about a command.
 
 `describe` and `api` come from the runner; `version`, `--host` and `--version` are the app's; `completion` and `help` are cobra's. A summary is the first sentence of the schema description, else built from the name ("Run the sum query").
 
-A bare group runs its list command (`ListVerb`): `acme todo` is `acme todo list`. Input objects are flattened into one flag per field:
+A bare group runs its list command (`ListVerb`) with the same flags: `acme todo --min-priority 2` is `acme todo list --min-priority 2`. Input objects are flattened into one flag per field:
 
 ```console
 $ acme todo list --help
