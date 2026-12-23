@@ -27,6 +27,9 @@ import (
 const (
 	agentsPage      = "../../../docs/commands/agents.md"
 	walkthroughPage = "../../../docs/commands/example-walkthrough.md"
+	// readmePage's command-line section is a terminal: stdout and
+	// stderr are one unless the command pipes or redirects them.
+	readmePage = "../../../README.md"
 )
 
 // Tags of the blocks that run in a setting of their own.
@@ -65,6 +68,18 @@ func pageRuns(t *testing.T, page, tag string) []tryit.Run {
 // no terminal anywhere, stdout and stderr in one buffer in the order
 // written. host is ACME_HOST.
 func runInProcess(t *testing.T, host string, r tryit.Run) (string, int) {
+	return runWith(t, host, r, &commands.Terminal{})
+}
+
+// runOnTerminal is runInProcess on a terminal: stdin unless the command
+// redirects it, stdout unless it pipes it, and stderr.
+func runOnTerminal(t *testing.T, host string, r tryit.Run) (string, int) {
+	return runWith(t, host, r, &commands.Terminal{In: r.Stdin == nil, Out: !r.Pipe, Err: true})
+}
+
+// runWith runs one transcript command with acme's own newApp and the
+// given terminal.
+func runWith(t *testing.T, host string, r tryit.Run, term *commands.Terminal) (string, int) {
 	t.Helper()
 	if r.Args[0] != appName && r.Args[0] != "./"+appName {
 		t.Fatalf("%s: the test cannot run %q", r, r.Args[0])
@@ -81,7 +96,7 @@ func runInProcess(t *testing.T, host string, r tryit.Run) (string, int) {
 	var out bytes.Buffer
 	app := newApp(func(k string) string { return env[k] }, commands.Options{
 		Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &out,
-		Terminal: &commands.Terminal{},
+		Terminal: term,
 	})
 	code := app.Run(r.Args[1:])
 	return out.String(), code
@@ -102,6 +117,20 @@ func checkPage(t *testing.T, page string, least int) {
 }
 
 func TestAgentsPageTranscripts(t *testing.T) { checkPage(t, agentsPage, 10) }
+
+// TestReadmeTranscripts runs the root README's command-line transcript on
+// a terminal, as a reader types it: the table, then a refused delete's
+// human line before its JSON line. Blind test 4, E11: the README showed
+// the table (a terminal) beside only the JSON line (a pipe).
+func TestReadmeTranscripts(t *testing.T) {
+	runs := pageRuns(t, readmePage, "")
+	host := mockapi(t)
+	for _, r := range runs {
+		if got, _ := runOnTerminal(t, host, r); r.Shown(got) != r.Want {
+			t.Errorf("%s\n got:\n%s\nwant (the page):\n%s", r, got, r.Want)
+		}
+	}
+}
 
 func TestWalkthroughTranscripts(t *testing.T) { checkPage(t, walkthroughPage, 30) }
 

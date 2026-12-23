@@ -20,7 +20,9 @@ This guide pages every kind of list API, one step at a time, with the [`examples
 
 You need Go and this repository. The example is its own module; from its folder, start the fake shop server in one terminal (it logs each request's root field and variables, so you see every page asked for):
 
-```
+<!-- tryit: server -->
+
+```console
 $ cd examples/commands/paging
 $ go run ./fakeshop
 fakeshop: serving http://localhost:8082/query
@@ -66,7 +68,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 ```
 <!-- /ds:block hash=cbd242 -->
 
-```
+```console
 $ go build -o shop .
 ```
 
@@ -116,7 +118,7 @@ func options() []commandgen.Option {
 
 ### Try it
 
-```
+```console
 $ go run ./gen
 paged:
   activity list (activity): cursor
@@ -170,7 +172,7 @@ A style alone (`{Style: commandspec.PagingRelay}`) finds the parts by that style
 
 `--limit 3` prints the first three items and asks for no more. Without `--all` or `--limit`, one request prints the answer as sent, `pageInfo` included, so you can carry on from `endCursor` with `--after`:
 
-```
+```console
 $ ./shop product list --limit 3
 {"id":"p1","priceCents":525,"title":"Widget 1"}
 {"id":"p2","priceCents":550,"title":"Widget 2"}
@@ -181,7 +183,7 @@ $ ./shop product list --first 2
 
 Above `Max`, `--limit` follows pages up to the limit and never asks for more than 250 at once; the server's terminal shows the two requests:
 
-```
+```console
 $ ./shop product list --limit 300 | wc -l
      300
 ```
@@ -193,7 +195,7 @@ products after=p250 first=50
 
 `--all` starts where you say: `--after p1150` reads the last 50 of the 1,200 products. The unpaged command has no `--all` and sends one request:
 
-```
+```console
 $ ./shop product list --all --after p1150 | wc -l
       50
 $ ./shop featured-product list
@@ -223,7 +225,7 @@ Cursor paging ends when the answer has no next cursor; offset paging ends on a p
 
 The API's own position flags work with `--all`: it starts there. For `customer list`, the API's page-size argument is called `limit`, so `--limit` is that argument and also the stop ([below](#arguments-named-like-the-runners-flags)):
 
-```
+```console
 $ ./shop customer list --all --after c100 --limit 100 | head -2
 {"email":"customer101@example.com","id":"c101"}
 {"email":"customer102@example.com","id":"c102"}
@@ -269,7 +271,7 @@ The run ends on `hasNext` false, on the last page by `totalPages`, or else on a 
 
 ### Try it
 
-```
+```console
 $ ./shop report list --all --page-size 10 | wc -l
       23
 $ ./shop log list --all --per-page 5 -o table | head -4
@@ -318,7 +320,7 @@ func pageOwnNames(m *commandgen.Model) error {
 
 ### Try it
 
-```
+```console
 $ ./shop event list --all --max-results 20 | wc -l
       41
 $ ./shop review list --all --page-size 5 -o table | head -3
@@ -360,7 +362,7 @@ func app(m *commandgen.Model) error {
 
 The shop has 1,200 products; `--all` reads four pages of 250 (500 capped by `Max`) and stops. More follow, so the run ends with `paging_capped`, exit 11, after the items print (1000 means at least 1000); `--limit 1200` reads them all:
 
-```
+```console
 $ ./shop product list --all | wc -l
 {"code":"paging_capped","message":"product list: stopped at 1000 items, the most one run collects, and more items follow; pass --limit N to read up to N items","exit":11}
     1000
@@ -398,7 +400,7 @@ func pageFaulty(m *commandgen.Model) error {
 
 A repeated next cursor ends the run with `paging_loop`, exit 11, after the items read print; a page claiming more pages with no next cursor, an empty page or fewer total pages than before ends it as `paging_cut`; reaching `MaxItems` is `paging_capped` ([Step 6](#step-6--set-the-page-size-and-the-stop-of---all)):
 
-```
+```console
 $ ./shop activity list --all | wc -l
 {"code":"paging_loop","message":"activity list: page 2 gave a next cursor the server already gave; stopped after 20 items instead of reading the same pages again","exit":11}
       20
@@ -408,7 +410,7 @@ Items not a list, a non-boolean `HasNext` or a non-numeric `TotalPages` are exit
 
 A page with data and errors keeps its items; the run goes on to the last page and ends with exit 11 (`partial`):
 
-```
+```console
 $ ./shop invoice list --all > invoices.ndjson; echo "exit $?"
 {"code":"partial","message":"invoice (not shown) could not be read","exit":11}
 exit 11

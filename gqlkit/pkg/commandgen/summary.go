@@ -25,12 +25,15 @@ const (
 // answers), hints (shapes and names a hook could act on; a hint changes
 // nothing) and notes (a flag or command renamed because its name was
 // taken, an API argument that keeps a translation flag's name, a skipped
-// subscription).
+// subscription), and, from Generate, the changes since the list it wrote
+// into Config.Output last time (none on a first generation, or when
+// nothing a command line uses changed).
 type Summary struct {
 	Paged   []SummaryPaged   `json:"paged"`
 	Unpaged []SummaryCommand `json:"unpaged"`
 	Hints   []SummaryHint    `json:"hints"`
 	Notes   []string         `json:"notes"`
+	Changes []SummaryChange  `json:"changes,omitempty"`
 }
 
 // SummaryPaged is one paged command.
@@ -81,6 +84,12 @@ func (s Summary) Text() string {
 		b.WriteString("notes:\n")
 		for _, n := range s.Notes {
 			fmt.Fprintf(&b, "  %s\n", n)
+		}
+	}
+	if len(s.Changes) > 0 {
+		b.WriteString(changesHeading + "\n")
+		for _, c := range s.Changes {
+			fmt.Fprintf(&b, "  %s\n", c.Text)
 		}
 	}
 	return b.String()

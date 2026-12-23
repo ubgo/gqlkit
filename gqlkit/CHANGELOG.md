@@ -28,6 +28,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `Clone` deep-copies a list (Go functions shared); the runner's `Mount` works on a clone (blind test 4, E8).
 - `pkg/commandspec`: `Command.NoArg` ("no argument id; the command has widgetId, verbose"), and `ChoicesNote`, `ShownChoices` and `MaxChoicesShown`, which cap a "one of" note (blind test 4, E15).
 - `pkg/commandspec`: `CodePagingCapped` (`paging_capped`, exit 11) and `ExitSubCodes`, the runner's codes under each base exit code; `llms.txt` lists them beside exit 11.
+- `pkg/commandgen`: `Summary.Changes` (`SummaryChange`, kinds `ChangeCommandRemoved`, `ChangeCommandAdded`, `ChangeFlagRemoved`, `ChangeFlagAdded`, `ChangeRequired`, `ChangePositional`, `ChangePaged`, `ChangeUnpaged`): on a regeneration, `Generate` reads back the list it wrote into `Output` last time and the summary lists what changed that a script calling the app may trip on: commands removed or added, flags removed or added (a renamed argument is both), flags and words now required, positional words, paging switched on or off. A previous file it cannot read back is a note, never a guess; `Build` compares nothing. Before, regenerating after an upgrade said nothing about a removed command or a renamed flag (blind test 4, E9).
 
 ### Changed
 - `pkg/commandgen`: `Model.Positional` keeps the argument's flag (a second way in, shown in help, describe and `llms.txt`); a list generated before keeps its old behaviour until regenerated.
@@ -63,6 +64,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandgen`: the summary's "not paged" part lists queries only; a mutation answering a list was listed.
 - `pkg/commandgen`: a Relay command's default selection keeps the connection's own fields (`totalCount`) beside `pageInfo`, as the other paging styles do (blind test 4, E6).
 - `pkg/commandspec`: `llms.txt` gives an added command's positional words (`CustomSpec.Positional`) and its `MoreArgs` or `Passthrough` tail a line each, as a generated command's arguments have (blind test 4, E15).
+- `pkg/commandspec`: the doc of `Llms` says the page is also the instructions of an agent skill (`SKILL.md`), as the agents guide shows (blind test 4).
 
 ## [0.14.4] — 2026-12-23
 

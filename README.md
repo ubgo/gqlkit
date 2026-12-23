@@ -155,12 +155,13 @@ Full guide: [docs/getting-started-typescript.md](./docs/getting-started-typescri
 
 gqlkit turns any GraphQL API into a scriptable, agent-friendly command line with no hand-written command code. A small `gen/main.go` calls the generator library (`commandgen.Generate` with filters, hooks and templates) and writes Go code that builds a command list; the `github.com/ubgo/gqlkit/gqlkit-commands` Go module mounts it under your app's own cobra root command: a command per operation, JSON/YAML/table output with `--jq`, `--all` paging on the commands a hook pages (nothing is assumed from names), one JSON error line with fixed exit codes, `--dry-run`, and `describe --json` plus a generated `llms.txt` for AI agents. It only translates between the command line and GraphQL; the app keeps its own flags, sign-in and token, and sends each request through its own `Send` (`commands.HTTPSender` is a small default).
 
-```
+```console
 $ acme todo list
 ID  TEXT                    DONE   PRIORITY  USER
 1   Try the ping query      false            Alice
 2   Create your first todo  false            Bob
 $ acme todo delete 1 < /dev/null
+acme: todo delete changes data; pass --yes to run it without a terminal.
 {"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
 ```
 

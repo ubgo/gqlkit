@@ -32,14 +32,16 @@ The program behind the [paging guide](../../../docs/commands/paging.md): `shop`,
 
 From this folder, start the fake server in one terminal:
 
-```
+<!-- tryit: server -->
+
+```console
 $ go run ./fakeshop
 fakeshop: serving http://localhost:8082/query
 ```
 
 In another, build the app and page through the shop; the server's terminal shows each request:
 
-```
+```console
 $ go build -o shop .
 $ ./shop product list --limit 300 | wc -l
      300
