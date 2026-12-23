@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/lexer"
 	"github.com/vektah/gqlparser/v2/parser"
@@ -48,10 +49,10 @@ func (s secretVars) names() map[string]bool {
 	out := map[string]bool{}
 	for variable, uses := range s {
 		for _, u := range uses {
-			if u.arg != nil && u.arg.Secret {
+			if u.Arg != nil && u.Arg.Secret {
 				out[variable] = true
 			}
-			for _, f := range u.fields {
+			for _, f := range u.Fields {
 				out[variable+"."+f.Field] = true
 			}
 		}
@@ -258,8 +259,8 @@ var docToken = regexp.MustCompile(`"""(?s:(?:\\"""|.)*?)"""|"(?:\\.|[^"\\\n\r])*
 func (inv *invocation) shownDocument(doc string) string {
 	q, _ := parser.ParseQuery(&ast.Source{Input: doc})
 	marked := map[int]bool{}
-	for _, l := range secretsIn(inv.list, q).literals {
-		marked[l.at] = true
+	for _, l := range commandspec.SecretsIn(inv.list, q).Literals {
+		marked[l.At] = true
 	}
 	known := inv.knownSecrets()
 	if len(marked) == 0 && len(known) == 0 {

@@ -59,7 +59,7 @@ func values(m *commandgen.Model) error {
 
 | `commandspec.Value` field | Meaning |
 |---|---|
-| `Flag` | The flag added to every command that uses the value. `nil` is the kebab case of the name; `commandspec.Ptr("")` is no flag (what `Fill` creates). |
+| `Flag` | The flag added to every command that uses the value. `nil` is the kebab case of the name; `commandspec.Ptr("")` is no flag (what `Fill` creates), and is needed where the value fills a [secret](#pitfalls). |
 | `Short` | A one-letter alias. |
 | `Default` | A fixed value used when neither the flag nor the app gave one. |
 | `Fallback` | `&commandspec.Fallback{Query, Pick}`: a query sent when nothing else gave a value. `Pick` is jq over the answer and must give one value. Values whose fallbacks share a query send it once per run. |
@@ -278,6 +278,7 @@ The [test](../../examples/commands/custom/main_test.go) also checks that a plain
 - **`commands.Query` needs the context the runner gave `Options.Value`.** Called with any other context it fails with exit 1 (`internal`): the context carries the run it belongs to.
 - **An empty string is "not set".** `Options.Value` returning `"", true, nil` passes to the next source, as `ok` false does.
 - **`Default` wins over `Fallback`.** A value with both never sends its fallback query; give a value one or the other.
+- **A value that fills a secret has no flag.** Its flag would take the secret on the command line, so generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. The app's `Options.Value`, a default or a fallback gives it, and `--<argument>-stdin` for one run.
 - **`Fill` takes the argument's flag away.** The value has no flag unless you give it one (`Flag`), so a value only the app answers cannot be set per command.
 - **Dry runs hand out stand-ins.** In a dry run `c.Value` and `c.RequireValue` return `$fallback:<value>` or `$lookup:<value>` for a value a real run looks up; never send or store them (see `exec -n` in [The runner in Go](runner.md#add-a-command)).
 - **`Pick` must give one value.** A list, an object or `null` from a fallback leaves the value unset. A list lookup exits 5 (with the `NotFound` message) when it finds nothing, `null` or several results; one list or object it finds is sent as the argument's value.

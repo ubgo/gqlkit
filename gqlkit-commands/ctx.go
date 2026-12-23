@@ -203,7 +203,7 @@ func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
 // answer), is [redacted] in the dry run and in hooks without
 // NeedsSecrets, as for a generated command.
 func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
-	cl := c.inv.admitRaw(c.Name(), documentKind(doc), doc, vars)
+	cl := c.inv.admitRaw(c.Name(), commandspec.DocumentKind(doc), doc, vars)
 	// Its answer printed with c.Print is masked by field name: aliases
 	// of this document count.
 	c.inv.written = append(c.inv.written, doc)

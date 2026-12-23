@@ -358,7 +358,7 @@ After the last hook the generator fills defaults and checks the list; every prob
 
 - names: two commands, aliases or a built-in on one path; a command that is also a group;
 - flags: a flag a hook named that another flag of the command has (two the generator chose are renamed, with a note), a short form used twice or not one letter, `help` or `-h` taken;
-- positions: a gap, a required one after an optional one, a secret that is positional;
+- positions: a gap, a required one after an optional one, a positional or [flag-filled](values.md#pitfalls) secret;
 - documents: every command, lookup and fallback document is valid;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read;
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;

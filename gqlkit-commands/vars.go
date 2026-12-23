@@ -54,7 +54,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	if err := inv.admitCall(c, vars, g.flagged); err != nil {
 		return nil, err
 	}
-	return &call{command: c.Name, field: c.Field, kind: commandKind(c), vars: vars, secretVars: secret, sensitive: c.Sensitive, sized: g.sized}, nil
+	return &call{command: c.Name, field: c.Field, kind: commandspec.CommandKind(c), vars: vars, secretVars: secret, sensitive: c.Sensitive, sized: g.sized}, nil
 }
 
 // gathered is a call's variables as buildVars gathers them, with where

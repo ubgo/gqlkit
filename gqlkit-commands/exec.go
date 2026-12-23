@@ -245,7 +245,7 @@ func (inv *invocation) callResult(c *commandspec.Command, cl *call) (*Result, er
 // foundNothing reports whether a null answer of c means "not found": a
 // query (not a list) for one nullable object, such as todo(id: ID): Todo.
 func foundNothing(c *commandspec.Command) bool {
-	return commandKind(c) == commandspec.KindQuery && !c.List && c.Paging == nil &&
+	return commandspec.CommandKind(c) == commandspec.KindQuery && !c.List && c.Paging == nil &&
 		c.SelectPlaceholder != "" && !strings.HasSuffix(c.Returns, "!")
 }
 
@@ -293,37 +293,6 @@ func (inv *invocation) flagGiven(flag string) bool {
 	}
 	f := inv.cmd.Flags().Lookup(strings.TrimPrefix(name, "--"))
 	return f != nil && f.Changed
-}
-
-// commandKind is a command's operation kind. A custom entry that
-// replaces a generated command keeps that command's document, so its kind
-// comes from the document.
-func commandKind(c *commandspec.Command) string {
-	if c.Kind == commandspec.KindQuery || c.Kind == commandspec.KindMutation {
-		return c.Kind
-	}
-	return documentKind(c.Document)
-}
-
-// documentKind is the operation kind of a GraphQL document: mutation when
-// its first operation is one, else query (shorthand "{ ... }" included).
-// Leading blanks and comments are skipped.
-func documentKind(doc string) string {
-	for {
-		doc = strings.TrimLeft(doc, " \t\r\n,\ufeff")
-		if !strings.HasPrefix(doc, "#") {
-			break
-		}
-		_, doc, _ = strings.Cut(doc, "\n")
-	}
-	if rest, ok := strings.CutPrefix(doc, commandspec.KindMutation); ok && (rest == "" || !isNameChar(rest[0])) {
-		return commandspec.KindMutation
-	}
-	return commandspec.KindQuery
-}
-
-func isNameChar(b byte) bool {
-	return b == '_' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9'
 }
 
 // confirm asks before a command that has a confirmation; without a

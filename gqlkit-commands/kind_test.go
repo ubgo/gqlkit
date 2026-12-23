@@ -27,12 +27,12 @@ func TestDocumentKind(t *testing.T) {
 		"query mutation { a }":          commandspec.KindQuery,
 		"mutationish":                   commandspec.KindQuery,
 	} {
-		if got := documentKind(doc); got != want {
-			t.Errorf("documentKind(%q) = %s, want %s", doc, got, want)
+		if got := commandspec.DocumentKind(doc); got != want {
+			t.Errorf("commandspec.DocumentKind(%q) = %s, want %s", doc, got, want)
 		}
 	}
 	replace := &commandspec.Command{Kind: commandspec.KindCustom, Document: "mutation { cancelOrder }"}
-	if got := commandKind(replace); got != commandspec.KindMutation {
+	if got := commandspec.CommandKind(replace); got != commandspec.KindMutation {
 		t.Errorf("a replace entry keeps its document's kind, got %s", got)
 	}
 }

@@ -61,6 +61,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - Tables line up by the width text takes on a terminal (CJK and emoji two places, combining marks none, through `github.com/mattn/go-runewidth`), and a column `Width` cuts by it; rows holding `Sür 🚚` or `東京` pushed their next column out of line.
 - `api graphql --var` and `--var-stdin` name the variable in an error (`--var input.name takes text`), and refuse an input object that lacks a required field (blind test 5, F69).
 - `api graphql --query` refuses (exit 2, nothing sent) a document with a secret argument's value written into it, as `--var` does: in the argument, a field at any depth, a whole secret object, a variable's default, through fragments. Scripts that did this pass a variable with `--var-stdin NAME`, or the document with `--file` (blind test 5, F6).
+- `Mount` refuses a list where a value with a flag fills a secret argument: the flag took the secret on the command line (see the `gqlkit` changelog; blind test 5, F7).
 
 ### Fixed
 - A format the answer cannot fill is refused with exit 2 before the request is sent, so a mutation never runs when its answer cannot print: a lines `Path`, key-value `Key`/`Value` or template field the rows lack, a template range over one object or a plain value, a table of rows with no plain field. The check reads the request document (with `--select`, fragments and `api graphql` documents) and is skipped under `--jq`.
