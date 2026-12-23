@@ -5,14 +5,17 @@
 // build it and run it as a real binary against a server in the test
 // process. TESTAPP_MASK=1 turns the app's mask mode on. A list that
 // declares the added commands "probe secret" (Ctx.ReadSecret, its stdin
-// flag token-stdin) or "probe confirm" (Ctx.Confirm) gets their handlers,
-// for the prompt suites on a pseudo-terminal.
+// flag token-stdin), "probe confirm" (Ctx.Confirm) or "probe watch" (runs
+// until Ctrl-C, then prints a summary) gets their handlers, for the prompt
+// and interrupt suites. TESTAPP_EXIT=1 ends it with os.Exit, not End.
 package main
 
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
+	"time"
 
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
@@ -45,7 +48,25 @@ func main() {
 		os.Exit(exitSetup)
 	}
 	probes(app, &l)
-	os.Exit(app.Run(os.Args[1:]))
+	if _, ok := l.Output.Formats[stuckFormat]; ok {
+		app.Format(stuckFormat, stuck)
+	}
+	code := app.Run(os.Args[1:])
+	if os.Getenv("TESTAPP_EXIT") == "1" {
+		os.Exit(code) // as an app that does not call End
+	}
+	commands.End(code)
+}
+
+// stuckFormat is a Go format that never ends and does not look at what its
+// writes return.
+const stuckFormat = "stuck"
+
+func stuck(w io.Writer, _ any) error {
+	for {
+		_, _ = fmt.Fprintln(w, "stuck")
+		time.Sleep(time.Millisecond)
+	}
 }
 
 // probes registers the handlers of the probe commands the list declares.
@@ -57,6 +78,13 @@ func probes(app *commands.App, l *commandspec.List) {
 				return err
 			}
 			return c.Print(map[string]any{"length": len(s)})
+		},
+		"probe watch": func(c *commands.Ctx) error {
+			if _, err := fmt.Fprintln(c.Stdout, "watching"); err != nil {
+				return err
+			}
+			<-c.Done()
+			return c.Print(map[string]any{"seen": 3})
 		},
 		"probe confirm": func(c *commands.Ctx) error {
 			if err := c.Confirm("Go ahead?"); err != nil {

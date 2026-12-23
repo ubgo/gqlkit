@@ -67,7 +67,7 @@ func newResult(c *commandspec.Command, doc string, data any, partial *Error) (*R
 // sees a run the generated command would refuse.
 func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args []string) error {
 	inv.flags = inv.flagsOf(cc, c)
-	inv.cmd = cc
+	inv.cmd, inv.handled = cc, c.Custom != nil
 	if _, err := inv.stageFor(c, c.List); err != nil {
 		return err
 	}

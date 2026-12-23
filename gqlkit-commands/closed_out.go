@@ -3,6 +3,7 @@ package commands
 import (
 	"errors"
 	"io"
+	"sync/atomic"
 	"syscall"
 )
 
@@ -15,16 +16,16 @@ import (
 // for no further page.
 type closedOut struct {
 	w      io.Writer
-	closed bool
+	closed atomic.Bool
 }
 
 func (o *closedOut) Write(p []byte) (int, error) {
-	if o.closed {
+	if o.closed.Load() {
 		return 0, io.ErrClosedPipe
 	}
 	n, err := o.w.Write(p)
 	if err != nil && readerGone(err) {
-		o.closed = true
+		o.closed.Store(true)
 	}
 	return n, err
 }

@@ -45,7 +45,7 @@ Prefer a hook to Go whenever the change is the same on every run: it shows in `-
 
 ## Pitfalls
 
-- A name declared in `gen/main.go` and not registered in Go (or the other way round) panics at `app.Run`; keep the names in one package of constants and call `app.Check()` in a test.
+- A name declared in `gen/main.go` and not registered in Go (or the other way round) ends every run with exit 1 (`internal`); keep the names in one package of constants and call `app.Check()` in a test.
 - Replace and wrap are for generated commands only: the generator refuses them on a command added with `m.Add`.
 - Hooks do not run in a dry run, and `c.Query` fills nothing in one: see the [runner's pitfalls](../commands/runner.md#pitfalls).
 

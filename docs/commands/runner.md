@@ -1,6 +1,6 @@
 # The runner in Go
 
-The runner's Go side, the `commands` package: mount the generated list, then extend it. A Go command gets the generated ones' `Send`, values, hooks, errors, formats and exit codes. A generator hook declares it too, so it shows in help and `llms.txt`; start-up checks that both agree.
+The runner's Go side, the `commands` package: mount the generated list, then extend it. A Go command gets the generated ones' `Send`, values, hooks, errors, formats and exit codes. A generator hook declares it, for help and `llms.txt`; start-up checks that both agree.
 
 Snippets are from [`examples/commands/custom`](../../examples/commands/custom) (`widgets`); outputs are its test files in [`tryit/`](../../examples/commands/custom/tryit). [Which extension point?](../choosing/commands-extension-point.md) compares them.
 
@@ -65,7 +65,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 ```
 <!-- /ds:block hash=9714c8 -->
 
-`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` returns the exit code; every failure is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile, as are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
+`main` is `commands.End(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` returns the exit code; every failure is one JSON line on stderr. `commands.End` is `os.Exit`, but after Ctrl-C ends by the signal: bash stops a loop only then. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile, as are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
 
 `Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (or `HTTPSenderWith`, with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for mapping. Transport errors show the host only; none quotes its credentials ([`commands.MarkSecret`](../choosing/commands-secrets.md#what-an-error-line-hides) for your own). Retries, timeouts, logging and app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your own `Sender`:
 
@@ -500,7 +500,7 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Passthrough` | Everything after `--`, with `Passthrough: true`. |
 | `c.Flags.String(name)`, `.Bool(name)`, `.Int(name)`, `.Strings(name)`, `.Duration(name)`, `.Changed(name)` | Its flags; unknown: zero value. `.Duration` reads a `duration` flag (`90m`, `7d`, `2w`). |
 | `c.Stdin`, `c.Stdout`, `c.Stderr` | The app's streams. |
-| `c.Context` | The run's `context.Context`; cancelled on Ctrl-C. |
+| `c.Context` | The run's `context.Context`; cancelled on Ctrl-C (`c.Print` still prints). |
 | `c.Name()` | The command's name. |
 | `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming the sources tried. |
 | `c.Call(command, vars) (*Result, error)` | Run a generated command by name. `vars` by argument name, filled ones optional; no confirmation. `--dry-run`: the request, `nil, nil`. A query's `null` object is the exit-5 `not_found` error. Vars are checked as flags (`"overdue"` sends `OVERDUE`); a wrong one is exit 2. A paged command gives one page. The command a handler replaces starts from the run's arguments and pages under `--all` and `--limit`. |
@@ -601,7 +601,7 @@ gqlkit-commands: widget list: --workspace clashes with a flag of the app; rename
 ```
 <!-- /ds:block hash=3fb1b6 -->
 
-With a persistent `--jq`:
+A persistent `--jq`:
 
 <!-- ds:block id=custom-out-clash-translation-wzf62nee title="output" -->
 **output** · [`examples/commands/custom/tryit/clash-translation.txt:1`](../../examples/commands/custom/tryit/clash-translation.txt#L1-L1)
@@ -613,15 +613,15 @@ gqlkit-commands: widget list: translation flag --jq clashes with a flag of the a
 
 ## The start-up check and the freshness test
 
-Two things can drift: the Go registrations against the list, and the generated code against the schema and `gen/main.go`.
+Two things drift: Go registrations from the list, generated code from the schema and `gen/main.go`.
 
-`app.Run` first compares the custom commands, wrappers, hooks and `go` formats the list declares with what Go registered; a difference ends every run with exit 1 (`internal`). `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and runs the generator's list checks (jq paths, templates, globs); [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
+`app.Run` first compares the custom commands, wrappers, hooks and `go` formats declared with those registered; a difference ends every run with exit 1 (`internal`). `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and runs the generator's list checks (jq paths, templates, globs); [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
 
 [`gen/main_test.go`](../../examples/commands/custom/gen/main_test.go) runs `commandgen.Build` with the same settings: the files must match the committed ones, and the compiled `List()` the model the hooks built (`commandspec.Equal` compares Go functions (a column's `Func`) by identity).
 
 ### Step 11 — Test the app in-process
 
-The tests run the app without building a binary: `Options.Stdin`, `Stdout`, `Stderr`, `Terminal` and `Now` replace the process's streams, terminal detection and clock, and `getenv` is a map:
+No binary is built: `Options.Stdin`, `Stdout`, `Stderr`, `Terminal` and `Now` replace the process's streams, terminal detection and clock, and `getenv` is a map:
 
 <!-- ds:block id=custom-session-run-4s8qpt7y -->
 **session.run** · [`examples/commands/custom/main_test.go:68-85`](../../examples/commands/custom/main_test.go#L68-L85)

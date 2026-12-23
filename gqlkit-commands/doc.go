@@ -10,5 +10,5 @@
 //	root := &cobra.Command{Use: "acme"}
 //	app := commands.MustMount(root, cmdlist.List(), commands.Options{Send: send})
 //	app.Handle("todo stats", todoStats) // custom commands a generator hook added
-//	os.Exit(app.Run(os.Args[1:]))
+//	commands.End(app.Run(os.Args[1:]))
 package commands

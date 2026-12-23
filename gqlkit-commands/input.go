@@ -104,8 +104,12 @@ func (inv *invocation) askSecret(what part, prompt string, stdinFlag part) (stri
 		// readHidden still waits in raw mode, and the program ends.
 		_ = term.Restore(fd, before)
 	}
-	_, _ = fmt.Fprintln(inv.app.errOut)
+	inv.endLine()
 	inv.seen.secret(s)
+	if errors.Is(err, errCtrlC) {
+		interruptGroup()
+		err = inv.interrupted()
+	}
 	return s, err
 }
 
@@ -147,7 +151,7 @@ func readHidden(fd int, r io.Reader) (string, error) {
 		case '\r', '\n', keyCtrlD:
 			return string(line), nil
 		case keyCtrlC:
-			return "", interrupted()
+			return "", errCtrlC
 		case keyBackspace, keyDelete:
 			for len(line) > 0 {
 				last := line[len(line)-1]
@@ -178,10 +182,13 @@ func (inv *invocation) promptLine(prompt string) (string, error) {
 func (inv *invocation) answer() (string, error) {
 	line, err := inv.await(inv.readLine)
 	if inv.ctx.Err() != nil {
-		_, _ = fmt.Fprintln(inv.app.errOut)
+		inv.endLine()
 	}
 	return line, err
 }
+
+// endLine ends the line the terminal's cursor stands in.
+func (inv *invocation) endLine() { _, _ = fmt.Fprintln(inv.app.errOut) }
 
 func (inv *invocation) ask(prompt string) { _, _ = fmt.Fprint(inv.app.errOut, prompt+" ") }
 
@@ -213,6 +220,15 @@ func (inv *invocation) await(read func() (string, error)) (string, error) {
 	case <-inv.ctx.Done():
 		return "", inv.ctx.Err()
 	}
+}
+
+// readFile reads a file a person named; Ctrl-C ends a read from a pipe
+// (<(command)) nobody writes to.
+func (inv *invocation) readFile(path string) (string, error) {
+	return inv.await(func() (string, error) {
+		b, err := os.ReadFile(path)
+		return string(b), err
+	})
 }
 
 // refuseTwoStdinReaders fails when two of a run's inputs would read
@@ -268,12 +284,12 @@ func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error)
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" {
 		s = strings.TrimPrefix(s, ref)
 	}
-	b, err := os.ReadFile(s)
+	text, err := inv.readFile(s)
 	if err != nil {
 		return "", usage("%s: cannot read the file", specText(argLabel(a)))
 	}
-	inv.seen.texts = append(inv.seen.texts, string(b))
-	return string(b), nil
+	inv.seen.texts = append(inv.seen.texts, text)
+	return text, nil
 }
 
 // readRef reads JSON flag text: inline, "@path", a path to an existing
@@ -283,18 +299,18 @@ func (inv *invocation) readRef(a *commandspec.Arg, s string) (string, error) {
 		return inv.readStdin(specText(argLabel(a)))
 	}
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" && strings.HasPrefix(s, ref) {
-		b, err := os.ReadFile(strings.TrimPrefix(s, ref))
+		text, err := inv.readFile(strings.TrimPrefix(s, ref))
 		if err != nil {
 			return "", usage("%s: cannot read the file", specText(argLabel(a)))
 		}
-		inv.seen.texts = append(inv.seen.texts, string(b))
-		return string(b), nil
+		inv.seen.texts = append(inv.seen.texts, text)
+		return text, nil
 	}
 	t := strings.TrimSpace(s)
 	if a.Kind == commandspec.ArgObject && t != "" && !strings.HasPrefix(t, "{") {
-		if b, err := os.ReadFile(s); err == nil {
-			inv.seen.texts = append(inv.seen.texts, string(b))
-			return string(b), nil
+		if text, err := inv.readFile(s); err == nil {
+			inv.seen.texts = append(inv.seen.texts, text)
+			return text, nil
 		}
 	}
 	return s, nil

@@ -120,6 +120,12 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	inv.seen.docs = append(inv.seen.docs, req.Document)
 	inv.seen.secretVars(c.vars, c.secretVars)
 	inv.seen.secretVars(req.Variables, c.secretVars)
+	if inv.stops().Err() != nil {
+		return nil, inv.interrupted() // before a Send that may not look at the context
+	}
+	if c.kind == commandspec.KindMutation {
+		inv.change = changeSent
+	}
 	resp, err := inv.app.opts.Send(inv.ctx, inv.cmd, req)
 	if err != nil {
 		return nil, inv.sendError(err)
@@ -131,7 +137,11 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	// The after hooks see the variables that were sent.
 	sent := *c
 	sent.vars = vars
-	return inv.finish(&sent, resp)
+	ans, err := inv.finish(&sent, resp)
+	if err == nil && c.kind == commandspec.KindMutation {
+		inv.change = changeRan
+	}
+	return ans, err
 }
 
 // sendable refuses a request with a variable Go cannot write as JSON (a
@@ -199,7 +209,7 @@ func (inv *invocation) sendError(err error) error {
 		return e
 	}
 	if inv.ctx.Err() != nil {
-		return interrupted()
+		return inv.interrupted()
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return failure(commandspec.CodeUnavailable, commandspec.ExitUnavailable, "the request timed out")

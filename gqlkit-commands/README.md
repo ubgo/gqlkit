@@ -21,7 +21,7 @@ func main() {
 		return nil
 	})
 	app := commands.MustMount(root, cmdlist.List(), commands.Options{Send: send})
-	os.Exit(app.Run(os.Args[1:]))
+	commands.End(app.Run(os.Args[1:]))
 }
 ```
 

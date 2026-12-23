@@ -45,6 +45,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `api graphql --var-stdin NAME` reads one variable's value from stdin, the way in for a secret argument (D24).
 - `Result.Partial() error`: the exit-11 error of an answer that is not whole (data with errors, or pages that could not be followed), so a handler that counts the items of `c.CallAll` itself sees a cut list; `c.Print(res)` still returns it.
 - `describe --json` lists `subCodes`: the runner's codes that end with a base exit code (`11`: `paging_loop`, `paging_cut`, `paging_capped`).
+- `commands.End(code)` ends the program with the code of `App.Run`: `commands.End(app.Run(os.Args[1:]))` in `main`, in place of `os.Exit`. It is `os.Exit`, except that a run Ctrl-C stopped ends the program by the interrupt signal itself. Who needs it: anyone whose command line runs in a bash script's loop, which one Ctrl-C did not stop: bash goes on when a program only exits with 130, so the next deletes were sent. A shell still shows 130; a Go program or a Python script that starts yours sees the signal (`ExitCode()` is -1, `returncode` -2). An app that keeps `os.Exit` works as before. On Windows it is `os.Exit` (blind test 6, H52).
 
 ### Changed
 - A paged command without `--all` gives every format (lines, templates, key-value, Go renderers) its items, as `-o table` does; only JSON and YAML print the page object.
@@ -159,6 +160,9 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A key-value format with a `From` path prints nothing (`{}` in the JSON style) for an empty or null list, exit 0. It failed with exit 12 and "a row is a plain value", so an export of a project with no variables yet broke its script (blind test 5, F72).
 - A command that answers a custom scalar (`JSON`) is no longer refused by lines and key-value formats before sending with "a row is a plain value", which nobody can know: the answer is checked when it comes (exit 12). A root enum or date is checked then too (blind test 5, F70).
 - `Output.Pretty = PrettyAlways` indents a plain piped run too, as `-o json` did (blind test 5, F68).
+- One Ctrl-C ends a run in every phase, also once the answer has arrived: a `--jq` with no end, a big answer in any format, a Go renderer, a read from a named pipe. It was ignored there: the run went on, or printed to its end and exited 0. The error line says "interrupted after the change had run" or "interrupted; the change was sent and may have run" when a mutation was sent, so nobody repeats it by mistake. A handler of the app that ends itself after Ctrl-C can still print and gives its own exit (blind test 6, H56).
+- A background job of a script (`cmd &`), which a shell starts with the interrupt ignored, no longer dies of the Ctrl-C at the terminal (blind test 6, H62).
+- Two guides said an app whose Go registrations differ from its list panics; every run ends with one error line, exit 1 (blind test 6, H60).
 
 ## [0.1.2] — 2026-12-23
 

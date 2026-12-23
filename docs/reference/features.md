@@ -308,7 +308,7 @@ One JSON error line and fixed exit codes.
 | Data with errors prints the data and exits 11 (`partial`) | `gqlkit-commands` | [Agents: exit codes](../commands/agents.md#exit-codes) | [`regression_test.go` (test)](../../examples/commands/acme/regression_test.go) |
 | A single object answered `null` is exit 5 (`not_found`) | `gqlkit-commands` | [Agents: output is stable JSON](../commands/agents.md#output-is-stable-json) | [`regression_test.go` (test)](../../examples/commands/acme/regression_test.go) |
 | Exit codes from Go (`commands.Exit`, `PassExit`, `SilentExit`; codes `hook_failed`, `internal`) | `gqlkit-commands` | [Runner, Step 3](../commands/runner.md#step-3--write-the-handler), [Runner: errors and exit codes from Go](../commands/runner.md#errors-and-exit-codes-from-go) | [`handlers.go` (custom)](../../examples/commands/custom/handlers.go), [`hooks.go` (custom)](../../examples/commands/custom/hooks.go) |
-| Ctrl-C ends the run with exit 130, also at a prompt | `gqlkit-commands` | [Walkthrough: errors](../commands/example-walkthrough.md#errors-and-exit-codes), [Agents: exit codes](../commands/agents.md#exit-codes) | [`guide_test.go` (test, TestInterrupted)](../../examples/commands/acme/guide_test.go) |
+| Ctrl-C ends the run with exit 130 in every phase, and a bash loop around it (`commands.End`) | `gqlkit-commands` | [Walkthrough: errors](../commands/example-walkthrough.md#errors-and-exit-codes), [Agents: exit codes](../commands/agents.md#exit-codes) | [`guide_test.go` (test, TestInterrupted)](../../examples/commands/acme/guide_test.go) |
 
 ### Commands: agents
 

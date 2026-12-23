@@ -2,8 +2,10 @@ package commands
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"slices"
 	"strings"
 
@@ -33,6 +35,8 @@ import (
 //     (outputFailed): the request ran. A partial answer's exit 11 follows.
 //   - streams and streamPage: --all in a pipe writes JSON items as pages
 //     come (never with --jq: it sees the whole list).
+//   - every print runs in printing (interrupt.go), which Ctrl-C ends at
+//     once whatever the format does.
 //
 // Only this file (with stage_fit.go, the format's fit) writes answers, runs --jq over them, masks them, takes a
 // page's items and decides exit 12 (TestOutputStageIsTheOnlyPrinter).
@@ -46,6 +50,9 @@ type stage struct {
 	decided bool
 	// toJSON: the default table cannot print this answer, so JSON does.
 	toJSON bool
+	// ctx ends a print and out is where it writes (printing).
+	ctx context.Context
+	out io.Writer
 }
 
 // format is a resolved output format.
@@ -178,16 +185,18 @@ func (s *stage) streams() bool {
 
 // streamPage writes the first n items of a page as JSON lines, masked.
 func (s *stage) streamPage(page any, n int) error {
-	items, err := s.maskedItems(keptPage{data: page, n: n})
-	if err != nil {
-		return outputFailed(err)
-	}
-	for _, it := range items {
-		if err := output.WriteJSONLine(s.inv.app.out, it); err != nil {
+	return s.printing(func() error {
+		items, err := s.maskedItems(keptPage{data: page, n: n})
+		if err != nil {
 			return outputFailed(err)
 		}
-	}
-	return nil
+		for _, it := range items {
+			if err := output.WriteJSONLine(s.out, it); err != nil {
+				return outputFailed(err)
+			}
+		}
+		return nil
+	})
 }
 
 // maskedItems is the kept items of a page, masked as the page is: the
@@ -227,7 +236,7 @@ func (inv *invocation) printResult(r *Result) error {
 			return outputFailed(err)
 		}
 	}
-	if err := s.printResult(r); err != nil {
+	if err := s.printing(func() error { return s.printResult(r) }); err != nil {
 		return err
 	}
 	if r.partial != nil {
@@ -279,7 +288,7 @@ func (inv *invocation) printValue(c *commandspec.Command, v any) error {
 	if err != nil {
 		return outputFailed(err)
 	}
-	return outputFailed(s.print(s.masked(data, true), "", false))
+	return s.printing(func() error { return outputFailed(s.print(s.masked(data, true), "", false)) })
 }
 
 // print writes one masked value through the stage's format, cut to
@@ -329,7 +338,7 @@ func (s *stage) print(data any, field string, records bool) error {
 // a plain result (a scalar, a list of plain values) prints alone; objects
 // go through the table's columns (exit 12 when they cannot read them).
 func (s *stage) printJQ(data any) error {
-	res, err := jqx.Run(s.inv.g.jq, output.Exact(data), nil)
+	res, err := jqx.RunContext(s.ctx, s.inv.g.jq, output.Exact(data), nil)
 	if err != nil {
 		return s.inv.jqError(err)
 	}
@@ -386,7 +395,7 @@ func plainResult(x any) bool {
 func (s *stage) writeWith(data any, o output.Options) error {
 	o.Next = s.inv.printed
 	s.inv.printed = true
-	err := output.Write(s.inv.app.out, data, o)
+	err := output.Write(s.out, data, o)
 	if errors.Is(err, output.ErrNoColumns) {
 		if l, ok := data.([]any); ok && len(l) == 0 {
 			return nil // no rows, so no columns to make: nothing to print

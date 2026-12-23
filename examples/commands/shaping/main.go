@@ -16,7 +16,7 @@ import (
 )
 
 func main() {
-	os.Exit(newApp(commands.Options{}).Run(os.Args[1:]))
+	commands.End(newApp(commands.Options{}).Run(os.Args[1:]))
 }
 
 // newApp mounts the generated commands under shop's root. opts are for

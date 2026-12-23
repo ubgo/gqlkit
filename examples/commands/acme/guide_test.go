@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -190,6 +191,9 @@ func TestInterrupted(t *testing.T) {
 		code := 0
 		if ee := (*exec.ExitError)(nil); errors.As(err, &ee) {
 			code = ee.ExitCode()
+			if ws, ok := ee.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+				code = 128 + int(ws.Signal()) // as a shell shows it
+			}
 		}
 		if code != commandspec.ExitInterrupted || out.String() != r.Want {
 			t.Errorf("%s: exit %d\n got:\n%s\nwant (the page):\n%s", r, code, out.String(), r.Want)

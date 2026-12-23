@@ -496,10 +496,20 @@ func panicked() *Error {
 	return internal("the app's code panicked (a bug in the app; the panic's value and stack are not shown)")
 }
 
-// interrupted is the error of a run Ctrl-C ended (exit 130).
-func interrupted() *Error {
+// interrupted is the error of a run Ctrl-C ended (exit 130). It never
+// reads as if nothing happened when a change ran or may have.
+func (inv *invocation) interrupted() *Error {
+	switch inv.change {
+	case changeSent:
+		return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted; the change was sent and may have run")
+	case changeRan:
+		return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted after the change had run")
+	}
 	return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted")
 }
+
+// errCtrlC is Ctrl-C read as a key: the terminal, raw, sent no signal.
+var errCtrlC = errors.New("interrupted")
 
 // underPrefix is err under a code and exit of the runner's, with the
 // runner's prefix before its message.

@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -107,18 +106,14 @@ func (inv *invocation) apiDocument(query, file string) (string, error) {
 	doc, input := query, specText("--"+commandspec.APIFlagQuery)
 	if file != "" {
 		input = specText("--" + commandspec.APIFlagFile)
-		var b []byte
 		var err error
 		if file == stdinPath {
-			s, err := inv.readStdin(input)
-			if err != nil {
+			if doc, err = inv.readStdin(input); err != nil {
 				return "", err
 			}
-			b = []byte(s)
-		} else if b, err = os.ReadFile(file); err != nil {
+		} else if doc, err = inv.readFile(file); err != nil {
 			return "", usage("--file: cannot read the file")
 		}
-		doc = string(b)
 	}
 	if strings.TrimSpace(doc) == "" {
 		return "", usage("api graphql needs --query or --file")
