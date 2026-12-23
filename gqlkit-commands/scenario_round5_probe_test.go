@@ -33,12 +33,6 @@ func round5ProbeScenarios() []*scenario {
 		case "-flat0":
 			cfg.InputObjects = commandgen.InputObjects{Flatten: commandspec.Ptr(0)}
 		}
-		var probes []scenProbe
-		if name == "-flat0" {
-			probes = []scenProbe{{note: "the tester's hook: Positional with a whole input object", cfg: func(c *commandgen.Config) { c.InputObjects = cfg.InputObjects }, opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error {
-				return m.Edit("posIn", func(c *commandspec.Command) error { return m.Positional(c, "input") })
-			})}, builds: true}}
-		}
 		return &scenario{
 			name: "round5-probe" + name, dir: "round5-probe", app: "probe", cfg: cfg,
 			opts:       []commandgen.Option{commandgen.Hook(round5ProbeHook), commandgen.Hook(round5ProbeVariant(name))},
@@ -47,7 +41,6 @@ func round5ProbeScenarios() []*scenario {
 			inSecrets:  map[string]string{"password": "p4ss-secret"},
 			outSecrets: map[string]string{},
 			token:      "tok-sentinel-r5p",
-			probes:     probes,
 			steps:      steps,
 		}
 	}
@@ -149,9 +142,7 @@ func round5ProbeVariant(name string) func(m *commandgen.Model) error {
 	return func(m *commandgen.Model) error {
 		switch name {
 		case "-flat0":
-			// What m.Positional(c, "input") did before F66 was fixed; the
-			// probe beside the lines says whether it does so again.
-			m.Field("posIn").Whole("input").Positional = 1
+			return m.Edit("posIn", func(c *commandspec.Command) error { return m.Positional(c, "input") })
 		case "-comma":
 			m.Flags.Lists.Comma = commandspec.CommaAll
 		case "-strict":
@@ -530,7 +521,9 @@ func round5ProbeInput() []step {
 		),
 		ln("ok: broken JSON names the byte, not the text", `put --input-json '{"s":"abcdef",x'`).exits(2).sends().says("broken at byte").never("abcdef"),
 		ln("ok: --input-json from a file, a flag over it", "put --input-json @«tmp»/in.json --i 9").file("in.json", `{"s":"from file","i":3}`).exits(0).sends(`{"input":{"i":9,"s":"from file"}}`),
-		ln("ok: a file with a byte order mark", "put --input-json @«tmp»/bom.json").file("bom.json", "\ufeff{\"s\":\"bom\"}").exits(2).sends(),
+		// Was exit 2 in the round; the mark is skipped on purpose since,
+		// as editors write one before JSON.
+		ln("ok: a file with a byte order mark", "put --input-json @«tmp»/bom.json").file("bom.json", "\ufeff{\"s\":\"bom\"}").exits(0).sends(`{"input":{"s":"bom"}}`),
 		ln("ok: a required object", "put-req --input-json").each(
 			ok("'"+needs+"'", `"tags":["a"]`), bad("'{}'"), bad("'"+strings.Replace(needs, `"1"`, `""`, 1)+"'"), bad("'"+strings.Replace(needs, `"1"`, `"  "`, 1)+"'"),
 			bad("'"+strings.Replace(needs, `"n",`, `null,`, 1)+"'"), ok("'"+strings.Replace(needs, `["a"]`, `[]`, 1)+"'", `"tags":[]`)),

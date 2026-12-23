@@ -369,8 +369,10 @@ type scenProbe struct {
 	cfg func(c *commandgen.Config)
 	// report formats the outcome; nil prints the error or "built".
 	report func(res *commandgen.Result, err error) string
-	// builds says the report expects the run to succeed.
+	// builds says the report expects the run to succeed; fails is a text
+	// its error must hold.
 	builds bool
+	fails  string
 }
 
 // positionalProbe is a probe that makes an argument of field positional.
@@ -909,6 +911,9 @@ func (sc *scenario) replay(t *testing.T) {
 		pres, perr := commandgen.Build(pcfg, append(slices.Clone(sc.opts), p.opts...)...)
 		if p.builds && perr != nil {
 			t.Errorf("probe %s: %v", p.note, perr)
+		}
+		if p.fails != "" && (perr == nil || !strings.Contains(perr.Error(), p.fails)) {
+			t.Errorf("probe %s: want a failure that says %q, got %v", p.note, p.fails, perr)
 		}
 		var got string
 		switch {

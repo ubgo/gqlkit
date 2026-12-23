@@ -93,10 +93,6 @@ server answers: {"data":{"wrap2":{"data":{"items":[]}}}}
 + -o kp
   exit 0
   request 1 variables: null
-+ -o ln
-  exit 2
-  stderr:
-  | {"code":"usage","message":"wrap2: format ln cannot print this answer: it reads .name, which the rows do not have; use -o json","exit":2}
 
 ## F72: a key-value format with From, no rows
 $ two kvs
@@ -125,10 +121,17 @@ server answers: {"data":{"wrap2":{"data":{"items":null}}}}
 + -o kp
   exit 0
   request 1 variables: null
+
+## ok: a lines or template format has no From
+$ two wrap2
 + -o ln
   exit 2
   stderr:
   | {"code":"usage","message":"wrap2: format ln cannot print this answer: it reads .name, which the rows do not have; use -o json","exit":2}
++ -o tp
+  exit 2
+  stderr:
+  | {"code":"usage","message":"wrap2: format tp cannot print this answer: it ranges over the answer, which is one object, not a list; use -o json","exit":2}
 
 ## F72: one row
 $ two kvs
@@ -177,17 +180,15 @@ stderr:
 
 ## ok: arguments named like the runner's flags
 $ two clash --output x --json '{}' --jq .a --select s --limit 3 --all --yes --dry-run --no-headers h --o oo --y 4 -o table
-server answers: {"data":{"clash":{"id":"1","name":"a"}}}
 exit: 0
 stdout:
-  | ID  NAME
+  | ID  NAME  N  BIG  F  AT  PARTS  TAGS
   | 1   a
 request 1: query($output: String, $json: String, $jq: String, $select: String, $limit: Int, $all: Boolean, $yes: Boolean, $dryRun: Boolean, $noHeaders: String, $o: String, $y: Int) { clash(output: $output, json: $json, jq: $jq, select: $select, limit: $limit, all: $all, yes: $yes, dryRun: $dryRun, noHeaders: $noHeaders, o: $o, y: $y) { id name n big f at parts { sku qty } tags } }
   variables: {"all":true,"dryRun":true,"jq":".a","json":"{}","limit":3,"noHeaders":"h","o":"oo","output":"x","select":"s","y":4,"yes":true}
 
 ## ok: the runner's flags under --cli-
 $ two clash
-server answers: {"data":{"clash":{"id":"1","name":"a"}}}
 + --cli-dry-run --all=false
   exit 0
   | {"operation":"clash","kind":"query","document":"query($output: String, $json: String, $jq: String, $select: String, $limit: Int, $all: Boolean, $yes: Boolean, $dryRun: Boolean, $noHeaders: String, $o: String, $y: Int) { clash(output: $output, json: $json, jq: $jq, select: $select, limit: $limit, all: $all, yes: $yes, dryRun: $dryRun, noHeaders: $noHeaders, o: $o, y: $y) { id name n big f at parts { sku qty } tags } }","variables":{"all":false}}
@@ -196,9 +197,8 @@ server answers: {"data":{"clash":{"id":"1","name":"a"}}}
   | "1"
   request 1 variables: null
 + --cli-select id
-  exit 1
-  stderr:
-  | {"code":"api_error","message":"clash: the answer has the wrong shape: data.clash has a field the request does not ask for (name)","exit":1}
+  exit 0
+  | {"id":"1"}
   request 1 variables: null
 + -o table --cli-no-headers
   exit 0
@@ -377,50 +377,44 @@ $ two
 
 ## ok: numbers in a template
 $ two ts -o nums
-server answers: {"data":{"ts":[{"id":"1","n":3,"big":99999999999999999999999,"f":0.1234567890123456789,"parts":[{"sku":"s1","qty":1}],"owner":{"id":"9","name":"Ow"},"at":"2026-12-20T10:00:00Z","name":"abcdefghijkl"}]}}
-exit: 1
-stderr:
-  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+exit: 0
+stdout:
+  | 1 big=99999999999999999999999 n=3 f=0.1234567890123456789 gt
 request 1: query { ts { id name n big f at parts { sku qty } tags } }
   variables: null
 
 ## ok: a template for one row
 $ two ts -o one
-server answers: {"data":{"ts":[{"id":"1","n":3,"big":99999999999999999999999,"f":0.1234567890123456789,"parts":[{"sku":"s1","qty":1}],"owner":{"id":"9","name":"Ow"},"at":"2026-12-20T10:00:00Z","name":"abcdefghijkl"}]}}
 exit: 2
 stderr:
   | {"code":"usage","message":"ts: format one cannot print this answer: it reads .id, and the answer is a list (range over it: {{range .}}...{{end}}); use -o json","exit":2}
 
 ## ok: every format of a row
 $ two ts
-server answers: {"data":{"ts":[{"id":"1","n":3,"big":99999999999999999999999,"f":0.1234567890123456789,"parts":[{"sku":"s1","qty":1}],"owner":{"id":"9","name":"Ow"},"at":"2026-12-20T10:00:00Z","name":"abcdefghijkl"}]}}
 + -o table
-  exit 1
-  stderr:
-  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+  exit 0
+  | ID  BIG                      F                      OWN  PARTS                   AT      FN
+  | 1   99999999999999999999999  0.1234567890123456789       [{"qty":1,"sku":"s1"}]  3d ago  99999999999999999999999|[map[qty:1 sku:s1]]
   request 1 variables: null
 + -o parts
-  exit 1
-  stderr:
-  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+  exit 0
+  | s1
   request 1 variables: null
 + -o nl
-  exit 1
-  stderr:
-  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+  exit 0
+  | abcdefghijkl
   request 1 variables: null
 + -o wide
-  exit 1
-  stderr:
-  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+  exit 0
+  | ID  NAME    P
+  | 1   abcde…  s1
   request 1 variables: null
 
 ## ok: a key that is no dotenv name
 $ two ts -o kvb
-server answers: {"data":{"ts":[{"id":"1","n":3,"big":99999999999999999999999,"f":0.1234567890123456789,"parts":[{"sku":"s1","qty":1}],"owner":{"id":"9","name":"Ow"},"at":"2026-12-20T10:00:00Z","name":"abcdefghijkl"}]}}
-exit: 1
+exit: 12
 stderr:
-  | {"code":"api_error","message":"ts: the answer has the wrong shape: data.ts[0] has a field the request does not ask for (owner)","exit":1}
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: a row's key (path .id) is not a name the dotenv style can write; use the json style","exit":12}
 request 1: query { ts { id name n big f at parts { sku qty } tags } }
   variables: null
 

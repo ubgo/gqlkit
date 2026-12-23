@@ -26,9 +26,6 @@
   |   item-grid: itemGrid answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns in a hook: Output.Columns (a jq path each), or Output.From for the rows
   |   off-in: offIn looks like offset paging; page it in a hook: m.Page(m.Field("offIn"), commandspec.PagingSpec{Style: "offset"})
 
-## probe the tester's hook: Positional with a whole input object
-  | built ⏎(no newline)
-
 ## F56: null for a required object given as a word
 $ probe pos-in null
 exit: 2
