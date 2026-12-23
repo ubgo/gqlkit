@@ -2,7 +2,7 @@
 
 A GraphQL schema can declare custom scalars (`scalar DateTime`, `scalar Cursor`) without saying what they look like on the wire. The config file tells gqlkit which language type to use for each one, in a top-level `bindings` object. It also holds two per-language options: how the Go SDK represents nullable input fields (`inputs`), and how the TypeScript SDK types nullable output fields (`nullable`, `nullableOverrides`). You need it when the generated SDK shows `any` where you want a real type, or when the defaults for null handling do not fit.
 
-Pass it with `-c` (`--config`) to `gqlkit generate` or `gqlkit generate-ts`, or as `ConfigPath` when [running the generators from Go](./programmatic.md). The two runnable example files are [`example-cli/go.config.jsonc`](../../example-cli/go.config.jsonc) and [`example-cli/ts.config.jsonc`](../../example-cli/ts.config.jsonc).
+Pass it with `-c` (`--config`) to `gqlkit generate` or `gqlkit generate-ts`, or as `ConfigPath` when [running the generators from Go](./programmatic.md). The two runnable example files are [`examples/cli/go.config.jsonc`](../../examples/cli/go.config.jsonc) and [`examples/cli/ts.config.jsonc`](../../examples/cli/ts.config.jsonc).
 
 ## Before you start
 
@@ -112,7 +112,7 @@ A string value, and the `type` of an object, is copied into the generated code a
 
 A binding with only a `type` changes the declared type, not the value: the SDK still hands you the JSON the server sent. A codec converts it. `decode` names a function that turns each wire value of the scalar in a response into the bound type; `encode` names one that turns each value you send (an argument or an input field) back into its wire form. Either may be set alone. Both are exports of `codecImport`, a module path resolved like `import`: a relative path is relative to the generated `sdk/scalars/` directory, and should end in `.js` like the SDK's own imports. `null` never reaches either function.
 
-With the example config above, `fields/todo.ts` registers the decoder on the field (`this.#selection.addField("createdAt", decodeDateTime, 0)`), `t.createdAt` is a `Date` at run time, and [`generate-ts.sh`](../../example-cli/generate-ts.sh) prints it with `toISOString()`. The codec module the example writes is shown in [Generate a TypeScript SDK](./generate-ts.md#step-3-write-the-codec-module-if-you-bind-one). A fuller codec, luxon's `DateTime`, is in [`example-ts/codecs/datetime.ts`](../../example-ts/codecs/datetime.ts).
+With the example config above, `fields/todo.ts` registers the decoder on the field (`this.#selection.addField("createdAt", decodeDateTime, 0)`), `t.createdAt` is a `Date` at run time, and [`generate-ts.sh`](../../examples/cli/generate-ts.sh) prints it with `toISOString()`. The codec module the example writes is shown in [Generate a TypeScript SDK](./generate-ts.md#step-3-write-the-codec-module-if-you-bind-one). A fuller codec, luxon's `DateTime`, is in [`examples/ts/codecs/datetime.ts`](../../examples/ts/codecs/datetime.ts).
 
 Rules checked at generation time: a codec needs `codecImport`, a `codecImport` needs a codec, and `decode`/`encode` must be plain identifiers.
 
@@ -188,10 +188,10 @@ The mode applies to object and interface fields and to operation results; list e
 
 ## Try it
 
-Both example scripts pass the two config files to the CLI, and [`example-cli/test.sh`](../../example-cli/test.sh) checks the result (`DateTime = time.Time`, `Metadata = any`, the decoded dates, the `type-fest` re-export):
+Both example scripts pass the two config files to the CLI, and [`examples/cli/test.sh`](../../examples/cli/test.sh) checks the result (`DateTime = time.Time`, `Metadata = any`, the decoded dates, the `type-fest` re-export):
 
 ```sh
-./example-cli/test.sh
+./examples/cli/test.sh
 ```
 
 ```

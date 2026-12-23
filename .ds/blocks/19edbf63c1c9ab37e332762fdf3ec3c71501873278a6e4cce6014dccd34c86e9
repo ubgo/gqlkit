@@ -1,0 +1,21 @@
+func Config(root string) commandgen.Config {
+	return commandgen.Config{
+		Schema:  []string{filepath.Join(root, SchemaFile)},
+		Output:  filepath.Join(root, OutputDir),
+		Package: Package,
+		Naming: commandgen.Naming{
+			// "widget create", "widget list": the noun is the group.
+			Command: commandgen.GroupVerb(),
+			// --price_cents: the flag style of the shell scripts that
+			// already call the shop's older tool.
+			Flag: snakeCase,
+		},
+		InputObjects: commandgen.InputObjects{
+			// Two levels: --width and --height of input.size get flags
+			// too, not only the whole --input_json.
+			Flatten: commandspec.Ptr(2),
+			// --input_json, in the same style as the field flags.
+			WholeFlag: "<arg>_json",
+		},
+	}
+}

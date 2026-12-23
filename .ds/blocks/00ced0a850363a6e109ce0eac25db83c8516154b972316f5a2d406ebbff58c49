@@ -1,0 +1,12 @@
+func Environments(row map[string]any) string {
+	envs, _ := row["environments"].([]any)
+	names := make([]string, 0, len(envs))
+	for _, e := range envs {
+		if env, ok := e.(map[string]any); ok {
+			if name, ok := env["name"].(string); ok {
+				names = append(names, name)
+			}
+		}
+	}
+	return strings.Join(names, ",")
+}

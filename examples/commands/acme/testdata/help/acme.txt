@@ -1,0 +1,27 @@
+Todos and users of the mock API
+
+Usage:
+  acme [command]
+
+Available Commands:
+  api            Raw API calls for what the commands do not cover
+  completion     Generate the autocompletion script for the specified shell
+  describe       Describe every command (or one) for people and AI agents
+  echo           Run the echo query
+  fail           Always fails: resolves to null and adds a GraphQL error carrying extensions.code.
+  help           Help about any command
+  ping           Run the ping query
+  request-header Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.
+  search         List search results
+  server-info    Run the server info query
+  sum            Run the sum query
+  todo           Commands for todo
+  user           Commands for user
+  version        Print the version
+
+Flags:
+  -h, --help          help for acme
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)
+  -v, --version       version for acme
+
+Use "acme [command] --help" for more information about a command.

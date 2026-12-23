@@ -1,0 +1,220 @@
+package commands
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// Ctx is what a custom command's handler gets: its input, the app's
+// values, calls with the same auth, retries, hooks and error mapping as
+// generated commands, and output through the selected format.
+type Ctx struct {
+	context.Context
+	// Args are the positional arguments (before --).
+	Args []string
+	// Passthrough is everything after -- for a passthrough command.
+	Passthrough []string
+	// Flags reads the command's flags.
+	Flags Flags
+	// Stdin, Stdout and Stderr are the app's streams (named as in os/exec).
+	Stdin  io.Reader
+	Stdout io.Writer
+	Stderr io.Writer
+
+	inv     *invocation
+	command *commandspec.Command
+	cobra   *cobra.Command
+}
+
+func (inv *invocation) newCtx(cc *cobra.Command, c *commandspec.Command, args []string) *Ctx {
+	ctx := &Ctx{
+		Context: inv.ctx,
+		Flags:   Flags{cc},
+		Stdin:   inv.app.in,
+		Stdout:  inv.app.out,
+		Stderr:  inv.app.errOut,
+		inv:     inv,
+		command: c,
+		cobra:   cc,
+	}
+	if cc != nil && cc.ArgsLenAtDash() >= 0 {
+		ctx.Args, ctx.Passthrough = args[:cc.ArgsLenAtDash()], args[cc.ArgsLenAtDash():]
+	} else {
+		ctx.Args = args
+	}
+	if c != nil && c.Custom != nil && !c.Custom.Passthrough && len(ctx.Passthrough) > 0 {
+		ctx.Args = append(ctx.Args, ctx.Passthrough...)
+		ctx.Passthrough = nil
+	}
+	return ctx
+}
+
+// Value resolves a named value (List.Values) and says where it came from
+// (ValueFromFlag, ValueFromApp, ValueFromDefault, ValueFromFallback); both
+// are "" when no source gives it. The fallback lookup runs. err is a real
+// failure, never "not set": the app's Options.Value failed, the lookup
+// failed, or the list has no such value (code internal).
+func (c *Ctx) Value(name string) (value, source string, err error) {
+	rv, _, err := c.inv.findValue(name, true)
+	if err != nil || !rv.set {
+		return "", "", err
+	}
+	return rv.v, rv.source, nil
+}
+
+// RequireValue resolves a value or fails with exit 2 naming its sources.
+func (c *Ctx) RequireValue(name string) (string, error) {
+	rv, err := c.inv.value(name, true)
+	if err != nil {
+		return "", err
+	}
+	return rv.v, nil
+}
+
+// Call runs a generated command by name with the same auth, values,
+// resolvers, retries, hooks and error mapping. vars are keyed by argument
+// name and may leave out bound and resolved arguments. No confirmation is
+// asked: the custom command decides that (Confirm). A query for one
+// object that answers null returns the exit-5 not_found error, as the
+// generated command does (errors.As to an *Error with Code
+// commandspec.CodeNotFound tells it apart). A command or an argument the
+// list does not have is an "internal" error.
+func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
+	cmd := c.inv.list.Command(name)
+	if cmd == nil || cmd.Kind == commandspec.KindCustom && cmd.Field == "" {
+		return nil, internal("Ctx.Call: %q is not a generated command", name)
+	}
+	for _, k := range sortedKeys(vars) {
+		if !slices.ContainsFunc(cmd.Args, func(a *commandspec.Arg) bool { return a.Name == k }) {
+			return nil, internal("Ctx.Call: %s has no argument %q", name, k)
+		}
+	}
+	v, secret, err := c.inv.buildVars(nil, cmd, nil, vars)
+	if err != nil {
+		return nil, err
+	}
+	doc := cmd.Document
+	if cmd == c.command {
+		// The command this handler replaces: --select is about its answer.
+		if doc, err = c.inv.document(cmd); err != nil {
+			return nil, err
+		}
+	}
+	cl := &call{command: cmd.Name, field: cmd.Field, kind: commandKind(cmd), doc: doc, vars: v, secretVars: secret, sensitive: cmd.Sensitive}
+	if c.inv.g.dryRun {
+		return nil, c.inv.printDryRun(cmd, cl)
+	}
+	return c.inv.callResult(cmd, cl)
+}
+
+// DryRun reports whether --dry-run was given; Call and Query then print the
+// request instead of sending it (Call returns a nil Result, Query leaves
+// out untouched).
+func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
+
+// Query runs a raw GraphQL document with the app's auth and errors and
+// decodes the data object into out (when not nil). Under --dry-run it
+// prints the request, sends nothing, leaves out untouched and returns nil,
+// as Call does: a mutation never runs in a dry run.
+func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
+	cl := &call{command: c.Name(), kind: documentKind(doc), doc: doc, vars: vars}
+	if c.inv.g.dryRun {
+		return c.inv.printDryRun(&commandspec.Command{}, cl)
+	}
+	ans, err := c.inv.send(cl)
+	if err != nil {
+		return err
+	}
+	if out == nil {
+		return nil
+	}
+	return json.Unmarshal(ans.Data, out)
+}
+
+// Name is the running command's name.
+func (c *Ctx) Name() string {
+	if c.command == nil {
+		return ""
+	}
+	return c.command.Name
+}
+
+// Print writes v through the selected output format, with --jq and
+// masking of the command's secret fields. A *Result of a partial answer
+// prints its data and returns the exit-11 error, as a generated command
+// does, so `return c.Print(res)` keeps exit 11.
+func (c *Ctx) Print(v any) error {
+	var data any
+	switch t := v.(type) {
+	case *Result:
+		return c.inv.printResult(t.command, t)
+	case json.RawMessage:
+		d, err := output.Decode(t)
+		if err != nil {
+			return err
+		}
+		data = d
+	default:
+		b, err := json.Marshal(v)
+		if err != nil {
+			return err
+		}
+		d, err := output.Decode(b)
+		if err != nil {
+			return err
+		}
+		data = d
+	}
+	_, isList := data.([]any)
+	return c.inv.print(c.command, data, isList, "")
+}
+
+// IsTerminal reports whether stdin is a terminal.
+func (c *Ctx) IsTerminal() bool { return c.inv.app.tty(stdin) }
+
+// MaskSecrets reports whether the app's mask mode is on for this run
+// (Options.MaskSecrets): a custom command that prints values itself
+// prints Mask() for its secret ones.
+func (c *Ctx) MaskSecrets() bool { return c.inv.forceMask() }
+
+// Mask is the text a masked value prints as (List.Secrets.Mask).
+func (c *Ctx) Mask() string { return c.inv.list.Secrets.Mask }
+
+// ReadSecret reads a secret: from stdin when the flag named stdinFlag is
+// set, else from a no-echo prompt on a terminal, else exit 2 naming the
+// flag. It never takes a secret from argv.
+func (c *Ctx) ReadSecret(prompt, stdinFlag string) (string, error) {
+	if c.Flags.Bool(stdinFlag) {
+		s, err := c.inv.readStdin("--" + stdinFlag)
+		return trimNewline(s), err
+	}
+	return c.inv.readSecretPrompt(strings.TrimSuffix(strings.TrimSpace(prompt), ":"), prompt, stdinFlag)
+}
+
+func trimNewline(s string) string {
+	if len(s) > 0 && s[len(s)-1] == '\n' {
+		s = s[:len(s)-1]
+	}
+	if len(s) > 0 && s[len(s)-1] == '\r' {
+		s = s[:len(s)-1]
+	}
+	return s
+}
+
+// Confirm asks [y/N] on a terminal; --yes skips it; without a terminal and
+// no --yes it returns the exit-10 error, which names --yes as the app
+// mounted it (Options.Flags).
+func (c *Ctx) Confirm(msg string) error {
+	return c.inv.askYes(msg, c.inv.noTerminalYes(c.Name()))
+}
+
+// Now is the app's clock.
+func (c *Ctx) Now() time.Time { return c.inv.app.now() }

@@ -1,0 +1,18 @@
+func variableValue(c *commands.Ctx) error {
+	if len(c.Args) != 1 {
+		return commands.Exit(commandspec.ExitUsage, commandspec.CodeUsage, "variable value takes one KEY")
+	}
+	res, err := c.Call(names.CommandVariableGet, map[string]any{"project": c.Flags.String("project"), "key": c.Args[0]})
+	if err != nil || res == nil { // res is nil on --dry-run
+		return err
+	}
+	var v variable
+	if err := res.Decode(&v); err != nil {
+		return err
+	}
+	if v.Secret && c.MaskSecrets() {
+		v.Value = c.Mask()
+	}
+	_, err = fmt.Fprintln(c.Stdout, v.Value)
+	return err
+}

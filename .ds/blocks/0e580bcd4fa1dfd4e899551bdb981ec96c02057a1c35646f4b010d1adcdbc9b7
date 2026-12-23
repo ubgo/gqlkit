@@ -1,0 +1,18 @@
+func (s *session) run(c call) result {
+	var out bytes.Buffer
+	getenv := func(k string) string {
+		if k == envHost {
+			return s.url
+		}
+		return c.env[k]
+	}
+	app := newApp(getenv, commands.Options{
+		Stdin:    strings.NewReader(c.stdin),
+		Stdout:   &out,
+		Stderr:   &out,
+		Terminal: &commands.Terminal{In: c.terminal, Out: c.terminal, Err: c.terminal},
+		Now:      func() time.Time { return fixedNow },
+	})
+	code := app.Run(c.args)
+	return result{code: code, output: out.String()}
+}

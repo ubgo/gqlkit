@@ -21,11 +21,11 @@ const repoRoot = "../../.."
 
 // tscBin and gqlkitTSDir are the repo-local TypeScript compiler and the
 // gqlkit-ts runtime the generated SDK imports. Both come from the repo's own
-// setup tasks (example-ts:install, gqlkit-ts:build). They are made absolute at
+// setup tasks (examples:ts:install, gqlkit-ts:build). They are made absolute at
 // package init, while the working directory is still this package: the
 // generator tests t.Chdir into temp dirs before typecheckSDK runs.
 var (
-	tscBin      = absFromPackage(repoRoot, "example-ts", "node_modules", ".bin", "tsc")
+	tscBin      = absFromPackage(repoRoot, "examples", "ts", "node_modules", ".bin", "tsc")
 	gqlkitTSDir = absFromPackage(repoRoot, "gqlkit-ts")
 )
 
@@ -127,7 +127,7 @@ func runTSCMode(t *testing.T, sdkDir string, extra map[string]string, mode tsMod
 		t.Skip("tsc check skipped in -short mode")
 	}
 	if _, err := os.Stat(tscBin); err != nil {
-		t.Skipf("tsc check skipped: %s missing (run `task example-ts:install`)", tscBin)
+		t.Skipf("tsc check skipped: %s missing (run `task examples:ts:install`)", tscBin)
 	}
 	if _, err := os.Stat(filepath.Join(gqlkitTSDir, "dist", "index.d.ts")); err != nil {
 		t.Skipf("tsc check skipped: gqlkit-ts not built (run `task gqlkit-ts:build`)")
@@ -593,7 +593,7 @@ export async function run(client: GraphQLClient) {
 }
 
 // tsxBin runs TypeScript directly; used to execute generated code at runtime.
-var tsxBin = absFromPackage(repoRoot, "example-ts", "node_modules", ".bin", "tsx")
+var tsxBin = absFromPackage(repoRoot, "examples", "ts", "node_modules", ".bin", "tsx")
 
 // runSDKScript runs script (a .ts file next to sdkDir) with tsx and returns
 // its combined output. It skips when tsx is not installed.
@@ -603,7 +603,7 @@ func runSDKScript(t *testing.T, sdkDir, name, script string) string {
 		t.Skip("tsx run skipped in -short mode")
 	}
 	if _, err := os.Stat(tsxBin); err != nil {
-		t.Skipf("tsx run skipped: %s missing (run `task example-ts:install`)", tsxBin)
+		t.Skipf("tsx run skipped: %s missing (run `task examples:ts:install`)", tsxBin)
 	}
 	p := filepath.Join(filepath.Dir(sdkDir), name)
 	if err := os.WriteFile(p, []byte(script), 0o644); err != nil {

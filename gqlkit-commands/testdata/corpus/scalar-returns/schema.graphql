@@ -1,0 +1,14 @@
+# Queries that answer scalars and lists of scalars.
+enum Color { RED GREEN }
+type Query {
+  ping: String!
+  version: String
+  count: Int!
+  ratio: Float
+  healthy: Boolean!
+  tags: [String!]!
+  matrix: [[Int!]!]!
+  colors: [Color!]!
+  maybe: [String]
+  echo(text: String!): String!
+}

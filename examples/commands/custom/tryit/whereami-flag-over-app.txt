@@ -1,0 +1,2 @@
+$ WIDGETS_WORKSPACE=ws_labs widgets whereami -w ws_acme
+{"workspace":{"value":"ws_acme","source":"flag"},"workspaceName":"Acme","project":{"value":"main","source":"default"}}

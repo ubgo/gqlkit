@@ -1,0 +1,721 @@
+{
+  "app": "acme",
+  "version": "v1.2.3",
+  "summary": "Acme shop",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (same as -o json)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default (commands whose answer has fields)"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page (paged commands)"
+    },
+    {
+      "flag": "--limit",
+      "doc": "stop after N items (paged commands)"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations (commands that confirm)"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request, send nothing"
+    },
+    {
+      "flag": "--show-secrets",
+      "doc": "print secret fields unmasked (commands with secret fields)"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row (commands with tables)"
+    }
+  ],
+  "values": [
+    {
+      "name": "environment",
+      "flag": "env",
+      "short": "e",
+      "app": true,
+      "default": "dev"
+    },
+    {
+      "name": "project",
+      "flag": "project",
+      "short": "p",
+      "app": true
+    },
+    {
+      "name": "workspaceId",
+      "app": true
+    }
+  ],
+  "commands": [
+    {
+      "name": "customer list",
+      "kind": "query",
+      "operation": "customers",
+      "summary": "List customers",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "cursor",
+          "arg": "cursor",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "limit": "limit",
+        "cursor": "cursor",
+        "next": ".next",
+        "items": ".customers"
+      },
+      "returns": "CustomerPage!"
+    },
+    {
+      "name": "export",
+      "kind": "mutation",
+      "operation": "exportEnvironment",
+      "summary": "Export an environment",
+      "flags": [],
+      "values": [
+        {
+          "name": "environment",
+          "flag": "env",
+          "short": "e",
+          "app": true,
+          "default": "dev"
+        },
+        {
+          "name": "project",
+          "flag": "project",
+          "short": "p",
+          "app": true
+        },
+        {
+          "name": "workspaceId",
+          "app": true
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "env",
+          "docker",
+          "json",
+          "yaml",
+          "table"
+        ],
+        "formatFlag": "format",
+        "secretPaths": [
+          ".values[].value"
+        ],
+        "secrets": "show"
+      },
+      "returns": "Export!"
+    },
+    {
+      "name": "import",
+      "kind": "mutation",
+      "operation": "importEnv",
+      "summary": "Import an env",
+      "positional": [
+        "text"
+      ],
+      "flags": [
+        {
+          "flag": "environment-id",
+          "arg": "environmentId",
+          "type": "ID",
+          "kind": "string",
+          "hidden": true,
+          "source": {
+            "resolve": "environmentId"
+          }
+        },
+        {
+          "flag": "replace",
+          "arg": "mode",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "preview",
+          "arg": "apply",
+          "type": "Boolean",
+          "kind": "bool",
+          "default": true
+        }
+      ],
+      "values": [
+        {
+          "name": "environment",
+          "flag": "env",
+          "short": "e",
+          "app": true,
+          "default": "dev"
+        },
+        {
+          "name": "project",
+          "flag": "project",
+          "short": "p",
+          "app": true
+        },
+        {
+          "name": "workspaceId",
+          "app": true
+        }
+      ],
+      "confirm": {
+        "message": "Replace every key?",
+        "when": ".mode == \"replace\" and .apply"
+      },
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "key current",
+      "kind": "query",
+      "operation": "me",
+      "hidden": true,
+      "summary": "Show me",
+      "flags": [],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Me!"
+    },
+    {
+      "name": "order cancel",
+      "kind": "mutation",
+      "operation": "cancelOrder",
+      "summary": "Cancel an order",
+      "positional": [
+        "id"
+      ],
+      "flags": [],
+      "confirm": {
+        "message": "Cancel order {id}?"
+      },
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Order!"
+    },
+    {
+      "name": "order get",
+      "kind": "query",
+      "operation": "order",
+      "summary": "Get an order",
+      "positional": [
+        "id"
+      ],
+      "flags": [],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Order"
+    },
+    {
+      "name": "order list",
+      "kind": "query",
+      "operation": "orders",
+      "summary": "List orders",
+      "flags": [
+        {
+          "flag": "status",
+          "arg": "status",
+          "type": "[OrderStatus!]",
+          "kind": "enum",
+          "list": true,
+          "choices": [
+            "PENDING",
+            "PAID",
+            "SHIPPED",
+            "CANCELLED"
+          ]
+        },
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "NUMBER",
+            "path": ".number"
+          },
+          {
+            "title": "STATUS",
+            "path": ".status"
+          },
+          {
+            "title": "CUSTOMER",
+            "path": ".customer.email"
+          }
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "limit": "first",
+        "cursor": "after",
+        "next": ".pageInfo.endCursor",
+        "hasNext": ".pageInfo.hasNextPage",
+        "items": "[.edges[].node]"
+      },
+      "returns": "OrderConnection!"
+    },
+    {
+      "name": "product create",
+      "kind": "mutation",
+      "operation": "createProduct",
+      "summary": "Create a product",
+      "flags": [
+        {
+          "flag": "title",
+          "arg": "input.title",
+          "type": "String",
+          "kind": "string",
+          "required": true
+        },
+        {
+          "flag": "price-cents",
+          "arg": "input.priceCents",
+          "type": "Int",
+          "kind": "int",
+          "required": true
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true
+        },
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "ProductInput",
+          "kind": "object",
+          "doc": "The whole ProductInput; field flags override its fields"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Product!"
+    },
+    {
+      "name": "product list",
+      "kind": "query",
+      "operation": "products",
+      "summary": "List products",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "PRICE CENTS",
+            "path": ".priceCents"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": "."
+      },
+      "returns": "[Product!]!"
+    },
+    {
+      "name": "project get",
+      "kind": "query",
+      "operation": "project",
+      "hidden": true,
+      "summary": "Get a project",
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String",
+          "kind": "string",
+          "required": true
+        }
+      ],
+      "values": [
+        {
+          "name": "workspaceId",
+          "app": true
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Project"
+    },
+    {
+      "name": "var delete",
+      "kind": "mutation",
+      "operation": "deleteVariable",
+      "summary": "Delete a variable",
+      "positional": [
+        "key"
+      ],
+      "flags": [
+        {
+          "flag": "environment-id",
+          "arg": "environmentId",
+          "type": "ID",
+          "kind": "string",
+          "hidden": true,
+          "source": {
+            "resolve": "environmentId"
+          }
+        }
+      ],
+      "values": [
+        {
+          "name": "environment",
+          "flag": "env",
+          "short": "e",
+          "app": true,
+          "default": "dev"
+        },
+        {
+          "name": "project",
+          "flag": "project",
+          "short": "p",
+          "app": true
+        },
+        {
+          "name": "workspaceId",
+          "app": true
+        }
+      ],
+      "confirm": {
+        "message": "Delete {key} from {project}/{environment}?"
+      },
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "var list",
+      "kind": "query",
+      "operation": "variables",
+      "summary": "List variables",
+      "flags": [
+        {
+          "flag": "environment-id",
+          "arg": "environmentId",
+          "type": "ID",
+          "kind": "string",
+          "hidden": true,
+          "source": {
+            "resolve": "environmentId"
+          }
+        }
+      ],
+      "values": [
+        {
+          "name": "environment",
+          "flag": "env",
+          "short": "e",
+          "app": true,
+          "default": "dev"
+        },
+        {
+          "name": "project",
+          "flag": "project",
+          "short": "p",
+          "app": true
+        },
+        {
+          "name": "workspaceId",
+          "app": true
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "KEY",
+            "path": ".key"
+          },
+          {
+            "title": "SECRET",
+            "path": ".secret"
+          },
+          {
+            "title": "VALUE",
+            "path": ".value"
+          },
+          {
+            "title": "NOTE",
+            "path": ".note"
+          },
+          {
+            "title": "UPDATED",
+            "path": ".updatedAt"
+          }
+        ],
+        "secretPaths": [
+          ".[].value"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "[Variable!]!"
+    },
+    {
+      "name": "var set",
+      "kind": "mutation",
+      "operation": "setVariable",
+      "summary": "Set a variable",
+      "positional": [
+        "key"
+      ],
+      "flags": [
+        {
+          "flag": "environment-id",
+          "arg": "environmentId",
+          "type": "ID",
+          "kind": "string",
+          "hidden": true,
+          "source": {
+            "resolve": "environmentId"
+          }
+        },
+        {
+          "flag": "value-stdin",
+          "arg": "value",
+          "type": "String",
+          "kind": "string",
+          "secret": true
+        },
+        {
+          "flag": "secret",
+          "arg": "secret",
+          "type": "Boolean",
+          "kind": "bool"
+        },
+        {
+          "flag": "note",
+          "arg": "note",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "values": [
+        {
+          "name": "environment",
+          "flag": "env",
+          "short": "e",
+          "app": true,
+          "default": "dev"
+        },
+        {
+          "name": "project",
+          "flag": "project",
+          "short": "p",
+          "app": true
+        },
+        {
+          "name": "workspaceId",
+          "app": true
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "docker",
+          "emails",
+          "env",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "secretPaths": [
+          ".value"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Variable!"
+    }
+  ],
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "130": "interrupted"
+  }
+}

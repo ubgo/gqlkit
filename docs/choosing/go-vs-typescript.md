@@ -4,7 +4,7 @@ Both SDKs come from the same schema with the same builder shape: a root, one bui
 
 ## Before you start
 
-Generate one of each with [`example-cli/generate-go.sh`](../../example-cli/generate-go.sh) and [`example-cli/generate-ts.sh`](../../example-cli/generate-ts.sh) to compare the output side by side; both run against the local test server.
+Generate one of each with [`examples/cli/generate-go.sh`](../../examples/cli/generate-go.sh) and [`examples/cli/generate-ts.sh`](../../examples/cli/generate-ts.sh) to compare the output side by side; both run against the local test server.
 
 ## The differences
 

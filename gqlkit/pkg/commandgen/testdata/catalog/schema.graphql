@@ -1,0 +1,129 @@
+# catalog: a synthetic shop API with every paging shape the generator meets,
+# and the ones it must not guess: a Relay API like many e-commerce
+# platforms (up to 250 items a page), cursor and offset pages, page-number
+# pages, token pages, plain lists, and arguments named like the runner's
+# own flags. Names are made up; nothing here is a real API.
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type Product {
+  id: ID!
+  title: String!
+  priceCents: Int!
+}
+
+type ProductEdge {
+  cursor: String!
+  node: Product!
+}
+
+type ProductConnection {
+  nodes: [Product!]!
+  edges: [ProductEdge!]!
+  pageInfo: PageInfo!
+}
+
+type Customer {
+  id: ID!
+  email: String!
+}
+
+type CustomerPage {
+  customers: [Customer!]!
+  nextCursor: String
+}
+
+type Order {
+  id: ID!
+  number: String!
+  totalCents: Int!
+}
+
+type Report {
+  id: ID!
+  name: String!
+}
+
+"""Page-number pages that say how many pages there are."""
+type ReportPage {
+  rows: [Report!]!
+  totalPages: Int!
+}
+
+type Log {
+  id: ID!
+  line: String!
+}
+
+"""Page-number pages that say whether another follows."""
+type LogPage {
+  entries: [Log!]!
+  hasMore: Boolean!
+}
+
+type Event {
+  id: ID!
+  kind: String!
+}
+
+"""Token pages, as many cloud APIs answer."""
+type EventPage {
+  items: [Event!]!
+  nextToken: String
+}
+
+type Quota {
+  name: String!
+  remaining: Int!
+}
+
+type Document {
+  id: ID!
+  body: String!
+}
+
+type Query {
+  """Products in Relay pages (at most 250 a page)."""
+  products(
+    "Items a page, 250 at most."
+    first: Int
+    "Read after this cursor."
+    after: String
+    "A search filter."
+    query: String
+  ): ProductConnection!
+  """Customers in cursor pages."""
+  customers(limit: Int, after: String): CustomerPage!
+  """Orders in offset pages."""
+  orders(limit: Int, offset: Int): [Order!]!
+  """Every tag (a plain list)."""
+  tags: [String!]!
+  """The best-selling products: first is how many, there are no pages."""
+  topProducts("How many of the best sellers." first: Int): [Product!]!
+  """Reports in numbered pages with a page count."""
+  reports(pageNo: Int, pageSize: Int): ReportPage!
+  """Logs in numbered pages that say whether more follow."""
+  logs(page: Int, perPage: Int): LogPage!
+  """Events in token pages."""
+  events(maxResults: Int, nextToken: String): EventPage!
+  """Products under a price: limit is the price cap, not a page size."""
+  searchProducts("Highest price, in cents." limit: Int!, query: String): [Product!]!
+  """A quota by name: limit is the quota's name filter."""
+  rateLimit("The quota to read." limit: Int): Quota!
+  """Products to export; all includes archived ones."""
+  exportProducts("Include archived products." all: Boolean): [Product!]!
+  """A document rendered in a format: output is the API's own argument."""
+  renderDocument(id: ID!, "Format the server renders: html or text." output: String): Document!
+  """A Relay connection that is not paged in practice (a fixed short list)."""
+  featuredProducts(first: Int, after: String): ProductConnection!
+}
+
+type Mutation {
+  """Delete a product."""
+  deleteProduct(id: ID!): Boolean!
+  """Approve a refund; yes is the API's own acknowledgement flag."""
+  approveRefund(id: ID!, "Acknowledge the refund policy." yes: Boolean): Boolean!
+}

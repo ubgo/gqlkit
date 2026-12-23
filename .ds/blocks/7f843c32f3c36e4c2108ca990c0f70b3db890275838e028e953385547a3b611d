@@ -1,0 +1,7 @@
+func logAnswer(w io.Writer, req commands.Request, res *commands.Response) {
+	line := fmt.Sprintf("log: %s: %s\n", req.Command, res.Data)
+	if req.Sensitive {
+		line = fmt.Sprintf("log: %s: answer not logged (sensitive)\n", req.Command)
+	}
+	_, _ = io.WriteString(w, line)
+}

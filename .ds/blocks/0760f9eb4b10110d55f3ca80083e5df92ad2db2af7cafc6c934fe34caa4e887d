@@ -1,0 +1,14 @@
+func deleteWidget(c *commands.Ctx, next func() (*commands.Result, error)) (*commands.Result, error) {
+	if c.DryRun() {
+		return next()
+	}
+	if _, err := fmt.Fprintf(c.Stderr, "deleting widget %s\n", c.Args[0]); err != nil {
+		return nil, err
+	}
+	res, err := next()
+	if err != nil {
+		return nil, err
+	}
+	_, err = fmt.Fprintf(c.Stderr, "deleted widget %s\n", c.Args[0])
+	return res, err
+}

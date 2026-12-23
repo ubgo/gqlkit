@@ -2,7 +2,7 @@
 
 Everything the two CLIs do is also a Go API: `clientgen.New` (the Go SDK generator behind `gqlkit generate`), `clientgents.New` (the TypeScript generator behind `gqlkit generate-ts`) and the `gqlkit-sdl/schema` package (fetch, filter, convert, save). Use the API when a shell command is not enough: generating several SDKs in one step, computing paths or bindings, wrapping generation in your own tool, or fetching with a custom timeout. For a one-off or a Taskfile line, the CLI is simpler.
 
-Both programs on this page are runnable in [`example-cli/programmatic`](../../example-cli/programmatic/README.md). Other examples in this repo that use the API: [`example-go-mockapi/cmd/generate`](../../example-go-mockapi/cmd/generate/main.go), [`example-go-chat/cmd/generate`](../../example-go-chat/cmd/generate/main.go) and [`example-ts/cmd/generate`](../../example-ts/cmd/generate/main.go).
+Both programs on this page are runnable in [`examples/cli/programmatic`](../../examples/cli/programmatic/README.md). Other examples in this repo that use the API: [`examples/go-mockapi/cmd/generate`](../../examples/go-mockapi/cmd/generate/main.go), [`examples/go-chat/cmd/generate`](../../examples/go-chat/cmd/generate/main.go) and [`examples/ts/cmd/generate`](../../examples/ts/cmd/generate/main.go).
 
 ## Before you start
 
@@ -70,7 +70,7 @@ func main() {
 | `Prune` | `--prune` | Delete banner-carrying files in `OutputDir` that this run did not write. `gen.PrunedFiles()` lists what went. |
 | `PruneDryRun` | `--dry-run` | With `Prune`: list in `PrunedFiles()` and print, delete nothing. Without `Prune`, `New` returns an error. |
 
-`example-go-mockapi/cmd/generate` sets both `ModulePath` and `Package`; `Package` wins, which is why that example's imports are `example-go-mockapi/sdk/...`.
+`examples/go-mockapi/cmd/generate` sets both `ModulePath` and `Package`; `Package` wins, which is why that example's imports are `examples/go-mockapi/sdk/...`.
 
 `clientgents.Config` has `SchemaPath`, `OutputDir` (default `./sdk`), `ConfigPath`, `Prune` and `PruneDryRun`, and its generator has the same `PrunedFiles()`.
 
@@ -125,10 +125,10 @@ func main() {
 
 ## Try it
 
-Both programs are checked in as [`example-cli/programmatic/gen/main.go`](../../example-cli/programmatic/gen/main.go) and [`example-cli/programmatic/sdlapi/main.go`](../../example-cli/programmatic/sdlapi/main.go), identical to the listings above. Their test runs `sdlapi` against the local test server, then `gen` on the schema it wrote, in a temporary directory:
+Both programs are checked in as [`examples/cli/programmatic/gen/main.go`](../../examples/cli/programmatic/gen/main.go) and [`examples/cli/programmatic/sdlapi/main.go`](../../examples/cli/programmatic/sdlapi/main.go), identical to the listings above. Their test runs `sdlapi` against the local test server, then `gen` on the schema it wrote, in a temporary directory:
 
 ```sh
-cd example-cli/programmatic
+cd examples/cli/programmatic
 go test -count=1 -v ./
 ```
 
@@ -136,10 +136,10 @@ go test -count=1 -v ./
 === RUN   TestSdlapiThenGen
 --- PASS: TestSdlapiThenGen (0.98s)
 PASS
-ok  	example-cli/programmatic	0.991s
+ok  	examples/cli/programmatic	0.991s
 ```
 
-It checks that `type Query` holds `todo` and not `ping`, that `sdk/scalars/scalars.go` has `DateTime = time.Time` and `web/src/sdk/scalars/index.ts` has `export type DateTime = string;`, and that the Go SDK builds on its own. Setup and notes: [example-cli/programmatic/README.md](../../example-cli/programmatic/README.md).
+It checks that `type Query` holds `todo` and not `ping`, that `sdk/scalars/scalars.go` has `DateTime = time.Time` and `web/src/sdk/scalars/index.ts` has `export type DateTime = string;`, and that the Go SDK builds on its own. Setup and notes: [examples/cli/programmatic/README.md](../../examples/cli/programmatic/README.md).
 
 ## Pitfalls
 

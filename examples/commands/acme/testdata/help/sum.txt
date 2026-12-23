@@ -1,0 +1,14 @@
+Run the sum query
+
+Usage:
+  acme sum A B [flags]
+
+Flags:
+      --dry-run         print the request and send nothing
+  -h, --help            help for sum
+      --jq string       jq expression over the answer
+      --json            compact JSON (same as -o json)
+  -o, --output string   output format: json, table, yaml
+
+Global Flags:
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)

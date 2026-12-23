@@ -1,0 +1,3 @@
+func dropProxyArgs(_ *commandgen.Operation, arg *ast.ArgumentDefinition) bool {
+	return arg.Name != "traceId"
+}

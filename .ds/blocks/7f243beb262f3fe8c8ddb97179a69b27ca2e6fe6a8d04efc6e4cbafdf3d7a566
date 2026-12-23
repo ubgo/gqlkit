@@ -1,0 +1,2 @@
+$ widgets widget list -w ws_labs --dry-run
+{"lookups":[{"document":"query($workspaceId: ID!, $project: String!) { projectBySlug(workspaceId: $workspaceId, slug: $project) { id } }","resolve":"projectId","variables":{"project":"main","workspaceId":"ws_labs"}}],"operation":"widgets","kind":"query","document":"query($workspaceId: ID!, $projectId: ID!) { widgets(workspaceId: $workspaceId, projectId: $projectId) { id name color paintedBy } }","variables":{"projectId":"$resolved:projectId","workspaceId":"ws_labs"}}

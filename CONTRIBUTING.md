@@ -21,7 +21,7 @@ Thanks for your interest in improving **gqlkit**. By participating you agree to 
                                           │
                               ┌───────────┴───────────┐
                               ▼                       ▼
-                    Go SDK (example-go-*)    TS SDK (example-ts)
+                    Go SDK (examples/go-*)   TS SDK (examples/ts)
 ```
 
 ## Modules
@@ -32,10 +32,10 @@ Thanks for your interest in improving **gqlkit**. By participating you agree to 
 | [gqlkit-ts](./gqlkit-ts) | TypeScript runtime library (npm) — `GraphQLClient`, `BaseBuilder`, `FieldSelection` |
 | [gqlkit-sdl](./gqlkit-sdl) | CLI tool — fetches GraphQL schema via introspection, outputs SDL |
 | [mockapi](./mockapi) | Test GraphQL API (gqlgen) — todo/user CRUD with filtering and pagination |
-| [example-go-chat](./example-go-chat) | Example: Go SDK from a production chatbot schema (~50 queries, ~57 mutations) |
-| [example-go-mockapi](./example-go-mockapi) | Example: Go SDK from the test API |
-| [example-ts](./example-ts) | Example: TypeScript SDK from the test API |
-| [example-cli](./example-cli) | Example: the two CLIs end to end as shell scripts |
+| [examples/go-chat](./examples/go-chat) | Example: Go SDK from a production chatbot schema (~50 queries, ~57 mutations) |
+| [examples/go-mockapi](./examples/go-mockapi) | Example: Go SDK from the test API |
+| [examples/ts](./examples/ts) | Example: TypeScript SDK from the test API |
+| [examples/cli](./examples/cli) | Example: the two CLIs end to end as shell scripts |
 | [docs](./docs) | User guides; start at [docs/README.md](./docs/README.md) |
 
 ## Requirements
@@ -69,30 +69,30 @@ npm run build
 ### 3. Install TypeScript dependencies
 
 ```bash
-cd example-ts
+cd examples/ts
 npm install
 ```
 
 ### 4. Build the Go generator
 
 ```bash
-cd example-ts
+cd examples/ts
 go build ./cmd/generate/
 ```
 
 ### 5. Generate the TypeScript SDK
 
 ```bash
-cd example-ts
+cd examples/ts
 go run cmd/generate/main.go
 ```
 
-Output goes to `example-ts/sdk/` (~30 `.ts` files).
+Output goes to `examples/ts/sdk/` (~30 `.ts` files).
 
 ### 6. Type-check the generated SDK
 
 ```bash
-cd example-ts
+cd examples/ts
 npx tsc --noEmit
 # no output = no errors
 ```
@@ -100,15 +100,15 @@ npx tsc --noEmit
 ### 7. Run sample queries against the live server
 
 ```bash
-cd example-ts
+cd examples/ts
 npm run samples
 ```
 
 ### Quick re-test (after changing generator code)
 
 ```bash
-cd example-ts
-task example-ts:test
+cd examples/ts
+task examples:ts:test
 # or manually:
 go build ./cmd/generate/ && rm -rf sdk && go run cmd/generate/main.go && npx tsc --noEmit
 ```
@@ -116,12 +116,12 @@ go build ./cmd/generate/ && rm -rf sdk && go run cmd/generate/main.go && npx tsc
 ### Tasks
 
 ```bash
-task example-ts:setup           # Steps 2-6 in one command (first-time)
-task example-ts:test            # Build + vet + clean generate + typecheck
-task example-ts:generate        # Generate SDK
-task example-ts:generate:clean  # rm -rf sdk + generate
-task example-ts:typecheck       # tsc --noEmit
-task example-ts:run             # Run samples
+task examples:ts:setup           # Steps 2-6 in one command (first-time)
+task examples:ts:test            # Build + vet + clean generate + typecheck
+task examples:ts:generate        # Generate SDK
+task examples:ts:generate:clean  # rm -rf sdk + generate
+task examples:ts:typecheck       # tsc --noEmit
+task examples:ts:run             # Run samples
 task gqlkit-ts:setup            # Install + build runtime library
 ```
 
@@ -130,7 +130,7 @@ task gqlkit-ts:setup            # Install + build runtime library
 ### Generate the Go SDK
 
 ```bash
-cd example-go-chat
+cd examples/go-chat
 go run ./cmd/generate
 ```
 
@@ -141,13 +141,13 @@ go run ./cmd/generate
 task mockapi:run
 
 # 2) Fetch schema from test API
-task example-go-mockapi:fetch-schema
+task examples:go-mockapi:fetch-schema
 
 # 3) Generate SDK
-task example-go-mockapi:generate
+task examples:go-mockapi:generate
 
 # 4) Run sample queries
-task example-go-mockapi:run
+task examples:go-mockapi:run
 ```
 
 ### Regenerating mockapi
@@ -173,13 +173,13 @@ cd gqlkit-ts  && npm test
 The examples are checked against the running test server by one task. Start `task mockapi:run` in another terminal first; the task fails straight away with a clear message when mockapi is down:
 
 ```bash
-task examples:test   # Go guide programs, TypeScript samples and example-cli, against mockapi
+task examples:test   # Go guide programs, TypeScript samples and examples/cli, against mockapi
 task docs:check      # links, anchors and formatting of every markdown file
 ```
 
-CI runs on manual dispatch only, so the local gate is `task check`: it runs `task lint` (gofmt + golangci-lint on every Go module), the Go tests exactly as CI runs them (`GOWORK=off`, `-race`), the gqlkit-ts type check and tests, `task docs:check` and `task examples:test`. Run it with mockapi up before opening a pull request.
+CI runs on manual dispatch only, so the local gate is `task check`: it runs `task lint` (gofmt + golangci-lint on every Go module), `task commands:lint` (stricter rules for the command-line packages: long or branching functions, repeated blocks, error comparisons), the Go tests exactly as CI runs them (`GOWORK=off`, `-race`), the gqlkit-ts type check and tests, `task docs:check` and `task examples:test`. Run it with mockapi up before opening a pull request.
 
-The generator has a two-layer test suite in `gqlkit/pkg/clientgen` and `gqlkit/pkg/clientgents`: targeted unit tests on the type-mapping functions **plus** end-to-end guards that generate an SDK and then `go build` / `tsc` it. New generator behavior should ship with both where it makes sense. **After any template or generator change, regenerate the examples and confirm they build** (`task example-ts:test`, and rebuild `example-go-mockapi/sdk`) — this catches template regressions the unit tests can't.
+The generator has a two-layer test suite in `gqlkit/pkg/clientgen` and `gqlkit/pkg/clientgents`: targeted unit tests on the type-mapping functions **plus** end-to-end guards that generate an SDK and then `go build` / `tsc` it. New generator behavior should ship with both where it makes sense. **After any template or generator change, regenerate the examples and confirm they build** (`task examples:ts:test`, and rebuild `examples/go-mockapi/sdk`) — this catches template regressions the unit tests can't.
 
 ## Ways to contribute
 

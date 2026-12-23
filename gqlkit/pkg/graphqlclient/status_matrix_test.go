@@ -91,8 +91,8 @@ func TestRawQueryReturnsDataObject(t *testing.T) {
 }
 
 // TestGraphQLClientTemplateMirrorsPackage enforces the "two faces" rule: the
-// generated SDK's graphqlclient (graphqlclient.tmpl) must carry the same
-// request/decode logic as this package, from HTTPError to the end.
+// generated SDK's graphqlclient (graphqlclient.tmpl) must be the same
+// code as this package, from the imports to the end.
 func TestGraphQLClientTemplateMirrorsPackage(t *testing.T) {
 	pkgSrc, err := os.ReadFile("graphqlclient.go")
 	if err != nil {
@@ -102,7 +102,7 @@ func TestGraphQLClientTemplateMirrorsPackage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const marker = "// HTTPError is returned"
+	const marker = "import ("
 	tail := func(name, s string) string {
 		i := strings.Index(s, marker)
 		if i < 0 {

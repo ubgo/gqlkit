@@ -31,7 +31,7 @@ curl -sL https://raw.githubusercontent.com/ubgo/gqlkit/main/gqlkit-sdl/install.s
 By default the scripts install the latest release into `/usr/local/bin` (with `sudo` when that folder is not writable). Set `VERSION` to pin a release and `INSTALL_DIR` to install elsewhere without `sudo`:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/ubgo/gqlkit/main/gqlkit/install.sh | VERSION=v0.14.1 INSTALL_DIR=$HOME/.local/bin sh
+curl -sL https://raw.githubusercontent.com/ubgo/gqlkit/main/gqlkit/install.sh | VERSION=v0.14.2 INSTALL_DIR=$HOME/.local/bin sh
 ```
 
 Every command and flag, with real output and exit codes: [`gqlkit`](./docs/cli-reference.md#gqlkit) · [`gqlkit-sdl`](./docs/cli-reference.md#gqlkit-sdl).
@@ -52,6 +52,7 @@ Then follow [Getting started — Go](./docs/getting-started-go.md) or [Getting s
 - [Documentation](./docs/README.md): [learning path](./docs/README.md#learning-path), [choosing guides](./docs/README.md#choosing-guides), [feature reference](./docs/reference/features.md)
 - [Quick Start — Go](#quick-start--go)
 - [Quick Start — TypeScript](#quick-start--typescript)
+- [Command lines from a schema](#command-lines-from-a-schema): [commands learning path](./docs/README.md#commands-learning-path)
 - [Why GQLKit?](#why-gqlkit)
 - [CLI reference](./docs/cli-reference.md)
 - [Recipes](./docs/recipes.md)
@@ -150,6 +151,27 @@ const todos = await qr
 
 Full guide: [docs/getting-started-typescript.md](./docs/getting-started-typescript.md) · CLI walkthrough: [Generate a TypeScript SDK](./docs/cli/generate-ts.md)
 
+## Command lines from a schema
+
+gqlkit turns any GraphQL API into a scriptable, agent-friendly command line with no hand-written command code. A small `gen/main.go` calls the generator library (`commandgen.Generate` with filters, hooks and templates) and writes Go code that builds a command list; the `github.com/ubgo/gqlkit/gqlkit-commands` Go module mounts it under your app's own cobra root command: a command per operation, JSON/YAML/table output with `--jq`, `--all` paging on the commands a hook pages (nothing is assumed from names), one JSON error line with fixed exit codes, `--dry-run`, and `describe --json` plus a generated `llms.txt` for AI agents. It only translates between the command line and GraphQL; the app keeps its own flags, sign-in and token, and sends each request through its own `Send` (`commands.HTTPSender` is a small default).
+
+```
+$ acme todo list
+ID  TEXT                    DONE   PRIORITY  USER
+1   Try the ping query      false            Alice
+2   Create your first todo  false            Bob
+$ acme todo delete 1 < /dev/null
+{"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
+```
+
+![How a command line is built: gen/main.go and commandgen write the command list at build time; the app mounts it with gqlkit-commands and sends each request through its own Send](docs/assets/commands-architecture.svg)
+
+Start with [the overview](./docs/commands/README.md) and [getting started](./docs/commands/getting-started.md); the worked example is [`examples/commands/acme/`](./examples/commands/acme/README.md). Then:
+
+- [Commands learning path](./docs/README.md#commands-learning-path): twelve steps from a first generated command to a production command line, each with a guide and a runnable example module.
+- Choosing guides: [Send or HTTPSender](./docs/choosing/commands-sender.md), [which paging style](./docs/choosing/commands-paging-style.md), [flags, values or lookups](./docs/choosing/commands-values.md), [output format and masking](./docs/choosing/commands-output.md), [secrets](./docs/choosing/commands-secrets.md), [which extension point](./docs/choosing/commands-extension-point.md).
+- [Feature reference: command lines](./docs/reference/features.md#command-lines-commandgen-gqlkit-commands): every feature with its guide and example.
+
 ## Why GQLKit?
 
 Existing GraphQL code generators like [genqlient](https://github.com/Khan/genqlient) (Go) and [GraphQL Code Generator](https://the-guild.dev/graphql/codegen) (TypeScript) take a **query-first** approach: you write every query as a static string upfront, then run codegen to produce types for each one. This creates real problems as your project grows.
@@ -246,7 +268,7 @@ For a decision table with the cases where a query-first tool is the better fit, 
 
 ### AI-friendly by design
 
-GQLKit's builder pattern works naturally with AI coding assistants (Copilot, Cursor, Claude). With query-first tools, the AI has to write raw GraphQL strings in a separate file, then you manually run codegen before the types exist — breaking the AI's flow. With GQLKit, the AI just writes code:
+GQLKit's builder pattern works naturally with AI coding assistants (Copilot, Cursor and others). With query-first tools, the AI has to write raw GraphQL strings in a separate file, then you manually run codegen before the types exist — breaking the AI's flow. With GQLKit, the AI just writes code:
 
 ```
 "fetch todos with user names" →
@@ -267,6 +289,7 @@ Deep dive: [docs/ai-friendly.md](./docs/ai-friendly.md)
 - **Go + TypeScript** — generate SDKs for both languages from the same schema
 - **Single-request batching (Go + TypeScript)** — merge multiple query or mutation builders into one aliased GraphQL operation via `batch.RunQueries` / `batch.RunMutations` (Go) or `batch()` (TS) — one HTTP round trip for N operations, partial-success aware
 - **Schema introspection** — fetch schemas from any GraphQL endpoint with `gqlkit-sdl`
+- **Command lines from a schema** — the `commandgen` library and the `gqlkit-commands` module build a full CLI for any GraphQL API, made for scripts and AI agents ([docs](./docs/commands/README.md))
 - **Custom scalar mappings** — configure how GraphQL scalars map to language types via `config.jsonc`
 - **Zero runtime overhead** — generated code with minimal dependencies; the Go SDK imports only the standard library plus any package a scalar binding names (such as `github.com/google/uuid`)
 
@@ -279,6 +302,7 @@ Each artifact is versioned and released independently, so each keeps its own cha
 - `gqlkit` — [CHANGELOG](./gqlkit/CHANGELOG.md)
 - `gqlkit-sdl` — [CHANGELOG](./gqlkit-sdl/CHANGELOG.md)
 - [`gqlkit-ts`](https://www.npmjs.com/package/gqlkit-ts) — [CHANGELOG](./gqlkit-ts/CHANGELOG.md)
+- `gqlkit-commands` (Go module, the command-line runner) — [CHANGELOG](./gqlkit-commands/CHANGELOG.md)
 
 The [GitHub release pages](https://github.com/ubgo/gqlkit/releases) mirror the same entries. See [what ships here](#install) for what each one is.
 

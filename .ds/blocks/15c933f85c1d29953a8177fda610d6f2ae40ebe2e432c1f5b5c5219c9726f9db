@@ -1,0 +1,28 @@
+func Names(m *commandgen.Model) error {
+	for field, name := range map[string]string{
+		"widgets":        "widget " + listVerb,
+		"tagWidgets":     "widget tag",
+		"archiveWidgets": "widget archive",
+		"widgetCount":    "widget count",
+		"salesReport":    "report sales",
+		"help":           "help-topic",
+	} {
+		// Rename fails naming the field when the schema no longer has it.
+		if err := m.Rename(field, name); err != nil {
+			return err
+		}
+	}
+	// A bare `shop widget` runs `widget ls`; `shop w ls` is `shop widget ls`.
+	m.ListVerb = listVerb
+	m.Groups = map[string][]string{"widget": {"w"}}
+	return errors.Join(
+		m.Edit("widgets", func(c *commandspec.Command) error {
+			c.Aliases = []string{commandspec.DefaultQueryList} // widget list still works
+			return nil
+		}),
+		m.Edit("salesReport", func(c *commandspec.Command) error {
+			c.Arg("help").Flag = "explain" // --help is cobra's: the generator said --arg-help
+			return nil
+		}),
+	)
+}

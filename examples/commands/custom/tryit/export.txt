@@ -1,0 +1,4 @@
+$ widgets widget export w1 --output csv --x-output yaml
+|
+  id,name,color
+  w1,Sprocket,red

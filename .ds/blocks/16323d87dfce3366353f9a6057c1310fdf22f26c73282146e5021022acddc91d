@@ -1,0 +1,13 @@
+func audit(getenv func(string) string, app *commands.App) commands.Hook {
+	return func(h *commands.HookCtx) error {
+		if getenv(envAudit) != "1" {
+			return nil
+		}
+		b, err := json.Marshal(map[string]any{"command": h.Command, "variables": h.Variables})
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(app.Root().ErrOrStderr(), "audit:", string(b))
+		return err
+	}
+}

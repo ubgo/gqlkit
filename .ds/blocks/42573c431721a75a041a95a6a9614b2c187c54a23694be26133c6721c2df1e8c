@@ -1,0 +1,12 @@
+func pageOwnNames(m *commandgen.Model) error {
+	m.Paging.Cursor.Limit = append(m.Paging.Cursor.Limit, "pageSize")
+	m.Paging.Cursor.Cursor = append(m.Paging.Cursor.Cursor, "pageToken")
+	m.Paging.Cursor.Next = append(m.Paging.Cursor.Next, "nextPageToken")
+	return errors.Join(
+		m.Page(m.Field("events"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken",
+			Next: ".nextToken", Items: ".items",
+		}),
+		m.Page(m.Field("reviews"), commandspec.PagingSpec{Style: commandspec.PagingCursor}),
+	)
+}

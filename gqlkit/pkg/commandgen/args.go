@@ -1,0 +1,323 @@
+package commandgen
+
+import (
+	"cmp"
+	"fmt"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
+)
+
+// builtinScalarKinds maps GraphQL's built-in scalars to flag kinds. Any
+// other scalar is a string unless Config.Scalars gives its kind: nothing
+// is read from a scalar's name (the summary hints at each one).
+var builtinScalarKinds = map[string]string{
+	"String":  commandspec.ArgString,
+	"ID":      commandspec.ArgString,
+	"Int":     commandspec.ArgInt,
+	"Float":   commandspec.ArgFloat,
+	"Boolean": commandspec.ArgBool,
+}
+
+// builtinScalars are GraphQL's built-in scalar names.
+var builtinScalars = []string{"String", "ID", "Int", "Float", "Boolean"}
+
+// wholeArgPlaceholder is replaced by the argument's flag name in
+// Config.InputObjects.WholeFlag.
+const wholeArgPlaceholder = "<arg>"
+
+// kindOf maps a named GraphQL type to how its flag is parsed.
+func (g *generator) kindOf(typeName string) string {
+	if k, ok := g.cfg.Scalars[typeName]; ok {
+		return k
+	}
+	if k, ok := builtinScalarKinds[typeName]; ok {
+		return k
+	}
+	if d := g.schema.Types[typeName]; d != nil {
+		g.customScalar(d)
+		switch d.Kind {
+		case ast.Enum:
+			return commandspec.ArgEnum
+		case ast.InputObject:
+			return commandspec.ArgJSON
+		}
+	}
+	return commandspec.ArgString
+}
+
+// buildArgs turns a root field's arguments into command args. An argument
+// FilterArgs drops gets none; dropping a required one with no default
+// fails.
+func (g *generator) buildArgs(cmd *commandspec.Command, op *Operation) error {
+	f := op.Field
+	for _, a := range f.Arguments {
+		if g.argDropped(op, a) {
+			if a.Type.NonNull && a.DefaultValue == nil {
+				return fmt.Errorf("%s %s: FilterArgs drops %s, which is required and has no default", op.Kind, op.Name, a.Name)
+			}
+			continue
+		}
+		def := g.schema.Types[a.Type.Name()]
+		if def != nil && def.Kind == ast.InputObject && a.Type.Elem == nil && g.inputLevels() > 0 {
+			cmd.Args = append(cmd.Args, g.flattenInput(a, def)...)
+		} else {
+			cmd.Args = append(cmd.Args, g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description))
+		}
+	}
+	g.applyPrefixNone(cmd, f.Name)
+	return nil
+}
+
+// scalarArg builds one argument: a direct argument (field "") or a field of
+// an input object (name "input.title", field "title").
+func (g *generator) scalarArg(name, varName, field string, t *ast.Type, def *ast.Value, doc string) *commandspec.Arg {
+	named := t.Name()
+	arg := &commandspec.Arg{
+		Name:     name,
+		Var:      varName,
+		Field:    field,
+		Type:     t.String(),
+		Kind:     g.kindOf(named),
+		List:     t.Elem != nil,
+		Required: t.NonNull && def == nil,
+		Doc:      strings.TrimSpace(doc),
+	}
+	if arg.List && t.Elem.Elem != nil {
+		// A list of lists: each use of the flag gives one inner list as JSON.
+		arg.Kind = commandspec.ArgJSON
+	} else if d := g.schema.Types[named]; d != nil && d.Kind == ast.Enum {
+		for _, v := range d.EnumValues {
+			arg.Choices = append(arg.Choices, v.Name)
+		}
+	}
+	if def != nil {
+		if v, err := def.Value(nil); err == nil {
+			arg.Default, g.defaults[arg] = v, v
+		}
+	}
+	flagBase := name
+	if field != "" && g.cfg.InputObjects.Prefix {
+		flagBase = strings.ReplaceAll(name, ".", "-")
+	} else if field != "" {
+		flagBase = path.Ext("." + name)[1:]
+	}
+	arg.Flag = g.flagName(flagBase)
+	if strings.Trim(arg.Flag, "-") == "" {
+		// A name of underscores only ("_") has no words: the flag is the
+		// name itself, so the argument can still be given.
+		arg.Flag = strings.ReplaceAll(name, ".", "-")
+	}
+	return arg
+}
+
+// flagName renders a dotted or camel name as a flag with Naming.Flag (each
+// dash-separated part), else in kebab case.
+func (g *generator) flagName(name string) string {
+	render := g.cfg.Naming.Flag
+	if render == nil {
+		render = commandspec.Kebab
+	}
+	var parts []string
+	for _, p := range strings.Split(strings.ReplaceAll(name, ".", "-"), "-") {
+		// A part of underscores only ("_") has no words.
+		if p = render(p); p != "" {
+			parts = append(parts, p)
+		}
+	}
+	return strings.Join(parts, "-")
+}
+
+// inputLevels is how many levels of an input object become flags.
+func (g *generator) inputLevels() int {
+	if f := g.cfg.InputObjects.Flatten; f != nil {
+		return *f
+	}
+	return DefaultFlatten
+}
+
+// flattenInput turns an input-object argument into a whole-object flag plus
+// one flag per field, down to Config.InputObjects.Flatten levels.
+func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition) []*commandspec.Arg {
+	whole := g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
+	whole.Kind = commandspec.ArgObject
+	whole.Choices = nil
+	whole.Required = false // field flags may supply it; the runner checks the result
+	base := g.flagName(a.Name)
+	if strings.Trim(base, "-") == "" {
+		base = a.Name // "_": see scalarArg
+	}
+	whole.Flag = strings.ReplaceAll(cmp.Or(g.cfg.InputObjects.WholeFlag, DefaultWholeFlag), wholeArgPlaceholder, base)
+	if whole.Doc == "" {
+		whole.Doc = "The whole " + def.Name + "; field flags override its fields"
+	}
+	out := g.inputFields(a.Name, a.Name, "", def, 1, a.Type.NonNull)
+	return append(out, whole)
+}
+
+func (g *generator) inputFields(varName, prefix, fieldPrefix string, def *ast.Definition, level int, parentRequired bool) []*commandspec.Arg {
+	var out []*commandspec.Arg
+	for _, fl := range def.Fields {
+		name := prefix + "." + fl.Name
+		field := fl.Name
+		if fieldPrefix != "" {
+			field = fieldPrefix + "." + fl.Name
+		}
+		fd := g.schema.Types[fl.Type.Name()]
+		if fd != nil && fd.Kind == ast.InputObject {
+			if fl.Type.Elem == nil && level < g.inputLevels() {
+				out = append(out, g.inputFields(varName, name, field, fd, level+1, parentRequired && fl.Type.NonNull)...)
+			}
+			continue // deeper objects and lists of objects: only through the whole flag
+		}
+		arg := g.scalarArg(name, varName, field, fl.Type, fl.DefaultValue, fl.Description)
+		arg.Required = arg.Required && parentRequired
+		out = append(out, arg)
+	}
+	return out
+}
+
+// applyPrefixNone names flattened field flags after the field alone when
+// Config.InputObjects.Prefix is off. A field flag that would clash with
+// another flag of the command or a value's flag keeps its argument as a
+// prefix (--filter-limit), and the generator says so in its notes
+// (Output.Notes), naming the clash. A translation flag's name is no clash:
+// the API's argument keeps it (checkFlags).
+func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
+	if g.cfg.InputObjects.Prefix {
+		return
+	}
+	owners := map[string][]string{}
+	for _, a := range cmd.Args {
+		if a.Flag != "" {
+			owners[a.Flag] = append(owners[a.Flag], "argument "+a.Name)
+		}
+	}
+	for _, v := range cmd.Values {
+		if val := g.list.Values[v]; val != nil && val.Flag != nil && *val.Flag != "" {
+			owners[*val.Flag] = append(owners[*val.Flag], "value "+v)
+		}
+	}
+	for _, a := range cmd.Args {
+		if a.Field == "" || a.Flag == "" {
+			continue
+		}
+		var with []string
+		for _, o := range owners[a.Flag] {
+			if o != "argument "+a.Name {
+				with = append(with, o)
+			}
+		}
+		if len(with) == 0 {
+			continue
+		}
+		short := a.Flag
+		a.Flag = g.flagName(strings.ReplaceAll(a.Name, ".", "-"))
+		g.pending = append(g.pending, pendingNote{field: field, text: fmt.Sprintf("--%s (%s) clashes with %s; named --%s", short, a.Name, strings.Join(with, " and "), a.Flag)})
+	}
+}
+
+// checkFlags makes every flag name of a command unique, and never fails:
+//   - --help is cobra's: an argument whose flag would be --help is named
+//     --arg-help;
+//   - a translation flag's name (--limit, --output, --all...) stays the
+//     API argument's, sent as given: the runner then adds no flag of that
+//     name to the command (it uses the clash prefix, --cli-output, where
+//     it still needs one), and a note names the command and the flag;
+//   - two flags with one name (user_id and userId both give --user-id, or
+//     an argument and a value's flag): the later one is named after the
+//     argument's own name (--user_id), else numbered, with a note.
+func (g *generator) checkFlags(cmd *commandspec.Command) {
+	seen := map[string]bool{commandspec.FlagHelp: true}
+	ofValue := map[string]bool{}
+	note := func(text string) { g.pending = append(g.pending, pendingNote{field: cmd.Field, text: text}) }
+	for _, v := range cmd.Values {
+		if val := g.list.Values[v]; val != nil && val.Flag != nil && *val.Flag != "" {
+			seen[*val.Flag], ofValue[*val.Flag] = true, true
+		}
+	}
+	free := func(a *commandspec.Arg, flag string) bool {
+		if flag == "" || seen[flag] {
+			return false
+		}
+		return !a.Secret || !seen[flag+"-stdin"]
+	}
+	for _, a := range cmd.Args {
+		if a.Flag == "" {
+			continue
+		}
+		if a.HiddenFlag && a.Source != nil && ofValue[a.Flag] {
+			// The value a lookup starts from has the name: the flag that
+			// would override the lookup's answer is dropped.
+			a.Flag, a.HiddenFlag = "", false
+			continue
+		}
+		want := a.Flag
+		if !free(a, want) {
+			candidates := []string{strings.ReplaceAll(a.Name, ".", "-"), "arg-" + want}
+			for i := 2; i < len(cmd.Args)+3; i++ {
+				candidates = append(candidates, fmt.Sprintf("%s-%d", want, i))
+			}
+			for _, c := range candidates {
+				if free(a, c) {
+					a.Flag = c
+					break
+				}
+			}
+			why := "another flag of the command"
+			if want == commandspec.FlagHelp {
+				why = "cobra's --help"
+			}
+			note(fmt.Sprintf("--%s (argument %s) clashes with %s; named --%s (set its Flag in a hook to choose)", want, a.Name, why, a.Flag))
+		}
+		seen[a.Flag] = true
+		if a.Secret {
+			seen[a.Flag+"-stdin"] = true
+		}
+		if isGlobalFlag(a.Flag) {
+			note(fmt.Sprintf("--%s is the API's argument %s, sent as given; the runner adds no --%s here (where it needs one, it is --%s%s)", a.Flag, a.Name, a.Flag, commandspec.ClashPrefix, a.Flag))
+		}
+	}
+}
+
+func isGlobalFlag(f string) bool {
+	return slices.Contains(commandspec.GlobalFlagValues, f)
+}
+
+// pagedArgs settles the arguments the runner pages with. The page-size
+// argument whose own flag would be --limit is filled by the runner's: one
+// flag, page size and stop. A required one starts at the first page when
+// it is not given, as --all does, so nobody has to type --page 1.
+func (g *generator) pagedArgs(cmd *commandspec.Command) {
+	p := cmd.Paging
+	if p == nil {
+		return
+	}
+	size := g.list.Paging.PageSize
+	if p.Max > 0 {
+		size = min(size, p.Max)
+	}
+	first := map[string]int{p.Limit: size, p.Offset: 0, p.Page: p.FirstPage()}
+	delete(first, "") // a part the style does not have
+	for _, a := range cmd.Args {
+		if a.Name == p.Limit && a.Flag == commandspec.FlagLimit && a.Kind == commandspec.ArgInt && !a.List && a.Source == nil && a.Positional == 0 {
+			a.Flag, a.Short, a.Global = "", "", commandspec.FlagLimit
+		}
+		if start, ok := first[a.Name]; ok && a.Needed() && a.Kind == commandspec.ArgInt {
+			a.Default, a.SendDefault = start, true
+		}
+	}
+}
+
+// customScalar records an argument type that is a custom scalar with no
+// Config.Scalars kind, for the hints.
+func (g *generator) customScalar(def *ast.Definition) {
+	if def != nil && def.Kind == ast.Scalar && !slices.Contains(builtinScalars, def.Name) {
+		if _, ok := g.cfg.Scalars[def.Name]; !ok {
+			g.scalarsSeen[def.Name] = true
+		}
+	}
+}

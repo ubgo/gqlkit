@@ -6,7 +6,7 @@ You want this page when you pass anything beyond a plain string: a filter object
 
 ## Before you start
 
-- A generated Go SDK; the snippets use [`example-go-mockapi/sdk`](../../example-go-mockapi/sdk), from this schema excerpt:
+- A generated Go SDK; the snippets use [`examples/go-mockapi/sdk`](../../examples/go-mockapi/sdk), from this schema excerpt:
 
 ```graphql
 input TodoFilter { textContains: String  done: Boolean  minPriority: Int  hasTag: String }
@@ -32,7 +32,7 @@ type Mutation { upsertUser(id: ID, name: String!, email: String, role: Role = US
 
 Three states are possible for an optional argument: **not calling the setter** leaves it out of the request, so the server applies the schema default; **calling it with a pointer** sends that value; **calling it with `nil`** sends an explicit `null`.
 
-Go has no literal syntax for `&"text"` or `&true`, so the example defines one generic helper. From [`cmd/enums-and-inputs/main.go`](../../example-go-mockapi/cmd/enums-and-inputs/main.go):
+Go has no literal syntax for `&"text"` or `&true`, so the example defines one generic helper. From [`cmd/enums-and-inputs/main.go`](../../examples/go-mockapi/cmd/enums-and-inputs/main.go):
 
 ```go
 // ptr returns a pointer to v. Optional GraphQL inputs and arguments are
@@ -150,7 +150,7 @@ The SDK does this with a generated `inputs/inputs_json.go` that uses the `omitze
 
 ## Step 5 — Send an explicit null with `Opt[T]`
 
-A pointer field has only two states: nil (left out) or a value. To set a field to `null` (for example to remove a due date), generate it as `inputs.Opt[T]`, which has three: the zero value is left out, `inputs.Some(v)` sends `v`, and `inputs.Null[T]()` sends `null`. Choose the mode in the `inputs` section of the config file; a field override beats a type override, which beats the global setting. From [`cmd/generate/config.jsonc`](../../example-go-mockapi/cmd/generate/config.jsonc), which keeps pointers everywhere except two fields:
+A pointer field has only two states: nil (left out) or a value. To set a field to `null` (for example to remove a due date), generate it as `inputs.Opt[T]`, which has three: the zero value is left out, `inputs.Some(v)` sends `v`, and `inputs.Null[T]()` sends `null`. Choose the mode in the `inputs` section of the config file; a field override beats a type override, which beats the global setting. From [`cmd/generate/config.jsonc`](../../examples/go-mockapi/cmd/generate/config.jsonc), which keeps pointers everywhere except two fields:
 
 ```jsonc
   "inputs": {
@@ -206,7 +206,7 @@ If you need a field in a mode you did not generate (a `null` for a pointer field
 
 ```bash
 task mockapi:run                          # in another terminal
-cd example-go-mockapi && go run ./cmd/enums-and-inputs
+cd examples/go-mockapi && go run ./cmd/enums-and-inputs
 ```
 
 Output:
@@ -253,4 +253,4 @@ The todo counts depend on what is in mockapi's in-memory store. `go test ./cmd/e
 - [Types and scalars](types-and-scalars.md): the result side of the same types.
 - [Selecting fields](selecting-fields.md): what goes in `Select`.
 - [Low-level builder](low-level-builder.md): `GetVariables`, `BuildQuery`, and sending your own variables.
-- Runnable example: [`example-go-mockapi/cmd/enums-and-inputs`](../../example-go-mockapi/cmd/enums-and-inputs).
+- Runnable example: [`examples/go-mockapi/cmd/enums-and-inputs`](../../examples/go-mockapi/cmd/enums-and-inputs).

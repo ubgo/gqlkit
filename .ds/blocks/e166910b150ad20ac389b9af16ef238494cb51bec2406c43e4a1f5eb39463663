@@ -1,0 +1,4 @@
+func ForcedDelete(vars map[string]any) bool {
+	force, _ := vars["force"].(bool)
+	return force
+}

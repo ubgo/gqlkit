@@ -1,0 +1,7 @@
+func variableTable(m *commandgen.Model) error {
+	return m.Edit("variables", func(c *commandspec.Command) error {
+		cols := commandspec.Columns("key", "value", "secret")
+		c.Output.Columns = append(cols, commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments))
+		return nil
+	})
+}

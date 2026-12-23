@@ -1,0 +1,79 @@
+{
+  "paged": [
+    {
+      "command": "gadget pages",
+      "field": "gadgetPage",
+      "style": "cursor"
+    }
+  ],
+  "unpaged": [
+    {
+      "command": "gadget list",
+      "field": "gadgets"
+    },
+    {
+      "command": "named list",
+      "field": "named"
+    },
+    {
+      "command": "old-widget list",
+      "field": "oldWidgets"
+    },
+    {
+      "command": "thing list",
+      "field": "things"
+    },
+    {
+      "command": "widget clash",
+      "field": "clash"
+    },
+    {
+      "command": "widget list",
+      "field": "widgets"
+    },
+    {
+      "command": "widget page",
+      "field": "widgetsByOffset"
+    }
+  ],
+  "hints": [
+    {
+      "kind": "paging",
+      "command": "gadget list",
+      "field": "gadgets",
+      "text": "gadget list: gadgets looks like relay paging; page it in a hook: m.Page(m.Field(\"gadgets\"), commandspec.PagingSpec{Style: \"relay\"})"
+    },
+    {
+      "kind": "secret",
+      "command": "owner set-token",
+      "field": "setOwnerToken",
+      "text": "owner set-token: argument token may be secret; read it only from stdin or a prompt in a hook: c.Arg(\"token\").Secret = true"
+    },
+    {
+      "kind": "confirm",
+      "command": "widget delete",
+      "field": "deleteWidget",
+      "text": "widget delete: deleteWidget looks destructive; ask before it runs in a hook: c.Confirm = \u0026commandspec.Confirm{}"
+    },
+    {
+      "kind": "paging",
+      "command": "widget list",
+      "field": "widgets",
+      "text": "widget list: widgets looks like relay paging; page it in a hook: m.Page(m.Field(\"widgets\"), commandspec.PagingSpec{Style: \"relay\"})"
+    },
+    {
+      "kind": "paging",
+      "command": "widget page",
+      "field": "widgetsByOffset",
+      "text": "widget page: widgetsByOffset looks like offset paging; page it in a hook: m.Page(m.Field(\"widgetsByOffset\"), commandspec.PagingSpec{Style: \"offset\"})"
+    }
+  ],
+  "notes": [
+    "command widget clash: --limit (filter.limit) clashes with argument other.limit; named --filter-limit",
+    "command widget clash: --limit (other.limit) clashes with argument filter.limit; named --other-limit",
+    "command widget clash: --name (filter.name) clashes with argument other.name; named --filter-name",
+    "command widget clash: --name (other.name) clashes with argument filter.name; named --other-name",
+    "command widget list: --after (filter.after) clashes with argument after; named --filter-after",
+    "command widget page: --limit is the API's argument page.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)"
+  ]
+}

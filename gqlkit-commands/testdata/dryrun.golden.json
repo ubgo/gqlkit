@@ -1,0 +1,22 @@
+{
+  "lookups": [
+    {
+      "document": "query($workspaceId: ID!, $project: String!) { project(workspaceId: $workspaceId, slug: $project) { environments { id slug } } }",
+      "resolve": "environmentId",
+      "variables": {
+        "project": "shop-api",
+        "workspaceId": "ws_7"
+      }
+    }
+  ],
+  "operation": "setVariable",
+  "kind": "mutation",
+  "document": "mutation($workspaceId: ID!, $environmentId: ID!, $key: String!, $value: String, $secret: Boolean, $note: String) { setVariable(workspaceId: $workspaceId, environmentId: $environmentId, key: $key, value: $value, secret: $secret, note: $note) { id key secret value note updatedAt } }",
+  "variables": {
+    "environmentId": "$resolved:environmentId",
+    "key": "DB",
+    "secret": true,
+    "value": "[redacted]",
+    "workspaceId": "ws_7"
+  }
+}

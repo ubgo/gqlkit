@@ -1,0 +1,10 @@
+# Deprecated fields, arguments, enum values and operations.
+enum Size { SMALL LARGE HUGE @deprecated(reason: "Use LARGE.") }
+type Widget { id: ID! size: Size oldSize: String @deprecated(reason: "Use size.") name: String! }
+type Query {
+  widget(id: ID!): Widget
+  widgets(size: Size): [Widget!]!
+  oldWidgets: [Widget!]! @deprecated(reason: "Use widgets.")
+  allWidgets: [Widget!]! @deprecated
+}
+type Mutation { renameWidget(id: ID!, name: String!): Widget! @deprecated(reason: "Use updateWidget.") updateWidget(id: ID!, name: String): Widget }

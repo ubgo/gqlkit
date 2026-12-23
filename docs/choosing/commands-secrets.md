@@ -1,0 +1,47 @@
+# How to handle secrets in a generated command line
+
+A command line built from a schema meets secrets in five places: the token it signs in with, secret arguments people pass in (a password, a new key), secret fields the API answers (a variable's value, a created token), logs, and the transcript of an AI agent that runs it. This page says which setting covers which, what each guarantees, and where the app has to do its part.
+
+## Before you start
+
+You have a generated list and an app that mounts it, as in [Getting started](../commands/getting-started.md). Secret arguments and secret fields are set in generator hooks; the token, logs and the agent's mode are the app's Go code. The guarantees every app gets are listed in [Agents and scripts: secrets](../commands/agents.md#secrets).
+
+## Decision table
+
+| The secret | Use | What it guarantees | Guide | Example |
+| --- | --- | --- | --- | --- |
+| The API token or other credentials | The app's own code: `prepare` of `commands.HTTPSender`, or its `Send`, reads it from an env var, a keychain or a saved login | The runner never reads, stores or prints it; with no token flag it never lands in shell history or `ps` | [Getting started, Step 6](../commands/getting-started.md#step-6--send-a-token), [Send or HTTPSender](commands-sender.md) | `sender` in [`examples/commands/acme/main.go`](../../examples/commands/acme/main.go) |
+| An argument of a generated command (a password, a key) | `a.Secret = true` in a hook | No `--<flag> VALUE`: only `--<flag>-stdin` or a no-echo prompt on a terminal; a value on the command line is refused without echoing it; `[redacted]` in `--dry-run`, hooks and the confirmation question | [Example walkthrough: a secret argument](../commands/example-walkthrough.md#a-secret-argument) | `behaviour` (`echo`) in [`examples/commands/acme/gen/main.go`](../../examples/commands/acme/gen/main.go) |
+| A secret a custom command asks for | A bool `--<name>-stdin` flag in its `CustomSpec` and `c.ReadSecret(prompt, flag)` | stdin with the flag, a no-echo prompt on a terminal, else exit 2; never argv | [The runner in Go, Step 9](../commands/runner.md#step-9--prompt-confirm-and-print-from-a-handler) | `rotateKey` in [`examples/commands/custom/handlers.go`](../../examples/commands/custom/handlers.go) |
+| A field of the answer (`Variable.value`, `Token.token`) | `m.Secrets.Fields`, per row with `m.Secrets.When` | The mask (`••••••`) in `json`, `yaml` and `table`, under any alias or `--select`; the real value only with `--show-secrets` | [Output and secrets, Step 7](../commands/output.md#step-7--mark-secret-answer-fields) | `secrets` in [`examples/commands/output/gen/main.go`](../../examples/commands/output/gen/main.go) |
+| A command whose job is to hand secrets over (an export, a token create) | `Command.Secrets = commandspec.SecretsShow` and `Command.Sensitive = true` | Real values in JSON, YAML and key-value formats; `Request.Sensitive` tells your sender not to log the answer | [Output and secrets, Steps 7 and 9](../commands/output.md#step-9--keep-secret-answers-out-of-your-logs) | `export`, `tokens` in [`examples/commands/output/gen/main.go`](../../examples/commands/output/gen/main.go) |
+| Everything, while an AI agent runs the tool | `Options.MaskSecrets` returning true (from an env var the agent's setup sets) | Every secret field masked in every format, over `--show-secrets` and `SecretsShow`; `api graphql` masks fields named like a secret field | [Output and secrets, Step 8](../commands/output.md#step-8--mask-every-secret-in-an-agents-mode) | `newApp` in [`examples/commands/output/main.go`](../../examples/commands/output/main.go) |
+| A secret a Go hook must check (a key's length) | `app.Hook(name, hook, commands.NeedsSecrets)` | Only that hook sees real variables; every other hook sees `[redacted]` | [The runner in Go, Step 7](../commands/runner.md#step-7--see-real-secrets-when-the-hook-needs-them) | `checkKey` in [`examples/commands/custom/hooks.go`](../../examples/commands/custom/hooks.go) |
+| Values another program needs | A custom command with `Passthrough: true` that puts them in the child's environment | They never print; the child's exit code is the command's | [The runner in Go, Step 3](../commands/runner.md#step-3--write-the-handler) | `execProgram` in [`examples/commands/custom/handlers.go`](../../examples/commands/custom/handlers.go) |
+
+## If X, then Y
+
+- **If your app has a token,** offer a `login` command of its own and no token flag; read the token in `prepare`.
+- **If a mutation takes a password,** mark the argument secret; scripts pipe it: `printf '%s' "$PW" | app user create --password-stdin`.
+- **If the argument is positional, a list or not a string,** it cannot be secret: a secret is a single, non-positional string argument. Take it in a custom command with `c.ReadSecret` instead.
+- **If a field is secret only on some rows,** use `Secrets.When` with the Boolean field beside it, so an export masks the secret values and prints the plain ones.
+- **If an agent needs to use a secret,** give it a command that runs the program needing it (`run -- <program>`), not one that prints it, and turn on the mask mode for its sessions.
+- **If a custom command prints a value from `c.Call`,** check `c.MaskSecrets()` and print `c.Mask()`: `c.Call` returns real values, and `c.Print` masks only the fields the list marks.
+
+## Pitfalls
+
+- **`lines`, `template`, `keyvalue` and `go` formats print real values** outside the mask mode; a template or renderer that prints a secret field shows it.
+- **`Send` sees real variables and raw, unmasked answers.** A debug log of every answer holds every secret; skip `req.Sensitive` and log only while debugging.
+- **`Sensitive` is only a hint.** It changes nothing in the runner; your sender must read it.
+- **Masking happens before `--jq`,** so a filter cannot unmask; and `--show-secrets` exists only on commands with secret fields.
+- **A hook without `NeedsSecrets` sees `[redacted]`,** so a check on a secret's value written without it refuses every value.
+- **Two flags that read stdin in one run are exit 2,** so a command can take one secret from stdin at a time.
+- **`HiddenFlag` on a secret also hides its `--<flag>-stdin`** from help; an agent never learns it.
+- **A misspelt `Type.field` in `Secrets.Fields` fails generation;** a field read through an interface counts for every type behind it, and the root field makes the whole answer secret.
+
+## Related
+
+- [Agents and scripts: secrets](../commands/agents.md#secrets): what every app guarantees.
+- [Output and secrets](../commands/output.md): masking step by step.
+- [Which output format and masking mode](commands-output.md): formats for people and agents.
+- [Generator reference: secrets](../commands/generator.md#secrets) and [argument fields](../commands/generator.md#argument-fields).

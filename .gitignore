@@ -73,8 +73,8 @@ dist/
 .lore/data/**/._*
 # <<< lore-sync <<<
 
-# Generator binary built by `task example-ts:test` (~6.5MB) — regenerable, never committed.
-/example-ts/generate
+# Generator binary built by `task examples:ts:test` (~6.5MB) — regenerable, never committed.
+/examples/ts/generate
 
 # Watchman cookie files dropped in the repo root by file watchers.
 .watchman-cookie-*

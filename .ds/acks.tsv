@@ -1,2 +1,10 @@
 # docsync acks format=3 extract=1 repo=gqlkit commit=5196982 scanned_at=2026-10-13T08:41:53Z
 at	actor	actor_kind	delegated_by	id	repo	doc	line	env	block_hash	sentence_hash	note	rule	sentence
+2026-12-22T10:47:56Z	khanakia	human		loganswer-v9htv5g9	gqlkit	docs/commands/output.md	485		7f843c32f3c36e4c2108ca990c0f70b3db890275838e028e953385547a3b611d		log write error dropped; same behaviour	6	
+2026-12-22T10:47:56Z	khanakia	human		inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	294		8c5d973bfd165f9bf0200ea820aee1054ff1982a907bc3dfaad7d565bdd8c397		doc text of the file flag reworded; page still true	6	
+2026-12-22T10:53:11Z	khanakia	human		thecall-74qrwg3s	gqlkit	docs/commands/generator.md	37		904e6689d99a787c024b4bc1aeaec5d24292f68a5ad676b4da1847b34a32d7b8		block narrowed to main and options; sentence rewritten to match	6	
+2026-12-22T17:01:51Z	khanakia	human		inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	294		9afe552f9da12ffac64d0d03069c93d14da6bb5ce88be5063c9990ab2cb17adb		Invert.Flag now names the flag; the hook no longer sets Flag too	6	
+2026-12-22T17:01:51Z	khanakia	human		adminswitch-nfgm6yc6	gqlkit	docs/commands/example-walkthrough.md	387		8352a928b2f6e6ab6590cfd55f733cbe7df2dc46a1ef205238c51712f4864930		BoolMap.Flag now names the flag	6	
+2026-12-22T17:01:51Z	khanakia	human		tokens-82rkm42g	gqlkit	docs/commands/output.md	186		bcec52f37066579ac0e243592aeeaf7360e7e394ca5658b65aa54fdbd0ce46cc		default columns follow Model.Select; explicit columns dropped	6	
+2026-12-22T17:01:51Z	khanakia	human		custom-showwidget-wubjchvn	gqlkit	docs/commands/runner.md	227		332b4ff6af4c922235a5e1b6e84fdf34feb89e11dd2f2d3347edf097f801fc88		Ctx.Call returns not_found for a null answer; handler maps it with errors.As	6	
+2026-12-22T17:16:02Z	khanakia	human		paging-app-main-ecwnkmtb	gqlkit	docs/commands/paging.md	31		cbd242d9058f5e85d67ff05b03b096037bdf7e993ec4e2b18b7630f7f6726f6d		import path follows the move to examples/	6	

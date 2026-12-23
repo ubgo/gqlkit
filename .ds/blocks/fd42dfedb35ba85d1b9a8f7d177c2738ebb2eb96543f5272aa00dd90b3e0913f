@@ -1,0 +1,26 @@
+import (
+	"errors"
+	"fmt"
+	"os"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+func main() {
+	sum, err := commandgen.Generate(config, options()...)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gen:", err)
+		os.Exit(1)
+	}
+	fmt.Print(sum.Text())
+}
+
+// config says where the schema is, where the code goes and how commands
+// are named: "noun verb" (createTodo is "todo create").
+var config = commandgen.Config{
+	Schema:  []string{"schema.graphqls"},
+	Output:  "cmdlist",
+	Package: "cmdlist",
+	Naming:  commandgen.Naming{Command: commandgen.GroupVerb()},
+}

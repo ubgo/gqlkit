@@ -1,0 +1,19 @@
+Upsert a user
+
+Usage:
+  acme user upsert [flags]
+
+Flags:
+      --dry-run         print the request and send nothing
+      --email string    
+  -h, --help            help for upsert
+      --jq string       jq expression over the answer
+      --json            compact JSON (same as -o json)
+  -n, --name string     (required)
+      --no-headers      tables without a header row
+  -o, --output string   output format: json, table, yaml
+      --role string     (one of ADMIN|USER|GUEST)
+      --select string   GraphQL selection that replaces the default
+
+Global Flags:
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)

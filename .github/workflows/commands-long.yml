@@ -1,0 +1,72 @@
+# Manual only: the long gqlkit-commands runs (the combination matrix with many
+# random rows, and each fuzz target for minutes) are too heavy for a shared
+# laptop, so before a release they run here, each in its own job, in parallel.
+# There is no push or pull_request trigger on purpose.
+#
+#   gh workflow run commands-long.yml --ref <branch> -f rows=40000 -f fuzztime=10m
+
+name: commands-long
+
+on:
+  workflow_dispatch:
+    inputs:
+      rows:
+        description: Random matrix rows on top of the fixed ones (GQLKIT_MATRIX)
+        required: true
+        default: "40000"
+      fuzztime:
+        description: How long each fuzz target runs (go test -fuzztime)
+        required: true
+        default: "10m"
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    name: Matrix (${{ inputs.rows }} rows)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: gqlkit-commands/go.mod
+          cache-dependency-path: gqlkit-commands/go.sum
+      - name: Matrix
+        working-directory: gqlkit-commands
+        env:
+          GOWORK: "off"
+          GQLKIT_MATRIX: ${{ inputs.rows }}
+        run: go test . -count=1 -timeout 80m -v -run 'Matrix|PartialPages'
+
+  fuzz:
+    name: Fuzz (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [FuzzArgs, FuzzSchemas, FuzzValues]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: gqlkit-commands/go.mod
+          cache-dependency-path: gqlkit-commands/go.sum
+      - name: Fuzz
+        working-directory: gqlkit-commands
+        env:
+          GOWORK: "off"
+          FUZZTIME: ${{ inputs.fuzztime }}
+          TARGET: ${{ matrix.target }}
+        run: go test . -run '^$' -fuzz "^${TARGET}\$" -fuzztime "$FUZZTIME"
+      # A failing input is written under testdata/fuzz; keep it so the case can
+      # be replayed and added as a regression.
+      - name: Keep the failing input
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-${{ matrix.target }}
+          path: gqlkit-commands/testdata/fuzz
+          if-no-files-found: ignore

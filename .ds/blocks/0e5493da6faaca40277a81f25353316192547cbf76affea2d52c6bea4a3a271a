@@ -1,0 +1,12 @@
+func Safety(m *commandgen.Model) error {
+	return errors.Join(
+		m.Edit("deleteWidget", func(c *commandspec.Command) error {
+			c.Confirm = &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: ForcedDelete}
+			return nil
+		}),
+		m.Edit("archiveWidgets", func(c *commandspec.Command) error {
+			c.Confirm = &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"}
+			return nil
+		}),
+	)
+}

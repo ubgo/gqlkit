@@ -6,13 +6,13 @@ You want this page for anything past a flat list of scalars: nested objects, con
 
 ## Before you start
 
-- A generated Go SDK; the snippets use [`example-go-mockapi/sdk`](../../example-go-mockapi/sdk).
+- A generated Go SDK; the snippets use [`examples/go-mockapi/sdk`](../../examples/go-mockapi/sdk).
 - To run the examples: mockapi on `http://localhost:8081/query` (`task mockapi:run`).
 - Know that in Go, selection controls what the server sends, not the shape of the Go type: see [Types and scalars](types-and-scalars.md#step-4--know-what-unselected-means-in-go).
 
 ## Step 1 — Select scalar fields and nested objects
 
-Each field method returns the selector, so calls chain. An object field (`User` on `Todo`) takes a `func(*fields.UserFields)`. From `runTodosList` in [`cmd/samples/main.go`](../../example-go-mockapi/cmd/samples/main.go):
+Each field method returns the selector, so calls chain. An object field (`User` on `Todo`) takes a `func(*fields.UserFields)`. From `runTodosList` in [`cmd/samples/main.go`](../../examples/go-mockapi/cmd/samples/main.go):
 
 ```go
 	todos, err := qr.Todos().
@@ -35,7 +35,7 @@ Connections are the same pattern nested deeper (`Edges` then `Node`); `runTodosC
 
 ## Step 2 — Select a self-referencing field to a chosen depth
 
-A field whose type is its own parent type (`Todo.parent: Todo`, a category tree, a comment thread) gets a selector callback like any other object field. You decide how deep to go by nesting callbacks; there is no recursive "select everything", because GraphQL has none. From [`cmd/selecting-fields/main.go`](../../example-go-mockapi/cmd/selecting-fields/main.go):
+A field whose type is its own parent type (`Todo.parent: Todo`, a category tree, a comment thread) gets a selector callback like any other object field. You decide how deep to go by nesting callbacks; there is no recursive "select everything", because GraphQL has none. From [`cmd/selecting-fields/main.go`](../../examples/go-mockapi/cmd/selecting-fields/main.go):
 
 ```go
 // selfReference selects a todo, its parent, and the parent's parent. A
@@ -70,7 +70,7 @@ The Go type is recursive too: `types.Todo` has `Parent *types.Todo`.
 
 ## Step 3 — Query a field that returns an interface
 
-`node(id: ID!): Node` returns the `Node` interface, implemented by `Todo` and `User`. The generated `fields.NodeFields` selector has the interface's own fields (`ID()`) plus one `On<Type>` method per implementation, which adds an inline fragment (`... on Todo { ... }`). The selector always requests `__typename`, and `Execute` returns a `*types.NodeValue` whose `Value` is the concrete `*types.Todo` or `*types.User`. From [`cmd/selecting-fields/main.go`](../../example-go-mockapi/cmd/selecting-fields/main.go):
+`node(id: ID!): Node` returns the `Node` interface, implemented by `Todo` and `User`. The generated `fields.NodeFields` selector has the interface's own fields (`ID()`) plus one `On<Type>` method per implementation, which adds an inline fragment (`... on Todo { ... }`). The selector always requests `__typename`, and `Execute` returns a `*types.NodeValue` whose `Value` is the concrete `*types.Todo` or `*types.User`. From [`cmd/selecting-fields/main.go`](../../examples/go-mockapi/cmd/selecting-fields/main.go):
 
 ```go
 // interfaceResult queries node(id:), which returns the Node interface. The
@@ -177,7 +177,7 @@ Interface- and union-typed fields inside an object work the same way: the field 
 
 ```bash
 task mockapi:run                          # in another terminal
-cd example-go-mockapi && go run ./cmd/selecting-fields
+cd examples/go-mockapi && go run ./cmd/selecting-fields
 ```
 
 Output on a freshly started mockapi (the union block lists every todo and user whose text or name contains `o`, so it grows if other programs have added data):
@@ -207,7 +207,7 @@ unknown member "Comment": {"__typename":"Comment","id":"c1","body":"hi"}
 
 ## Pitfalls
 
-- **A nested selector that selects nothing is silently dropped.** `t.ID().User(nil)`, or a callback that calls no methods, produces no `user { }` block at all, because GraphQL forbids an empty selection set ([`field_selector.tmpl`](../../gqlkit/pkg/templater/template/field_selector.tmpl) adds the child, and `FieldSelection.Build` in [`builder.go`](../../example-go-mockapi/sdk/builder/builder.go) skips children that render empty). The output above shows the document without `user` and `user=<nil>` with no error.
+- **A nested selector that selects nothing is silently dropped.** `t.ID().User(nil)`, or a callback that calls no methods, produces no `user { }` block at all, because GraphQL forbids an empty selection set ([`field_selector.tmpl`](../../gqlkit/pkg/templater/template/field_selector.tmpl) adds the child, and `FieldSelection.Build` in [`builder.go`](../../examples/go-mockapi/sdk/builder/builder.go) skips children that render empty). The output above shows the document without `user` and `user=<nil>` with no error.
 - **Calling the same nested selector twice keeps only the last call.** Children are stored by field name, so `f.User(func(u *fields.UserFields) { u.ID() }).User(func(u *fields.UserFields) { u.Name() })` asks only for `name`. Put every field in one callback.
 - **No `Select` at all on an object-, interface- or union-returning operation is a server error, not a compile error.** The document then has `todo(id: $id)` with no selection set, which the server rejects; see [Errors](errors.md) for how that surfaces. For interfaces and unions, `__typename` is added by the selector, so without `Select` the result could not be decoded into a concrete type either. Call `Select`, even if only to ask for `ID()`.
 - **Always handle the `default` case of the type switch.** A server can add a union member or interface implementation at any time; your SDK then gets `Value == nil` for those results until you regenerate. Log `Typename` (and `Raw` if useful) rather than dropping the result silently.
@@ -220,4 +220,4 @@ unknown member "Comment": {"__typename":"Comment","id":"c1","body":"hi"}
 - [Types and scalars](types-and-scalars.md): the Go types the selection decodes into, and why unselected fields are zero values.
 - [Arguments and inputs](arguments-and-inputs.md): the setters before `Select`.
 - [Low-level builder](low-level-builder.md): `GetSelection` and `FieldSelection` for what the typed selectors cannot express.
-- Runnable examples: [`cmd/selecting-fields`](../../example-go-mockapi/cmd/selecting-fields), [`cmd/samples`](../../example-go-mockapi/cmd/samples/main.go).
+- Runnable examples: [`cmd/selecting-fields`](../../examples/go-mockapi/cmd/selecting-fields), [`cmd/samples`](../../examples/go-mockapi/cmd/samples/main.go).

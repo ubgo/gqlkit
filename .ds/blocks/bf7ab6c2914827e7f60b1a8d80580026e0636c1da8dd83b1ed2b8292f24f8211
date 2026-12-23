@@ -1,0 +1,3 @@
+$ widgets exec; echo "exit $?"
+{"code":"usage","message":"exec needs a program after --","exit":2}
+exit 2

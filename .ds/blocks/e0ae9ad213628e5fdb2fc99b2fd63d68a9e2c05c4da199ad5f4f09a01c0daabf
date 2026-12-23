@@ -1,0 +1,21 @@
+func markdown(w io.Writer, data any) error {
+	b, err := json.Marshal(data)
+	if err != nil {
+		return err
+	}
+	var rows []row
+	if err := json.Unmarshal(b, &rows); err != nil {
+		return fmt.Errorf("markdown: a list of variables is needed: %w", err)
+	}
+	var out strings.Builder
+	out.WriteString("| Key | Secret | Environments |\n|---|---|---|\n")
+	for _, r := range rows {
+		envs := make([]string, len(r.Environments))
+		for i, e := range r.Environments {
+			envs[i] = e.Name
+		}
+		fmt.Fprintf(&out, "| `%s` | %t | %s |\n", r.Key, r.Secret, strings.Join(envs, ", "))
+	}
+	_, err = io.WriteString(w, out.String())
+	return err
+}

@@ -464,3 +464,61 @@ func TestExecuteWithPartialDataBadRequestURL(t *testing.T) {
 		t.Fatalf("expected create-request error, got %v", err)
 	}
 }
+
+// Do gives what the other calls leave out: status, headers and extensions,
+// also beside an error.
+func TestDo(t *testing.T) {
+	for name, tc := range map[string]struct {
+		status  int
+		body    string
+		data    string
+		errors  string
+		wantErr string
+	}{
+		"data":              {200, `{"data":{"a":1},"extensions":{"cost":3}}`, `{"a":1}`, "", ""},
+		"data and errors":   {200, `{"data":{"a":null},"errors":[{"message":"no a"}]}`, `{"a":null}`, "no a", ""},
+		"errors with a 422": {422, `{"errors":[{"message":"bad query"}]}`, "", "bad query", ""},
+		"gateway page":      {502, `<h1>Bad gateway</h1>`, "", "", "unexpected status code: 502"},
+		"not JSON":          {200, `<h1>Hi</h1>`, "", "", "failed to unmarshal response"},
+		"half an answer":    {200, `{"data":{"a":1},"errors":"x"}`, "", "", "failed to unmarshal response"},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("X-Request-Id", "req_1")
+			w.WriteHeader(tc.status)
+			_, _ = io.WriteString(w, tc.body)
+		}))
+		t.Cleanup(srv.Close)
+		res, err := NewClient(srv.URL).Do(context.Background(), "{ a }", nil)
+		if (err != nil) != (tc.wantErr != "") || err != nil && !strings.Contains(err.Error(), tc.wantErr) {
+			t.Errorf("%s: err = %v, want %q", name, err, tc.wantErr)
+		}
+		if res == nil {
+			t.Errorf("%s: no response", name)
+			continue
+		}
+		if res.StatusCode != tc.status || res.Header.Get("X-Request-Id") != "req_1" || string(res.Data) != tc.data || res.Errors.Error() != tc.errors {
+			t.Errorf("%s: %+v", name, res)
+		}
+		if name == "data" && res.Extensions["cost"] != 3.0 {
+			t.Errorf("extensions: %v", res.Extensions)
+		}
+	}
+}
+
+func TestWithRequestFunc(t *testing.T) {
+	var got capturedRequest
+	srv := newServer(t, 200, `{"data":{}}`, &got)
+	c := NewClient(srv.URL, WithAuthToken("old"), WithRequestFunc(func(r *http.Request) error {
+		r.Header.Set("Authorization", "Bearer fresh")
+		return nil
+	}))
+	if _, err := c.Do(context.Background(), "{ a }", nil); err != nil || got.authz != "Bearer fresh" {
+		t.Errorf("err %v, sent %q", err, got.authz)
+	}
+	refused := errors.New("no token")
+	got = capturedRequest{}
+	c = NewClient(srv.URL, WithRequestFunc(func(*http.Request) error { return refused }))
+	if res, err := c.Do(context.Background(), "{ a }", nil); !errors.Is(err, refused) || res != nil || got.method != "" {
+		t.Errorf("res %v, err %v, sent %q", res, err, got.method)
+	}
+}

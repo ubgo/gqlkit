@@ -1,0 +1,31 @@
+import (
+	"os"
+	"strings"
+
+	"examples/commands/paging/cmdlist"
+
+	"github.com/spf13/cobra"
+	commands "github.com/ubgo/gqlkit/gqlkit-commands"
+)
+
+// Where the app sends its requests: SHOP_HOST, else where fakeshop
+// listens by default.
+const (
+	envHost     = "SHOP_HOST"
+	defaultHost = "http://localhost:8082"
+)
+
+func main() {
+	os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))
+}
+
+// newApp builds the app. getenv and opts are for tests (streams, terminal).
+func newApp(getenv func(string) string, opts commands.Options) *commands.App {
+	host := getenv(envHost)
+	if host == "" {
+		host = defaultHost
+	}
+	root := &cobra.Command{Use: "shop", Short: "Products, orders and reports of the widgets shop"}
+	opts.Send = commands.HTTPSender(strings.TrimRight(host, "/")+"/query", nil)
+	return commands.MustMount(root, cmdlist.List(), opts)
+}

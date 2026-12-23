@@ -1,0 +1,294 @@
+package commandspec
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// Llms writes the llms.txt page of an app with the translation flags under
+// their default names: what it does, the flags, values, every visible
+// command with its flags and an example, output and error rules, and the
+// exit codes. The runner prints the same page with `describe --llms`,
+// with the flag names and clash prefix the app chose (LlmsWith).
+func Llms(l *List) string { return LlmsWith(l, LlmsOptions{}) }
+
+// LlmsOptions are the app's choices that change flag names in llms.txt:
+// the runner's Options.Flags and Options.ClashPrefix.
+type LlmsOptions struct {
+	Flags map[string]FlagSetting
+	// ClashPrefix is the clash prefix; "" means ClashPrefix.
+	ClashPrefix string
+}
+
+// LlmsWith is Llms with the translation flags named as o gives them.
+func LlmsWith(l *List, o LlmsOptions) string {
+	if o.ClashPrefix == "" {
+		o.ClashPrefix = ClashPrefix
+	}
+	p := &llmsPage{l: l, o: o}
+	p.intro()
+	p.flags()
+	p.values()
+	p.w("## Commands\n\n")
+	for _, c := range l.Commands {
+		if !c.Hidden {
+			p.command(c)
+		}
+	}
+	p.output()
+	p.errors()
+	return p.b.String()
+}
+
+// llmsPage writes llms.txt, one method per section.
+type llmsPage struct {
+	l *List
+	o LlmsOptions
+	b strings.Builder
+}
+
+func (p *llmsPage) w(format string, args ...any) { fmt.Fprintf(&p.b, format, args...) }
+
+// flag is a translation flag as the app mounts it ("--output"); on is false
+// when the app turned it off, and then the page does not speak of it.
+func (p *llmsPage) flag(flag string) (shown string, on bool) {
+	name, _, on := FlagFor(p.o.Flags, flag)
+	return "--" + name, on
+}
+
+func (p *llmsPage) intro() {
+	name := p.l.App.Name
+	p.w("# %s\n\n", name)
+	if p.l.App.Summary != "" {
+		p.w("> %s\n\n", strings.TrimSuffix(p.l.App.Summary, ".")+".")
+	}
+	p.w("Sign-in, the server address and the app's own flags are described by `%s --help`.\n", name)
+	p.w("Every command prints JSON when piped; errors are one JSON line on stderr; exit codes are listed at the end.\n")
+	pass := ""
+	if yes, on := p.flag(FlagYes); on {
+		pass = yes + " for commands that ask, and "
+	}
+	p.w("Nothing ever prompts when stdin is not a terminal: pass %ssecrets through their --<flag>-stdin flag.\n\n", pass)
+}
+
+func (p *llmsPage) flags() {
+	p.w("## Flags of every generated command\n\n")
+	for _, f := range TranslationFlags(p.o.Flags) {
+		p.w("- `%s`: %s\n", f[0], f[1])
+	}
+	p.w("\n")
+}
+
+func (p *llmsPage) values() {
+	if len(p.l.Values) == 0 {
+		return
+	}
+	p.w("## Values\n\nShared settings, filled from (first wins): flag, the app's own settings, default, lookup.\n\n")
+	for _, n := range slices.Sorted(maps.Keys(p.l.Values)) {
+		p.w("- `%s`%s%s\n", n, docSuffix(p.l.Values[n].Doc), valueSources(p.l.Values[n]))
+	}
+	p.w("\n")
+}
+
+// valueSources is where a value comes from, in the order tried:
+// " (--team (-t), a lookup)".
+func valueSources(v *Value) string {
+	var src []string
+	if f := OrDefault(v.Flag, ""); f != "" {
+		src = append(src, "--"+f+shortSuffix(v.Short))
+	}
+	if v.Default != nil {
+		src = append(src, "default "+strconv.Quote(*v.Default))
+	}
+	if v.Fallback != nil {
+		src = append(src, "a lookup")
+	}
+	if len(src) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(src, ", ") + ")"
+}
+
+func (p *llmsPage) command(c *Command) {
+	p.w("### `%s`\n\n", Usage(p.l.App.Name+" "+c.Name, c))
+	if c.Summary != "" {
+		p.w("%s\n\n", c.Summary)
+	}
+	if c.Doc != "" && c.Doc != c.Summary {
+		p.w("%s\n\n", c.Doc)
+	}
+	flags := p.commandFlags(c)
+	for _, f := range flags {
+		p.w("- %s\n", f)
+	}
+	if len(flags) > 0 {
+		p.w("\n")
+	}
+	p.runnerFlags(c)
+	for _, ex := range c.Examples {
+		p.w("```\n%s\n```\n\n", ex)
+	}
+}
+
+// commandFlags describes a command's own input: its arguments, custom
+// flags and values.
+func (p *llmsPage) commandFlags(c *Command) []string {
+	var out []string
+	for _, a := range c.Args {
+		if a.Positional > 0 || a.Flag != "" && !a.HiddenFlag {
+			out = append(out, argDoc(p.l, a))
+		}
+	}
+	if c.Custom != nil {
+		for _, name := range slices.Sorted(maps.Keys(c.Custom.Flags)) {
+			d := c.Custom.Flags[name]
+			out = append(out, fmt.Sprintf("`--%s`%s (%s)%s", name, shortSuffix(d.Short), d.Type, docSuffix(d.Doc)))
+		}
+	}
+	for _, v := range c.Values {
+		if val := p.l.Values[v]; val != nil && OrDefault(val.Flag, "") != "" {
+			out = append(out, fmt.Sprintf("`--%s` value %s", *val.Flag, v))
+		}
+	}
+	return out
+}
+
+// runnerFlags says which translation flags a command has under another name
+// (one of its own flags has the plain name: the runner's clash rule), and
+// how to confirm and page it.
+func (p *llmsPage) runnerFlags(c *Command) {
+	own := OwnFlags(p.l, c)
+	// here is the flag's name on this command, "" when it has none.
+	here := func(flag string) string {
+		name, _, on := FlagFor(p.o.Flags, flag)
+		switch {
+		case !on || !RunnerAdds(p.l, c, flag):
+			return ""
+		case own[name]:
+			return "--" + p.o.ClashPrefix + name
+		}
+		return "--" + name
+	}
+	var renamed []string
+	for _, f := range GlobalFlagValues {
+		name, _, on := FlagFor(p.o.Flags, f)
+		if !on || !own[name] {
+			continue
+		}
+		line := fmt.Sprintf("`--%s` is the API's argument", name)
+		if n := here(f); n != "" {
+			line += fmt.Sprintf("; the runner's is `%s` here", n)
+		}
+		renamed = append(renamed, line)
+	}
+	if len(renamed) > 0 {
+		p.w("%s.\n\n", strings.Join(renamed, "; "))
+	}
+	if c.Confirm != nil {
+		if yes := here(FlagYes); yes != "" {
+			p.w("Asks before running; pass %s without a terminal (else exit 10).\n\n", yes)
+		} else {
+			p.w("Asks before running; without a terminal it ends with exit 10.\n\n")
+		}
+	}
+	var paged []string
+	if all := here(FlagAll); all != "" {
+		paged = append(paged, all+" follows every page")
+	}
+	if limit := here(FlagLimit); limit != "" {
+		paged = append(paged, limit+" N stops after N items")
+	}
+	if len(paged) > 0 {
+		p.w("Paged: %s.\n\n", strings.Join(paged, ", "))
+	}
+}
+
+func (p *llmsPage) output() {
+	p.w("## Output\n\n")
+	line := "- Piped"
+	if f, on := p.flag(FlagJSON); on {
+		line += " (or " + f + ")"
+	}
+	line += ": compact JSON of the answer"
+	if f, on := p.flag(FlagAll); on {
+		line += "; lists with " + f + " are one JSON object per line"
+	}
+	p.w("%s.\n", line)
+	if f, on := p.flag(FlagOutput); on {
+		formats := []string{FormatJSON, FormatTable}
+		if IsTrue(p.l.Output.YAML) {
+			formats = append(formats, FormatYAML)
+		}
+		formats = append(formats, slices.Sorted(maps.Keys(p.l.Output.Formats))...)
+		p.w("- %s FORMAT: %s.\n", f, strings.Join(formats, ", "))
+	}
+	var filters []string
+	if f, on := p.flag(FlagJQ); on {
+		filters = append(filters, f+" EXPR filters the JSON answer")
+	}
+	if f, on := p.flag(FlagSelect); on {
+		filters = append(filters, f+" FIELDS replaces the selection")
+	}
+	if len(filters) > 0 {
+		p.w("- %s.\n", strings.Join(filters, "; "))
+	}
+	line = "- Secret fields are masked (" + p.l.Secrets.Mask + ")"
+	if f, on := p.flag(FlagShowSecrets); on {
+		line += " unless " + f + " is given"
+	}
+	p.w("%s.\n\n", line)
+}
+
+func (p *llmsPage) errors() {
+	p.w("## Errors and exit codes\n\n")
+	p.w("An error is one JSON line on stderr: {\"code\",\"message\",\"exit\",\"path\",\"requestId\"}.\n\n")
+	for _, e := range ExitCodes(p.l) {
+		p.w("- %s: %s\n", e[0], e[1])
+	}
+}
+
+func docSuffix(doc string) string {
+	if doc == "" {
+		return ""
+	}
+	return ": " + doc
+}
+
+func shortSuffix(short string) string {
+	if short == "" {
+		return ""
+	}
+	return " (-" + short + ")"
+}
+
+// argDoc describes one argument: how it is given, its kind and its notes.
+func argDoc(l *List, a *Arg) string {
+	var s string
+	switch {
+	case a.Positional > 0:
+		s = "`" + EnvName(a.Name) + "` (position " + strconv.Itoa(a.Positional) + ")"
+	case a.Secret:
+		s = "`--" + a.Flag + "-stdin`" + shortSuffix(a.Short)
+	default:
+		s = "`--" + a.Flag + "`" + shortSuffix(a.Short)
+	}
+	kind := a.Kind
+	if a.Bool != nil || a.Invert != nil {
+		kind = ArgBool
+	}
+	if a.List {
+		kind = "list of " + kind
+	}
+	notes := ArgNotes(l, a)
+	if a.List || a.Kind != ArgObject && a.Kind != ArgJSON {
+		// The note on JSON says that kind already.
+		notes = append([]string{kind}, notes...)
+	}
+	if a.Secret {
+		notes = append(notes, "secret: read from stdin")
+	}
+	return s + " " + strings.Join(notes, ", ") + docSuffix(a.Doc)
+}

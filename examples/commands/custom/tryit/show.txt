@@ -1,0 +1,2 @@
+$ widgets widget show w2
+{"id":"w2","name":"Gear","color":"gray","paintedBy":null,"url":"https://widgets.example.com/w/w2"}

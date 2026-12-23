@@ -254,7 +254,7 @@ When `Import` is set, the type map stores the scalar name itself as the value. T
 - `collectScalarRefs()` collects it, so the scalar is imported from `../scalars/index.js`
 - `fieldTSType()` returns the scalar name, used in interface declarations
 
-The real `scalars/index.ts` of `example-ts`, and how `types/index.ts` uses it, are under [Generation Modules](#generation-modules).
+The real `scalars/index.ts` of `examples/ts`, and how `types/index.ts` uses it, are under [Generation Modules](#generation-modules).
 
 
 ## Type Mapping System
@@ -1706,7 +1706,7 @@ Arguments      = [
 **Step 3 — collectOperationImports()**
 
 ```
-BaseBuilder, GraphQLClient, GraphQLErrors      → ../builder/index.js   (GraphQLErrors only because example-ts configures a codec)
+BaseBuilder, GraphQLClient, GraphQLErrors      → ../builder/index.js   (GraphQLErrors only because examples/ts configures a codec)
 type RequestOptions, SelectionRequired         → ../builder/index.js
 TodoFields                                     → ../fields/index.js
 type PaginationInput, TodoFilter               → ../inputs/index.js

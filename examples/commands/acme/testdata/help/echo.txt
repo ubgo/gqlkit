@@ -1,0 +1,15 @@
+Run the echo query
+
+Usage:
+  acme echo [flags]
+
+Flags:
+      --dry-run         print the request and send nothing
+  -h, --help            help for echo
+      --jq string       jq expression over the answer
+      --json            compact JSON (same as -o json)
+      --message-stdin   read message from stdin (secret)
+  -o, --output string   output format: json, table, yaml
+
+Global Flags:
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)

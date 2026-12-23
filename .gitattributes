@@ -14,9 +14,9 @@
 *.lock linguist-generated=true
 package-lock.json linguist-generated=true
 go.sum linguist-generated=true
-example-go-mockapi/sdk/** linguist-generated=true
-example-go-chat/sdk/** linguist-generated=true
-example-ts/sdk/** linguist-generated=true
+examples/go-mockapi/sdk/** linguist-generated=true
+examples/go-chat/sdk/** linguist-generated=true
+examples/ts/sdk/** linguist-generated=true
 mockapi/graph/generated.go linguist-generated=true
 mockapi/graph/model/models_gen.go linguist-generated=true
 dist/** linguist-generated=true

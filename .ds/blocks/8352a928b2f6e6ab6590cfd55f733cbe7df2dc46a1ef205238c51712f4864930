@@ -1,0 +1,8 @@
+func adminSwitch(m *commandgen.Model) error {
+	return m.Edit("upsertUser", func(c *commandspec.Command) error {
+		role := c.Arg("role")
+		role.Bool = &commandspec.BoolMap{Flag: "admin", True: "ADMIN", False: "USER"}
+		role.Doc = "make the user an admin"
+		return nil
+	})
+}

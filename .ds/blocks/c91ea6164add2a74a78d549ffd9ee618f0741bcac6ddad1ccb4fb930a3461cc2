@@ -1,0 +1,29 @@
+func custom(m *commandgen.Model) error {
+	m.Add(&commandspec.Command{
+		Name: names.CommandWhereami, Kind: commandspec.KindCustom,
+		Summary: "Show the workspace and project, and where each came from",
+		Values:  []string{names.ValueWorkspace, names.ValueProject},
+		Custom:  &commandspec.CustomSpec{Mode: commandspec.ModeAdd},
+	})
+	m.Add(&commandspec.Command{
+		Name: names.CommandExists, Kind: commandspec.KindCustom,
+		Summary: "Exit 0 when the widget exists, 5 when it does not; print nothing",
+		Values:  []string{names.ValueWorkspace},
+		Custom:  &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Positional: []string{"id"}},
+	})
+	m.Add(&commandspec.Command{
+		Name: names.CommandRotateKey, Kind: commandspec.KindCustom,
+		Summary: "Set a new signing key on a widget, asking first",
+		Values:  []string{names.ValueWorkspace},
+		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Positional: []string{"id"}, Flags: map[string]*commandspec.CustomFlag{
+			names.FlagKeyStdin: {Type: commandspec.CustomFlagBool, Doc: "read the new key from stdin"},
+		}},
+	})
+	m.Add(&commandspec.Command{
+		Name: names.CommandExec, Kind: commandspec.KindCustom,
+		Summary: "Run a program with WIDGETS_WORKSPACE and WIDGETS_PROJECT set",
+		Values:  []string{names.ValueWorkspace, names.ValueProject},
+		Custom:  &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Passthrough: true},
+	})
+	return nil
+}

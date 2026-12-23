@@ -1,0 +1,14 @@
+Run the server info query
+
+Usage:
+  acme server-info [flags]
+
+Flags:
+      --dry-run         print the request and send nothing
+  -h, --help            help for server-info
+      --jq string       jq expression over the answer
+      --json            compact JSON (same as -o json)
+  -o, --output string   output format: json, table, yaml
+
+Global Flags:
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)

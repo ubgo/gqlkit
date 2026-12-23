@@ -1,0 +1,3 @@
+func dropStaffFields(typ *ast.Definition, field *ast.FieldDefinition) bool {
+	return typ.Name != "Widget" || field.Name != "internalCostCents"
+}

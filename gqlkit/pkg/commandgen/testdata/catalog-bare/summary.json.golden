@@ -1,0 +1,90 @@
+{
+  "paged": [],
+  "unpaged": [
+    {
+      "command": "customer list",
+      "field": "customers"
+    },
+    {
+      "command": "event get",
+      "field": "events"
+    },
+    {
+      "command": "featured-product list",
+      "field": "featuredProducts"
+    },
+    {
+      "command": "log get",
+      "field": "logs"
+    },
+    {
+      "command": "order list",
+      "field": "orders"
+    },
+    {
+      "command": "product export",
+      "field": "exportProducts"
+    },
+    {
+      "command": "product list",
+      "field": "products"
+    },
+    {
+      "command": "report get",
+      "field": "reports"
+    },
+    {
+      "command": "search-product list",
+      "field": "searchProducts"
+    },
+    {
+      "command": "tag list",
+      "field": "tags"
+    },
+    {
+      "command": "top-product list",
+      "field": "topProducts"
+    }
+  ],
+  "hints": [
+    {
+      "kind": "paging",
+      "command": "customer list",
+      "field": "customers",
+      "text": "customer list: customers looks like cursor paging; page it in a hook: m.Page(m.Field(\"customers\"), commandspec.PagingSpec{Style: \"cursor\"})"
+    },
+    {
+      "kind": "paging",
+      "command": "featured-product list",
+      "field": "featuredProducts",
+      "text": "featured-product list: featuredProducts looks like relay paging; page it in a hook: m.Page(m.Field(\"featuredProducts\"), commandspec.PagingSpec{Style: \"relay\"})"
+    },
+    {
+      "kind": "paging",
+      "command": "order list",
+      "field": "orders",
+      "text": "order list: orders looks like offset paging; page it in a hook: m.Page(m.Field(\"orders\"), commandspec.PagingSpec{Style: \"offset\"})"
+    },
+    {
+      "kind": "confirm",
+      "command": "product delete",
+      "field": "deleteProduct",
+      "text": "product delete: deleteProduct looks destructive; ask before it runs in a hook: c.Confirm = \u0026commandspec.Confirm{}"
+    },
+    {
+      "kind": "paging",
+      "command": "product list",
+      "field": "products",
+      "text": "product list: products looks like relay paging; page it in a hook: m.Page(m.Field(\"products\"), commandspec.PagingSpec{Style: \"relay\"})"
+    }
+  ],
+  "notes": [
+    "command approve-refund: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --cli-yes)",
+    "command customer list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "command order list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "command product export: --all is the API's argument all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)",
+    "command rate-limit get: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
+    "command render-document get: --output is the API's argument output, sent as given; the runner adds no --output here (where it needs one, it is --cli-output)",
+    "command search-product list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)"
+  ]
+}

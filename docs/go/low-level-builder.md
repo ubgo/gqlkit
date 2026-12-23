@@ -6,12 +6,12 @@ You want this page for logging and snapshot tests of generated queries, for a fi
 
 ## Before you start
 
-- A generated Go SDK; the snippets use [`example-go-mockapi/sdk`](../../example-go-mockapi/sdk). The builder lives in `sdk/builder` and the client in `sdk/graphqlclient`; both are generated into your tree.
+- A generated Go SDK; the snippets use [`examples/go-mockapi/sdk`](../../examples/go-mockapi/sdk). The builder lives in `sdk/builder` and the client in `sdk/graphqlclient`; both are generated into your tree.
 - To run the example: mockapi on `http://localhost:8081/query` (`task mockapi:run`).
 
 ## Step 1 — Print what a builder will send
 
-`BuildQuery()` renders the document and `GetVariables()` returns the variables map, without sending anything. From [`cmd/low-level/main.go`](../../example-go-mockapi/cmd/low-level/main.go):
+`BuildQuery()` renders the document and `GetVariables()` returns the variables map, without sending anything. From [`cmd/low-level/main.go`](../../examples/go-mockapi/cmd/low-level/main.go):
 
 ```go
 // inspectBuilder prints what a builder would send, without sending it.
@@ -33,7 +33,7 @@ The operation is named after the field (`query Todos`), variables are declared i
 
 ## Step 2 — Add a field by hand
 
-`GetSelection()` returns the builder's root `*FieldSelection`, the same one `Select` writes to. `AddField(name)` and `AddChild(name, child)` add anything, as raw strings. The case this exists for is a nested field that takes arguments, which the typed field selectors cannot pass (`sel.AddChild("posts(first: 10)", child)`); mockapi has no such field, so the example adds `__typename` instead. From [`cmd/low-level/main.go`](../../example-go-mockapi/cmd/low-level/main.go):
+`GetSelection()` returns the builder's root `*FieldSelection`, the same one `Select` writes to. `AddField(name)` and `AddChild(name, child)` add anything, as raw strings. The case this exists for is a nested field that takes arguments, which the typed field selectors cannot pass (`sel.AddChild("posts(first: 10)", child)`); mockapi has no such field, so the example adds `__typename` instead. From [`cmd/low-level/main.go`](../../examples/go-mockapi/cmd/low-level/main.go):
 
 ```go
 // rawField adds a field the typed selector does not offer to the builder's
@@ -162,11 +162,20 @@ func partial(ctx context.Context, w *strings.Builder, client *graphqlclient.Clie
 }
 ```
 
+When you also need what came with the answer, `Client.Do(ctx, query, variables)` returns a `*graphqlclient.Response`: `Data`, `Errors` and `Extensions` of the GraphQL body, the HTTP `StatusCode` and the `Header` (a request id, a rate limit). GraphQL errors are in `Response.Errors`; the returned error is for a request that got no GraphQL answer, and the response beside it still has the status and headers when the server did answer.
+
+```go
+res, err := client.Do(ctx, "{ ping }", nil)
+if res != nil {
+	log.Printf("status %d, request %s", res.StatusCode, res.Header.Get("X-Request-Id"))
+}
+```
+
 ## Try it
 
 ```bash
 task mockapi:run                          # in another terminal
-cd example-go-mockapi && go run ./cmd/low-level
+cd examples/go-mockapi && go run ./cmd/low-level
 ```
 
 Output:
@@ -210,4 +219,4 @@ data={"ok":"pong from gqlgenapi","bad":null} errors=1 first="nope"
 - [Selecting fields](selecting-fields.md): the typed API this page bypasses.
 - [Client](client.md): the options that apply to every call here too.
 - [Errors](errors.md): what `Client.Execute` returns on failure.
-- Runnable example: [`example-go-mockapi/cmd/low-level`](../../example-go-mockapi/cmd/low-level).
+- Runnable example: [`examples/go-mockapi/cmd/low-level`](../../examples/go-mockapi/cmd/low-level).

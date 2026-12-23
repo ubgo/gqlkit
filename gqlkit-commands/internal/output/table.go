@@ -1,0 +1,246 @@
+package output
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+	"text/tabwriter"
+	"time"
+	"unicode"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+func writeTable(w io.Writer, data any, o Options) error {
+	from, cols := o.From, o.Columns
+	if o.Format.From != "" {
+		from = o.Format.From
+	}
+	if len(o.Format.Columns) > 0 {
+		cols = o.Format.Columns
+	}
+	rows, err := Items(data, from)
+	if err != nil {
+		return err
+	}
+	if len(cols) == 0 {
+		rows = keyedRows(rows)
+		cols = scalarColumns(rows, o.MaxColumns)
+	}
+	// Every cell, the last included, ends with a tab, so empty trailing
+	// cells of one row still line up with filled ones of another (a union
+	// list); the padding left at the line ends is trimmed after.
+	var buf bytes.Buffer
+	tw := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
+	if !o.NoHeaders {
+		titles := make([]string, len(cols))
+		for i, c := range cols {
+			titles[i] = c.Title
+		}
+		_, _ = fmt.Fprintln(tw, strings.Join(titles, "\t")+"\t")
+	}
+	for _, r := range rows {
+		cells := make([]string, len(cols))
+		pr := Plain(r)
+		for i, c := range cols {
+			s, err := columnCell(c, pr, o)
+			if err != nil {
+				return err
+			}
+			if c.Width > 0 && len([]rune(s)) > c.Width {
+				s = string([]rune(s)[:c.Width-1]) + "…"
+			}
+			cells[i] = s
+		}
+		_, _ = fmt.Fprintln(tw, strings.Join(cells, "\t")+"\t")
+	}
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+	for _, line := range strings.SplitAfter(buf.String(), "\n") {
+		if line == "" {
+			continue
+		}
+		if _, err := io.WriteString(w, strings.TrimRight(line, " \n")+"\n"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Printable is text on one line of a terminal: line breaks and tabs are
+// spaces, and other control characters are dropped, so an answer can
+// neither break a table's rows nor send the terminal commands.
+func Printable(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\n' || r == '\r' || r == '\t':
+			return ' '
+		case unicode.IsControl(r):
+			return -1
+		}
+		return r
+	}, s)
+}
+
+// columnCell is one cell: the column's Go function over the row, else its
+// jq path, several results joined with commas.
+func columnCell(c commandspec.Column, row any, o Options) (string, error) {
+	if c.Func != nil {
+		m, _ := row.(map[string]any)
+		return Printable(c.Func(m)), nil
+	}
+	res, err := jqx.Run(c.Path, row, nil)
+	if err != nil {
+		return "", err
+	}
+	parts := make([]string, 0, len(res))
+	for _, x := range res {
+		parts = append(parts, cell(x, o))
+	}
+	return Printable(strings.Join(parts, ",")), nil
+}
+
+// keyedRows turns one object whose every value is an object (counts per
+// user, say) into one row per key: a KEY field first, then the inner
+// fields. Anything else is returned as it is.
+func keyedRows(rows []any) []any {
+	if len(rows) != 1 {
+		return rows
+	}
+	o, ok := rows[0].(*Object)
+	if !ok || len(o.Keys) == 0 {
+		return rows
+	}
+	out := make([]any, 0, len(o.Keys))
+	for _, k := range o.Keys {
+		inner, ok := o.Values[k].(*Object)
+		if !ok {
+			return rows
+		}
+		row := &Object{Keys: append([]string{keyColumn}, inner.Keys...), Values: map[string]any{keyColumn: k}}
+		for _, ik := range inner.Keys {
+			row.Values[ik] = inner.Values[ik]
+		}
+		out = append(out, row)
+	}
+	return out
+}
+
+// keyColumn is the field keyedRows adds for the outer key.
+const keyColumn = "key"
+
+// scalarColumns are the top-level scalar fields of the rows, in the order
+// they first appear: every row's, so a list of mixed types (a union or an
+// interface) shows each type's fields, not only the first row's.
+func scalarColumns(rows []any, max int) []commandspec.Column {
+	var cols []commandspec.Column
+	seen := map[string]bool{}
+	objects := 0
+	for _, r := range rows {
+		var keys []string
+		var values map[string]any
+		switch o := r.(type) {
+		case *Object:
+			keys, values = o.Keys, o.Values
+		case map[string]any:
+			values = o
+			keys = slices.Sorted(maps.Keys(o))
+		default:
+			continue
+		}
+		objects++
+		for _, k := range keys {
+			if seen[k] {
+				continue
+			}
+			switch values[k].(type) {
+			case map[string]any, *Object, []any:
+				continue
+			}
+			seen[k] = true
+			if max > 0 && len(cols) == max {
+				continue
+			}
+			cols = append(cols, commandspec.ColumnFromPath(k))
+		}
+	}
+	if objects == 0 {
+		return []commandspec.Column{{Title: "VALUE", Path: "."}}
+	}
+	return cols
+}
+
+// cell renders one table value.
+func cell(v any, o Options) string {
+	switch t := v.(type) {
+	case nil:
+		return ""
+	case string:
+		return timeCell(t, o)
+	case float64:
+		return strconv.FormatFloat(t, 'f', -1, 64)
+	case bool:
+		return strconv.FormatBool(t)
+	}
+	b, _ := marshal(v)
+	return string(b)
+}
+
+// timeCell renders an RFC 3339 time per Options.TimeMode; other strings
+// are returned as they are.
+func timeCell(s string, o Options) string {
+	if len(s) < 20 || s[10] != 'T' || o.TimeMode == commandspec.TimeRFC3339 || o.TimeMode == "" {
+		return s
+	}
+	t, err := time.Parse(time.RFC3339Nano, s)
+	if err != nil {
+		return s
+	}
+	if o.TimeMode == commandspec.TimeLocal {
+		return t.Local().Format("2006-01-02 15:04")
+	}
+	now := time.Now
+	if o.Now != nil {
+		now = o.Now
+	}
+	return Relative(now().Sub(t))
+}
+
+// Units of a relative time, rounded as people say them.
+const (
+	day   = 24 * time.Hour
+	month = 30 * day
+	year  = 365 * day
+)
+
+// Relative renders an age: "just now", "5m ago", "3h ago", "2d ago", or
+// "in 3h" for a time ahead.
+func Relative(d time.Duration) string {
+	suffix := " ago"
+	prefix := ""
+	if d < 0 {
+		d, suffix, prefix = -d, "", "in "
+	}
+	switch {
+	case d < time.Minute:
+		if prefix != "" {
+			return "in a moment"
+		}
+		return "just now"
+	case d < time.Hour:
+		return prefix + strconv.Itoa(int(d/time.Minute)) + "m" + suffix
+	case d < 2*day:
+		return prefix + strconv.Itoa(int(d/time.Hour)) + "h" + suffix
+	case d < 2*month:
+		return prefix + strconv.Itoa(int(d/day)) + "d" + suffix
+	case d < 2*year:
+		return prefix + strconv.Itoa(int(d/month)) + "mo" + suffix
+	}
+	return prefix + strconv.Itoa(int(d/year)) + "y" + suffix
+}

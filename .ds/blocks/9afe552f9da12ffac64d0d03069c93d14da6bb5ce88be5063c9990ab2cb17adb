@@ -1,0 +1,27 @@
+func inputs(m *commandgen.Model) error {
+	// --tags docs,demo is two tags (by default only enum lists split).
+	m.Flags.Lists.Comma = commandspec.CommaAll
+	return errors.Join(
+		m.Edit("updateTodo", func(c *commandspec.Command) error {
+			text := c.Arg("input.text")
+			text.File, text.Flag, text.Doc = true, "text-file", "the new text, read from a file"
+			return nil
+		}),
+		m.Edit("todos", func(c *commandspec.Command) error {
+			// --open sends done: false.
+			done := c.Arg("filter.done")
+			done.Invert, done.Doc = &commandspec.Invert{Flag: "open"}, "only todos not done"
+			return nil
+		}),
+		m.Edit("upsertUser", func(c *commandspec.Command) error {
+			// A default a hook sets is sent (the generator sets
+			// SendDefault); the schema's USER was only shown.
+			c.Arg("role").Default = "GUEST"
+			c.Arg("name").Short = "n"
+			// --id still updates a user; help shows only what a new
+			// user needs.
+			c.Arg("id").HiddenFlag = true
+			return nil
+		}),
+	)
+}

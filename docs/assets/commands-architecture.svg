@@ -1,0 +1,142 @@
+<svg viewBox="0 0 880 616" width="880" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    text { font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#3b82f6"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#22c55e"/>
+    </marker>
+    <marker id="arrow-purple" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#a855f7"/>
+    </marker>
+  </defs>
+
+  <!-- White canvas matching the viewBox, so the figure reads as a light card on GitHub's dark theme too. -->
+  <rect x="0" y="0" width="880" height="616" fill="#ffffff"/>
+
+  <!-- Title centred on the content centre: groups span x=25..855, centre 440. -->
+  <text x="440" y="34" font-size="16" fill="#1e293b" text-anchor="middle">How gqlkit-commands fits together</text>
+
+  <!-- Layer 1: grouping boxes. Run time x=25..505, build time x=605..855, both y=56..568.
+       The 100px channel between them carries the cmdlist arrow and the runner's imports arrow. -->
+  <rect x="25" y="56" width="480" height="512" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6,4"/>
+  <text x="35" y="70" font-size="11" fill="#64748b">Run time: every command your users type</text>
+  <rect x="605" y="56" width="250" height="512" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6,4"/>
+  <text x="615" y="70" font-size="11" fill="#64748b">Build time: when the schema changes</text>
+  <!-- Runner group: x=45..485, y=260..391, 15px padding so members sit at x=60..470, y=286..376.
+       The title is short so it ends (x≈167) well left of the x=265 request column. -->
+  <rect x="45" y="260" width="440" height="131" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6,4"/>
+  <text x="55" y="274" font-size="11" fill="#64748b">gqlkit-commands runner</text>
+
+  <!-- Layer 2: connectors. Requests run down the x=265 column (blue, through argv → request),
+       answers run up the x=410 column (green, through Output). -->
+  <path d="M265,141 L 265,151" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <path d="M265,239 L 265,275" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <path d="M265,381 L 265,403" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <path d="M265,473 L 265,483" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <path d="M410,489 L 410,479" fill="none" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+  <path d="M410,409 L 410,387" fill="none" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+  <path d="M410,281 L 410,245" fill="none" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+  <path d="M410,157 L 410,147" fill="none" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+  <!-- Build time, top-down: schema -> gen/main.go -> cmdlist/. The build boxes are staggered half
+       a row against the run-time stack. cmdlist.List() leaves cmdlist near its top and curves up
+       into the app's Mount call; cp2 is level with the end so the head points left. -->
+  <path d="M730,194 L 730,208" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+  <path d="M730,332 L 730,346" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+  <path d="M615,365 C 555,365 550,198 496,198" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+  <!-- Imports (gray dashed): the generated cmdlist and the runner both import commandspec. The
+       runner's arrow leaves below the cmdlist curve and bends down into commandspec. -->
+  <path d="M730,416 L 730,430" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <path d="M490,388 C 550,388 560,477 609,477" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+  <!-- Connector labels: run-time labels end 12px left of their line; build labels sit right of
+       their line, or in the channel away from the curves. -->
+  <text x="253" y="152" font-size="10" fill="#1e40af" text-anchor="end">1  argv</text>
+  <text x="253" y="251" font-size="10" fill="#1e40af" text-anchor="end">2  cobra runs the command</text>
+  <text x="253" y="406" font-size="10" fill="#1e40af" text-anchor="end">3  Request{document, variables}</text>
+  <text x="253" y="485" font-size="10" fill="#1e40af" text-anchor="end">4  POST {query, variables}</text>
+  <text x="398" y="485" font-size="10" fill="#166534" text-anchor="end">5  {data, errors}</text>
+  <text x="398" y="406" font-size="10" fill="#166534" text-anchor="end">6  *Response</text>
+  <text x="398" y="251" font-size="10" fill="#166534" text-anchor="end">7  output, exit code</text>
+  <text x="398" y="152" font-size="10" fill="#166534" text-anchor="end">8  stdout, status</text>
+  <text x="742" y="205" font-size="10" fill="#6b21a8">A  read</text>
+  <text x="742" y="343" font-size="10" fill="#6b21a8">B  writes</text>
+  <text x="555" y="180" font-size="10" fill="#6b21a8" text-anchor="middle">C  cmdlist.List()</text>
+  <text x="742" y="427" font-size="10" fill="#64748b">imports</text>
+  <text x="530" y="482" font-size="10" fill="#64748b" text-anchor="middle">imports</text>
+
+  <!-- Layer 3: boxes and their text. Main column x=45..485 (centre 265). -->
+  <!-- User: y=82..136 -->
+  <rect x="45" y="82" width="440" height="54" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="265" y="104" font-size="12" fill="#1e293b" text-anchor="middle">A person, a script or an agent</text>
+  <text x="265" y="122" font-size="10" fill="#64748b" text-anchor="middle">acme todo list -o yaml --limit 1</text>
+
+  <!-- Your app: y=162..234, three lines -->
+  <rect x="45" y="162" width="440" height="72" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="265" y="185" font-size="12" fill="#1e40af" text-anchor="middle">Your app: main.go, its own cobra root</text>
+  <text x="265" y="203" font-size="10" fill="#64748b" text-anchor="middle">keeps its own flags (--host, --profile), login and version</text>
+  <text x="265" y="218" font-size="10" fill="#64748b" text-anchor="middle">commands.Mount(root, cmdlist.List(), Options{Send, Value, MaskSecrets…})</text>
+
+  <!-- Runner row: y=286..376, three 120px boxes 25px apart; argv → request sits on the request
+       column, Output on the answer column. Four lines: 12px title, then 15px steps. -->
+  <rect x="60" y="286" width="120" height="90" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="120" y="310" font-size="12" fill="#b45309" text-anchor="middle">Built-ins</text>
+  <text x="120" y="328" font-size="10" fill="#64748b" text-anchor="middle">describe --json</text>
+  <text x="120" y="343" font-size="10" fill="#64748b" text-anchor="middle">describe --llms</text>
+  <text x="120" y="358" font-size="10" fill="#64748b" text-anchor="middle">api graphql</text>
+  <rect x="205" y="286" width="120" height="90" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="265" y="310" font-size="12" fill="#b45309" text-anchor="middle">argv → request</text>
+  <text x="265" y="328" font-size="10" fill="#64748b" text-anchor="middle">document + variables</text>
+  <text x="265" y="343" font-size="10" fill="#64748b" text-anchor="middle">lookups: Value,</text>
+  <text x="265" y="358" font-size="10" fill="#64748b" text-anchor="middle">Ctx.Query</text>
+  <rect x="350" y="286" width="120" height="90" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="410" y="310" font-size="12" fill="#b45309" text-anchor="middle">Output</text>
+  <text x="410" y="328" font-size="10" fill="#64748b" text-anchor="middle">json · yaml · table</text>
+  <text x="410" y="343" font-size="10" fill="#64748b" text-anchor="middle">--jq · --all paging</text>
+  <text x="410" y="358" font-size="10" fill="#64748b" text-anchor="middle">masking · exit codes</text>
+
+  <!-- Send: y=414..468 -->
+  <rect x="45" y="414" width="440" height="54" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="265" y="436" font-size="12" fill="#1e40af" text-anchor="middle">Options.Send: the app's sender</text>
+  <text x="265" y="454" font-size="10" fill="#64748b" text-anchor="middle">or commands.HTTPSender (graphqlclient) · token, headers: the app's</text>
+
+  <!-- GraphQL API: y=494..548 -->
+  <rect x="45" y="494" width="440" height="54" rx="6" fill="#d1fae5" stroke="#22c55e"/>
+  <text x="265" y="516" font-size="12" fill="#166534" text-anchor="middle">GraphQL API</text>
+  <text x="265" y="534" font-size="10" fill="#64748b" text-anchor="middle">any endpoint · this repo's examples run mockapi</text>
+
+  <!-- Build column: x=620..840 (centre 730), boxes 30px apart, each sharing at most half its
+       height with a run-time row. -->
+  <!-- Schema: y=135..189 -->
+  <rect x="620" y="135" width="220" height="54" rx="6" fill="#f3e8ff" stroke="#a855f7"/>
+  <text x="730" y="157" font-size="12" fill="#6b21a8" text-anchor="middle">schema/*.graphql</text>
+  <text x="730" y="175" font-size="10" fill="#64748b" text-anchor="middle">SDL files, as globs in Config.Schema</text>
+  <!-- gen/main.go: y=219..327, five lines -->
+  <rect x="620" y="219" width="220" height="108" rx="6" fill="#f3e8ff" stroke="#a855f7"/>
+  <text x="730" y="244" font-size="12" fill="#6b21a8" text-anchor="middle">gen/main.go: go run ./gen</text>
+  <text x="730" y="262" font-size="10" fill="#64748b" text-anchor="middle">commandgen.Generate(Config{Schema,</text>
+  <text x="730" y="277" font-size="10" fill="#64748b" text-anchor="middle">Output, Package, Scalars, Naming},</text>
+  <text x="730" y="292" font-size="10" fill="#64748b" text-anchor="middle">Filter…, Hook…, Templates…)</text>
+  <text x="730" y="307" font-size="10" fill="#64748b" text-anchor="middle">returns a Summary (hints, notes)</text>
+  <!-- cmdlist/: y=357..411 -->
+  <rect x="620" y="357" width="220" height="54" rx="6" fill="#f3e8ff" stroke="#a855f7"/>
+  <text x="730" y="379" font-size="12" fill="#6b21a8" text-anchor="middle">cmdlist/ (generated)</text>
+  <text x="730" y="397" font-size="10" fill="#64748b" text-anchor="middle">commands_gen.go · llms.txt</text>
+  <!-- commandspec: y=441..513, three lines -->
+  <rect x="620" y="441" width="220" height="72" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="730" y="464" font-size="12" fill="#1e293b" text-anchor="middle">commandspec: shared contract</text>
+  <text x="730" y="482" font-size="10" fill="#64748b" text-anchor="middle">List type, flags, formats, exit codes</text>
+  <text x="730" y="497" font-size="10" fill="#9d174d" text-anchor="middle">the runner never imports commandgen</text>
+
+  <!-- Key, below the body: each entry is written in its flow's colour. -->
+  <text x="215" y="592" font-size="10" fill="#1e40af" text-anchor="middle">blue: request, 1 to 4</text>
+  <text x="375" y="592" font-size="10" fill="#166534" text-anchor="middle">green: answer, 5 to 8</text>
+  <text x="535" y="592" font-size="10" fill="#6b21a8" text-anchor="middle">purple: codegen, A to C</text>
+  <text x="695" y="592" font-size="10" fill="#64748b" text-anchor="middle">gray dashed: Go imports</text>
+</svg>

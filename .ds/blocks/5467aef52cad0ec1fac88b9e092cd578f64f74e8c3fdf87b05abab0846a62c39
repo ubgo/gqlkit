@@ -1,0 +1,7 @@
+func checkKey(h *commands.HookCtx) error {
+	key, _ := h.Variables["key"].(string)
+	if len(key) < minKeyLength {
+		return commands.Exit(commandspec.ExitUsage, commandspec.CodeUsage, fmt.Sprintf("the key must be at least %d characters", minKeyLength))
+	}
+	return nil
+}

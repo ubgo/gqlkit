@@ -2,7 +2,7 @@
 
 `gqlkit generate` reads a GraphQL schema in SDL and writes a typed Go client SDK: one builder per query and mutation, one Go type per GraphQL type, and its own HTTP client and batching packages. Use it when you want a Go client for a GraphQL API and you have (or can fetch) its schema. If you would rather drive the generator from a Go program, see [Run the generators from Go code](./programmatic.md).
 
-The runnable version of this page is [`example-cli/generate-go.sh`](../../example-cli/generate-go.sh). It builds the CLIs from this repository, generates into a fresh module, builds the result and calls the API through it.
+The runnable version of this page is [`examples/cli/generate-go.sh`](../../examples/cli/generate-go.sh). It builds the CLIs from this repository, generates into a fresh module, builds the result and calls the API through it.
 
 ## Before you start
 
@@ -36,7 +36,7 @@ gqlkit generate \
 	-c "$EXAMPLE_DIR/go.config.jsonc"
 ```
 
-`$EXAMPLE_DIR/go.config.jsonc` is the example's [config file](../../example-cli/go.config.jsonc); in your project it is usually just `-c config.jsonc`, and you can leave `-c` out if you have no custom scalars to bind.
+`$EXAMPLE_DIR/go.config.jsonc` is the example's [config file](../../examples/cli/go.config.jsonc); in your project it is usually just `-c config.jsonc`, and you can leave `-c` out if you have no custom scalars to bind.
 
 What each flag does:
 
@@ -118,7 +118,7 @@ When the schema changes, run the same command with `--prune`. It deletes generat
 gqlkit generate -s schema.graphql -o ./sdk -m "$(go list -m)/sdk" -c config.jsonc --prune --dry-run
 ```
 
-Real output from `example-cli/out/go-app`, after planting a stale `queries/query_removed.go` and an `old/old.go` with the banner, and a hand-written `queries/helpers.go` without it (progress lines omitted):
+Real output from `examples/cli/out/go-app`, after planting a stale `queries/query_removed.go` and an `old/old.go` with the banner, and a hand-written `queries/helpers.go` without it (progress lines omitted):
 
 ```
 Would prune: old/
@@ -127,14 +127,14 @@ Would prune: queries/query_removed.go
 SDK generated successfully in ./sdk
 ```
 
-Without `--dry-run` the same run prints `Pruned: ...` for the same three entries, removes the emptied `old/` directory, and keeps `helpers.go`. [`example-cli/test.sh`](../../example-cli/test.sh) checks exactly that.
+Without `--dry-run` the same run prints `Pruned: ...` for the same three entries, removes the emptied `old/` directory, and keeps `helpers.go`. [`examples/cli/test.sh`](../../examples/cli/test.sh) checks exactly that.
 
 ## Try it
 
 Start the test server (`task mockapi:run`), then:
 
 ```sh
-./example-cli/generate-go.sh
+./examples/cli/generate-go.sh
 ```
 
 Real output:
@@ -204,7 +204,7 @@ sdk/scalars/scalars.go
 sdk/types/types.go
 ```
 
-A schema with no `Mutation` type produces no `mutations/` directory. To build from several SDL files, see [`example-cli/multi-file-schema.sh`](../../example-cli/multi-file-schema.sh) and the [recipe](../recipes.md#assemble-a-schema-from-several-sdl-files).
+A schema with no `Mutation` type produces no `mutations/` directory. To build from several SDL files, see [`examples/cli/multi-file-schema.sh`](../../examples/cli/multi-file-schema.sh) and the [recipe](../recipes.md#assemble-a-schema-from-several-sdl-files).
 
 ## Pitfalls
 

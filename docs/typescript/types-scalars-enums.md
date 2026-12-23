@@ -7,7 +7,7 @@ The generator turns every named type in your schema into TypeScript: object and 
 - A generated SDK and its `config.jsonc`; see [Getting started — TypeScript, Step 4](../getting-started-typescript.md#step-4-configure-scalar-type-mappings). Every key of `config.jsonc` is listed in [config.jsonc and scalar bindings](../cli/config.md).
 - mockapi running (`task mockapi:run`) for the samples.
 
-Snippets come from [example-ts/cmd/samples/scalars.ts](../../example-ts/cmd/samples/scalars.ts), [example-ts/cmd/samples/enums.ts](../../example-ts/cmd/samples/enums.ts), the codec module [example-ts/codecs/datetime.ts](../../example-ts/codecs/datetime.ts) and the example's [config.jsonc](../../example-ts/cmd/generate/config.jsonc).
+Snippets come from [examples/ts/cmd/samples/scalars.ts](../../examples/ts/cmd/samples/scalars.ts), [examples/ts/cmd/samples/enums.ts](../../examples/ts/cmd/samples/enums.ts), the codec module [examples/ts/codecs/datetime.ts](../../examples/ts/codecs/datetime.ts) and the example's [config.jsonc](../../examples/ts/cmd/generate/config.jsonc).
 
 ## What gets generated
 
@@ -39,7 +39,7 @@ Bindings live under `"bindings"` in `config.jsonc`. A string value is a TypeScri
     // Relay cursor — just an opaque string
     "Cursor": "string",
     // Import DateTime type from luxon, and decode/encode it with the codec in
-    // example-ts/codecs/datetime.ts so the runtime value really is a luxon
+    // examples/ts/codecs/datetime.ts so the runtime value really is a luxon
     // DateTime. codecImport is emitted verbatim and resolved from sdk/scalars/;
     // the .js suffix matches the SDK's own relative imports.
     "DateTime": {
@@ -247,7 +247,7 @@ A field key (`"Todo.priority"`, `"Query.requestHeader"`) beats a type key (`"Tod
 ## Try it
 
 ```bash
-cd example-ts
+cd examples/ts
 npx tsx cmd/samples/scalars.ts
 npx tsx cmd/samples/enums.ts
 ```

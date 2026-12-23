@@ -9,7 +9,7 @@ You want this page when you call a field that takes arguments, send an input obj
 - A generated TypeScript SDK; see [Getting started — TypeScript](../getting-started-typescript.md).
 - mockapi running (`task mockapi:run` from the repo root) to run the sample.
 
-Snippets are quoted from [example-ts/cmd/samples/enums.ts](../../example-ts/cmd/samples/enums.ts). Its setup:
+Snippets are quoted from [examples/ts/cmd/samples/enums.ts](../../examples/ts/cmd/samples/enums.ts). Its setup:
 
 ```ts
 const client = new GraphQLClient(MOCKAPI_ENDPOINT);
@@ -113,7 +113,7 @@ Enum arguments are covered in [Types, scalars and enums](types-scalars-enums.md#
 ## Try it
 
 ```bash
-cd example-ts
+cd examples/ts
 npx tsx cmd/samples/enums.ts
 ```
 

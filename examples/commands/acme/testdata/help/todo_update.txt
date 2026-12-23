@@ -1,0 +1,21 @@
+Update a todo
+
+Usage:
+  acme todo update ID [flags]
+
+Flags:
+      --done                
+      --dry-run             print the request and send nothing
+  -h, --help                help for update
+      --input-json string   The whole UpdateTodoInput; field flags override its fields (JSON, @file or -)
+      --jq string           jq expression over the answer
+      --json                compact JSON (same as -o json)
+      --no-headers          tables without a header row
+  -o, --output string       output format: json, table, yaml
+      --priority int        
+      --select string       GraphQL selection that replaces the default
+      --tags stringArray    
+      --text-file string    the new text, read from a file (a file path, or - for stdin)
+
+Global Flags:
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)

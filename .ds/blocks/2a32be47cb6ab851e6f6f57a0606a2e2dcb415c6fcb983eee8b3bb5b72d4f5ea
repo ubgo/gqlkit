@@ -1,0 +1,20 @@
+func execProgram(c *commands.Ctx) error {
+	if len(c.Passthrough) == 0 {
+		return usage("exec needs a program after --")
+	}
+	ws, err := c.RequireValue(names.ValueWorkspace)
+	if err != nil {
+		return err
+	}
+	project, err := c.RequireValue(names.ValueProject)
+	if err != nil {
+		return err
+	}
+	if c.DryRun() {
+		return c.Print(map[string]any{"run": c.Passthrough, envWorkspace: ws, envProject: project})
+	}
+	cmd := exec.CommandContext(c.Context, c.Passthrough[0], c.Passthrough[1:]...)
+	cmd.Env = append(os.Environ(), envWorkspace+"="+ws, envProject+"="+project)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = c.Stdin, c.Stdout, c.Stderr
+	return commands.PassExit(cmd.Run())
+}

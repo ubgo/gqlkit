@@ -374,7 +374,7 @@ const client = new GraphQLClient("https://your-api.example.com/graphql", {
 
 ## Guides
 
-Task-focused pages, each with a runnable sample in [example-ts/cmd/samples](../example-ts/cmd/samples):
+Task-focused pages, each with a runnable sample in [examples/ts/cmd/samples](../examples/ts/cmd/samples):
 
 - [Client options](typescript/client.md) — auth token, headers, token rotation, per-call cancellation and timeouts, fake fetch for tests.
 - [Selecting fields](typescript/selecting-fields.md) — narrowed result types, nested objects, lists and nullable results.

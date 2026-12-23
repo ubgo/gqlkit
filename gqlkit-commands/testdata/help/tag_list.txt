@@ -1,0 +1,15 @@
+Every tag (a plain list).
+
+Usage:
+  acme tag list [flags]
+
+Flags:
+      --dry-run         print the request and send nothing
+  -h, --help            help for list
+      --jq string       jq expression over the answer
+      --json            compact JSON (same as -o json)
+  -o, --output string   output format: json, table, yaml
+
+Global Flags:
+      --host string      server URL (the app's own flag)
+      --profile string   profile (the app's own flag)

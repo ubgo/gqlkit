@@ -1,0 +1,348 @@
+package commands
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"os"
+	"os/signal"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"golang.org/x/term"
+)
+
+// Handler runs a custom command (mode add or replace).
+type Handler func(ctx *Ctx) error
+
+// Wrapper runs around a generated command (mode wrap); next runs it.
+type Wrapper func(ctx *Ctx, next func() (*Result, error)) (*Result, error)
+
+// Hook runs before each request is sent or after each answer arrives, for
+// the commands the list's Hooks settings switch it on for.
+type Hook func(ctx *HookCtx) error
+
+// Renderer writes a "go" kind output format.
+type Renderer = output.Renderer
+
+// HookOption changes how a hook is registered.
+type HookOption int
+
+// Hook options.
+const (
+	// NeedsSecrets gives a hook the real secret variables instead of a
+	// redacted copy.
+	NeedsSecrets HookOption = iota + 1
+)
+
+// Sender sends one GraphQL request and returns the answer. It is the app's:
+// the server address, the token, headers, retries and timeouts are its
+// business. cmd is the running command (nil for a lookup made outside one),
+// so the sender can read the app's own flags (--host, --profile). A
+// returned *Error keeps its exit code; any other error is exit 8
+// (unavailable). A GraphQL error belongs in Response.Errors, not in err.
+type Sender func(ctx context.Context, cmd *cobra.Command, req Request) (*Response, error)
+
+// ValueFunc gives a named value (List.Values: a workspace id, a project
+// slug, an id looked up from them) from the app: its own flags, config
+// file, env vars, a project file, or a lookup it makes with Query. ok is
+// false when the app has none. It is asked after the value's flag and
+// before its default and fallback. A returned error stops the command (a
+// *Error keeps its exit code); return Query's ErrDryRun as it is, so a dry
+// run lists the lookup instead of sending it.
+type ValueFunc func(ctx context.Context, cmd *cobra.Command, name string) (value string, ok bool, err error)
+
+// FlagName renames, shortens or turns off one translation flag.
+type FlagName = commandspec.FlagSetting
+
+// clashPrefixPattern keeps a clash name a plain long flag.
+var clashPrefixPattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
+// Terminal says which of stdin, stdout and stderr are terminals.
+type Terminal struct{ In, Out, Err bool }
+
+// Options is what the app gives Mount.
+type Options struct {
+	// Send sends every request (required). HTTPSender is a small default.
+	Send Sender
+	// Value fills values from the app's settings (optional).
+	Value ValueFunc
+	// Flags renames, shortens or turns off translation flags, keyed by
+	// their default names (commandspec.FlagOutput, FlagJSON, FlagJQ,
+	// FlagSelect, FlagDryRun, FlagAll, FlagLimit, FlagYes,
+	// FlagShowSecrets, FlagNoHeaders).
+	Flags map[string]FlagName
+	// ClashPrefix is put before a translation flag's name on a command
+	// whose own API argument takes that name (the argument keeps it):
+	// "cli-" by default, so the runner's --output there is --cli-output.
+	ClashPrefix string
+	// MaskSecrets, when it returns true, masks every secret field in every
+	// output format for this run, over --show-secrets and a command whose
+	// Secrets is SecretsShow (an export that prints values on purpose), and
+	// fields named like a secret field in raw API answers. The app decides
+	// when (an environment variable, a flag of its own): an agent's mode
+	// that never puts a secret into its transcript. Nil: off.
+	MaskSecrets func() bool
+	// Version is shown by describe.
+	Version string
+	// Stdin, Stdout and Stderr default to the process's.
+	Stdin          io.Reader
+	Stdout, Stderr io.Writer
+	// Terminal overrides terminal detection (tests).
+	Terminal *Terminal
+	// Now is the clock (tests); time.Now when nil.
+	Now func() time.Time
+}
+
+// App is a command list mounted on an app's root command.
+type App struct {
+	list *commandspec.List
+	root *cobra.Command
+	opts Options
+	inv  *invocation
+
+	in     io.Reader
+	out    io.Writer
+	errOut io.Writer
+	now    func() time.Time
+	// clashPrefix is Options.ClashPrefix or its default.
+	clashPrefix string
+
+	handlers  map[string]Handler
+	wrappers  map[string]Wrapper
+	hooks     map[string]hookReg
+	renderers map[string]output.Renderer
+}
+
+type hookReg struct {
+	fn      Hook
+	secrets bool
+}
+
+// Mount adds the generated commands of list (the List function commandgen
+// generates), with their groups, the translation flags and the describe
+// and api commands, under the app's own root command. The root keeps its
+// own flags and commands (sign-in, --host, --profile); a name or flag of
+// the list that clashes with one of them fails here, naming both, so it is
+// renamed in a generator hook or in Options.Flags. The list is filled
+// with its defaults in place (commandspec.FillList), and one with no
+// App.Name takes the root's name. Run the app with App.Run.
+func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, error) {
+	if root == nil {
+		return nil, errors.New(errPrefix + "Mount needs the app's root command")
+	}
+	if list == nil {
+		return nil, errors.New(errPrefix + "Mount needs a command list")
+	}
+	if opts.Send == nil {
+		return nil, errors.New(errPrefix + "Options.Send is required: the app sends every request")
+	}
+	if list.App.Name == "" {
+		list.App.Name = root.Name()
+	}
+	commandspec.FillList(list)
+	if err := commandspec.ValidateList(list); err != nil {
+		return nil, fmt.Errorf(errPrefix+"command list: %w", err)
+	}
+	for k := range opts.Flags {
+		if !slices.Contains(commandspec.GlobalFlagValues, k) {
+			return nil, fmt.Errorf(errPrefix+"Options.Flags[%q] is not a translation flag (one of %s)", k, strings.Join(commandspec.GlobalFlagValues, ", "))
+		}
+	}
+	a := &App{
+		list: list, root: root, opts: opts,
+		in: opts.Stdin, out: opts.Stdout, errOut: opts.Stderr, now: opts.Now,
+		handlers:  map[string]Handler{},
+		wrappers:  map[string]Wrapper{},
+		hooks:     map[string]hookReg{},
+		renderers: map[string]output.Renderer{},
+	}
+	if a.in == nil {
+		a.in = os.Stdin
+	}
+	if a.out == nil {
+		a.out = os.Stdout
+	}
+	if a.errOut == nil {
+		a.errOut = os.Stderr
+	}
+	if a.now == nil {
+		a.now = time.Now
+	}
+	a.clashPrefix = opts.ClashPrefix
+	if a.clashPrefix == "" {
+		a.clashPrefix = commandspec.ClashPrefix
+	}
+	if !clashPrefixPattern.MatchString(a.clashPrefix) {
+		return nil, fmt.Errorf(errPrefix+"Options.ClashPrefix %q must start with a letter and hold only lowercase letters, digits and hyphens (\"cli-\", \"x-\")", opts.ClashPrefix)
+	}
+	a.inv = newInvocation(a, context.Background())
+	if err := a.inv.mount(root); err != nil {
+		return nil, err
+	}
+	return a, nil
+}
+
+// MustMount is Mount that panics on an error: the list is generated code,
+// so a failure is a build error a test catches.
+func MustMount(root *cobra.Command, list *commandspec.List, opts Options) *App {
+	a, err := Mount(root, list, opts)
+	if err != nil {
+		panic(err)
+	}
+	return a
+}
+
+// Root is the app's root command.
+func (a *App) Root() *cobra.Command { return a.root }
+
+// Handle registers the handler of a custom command (mode add or replace, as
+// the list declares it) by the command's name.
+func (a *App) Handle(name string, h Handler) { a.handlers[name] = h }
+
+// Wrap registers a wrapper around the generated command name, declared
+// with mode "wrap".
+func (a *App) Wrap(name string, w Wrapper) { a.wrappers[name] = w }
+
+// Hook registers a hook by the name the list's Hooks settings use.
+func (a *App) Hook(name string, h Hook, opts ...HookOption) {
+	a.hooks[name] = hookReg{fn: h, secrets: slices.Contains(opts, NeedsSecrets)}
+}
+
+// Format registers the renderer of a FormatGo output format by its Name.
+func (a *App) Format(name string, r Renderer) { a.renderers[name] = r }
+
+func isTTY(v any) bool {
+	f, ok := v.(*os.File)
+	return ok && term.IsTerminal(int(f.Fd()))
+}
+
+// stream names one of the app's three streams.
+type stream int
+
+const (
+	stdin stream = iota
+	stdout
+	stderr
+)
+
+// tty reports whether a stream is a terminal; Options.Terminal, when set,
+// answers instead (tests, and apps that know better).
+func (a *App) tty(s stream) bool {
+	if t := a.opts.Terminal; t != nil {
+		return [...]bool{t.In, t.Out, t.Err}[s]
+	}
+	return isTTY([...]any{a.in, a.out, a.errOut}[s])
+}
+
+// Run runs the app's root command with args (without the program name) and
+// returns the exit code. Any failure, from the app's own commands too, is
+// written as one JSON line on stderr ({"code","message","exit"}), and a
+// refused command line never echoes its arguments (a pasted secret stays
+// out of logs). Run once per Mount.
+func (a *App) Run(args []string) int {
+	if err := a.registrations(); err != nil {
+		panic(err)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	// The first Ctrl-C ends the run in order (exit 130). A second one kills
+	// the program, should a hook or a --jq loop not stop.
+	defer context.AfterFunc(ctx, stop)()
+	inv := a.inv
+	inv.ctx = ctx
+	root := a.root
+	root.SilenceErrors, root.SilenceUsage = true, true
+	root.SetArgs(args)
+	root.SetIn(a.in)
+	root.SetOut(a.out)
+	root.SetErr(a.errOut)
+	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
+		return usage("%s", safeFlagError(err))
+	})
+	started := false
+	markStarted(root, &started)
+	cmd, err := root.ExecuteContextC(ctx)
+	if err == nil {
+		return commandspec.ExitOK
+	}
+	if !started && !isOurs(err) {
+		// cobra refused the command line before any command ran: an
+		// unknown command or a wrong number of arguments. Its message
+		// quotes the argument, which may be a pasted secret, so say what
+		// is wrong without it.
+		err = argsError(cmd, err)
+	}
+	if ctx.Err() != nil {
+		err = &Error{Code: commandspec.CodeInterrupted, Message: "interrupted", Exit: commandspec.ExitInterrupted}
+	}
+	e, code := toError(err)
+	if e != nil {
+		writeError(a.errOut, root.Name(), e, a.tty(stderr))
+	}
+	return code
+}
+
+// markStarted sets *started when cobra gets past the command line and runs
+// a command's persistent pre-run, which comes after its argument checks.
+// Cobra runs only the nearest persistent pre-run of the command it runs, so
+// every command that has one is wrapped, and the root always: otherwise an
+// app command with its own would have its errors read as a refused command
+// line.
+func markStarted(c *cobra.Command, started *bool) {
+	for _, sub := range c.Commands() {
+		markStarted(sub, started)
+	}
+	pre, preRun := c.PersistentPreRunE, c.PersistentPreRun
+	if c.HasParent() && pre == nil && preRun == nil {
+		return
+	}
+	c.PersistentPreRun = nil
+	c.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
+		*started = true
+		switch {
+		case pre != nil:
+			return pre(cmd, args)
+		case preRun != nil:
+			preRun(cmd, args)
+		}
+		return nil
+	}
+}
+
+// argsError rewrites cobra's argument errors without the arguments.
+func argsError(cmd *cobra.Command, err error) error {
+	path := "the command"
+	if cmd != nil {
+		path = cmd.CommandPath()
+	}
+	msg := err.Error()
+	switch {
+	case strings.HasPrefix(msg, "unknown command"):
+		if cmd != nil && cmd.HasSubCommands() {
+			return usage("unknown command for %s; run `%s --help` to list them", path, path)
+		}
+		return usage("%s takes no arguments; run `%s --help`", path, path)
+	case strings.HasPrefix(msg, "accepts "), strings.HasPrefix(msg, "requires "), strings.HasPrefix(msg, "received "):
+		// "accepts 1 arg(s), received 2": counts only, no values.
+		return usage("%s %s", path, msg)
+	}
+	return usage("invalid arguments for %s; run `%s --help`", path, path)
+}
+
+// isOurs reports whether err is already an *Error or a silent exit.
+func isOurs(err error) bool {
+	var e *Error
+	var x *exitError
+	return errors.As(err, &e) || errors.As(err, &x)
+}
+
+// sortedKeys is a map's keys in order.
+func sortedKeys[V any](m map[string]V) []string { return slices.Sorted(maps.Keys(m)) }

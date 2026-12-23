@@ -1,0 +1,21 @@
+func extensions(m *commandgen.Model) error {
+	if err := m.Edit("widget", func(c *commandspec.Command) error {
+		c.Name, c.Summary = names.CommandShow, "Show a widget with its web address"
+		c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace}
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := m.Edit("deleteWidget", func(c *commandspec.Command) error {
+		c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap}
+		return nil
+	}); err != nil {
+		return err
+	}
+	m.Hooks.Before = []commandspec.HookRef{
+		{Hook: names.HookAudit, Commands: []string{"*"}},
+		{Hook: names.HookCheckKey, Commands: []string{names.CommandSetKey}},
+	}
+	m.Hooks.After = []commandspec.HookRef{{Hook: names.HookSpelling, Commands: []string{"widget *"}}}
+	return nil
+}

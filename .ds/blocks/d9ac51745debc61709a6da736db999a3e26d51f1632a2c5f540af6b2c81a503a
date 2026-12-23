@@ -1,0 +1,6 @@
+func badNoFlag(m *commandgen.Model) error {
+	return m.Edit("salesReport", func(c *commandspec.Command) error {
+		c.NoFlags = append(c.NoFlags, "dryrun")
+		return nil
+	})
+}

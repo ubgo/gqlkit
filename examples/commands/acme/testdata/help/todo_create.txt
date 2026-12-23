@@ -1,0 +1,21 @@
+Create a todo
+
+Usage:
+  acme todo create [flags]
+
+Flags:
+      --dry-run             print the request and send nothing
+  -h, --help                help for create
+      --input-json string   The whole NewTodo; field flags override its fields (JSON, @file or -)
+      --jq string           jq expression over the answer
+      --json                compact JSON (same as -o json)
+      --no-headers          tables without a header row
+  -o, --output string       output format: json, table, yaml
+      --priority int        
+      --select string       GraphQL selection that replaces the default
+      --tags stringArray    
+      --text string         (required)
+      --user-id string      (required)
+
+Global Flags:
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)

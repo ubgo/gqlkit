@@ -1,0 +1,1 @@
+gqlkit-commands: widget list: translation flag --jq clashes with a flag of the app; rename or turn it off with Options.Flags["jq"]; api graphql: translation flag --jq clashes with a flag of the app; rename or turn it off with Options.Flags["jq"]

@@ -1,0 +1,179 @@
+// Package output writes a command's answer in the selected format (json,
+// yaml, table, keyvalue, lines, template, go) and masks secret fields.
+//
+// Answers are decoded with object key order kept (Object), so JSON and YAML
+// print fields in the order the server sent them, which is the schema's
+// selection order.
+package output
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+)
+
+// Object is a JSON object that keeps its key order.
+type Object struct {
+	Keys   []string
+	Values map[string]any
+}
+
+// Get returns a key's value.
+func (o *Object) Get(k string) (any, bool) {
+	v, ok := o.Values[k]
+	return v, ok
+}
+
+// Set sets a key, appending it when new.
+func (o *Object) Set(k string, v any) {
+	if _, ok := o.Values[k]; !ok {
+		o.Keys = append(o.Keys, k)
+	}
+	o.Values[k] = v
+}
+
+// MarshalJSON writes the keys in order.
+func (o *Object) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	buf.WriteByte('{')
+	for i, k := range o.Keys {
+		if i > 0 {
+			buf.WriteByte(',')
+		}
+		kb, err := marshal(k)
+		if err != nil {
+			return nil, err
+		}
+		buf.Write(kb)
+		buf.WriteByte(':')
+		vb, err := marshal(o.Values[k])
+		if err != nil {
+			return nil, err
+		}
+		buf.Write(vb)
+	}
+	buf.WriteByte('}')
+	return buf.Bytes(), nil
+}
+
+// marshal is json.Marshal without HTML escaping.
+func marshal(v any) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimRight(buf.Bytes(), "\n"), nil
+}
+
+// Decode reads JSON keeping object key order. Numbers stay json.Number so
+// large ids are not rounded.
+func Decode(raw []byte) (any, error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	v, err := decodeValue(dec)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("unexpected data after the JSON value")
+	}
+	return v, nil
+}
+
+func decodeValue(dec *json.Decoder) (any, error) {
+	tok, err := dec.Token()
+	if err != nil {
+		return nil, err
+	}
+	switch t := tok.(type) {
+	case json.Delim:
+		switch t {
+		case '{':
+			o := &Object{Values: map[string]any{}}
+			for dec.More() {
+				kt, err := dec.Token()
+				if err != nil {
+					return nil, err
+				}
+				k, _ := kt.(string)
+				v, err := decodeValue(dec)
+				if err != nil {
+					return nil, err
+				}
+				o.Set(k, v)
+			}
+			if _, err := dec.Token(); err != nil {
+				return nil, err
+			}
+			return o, nil
+		case '[':
+			arr := []any{}
+			for dec.More() {
+				v, err := decodeValue(dec)
+				if err != nil {
+					return nil, err
+				}
+				arr = append(arr, v)
+			}
+			if _, err := dec.Token(); err != nil {
+				return nil, err
+			}
+			return arr, nil
+		}
+		return nil, fmt.Errorf("unexpected %v", t)
+	default:
+		return t, nil
+	}
+}
+
+// Plain turns an ordered value into plain maps and numbers (jqx.Number),
+// the shape gojq and column functions take.
+func Plain(v any) any {
+	switch t := v.(type) {
+	case *Object:
+		m := make(map[string]any, len(t.Keys))
+		for _, k := range t.Keys {
+			m[k] = Plain(t.Values[k])
+		}
+		return m
+	case []any:
+		out := make([]any, len(t))
+		for i, x := range t {
+			out[i] = Plain(x)
+		}
+		return out
+	case json.Number:
+		return jqx.Number(t)
+	}
+	return v
+}
+
+// Clone deep-copies an ordered value.
+func Clone(v any) any {
+	switch t := v.(type) {
+	case *Object:
+		o := &Object{Keys: append([]string(nil), t.Keys...), Values: make(map[string]any, len(t.Values))}
+		for k, x := range t.Values {
+			o.Values[k] = Clone(x)
+		}
+		return o
+	case []any:
+		out := make([]any, len(t))
+		for i, x := range t {
+			out[i] = Clone(x)
+		}
+		return out
+	case map[string]any:
+		m := make(map[string]any, len(t))
+		for k, x := range t {
+			m[k] = Clone(x)
+		}
+		return m
+	}
+	return v
+}

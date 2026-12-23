@@ -1,0 +1,9 @@
+func formats(m *commandgen.Model) error {
+	m.Output.Formats = map[string]*commandspec.Format{
+		names.FormatKeys:     {Kind: commandspec.FormatLines, Path: ".key"},
+		names.FormatReport:   {Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.key}} is seen by {{len .environments}} environment(s)\n{{end}}"},
+		names.FormatMarkdown: {Kind: commandspec.FormatGo},
+	}
+	m.Output.Table.MaxColumns = 3
+	return nil
+}

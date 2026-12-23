@@ -1,0 +1,83 @@
+package commands
+
+import (
+	"bufio"
+	"context"
+
+	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// globals holds the parsed translation flags.
+type globals struct {
+	output      string
+	json        bool
+	jq          string
+	selectSet   string
+	all         bool
+	limit       int
+	yes         bool
+	dryRun      bool
+	showSecrets bool
+	noHeaders   bool
+}
+
+// invocation is the state of one run: parsed flags and per-run caches.
+type invocation struct {
+	app  *App
+	ctx  context.Context
+	list *commandspec.List
+	g    globals
+	// cmd is the running cobra command, handed to Send and Value.
+	cmd *cobra.Command
+	// written is the document when the person wrote (part of) it: api
+	// graphql, --select. Masking follows its aliases.
+	written    string
+	stdin      *bufio.Reader // over the app's stdin, made on first use (reader)
+	stdinTaken string        // the input that read all of stdin, so a second one is refused
+	stdinText  string        // what it read
+
+	flags Flags // the running command's flags
+
+	values   map[string]resolvedValue
+	resolved map[string]any
+	lookups  []dryLookup // dry-run: requests a real run would make first
+	// answers caches lookup answers by document and variables, so values
+	// whose fallbacks share one query send it once per run.
+	answers map[string]any
+	// ours are the group commands the runner made (an app's own command
+	// of the same name is a clash).
+	ours map[*cobra.Command]bool
+	// mounted is the name each translation flag got on each command
+	// (renamed by Options.Flags, or moved aside by a clash), so messages
+	// name the flag as the person types it.
+	mounted map[*cobra.Command]map[string]string
+}
+
+func newInvocation(a *App, ctx context.Context) *invocation {
+	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, ours: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}}
+}
+
+// flag is a translation flag's name and short form; on is false when the
+// app turned it off.
+func (inv *invocation) flag(name string) (string, string, bool) {
+	return commandspec.FlagFor(inv.app.opts.Flags, name)
+}
+
+// flagText is a translation flag as the running command mounted it
+// ("--force" for a renamed --yes); ok is false when the command does not
+// have it (turned off, or not added there).
+func (inv *invocation) flagText(flag string) (string, bool) {
+	name, ok := inv.mounted[inv.cmd][flag]
+	if !ok {
+		return "--" + flag, false
+	}
+	return "--" + name, true
+}
+
+// flagName is flagText without the ok, for messages about a flag that was
+// given (so it is mounted).
+func (inv *invocation) flagName(flag string) string {
+	s, _ := inv.flagText(flag)
+	return s
+}

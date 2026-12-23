@@ -6,12 +6,12 @@ You want this page when you read a generated type and wonder why a field is a po
 
 ## Before you start
 
-- A generated Go SDK; the snippets use [`example-go-mockapi/sdk`](../../example-go-mockapi/sdk).
+- A generated Go SDK; the snippets use [`examples/go-mockapi/sdk`](../../examples/go-mockapi/sdk).
 - To run the example: mockapi on `http://localhost:8081/query` (`task mockapi:run`).
 
 ## Step 1 — Read a generated struct
 
-From [`sdk/types/types.go`](../../example-go-mockapi/sdk/types/types.go), generated from `type Todo implements Node { id: ID!  text: String!  done: Boolean!  priority: Int  tags: [String!]!  user: User!  createdAt: DateTime!  metadata: Metadata  parent: Todo }`:
+From [`sdk/types/types.go`](../../examples/go-mockapi/sdk/types/types.go), generated from `type Todo implements Node { id: ID!  text: String!  done: Boolean!  priority: Int  tags: [String!]!  user: User!  createdAt: DateTime!  metadata: Metadata  parent: Todo }`:
 
 ```go
 // Todo represents the GraphQL type Todo
@@ -59,11 +59,11 @@ These scalars need no configuration ([`typegql.go`](../../gqlkit/pkg/typegql/typ
 | `Time` | `time.Time` |
 | `JSON` | `json.RawMessage` |
 
-Any other custom scalar with no binding becomes `any` (`Metadata = any` in [`sdk/scalars/scalars.go`](../../example-go-mockapi/sdk/scalars/scalars.go)) and decodes into whatever `encoding/json` builds: a `map[string]interface{}` for an object, `float64` for a number.
+Any other custom scalar with no binding becomes `any` (`Metadata = any` in [`sdk/scalars/scalars.go`](../../examples/go-mockapi/sdk/scalars/scalars.go)) and decodes into whatever `encoding/json` builds: a `map[string]interface{}` for an object, `float64` for a number.
 
 ## Step 3 — Map your own scalars
 
-Bind a scalar to any Go type with `bindings` in the config file you pass with `-c`. The value is the type's full import path and name. From [`cmd/generate/config.jsonc`](../../example-go-mockapi/cmd/generate/config.jsonc):
+Bind a scalar to any Go type with `bindings` in the config file you pass with `-c`. The value is the type's full import path and name. From [`cmd/generate/config.jsonc`](../../examples/go-mockapi/cmd/generate/config.jsonc):
 
 ```jsonc
 {
@@ -96,7 +96,7 @@ Bind a scalar to any Go type with `bindings` in the config file you pass with `-
 
 (The `inputs` section is about input fields, not scalars; see [Arguments and inputs: Step 5](arguments-and-inputs.md#step-5--send-an-explicit-null-with-optt).) A third-party type works the same way: `"UUID": { "model": "github.com/google/uuid.UUID" }` imports `github.com/google/uuid` in the generated code; your module must then require that package. The bound type must decode from the JSON the server sends: `time.Time` expects an RFC 3339 string.
 
-The example reads three kinds of scalar back. From [`cmd/enums-and-inputs/main.go`](../../example-go-mockapi/cmd/enums-and-inputs/main.go):
+The example reads three kinds of scalar back. From [`cmd/enums-and-inputs/main.go`](../../examples/go-mockapi/cmd/enums-and-inputs/main.go):
 
 ```go
 // scalarTypes prints the Go type each kind of scalar decodes into:
@@ -161,7 +161,7 @@ So a zero value can mean "the server said zero", "the server said null" (for a p
 
 - **Names are exported.** `Todo` stays `Todo`; lowercase names such as Hasura's `order_by` and `timestamptz` become `Order_by` and `Timestamptz`, and leading underscores are dropped (`_Service` becomes `Service`) so every type is reachable from your package. Enum values become `<Type><PascalCaseValue>`: `order_by` value `asc` is `enums.Order_byAsc`.
 - **Names never collide.** When two schema names map to the same Go name, or a schema name matches a method the SDK defines itself (a field or argument named `select` next to the builder's `Select`), the later one gets a `_` suffix: `Select_`, then `Select__` ([`naming.go`](../../gqlkit/pkg/clientgen/naming.go)). The SDK's own method names never change. The same rule covers names the generator builds by adding a suffix to a type name: if a schema type is already called `SubscriptionDiscountValue`, the wrapper for union `SubscriptionDiscount` is `SubscriptionDiscountValue_`, and if object `NewTodo` takes the name `NewTodoFields`, the selector of `Todo` is `TodoFields_` with constructor `NewTodoFields_` ([`derived_names.go`](../../gqlkit/pkg/clientgen/derived_names.go)). Schema type names themselves never change.
-- **Descriptions become doc comments.** A type, input, enum or interface description is the doc comment of that declaration, so `go doc` and editors show it; a field or enum-value description is written above that field or constant, as on `Parent` above. A query or mutation's description becomes its builder's doc comment (`NodeBuilder Relay-style lookup by typed ID ...` in [`query_node.go`](../../example-go-mockapi/sdk/queries/query_node.go)).
+- **Descriptions become doc comments.** A type, input, enum or interface description is the doc comment of that declaration, so `go doc` and editors show it; a field or enum-value description is written above that field or constant, as on `Parent` above. A query or mutation's description becomes its builder's doc comment (`NodeBuilder Relay-style lookup by typed ID ...` in [`query_node.go`](../../examples/go-mockapi/sdk/queries/query_node.go)).
 
 From a scratch schema with `"Sort order." enum order_by { "Ascending." asc desc }`, the generator emits:
 
@@ -181,7 +181,7 @@ const (
 
 ```bash
 task mockapi:run                          # in another terminal
-cd example-go-mockapi && go run ./cmd/enums-and-inputs
+cd examples/go-mockapi && go run ./cmd/enums-and-inputs
 ```
 
 The last lines of the output are the scalar types, and the "Unselected" block shows Step 4:
@@ -220,4 +220,4 @@ serverInfo: raw JSON, valid=true
 - [Arguments and inputs](arguments-and-inputs.md): the `inputs` and `enums` packages on the way in.
 - [Selecting fields](selecting-fields.md): filling the struct.
 - [Getting started — Go: Step 3](../getting-started-go.md#step-3-configure-scalar-type-mappings): the config file in the setup flow.
-- Runnable example: [`example-go-mockapi/cmd/enums-and-inputs`](../../example-go-mockapi/cmd/enums-and-inputs).
+- Runnable example: [`examples/go-mockapi/cmd/enums-and-inputs`](../../examples/go-mockapi/cmd/enums-and-inputs).

@@ -1,0 +1,154 @@
+# shapes: a synthetic schema with every GraphQL shape the generator meets.
+# Names are made up (widgets, gadgets); nothing here is a real API.
+
+scalar Time
+scalar JSON
+scalar Cursor
+
+"""How a widget is shown."""
+enum Visibility {
+  PUBLIC
+  PRIVATE
+  "Use PRIVATE."
+  HIDDEN @deprecated(reason: "Use PRIVATE.")
+}
+
+"""Anything with an id."""
+interface Node {
+  id: ID!
+}
+
+"""Anything that has a name."""
+interface Named {
+  name: String!
+}
+
+type Widget implements Node & Named {
+  id: ID!
+  name: String!
+  sizeCm: Float
+  count: Int!
+  active: Boolean!
+  visibility: Visibility!
+  tags: [String!]!
+  meta: JSON
+  createdAt: Time!
+  "Old size in inches."
+  sizeIn: Float @deprecated(reason: "Use sizeCm.")
+  owner: Owner
+  parts: [Part!]!
+}
+
+type Gadget implements Node & Named {
+  id: ID!
+  name: String!
+  battery: Int
+}
+
+type Owner {
+  id: ID!
+  email: String!
+  token: String
+}
+
+type Part {
+  id: ID!
+  label: String!
+}
+
+"""A widget or a gadget."""
+union Thing = Widget | Gadget
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type WidgetEdge {
+  cursor: String!
+  node: Widget!
+}
+
+type WidgetConnection {
+  edges: [WidgetEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type GadgetConnection {
+  nodes: [Gadget!]!
+  pageInfo: PageInfo!
+}
+
+type GadgetPage {
+  items: [Gadget!]!
+  nextCursor: Cursor
+}
+
+"""A size range, nested in the widget filter."""
+input SizeRange {
+  min: Float
+  max: Float
+}
+
+input WidgetFilter {
+  name: String
+  visibility: Visibility
+  tags: [String!]
+  size: SizeRange
+  "Created after this time."
+  after: Time
+}
+
+input WidgetInput {
+  name: String!
+  count: Int = 1
+  visibility: Visibility = PUBLIC
+  tags: [String!]
+  meta: JSON
+  size: SizeRange
+  parts: [PartInput!]
+}
+
+input PartInput {
+  label: String!
+}
+
+input PageInput {
+  limit: Int
+  offset: Int
+}
+
+"""Clashes: a filter field and an input field share a name with each other and with a global flag."""
+input LimitFilter {
+  limit: Int
+  name: String
+}
+
+type Query {
+  """One widget by id; null when there is none."""
+  widget(id: ID!): Widget
+  """Widgets in Relay pages."""
+  widgets(first: Int, after: String, filter: WidgetFilter): WidgetConnection!
+  gadgets(first: Int, after: String): GadgetConnection!
+  gadgetPage(limit: Int, cursor: Cursor): GadgetPage!
+  widgetsByOffset(page: PageInput): [Widget!]!
+  things(term: String!): [Thing!]!
+  node(id: ID!): Node
+  named: [Named!]!
+  widgetCount(visibility: [Visibility!]): Int!
+  serverTime: Time!
+  settings: JSON
+  viewer: Owner!
+  oldWidgets: [Widget!]! @deprecated(reason: "Use widgets.")
+  clash(filter: LimitFilter, other: LimitFilter): [Widget!]!
+}
+
+type Mutation {
+  createWidget(input: WidgetInput!): Widget!
+  updateWidget(id: ID!, input: WidgetInput!): Widget
+  deleteWidget(id: ID!): Boolean!
+  setOwnerToken(ownerId: ID!, token: String!): Owner!
+  archiveAllWidgets: Int!
+  ping: String!
+}

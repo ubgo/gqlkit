@@ -1,0 +1,14 @@
+func Options() []commandgen.Option {
+	return []commandgen.Option{
+		commandgen.FilterArgs(dropProxyArgs),
+		commandgen.FilterFields(dropStaffFields),
+		commandgen.Hook(App),
+		commandgen.Hook(Names),
+		commandgen.Hook(Positions),
+		commandgen.Hook(Safety),
+		commandgen.Hook(Trim),
+		commandgen.Hook(Documents),
+		commandgen.Templates(CommandsMarkdown),
+		commandgen.RequireHelp(),
+	}
+}

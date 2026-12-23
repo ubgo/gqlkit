@@ -506,7 +506,7 @@ client := graphqlclient.NewClient(
 
 ## Go guides
 
-One page per topic, each with a runnable example in [`example-go-mockapi/cmd`](../example-go-mockapi/cmd) that is tested against mockapi:
+One page per topic, each with a runnable example in [`examples/go-mockapi/cmd`](../examples/go-mockapi/cmd) that is tested against mockapi:
 
 - [Client](go/client.md): auth token, headers, custom `http.Client`, timeouts and cancellation
 - [Selecting fields](go/selecting-fields.md): nested objects, self-referencing fields, interfaces and unions

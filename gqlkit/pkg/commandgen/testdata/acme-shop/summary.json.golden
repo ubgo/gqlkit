@@ -1,0 +1,22 @@
+{
+  "paged": [
+    {
+      "command": "customer list",
+      "field": "customers",
+      "style": "cursor"
+    },
+    {
+      "command": "order list",
+      "field": "orders",
+      "style": "relay"
+    },
+    {
+      "command": "product list",
+      "field": "products",
+      "style": "offset"
+    }
+  ],
+  "unpaged": [],
+  "hints": [],
+  "notes": []
+}

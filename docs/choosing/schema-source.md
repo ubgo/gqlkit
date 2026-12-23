@@ -10,11 +10,11 @@ Find out two things about the API: whether introspection is enabled on the endpo
 
 | You have | Do this | Guide | Example |
 | --- | --- | --- | --- |
-| A live endpoint with introspection on | `gqlkit-sdl fetch --url ... -o schema.graphql` | [Fetch a schema](../cli/fetch-schema.md) | [`fetch-and-filter.sh`](../../example-cli/fetch-and-filter.sh) |
-| A live endpoint that needs a token | Same, with `-H "Authorization: Bearer ..."` | [Fetch a schema: headers](../cli/fetch-schema.md#step-2-send-headers) | [`fetch-and-filter.sh`](../../example-cli/fetch-and-filter.sh) step 5 |
-| A huge vendor endpoint | Fetch with `--only-*` / `--exclude-*` and `--remove-unused` | [Filter a schema](../cli/filter-schema.md) | [`fetch-and-filter.sh`](../../example-cli/fetch-and-filter.sh) steps 3-4 |
-| A `.graphql` SDL file from the API owner | Pass it to `-s` directly; no fetch needed | [Generate a Go SDK](../cli/generate-go.md) | [`generate-go.sh`](../../example-cli/generate-go.sh) |
-| The schema split across several SDL files (your own server's source) | Pass a quoted glob: `-s './schema/*.graphql'` | [Recipe](../recipes.md#assemble-a-schema-from-several-sdl-files) | [`multi-file-schema.sh`](../../example-cli/multi-file-schema.sh) |
+| A live endpoint with introspection on | `gqlkit-sdl fetch --url ... -o schema.graphql` | [Fetch a schema](../cli/fetch-schema.md) | [`fetch-and-filter.sh`](../../examples/cli/fetch-and-filter.sh) |
+| A live endpoint that needs a token | Same, with `-H "Authorization: Bearer ..."` | [Fetch a schema: headers](../cli/fetch-schema.md#step-2-send-headers) | [`fetch-and-filter.sh`](../../examples/cli/fetch-and-filter.sh) step 5 |
+| A huge vendor endpoint | Fetch with `--only-*` / `--exclude-*` and `--remove-unused` | [Filter a schema](../cli/filter-schema.md) | [`fetch-and-filter.sh`](../../examples/cli/fetch-and-filter.sh) steps 3-4 |
+| A `.graphql` SDL file from the API owner | Pass it to `-s` directly; no fetch needed | [Generate a Go SDK](../cli/generate-go.md) | [`generate-go.sh`](../../examples/cli/generate-go.sh) |
+| The schema split across several SDL files (your own server's source) | Pass a quoted glob: `-s './schema/*.graphql'` | [Recipe](../recipes.md#assemble-a-schema-from-several-sdl-files) | [`multi-file-schema.sh`](../../examples/cli/multi-file-schema.sh) |
 | Only an introspection `schema.json` | Convert it to SDL first (below) | this page | none |
 | A production endpoint with introspection off | Ask for the SDL, or fetch from a staging endpoint that allows introspection | [Recipe: debug a failing fetch](../recipes.md#debug-a-failing-introspection-fetch) | none |
 
@@ -27,7 +27,7 @@ Find out two things about the API: whether introspection is enabled on the endpo
 
 ## Try it
 
-`example-cli/test.sh` checks both sides of this choice: the fetched SDL and the multi-file glob generate, and an introspection JSON file is refused:
+`examples/cli/test.sh` checks both sides of this choice: the fetched SDL and the multi-file glob generate, and an introspection JSON file is refused:
 
 ```
 == failure modes

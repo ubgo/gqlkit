@@ -7,7 +7,7 @@ Underneath every generated builder are three public pieces of `gqlkit-ts`: `Grap
 - `gqlkit-ts` installed. The generated SDK is optional for raw queries.
 - mockapi running (`task mockapi:run`) for the sample.
 
-Snippets are quoted from [example-ts/cmd/samples/low-level.ts](../../example-ts/cmd/samples/low-level.ts), which imports:
+Snippets are quoted from [examples/ts/cmd/samples/low-level.ts](../../examples/ts/cmd/samples/low-level.ts), which imports:
 
 ```ts
 import assert from "node:assert/strict";
@@ -93,7 +93,7 @@ async function baseBuilder(): Promise<void> {
 ## Try it
 
 ```bash
-cd example-ts
+cd examples/ts
 npx tsx cmd/samples/low-level.ts
 ```
 

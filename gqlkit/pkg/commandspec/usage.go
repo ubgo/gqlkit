@@ -1,0 +1,49 @@
+package commandspec
+
+import "strings"
+
+// Usage is name with what a command takes by position after it: "show ID",
+// "exec [-- ARGS...]". The help and llms.txt print the same line.
+func Usage(name string, c *Command) string {
+	for _, a := range c.Args {
+		if a.Positional > 0 {
+			name += " " + EnvName(a.Name)
+			if a.Variadic {
+				name += "..."
+			}
+		}
+	}
+	if c.Custom != nil {
+		for _, p := range c.Custom.Positional {
+			name += " " + p
+		}
+		if c.Custom.Passthrough {
+			name += " [-- ARGS...]"
+		}
+	}
+	return name
+}
+
+// ArgNotes is what a person must know to give an argument, beside its
+// description: that it is required, its choices, and how a file or JSON is
+// given. The help and llms.txt print the same notes.
+func ArgNotes(l *List, a *Arg) []string {
+	var notes []string
+	if a.Needed() {
+		notes = append(notes, "required")
+	}
+	if len(a.Choices) > 0 {
+		notes = append(notes, "one of "+strings.Join(a.Choices, "|"))
+	}
+	if a.File {
+		notes = append(notes, "a file path, or - for stdin")
+	}
+	if a.Kind == ArgObject || a.Kind == ArgJSON {
+		if ref := OrDefault(l.Flags.FileRef, ""); ref != "" {
+			notes = append(notes, "JSON, "+ref+"file or -")
+		} else {
+			notes = append(notes, "JSON, or - for stdin")
+		}
+	}
+	return notes
+}

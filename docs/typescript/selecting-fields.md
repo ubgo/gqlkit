@@ -9,7 +9,7 @@ You want this page to understand what `.select()` returns, how nested objects, l
 - A generated TypeScript SDK. See [Getting started — TypeScript](../getting-started-typescript.md).
 - `strict: true` in your `tsconfig.json`. Narrowing works without it, but `null` is only enforced with `strictNullChecks`.
 
-The runnable snippets are quoted from [example-ts/cmd/samples/main.ts](../../example-ts/cmd/samples/main.ts) and [example-ts/cmd/samples/selecting.ts](../../example-ts/cmd/samples/selecting.ts) (both run against mockapi) and [example-ts/cmd/samples/type-test.ts](../../example-ts/cmd/samples/type-test.ts) (compile-time checks, no server).
+The runnable snippets are quoted from [examples/ts/cmd/samples/main.ts](../../examples/ts/cmd/samples/main.ts) and [examples/ts/cmd/samples/selecting.ts](../../examples/ts/cmd/samples/selecting.ts) (both run against mockapi) and [examples/ts/cmd/samples/type-test.ts](../../examples/ts/cmd/samples/type-test.ts) (compile-time checks, no server).
 
 ## Step 1 — Select scalar fields
 
@@ -196,7 +196,7 @@ async function interfaceResult(): Promise<void> {
 ## Try it
 
 ```bash
-cd example-ts
+cd examples/ts
 npx tsc --noEmit          # type-checks type-test.ts and every sample, no server needed
 npx tsx cmd/samples/main.ts   # runs the tour against mockapi
 npx tsx cmd/samples/selecting.ts

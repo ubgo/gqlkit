@@ -1,0 +1,25 @@
+List todos
+
+Usage:
+  acme todo list [flags]
+
+Flags:
+      --all                      follow every page
+      --dry-run                  print the request and send nothing
+      --filter-json string       The whole TodoFilter; field flags override its fields (JSON, @file or -)
+      --has-tag string           
+  -h, --help                     help for list
+      --jq string                jq expression over the answer
+      --json                     compact JSON (same as -o json)
+      --limit int                stop after N items
+      --min-priority int         
+      --no-headers               tables without a header row
+      --offset int               
+      --open                     only todos not done
+  -o, --output string            output format: json, table, yaml
+      --pagination-json string   The whole PaginationInput; field flags override its fields (JSON, @file or -)
+      --select string            GraphQL selection that replaces the default
+      --text-contains string
+
+Global Flags:
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)

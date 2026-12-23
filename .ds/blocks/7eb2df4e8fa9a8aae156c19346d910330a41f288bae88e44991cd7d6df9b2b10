@@ -1,0 +1,20 @@
+func appValue(getenv func(string) string) commands.ValueFunc {
+	return func(ctx context.Context, _ *cobra.Command, name string) (string, bool, error) {
+		switch name {
+		case names.ValueWorkspace:
+			ws := getenv(envWorkspace)
+			return ws, ws != "", nil
+		case names.ValueMe:
+			data, err := commands.Query(ctx, "query { me { id } }", nil)
+			if err != nil {
+				return "", false, err // commands.ErrDryRun included: return it as it is
+			}
+			var answer struct{ Me struct{ ID string } }
+			if err := json.Unmarshal(data, &answer); err != nil {
+				return "", false, err
+			}
+			return answer.Me.ID, answer.Me.ID != "", nil
+		}
+		return "", false, nil
+	}
+}

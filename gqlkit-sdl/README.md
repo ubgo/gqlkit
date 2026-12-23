@@ -3,7 +3,7 @@
 `gqlkit-sdl` fetches a GraphQL schema from a live endpoint by introspection and writes it as SDL (Schema Definition Language), the format [`gqlkit`](../gqlkit/README.md) generates SDKs from. It can also filter the schema down to the operations you use and prune the types nothing reaches any more, which keeps an SDK for a large vendor API small.
 
 - Step-by-step guides: [Fetch a schema](../docs/cli/fetch-schema.md) and [Filter a schema](../docs/cli/filter-schema.md).
-- Runnable: [`example-cli/fetch-and-filter.sh`](../example-cli/fetch-and-filter.sh) runs every flag on this page against the local test server.
+- Runnable: [`examples/cli/fetch-and-filter.sh`](../examples/cli/fetch-and-filter.sh) runs every flag on this page against the local test server.
 - Every flag with captured output: [CLI reference](../docs/cli-reference.md#gqlkit-sdl). Release history: [CHANGELOG](./CHANGELOG.md).
 - Not sure whether to fetch at all? [Where the schema comes from](../docs/choosing/schema-source.md).
 

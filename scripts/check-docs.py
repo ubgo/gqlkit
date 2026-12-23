@@ -10,12 +10,15 @@ Checks:
   links    — every relative link resolves to a file on disk
   anchors  — every in-page `#anchor` matches a heading, using GitHub's
              own slug algorithm (lowercase, strip punctuation, spaces to
-             hyphens); GitHub silently scrolls nowhere when it misses
+             hyphens); GitHub silently scrolls nowhere when it misses.
+             Links to a heading of another page are checked the same way
   hr       — no `---` thematic breaks: they are parsed as YAML frontmatter
              delimiters by some renderers (macOS Quick Look) and break the
              page outright
   wrap     — no hard-wrapped prose; paragraphs must be one physical line so
              the renderer controls wrapping
+  one-home — the exit-code table is in exactly one page of docs/commands;
+             it was in two and they drifted apart
 
 Exit code is 1 if any check fails, so it can gate CI.
 """
@@ -105,14 +108,29 @@ HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
 ORDERED_ITEM_RE = re.compile(r"^\s*\d+[.)]\s")
 
 
+def heading_slugs(lines: list[str]) -> set[str]:
+    return {github_slug(m.group(2)) for m in map(HEADING_RE.match, lines) if m}
+
+
+def check_one_home() -> list[str]:
+    pages = [
+        p.relative_to(REPO)
+        for p in sorted((REPO / "docs" / "commands").glob("*.md"))
+        if re.search(r"^\| 10 \|", p.read_text(encoding="utf-8"), re.M)
+    ]
+    if len(pages) == 1:
+        return []
+    names = ", ".join(map(str, pages)) or "no page"
+    return [f"docs/commands: the exit-code table must be in one page, found in: {names}"]
+
+
 def check_file(path: Path) -> list[str]:
     rel = path.relative_to(REPO)
     raw = path.read_text(encoding="utf-8").splitlines()
     prose = strip_code_fences(strip_frontmatter(raw))
     problems: list[str] = []
 
-    headings = [HEADING_RE.match(ln) for ln in prose]
-    slugs = {github_slug(m.group(2)) for m in headings if m}
+    slugs = heading_slugs(prose)
 
     for num, line in enumerate(prose, 1):
         if line.strip() in {"---", "***", "___"}:
@@ -124,12 +142,16 @@ def check_file(path: Path) -> list[str]:
                 if target.startswith("#") and github_slug(target[1:]) not in slugs:
                     problems.append(f"{rel}:{num}: anchor {target} matches no heading")
                 continue
-            file_part = target.split("#", 1)[0]
+            file_part, _, fragment = target.partition("#")
             if not file_part:
                 continue
             resolved = (path.parent / file_part).resolve()
             if not resolved.exists():
                 problems.append(f"{rel}:{num}: link target does not exist: {target}")
+            elif fragment and resolved.suffix == ".md":
+                there = strip_code_fences(strip_frontmatter(resolved.read_text(encoding="utf-8").splitlines()))
+                if github_slug(fragment) not in heading_slugs(there):
+                    problems.append(f"{rel}:{num}: {target} matches no heading of that page")
 
     # Hard-wrap: a long prose line immediately followed by more prose means
     # the author broke a paragraph across physical lines.
@@ -150,7 +172,7 @@ def check_file(path: Path) -> list[str]:
 
 def main() -> int:
     files = markdown_files()
-    problems: list[str] = []
+    problems = check_one_home()
     for path in files:
         problems.extend(check_file(path))
 

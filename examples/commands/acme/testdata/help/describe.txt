@@ -1,0 +1,12 @@
+Describe every command, or one. --json prints a machine-readable description (flags, values, output, paging, exit codes); --llms prints the llms.txt page.
+
+Usage:
+  acme describe [COMMAND] [flags]
+
+Flags:
+  -h, --help   help for describe
+      --json   machine-readable JSON
+      --llms   print the llms.txt page
+
+Global Flags:
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)

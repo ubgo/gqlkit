@@ -1,0 +1,263 @@
+package commands
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+)
+
+// Where a value came from (Ctx.Value and describe).
+const (
+	ValueFromFlag     = "flag"
+	ValueFromApp      = "app"
+	ValueFromDefault  = "default"
+	ValueFromFallback = "fallback"
+)
+
+// dryLookup is one lookup a dry run lists instead of sending: a value's
+// fallback, a lookup the app made with Query for a value, or a resolver.
+// Exactly one of Fallback, Value and Resolve names it.
+type dryLookup struct {
+	Document  string         `json:"document"`
+	Fallback  string         `json:"fallback,omitempty"`
+	Resolve   string         `json:"resolve,omitempty"`
+	Value     string         `json:"value,omitempty"`
+	Variables map[string]any `json:"variables,omitempty"`
+}
+
+// pendingPrefix starts the stand-in a dry run sends for a value or an
+// argument a real run looks up: "$fallback:<value>", "$lookup:<value>",
+// "$resolved:<resolver>".
+const pendingPrefix = "$"
+
+// Command names a lookup request carries (Request.Command, HookCtx.Command
+// and the hook globs): a value's fallback or Query is "lookup", a resolver
+// is "resolve <key>".
+const (
+	lookupCommand  = "lookup"
+	resolveCommand = "resolve "
+)
+
+// resolvedValue is a value with its source; set is false when missing.
+type resolvedValue struct {
+	v      string
+	source string
+	set    bool
+	// pending marks a dry run's stand-in ("$fallback") for a value a real run
+	// looks up. It is printed as it is, never read as the argument's kind.
+	pending bool
+}
+
+// value resolves a named value: its flag, the app's Value, its default,
+// its fallback query. With required, a missing value is exit 2
+// naming every source tried.
+func (inv *invocation) value(name string, required bool) (resolvedValue, error) {
+	rv, tried, err := inv.findValue(name, required)
+	if err != nil || rv.set || !required {
+		return rv, err
+	}
+	return rv, usage("%s is not set; give it with %s", name, strings.Join(tried, ", or "))
+}
+
+// findValue is value without the not-set error: rv.set is false when no
+// source gave the value, and tried names the sources asked. The fallback
+// lookup runs only withFallback. An error is a real failure (the app's
+// Value failed, the lookup failed).
+func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedValue, tried []string, err error) {
+	if rv, ok := inv.values[name]; ok && (rv.set || !withFallback) {
+		return rv, nil, nil
+	}
+	v := inv.list.Values[name]
+	if v == nil {
+		return resolvedValue{}, nil, internal("the list has no value %q", name)
+	}
+	set := func(val, src string) (resolvedValue, []string, error) {
+		rv := resolvedValue{v: val, source: src, set: true}
+		inv.values[name] = rv
+		return rv, tried, nil
+	}
+	if f := commandspec.OrDefault(v.Flag, ""); f != "" {
+		tried = append(tried, "--"+f)
+		if s := inv.flags.String(f); s != "" && inv.flags.Changed(f) {
+			return set(s, ValueFromFlag)
+		}
+	}
+	if inv.app.opts.Value != nil {
+		tried = append(tried, "the app's settings")
+		s, ok, err := inv.app.opts.Value(context.WithValue(inv.ctx, queryKey{}, &queryScope{inv: inv, value: name}), inv.cmd, name)
+		switch {
+		case errors.Is(err, ErrDryRun):
+			// The app looked it up with Query: listed, not sent.
+			rv := resolvedValue{v: pendingPrefix + "lookup:" + name, source: ValueFromApp, set: true, pending: true}
+			inv.values[name] = rv
+			return rv, tried, nil
+		case err != nil:
+			return resolvedValue{}, tried, err
+		case ok && s != "":
+			return set(s, ValueFromApp)
+		}
+	}
+	if v.Default != nil {
+		return set(*v.Default, ValueFromDefault)
+	}
+	if v.Fallback != nil && withFallback {
+		tried = append(tried, "a lookup")
+		if inv.g.dryRun {
+			inv.lookups = append(inv.lookups, dryLookup{Fallback: name, Document: v.Fallback.Query})
+			rv := resolvedValue{v: pendingPrefix + "fallback:" + name, source: ValueFromFallback, set: true, pending: true}
+			inv.values[name] = rv
+			return rv, tried, nil
+		}
+		s, ok, err := inv.runFallback(v.Fallback)
+		if err != nil {
+			return resolvedValue{}, tried, err
+		}
+		if ok {
+			return set(s, ValueFromFallback)
+		}
+	}
+	inv.values[name] = resolvedValue{}
+	return resolvedValue{}, tried, nil
+}
+
+// scalarString renders a jq result as a value string; "" for null and for
+// anything that is not one value.
+func scalarString(x any) string {
+	switch x.(type) {
+	case nil, map[string]any, []any:
+		return ""
+	}
+	return textOf(x)
+}
+
+// textOf is a value as text in messages and values: a number in full,
+// where fmt writes the float64 123456789 as 1.23456789e+08.
+func textOf(x any) string {
+	if f, ok := x.(float64); ok {
+		return strconv.FormatFloat(f, 'f', -1, 64)
+	}
+	return fmt.Sprint(x)
+}
+
+// valueVars is every value already resolved, for $vars in jq and
+// {placeholders} in messages.
+func (inv *invocation) valueVars() map[string]any {
+	out := map[string]any{}
+	for k, rv := range inv.values {
+		if rv.set {
+			out[k] = rv.v
+		}
+	}
+	return out
+}
+
+// runFallback runs a value's lookup query; ok is false unless pick yields
+// exactly one value.
+func (inv *invocation) runFallback(fb *commandspec.Fallback) (string, bool, error) {
+	vars, err := inv.docVars(fb.Query, nil)
+	if err != nil {
+		return "", false, err
+	}
+	data, err := inv.lookup(fb.Query, vars)
+	if err != nil {
+		return "", false, err
+	}
+	known := inv.valueVars()
+	for name := range inv.list.Values {
+		if _, ok := known[name]; !ok {
+			known[name] = nil // a value that is not set is null, not an unknown variable
+		}
+	}
+	x, ok, err := jqx.One(fb.Pick, data, known)
+	if err != nil || !ok {
+		return "", false, err
+	}
+	s := scalarString(x)
+	return s, s != "", nil
+}
+
+// lookup sends a value's lookup query once per run for each document and
+// variables: values whose fallbacks share a query (the key's workspace,
+// project and environment from one currentAccessKey) cost one request.
+func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
+	vb, err := json.Marshal(vars)
+	if err != nil {
+		return nil, err
+	}
+	key := doc + "\x00" + string(vb)
+	if data, ok := inv.answers[key]; ok {
+		return data, nil
+	}
+	ans, err := inv.send(&call{command: lookupCommand, kind: commandspec.KindQuery, doc: doc, vars: vars})
+	if err != nil {
+		return nil, err
+	}
+	data, err := plainData(ans)
+	if err != nil {
+		return nil, err
+	}
+	inv.answers[key] = data
+	return data, nil
+}
+
+// plainData is an answer's data for jq.
+func plainData(ans *Response) (any, error) {
+	data, err := decodeJSON(ans.Data)
+	if err != nil {
+		return nil, fmt.Errorf("the lookup's answer: %w", err)
+	}
+	return data, nil
+}
+
+// decodeJSON reads JSON with every whole number exact: encoding/json makes
+// each number a float64, which rounds an id above 2^53.
+func decodeJSON(raw []byte) (any, error) {
+	v, err := output.Decode(raw)
+	if err != nil {
+		return nil, err
+	}
+	return output.Plain(v), nil
+}
+
+// ErrDryRun is what Query returns in a dry run: the lookup is listed under
+// "lookups" and not sent. Options.Value returns it as it is.
+var ErrDryRun = errors.New(errPrefix + "dry run: the lookup is listed, not sent")
+
+// queryKey carries the run into the context Options.Value gets.
+type queryKey struct{}
+
+// queryScope is the run and the value being asked for.
+type queryScope struct {
+	inv   *invocation
+	value string
+}
+
+// Query sends a lookup from inside Options.Value through the runner: the
+// app's Send (with the running command), the before and after hooks, the
+// error mapping (a GraphQL error comes back as a *Error with its mapped
+// exit code) and one request per document and variables per run, shared
+// with the list's own fallbacks. It returns the answer's data object. In
+// a dry run it sends nothing and returns ErrDryRun. ctx must be the one
+// the runner handed to Value.
+func Query(ctx context.Context, document string, vars map[string]any) (json.RawMessage, error) {
+	q, _ := ctx.Value(queryKey{}).(*queryScope)
+	if q == nil {
+		return nil, internal("Query needs the context the runner gives Options.Value")
+	}
+	if q.inv.g.dryRun {
+		q.inv.lookups = append(q.inv.lookups, dryLookup{Value: q.value, Document: document, Variables: nonNil(vars)})
+		return nil, ErrDryRun
+	}
+	data, err := q.inv.lookup(document, nonNil(vars))
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(data)
+}

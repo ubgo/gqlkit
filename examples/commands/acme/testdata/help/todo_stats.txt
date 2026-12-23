@@ -1,0 +1,22 @@
+Reads every todo (all pages) and prints how many are open and done, per user.
+
+Usage:
+  acme todo stats [flags]
+
+Examples:
+  acme todo stats
+  acme todo stats --by-user -o yaml
+
+Flags:
+      --by-user         count per user
+      --dry-run         print the request and send nothing
+  -h, --help            help for stats
+      --jq string       jq expression over the answer
+      --json            compact JSON (same as -o json)
+      --no-headers      tables without a header row
+  -o, --output string   output format: json, table, yaml
+      --show-secrets    print secret fields unmasked
+  -y, --yes             answer yes to confirmations
+
+Global Flags:
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)

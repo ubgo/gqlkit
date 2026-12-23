@@ -1,0 +1,130 @@
+# The widgets shop: a synthetic API with one query per paging shape the
+# paging guide (docs/commands/paging.md) walks through. shopapi serves it
+# with made-up data; nothing here is a real API.
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type Product {
+  id: ID!
+  title: String!
+  priceCents: Int!
+}
+
+type ProductConnection {
+  nodes: [Product!]!
+  pageInfo: PageInfo!
+}
+
+type Collection {
+  id: ID!
+  name: String!
+}
+
+type CollectionConnection {
+  nodes: [Collection!]!
+  pageInfo: PageInfo!
+}
+
+type Customer {
+  id: ID!
+  email: String!
+}
+
+type CustomerPage {
+  customers: [Customer!]!
+  nextCursor: String
+}
+
+type Order {
+  id: ID!
+  number: String!
+  totalCents: Int!
+}
+
+type Report {
+  id: ID!
+  name: String!
+}
+
+"""Numbered pages, from 1, that say how many pages there are."""
+type ReportPage {
+  rows: [Report!]!
+  totalPages: Int!
+}
+
+type Log {
+  id: ID!
+  line: String!
+}
+
+"""Numbered pages, from 0, that say whether another follows."""
+type LogPage {
+  entries: [Log!]!
+  hasMore: Boolean!
+}
+
+type Event {
+  id: ID!
+  kind: String!
+}
+
+"""Token pages, as many cloud APIs answer."""
+type EventPage {
+  items: [Event!]!
+  nextToken: String
+}
+
+type Review {
+  id: ID!
+  stars: Int!
+}
+
+"""Cursor pages under the names pageSize, pageToken and nextPageToken."""
+type ReviewPage {
+  reviews: [Review!]!
+  nextPageToken: String
+}
+
+type Activity {
+  id: ID!
+  action: String!
+}
+
+type ActivityPage {
+  items: [Activity!]!
+  nextCursor: String
+}
+
+type Invoice {
+  id: ID!
+  "Null when the server could not read the invoice (an error says why)."
+  number: String
+}
+
+type Query {
+  """Products in Relay pages (at most 250 a page)."""
+  products("Items a page, 250 at most." first: Int, "Read after this cursor." after: String): ProductConnection!
+  """Collections in Relay pages."""
+  collections(first: Int, after: String): CollectionConnection!
+  """The three featured products: a Relay connection that is never long."""
+  featuredProducts(first: Int, after: String): ProductConnection!
+  """Customers in cursor pages."""
+  customers(limit: Int, after: String): CustomerPage!
+  """Orders in offset pages."""
+  orders(limit: Int, offset: Int): [Order!]!
+  """Reports in numbered pages from 1, with a page count."""
+  reports(pageNo: Int, pageSize: Int): ReportPage!
+  """Logs in numbered pages from 0 that say whether more follow."""
+  logs(page: Int, perPage: Int): LogPage!
+  """Events in token pages."""
+  events(maxResults: Int, nextToken: String): EventPage!
+  """Reviews in cursor pages with their own names."""
+  reviews(pageSize: Int, pageToken: String): ReviewPage!
+  """Activity in cursor pages; this fake server repeats a cursor on page 2."""
+  activity(limit: Int, after: String): ActivityPage!
+  """Invoices in offset pages; this fake server fails one invoice on page 2."""
+  invoices(limit: Int, offset: Int): [Invoice!]!
+}

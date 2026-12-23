@@ -1,0 +1,18 @@
+Always fails: resolves to null and adds a GraphQL error carrying
+extensions.code. Batch it beside a good field to see partial data.
+Defaults: message "fail called", code "MOCK_FAILURE".
+
+Usage:
+  acme fail [flags]
+
+Flags:
+      --code string      
+      --dry-run          print the request and send nothing
+  -h, --help             help for fail
+      --jq string        jq expression over the answer
+      --json             compact JSON (same as -o json)
+      --message string   
+  -o, --output string    output format: json, table, yaml
+
+Global Flags:
+      --host string   server URL (also ACME_HOST; default http://localhost:8081)

@@ -1,0 +1,24 @@
+func values(m *commandgen.Model) error {
+	if err := m.FillAll("workspaceId", names.ValueWorkspace); err != nil {
+		return err
+	}
+	if err := m.Fill(m.Field("paintWidget"), "paintedBy", names.ValueMe); err != nil {
+		return err
+	}
+	m.Values[names.ValueWorkspace] = &commandspec.Value{
+		Flag:  commandspec.Ptr("workspace"),
+		Short: "w",
+		Doc:   "workspace id (default: the API key's workspace)",
+		Fallback: &commandspec.Fallback{
+			Query: "query { currentAccessKey { workspaceId } }",
+			Pick:  ".currentAccessKey.workspaceId",
+		},
+	}
+	m.Values[names.ValueProject] = &commandspec.Value{
+		Flag:    commandspec.Ptr("project"),
+		Default: commandspec.Ptr("main"),
+		Doc:     "project slug",
+	}
+	m.Values[names.ValueMe].Doc = "the signed-in user's id (from the API)"
+	return nil
+}

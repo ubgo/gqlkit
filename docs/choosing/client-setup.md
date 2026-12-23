@@ -4,7 +4,7 @@ Every generated builder sends its request through one client: `graphqlclient.New
 
 ## Before you start
 
-Read the option reference once: [Go client](../go/client.md) and [TypeScript client](../typescript/client.md). The runnable versions are [`example-go-mockapi/cmd/client-options`](../../example-go-mockapi/cmd/client-options/main.go) and [`example-ts/cmd/samples/client-options.ts`](../../example-ts/cmd/samples/client-options.ts).
+Read the option reference once: [Go client](../go/client.md) and [TypeScript client](../typescript/client.md). The runnable versions are [`examples/go-mockapi/cmd/client-options`](../../examples/go-mockapi/cmd/client-options/main.go) and [`examples/ts/cmd/samples/client-options.ts`](../../examples/ts/cmd/samples/client-options.ts).
 
 ## Decision table: Go
 

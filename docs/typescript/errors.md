@@ -7,7 +7,7 @@ A call to `.execute()` can fail in four different ways, and each one needs diffe
 - A generated SDK and `gqlkit-ts`; see [Getting started — TypeScript](../getting-started-typescript.md).
 - mockapi running (`task mockapi:run`) for the sample.
 
-Snippets are quoted from [example-ts/cmd/samples/errors.ts](../../example-ts/cmd/samples/errors.ts), which imports:
+Snippets are quoted from [examples/ts/cmd/samples/errors.ts](../../examples/ts/cmd/samples/errors.ts), which imports:
 
 ```ts
 import assert from "node:assert/strict";
@@ -130,7 +130,7 @@ The client does not wrap this error, so retry libraries and `AbortError` checks 
 ## Try it
 
 ```bash
-cd example-ts
+cd examples/ts
 npx tsx cmd/samples/errors.ts
 ```
 
