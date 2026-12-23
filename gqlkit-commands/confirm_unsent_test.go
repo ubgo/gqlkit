@@ -44,14 +44,7 @@ func TestARefusalSaysWhatWasSent(t *testing.T) {
 					}
 					return m.Fill(c, "ws", "ws")
 				})))
-				e.setup = func(a *App) {
-					switch mode {
-					case commandspec.ModeReplace:
-						a.Handle("drop", func(c *Ctx) error { _, err := c.Call("drop", nil); return err })
-					case commandspec.ModeWrap:
-						a.Wrap("drop", func(_ *Ctx, next func() (*Result, error)) (*Result, error) { return next() })
-					}
-				}
+				e.setup = asGenerated(mode, "drop")
 				e.tty = tc.tty
 				e.fake.on("me", `{"id":"m1"}`)
 				args := append([]string{"drop", "--id=d1"}, tc.args...)
@@ -76,15 +69,14 @@ func TestARefusalSaysWhatWasSent(t *testing.T) {
 	}
 	// A handler that asks after it sent something.
 	for _, before := range []bool{false, true} {
-		e := newEnv(t, genListWith(t, sdl, commandgen.Config{}, hook(func(m *commandgen.Model) error {
-			m.App.Name = "acme"
-			m.Add(&commandspec.Command{Name: "tidy", Kind: commandspec.KindCustom, Summary: "Tidy", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
-			return nil
-		})))
+		e := newEnv(t, genList(t, sdl))
+		e.edit = func(l *commandspec.List) {
+			l.Commands = append(l.Commands, &commandspec.Command{Name: "tidy", Kind: commandspec.KindCustom, Summary: "Tidy", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
+		}
 		e.setup = func(a *App) {
 			a.Handle("tidy", func(c *Ctx) error {
 				if before {
-					if _, err := c.Call("ping", nil); err != nil {
+					if err := c.Query("{ ping }", nil, nil); err != nil {
 						return err
 					}
 				}
@@ -121,6 +113,19 @@ func TestAFormatIsRefusedBeforeALookup(t *testing.T) {
 			if r := e.run("", tc...); r.code != commandspec.ExitUsage || len(e.fake.requests()) != 0 {
 				t.Errorf("%q, the lookup fails %v: exit %d, %d sent: %s", tc, fails, r.code, len(e.fake.requests()), r.stderr)
 			}
+		}
+	}
+}
+
+// asGenerated registers Go code for a replaced or wrapped command that does
+// what the generated one does.
+func asGenerated(mode, name string) func(a *App) {
+	return func(a *App) {
+		switch mode {
+		case commandspec.ModeReplace:
+			a.Handle(name, func(c *Ctx) error { _, err := c.Call(name, nil); return err })
+		case commandspec.ModeWrap:
+			a.Wrap(name, func(_ *Ctx, next func() (*Result, error)) (*Result, error) { return next() })
 		}
 	}
 }

@@ -156,7 +156,7 @@ A skill is a `SKILL.md`: front matter (`name`, `description`), then instructions
 
 ## Preview with --dry-run
 
-`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the question a command would ask; no URL or headers.
+`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the question the run would ask; no URL or headers.
 
 Each lookup a real run sends is under `lookups`, with its `document`; the variable it fills carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 

@@ -319,7 +319,7 @@ func (inv *invocation) flagGiven(flag string) bool {
 // confirm asks before a command that has a confirmation; without a
 // terminal and no --yes it stops with exit 10. A confirmation with Match
 // asks for its argument's value typed back (confirmMatch). --dry-run asks
-// nothing; a value given with --confirm is compared all the same, and also
+// nothing and shows the question with each request (printDryRun); a value given with --confirm is compared all the same, and also
 // where the condition does not ask: the caller named what may change.
 func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
 	a := c.MatchArg()
@@ -329,10 +329,11 @@ func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
 			return err
 		}
 	}
-	if inv.g.dryRun {
-		return nil
-	}
 	msg, need, err := inv.confirmMessage(c, cl)
+	if inv.g.dryRun {
+		inv.question = msg
+		return err // the real run fails there too
+	}
 	if err != nil || !need || named {
 		return err
 	}

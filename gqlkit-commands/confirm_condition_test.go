@@ -56,14 +56,7 @@ func TestConfirmConditionAsksOnAnyTrueResult(t *testing.T) {
 			for roles, code := range want {
 				e := newEnv(t, list)
 				e.fake.on("grant", `true`)
-				e.setup = func(a *App) {
-					switch mode {
-					case commandspec.ModeReplace:
-						a.Handle("grant", func(c *Ctx) error { _, err := c.Call("grant", nil); return err })
-					case commandspec.ModeWrap:
-						a.Wrap("grant", func(_ *Ctx, next func() (*Result, error)) (*Result, error) { return next() })
-					}
-				}
+				e.setup = asGenerated(mode, "grant")
 				r := e.run("", "grant", "--id=g1", "--roles="+roles)
 				if sent := len(e.fake.requests()); r.code != code || (sent == 1) != (code == runs) || code == refused && !strings.Contains(r.stderr, "Confirm.When") {
 					t.Errorf("When %s, mode %q, roles %q: exit %d, %d sent; want exit %d: %s", when, mode, roles, r.code, sent, code, r.stderr)

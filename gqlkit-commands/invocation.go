@@ -67,6 +67,8 @@ type invocation struct {
 	handled bool
 	// asked: the list's own question is behind the run (unsent).
 	asked bool
+	// question is what a dry run says the run would ask ("": nothing).
+	question string
 
 	argv  []string // the command line, as given
 	flags Flags    // the running command's flags

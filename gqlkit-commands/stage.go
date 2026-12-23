@@ -375,13 +375,10 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 	out.Set("kind", cl.kind)
 	out.Set("document", inv.shownDocument(cl.doc))
 	out.Set("variables", inv.shown(cl.vars, cl.secretVars))
-	msg, need, err := inv.confirmMessage(c, cl)
-	if err != nil {
-		// The real run fails there too: the dry run says so.
-		return err
-	}
-	if need {
-		out.Set("confirm", msg)
+	if inv.question != "" {
+		// The run's own question, asked once before all it sends: a command
+		// its handler calls asks nothing.
+		out.Set("confirm", inv.question)
 	}
 	return output.WriteJSONLine(inv.app.out, out)
 }
