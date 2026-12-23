@@ -368,6 +368,9 @@ func followLiterally(t *testing.T, k followKind) {
 			for _, at := range ways {
 				check(where, at, false)
 			}
+			if tc.s.name == "invert" && !strings.Contains(text, "the opposite of "+arg+":") {
+				t.Errorf("%s: %s does not say the flag is the opposite of %s: %q", id, where, arg, text)
+			}
 			if f.Kind == commandspec.ArgBool && !f.Secret && where == "llms.txt" && !strings.Contains(text, "bool") {
 				t.Errorf("%s: llms.txt does not call the switch bool: %q", id, text)
 			}
