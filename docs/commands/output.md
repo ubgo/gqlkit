@@ -4,7 +4,7 @@ How a generated command line prints its answers: the built-in formats and their 
 
 You want this page once your app's commands run (see [Getting started](getting-started.md)) and you want their output to fit the person or program reading it: a readable table on a terminal, stable JSON in a pipe, a `.env` file for `docker compose`, and no secret on a screen or in an agent's transcript unless someone asked for it.
 
-Every snippet is a whole function from [`example-commands-output`](../../example-commands-output), a small app called `acme-env` that manages a project's variables (some secret) and API tokens against an in-memory fake API. Every "Try it" transcript below is run by that example's test, which compares the page with the real output.
+Every snippet is a whole function from [`examples/commands/output`](../../examples/commands/output), a small app called `acme-env` that manages a project's variables (some secret) and API tokens against an in-memory fake API. Every "Try it" transcript below is run by that example's test, which compares the page with the real output.
 
 ## Contents
 
@@ -26,16 +26,16 @@ Every snippet is a whole function from [`example-commands-output`](../../example
 You need Go 1.25 and a clone of the repository. Start the fake API in one terminal and build the app in another:
 
 ```sh
-cd example-commands-output
+cd examples/commands/output
 go run ./fakeapi/serve          # fake API on http://localhost:8094, acme-env's default host
 ```
 
 ```sh
-cd example-commands-output
+cd examples/commands/output
 go build -o acme-env . && export PATH="$PWD:$PATH"
 ```
 
-The schema is [`fakeapi/schema.graphqls`](../../example-commands-output/fakeapi/schema.graphqls): `variables`, `variable`, `exportVariables` and `tokens` queries, a `createToken` mutation. Every hook below lives in [`gen/main.go`](../../example-commands-output/gen/main.go); after changing one, run `go run ./gen` to write the command list again (package `cmdlist`). The Go side is [`main.go`](../../example-commands-output/main.go).
+The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi/schema.graphqls): `variables`, `variable`, `exportVariables` and `tokens` queries, a `createToken` mutation. Every hook below lives in [`gen/main.go`](../../examples/commands/output/gen/main.go); after changing one, run `go run ./gen` to write the command list again (package `cmdlist`). The Go side is [`main.go`](../../examples/commands/output/main.go).
 
 ## Step 1 — Know the built-in formats and their defaults
 
@@ -70,7 +70,7 @@ An unknown format or a `--jq` that does not parse is exit 2 before anything is s
 Three list-wide settings change JSON and YAML for every command. `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always (`PrettyAlways`) or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`. `commandspec.Ptr` gives the pointer the optional settings take.
 
 <!-- ds:block id=jsonlook-v7v4j4ud -->
-**jsonLook** · [`example-commands-output/gen/main.go:177-182`](../../example-commands-output/gen/main.go#L177-L182)
+**jsonLook** · [`examples/commands/output/gen/main.go:177-182`](../../examples/commands/output/gen/main.go#L177-L182)
 
 ```go
 func jsonLook(m *commandgen.Model) error {
@@ -116,7 +116,7 @@ Masks, `--all` and table columns still work on the field's value with `Unwrap` o
 The generator gives a list command default columns: its item's scalar fields, or after `Model.Select` the selection's top-level scalar fields (an alias names its column), at most `Output.Table.MaxColumns` of them (8 by default). A hook sets its own with `CommandOutput.Columns`: `commandspec.Columns` takes field names (`updatedAt` is titled `UPDATED`), jq paths (`.user.name`) or `TITLE=.path`. A cell no path can express is a Go function, `commandspec.ColumnFromFunc(title, f)`, with `f` a `func(row map[string]any) string`:
 
 <!-- ds:block id=variabletable-7rmspu3p -->
-**variableTable** · [`example-commands-output/gen/main.go:101-107`](../../example-commands-output/gen/main.go#L101-L107)
+**variableTable** · [`examples/commands/output/gen/main.go:101-107`](../../examples/commands/output/gen/main.go#L101-L107)
 
 ```go
 func variableTable(m *commandgen.Model) error {
@@ -129,10 +129,10 @@ func variableTable(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=1ec2c8 -->
 
-The generator writes a reference to the function into the command list, so it must be an exported top-level function of a package the list can import, here [`columns`](../../example-commands-output/columns/columns.go):
+The generator writes a reference to the function into the command list, so it must be an exported top-level function of a package the list can import, here [`columns`](../../examples/commands/output/columns/columns.go):
 
 <!-- ds:block id=environments-762ckzv6 -->
-**Environments** · [`example-commands-output/columns/columns.go:13-24`](../../example-commands-output/columns/columns.go#L13-L24)
+**Environments** · [`examples/commands/output/columns/columns.go:13-24`](../../examples/commands/output/columns/columns.go#L13-L24)
 
 ```go
 func Environments(row map[string]any) string {
@@ -177,14 +177,14 @@ t1  deploy  3d ago
 t2  ci      40d ago
 ```
 
-When the rows are not the answer itself (a connection's `edges[].node`, a report's `rows`), `CommandOutput.From` is the jq path to them, as [`example-commands`](../../example-commands/gen/main.go) does for `todo page`.
+When the rows are not the answer itself (a connection's `edges[].node`, a report's `rows`), `CommandOutput.From` is the jq path to them, as [`examples/commands/acme`](../../examples/commands/acme/gen/main.go) does for `todo page`.
 
 ## Step 4 — Choose the fields a command prints
 
 A command asks for its item type's scalar fields and their objects' ids, and prints them. `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows the fields it asked for (`""` restores the default). `acme-env` keeps the token itself out of `token list`, so it is not even fetched unless someone asks; the table's default columns follow the selection, so `token list` has no `TOKEN` column:
 
 <!-- ds:block id=tokens-82rkm42g -->
-**tokens** · [`example-commands-output/gen/main.go:144-153`](../../example-commands-output/gen/main.go#L144-L153)
+**tokens** · [`examples/commands/output/gen/main.go:144-153`](../../examples/commands/output/gen/main.go#L144-L153)
 
 ```go
 func tokens(m *commandgen.Model) error {
@@ -224,7 +224,7 @@ A field `--select` asks for is masked like any other secret field, under an alia
 | `FormatTable` | `Columns`, `From` | A table of its own columns. |
 
 <!-- ds:block id=formats-je8ht9np -->
-**formats** · [`example-commands-output/gen/main.go:88-96`](../../example-commands-output/gen/main.go#L88-L96)
+**formats** · [`examples/commands/output/gen/main.go:88-96`](../../examples/commands/output/gen/main.go#L88-L96)
 
 ```go
 func formats(m *commandgen.Model) error {
@@ -242,7 +242,7 @@ func formats(m *commandgen.Model) error {
 The Go format is a `commands.Renderer`, `func(w io.Writer, data any) error`. `data` is the answer after `--jq`; its objects are the runner's own ordered type, so marshal it and decode into a type of yours:
 
 <!-- ds:block id=markdown-px5bxrqp -->
-**markdown** · [`example-commands-output/main.go:106-126`](../../example-commands-output/main.go#L106-L126)
+**markdown** · [`examples/commands/output/main.go:106-126`](../../examples/commands/output/main.go#L106-L126)
 
 ```go
 func markdown(w io.Writer, data any) error {
@@ -310,7 +310,7 @@ SIGNING_KEY
 | `KVYAML` | `KEY: "value"` | YAML config |
 
 <!-- ds:block id=export-m3xugqcs -->
-**export** · [`example-commands-output/gen/main.go:115-137`](../../example-commands-output/gen/main.go#L115-L137)
+**export** · [`examples/commands/output/gen/main.go:115-137`](../../examples/commands/output/gen/main.go#L115-L137)
 
 ```go
 func export(m *commandgen.Model) error {
@@ -378,7 +378,7 @@ $ acme-env variable export --project widgets --environment staging -o table
 `List.Secrets.Fields` names the answer fields that are secret, as `Type.field`; the generator checks each against the schema, so a misspelt one fails `go run ./gen` instead of masking nothing. `Secrets.When` makes one conditional: the field is masked only where the Boolean field named beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default).
 
 <!-- ds:block id=secrets-zwvx2cyk -->
-**secrets** · [`example-commands-output/gen/main.go:77-81`](../../example-commands-output/gen/main.go#L77-L81)
+**secrets** · [`examples/commands/output/gen/main.go:77-81`](../../examples/commands/output/gen/main.go#L77-L81)
 
 ```go
 func secrets(m *commandgen.Model) error {
@@ -414,7 +414,7 @@ Masking happens before `--jq`, so a filter cannot read a masked value back.
 A coding agent that runs your command line keeps everything it prints in its transcript. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while it returns true, every secret field prints as the mask in every format, over `--show-secrets` and over `SecretsShow`, and `api graphql` masks fields named like a secret field. The app decides when it is on; `acme-env` reads `ACME_ENV_AGENT`:
 
 <!-- ds:block id=newapp-y2vzvm6q -->
-**newApp** · [`example-commands-output/main.go:46-57`](../../example-commands-output/main.go#L46-L57)
+**newApp** · [`examples/commands/output/main.go:46-57`](../../examples/commands/output/main.go#L46-L57)
 
 ```go
 func newApp(getenv func(string) string, opts commands.Options) *commands.App {
@@ -435,7 +435,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 A custom command gets real values from `Ctx.Call`, so it applies the mode itself: `Ctx.MaskSecrets()` says whether it is on and `Ctx.Mask()` is the mask text.
 
 <!-- ds:block id=variablevalue-96c7vvj4 -->
-**variableValue** · [`example-commands-output/main.go:138-155`](../../example-commands-output/main.go#L138-L155)
+**variableValue** · [`examples/commands/output/main.go:138-155`](../../examples/commands/output/main.go#L138-L155)
 
 ```go
 func variableValue(c *commands.Ctx) error {
@@ -480,7 +480,7 @@ An agent that needs a program to use the values should run that program through 
 The runner never logs; your `Send` may. `Command.Sensitive` marks a command whose answer holds secrets on purpose, and the runner passes it on as `Request.Sensitive`. `acme-env` marks `variable export` and `token create` in the hooks above, and its debug log (`ACME_ENV_LOG=1`) skips their answers:
 
 <!-- ds:block id=loganswer-v9htv5g9 -->
-**logAnswer** · [`example-commands-output/main.go:85-91`](../../example-commands-output/main.go#L85-L91)
+**logAnswer** · [`examples/commands/output/main.go:85-91`](../../examples/commands/output/main.go#L85-L91)
 
 ```go
 func logAnswer(w io.Writer, req commands.Request, res *commands.Response) {
@@ -520,4 +520,4 @@ log: variable export: answer not logged (sensitive)
 - [Generator reference: output formats](generator.md#output-formats) and [secrets](generator.md#secrets): every field in one table.
 - [The runner in Go](runner.md): `Ctx.Print`, custom commands and [mount options](runner.md#mount-options).
 - [Agents and scripts](agents.md#secrets): what an agent can rely on, the exit codes and `--dry-run`.
-- [`example-commands-output`](../../example-commands-output): the program behind every snippet and transcript.
+- [`examples/commands/output`](../../examples/commands/output): the program behind every snippet and transcript.

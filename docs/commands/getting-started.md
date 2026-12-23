@@ -21,7 +21,7 @@ From nothing to a working command line for a GraphQL API: a small generator prog
 ## Before you start
 
 - Go 1.25 or newer, and this repo cloned (for `mockapi` and its schema). [Task](https://taskfile.dev) is optional; each `task` line says what it runs.
-- The finished program is [`example-commands-start/`](../../example-commands-start/README.md): the two files below are its files, and its test runs every command on this page against mockapi and compares the output with this page.
+- The finished program is [`examples/commands/start/`](../../examples/commands/start/README.md): the two files below are its files, and its test runs every command on this page against mockapi and compares the output with this page.
 - Every output block is from a real run on a terminal, unless the command ends in `| cat` (a pipe) or `< /dev/null` (no terminal on stdin). The age column (`23mo ago`) is counted from the day the page was made.
 
 ## Step 1 — Start the API
@@ -48,7 +48,7 @@ go get github.com/ubgo/gqlkit/gqlkit github.com/ubgo/gqlkit/gqlkit-commands gith
 Then `gen/main.go`, which starts with `package main` and its doc comment. First the call and the config:
 
 <!-- ds:block id=startgen-fwnepj7d -->
-**startgen-fwnepj7d** · [`example-commands-start/gen/main.go:6-31`](../../example-commands-start/gen/main.go#L6-L31)
+**startgen-fwnepj7d** · [`examples/commands/start/gen/main.go:6-31`](../../examples/commands/start/gen/main.go#L6-L31)
 
 ```go
 import (
@@ -86,7 +86,7 @@ var config = commandgen.Config{
 Then the rest of the file: which fields become commands, and the hook that shapes them:
 
 <!-- ds:block id=starthook-9cpjyaxd -->
-**keep** · [`example-commands-start/gen/main.go:35-64`](../../example-commands-start/gen/main.go#L35-L64)
+**keep** · [`examples/commands/start/gen/main.go:35-64`](../../examples/commands/start/gen/main.go#L35-L64)
 
 ```go
 var keep = map[string]bool{"todo": true, "todos": true, "users": true, "createTodo": true, "updateTodo": true, "deleteTodo": true, "requestHeader": true}
@@ -146,7 +146,7 @@ A mistake in a hook fails the run and names the command: a document the schema r
 The app owns its root command, how a request is sent and where the token comes from. `main.go`, after `package main`:
 
 <!-- ds:block id=startmain-qpr83tq5 -->
-**commands** · [`example-commands-start/main.go:5-34`](../../example-commands-start/main.go#L5-L34)
+**commands** · [`examples/commands/start/main.go:5-34`](../../examples/commands/start/main.go#L5-L34)
 
 ```go
 import (
@@ -379,7 +379,7 @@ $ go run . user list | cat
 [{"id":"1","name":"Alice","email":null,"role":"USER"},{"id":"2","name":"Bob","email":null,"role":"ADMIN"}]
 ```
 
-`task example-commands-start:test` (`go test ./...` in `example-commands-start/`) builds it, checks `cmdlist/` is fresh, and runs every command on this page against mockapi served in the test.
+`task examples:commands:start:test` (`go test ./...` in `examples/commands/start/`) builds it, checks `cmdlist/` is fresh, and runs every command on this page against mockapi served in the test.
 
 ## Pitfalls
 
@@ -395,4 +395,4 @@ $ go run . user list | cat
 - [Generator reference](generator.md): every option and every field a hook can change.
 - [Agents and scripts](agents.md): what an AI agent or a CI job can rely on, and the exit codes.
 - [The runner in Go](runner.md): `Mount`, `Send`, and commands written in Go.
-- [Example walkthrough](example-walkthrough.md): the bigger `acme` app in [`example-commands/`](../../example-commands/README.md).
+- [Example walkthrough](example-walkthrough.md): the bigger `acme` app in [`examples/commands/acme/`](../../examples/commands/acme/README.md).

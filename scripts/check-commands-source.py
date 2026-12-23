@@ -17,6 +17,9 @@ Checks:
               that starts with a tab, is allowed)
   budget    - each page of docs/commands stays under its word budget
   repeat    - no paragraph of 12 words or more appears twice in docs/commands
+  layout    - every example lives under examples/: no example* folder at the
+              repository root but examples/ itself, and no go.work module
+              named like an example outside examples/
 
 Exit code is 1 if any check fails.
 """
@@ -29,20 +32,20 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-GO_DIRS = ["gqlkit/pkg/commandspec", "gqlkit/pkg/commandgen", "gqlkit-commands", "example-commands", "example-commands-custom", "example-commands-output", "example-commands-paging", "example-commands-shaping", "example-commands-start", "internal/tryit"]
+GO_DIRS = ["gqlkit/pkg/commandspec", "gqlkit/pkg/commandgen", "gqlkit-commands", "examples/commands/acme", "examples/commands/custom", "examples/commands/output", "examples/commands/paging", "examples/commands/shaping", "examples/commands/start", "examples/commands/tryit"]
 DOC_FILES = sorted((REPO / "docs/commands").glob("*.md")) + [
     REPO / p
     for p in [
         "gqlkit-commands/README.md",
         "gqlkit-commands/CHANGELOG.md",
         "gqlkit-commands/REGRESSIONS.md",
-        "example-commands/README.md",
-        "example-commands-custom/README.md",
-        "example-commands-output/README.md",
-        "example-commands-paging/README.md",
-        "example-commands-shaping/README.md",
-        "example-commands-start/README.md",
-        "internal/tryit/README.md",
+        "examples/commands/acme/README.md",
+        "examples/commands/custom/README.md",
+        "examples/commands/output/README.md",
+        "examples/commands/paging/README.md",
+        "examples/commands/shaping/README.md",
+        "examples/commands/start/README.md",
+        "examples/commands/tryit/README.md",
         "gqlkit/CHANGELOG.md",
     ]
 ]
@@ -159,8 +162,27 @@ def check_docs() -> list[str]:
     return errs
 
 
+# The one folder that holds every example program. The repository root once
+# carried eleven example folders side by side with the modules; they moved
+# here, and check_layout keeps a new one from landing at the root again.
+EXAMPLES_DIR = "examples"
+
+
+def check_layout() -> list[str]:
+    errs = []
+    for p in sorted(REPO.iterdir()):
+        if p.is_dir() and p.name.lower().startswith("example") and p.name != EXAMPLES_DIR:
+            errs.append(f"{p.name}/: an example folder at the repository root; move it under {EXAMPLES_DIR}/")
+    work = (REPO / "go.work").read_text()
+    for mod in re.findall(r"^\s*(\./\S+)\s*$", work, flags=re.M):
+        path = mod[2:]
+        if "example" in path.lower() and not path.startswith(EXAMPLES_DIR + "/"):
+            errs.append(f"go.work: example module {mod} lives outside {EXAMPLES_DIR}/")
+    return errs
+
+
 def main() -> int:
-    errs = check_stale_go() + check_docs() + check_budgets()
+    errs = check_layout() + check_stale_go() + check_docs() + check_budgets()
     for e in errs:
         print(e)
     return 1 if errs else 0

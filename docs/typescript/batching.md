@@ -7,7 +7,7 @@
 - A generated SDK and `gqlkit-ts`; see [Getting started — TypeScript](../getting-started-typescript.md).
 - mockapi running (`task mockapi:run`) for the sample.
 
-Snippets are quoted from [example-ts/cmd/samples/batch-options.ts](../../example-ts/cmd/samples/batch-options.ts). It sends requests through a fetch that keeps each body, so it can print the document `batch()` built:
+Snippets are quoted from [examples/ts/cmd/samples/batch-options.ts](../../examples/ts/cmd/samples/batch-options.ts). It sends requests through a fetch that keeps each body, so it can print the document `batch()` built:
 
 ```ts
 /** A fetch that keeps each request body, so the sample can show what batch() sent. */
@@ -133,7 +133,7 @@ The full list of up-front checks:
 ## Try it
 
 ```bash
-cd example-ts
+cd examples/ts
 npx tsx cmd/samples/batch-options.ts
 ```
 

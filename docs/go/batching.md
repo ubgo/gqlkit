@@ -6,12 +6,12 @@ You want this when one screen or job needs several root fields at once (a dashbo
 
 ## Before you start
 
-- A generated Go SDK; the snippets use [`example-go-mockapi/sdk`](../../example-go-mockapi/sdk). Every generated SDK has its own `batch` package; there is nothing extra to install.
+- A generated Go SDK; the snippets use [`examples/go-mockapi/sdk`](../../examples/go-mockapi/sdk). Every generated SDK has its own `batch` package; there is nothing extra to install.
 - To run the example: mockapi on `http://localhost:8081/query` (`task mockapi:run`).
 
 ## Step 1 — Define the destination struct
 
-The batch decodes the response's `data` object into your struct with `encoding/json`, so each field's `json` tag must equal an alias. From [`cmd/batch-mutations/main.go`](../../example-go-mockapi/cmd/batch-mutations/main.go):
+The batch decodes the response's `data` object into your struct with `encoding/json`, so each field's `json` tag must equal an alias. From [`cmd/batch-mutations/main.go`](../../examples/go-mockapi/cmd/batch-mutations/main.go):
 
 ```go
 type created struct {
@@ -77,7 +77,7 @@ func run(ctx context.Context, w *strings.Builder, endpoint string) error {
 }
 ```
 
-Queries work the same way with `batch.RunQueries` and `batch.QueryItems`; `runBatch` in [`cmd/samples/main.go`](../../example-go-mockapi/cmd/samples/main.go) fetches open todos, completed todos and users in one request.
+Queries work the same way with `batch.RunQueries` and `batch.QueryItems`; `runBatch` in [`cmd/samples/main.go`](../../examples/go-mockapi/cmd/samples/main.go) fetches open todos, completed todos and users in one request.
 
 ## Step 3 — Read the document the batch built
 
@@ -85,7 +85,7 @@ The batch renames every variable to `<alias>_<argument>` so two builders with th
 
 ## Step 4 — Rely on the compiler to keep queries and mutations apart
 
-Each generated query builder embeds `builder.QueryMarker` and each mutation builder embeds `builder.MutationMarker`. `batch.QueryItems` only accepts types with an `IsQueryOp()` method, so this program, kept in [`cmd/batch-mutations/testdata/mixed/main.go`](../../example-go-mockapi/cmd/batch-mutations/testdata/mixed/main.go), does not compile:
+Each generated query builder embeds `builder.QueryMarker` and each mutation builder embeds `builder.MutationMarker`. `batch.QueryItems` only accepts types with an `IsQueryOp()` method, so this program, kept in [`cmd/batch-mutations/testdata/mixed/main.go`](../../examples/go-mockapi/cmd/batch-mutations/testdata/mixed/main.go), does not compile:
 
 ```go
 package main
@@ -93,10 +93,10 @@ package main
 import (
 	"context"
 
-	"example-go-mockapi/sdk/batch"
-	"example-go-mockapi/sdk/graphqlclient"
-	"example-go-mockapi/sdk/mutations"
-	"example-go-mockapi/sdk/queries"
+	"examples/go-mockapi/sdk/batch"
+	"examples/go-mockapi/sdk/graphqlclient"
+	"examples/go-mockapi/sdk/mutations"
+	"examples/go-mockapi/sdk/queries"
 )
 
 func main() {
@@ -144,7 +144,7 @@ func rejected(ctx context.Context, w *strings.Builder, mr *mutations.MutationRoo
 
 ```bash
 task mockapi:run                          # in another terminal
-cd example-go-mockapi && go run ./cmd/batch-mutations
+cd examples/go-mockapi && go run ./cmd/batch-mutations
 ```
 
 Output:
@@ -190,4 +190,4 @@ Two rejected batches with no request, then four mutations in two HTTP requests. 
 - [Errors](errors.md): `*batch.Error`, `GraphQLErrors` and partial data.
 - [Selecting fields](selecting-fields.md): building the `Select` callbacks you pass in.
 - [Low-level builder](low-level-builder.md): `GetOpFragment`, the method the batch uses to render each builder.
-- Runnable example: [`example-go-mockapi/cmd/batch-mutations`](../../example-go-mockapi/cmd/batch-mutations); queries: `runBatch` in [`cmd/samples`](../../example-go-mockapi/cmd/samples/main.go).
+- Runnable example: [`examples/go-mockapi/cmd/batch-mutations`](../../examples/go-mockapi/cmd/batch-mutations); queries: `runBatch` in [`cmd/samples`](../../examples/go-mockapi/cmd/samples/main.go).

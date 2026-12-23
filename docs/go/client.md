@@ -6,7 +6,7 @@ You want this page when you point the SDK at a real API: one that needs a token,
 
 ## Before you start
 
-- A generated Go SDK. The snippets use the one in [`example-go-mockapi/sdk`](../../example-go-mockapi/sdk), generated from the [mockapi](../../mockapi) schema; your import paths will differ.
+- A generated Go SDK. The snippets use the one in [`examples/go-mockapi/sdk`](../../examples/go-mockapi/sdk), generated from the [mockapi](../../mockapi) schema; your import paths will differ.
 - To run the example: mockapi running on `http://localhost:8081/query` (`task mockapi:run` from the repo root).
 
 ## Step 1 — Create the client with its options
@@ -21,7 +21,7 @@ You want this page when you point the SDK at a real API: one that needs a token,
 | `WithHTTPClient(*http.Client)` | Replaces `http.DefaultClient`: timeouts, proxies, TLS, custom transports |
 | `WithRequestFunc(func(*http.Request) error)` | Calls a function on every request just before it is sent, after the headers above are set: a token that is fetched or refreshed at that moment. An error stops the request and is returned as it is |
 
-The header options write into one map, so a later option with the same header key wins. This is the whole of [`cmd/client-options/main.go`](../../example-go-mockapi/cmd/client-options/main.go)'s `run` function:
+The header options write into one map, so a later option with the same header key wins. This is the whole of [`cmd/client-options/main.go`](../../examples/go-mockapi/cmd/client-options/main.go)'s `run` function:
 
 ```go
 func run(ctx context.Context, w *strings.Builder, endpoint string) error {
@@ -85,7 +85,7 @@ const requestTimeout = 10 * time.Second
 
 ## Step 2 — See exactly what the client sends
 
-`WithHTTPClient` accepts any `*http.Client`, so you can put your own `http.RoundTripper` in front of the network: for logging, metrics, retries, request signing, or tests. The example uses a small recording transport, [`internal/wiretap`](../../example-go-mockapi/internal/wiretap/wiretap.go), which captures the headers and the decoded GraphQL body and then forwards the request unchanged. (The example also asks mockapi's `requestHeader` query which `Authorization` value arrived, so both ends are checked.)
+`WithHTTPClient` accepts any `*http.Client`, so you can put your own `http.RoundTripper` in front of the network: for logging, metrics, retries, request signing, or tests. The example uses a small recording transport, [`internal/wiretap`](../../examples/go-mockapi/internal/wiretap/wiretap.go), which captures the headers and the decoded GraphQL body and then forwards the request unchanged. (The example also asks mockapi's `requestHeader` query which `Authorization` value arrived, so both ends are checked.)
 
 ```go
 // RoundTrip implements http.RoundTripper. A RoundTripper must not modify
@@ -144,7 +144,7 @@ In a server, pass the incoming request's context (`r.Context()`) so a client tha
 
 ```bash
 task mockapi:run                          # in another terminal
-cd example-go-mockapi && go run ./cmd/client-options
+cd examples/go-mockapi && go run ./cmd/client-options
 ```
 
 Output:
@@ -181,4 +181,4 @@ err: failed to execute request: Post "http://localhost:8081/query": context dead
 - [Errors](errors.md): what `Execute` returns when the server, the network or the body is wrong.
 - [Low-level builder and raw client calls](low-level-builder.md): `Client.Execute` with a hand-written query.
 - [Batching](batching.md): one HTTP request for several operations, through the same client.
-- Runnable example: [`example-go-mockapi/cmd/client-options`](../../example-go-mockapi/cmd/client-options).
+- Runnable example: [`examples/go-mockapi/cmd/client-options`](../../examples/go-mockapi/cmd/client-options).

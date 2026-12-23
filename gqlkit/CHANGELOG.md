@@ -6,6 +6,9 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ## [Unreleased]
 
+### Documentation
+- The examples moved from eleven folders at the repository root (the ten `example-*` folders and `internal/tryit`) into one `examples/` folder: `examples/commands/{acme,start,shaping,output,paging,custom,tryit}` for the command-line examples, `examples/go-chat`, `examples/go-mockapi`, `examples/ts` and `examples/cli` for the SDK and CLI examples. Their `example-*:` tasks are now `examples:*:` tasks named after the path (`task examples:commands:acme:test`, `task examples:ts:build`).
+
 ### Added
 - `pkg/commandspec`: a table column can be a Go function (`Column.Func`, `ColumnFromFunc(title, f)`, `f` a `func(row map[string]any) string`) and a confirmation a Go condition (`Confirm.If`, a `func(vars map[string]any) bool`), so an app computes a cell (the slugs of a row's environments, joined) or decides whether to ask in Go instead of a jq string. `Columns(specs...)` builds columns from field names, jq paths and `TITLE=.path` pairs.
 - `pkg/commandgen`: `RequireHelp()` fails generation when a visible command has no summary or a visible flag, positional argument or custom flag has no help, naming each one; `MissingHelp(list)` returns the same list for a report. An app turns it on so a new schema argument with no description cannot ship as a flag with an empty help line.
@@ -117,8 +120,8 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ### Documentation
 - New documentation index (`docs/README.md`) with a twelve-step learning path, a "start from your goal" table and an index of every guide and runnable example.
-- Step-by-step Go guides (`docs/go/`: client, selecting fields, arguments and inputs, types and scalars, errors, batching, low-level builder), each backed by a runnable program under `example-go-mockapi/cmd/`.
-- CLI guides (`docs/cli/`: generate Go, generate TypeScript, config.jsonc, fetch schema, filter schema, programmatic use) and the `example-cli/` scripts.
+- Step-by-step Go guides (`docs/go/`: client, selecting fields, arguments and inputs, types and scalars, errors, batching, low-level builder), each backed by a runnable program under `examples/go-mockapi/cmd/`.
+- CLI guides (`docs/cli/`: generate Go, generate TypeScript, config.jsonc, fetch schema, filter schema, programmatic use) and the `examples/cli/` scripts.
 - Decision guides (`docs/choosing/`): query-first vs gqlkit, Go vs TypeScript, schema source, CLI vs Go program, scalar bindings, client setup by app type, which execute method, single vs batch, when to regenerate.
 - The README no longer says an unselected field is a compile error in Go (only the TypeScript SDK narrows), no longer tells Go SDK users to `go get` gqlkit or import `gqlkit/pkg/graphqlclient` (the generated SDK is self-contained), passes `-m "$(go list -m)/sdk"`, and documents `batch.RunMutations`.
 - The `gqlkit` module README was rewritten: both commands' flags, config, generated layout, Go API and pitfalls.
@@ -173,7 +176,7 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ### Changed
 - Documentation clarifies the `--package` flag — passing a full import path (`example/sdk`) sets both the Go package name and the import root.
-- `example-go-chat` updated to track current generator output.
+- `examples/go-chat` updated to track current generator output.
 
 ## [0.6.0] — 2026-03-18
 

@@ -10,12 +10,12 @@ Know who runs the generate step (a developer, CI, a TypeScript-only team without
 
 | Situation | Use | Why | Example |
 | --- | --- | --- | --- |
-| One SDK, fixed paths, run from a script or Taskfile | CLI | Nothing to build or maintain; flags cover every setting. | [`example-cli/generate-go.sh`](../../example-cli/generate-go.sh), [`example-cli/generate-ts.sh`](../../example-cli/generate-ts.sh) |
-| A TypeScript-only team | CLI (release binary or `install.sh`) | No Go toolchain needed to run a binary. | [`example-cli/generate-ts.sh`](../../example-cli/generate-ts.sh) |
-| Fetch, filter and generate in one step | Either | Two CLI calls in a script, or `schema.FetchSchema` + `FilterSchema` + `clientgen.New` in one program. | [`example-cli/fetch-and-filter.sh`](../../example-cli/fetch-and-filter.sh), [Programmatic: fetch and filter](../cli/programmatic.md#fetch-and-filter-from-go) |
+| One SDK, fixed paths, run from a script or Taskfile | CLI | Nothing to build or maintain; flags cover every setting. | [`examples/cli/generate-go.sh`](../../examples/cli/generate-go.sh), [`examples/cli/generate-ts.sh`](../../examples/cli/generate-ts.sh) |
+| A TypeScript-only team | CLI (release binary or `install.sh`) | No Go toolchain needed to run a binary. | [`examples/cli/generate-ts.sh`](../../examples/cli/generate-ts.sh) |
+| Fetch, filter and generate in one step | Either | Two CLI calls in a script, or `schema.FetchSchema` + `FilterSchema` + `clientgen.New` in one program. | [`examples/cli/fetch-and-filter.sh`](../../examples/cli/fetch-and-filter.sh), [Programmatic: fetch and filter](../cli/programmatic.md#fetch-and-filter-from-go) |
 | Go and TypeScript SDKs from one schema | Either | Two CLI calls, or one program that runs both generators. | [Programmatic: both SDKs](../cli/programmatic.md#generate-go-and-typescript-sdks-from-one-program) |
-| Paths or bindings computed at build time | Go program | A program can read the environment, a monorepo layout or another config. | [`example-go-mockapi/cmd/generate`](../../example-go-mockapi/cmd/generate/main.go) |
-| Pin the generator version in `go.mod` and run it with `go run` | Go program | The generator module is a normal dependency, upgraded with `go get` and reviewed in `go.sum`. | [`example-ts/cmd/generate`](../../example-ts/cmd/generate/main.go) |
+| Paths or bindings computed at build time | Go program | A program can read the environment, a monorepo layout or another config. | [`examples/go-mockapi/cmd/generate`](../../examples/go-mockapi/cmd/generate/main.go) |
+| Pin the generator version in `go.mod` and run it with `go run` | Go program | The generator module is a normal dependency, upgraded with `go get` and reviewed in `go.sum`. | [`examples/ts/cmd/generate`](../../examples/ts/cmd/generate/main.go) |
 | Set the import path independently of `-m`, `-p` and `go.mod` | Go program | `clientgen.Config.Package` has no CLI flag. | [Programmatic: Config fields](../cli/programmatic.md#clientgenconfig-fields) |
 
 ## If X, then Y

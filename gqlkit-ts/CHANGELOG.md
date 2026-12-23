@@ -39,7 +39,7 @@ All notable changes to the [`gqlkit-ts`](https://www.npmjs.com/package/gqlkit-ts
 - The `gqlkit-ts-demo` smoke test now depends on `gqlkit-ts@^0.2.0` instead of `^0.1.0`, so it exercises the current release line.
 
 ### Documentation
-- Step-by-step TypeScript guides (`docs/typescript/`), each backed by a runnable sample under `example-ts/cmd/samples/`.
+- Step-by-step TypeScript guides (`docs/typescript/`), each backed by a runnable sample under `examples/ts/cmd/samples/`.
 - The README gained a "With a generated SDK" section, a "Cancelling a Request" section and a Pitfalls section (one client per identity in SSR, timeouts, `execute<T>` is a cast, batch failures), and links to the guides.
 
 ## [0.2.0] — 2026-05-10

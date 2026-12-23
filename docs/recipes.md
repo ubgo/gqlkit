@@ -1,6 +1,6 @@
 # Recipes
 
-End-to-end workflows, each one a complete path from nothing to working code. For flag-by-flag detail see the [CLI reference](./cli-reference.md); for step-by-step guides with pitfalls, see [`docs/cli/`](./cli/generate-go.md). Each recipe that uses the CLIs has a runnable, tested script in [`example-cli/`](../example-cli/README.md).
+End-to-end workflows, each one a complete path from nothing to working code. For flag-by-flag detail see the [CLI reference](./cli-reference.md); for step-by-step guides with pitfalls, see [`docs/cli/`](./cli/generate-go.md). Each recipe that uses the CLIs has a runnable, tested script in [`examples/cli/`](../examples/cli/README.md).
 
 - [Generate a Go SDK for an API you do not control](#generate-a-go-sdk-for-an-api-you-do-not-control)
 - [Trim a huge vendor schema down to what you use](#trim-a-huge-vendor-schema-down-to-what-you-use)
@@ -34,7 +34,7 @@ Then build. The SDK is self-contained, so there is nothing to `go get`:
 go build ./...
 ```
 
-Runnable version: [`example-cli/generate-go.sh`](../example-cli/generate-go.sh). Guide: [Generate a Go SDK](./cli/generate-go.md).
+Runnable version: [`examples/cli/generate-go.sh`](../examples/cli/generate-go.sh). Guide: [Generate a Go SDK](./cli/generate-go.md).
 
 ## Trim a huge vendor schema down to what you use
 
@@ -63,7 +63,7 @@ gqlkit-sdl fetch --url https://example.com/graphql \
 
 `--remove-unused` is the flag that does the real work. Without it the filtered schema still declares every type the removed operations referenced.
 
-Runnable version against the local test server: [`example-cli/fetch-and-filter.sh`](../example-cli/fetch-and-filter.sh). Guide: [Filter a schema](./cli/filter-schema.md).
+Runnable version against the local test server: [`examples/cli/fetch-and-filter.sh`](../examples/cli/fetch-and-filter.sh). Guide: [Filter a schema](./cli/filter-schema.md).
 
 ## Generate both a Go and a TypeScript client from one schema
 
@@ -84,7 +84,7 @@ cd frontend && npm install gqlkit-ts
 
 Keep one config file per language: the Go and TypeScript binding formats are different ([config.jsonc](./cli/config.md#go-and-typescript-need-different-files)). The guarantees also differ: in TypeScript a field you did not select is a compile error, while in Go the result is the full struct and an unselected field is just a zero value. See [Go or TypeScript](./choosing/go-vs-typescript.md).
 
-Runnable versions: [`example-cli/generate-go.sh`](../example-cli/generate-go.sh) and [`example-cli/generate-ts.sh`](../example-cli/generate-ts.sh).
+Runnable versions: [`examples/cli/generate-go.sh`](../examples/cli/generate-go.sh) and [`examples/cli/generate-ts.sh`](../examples/cli/generate-ts.sh).
 
 ## Keep the SDK in sync as the schema changes
 
@@ -127,7 +127,7 @@ gqlkit generate -s './schema/*.graphql' -o ./sdk -m "$(go list -m)/sdk"
 
 Quote the glob so the shell passes the pattern through rather than expanding it into several arguments; unquoted, gqlkit stops with `unexpected argument(s)` and a hint to quote it. `**` works too (`'./schema/**/*.graphql'`), and one file may `extend type Query` from another. A pattern that matches nothing fails with `did not match any files` and exit code 1, which is what you want in CI.
 
-Runnable version: [`example-cli/multi-file-schema.sh`](../example-cli/multi-file-schema.sh).
+Runnable version: [`examples/cli/multi-file-schema.sh`](../examples/cli/multi-file-schema.sh).
 
 ## Batch several queries into one request
 
@@ -146,7 +146,7 @@ err := batch.RunQueries(ctx, &r, batch.QueryItems{
 
 Each alias is decoded into the field of `r` whose `json` tag matches it. Errors come back per alias: a failed `todos` surfaces with `Path: ["todos", ...]`, while `r.Users` is still filled in, and `errors.As` against `*batch.Error` (or `graphqlclient.GraphQLErrors`) tells you which part failed.
 
-Mutations batch the same way with `batch.RunMutations`; putting a mutation builder in `RunQueries` does not compile. In TypeScript, `batch(client, { users: ..., todos: ... })` from `gqlkit-ts` does the same with a result typed per alias. The full sample is `runBatch` in [example-go-mockapi](../example-go-mockapi/cmd/samples/main.go); when batching is worth it: [One request or several](./choosing/single-vs-batch.md).
+Mutations batch the same way with `batch.RunMutations`; putting a mutation builder in `RunQueries` does not compile. In TypeScript, `batch(client, { users: ..., todos: ... })` from `gqlkit-ts` does the same with a result typed per alias. The full sample is `runBatch` in [examples/go-mockapi](../examples/go-mockapi/cmd/samples/main.go); when batching is worth it: [One request or several](./choosing/single-vs-batch.md).
 
 ## Debug a failing introspection fetch
 
@@ -167,4 +167,4 @@ To inspect the raw introspection result rather than SDL, ask for JSON:
 gqlkit-sdl fetch --url https://api.example.com/graphql -f json -o schema.json
 ```
 
-`gqlkit generate` cannot read that JSON file; it reads SDL only. Runnable version of `--debug` and `-f json`: [`example-cli/fetch-and-filter.sh`](../example-cli/fetch-and-filter.sh). The full error table is in [Fetch a schema](./cli/fetch-schema.md#how-a-fetch-fails).
+`gqlkit generate` cannot read that JSON file; it reads SDL only. Runnable version of `--debug` and `-f json`: [`examples/cli/fetch-and-filter.sh`](../examples/cli/fetch-and-filter.sh). The full error table is in [Fetch a schema](./cli/fetch-schema.md#how-a-fetch-fails).

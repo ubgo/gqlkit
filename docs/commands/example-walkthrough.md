@@ -1,6 +1,6 @@
-# Example walkthrough: example-commands
+# Example walkthrough: examples/commands/acme
 
-[`example-commands/`](../../example-commands/README.md) is `acme`, a command line for the mock API in [`mockapi/`](../../mockapi/README.md). Beyond the [getting started](getting-started.md) app it has a `--host` flag, its own `Send` and `version` command, a secret argument, arguments shaped into friendlier flags, error mapping with an exit code of its own, a custom command and a hook. Read it when your app needs more than the getting-started program: each section shows one piece, its code and what it prints. It is also the module's end-to-end test.
+[`examples/commands/acme/`](../../examples/commands/acme/README.md) is `acme`, a command line for the mock API in [`mockapi/`](../../mockapi/README.md). Beyond the [getting started](getting-started.md) app it has a `--host` flag, its own `Send` and `version` command, a secret argument, arguments shaped into friendlier flags, error mapping with an exit code of its own, a custom command and a hook. Read it when your app needs more than the getting-started program: each section shows one piece, its code and what it prints. It is also the module's end-to-end test.
 
 ## Before you start
 
@@ -8,13 +8,13 @@ Read [getting started](getting-started.md) first. Every output below is real, wi
 
 ```sh
 task mockapi:run                      # in another terminal
-cd example-commands
+cd examples/commands/acme
 go build -o acme .
 export ACME_TOKEN=tok_demo            # acme's token; ACME_HOST or --host picks the server
 ./acme todo list -o table
 ```
 
-Or `task example-commands:run -- todo list -o table`.
+Or `task examples:commands:acme:run -- todo list -o table`.
 
 ## Contents
 
@@ -40,21 +40,21 @@ Or `task example-commands:run -- todo list -o table`.
 
 | File | What it is |
 |---|---|
-| [`gen/main.go`](../../example-commands/gen/main.go) | The generator program: `Config`, a `Filter`, five hooks and one template override, plus two hooks only the tests add. |
-| [`gen/main_test.go`](../../example-commands/gen/main_test.go) | The freshness test. |
-| [`gen/variants_test.go`](../../example-commands/gen/variants_test.go) | Builds the list with one more hook and runs this page's blocks for it. |
-| [`cmdlist/commands_gen.go`](../../example-commands/cmdlist/commands_gen.go) | The generated command list. |
-| [`cmdlist/llms.txt`](../../example-commands/cmdlist/llms.txt) | The generated agent page. |
-| [`main.go`](../../example-commands/main.go) | The app. |
-| [`e2e_test.go`](../../example-commands/e2e_test.go) | Builds the binary and runs it against mockapi served in-process. |
-| [`regression_test.go`](../../example-commands/regression_test.go) | Help and describe goldens, every command in every output, the exit codes. |
-| [`guide_test.go`](../../example-commands/guide_test.go) | Runs every command of this page and of [Agents and scripts](agents.md) and compares the output with the page. |
+| [`gen/main.go`](../../examples/commands/acme/gen/main.go) | The generator program: `Config`, a `Filter`, five hooks and one template override, plus two hooks only the tests add. |
+| [`gen/main_test.go`](../../examples/commands/acme/gen/main_test.go) | The freshness test. |
+| [`gen/variants_test.go`](../../examples/commands/acme/gen/variants_test.go) | Builds the list with one more hook and runs this page's blocks for it. |
+| [`cmdlist/commands_gen.go`](../../examples/commands/acme/cmdlist/commands_gen.go) | The generated command list. |
+| [`cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt) | The generated agent page. |
+| [`main.go`](../../examples/commands/acme/main.go) | The app. |
+| [`e2e_test.go`](../../examples/commands/acme/e2e_test.go) | Builds the binary and runs it against mockapi served in-process. |
+| [`regression_test.go`](../../examples/commands/acme/regression_test.go) | Help and describe goldens, every command in every output, the exit codes. |
+| [`guide_test.go`](../../examples/commands/acme/guide_test.go) | Runs every command of this page and of [Agents and scripts](agents.md) and compares the output with the page. |
 
-Regenerate after editing `gen/main.go` or the schema with `task example-commands:generate` (`go run ./gen`).
+Regenerate after editing `gen/main.go` or the schema with `task examples:commands:acme:generate` (`go run ./gen`).
 
 ## gen/main.go, part by part
 
-[`gen/main.go`](../../example-commands/gen/main.go) has the shape of [the one in getting started](getting-started.md#step-2--write-genmaingo), split into five hooks:
+[`gen/main.go`](../../examples/commands/acme/gen/main.go) has the shape of [the one in getting started](getting-started.md#step-2--write-genmaingo), split into five hooks:
 
 - **Config.** `GroupVerb` naming; `Scalars` maps mockapi's `DateTime` and `Metadata`. The config takes the folder as an argument: `.` for `go run ./gen`, `..` from the freshness test in `gen/`.
 - **Filter.** `node(id)` is Relay plumbing, not a command anyone types.
@@ -67,7 +67,7 @@ Regenerate after editing `gen/main.go` or the schema with `task example-commands
 The template override replaces the built-in `header` block, so the generated file gets a package comment:
 
 <!-- ds:block id=header-686qr8zv -->
-**header** · [`example-commands/gen/main.go:215-222`](../../example-commands/gen/main.go#L215-L222)
+**header** · [`examples/commands/acme/gen/main.go:215-222`](../../examples/commands/acme/gen/main.go#L215-L222)
 
 ```go
 `{{define "header"}}// Code generated by gqlkit commandgen. DO NOT EDIT.
@@ -83,7 +83,7 @@ import "github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 
 ## main.go
 
-[`main.go`](../../example-commands/main.go) is one screen: `newApp` builds the root command with `--host` and `version`, mounts the list, and registers the `todo stats` handler and the `trace` hook; tests build the same app with their own streams. Its code is in [the runner in Go](runner.md#mount-the-app-and-the-runner). The host comes from `--host`, else `ACME_HOST`, else `http://localhost:8081`; the token only from `ACME_TOKEN`; every request carries an `X-Acme-Client` header.
+[`main.go`](../../examples/commands/acme/main.go) is one screen: `newApp` builds the root command with `--host` and `version`, mounts the list, and registers the `todo stats` handler and the `trace` hook; tests build the same app with their own streams. Its code is in [the runner in Go](runner.md#mount-the-app-and-the-runner). The host comes from `--host`, else `ACME_HOST`, else `http://localhost:8081`; the token only from `ACME_TOKEN`; every request carries an `X-Acme-Client` header.
 
 ## Commands it gives
 
@@ -153,7 +153,7 @@ Global Flags:
 
 `pagination.limit` is the page size, so `--limit` fills it. On `todo page` (not paged) the same field is the API's own `--limit`.
 
-An enum argument lists its choices in help (`--role string   (one of ADMIN|USER|GUEST)`). `--all` and `--limit` are only on paged commands, `--yes` on commands that confirm, `--show-secrets` where the answer has secret fields, `--no-headers` and `--select` where the answer has fields (`ping` has neither). Every help page is pinned in [`testdata/help/`](../../example-commands/testdata/help).
+An enum argument lists its choices in help (`--role string   (one of ADMIN|USER|GUEST)`). `--all` and `--limit` are only on paged commands, `--yes` on commands that confirm, `--show-secrets` where the answer has secret fields, `--no-headers` and `--select` where the answer has fields (`ping` has neither). Every help page is pinned in [`testdata/help/`](../../examples/commands/acme/testdata/help).
 
 ## Reading data
 
@@ -292,7 +292,7 @@ A value on the command line is refused; see [Secrets](agents.md#secrets).
 The generator makes one flag per argument, named after it. The `inputs` hook changes how some of them read:
 
 <!-- ds:block id=inputs-5a9zjvkd -->
-**inputs** · [`example-commands/gen/main.go:143-169`](../../example-commands/gen/main.go#L143-L169)
+**inputs** · [`examples/commands/acme/gen/main.go:143-169`](../../examples/commands/acme/gen/main.go#L143-L169)
 
 ```go
 func inputs(m *commandgen.Model) error {
@@ -385,7 +385,7 @@ $ acme todo create --text "Write the docs" --user-id 1 --tags docs,demo --dry-ru
 `Arg.Bool` maps a switch to two values of a string or enum argument: `--admin` sends `True`, `--admin=false` sends `False`, and no flag sends the default, as for any argument. acme keeps `--role`; the test builds a variant with this hook:
 
 <!-- ds:block id=adminswitch-nfgm6yc6 -->
-**adminSwitch** · [`example-commands/gen/main.go:203-210`](../../example-commands/gen/main.go#L203-L210)
+**adminSwitch** · [`examples/commands/acme/gen/main.go:203-210`](../../examples/commands/acme/gen/main.go#L203-L210)
 
 ```go
 func adminSwitch(m *commandgen.Model) error {
@@ -436,7 +436,7 @@ $ acme fail --code RATE_LIMITED --message "slow down"
 An answer that is not GraphQL keeps its HTTP status. `m.Errors.HTTP` maps a status to an exit code (`401` is 3, `404` is 5, `5xx` is 8 by default), `m.Errors.Exits` names an app's own code (64 to 113) and `Messages` words it:
 
 <!-- ds:block id=errorcodes-acz8vdjd -->
-**errorCodes** · [`example-commands/gen/main.go:178-188`](../../example-commands/gen/main.go#L178-L188)
+**errorCodes** · [`examples/commands/acme/gen/main.go:178-188`](../../examples/commands/acme/gen/main.go#L178-L188)
 
 ```go
 func errorCodes(m *commandgen.Model) error {
@@ -495,12 +495,12 @@ $ acme todo list --jq length
 
 ## For agents
 
-`acme describe --json` lists every command with its flags, and `acme describe --llms` prints [`llms.txt`](../../example-commands/cmdlist/llms.txt); see [Agents and scripts](agents.md).
+`acme describe --json` lists every command with its flags, and `acme describe --llms` prints [`llms.txt`](../../examples/commands/acme/cmdlist/llms.txt); see [Agents and scripts](agents.md).
 
 An app that publishes no agent surface turns off `describe` and `api graphql` with `List.Agents`. acme keeps both; the test builds a variant with this hook:
 
 <!-- ds:block id=noagents-hw4jmegh -->
-**noAgents** · [`example-commands/gen/main.go:193-197`](../../example-commands/gen/main.go#L193-L197)
+**noAgents** · [`examples/commands/acme/gen/main.go:193-197`](../../examples/commands/acme/gen/main.go#L193-L197)
 
 ```go
 func noAgents(m *commandgen.Model) error {
@@ -522,21 +522,21 @@ $ acme api graphql --query '{ ping }'
 
 ## The tests
 
-`task example-commands:test` runs the example's tests; `task commands:test` (from the repo root) runs the whole commands suite, `task commands:matrix` more combinations and `task commands:fuzz FUZZTIME=5m` longer fuzzing. The tests serve mockapi in-process.
+`task examples:commands:acme:test` runs the example's tests; `task commands:test` (from the repo root) runs the whole commands suite, `task commands:matrix` more combinations and `task commands:fuzz FUZZTIME=5m` longer fuzzing. The tests serve mockapi in-process.
 
 - `TestEndToEnd` builds the binary and runs every feature above, including `describe --llms` against the committed `llms.txt`.
-- `TestHelpGolden` pins every `--help` in [`testdata/help/`](../../example-commands/testdata/help).
+- `TestHelpGolden` pins every `--help` in [`testdata/help/`](../../examples/commands/acme/testdata/help).
 - `TestDescribeGolden` pins `describe --json`, the contract agents read.
 - `TestEveryCommandEveryOutput` runs every command as JSON, as a table and with `--dry-run`.
 - `TestTables` pins table shapes; `TestExitCodes` produces each documented exit.
 - `TestAgentsPageTranscripts` and `TestWalkthroughTranscripts` run every command of [Agents and scripts](agents.md) and of this page, in page order, and compare the output with the page; `TestWrongEndpoint` and `TestInterrupted` run the blocks that need a gateway or a signal, and `gen/variants_test.go` the blocks of the two test-only hooks.
 - `TestGeneratedCodeIsFresh` (in `gen/`) and `TestRegistrations` are the pattern every app should copy: [the start-up check and the freshness test](runner.md#the-start-up-check-and-the-freshness-test).
 
-After changing `gen/main.go`: `task example-commands:generate`, then `go test ./... -run Golden -update` in `example-commands/` to accept the new help and describe output (read the diff), then fix the pages the transcript tests name.
+After changing `gen/main.go`: `task examples:commands:acme:generate`, then `go test ./... -run Golden -update` in `examples/commands/acme/` to accept the new help and describe output (read the diff), then fix the pages the transcript tests name.
 
 ## Try it
 
-With mockapi running, from `example-commands/`, after the commands above (the delete in [Confirmations](#confirmations-and-dry-runs) removed todo 1, and Dave was added):
+With mockapi running, from `examples/commands/acme/`, after the commands above (the delete in [Confirmations](#confirmations-and-dry-runs) removed todo 1, and Dave was added):
 
 ```console
 $ acme todo list --open --jq 'map(.text)'

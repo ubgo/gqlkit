@@ -2,7 +2,7 @@
 
 The runner's Go side, the `commands` package: mount the generated list under your own command, then extend it in Go where the generated commands are not enough. A command written in Go gets the same `Send`, values, hooks, error mapping, output formats and exit codes as the generated ones. It is declared in a generator hook too, so it shows in `--help`, `describe` and `llms.txt`, and the app checks at start-up that both sides agree.
 
-Every snippet is from [`example-commands-custom`](../../example-commands-custom), a `widgets` app for a synthetic API that uses every extension point; the outputs are its test files in [`tryit/`](../../example-commands-custom/tryit). Which extension point fits which job is in [Which extension point?](../choosing/commands-extension-point.md).
+Every snippet is from [`examples/commands/custom`](../../examples/commands/custom), a `widgets` app for a synthetic API that uses every extension point; the outputs are its test files in [`tryit/`](../../examples/commands/custom/tryit). Which extension point fits which job is in [Which extension point?](../choosing/commands-extension-point.md).
 
 ## Contents
 
@@ -25,7 +25,7 @@ Every snippet is from [`example-commands-custom`](../../example-commands-custom)
 ## Before you start
 
 - A generated list (`cmdlist.List()`), as in [Getting started](getting-started.md), and the [generator reference](generator.md) for the hook side.
-- To run the example: `go run ./cmd/fakeapi` in `example-commands-custom` (an in-memory API on `127.0.0.1:8099`), then `go build -o widgets .` and run `./widgets` in another terminal.
+- To run the example: `go run ./cmd/fakeapi` in `examples/commands/custom` (an in-memory API on `127.0.0.1:8099`), then `go build -o widgets .` and run `./widgets` in another terminal.
 - Values (`c.Value`, `Options.Value`, `commands.Query`) have their own guide: [Values and lookups](values.md).
 
 ## Mount: the app and the runner
@@ -35,7 +35,7 @@ Every snippet is from [`example-commands-custom`](../../example-commands-custom)
 The app builds its own cobra root (its flags, sign-in and `version` commands stay its own), mounts the list with `commands.MustMount` and registers its Go code by the names the list declares:
 
 <!-- ds:block id=custom-newapp-kjz3yan4 -->
-**newApp** · [`example-commands-custom/main.go:45-69`](../../example-commands-custom/main.go#L45-L69)
+**newApp** · [`examples/commands/custom/main.go:45-69`](../../examples/commands/custom/main.go#L45-L69)
 
 ```go
 func newApp(getenv func(string) string, opts commands.Options) *commands.App {
@@ -66,9 +66,9 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 ```
 <!-- /ds:block hash=c2f96d -->
 
-`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root command and returns the exit code; every failure, the app's own included, is one JSON line on stderr. The names are constants in [`names/names.go`](../../example-commands-custom/names/names.go), shared with `gen/main.go`, so a typo does not compile.
+`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root command and returns the exit code; every failure, the app's own included, is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile.
 
-`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` makes one POST of `{query, variables}` with the run's context; `prepare` adds headers to each `*http.Request` and may refuse it. `commands.HTTPSenderWith(client, url, prepare)` takes an `*http.Client`. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for the error mapping. Retries, timeouts, logging and reading the app's own flags (acme's `--host` in [`example-commands/main.go`](../../example-commands/main.go)) belong in a `Sender` of your own:
+`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` makes one POST of `{query, variables}` with the run's context; `prepare` adds headers to each `*http.Request` and may refuse it. `commands.HTTPSenderWith(client, url, prepare)` takes an `*http.Client`. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for the error mapping. Retries, timeouts, logging and reading the app's own flags (acme's `--host` in [`examples/commands/acme/main.go`](../../examples/commands/acme/main.go)) belong in a `Sender` of your own:
 
 | Type | Fields |
 |---|---|
@@ -95,7 +95,7 @@ Plus `app.Format(name, Renderer)` for an output format written in Go.
 `m.Add` puts the command in the list: its name, summary, positional arguments, flags (`CustomFlag{Type, Doc, Short}`, `Type` one of `string`, `bool`, `int`, `strings`), the values it reads and, with `Passthrough`, everything after `--`:
 
 <!-- ds:block id=custom-custom-qatb5sd9 -->
-**custom** · [`example-commands-custom/gen/main.go:166-194`](../../example-commands-custom/gen/main.go#L166-L194)
+**custom** · [`examples/commands/custom/gen/main.go:166-194`](../../examples/commands/custom/gen/main.go#L166-L194)
 
 ```go
 func custom(m *commandgen.Model) error {
@@ -135,7 +135,7 @@ func custom(m *commandgen.Model) error {
 A handler is a `func(c *commands.Ctx) error`. `widget exists` answers with its exit code only, so a script can write `widgets widget exists w1 && ...`. It sends its own document with `c.Query` and ends with `commands.SilentExit` when the widget is missing:
 
 <!-- ds:block id=custom-widgetexists-f7n2ddwx -->
-**widgetExists** · [`example-commands-custom/handlers.go:96-113`](../../example-commands-custom/handlers.go#L96-L113)
+**widgetExists** · [`examples/commands/custom/handlers.go:96-113`](../../examples/commands/custom/handlers.go#L96-L113)
 
 ```go
 func widgetExists(c *commands.Ctx) error {
@@ -160,7 +160,7 @@ func widgetExists(c *commands.Ctx) error {
 <!-- /ds:block hash=6049b2 -->
 
 <!-- ds:block id=custom-out-exists-7jcqdnee title="output" -->
-**output** · [`example-commands-custom/tryit/exists.txt:1-2`](../../example-commands-custom/tryit/exists.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/exists.txt:1-2`](../../examples/commands/custom/tryit/exists.txt#L1-L2)
 
 ```text
 $ widgets widget exists w9; echo "exit $?"
@@ -171,7 +171,7 @@ exit 5
 `exec` runs another program with the workspace and project in its environment, and hands back the program's exit code with `commands.PassExit`. Pass `c.Context` where a `context.Context` is needed: it is cancelled on Ctrl-C.
 
 <!-- ds:block id=custom-execprogram-une5amye -->
-**execProgram** · [`example-commands-custom/handlers.go:151-170`](../../example-commands-custom/handlers.go#L151-L170)
+**execProgram** · [`examples/commands/custom/handlers.go:151-170`](../../examples/commands/custom/handlers.go#L151-L170)
 
 ```go
 func execProgram(c *commands.Ctx) error {
@@ -198,7 +198,7 @@ func execProgram(c *commands.Ctx) error {
 <!-- /ds:block hash=2a32be -->
 
 <!-- ds:block id=custom-out-exec-g3yac2cx title="output" -->
-**output** · [`example-commands-custom/tryit/exec.txt:1-3`](../../example-commands-custom/tryit/exec.txt#L1-L3)
+**output** · [`examples/commands/custom/tryit/exec.txt:1-3`](../../examples/commands/custom/tryit/exec.txt#L1-L3)
 
 ```text
 $ widgets exec -- sh -c 'echo "$WIDGETS_WORKSPACE/$WIDGETS_PROJECT"; exit 3'; echo "exit $?"
@@ -208,7 +208,7 @@ exit 3
 <!-- /ds:block hash=c11b57 -->
 
 <!-- ds:block id=custom-out-exec-dry-run-6j67c57r title="output" -->
-**output** · [`example-commands-custom/tryit/exec-dry-run.txt:1-2`](../../example-commands-custom/tryit/exec-dry-run.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/exec-dry-run.txt:1-2`](../../examples/commands/custom/tryit/exec-dry-run.txt#L1-L2)
 
 ```text
 $ widgets exec --project docs -n -- make deploy
@@ -222,10 +222,10 @@ The dry run prints the stand-in `$fallback:workspaceId`: a dry run sends no look
 
 ### Step 4 — Take over a generated command
 
-`replace` hands a generated command to Go under its name, keeping its flags, positional arguments and document. Calling the replaced name with `c.Call` runs the original operation. The hook ([`gen/main.go`](../../example-commands-custom/gen/main.go), `extensions`) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds the widget's web address:
+`replace` hands a generated command to Go under its name, keeping its flags, positional arguments and document. Calling the replaced name with `c.Call` runs the original operation. The hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds the widget's web address:
 
 <!-- ds:block id=custom-showwidget-wubjchvn -->
-**showWidget** · [`example-commands-custom/handlers.go:77-91`](../../example-commands-custom/handlers.go#L77-L91)
+**showWidget** · [`examples/commands/custom/handlers.go:77-91`](../../examples/commands/custom/handlers.go#L77-L91)
 
 ```go
 func showWidget(c *commands.Ctx) error {
@@ -247,7 +247,7 @@ func showWidget(c *commands.Ctx) error {
 <!-- /ds:block hash=332b4f -->
 
 <!-- ds:block id=custom-out-show-kr6w22xy title="output" -->
-**output** · [`example-commands-custom/tryit/show.txt:1-2`](../../example-commands-custom/tryit/show.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/show.txt:1-2`](../../examples/commands/custom/tryit/show.txt#L1-L2)
 
 ```text
 $ widgets widget show w2
@@ -256,7 +256,7 @@ $ widgets widget show w2
 <!-- /ds:block hash=b18bf5 -->
 
 <!-- ds:block id=custom-out-show-missing-n9gdqb5k title="output" -->
-**output** · [`example-commands-custom/tryit/show-missing.txt:1-3`](../../example-commands-custom/tryit/show-missing.txt#L1-L3)
+**output** · [`examples/commands/custom/tryit/show-missing.txt:1-3`](../../examples/commands/custom/tryit/show-missing.txt#L1-L3)
 
 ```text
 $ widgets widget show w9; echo "exit $?"
@@ -272,7 +272,7 @@ exit 5
 `wrap` keeps the generated command (it parses its flags, asks its confirmation and sends its request in `next`) and runs Go code before and after it. The hook sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeWrap}` on `deleteWidget`:
 
 <!-- ds:block id=custom-deletewidget-nq7jstpu -->
-**deleteWidget** · [`example-commands-custom/handlers.go:175-188`](../../example-commands-custom/handlers.go#L175-L188)
+**deleteWidget** · [`examples/commands/custom/handlers.go:175-188`](../../examples/commands/custom/handlers.go#L175-L188)
 
 ```go
 func deleteWidget(c *commands.Ctx, next func() (*commands.Result, error)) (*commands.Result, error) {
@@ -293,7 +293,7 @@ func deleteWidget(c *commands.Ctx, next func() (*commands.Result, error)) (*comm
 <!-- /ds:block hash=0760f9 -->
 
 <!-- ds:block id=custom-out-delete-76mtqh52 title="output" -->
-**output** · [`example-commands-custom/tryit/delete.txt:1-4`](../../example-commands-custom/tryit/delete.txt#L1-L4)
+**output** · [`examples/commands/custom/tryit/delete.txt:1-4`](../../examples/commands/custom/tryit/delete.txt#L1-L4)
 
 ```text
 $ widgets widget delete w3
@@ -307,10 +307,10 @@ A wrapper that returns a nil `*Result` and a nil error prints nothing.
 
 ## Hooks
 
-A hook runs before each request is handed to `Send`, or after each answer, for the commands the list names. It is registered by name in Go and switched on by glob in a generator hook ([`gen/main.go`](../../example-commands-custom/gen/main.go), `extensions`):
+A hook runs before each request is handed to `Send`, or after each answer, for the commands the list names. It is registered by name in Go and switched on by glob in a generator hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`):
 
 <!-- ds:block id=custom-extensions-ndnsgb3a lines=15-19 title="extensions (the hooks)" -->
-**extensions (the hooks)** · [`example-commands-custom/gen/main.go:156-160`](../../example-commands-custom/gen/main.go#L156-L160)
+**extensions (the hooks)** · [`examples/commands/custom/gen/main.go:156-160`](../../examples/commands/custom/gen/main.go#L156-L160)
 
 ```go
 	m.Hooks.Before = []commandspec.HookRef{
@@ -328,7 +328,7 @@ A hook runs before each request is handed to `Send`, or after each answer, for t
 `audit` prints each request's command and variables on stderr when `WIDGETS_AUDIT=1`. A hook sees a copy of the variables with secret ones as `[redacted]`:
 
 <!-- ds:block id=custom-audit-592k85gm -->
-**audit** · [`example-commands-custom/hooks.go:21-33`](../../example-commands-custom/hooks.go#L21-L33)
+**audit** · [`examples/commands/custom/hooks.go:21-33`](../../examples/commands/custom/hooks.go#L21-L33)
 
 ```go
 func audit(getenv func(string) string, app *commands.App) commands.Hook {
@@ -348,7 +348,7 @@ func audit(getenv func(string) string, app *commands.App) commands.Hook {
 <!-- /ds:block hash=16323d -->
 
 <!-- ds:block id=custom-out-set-key-audit-uvvfuj2j title="output" -->
-**output** · [`example-commands-custom/tryit/set-key-audit.txt:1-4`](../../example-commands-custom/tryit/set-key-audit.txt#L1-L4)
+**output** · [`examples/commands/custom/tryit/set-key-audit.txt:1-4`](../../examples/commands/custom/tryit/set-key-audit.txt#L1-L4)
 
 ```text
 $ echo the-new-key-1234567 | WIDGETS_AUDIT=1 widgets widget set-key w1 --key-stdin
@@ -365,7 +365,7 @@ The first line is the workspace fallback: hooks see lookups too.
 `checkkey` refuses a signing key shorter than 16 characters, so it must see the real value: it is registered with `app.Hook(names.HookCheckKey, checkKey, commands.NeedsSecrets)`. A hook that returns an error stops the command with exit 1 (`hook_failed`), or with the exit of a `commands.Exit` error:
 
 <!-- ds:block id=custom-checkkey-ssurm5kx -->
-**checkKey** · [`example-commands-custom/hooks.go:39-45`](../../example-commands-custom/hooks.go#L39-L45)
+**checkKey** · [`examples/commands/custom/hooks.go:39-45`](../../examples/commands/custom/hooks.go#L39-L45)
 
 ```go
 func checkKey(h *commands.HookCtx) error {
@@ -379,7 +379,7 @@ func checkKey(h *commands.HookCtx) error {
 <!-- /ds:block hash=5467ae -->
 
 <!-- ds:block id=custom-out-set-key-short-yep5whuz title="output" -->
-**output** · [`example-commands-custom/tryit/set-key-short.txt:1-3`](../../example-commands-custom/tryit/set-key-short.txt#L1-L3)
+**output** · [`examples/commands/custom/tryit/set-key-short.txt:1-3`](../../examples/commands/custom/tryit/set-key-short.txt#L1-L3)
 
 ```text
 $ echo short | widgets widget set-key w1 --key-stdin; echo "exit $?"
@@ -393,7 +393,7 @@ exit 2
 An after hook gets the answer's `Data` and may replace it. `spelling` rewrites the colour `grey` to `gray` wherever it sits:
 
 <!-- ds:block id=custom-spelling-bct2jfc5 -->
-**spelling** · [`example-commands-custom/hooks.go:50-59`](../../example-commands-custom/hooks.go#L50-L59)
+**spelling** · [`examples/commands/custom/hooks.go:50-59`](../../examples/commands/custom/hooks.go#L50-L59)
 
 ```go
 func spelling(h *commands.HookCtx) error {
@@ -410,7 +410,7 @@ func spelling(h *commands.HookCtx) error {
 <!-- /ds:block hash=c0fd8b -->
 
 <!-- ds:block id=custom-out-list-w9dr8je4 title="output" -->
-**output** · [`example-commands-custom/tryit/list.txt:1-2`](../../example-commands-custom/tryit/list.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/list.txt:1-2`](../../examples/commands/custom/tryit/list.txt#L1-L2)
 
 ```text
 $ widgets widget list
@@ -444,7 +444,7 @@ A format the built-in kinds cannot express is a Go function: declared with kind 
 `widget rotate-key` reads the new key from stdin or a no-echo prompt (never from argv), asks before it changes anything, sets the key through the generated `widget set-key` with `c.Call`, and prints when and by which command:
 
 <!-- ds:block id=custom-rotatekey-389qb98a -->
-**rotateKey** · [`example-commands-custom/handlers.go:125-146`](../../example-commands-custom/handlers.go#L125-L146)
+**rotateKey** · [`examples/commands/custom/handlers.go:125-146`](../../examples/commands/custom/handlers.go#L125-L146)
 
 ```go
 func rotateKey(c *commands.Ctx) error {
@@ -473,7 +473,7 @@ func rotateKey(c *commands.Ctx) error {
 <!-- /ds:block hash=02544b -->
 
 <!-- ds:block id=custom-out-rotate-key-fh8yfd97 title="output" -->
-**output** · [`example-commands-custom/tryit/rotate-key.txt:1-2`](../../example-commands-custom/tryit/rotate-key.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/rotate-key.txt:1-2`](../../examples/commands/custom/tryit/rotate-key.txt#L1-L2)
 
 ```text
 $ echo the-new-key-1234567 | widgets widget rotate-key w1 --key-stdin --yes
@@ -482,7 +482,7 @@ $ echo the-new-key-1234567 | widgets widget rotate-key w1 --key-stdin --yes
 <!-- /ds:block hash=55a02c -->
 
 <!-- ds:block id=custom-out-rotate-key-no-yes-qm8uzarv title="output" -->
-**output** · [`example-commands-custom/tryit/rotate-key-no-yes.txt:1-3`](../../example-commands-custom/tryit/rotate-key-no-yes.txt#L1-L3)
+**output** · [`examples/commands/custom/tryit/rotate-key-no-yes.txt:1-3`](../../examples/commands/custom/tryit/rotate-key-no-yes.txt#L1-L3)
 
 ```text
 $ echo the-new-key-1234567 | widgets widget rotate-key w1 --key-stdin; echo "exit $?"
@@ -525,7 +525,7 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 Any other error from a handler is exit 1 (`api_error`); a name your Go code got wrong (`c.Call` of an unknown command or argument, an unknown value) is exit 1 (`internal`). Return errors from `c.Call` and `c.Query` as they are: they keep their exit.
 
 <!-- ds:block id=custom-out-exec-missing-9wrmqp9y title="output" -->
-**output** · [`example-commands-custom/tryit/exec-missing.txt:1-3`](../../example-commands-custom/tryit/exec-missing.txt#L1-L3)
+**output** · [`examples/commands/custom/tryit/exec-missing.txt:1-3`](../../examples/commands/custom/tryit/exec-missing.txt#L1-L3)
 
 ```text
 $ widgets exec; echo "exit $?"
@@ -557,7 +557,7 @@ exit 2
 The example adds `-n` to `--dry-run`, turns `--json` off, and sets `ClashPrefix` to `x-` (see `newApp` above). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there, with no short form:
 
 <!-- ds:block id=custom-out-export-help-csbu7dnk title="output" -->
-**output** · [`example-commands-custom/tryit/export-help.txt:1-13`](../../example-commands-custom/tryit/export-help.txt#L1-L13)
+**output** · [`examples/commands/custom/tryit/export-help.txt:1-13`](../../examples/commands/custom/tryit/export-help.txt#L1-L13)
 
 ```text
 $ widgets widget export --help
@@ -577,7 +577,7 @@ Flags:
 <!-- /ds:block hash=3e2543 -->
 
 <!-- ds:block id=custom-out-export-hag4uxsw title="output" -->
-**output** · [`example-commands-custom/tryit/export.txt:1-4`](../../example-commands-custom/tryit/export.txt#L1-L4)
+**output** · [`examples/commands/custom/tryit/export.txt:1-4`](../../examples/commands/custom/tryit/export.txt#L1-L4)
 
 ```text
 $ widgets widget export w1 --output csv --x-output yaml
@@ -590,7 +590,7 @@ $ widgets widget export w1 --output csv --x-output yaml
 A list flag that takes the name of one of the app's own flags fails at `Mount`, naming the command and both flags. With a persistent `--workspace` on the root:
 
 <!-- ds:block id=custom-out-clash-value-ca7jh2vh title="output" -->
-**output** · [`example-commands-custom/tryit/clash-value.txt:1`](../../example-commands-custom/tryit/clash-value.txt#L1-L1)
+**output** · [`examples/commands/custom/tryit/clash-value.txt:1`](../../examples/commands/custom/tryit/clash-value.txt#L1-L1)
 
 ```text
 gqlkit-commands: widget list: --workspace clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags)
@@ -600,7 +600,7 @@ gqlkit-commands: widget list: --workspace clashes with a flag of the app; rename
 With a persistent `--jq`:
 
 <!-- ds:block id=custom-out-clash-translation-wzf62nee title="output" -->
-**output** · [`example-commands-custom/tryit/clash-translation.txt:1`](../../example-commands-custom/tryit/clash-translation.txt#L1-L1)
+**output** · [`examples/commands/custom/tryit/clash-translation.txt:1`](../../examples/commands/custom/tryit/clash-translation.txt#L1-L1)
 
 ```text
 gqlkit-commands: widget list: translation flag --jq clashes with a flag of the app; rename or turn it off with Options.Flags["jq"]; api graphql: translation flag --jq clashes with a flag of the app; rename or turn it off with Options.Flags["jq"]
@@ -611,16 +611,16 @@ gqlkit-commands: widget list: translation flag --jq clashes with a flag of the a
 
 Two things can drift: the Go registrations against the list, and the committed generated code against the schema and `gen/main.go`.
 
-`app.Run` first compares every custom command, wrapper, hook and `go` format the list declares with what Go registered, and panics when they differ. `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and also parses every jq path and template of the list; [`main_test.go`](../../example-commands-custom/main_test.go) calls it in `TestRegistrations`.
+`app.Run` first compares every custom command, wrapper, hook and `go` format the list declares with what Go registered, and panics when they differ. `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and also parses every jq path and template of the list; [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
 
-For the generated code, [`gen/main_test.go`](../../example-commands-custom/gen/main_test.go) runs `commandgen.Build` with the same config and options: the files must match the committed ones, and the compiled `List()` must equal the model the hooks built (`commandspec.Equal`, which compares Go functions such as a column's `Func` by identity).
+For the generated code, [`gen/main_test.go`](../../examples/commands/custom/gen/main_test.go) runs `commandgen.Build` with the same config and options: the files must match the committed ones, and the compiled `List()` must equal the model the hooks built (`commandspec.Equal`, which compares Go functions such as a column's `Func` by identity).
 
 ### Step 11 — Test the app in-process
 
 The tests run the app without building a binary: `Options.Stdin`, `Stdout`, `Stderr`, `Terminal` and `Now` replace the process's streams, terminal detection and clock, and `getenv` is a map:
 
 <!-- ds:block id=custom-session-run-4s8qpt7y -->
-**session.run** · [`example-commands-custom/main_test.go:68-85`](../../example-commands-custom/main_test.go#L68-L85)
+**session.run** · [`examples/commands/custom/main_test.go:68-85`](../../examples/commands/custom/main_test.go#L68-L85)
 
 ```go
 func (s *session) run(c call) result {
@@ -649,13 +649,13 @@ With `Terminal{In: true}` and `stdin` set to `"the-new-key-1234567\ny\n"`, `rota
 ## Try it
 
 ```
-$ cd example-commands-custom && go test ./...
-ok  	example-commands-custom	0.468s
-?   	example-commands-custom/cmd/fakeapi	[no test files]
-?   	example-commands-custom/cmdlist	[no test files]
-?   	example-commands-custom/fakeapi	[no test files]
-ok  	example-commands-custom/gen	0.205s
-?   	example-commands-custom/names	[no test files]
+$ cd examples/commands/custom && go test ./...
+ok  	examples/commands/custom	0.468s
+?   	examples/commands/custom/cmd/fakeapi	[no test files]
+?   	examples/commands/custom/cmdlist	[no test files]
+?   	examples/commands/custom/fakeapi	[no test files]
+ok  	examples/commands/custom/gen	0.205s
+?   	examples/commands/custom/names	[no test files]
 ```
 
 `go test -update` rewrites the `tryit/` files after a change, and `ds refresh` copies them into these pages.
@@ -679,19 +679,19 @@ ok  	example-commands-custom/gen	0.205s
 - [Output and secrets](output.md): formats, masking and `go` renderers.
 - [Agents and scripts](agents.md#exit-codes): the exit codes.
 
-<!-- ds:def id=custom-out-exists-7jcqdnee file=example-commands-custom/tryit/exists.txt pick=file -->
-<!-- ds:def id=custom-out-exec-g3yac2cx file=example-commands-custom/tryit/exec.txt pick=file -->
-<!-- ds:def id=custom-out-exec-dry-run-6j67c57r file=example-commands-custom/tryit/exec-dry-run.txt pick=file -->
-<!-- ds:def id=custom-out-show-kr6w22xy file=example-commands-custom/tryit/show.txt pick=file -->
-<!-- ds:def id=custom-out-show-missing-n9gdqb5k file=example-commands-custom/tryit/show-missing.txt pick=file -->
-<!-- ds:def id=custom-out-delete-76mtqh52 file=example-commands-custom/tryit/delete.txt pick=file -->
-<!-- ds:def id=custom-out-set-key-audit-uvvfuj2j file=example-commands-custom/tryit/set-key-audit.txt pick=file -->
-<!-- ds:def id=custom-out-set-key-short-yep5whuz file=example-commands-custom/tryit/set-key-short.txt pick=file -->
-<!-- ds:def id=custom-out-list-w9dr8je4 file=example-commands-custom/tryit/list.txt pick=file -->
-<!-- ds:def id=custom-out-rotate-key-fh8yfd97 file=example-commands-custom/tryit/rotate-key.txt pick=file -->
-<!-- ds:def id=custom-out-rotate-key-no-yes-qm8uzarv file=example-commands-custom/tryit/rotate-key-no-yes.txt pick=file -->
-<!-- ds:def id=custom-out-exec-missing-9wrmqp9y file=example-commands-custom/tryit/exec-missing.txt pick=file -->
-<!-- ds:def id=custom-out-export-help-csbu7dnk file=example-commands-custom/tryit/export-help.txt pick=file -->
-<!-- ds:def id=custom-out-export-hag4uxsw file=example-commands-custom/tryit/export.txt pick=file -->
-<!-- ds:def id=custom-out-clash-value-ca7jh2vh file=example-commands-custom/tryit/clash-value.txt pick=file -->
-<!-- ds:def id=custom-out-clash-translation-wzf62nee file=example-commands-custom/tryit/clash-translation.txt pick=file -->
+<!-- ds:def id=custom-out-exists-7jcqdnee file=examples/commands/custom/tryit/exists.txt pick=file -->
+<!-- ds:def id=custom-out-exec-g3yac2cx file=examples/commands/custom/tryit/exec.txt pick=file -->
+<!-- ds:def id=custom-out-exec-dry-run-6j67c57r file=examples/commands/custom/tryit/exec-dry-run.txt pick=file -->
+<!-- ds:def id=custom-out-show-kr6w22xy file=examples/commands/custom/tryit/show.txt pick=file -->
+<!-- ds:def id=custom-out-show-missing-n9gdqb5k file=examples/commands/custom/tryit/show-missing.txt pick=file -->
+<!-- ds:def id=custom-out-delete-76mtqh52 file=examples/commands/custom/tryit/delete.txt pick=file -->
+<!-- ds:def id=custom-out-set-key-audit-uvvfuj2j file=examples/commands/custom/tryit/set-key-audit.txt pick=file -->
+<!-- ds:def id=custom-out-set-key-short-yep5whuz file=examples/commands/custom/tryit/set-key-short.txt pick=file -->
+<!-- ds:def id=custom-out-list-w9dr8je4 file=examples/commands/custom/tryit/list.txt pick=file -->
+<!-- ds:def id=custom-out-rotate-key-fh8yfd97 file=examples/commands/custom/tryit/rotate-key.txt pick=file -->
+<!-- ds:def id=custom-out-rotate-key-no-yes-qm8uzarv file=examples/commands/custom/tryit/rotate-key-no-yes.txt pick=file -->
+<!-- ds:def id=custom-out-exec-missing-9wrmqp9y file=examples/commands/custom/tryit/exec-missing.txt pick=file -->
+<!-- ds:def id=custom-out-export-help-csbu7dnk file=examples/commands/custom/tryit/export-help.txt pick=file -->
+<!-- ds:def id=custom-out-export-hag4uxsw file=examples/commands/custom/tryit/export.txt pick=file -->
+<!-- ds:def id=custom-out-clash-value-ca7jh2vh file=examples/commands/custom/tryit/clash-value.txt pick=file -->
+<!-- ds:def id=custom-out-clash-translation-wzf62nee file=examples/commands/custom/tryit/clash-translation.txt pick=file -->

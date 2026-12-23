@@ -9,7 +9,7 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/acme-shots.XXXXXX")"
 pid=""
 cleanup() { [ -n "$pid" ] && kill "$pid" 2>/dev/null || true; rm -rf -- "$work"; }
 trap cleanup EXIT
-(cd "$root/example-commands" && GOWORK=off go build -o "$work/acme" .)
+(cd "$root/examples/commands/acme" && GOWORK=off go build -o "$work/acme" .)
 (cd "$root/mockapi" && GOWORK=off go build -o "$work/mockapi" .)
 port=18$(( $$ % 900 + 100 ))
 PORT=$port "$work/mockapi" >/dev/null 2>&1 &

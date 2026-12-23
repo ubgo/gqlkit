@@ -83,7 +83,7 @@ func listTodos(ctx context.Context) error {
 }
 ```
 
-Step by step, with every flag explained: [Generate a Go SDK](../docs/cli/generate-go.md). Runnable: [`example-cli/generate-go.sh`](../example-cli/generate-go.sh).
+Step by step, with every flag explained: [Generate a Go SDK](../docs/cli/generate-go.md). Runnable: [`examples/cli/generate-go.sh`](../examples/cli/generate-go.sh).
 
 ## Generate a TypeScript SDK
 
@@ -102,7 +102,7 @@ const todos = await qr.todos().select((t) => t.id().text().user((u) => u.name())
 // todos: { id: string; text: string; user: { name: string } }[]
 ```
 
-The generated files import their runtime from [`gqlkit-ts`](../gqlkit-ts/README.md), so the app needs that package. Step by step: [Generate a TypeScript SDK](../docs/cli/generate-ts.md). Runnable: [`example-cli/generate-ts.sh`](../example-cli/generate-ts.sh).
+The generated files import their runtime from [`gqlkit-ts`](../gqlkit-ts/README.md), so the app needs that package. Step by step: [Generate a TypeScript SDK](../docs/cli/generate-ts.md). Runnable: [`examples/cli/generate-ts.sh`](../examples/cli/generate-ts.sh).
 
 ## Commands and flags
 
@@ -193,7 +193,7 @@ if err := gen.Generate(); err != nil {
 }
 ```
 
-The full program, every `Config` field, and fetching from Go: [Run the generators from Go code](../docs/cli/programmatic.md). When to prefer this over the CLI: [CLI or Go program](../docs/choosing/cli-or-go-program.md). Runnable: [`example-go-mockapi/cmd/generate`](../example-go-mockapi/cmd/generate/main.go), [`example-ts/cmd/generate`](../example-ts/cmd/generate/main.go).
+The full program, every `Config` field, and fetching from Go: [Run the generators from Go code](../docs/cli/programmatic.md). When to prefer this over the CLI: [CLI or Go program](../docs/choosing/cli-or-go-program.md). Runnable: [`examples/go-mockapi/cmd/generate`](../examples/go-mockapi/cmd/generate/main.go), [`examples/ts/cmd/generate`](../examples/ts/cmd/generate/main.go).
 
 ## Packages in this module
 

@@ -4,7 +4,7 @@ The generator gives every Query and Mutation field a command, named and flagged 
 
 You want it when you have run [Getting started](getting-started.md) and the commands work but read like the schema. Every field and method used here is listed in the [Generator reference](generator.md); paging has [its own guide](paging.md).
 
-The program is [`example-commands-shaping/`](../../example-commands-shaping/): a shop API with widgets ([`schema/shop.graphqls`](../../example-commands-shaping/schema/shop.graphqls)), every shaping step in package [`shape`](../../example-commands-shaping/shape/), and an in-memory store in place of a server, so every command below runs as shown.
+The program is [`examples/commands/shaping/`](../../examples/commands/shaping/): a shop API with widgets ([`schema/shop.graphqls`](../../examples/commands/shaping/schema/shop.graphqls)), every shaping step in package [`shape`](../../examples/commands/shaping/shape/), and an in-memory store in place of a server, so every command below runs as shown.
 
 ## Contents
 
@@ -24,7 +24,7 @@ The program is [`example-commands-shaping/`](../../example-commands-shaping/): a
 
 ## Before you start
 
-- Go 1.25 and a clone of this repository. Commands below run from `example-commands-shaping/`.
+- Go 1.25 and a clone of this repository. Commands below run from `examples/commands/shaping/`.
 - The two halves from [the overview](README.md#how-it-fits): a generator program (`gen/main.go`, run with `go run ./gen`) writes `cmdlist/`, and the app (`main.go`) mounts it.
 - The hooks live in their own package, `shape`, not in `gen/`. One of them is called by the generated code at run time ([step 5](#step-5--ask-before-data-is-lost)), and generated code can only refer to a function of a package it can import.
 
@@ -33,7 +33,7 @@ The program is [`example-commands-shaping/`](../../example-commands-shaping/): a
 `commandgen.Config` holds what must be known before any command exists: the schema, where the code goes, and how names become command and flag names. Flags are made before the hooks run, so flag naming and input objects are set here, not in a hook.
 
 <!-- ds:block id=shaping-config-3jqv66x8 -->
-**Config** · [`example-commands-shaping/shape/shape.go:30-50`](../../example-commands-shaping/shape/shape.go#L30-L50)
+**Config** · [`examples/commands/shaping/shape/shape.go:30-50`](../../examples/commands/shaping/shape/shape.go#L30-L50)
 
 ```go
 func Config(root string) commandgen.Config {
@@ -86,7 +86,7 @@ Read the notes first. `help` is cobra's, so the `help` query fell back to its fi
 `traceId` is filled by the shop's proxy; nobody should type it. `internalCostCents` is for staff and should not be in the default output. Filters run before the hooks:
 
 <!-- ds:block id=shaping-dropproxyargs-dunbngwb -->
-**dropProxyArgs** · [`example-commands-shaping/shape/shape.go:78-80`](../../example-commands-shaping/shape/shape.go#L78-L80)
+**dropProxyArgs** · [`examples/commands/shaping/shape/shape.go:78-80`](../../examples/commands/shaping/shape/shape.go#L78-L80)
 
 ```go
 func dropProxyArgs(_ *commandgen.Operation, arg *ast.ArgumentDefinition) bool {
@@ -96,7 +96,7 @@ func dropProxyArgs(_ *commandgen.Operation, arg *ast.ArgumentDefinition) bool {
 <!-- /ds:block hash=e9b5ae -->
 
 <!-- ds:block id=shaping-dropstafffields-zu3qbrdd -->
-**dropStaffFields** · [`example-commands-shaping/shape/shape.go:85-87`](../../example-commands-shaping/shape/shape.go#L85-L87)
+**dropStaffFields** · [`examples/commands/shaping/shape/shape.go:85-87`](../../examples/commands/shaping/shape/shape.go#L85-L87)
 
 ```go
 func dropStaffFields(typ *ast.Definition, field *ast.FieldDefinition) bool {
@@ -121,7 +121,7 @@ $ go run . widget get w1 --select 'id name internalCostCents'
 A hook gets the whole model (`*commandgen.Model`) and changes it in place. This one gives the commands the shop's names:
 
 <!-- ds:block id=shaping-names-vhuznjwr -->
-**Names** · [`example-commands-shaping/shape/hooks.go:18-45`](../../example-commands-shaping/shape/hooks.go#L18-L45)
+**Names** · [`examples/commands/shaping/shape/hooks.go:18-45`](../../examples/commands/shaping/shape/hooks.go#L18-L45)
 
 ```go
 func Names(m *commandgen.Model) error {
@@ -177,7 +177,7 @@ $ go run . widget list --jq length
 `m.Positional(c, names...)` takes arguments by position, in order, and removes their flags. A name ending in `...` takes every remaining word as a list and must come last:
 
 <!-- ds:block id=shaping-positions-meudztve -->
-**Positions** · [`example-commands-shaping/shape/hooks.go:50-56`](../../example-commands-shaping/shape/hooks.go#L50-L56)
+**Positions** · [`examples/commands/shaping/shape/hooks.go:50-56`](../../examples/commands/shaping/shape/hooks.go#L50-L56)
 
 ```go
 func Positions(m *commandgen.Model) error {
@@ -203,7 +203,7 @@ $ go run . widget tag sale w1 w2 --jq 'map({id, tags})'
 `Command.Confirm` asks a question before the request is sent. An unconditional question on every delete trains people to type `--yes`, so both questions here ask only when the call loses data: `When` is a jq expression over the variables, `If` the same test as a Go function (it wins over `When`):
 
 <!-- ds:block id=shaping-safety-stpyuqf6 -->
-**Safety** · [`example-commands-shaping/shape/hooks.go:61-72`](../../example-commands-shaping/shape/hooks.go#L61-L72)
+**Safety** · [`examples/commands/shaping/shape/hooks.go:61-72`](../../examples/commands/shaping/shape/hooks.go#L61-L72)
 
 ```go
 func Safety(m *commandgen.Model) error {
@@ -222,7 +222,7 @@ func Safety(m *commandgen.Model) error {
 <!-- /ds:block hash=0e5493 -->
 
 <!-- ds:block id=shaping-forceddelete-6pf4kxcy -->
-**ForcedDelete** · [`example-commands-shaping/shape/hooks.go:77-80`](../../example-commands-shaping/shape/hooks.go#L77-L80)
+**ForcedDelete** · [`examples/commands/shaping/shape/hooks.go:77-80`](../../examples/commands/shaping/shape/hooks.go#L77-L80)
 
 ```go
 func ForcedDelete(vars map[string]any) bool {
@@ -252,7 +252,7 @@ $ go run . widget archive --color BLUE --older_than_days 0 --dry-run
 Some commands should not be in help, some should not exist, and some flags make no sense on one command:
 
 <!-- ds:block id=shaping-trim-s8f9bu74 -->
-**Trim** · [`example-commands-shaping/shape/hooks.go:87-107`](../../example-commands-shaping/shape/hooks.go#L87-L107)
+**Trim** · [`examples/commands/shaping/shape/hooks.go:87-107`](../../examples/commands/shaping/shape/hooks.go#L87-L107)
 
 ```go
 func Trim(m *commandgen.Model) error {
@@ -299,7 +299,7 @@ $ go run . report sales --period 7d --jq .
 `Command.Document` is the GraphQL document the command sends. A hook may write its own; the generator checks it against the schema. Here the get gets an operation name, so the server's logs show `WidgetGet`:
 
 <!-- ds:block id=shaping-documents-bvbfazk9 -->
-**Documents** · [`example-commands-shaping/shape/hooks.go:113-118`](../../example-commands-shaping/shape/hooks.go#L113-L118)
+**Documents** · [`examples/commands/shaping/shape/hooks.go:113-118`](../../examples/commands/shaping/shape/hooks.go#L113-L118)
 
 ```go
 func Documents(m *commandgen.Model) error {
@@ -323,7 +323,7 @@ $ go run . widget get w1 --select 'id name' --dry-run
 `Templates(texts...)` adds Go templates after the built-in ones. A `{{define}}` named like a file is rendered with the model and written beside the code; this one writes a command table for the repository:
 
 <!-- ds:block id=shaping-commandsmarkdown-gbaagf3b -->
-**CommandsMarkdown** · [`example-commands-shaping/shape/hooks.go:123-130`](../../example-commands-shaping/shape/hooks.go#L123-L130)
+**CommandsMarkdown** · [`examples/commands/shaping/shape/hooks.go:123-130`](../../examples/commands/shaping/shape/hooks.go#L123-L130)
 
 ```go
 const CommandsMarkdown = `{{define "COMMANDS.md"}}# {{.App.Name}} commands
@@ -357,7 +357,7 @@ A file ending in `.go` is gofmt'd and must start with `// Code generated by gqlk
 The options run in order: filters, then hooks, then templates. `RequireHelp()` checks after the last hook that every visible command and flag has help text:
 
 <!-- ds:block id=shaping-options-y7es6nwr -->
-**Options** · [`example-commands-shaping/shape/shape.go:61-74`](../../example-commands-shaping/shape/shape.go#L61-L74)
+**Options** · [`examples/commands/shaping/shape/shape.go:61-74`](../../examples/commands/shaping/shape/shape.go#L61-L74)
 
 ```go
 func Options() []commandgen.Option {
@@ -380,7 +380,7 @@ func Options() []commandgen.Option {
 `gen/main.go` passes them to `commandgen.Generate(shape.Config("."), shape.Options()...)` and prints the summary. The app mounts the result as any other:
 
 <!-- ds:block id=shaping-newapp-p4esbppe -->
-**newApp** · [`example-commands-shaping/main.go:25-29`](../../example-commands-shaping/main.go#L25-L29)
+**newApp** · [`examples/commands/shaping/main.go:25-29`](../../examples/commands/shaping/main.go#L25-L29)
 
 ```go
 func newApp(opts commands.Options) *commands.App {
@@ -404,7 +404,7 @@ The notes are gone: each was acted on. A [freshness test](runner.md#the-start-up
 ## Try it
 
 ```
-cd example-commands-shaping
+cd examples/commands/shaping
 go run ./gen            # write cmdlist/
 go test ./...           # every output on this page, the summaries and the errors below
 go run . widget --help
@@ -418,7 +418,7 @@ gen: commandgen: mutation deleteWidget: FilterArgs drops id, which is required a
 ```
 
 <!-- ds:block id=shaping-dropdeleteid-vpevbhrj -->
-**dropDeleteID** · [`example-commands-shaping/shape/mistakes.go:53-55`](../../example-commands-shaping/shape/mistakes.go#L53-L55)
+**dropDeleteID** · [`examples/commands/shaping/shape/mistakes.go:53-55`](../../examples/commands/shaping/shape/mistakes.go#L53-L55)
 
 ```go
 func dropDeleteID(op *commandgen.Operation, arg *ast.ArgumentDefinition) bool {
@@ -435,7 +435,7 @@ gen: commandgen: command "widget ls" is given by both query widgets and query wi
 ```
 
 <!-- ds:block id=shaping-nameclash-y9yhsaus -->
-**nameClash** · [`example-commands-shaping/shape/mistakes.go:59-61`](../../example-commands-shaping/shape/mistakes.go#L59-L61)
+**nameClash** · [`examples/commands/shaping/shape/mistakes.go:59-61`](../../examples/commands/shaping/shape/mistakes.go#L59-L61)
 
 ```go
 func nameClash(m *commandgen.Model) error {
@@ -453,7 +453,7 @@ gen: commandgen: RequireHelp: 1 without help (describe the argument in the schem
 ```
 
 <!-- ds:block id=shaping-importwithouthelp-76zytfjp -->
-**importWithoutHelp** · [`example-commands-shaping/shape/mistakes.go:65-74`](../../example-commands-shaping/shape/mistakes.go#L65-L74)
+**importWithoutHelp** · [`examples/commands/shaping/shape/mistakes.go:65-74`](../../examples/commands/shaping/shape/mistakes.go#L65-L74)
 
 ```go
 func importWithoutHelp(m *commandgen.Model) error {
@@ -477,7 +477,7 @@ gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, j
 ```
 
 <!-- ds:block id=shaping-badnoflag-h8en58bp -->
-**badNoFlag** · [`example-commands-shaping/shape/mistakes.go:78-83`](../../example-commands-shaping/shape/mistakes.go#L78-L83)
+**badNoFlag** · [`examples/commands/shaping/shape/mistakes.go:78-83`](../../examples/commands/shaping/shape/mistakes.go#L78-L83)
 
 ```go
 func badNoFlag(m *commandgen.Model) error {

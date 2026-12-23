@@ -10,7 +10,7 @@ You want this page when your API needs a login token, when you must control time
 - Node.js 18 or later (for the global `fetch`, `Headers`, `Response` and `AbortSignal.timeout`), or any browser.
 - To run the sample on this page: the repo's test server, started with `task mockapi:run` from the repo root. It listens on `http://localhost:8081/query`.
 
-Every snippet below is quoted from [example-ts/cmd/samples/client-options.ts](../../example-ts/cmd/samples/client-options.ts), which runs against that server. `fetch`, `Headers` and `Response` are globals; the sample's imports are:
+Every snippet below is quoted from [examples/ts/cmd/samples/client-options.ts](../../examples/ts/cmd/samples/client-options.ts), which runs against that server. `fetch`, `Headers` and `Response` are globals; the sample's imports are:
 
 ```ts
 import assert from "node:assert/strict";
@@ -181,7 +181,7 @@ To test error handling the same way, return `{ errors: [{ message: "..." }] }` a
 From the repo root, with mockapi running:
 
 ```bash
-cd example-ts
+cd examples/ts
 npx tsx cmd/samples/client-options.ts
 ```
 

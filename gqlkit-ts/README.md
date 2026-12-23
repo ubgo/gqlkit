@@ -5,7 +5,7 @@ A lightweight, zero-dependency TypeScript runtime library for executing GraphQL 
 Most apps use it in two places only: they construct a `GraphQLClient` and pass it to the generated `QueryRoot` / `MutationRoot`, and they import `batch` and the error classes. Everything else in a generated SDK (the builders, field selectors and result types) is generated code that imports this package. It also works on its own as a small typed GraphQL client for hand-written documents.
 
 - Guides: [client options](https://github.com/ubgo/gqlkit/blob/main/docs/typescript/client.md), [errors](https://github.com/ubgo/gqlkit/blob/main/docs/typescript/errors.md), [batching](https://github.com/ubgo/gqlkit/blob/main/docs/typescript/batching.md), [low-level API](https://github.com/ubgo/gqlkit/blob/main/docs/typescript/low-level.md), and the full [documentation index](https://github.com/ubgo/gqlkit/blob/main/docs/README.md).
-- Runnable samples for every guide: [`example-ts/cmd/samples`](https://github.com/ubgo/gqlkit/tree/main/example-ts/cmd/samples).
+- Runnable samples for every guide: [`examples/ts/cmd/samples`](https://github.com/ubgo/gqlkit/tree/main/examples/ts/cmd/samples).
 - Release history: [CHANGELOG](./CHANGELOG.md).
 
 ## Installation

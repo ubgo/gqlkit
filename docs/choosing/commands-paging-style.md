@@ -19,7 +19,7 @@ You have a generator program (`gen/main.go`) as in [Getting started](../commands
 
 | What the API takes and answers | Style | What to state | Guide | Example |
 | --- | --- | --- | --- | --- |
-| `first`, `after`; answers `pageInfo { hasNextPage endCursor }` and `nodes` or `edges.node` (a Relay connection) | `commandspec.PagingRelay` | Nothing else; `Max` when the server refuses large pages | [Step 2](../commands/paging.md#step-2--page-relay-connections) | `pageRelay` in [`example-commands-paging/gen/main.go`](../../example-commands-paging/gen/main.go) |
+| `first`, `after`; answers `pageInfo { hasNextPage endCursor }` and `nodes` or `edges.node` (a Relay connection) | `commandspec.PagingRelay` | Nothing else; `Max` when the server refuses large pages | [Step 2](../commands/paging.md#step-2--page-relay-connections) | `pageRelay` in [`examples/commands/paging/gen/main.go`](../../examples/commands/paging/gen/main.go) |
 | A page size (`limit`, `first`) and a cursor (`after`, `before`, `cursor`); answers a list and a scalar `next` or `nextCursor` | `commandspec.PagingCursor` | Nothing else when the names are the defaults | [Step 3](../commands/paging.md#step-3--page-cursor-and-offset-apis-by-their-style) | `pageByStyle` (`customers`) |
 | A page size (`limit`) and an offset (`offset`, `skip`); answers a list, or an object holding one | `commandspec.PagingOffset` | `Max` when the server answers fewer items than asked without saying so | [Step 3](../commands/paging.md#step-3--page-cursor-and-offset-apis-by-their-style) | `pageByStyle` (`orders`) |
 | A page number (and maybe a page size); answers the items and `hasNext` or `totalPages` | `commandspec.PagingPage` | Always every part: `Page`, `Items`, and `HasNext`, `TotalPages` or `Limit`; `Start: commandspec.Ptr(0)` when pages count from 0 | [Step 4](../commands/paging.md#step-4--page-numbered-pages-from-1-or-from-0) | `pageByNumber` (`reports`, `logs`) |
@@ -53,4 +53,4 @@ The full table of default names and end conditions is in [Paging: styles](../com
 - [Paging](../commands/paging.md): the step-by-step guide behind every row above, with the requests each command sends.
 - [Generator reference: paging](../commands/generator.md#paging): every `Paging` and `PagingSpec` field.
 - [Agents and scripts: output is stable JSON](../commands/agents.md#output-is-stable-json): NDJSON and exit codes for scripts.
-- [`example-commands-paging/`](../../example-commands-paging/README.md): one query per shape and its test.
+- [`examples/commands/paging/`](../../examples/commands/paging/README.md): one query per shape and its test.

@@ -2,7 +2,7 @@
 
 A smoke test for the **published** [gqlkit-ts](https://www.npmjs.com/package/gqlkit-ts) npm package: it installs `gqlkit-ts` from the npm registry (not from this repo), checks that the exports load, and runs one raw query against a public GraphQL API. Use it after a release to confirm that what npm serves actually works.
 
-It is not a tutorial. To learn the TypeScript SDK, start with [Getting started — TypeScript](../docs/getting-started-typescript.md) and the runnable samples in [example-ts](../example-ts/README.md), which use the local runtime and the local mockapi server.
+It is not a tutorial. To learn the TypeScript SDK, start with [Getting started — TypeScript](../docs/getting-started-typescript.md) and the runnable samples in [examples/ts](../examples/ts/README.md), which use the local runtime and the local mockapi server.
 
 ## Before you start
 
@@ -44,7 +44,7 @@ gqlkit-ts is working!
 
 - **It tests the version range in `package.json`, not the latest release.** `npm install` resolves the `gqlkit-ts` range written there; check `npm ls gqlkit-ts` to see which version actually ran, and bump the range to test a new major or minor release.
 - **It depends on a service outside this project.** If `countries.trevorblades.com` is down, slow or changes its schema, the demo fails even though `gqlkit-ts` is fine. Check the URL in a browser before suspecting the package.
-- **It does not use a generated SDK.** Builders, `.select()` narrowing and `batch()` are exercised by [example-ts](../example-ts/README.md), not here.
+- **It does not use a generated SDK.** Builders, `.select()` narrowing and `batch()` are exercised by [examples/ts](../examples/ts/README.md), not here.
 
 ## Related
 

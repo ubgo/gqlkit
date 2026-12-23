@@ -33,7 +33,7 @@ Look at how your app uses the API: how many distinct operations, how often field
 
 ## Try it
 
-Generate both SDKs and look at what a new query costs: [`example-cli/generate-go.sh`](../../example-cli/generate-go.sh) and [`example-cli/generate-ts.sh`](../../example-cli/generate-ts.sh) each write a small program against the generated SDK; adding a field to its `.select(...)` is the whole change, with no regeneration.
+Generate both SDKs and look at what a new query costs: [`examples/cli/generate-go.sh`](../../examples/cli/generate-go.sh) and [`examples/cli/generate-ts.sh`](../../examples/cli/generate-ts.sh) each write a small program against the generated SDK; adding a field to its `.select(...)` is the whole change, with no regeneration.
 
 ## Pitfalls
 

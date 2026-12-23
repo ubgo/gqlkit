@@ -2,7 +2,7 @@
 
 How a generated command reads a long list. Nothing is paged unless a hook pages it with `m.Page`: with no hook, no command gets `--limit` or `--all`, and each sends one request with the arguments given and prints what the server answered. Page a command when people need every item of a list that the API hands out a page at a time: `--all` then follows the pages, `--limit N` stops after N items, and scripts get one JSON item per line as the pages arrive.
 
-This guide pages every kind of list API, one step at a time, with the [`example-commands-paging`](../../example-commands-paging) program: `shop`, a command line for a made-up shop whose API has one query per paging shape. Each step is one hook of its [`gen/main.go`](../../example-commands-paging/gen/main.go), and its [test](../../example-commands-paging/e2e_test.go) runs every command shown here and checks both the output and the requests.
+This guide pages every kind of list API, one step at a time, with the [`examples/commands/paging`](../../examples/commands/paging) program: `shop`, a command line for a made-up shop whose API has one query per paging shape. Each step is one hook of its [`gen/main.go`](../../examples/commands/paging/gen/main.go), and its [test](../../examples/commands/paging/e2e_test.go) runs every command shown here and checks both the output and the requests.
 
 - [Before you start](#before-you-start)
 - [Step 1 — Generate and read the summary](#step-1--generate-and-read-the-summary)
@@ -21,7 +21,7 @@ This guide pages every kind of list API, one step at a time, with the [`example-
 You need Go and this repository. The example is its own module; from its folder, start the fake shop server in one terminal (it logs every request as its root field and its variables, so you can see each page the app asks for):
 
 ```
-$ cd example-commands-paging
+$ cd examples/commands/paging
 $ go run ./fakeshop
 fakeshop: serving http://localhost:8082/query
 ```
@@ -29,14 +29,14 @@ fakeshop: serving http://localhost:8082/query
 In a second terminal, build the app. Its `main.go` is all the code an app needs around a generated list: a root command, where requests go (`SHOP_HOST`, `http://localhost:8082` by default), and the mount:
 
 <!-- ds:block id=paging-app-main-ecwnkmtb -->
-**commands** · [`example-commands-paging/main.go:8-38`](../../example-commands-paging/main.go#L8-L38)
+**commands** · [`examples/commands/paging/main.go:8-38`](../../examples/commands/paging/main.go#L8-L38)
 
 ```go
 import (
 	"os"
 	"strings"
 
-	"example-commands-paging/cmdlist"
+	"examples/commands/paging/cmdlist"
 
 	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
@@ -64,20 +64,20 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	return commands.MustMount(root, cmdlist.List(), opts)
 }
 ```
-<!-- /ds:block hash=c7efd0 -->
+<!-- /ds:block hash=cbd242 -->
 
 ```
 $ go build -o shop .
 ```
 
-The schema is [`schema.graphql`](../../example-commands-paging/schema.graphql). If you have not built a command line from a schema yet, start with [getting started](getting-started.md); hooks are explained in the [generator reference](generator.md#hooks-and-the-model).
+The schema is [`schema.graphql`](../../examples/commands/paging/schema.graphql). If you have not built a command line from a schema yet, start with [getting started](getting-started.md); hooks are explained in the [generator reference](generator.md#hooks-and-the-model).
 
 ## Step 1 — Generate and read the summary
 
 `gen/main.go` generates the command list with the shop's hooks, one per step of this guide, and prints the summary `Generate` returns, so a list nobody paged shows at once:
 
 <!-- ds:block id=paging-gen-main-kcu876du -->
-**main** · [`example-commands-paging/gen/main.go:21-51`](../../example-commands-paging/gen/main.go#L21-L51)
+**main** · [`examples/commands/paging/gen/main.go:21-51`](../../examples/commands/paging/gen/main.go#L21-L51)
 
 ```go
 func main() {
@@ -142,7 +142,7 @@ With the hooks removed, every query is under "not paged" and the ones with a rec
 `products(first, after)` answers a Relay connection (`nodes` and `pageInfo { hasNextPage endCursor }`) and refuses more than 250 a page, as many shop APIs do. The hook pages every query whose whole answer has the Relay shape: `Operation.Paging` is the style the generator recognised from the schema, a hint that changes nothing by itself. It then states the products' page maximum with `Max`, and turns paging off again for `featuredProducts`, which never holds more than three, with a zero `PagingSpec`:
 
 <!-- ds:block id=paging-relay-qmt853xf -->
-**pageRelay** · [`example-commands-paging/gen/main.go:71-84`](../../example-commands-paging/gen/main.go#L71-L84)
+**pageRelay** · [`examples/commands/paging/gen/main.go:71-84`](../../examples/commands/paging/gen/main.go#L71-L84)
 
 ```go
 func pageRelay(m *commandgen.Model) error {
@@ -204,7 +204,7 @@ $ ./shop featured-product list
 `customers(limit, after)` answers `{ customers, nextCursor }`; `orders(limit, offset)` answers a plain list. Both use the default names of their style, so the style alone is enough:
 
 <!-- ds:block id=paging-style-nes99xmm -->
-**pageByStyle** · [`example-commands-paging/gen/main.go:90-95`](../../example-commands-paging/gen/main.go#L90-L95)
+**pageByStyle** · [`examples/commands/paging/gen/main.go:90-95`](../../examples/commands/paging/gen/main.go#L90-L95)
 
 ```go
 func pageByStyle(m *commandgen.Model) error {
@@ -246,7 +246,7 @@ In a pipe, `--all` prints one JSON item per line (NDJSON) as each page arrives; 
 `reports(pageNo, pageSize)` answers `{ rows, totalPages }` and counts pages from 1; `logs(page, perPage)` answers `{ entries, hasMore }` and counts from 0. The page style is never recognised from a schema, so the hook names every part: the argument that takes the page number (`Page`), the page size (`Limit`), where the answer says the pages end (`TotalPages` or `HasNext`, jq paths) and the items (`Items`). `Start` is the first page's number; it is a pointer, so `commandspec.Ptr(0)` can say 0:
 
 <!-- ds:block id=paging-number-23w6ue98 -->
-**pageByNumber** · [`example-commands-paging/gen/main.go:102-113`](../../example-commands-paging/gen/main.go#L102-L113)
+**pageByNumber** · [`examples/commands/paging/gen/main.go:102-113`](../../examples/commands/paging/gen/main.go#L102-L113)
 
 ```go
 func pageByNumber(m *commandgen.Model) error {
@@ -295,7 +295,7 @@ logs page=3 perPage=5
 `events(maxResults, nextToken)` answers `{ items, nextToken }`, a token API as many cloud services have. Naming any part of a `PagingSpec` (`Limit`, `Cursor`, `Offset`, `Page`, `Next`, `HasNext`, `TotalPages`, `Items`) states them all, and nothing is looked up by name. For `reviews(pageSize, pageToken)`, answering `{ reviews, nextPageToken }`, the hook instead adds the API's names to the cursor style's lists in `m.Paging`, so the style alone finds them, here and on any later query with the same names:
 
 <!-- ds:block id=paging-names-8t7365ns -->
-**pageOwnNames** · [`example-commands-paging/gen/main.go:119-130`](../../example-commands-paging/gen/main.go#L119-L130)
+**pageOwnNames** · [`examples/commands/paging/gen/main.go:119-130`](../../examples/commands/paging/gen/main.go#L119-L130)
 
 ```go
 func pageOwnNames(m *commandgen.Model) error {
@@ -340,7 +340,7 @@ reviews pageSize=5 pageToken=rv10
 `m.Paging.PageSize` is the page size `--all` asks for when nobody gives one (default 100); a command's `Max` caps it, and the API's own page-size flag replaces it. `m.Paging.MaxItems` is the most items one run collects (default 10000), the stop of `--all`. The shop asks for 500 a page and stops at 1,000:
 
 <!-- ds:block id=paging-app-jg6ndhha -->
-**app** · [`example-commands-paging/gen/main.go:57-65`](../../example-commands-paging/gen/main.go#L57-L65)
+**app** · [`examples/commands/paging/gen/main.go:57-65`](../../examples/commands/paging/gen/main.go#L57-L65)
 
 ```go
 func app(m *commandgen.Model) error {
@@ -379,7 +379,7 @@ The other lists are shorter than 500, so `--all` reads each in one request unles
 The fake server misbehaves on two queries: `activity` gives page 1's next cursor again on page 2, and on `invoices` page 2 one invoice could not be read, so that page has data and an error. Both are paged at 10 a page:
 
 <!-- ds:block id=paging-faulty-w782wwug -->
-**pageFaulty** · [`example-commands-paging/gen/main.go:136-141`](../../example-commands-paging/gen/main.go#L136-L141)
+**pageFaulty** · [`examples/commands/paging/gen/main.go:136-141`](../../examples/commands/paging/gen/main.go#L136-L141)
 
 ```go
 func pageFaulty(m *commandgen.Model) error {
@@ -467,7 +467,7 @@ The API's own arguments keep their flag names; the runner's flag of that name be
 
 ## Where it is tested
 
-- This guide: [`example-commands-paging/e2e_test.go`](../../example-commands-paging/e2e_test.go) runs every command above against the fake server and checks output, stderr, exit and requests; [`gen/main_test.go`](../../example-commands-paging/gen/main_test.go) pins the summary and the two generation errors.
+- This guide: [`examples/commands/paging/e2e_test.go`](../../examples/commands/paging/e2e_test.go) runs every command above against the fake server and checks output, stderr, exit and requests; [`gen/main_test.go`](../../examples/commands/paging/gen/main_test.go) pins the summary and the two generation errors.
 - Generator goldens for the synthetic catalog schema, with and without paging: [`testdata/catalog`](../../gqlkit/pkg/commandgen/testdata/catalog), built by [`fixtures_test.go`](../../gqlkit/pkg/commandgen/fixtures_test.go).
 - The catalog app against an in-process server (every style, API arguments keeping their names, the stops, an error on page 3): [`catalog_e2e_test.go`](../../gqlkit-commands/catalog_e2e_test.go).
 - Every style with every mix of page size, position, `--all`, `--limit`, server maximum and output: [`matrix_paging_test.go`](../../gqlkit-commands/matrix_paging_test.go).

@@ -1,0 +1,398 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+
+	"examples/go-mockapi/sdk/graphqlclient"
+
+	"examples/go-mockapi/sdk/batch"
+	"examples/go-mockapi/sdk/fields"
+	"examples/go-mockapi/sdk/inputs"
+	"examples/go-mockapi/sdk/mutations"
+	"examples/go-mockapi/sdk/queries"
+	"examples/go-mockapi/sdk/types"
+)
+
+func main() {
+	fmt.Println("Running gqlgenapi SDK sample...")
+
+	client := graphqlclient.NewClient(
+		"http://localhost:8081/query",
+	)
+
+	ctx := context.Background()
+	qr := queries.NewQueryRoot(client)
+	mr := mutations.NewMutationRoot(client)
+
+	if err := runPing(ctx, qr); err != nil {
+		debugPrintError(err)
+		log.Fatal(err)
+	}
+
+	if err := runEchoAndSum(ctx, qr); err != nil {
+		debugPrintError(err)
+		log.Fatal(err)
+	}
+
+	if err := runUsers(ctx, qr); err != nil {
+		debugPrintError(err)
+		log.Fatal(err)
+	}
+
+	if err := runTodosList(ctx, qr); err != nil {
+		debugPrintError(err)
+		log.Fatal(err)
+	}
+
+	if err := runTodosConnection(ctx, qr); err != nil {
+		debugPrintError(err)
+		log.Fatal(err)
+	}
+
+	if err := runSearch(ctx, qr); err != nil {
+		debugPrintError(err)
+		log.Fatal(err)
+	}
+
+	if err := runServerInfo(ctx, qr); err != nil {
+		debugPrintError(err)
+		log.Fatal(err)
+	}
+
+	if err := runTodoWithScalars(ctx, qr); err != nil {
+		debugPrintError(err)
+		log.Fatal(err)
+	}
+
+	if err := runTodoMutations(ctx, qr, mr); err != nil {
+		debugPrintError(err)
+		log.Fatal(err)
+	}
+
+	if err := runBatch(ctx, qr); err != nil {
+		debugPrintError(err)
+		log.Fatal(err)
+	}
+}
+
+// runBatch demonstrates merging three queries into a single HTTP request via
+// batch.RunQueries — open todos, completed todos, and users — decoded into a
+// single result struct via json tags. Mirrors the TS batch() sample.
+func runBatch(ctx context.Context, qr *queries.QueryRoot) error {
+	fmt.Println("== Batch (3 queries → 1 HTTP request) ==")
+
+	type Dashboard struct {
+		Open      []types.Todo `json:"open"`
+		Completed []types.Todo `json:"completed"`
+		Users     []types.User `json:"users"`
+	}
+
+	var r Dashboard
+	err := batch.RunQueries(ctx, &r, batch.QueryItems{
+		"open": qr.Todos().
+			Filter(&inputs.TodoFilter{Done: boolPtr(false)}).
+			Select(func(f *fields.TodoFields) { f.ID().Text().Done() }),
+		"completed": qr.Todos().
+			Filter(&inputs.TodoFilter{Done: boolPtr(true)}).
+			Select(func(f *fields.TodoFields) { f.ID().Text().Done() }),
+		"users": qr.Users().
+			Select(func(u *fields.UserFields) { u.ID().Name().Role() }),
+	})
+	if err != nil {
+		// Partial-success path: dest is still populated for aliases the server
+		// resolved successfully — surface diagnostics but keep going.
+		var berr *batch.Error
+		if errors.As(err, &berr) {
+			fmt.Printf("Batch returned %d GraphQL error(s):\n", len(berr.Errors))
+			for _, e := range berr.Errors {
+				fmt.Printf("  - path=%v message=%q\n", e.Path, e.Message)
+			}
+		} else {
+			return err
+		}
+	}
+
+	fmt.Printf("Batch open      (%d todos)\n", len(r.Open))
+	for _, t := range r.Open {
+		fmt.Printf("    %s — %s\n", t.ID, t.Text)
+	}
+	fmt.Printf("Batch completed (%d todos)\n", len(r.Completed))
+	for _, t := range r.Completed {
+		fmt.Printf("    %s — %s\n", t.ID, t.Text)
+	}
+	fmt.Printf("Batch users     (%d users)\n", len(r.Users))
+	for _, u := range r.Users {
+		fmt.Printf("    %s — %s (%s)\n", u.ID, u.Name, u.Role)
+	}
+	return nil
+}
+
+func runPing(ctx context.Context, qr *queries.QueryRoot) error {
+	pingResult, err := qr.Ping().Execute(ctx)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("Ping result: %v\n", pingResult)
+
+	// Also show raw JSON data
+	rawData, err := qr.Ping().ExecuteRaw(ctx)
+	if err != nil {
+		return err
+	}
+	b, _ := json.MarshalIndent(rawData, "", "  ")
+	fmt.Printf("Ping raw data:\n%s\n", b)
+
+	return nil
+}
+
+func runEchoAndSum(ctx context.Context, qr *queries.QueryRoot) error {
+	fmt.Println("== Echo and Sum ==")
+
+	echoResult, err := qr.Echo().Message("Hello from SDK").Execute(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Echo result: %s\n", echoResult)
+
+	sumResult, err := qr.Sum().A(40).B(2).Execute(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Sum result (40 + 2): %d\n", sumResult)
+
+	return nil
+}
+
+func runUsers(ctx context.Context, qr *queries.QueryRoot) error {
+	fmt.Println("== Users ==")
+
+	users, err := qr.Users().
+		Select(func(u *fields.UserFields) {
+			u.ID().Name().Email().Role()
+		}).
+		Execute(ctx)
+	if err != nil {
+		return err
+	}
+
+	b, _ := json.MarshalIndent(users, "", "  ")
+	fmt.Printf("Users:\n%s\n", b)
+	return nil
+}
+
+func runTodosList(ctx context.Context, qr *queries.QueryRoot) error {
+	fmt.Println("== Todos (list with filter + pagination) ==")
+
+	filter := &inputs.TodoFilter{
+		TextContains: stringPtr("todo"),
+	}
+	pagination := &inputs.PaginationInput{
+		Limit:  10,
+		Offset: 0,
+	}
+
+	todos, err := qr.Todos().
+		Filter(filter).
+		Pagination(pagination).
+		Select(func(f *fields.TodoFields) {
+			f.ID().
+				Text().
+				Done().
+				Priority().
+				Tags().
+				User(func(u *fields.UserFields) {
+					u.ID().Name().Role()
+				})
+		}).
+		Execute(ctx)
+	if err != nil {
+		return err
+	}
+
+	b, _ := json.MarshalIndent(todos, "", "  ")
+	fmt.Printf("Todos list:\n%s\n", b)
+	return nil
+}
+
+func runTodosConnection(ctx context.Context, qr *queries.QueryRoot) error {
+	fmt.Println("== Todos connection ==")
+
+	filter := &inputs.TodoFilter{
+		Done: boolPtr(false),
+	}
+	pagination := &inputs.PaginationInput{
+		Limit:  5,
+		Offset: 0,
+	}
+
+	conn, err := qr.TodosConnection().
+		Filter(filter).
+		Pagination(pagination).
+		Select(func(c *fields.TodoConnectionFields) {
+			c.TotalCount().
+				PageInfo(func(p *fields.PageInfoFields) {
+					p.HasNextPage().
+						HasPreviousPage().
+						StartCursor().
+						EndCursor()
+				}).
+				Edges(func(e *fields.TodoEdgeFields) {
+					e.Cursor().Node(func(t *fields.TodoFields) {
+						t.ID().Text().Done()
+					})
+				})
+		}).
+		Execute(ctx)
+	if err != nil {
+		return err
+	}
+
+	b, _ := json.MarshalIndent(conn, "", "  ")
+	fmt.Printf("Todos connection:\n%s\n", b)
+	return nil
+}
+
+func runSearch(ctx context.Context, qr *queries.QueryRoot) error {
+	fmt.Println("== Search (union result) ==")
+
+	// search returns the SearchResult union (Todo | User). OnTodo / OnUser
+	// add inline fragments; __typename is always requested, and each
+	// result's Value is the concrete *types.Todo or *types.User.
+	results, err := qr.Search().
+		Term("a").
+		Select(func(s *fields.SearchResultFields) {
+			s.OnTodo(func(t *fields.TodoFields) { t.ID().Text() }).
+				OnUser(func(u *fields.UserFields) { u.ID().Name().Role() })
+		}).
+		Execute(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, r := range results {
+		switch v := r.Value.(type) {
+		case *types.Todo:
+			fmt.Printf("  Todo %s: %s\n", v.ID, v.Text)
+		case *types.User:
+			fmt.Printf("  User %s: %s (%s)\n", v.ID, v.Name, v.Role)
+		default:
+			fmt.Printf("  unknown %s: %s\n", r.Typename, r.Raw)
+		}
+	}
+	return nil
+}
+
+func runServerInfo(ctx context.Context, qr *queries.QueryRoot) error {
+	fmt.Println("== ServerInfo (JSON scalar) ==")
+
+	info, err := qr.ServerInfo().Execute(ctx)
+	if err != nil {
+		return err
+	}
+
+	b, _ := json.MarshalIndent(json.RawMessage(info), "", "  ")
+	fmt.Printf("Server info:\n%s\n", b)
+	return nil
+}
+
+func runTodoWithScalars(ctx context.Context, qr *queries.QueryRoot) error {
+	fmt.Println("== Todo with custom scalars (DateTime, Metadata) ==")
+
+	todo, err := qr.Todo().
+		ID("1").
+		Select(func(f *fields.TodoFields) {
+			f.ID().Text().CreatedAt().Metadata()
+		}).
+		Execute(ctx)
+	if err != nil {
+		return err
+	}
+
+	b, _ := json.MarshalIndent(todo, "", "  ")
+	fmt.Printf("Todo with scalars:\n%s\n", b)
+	return nil
+}
+
+func runTodoMutations(ctx context.Context, qr *queries.QueryRoot, mr *mutations.MutationRoot) error {
+	fmt.Println("== Todo mutations (create / update / delete / completeAll) ==")
+
+	// Create
+	newInput := inputs.NewTodo{
+		Text:   "SDK-created todo",
+		UserID: "1",
+		Tags:   []string{"sdk", "created"},
+	}
+
+	created, err := mr.CreateTodo().
+		Input(newInput).
+		Select(func(f *fields.TodoFields) {
+			f.ID().Text().Done().Tags()
+		}).
+		Execute(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Created todo: %+v\n", created)
+
+	// Update
+	updateInput := inputs.UpdateTodoInput{
+		Text: inputs.Some("Updated via SDK"),
+		Done: boolPtr(true),
+	}
+
+	updated, err := mr.UpdateTodo().
+		ID(created.ID).
+		Input(updateInput).
+		Select(func(f *fields.TodoFields) {
+			f.ID().Text().Done().Tags()
+		}).
+		Execute(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Updated todo: %+v\n", updated)
+
+	// Delete
+	deleted, err := mr.DeleteTodo().
+		ID(created.ID).
+		Execute(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Deleted todo id=%s -> %v\n", created.ID, deleted)
+
+	// Complete all
+	completedCount, err := mr.CompleteAllTodos().Execute(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Completed %d todos via completeAllTodos\n", completedCount)
+
+	return nil
+}
+
+func debugPrintError(err error) {
+	var gqlErrs graphqlclient.GraphQLErrors
+	if errors.As(err, &gqlErrs) {
+		data, mErr := json.MarshalIndent(gqlErrs, "", "  ")
+		if mErr != nil {
+			log.Printf("GraphQL error (marshal failed: %v): %v", mErr, err)
+			return
+		}
+		log.Printf("GraphQL errors (raw):\n%s", string(data))
+		return
+	}
+
+	log.Printf("error: %+v", err)
+}
+
+// small helpers
+
+func stringPtr(s string) *string { return &s }
+
+func boolPtr(b bool) *bool { return &b }

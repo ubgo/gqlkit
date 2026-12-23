@@ -7,10 +7,11 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 ## [Unreleased]
 
 ### Documentation
+- The examples moved from eleven folders at the repository root (the ten `example-*` folders and `internal/tryit`) into one `examples/` folder: `examples/commands/{acme,start,shaping,output,paging,custom,tryit}` for the command-line examples, `examples/go-chat`, `examples/go-mockapi`, `examples/ts` and `examples/cli` for the SDK and CLI examples. Their `example-*:` tasks are now `examples:*:` tasks named after the path (`task examples:commands:acme:test`, `task examples:ts:build`).
 - A step-by-step guide for every part of a generated command line, so it can be learned from the repository alone: [getting started](../docs/commands/getting-started.md), [shaping the commands with hooks](../docs/commands/hooks.md), [output and secrets](../docs/commands/output.md), [values and lookups](../docs/commands/values.md), [paging](../docs/commands/paging.md), [agents and scripts](../docs/commands/agents.md), [the runner in Go](../docs/commands/runner.md) and the [example walkthrough](../docs/commands/example-walkthrough.md). Each guide goes from what the feature is for, through numbered steps with complete code, to the real output and the traps to avoid.
 - A [commands learning path](../docs/README.md#commands-learning-path) of twelve steps, from a first generated command to a production command line with its own sign-in and `Send`, values and lookups, paging, output and secrets, the agent mode, release and the regression and matrix tests.
 - Decision pages for the choices an app makes: [Send or HTTPSender](../docs/choosing/commands-sender.md), [which paging style](../docs/choosing/commands-paging-style.md), [flags, values or lookups](../docs/choosing/commands-values.md), [output format and masking](../docs/choosing/commands-output.md), [secrets](../docs/choosing/commands-secrets.md) and [which extension point](../docs/choosing/commands-extension-point.md).
-- Five new example modules, each with a README and a test that runs every command its guide shows against an in-process fake API: `example-commands-start`, `example-commands-shaping`, `example-commands-output`, `example-commands-custom` and `example-commands-paging`. `example-commands` now also checks every transcript of the agents page and the walkthrough.
+- Five new example modules, each with a README and a test that runs every command its guide shows against an in-process fake API: `examples/commands/start`, `examples/commands/shaping`, `examples/commands/output`, `examples/commands/custom` and `examples/commands/paging`. `examples/commands/acme` now also checks every transcript of the agents page and the walkthrough.
 - The code snippets in the guides are bound to the example programs with `docsync` (`ds check`), so a snippet that drifts from the code fails the check; the transcripts are compared with real runs by the examples' tests.
 - Every command-line row of the [feature reference](../docs/reference/features.md#command-lines-commandgen-gqlkit-commands) links a guide step and a runnable example.
 
@@ -89,6 +90,6 @@ First release. Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.2 or newer, the fi
 - Translation flags only where they fit, renameable or switched off through `Options.Flags`; an API argument with the same name keeps it, and a clash with the app's own flags or commands fails at `Mount`.
 
 ### Documentation
-- Guides in [docs/commands](../docs/commands/README.md): getting started, the generator reference, paging, agents and scripts, custom commands, hooks and formats, and a walkthrough of the `acme` example in [example-commands](../example-commands/README.md).
+- Guides in [docs/commands](../docs/commands/README.md): getting started, the generator reference, paging, agents and scripts, custom commands, hooks and formats, and a walkthrough of the `acme` example in [examples/commands/acme](../examples/commands/acme/README.md).
 
 [0.1.0]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.0/gqlkit-commands

@@ -166,7 +166,7 @@ $ acme todo delete 1 < /dev/null
 
 ![How a command line is built: gen/main.go and commandgen write the command list at build time; the app mounts it with gqlkit-commands and sends each request through its own Send](docs/assets/commands-architecture.svg)
 
-Start with [the overview](./docs/commands/README.md) and [getting started](./docs/commands/getting-started.md); the worked example is [`example-commands/`](./example-commands/README.md). Then:
+Start with [the overview](./docs/commands/README.md) and [getting started](./docs/commands/getting-started.md); the worked example is [`examples/commands/acme/`](./examples/commands/acme/README.md). Then:
 
 - [Commands learning path](./docs/README.md#commands-learning-path): twelve steps from a first generated command to a production command line, each with a guide and a runnable example module.
 - Choosing guides: [Send or HTTPSender](./docs/choosing/commands-sender.md), [which paging style](./docs/choosing/commands-paging-style.md), [flags, values or lookups](./docs/choosing/commands-values.md), [output format and masking](./docs/choosing/commands-output.md), [secrets](./docs/choosing/commands-secrets.md), [which extension point](./docs/choosing/commands-extension-point.md).

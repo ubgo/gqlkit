@@ -4,7 +4,7 @@ What a CI job, a shell script or an AI agent can rely on from the generated comm
 
 ## Before you start
 
-The examples use `acme`, the app in [`example-commands/`](../../example-commands/README.md), against mockapi with `ACME_TOKEN=tok_demo` set and stdout piped, as an agent runs it. Every output block is real: the example's test (`guide_test.go`) runs each command on this page and compares the output with the page.
+The examples use `acme`, the app in [`examples/commands/acme/`](../../examples/commands/acme/README.md), against mockapi with `ACME_TOKEN=tok_demo` set and stdout piped, as an agent runs it. Every output block is real: the example's test (`guide_test.go`) runs each command on this page and compares the output with the page.
 
 ## Contents
 
@@ -133,7 +133,7 @@ Every command prints JSON when piped; errors are one JSON line on stderr; exit c
 Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
 ```
 
-The full page: [`example-commands/cmdlist/llms.txt`](../../example-commands/cmdlist/llms.txt). `describe --llms` is built from the list compiled into the binary, so it matches the installed version and the app's flag names; the generated file shows the default names.
+The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` is built from the list compiled into the binary, so it matches the installed version and the app's flag names; the generated file shows the default names.
 
 ## Preview with --dry-run
 

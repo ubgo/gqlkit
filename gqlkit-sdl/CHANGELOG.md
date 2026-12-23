@@ -30,7 +30,7 @@ Tagged as `gqlkit-sdl@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/r
 
 ### Documentation
 - The 0.8.0 entry below names the filter flags `--include-query` / `--exclude-query`. The real flags are `--only-queries`, `--exclude-queries`, `--only-mutations` and `--exclude-mutations`.
-- README: fixed the `go install` path (`github.com/ubgo/gqlkit/gqlkit-sdl@latest`) and the Go API example (`FilterSchema` returns an error; full module import path), added a Pitfalls section, and linked the fetch and filter guides and `example-cli/fetch-and-filter.sh`.
+- README: fixed the `go install` path (`github.com/ubgo/gqlkit/gqlkit-sdl@latest`) and the Go API example (`FilterSchema` returns an error; full module import path), added a Pitfalls section, and linked the fetch and filter guides and `examples/cli/fetch-and-filter.sh`.
 
 ## [0.11.0] — 2026-10-13
 

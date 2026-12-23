@@ -2,7 +2,7 @@
 
 `gqlkit-sdl fetch` sends the standard introspection query to a live GraphQL endpoint and writes the schema as SDL, the format `gqlkit generate` and `gqlkit generate-ts` read. Use it when you have an endpoint but no `.graphql` file, or to refresh a committed schema. To trim what it writes, see [Filter a schema](./filter-schema.md).
 
-The runnable version is [`example-cli/fetch-and-filter.sh`](../../example-cli/fetch-and-filter.sh), which runs every command below against the local test server.
+The runnable version is [`examples/cli/fetch-and-filter.sh`](../../examples/cli/fetch-and-filter.sh), which runs every command below against the local test server.
 
 ## Before you start
 
@@ -23,15 +23,15 @@ Most APIs need a token. `-H` takes `Key:Value` and is repeatable; spaces around 
 
 ```sh
 gqlkit-sdl fetch --url "$GRAPHQL_URL" \
-	-H "Authorization: Bearer example-token" \
-	-H "X-Request-Source: example-cli" \
+	-H "Authorization: Bearer TOKEN" \
+	-H "X-Request-Source: examples/cli" \
 	--debug >schema/curl.txt
 ```
 
 `--debug` prints the equivalent `curl` command and stops: nothing is sent and no schema file is written. Run the printed command yourself to see the raw response, which is the quickest way to tell a bad token from a bad header. The example run prints (query body shortened here):
 
 ```
-curl -X 'POST' -d '{"query":"\nquery IntrospectionQuery { ... }"}' -H 'Authorization: Bearer example-token' -H 'Content-Type: application/json' -H 'X-Request-Source: example-cli' 'http://localhost:8081/query'
+curl -X 'POST' -d '{"query":"\nquery IntrospectionQuery { ... }"}' -H 'Authorization: Bearer TOKEN' -H 'Content-Type: application/json' -H 'X-Request-Source: examples/cli' 'http://localhost:8081/query'
 ```
 
 ## Step 3: Fetch as JSON when a tool wants it
@@ -45,7 +45,7 @@ This writes the introspection response, `{"data": {"__schema": ...}}`, pretty-pr
 ## Try it
 
 ```sh
-./example-cli/fetch-and-filter.sh
+./examples/cli/fetch-and-filter.sh
 ```
 
 Real output of the first two steps:

@@ -4,17 +4,17 @@ A generated command already picks a sensible output with no flag: a table or ind
 
 ## Before you start
 
-You have a generated list as in [Getting started](../commands/getting-started.md); formats and secret fields are set in generator hooks, the agent's mask mode in `commands.Options`. The step-by-step guide is [Output and secrets](../commands/output.md), with the `acme-env` program in [`example-commands-output/`](../../example-commands-output/README.md).
+You have a generated list as in [Getting started](../commands/getting-started.md); formats and secret fields are set in generator hooks, the agent's mask mode in `commands.Options`. The step-by-step guide is [Output and secrets](../commands/output.md), with the `acme-env` program in [`examples/commands/output/`](../../examples/commands/output/README.md).
 
 ## Who reads the output
 
 | Reader | What they get with no flag | What to give them | Guide | Example |
 | --- | --- | --- | --- | --- |
-| A person at a terminal | A table for a list (at most 8 default columns, times as ages), indented JSON for anything else | Columns that matter (`CommandOutput.Columns`), a computed column (`commandspec.ColumnFromFunc`), `-o yaml` for nested data | [Step 3](../commands/output.md#step-3--choose-table-columns) | `variableTable` in [`gen/main.go`](../../example-commands-output/gen/main.go) |
-| A shell script | Compact JSON of the unwrapped answer; NDJSON with `--all` | `--jq` (no `jq` binary needed), a `lines` format for `xargs`, `--no-headers` for `cut` and `awk` | [Step 5](../commands/output.md#step-5--add-formats-every-command-can-use) | the `keys` format in [`gen/main.go`](../../example-commands-output/gen/main.go) |
-| Another tool (`.env` files, `docker compose`, `eval`) | JSON | A `keyvalue` format with a style (`KVDotenv`, `KVShell`, `KVPlain`, `KVJSON`, `KVYAML`), often as the command's default | [Step 6](../commands/output.md#step-6--give-one-command-formats-of-its-own) | `export` in [`gen/main.go`](../../example-commands-output/gen/main.go) |
-| A report or a document (Markdown, a summary line) | JSON | A `template` format (Go `text/template`) or a `go` format (`app.Format`) | [Step 5](../commands/output.md#step-5--add-formats-every-command-can-use) | `markdown` in [`main.go`](../../example-commands-output/main.go) |
-| An AI agent | Compact JSON in a pipe; a table if its harness runs commands in a pseudo-terminal | `--json` in its instructions, `describe --json` for the formats each command has, and the app's mask mode | [Agents and scripts](../commands/agents.md#output-is-stable-json), [Step 8](../commands/output.md#step-8--mask-every-secret-in-an-agents-mode) | `newApp` in [`main.go`](../../example-commands-output/main.go) |
+| A person at a terminal | A table for a list (at most 8 default columns, times as ages), indented JSON for anything else | Columns that matter (`CommandOutput.Columns`), a computed column (`commandspec.ColumnFromFunc`), `-o yaml` for nested data | [Step 3](../commands/output.md#step-3--choose-table-columns) | `variableTable` in [`gen/main.go`](../../examples/commands/output/gen/main.go) |
+| A shell script | Compact JSON of the unwrapped answer; NDJSON with `--all` | `--jq` (no `jq` binary needed), a `lines` format for `xargs`, `--no-headers` for `cut` and `awk` | [Step 5](../commands/output.md#step-5--add-formats-every-command-can-use) | the `keys` format in [`gen/main.go`](../../examples/commands/output/gen/main.go) |
+| Another tool (`.env` files, `docker compose`, `eval`) | JSON | A `keyvalue` format with a style (`KVDotenv`, `KVShell`, `KVPlain`, `KVJSON`, `KVYAML`), often as the command's default | [Step 6](../commands/output.md#step-6--give-one-command-formats-of-its-own) | `export` in [`gen/main.go`](../../examples/commands/output/gen/main.go) |
+| A report or a document (Markdown, a summary line) | JSON | A `template` format (Go `text/template`) or a `go` format (`app.Format`) | [Step 5](../commands/output.md#step-5--add-formats-every-command-can-use) | `markdown` in [`main.go`](../../examples/commands/output/main.go) |
+| An AI agent | Compact JSON in a pipe; a table if its harness runs commands in a pseudo-terminal | `--json` in its instructions, `describe --json` for the formats each command has, and the app's mask mode | [Agents and scripts](../commands/agents.md#output-is-stable-json), [Step 8](../commands/output.md#step-8--mask-every-secret-in-an-agents-mode) | `newApp` in [`main.go`](../../examples/commands/output/main.go) |
 
 ## Decision table: which format kind
 

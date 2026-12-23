@@ -2,7 +2,7 @@
 
 A **value** is a named setting many commands share: a workspace id, a project slug, the signed-in user. A **list lookup** turns values into an argument the API needs, such as a project id from its slug. Use them when most operations of an API take the same argument: the user sets it once (a flag, an environment variable, a config file, or nothing at all when the API can tell), and no command asks for it again.
 
-This guide builds both on [`example-commands-custom`](../../example-commands-custom), a `widgets` app for a synthetic API where every operation takes a `workspaceId` and the widget list also takes a `projectId`.
+This guide builds both on [`examples/commands/custom`](../../examples/commands/custom), a `widgets` app for a synthetic API where every operation takes a `workspaceId` and the widget list also takes a `projectId`.
 
 ## Contents
 
@@ -18,7 +18,7 @@ This guide builds both on [`example-commands-custom`](../../example-commands-cus
 
 - You have a generator program and an app that mounts its list, as in [Getting started](getting-started.md).
 - Values are declared in a generator hook (`gen/main.go`) and answered at run time by the runner; the Go side is in [The runner in Go](runner.md).
-- To run the example: `go run ./cmd/fakeapi` in one terminal (an in-memory API on `127.0.0.1:8099`), then `go build -o widgets .` in `example-commands-custom` and run `./widgets`. The outputs below are the example's test files in [`tryit/`](../../example-commands-custom/tryit), which `go test` compares on every run.
+- To run the example: `go run ./cmd/fakeapi` in one terminal (an in-memory API on `127.0.0.1:8099`), then `go build -o widgets .` in `examples/commands/custom` and run `./widgets`. The outputs below are the example's test files in [`tryit/`](../../examples/commands/custom/tryit), which `go test` compares on every run.
 
 ## Values
 
@@ -27,7 +27,7 @@ This guide builds both on [`example-commands-custom`](../../example-commands-cus
 `m.FillAll(arg, value)` fills an argument of every command that has it from a value, and `m.Fill(c, arg, value)` does it for one command. The argument loses its own flag, and the value is created with no flag if the list does not have it yet. Then describe each value in `m.Values`:
 
 <!-- ds:block id=custom-values-2eh3k3t4 -->
-**values** · [`example-commands-custom/gen/main.go:70-93`](../../example-commands-custom/gen/main.go#L70-L93)
+**values** · [`examples/commands/custom/gen/main.go:70-93`](../../examples/commands/custom/gen/main.go#L70-L93)
 
 ```go
 func values(m *commandgen.Model) error {
@@ -72,7 +72,7 @@ A custom command lists the values it reads in `Command.Values`, so their flags a
 The app answers values from its own settings with `Options.Value`, a `commands.ValueFunc`. It is asked after the value's flag and before its default and fallback; `ok` false passes to the next source. `commands.Query(ctx, document, vars)` looks a value up through the runner: the app's `Send`, the hooks, the error mapping, and one request per document and variables per run, shared with the list's fallbacks:
 
 <!-- ds:block id=custom-appvalue-v4vahuf8 -->
-**appValue** · [`example-commands-custom/main.go:76-95`](../../example-commands-custom/main.go#L76-L95)
+**appValue** · [`examples/commands/custom/main.go:76-95`](../../examples/commands/custom/main.go#L76-L95)
 
 ```go
 func appValue(getenv func(string) string) commands.ValueFunc {
@@ -101,7 +101,7 @@ func appValue(getenv func(string) string) commands.ValueFunc {
 `me` has no flag, no default and no fallback, so the app is its only source. In a dry run `Query` sends nothing and returns `commands.ErrDryRun`; returned as it is, the lookup is listed and the variable carries a stand-in:
 
 <!-- ds:block id=custom-out-paint-dry-run-ybxu3k85 title="output" -->
-**output** · [`example-commands-custom/tryit/paint-dry-run.txt:1-2`](../../example-commands-custom/tryit/paint-dry-run.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/paint-dry-run.txt:1-2`](../../examples/commands/custom/tryit/paint-dry-run.txt#L1-L2)
 
 ```text
 $ widgets widget paint w2 blue -n
@@ -114,7 +114,7 @@ $ widgets widget paint w2 blue -n
 A handler reads a value with `c.Value(name)`, which returns the value, where it came from (`commands.ValueFromFlag`, `ValueFromApp`, `ValueFromDefault` or `ValueFromFallback`, the strings `flag`, `app`, `default`, `fallback`) and an error only for a real failure. Both strings are empty when no source gives it. `c.RequireValue(name)` returns the exit-2 error instead, naming every source tried (`workspaceId is not set; give it with --workspace, or the app's settings, or a lookup`). The example's `whereami` prints both values with their sources:
 
 <!-- ds:block id=custom-whereami-mbdsmfs7 -->
-**whereami** · [`example-commands-custom/handlers.go:35-58`](../../example-commands-custom/handlers.go#L35-L58)
+**whereami** · [`examples/commands/custom/handlers.go:35-58`](../../examples/commands/custom/handlers.go#L35-L58)
 
 ```go
 func whereami(c *commands.Ctx) error {
@@ -151,7 +151,7 @@ func whereami(c *commands.Ctx) error {
 The API's `widgets(workspaceId, projectId)` wants an id; people know the project's slug. A list lookup in `m.Arguments` sends a query with the values it `Uses` and picks the id from the answer; the argument's `Source` names it:
 
 <!-- ds:block id=custom-lookups-84v74mxr -->
-**lookups** · [`example-commands-custom/gen/main.go:98-115`](../../example-commands-custom/gen/main.go#L98-L115)
+**lookups** · [`examples/commands/custom/gen/main.go:98-115`](../../examples/commands/custom/gen/main.go#L98-L115)
 
 ```go
 func lookups(m *commandgen.Model) error {
@@ -186,7 +186,7 @@ func lookups(m *commandgen.Model) error {
 With `HiddenFlag`, the argument keeps its flag (`--project-id`) for anyone who has the id, but help leaves it out. A lookup reaches `Send` and the hooks with `Request.Command` set to `resolve <key>`; a fallback or a `Query` from `Options.Value` is `lookup`.
 
 <!-- ds:block id=custom-out-list-project-5ngfkwf9 title="output" -->
-**output** · [`example-commands-custom/tryit/list-project.txt:1-2`](../../example-commands-custom/tryit/list-project.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/list-project.txt:1-2`](../../examples/commands/custom/tryit/list-project.txt#L1-L2)
 
 ```text
 $ widgets widget list --project docs
@@ -195,7 +195,7 @@ $ widgets widget list --project docs
 <!-- /ds:block hash=3eb463 -->
 
 <!-- ds:block id=custom-out-list-not-found-ay4x5sev title="output" -->
-**output** · [`example-commands-custom/tryit/list-not-found.txt:1-3`](../../example-commands-custom/tryit/list-not-found.txt#L1-L3)
+**output** · [`examples/commands/custom/tryit/list-not-found.txt:1-3`](../../examples/commands/custom/tryit/list-not-found.txt#L1-L3)
 
 ```text
 $ widgets widget list --project nope; echo "exit $?"
@@ -205,7 +205,7 @@ exit 5
 <!-- /ds:block hash=905c53 -->
 
 <!-- ds:block id=custom-out-list-project-id-fqzgh9h9 title="output" -->
-**output** · [`example-commands-custom/tryit/list-project-id.txt:1-2`](../../example-commands-custom/tryit/list-project-id.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/list-project-id.txt:1-2`](../../examples/commands/custom/tryit/list-project-id.txt#L1-L2)
 
 ```text
 $ widgets widget list --project-id prj_docs
@@ -229,7 +229,7 @@ The output format has its own order, in [Output and secrets](output.md). A gener
 Each source of the workspace, from the lowest to the highest. Nothing set: the fallback asks the API which workspace the key belongs to, and the project takes its default:
 
 <!-- ds:block id=custom-out-whereami-fallback-9cdu6c58 title="output" -->
-**output** · [`example-commands-custom/tryit/whereami-fallback.txt:1-2`](../../example-commands-custom/tryit/whereami-fallback.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/whereami-fallback.txt:1-2`](../../examples/commands/custom/tryit/whereami-fallback.txt#L1-L2)
 
 ```text
 $ widgets whereami
@@ -240,7 +240,7 @@ $ widgets whereami
 The app's setting (`WIDGETS_WORKSPACE`) beats the fallback, and a flag beats the project's default:
 
 <!-- ds:block id=custom-out-whereami-app-xw73jg68 title="output" -->
-**output** · [`example-commands-custom/tryit/whereami-app.txt:1-2`](../../example-commands-custom/tryit/whereami-app.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/whereami-app.txt:1-2`](../../examples/commands/custom/tryit/whereami-app.txt#L1-L2)
 
 ```text
 $ WIDGETS_WORKSPACE=ws_labs widgets whereami --project docs
@@ -251,7 +251,7 @@ $ WIDGETS_WORKSPACE=ws_labs widgets whereami --project docs
 The flag beats the app:
 
 <!-- ds:block id=custom-out-whereami-flag-over-app-ggxyn2xb title="output" -->
-**output** · [`example-commands-custom/tryit/whereami-flag-over-app.txt:1-2`](../../example-commands-custom/tryit/whereami-flag-over-app.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/whereami-flag-over-app.txt:1-2`](../../examples/commands/custom/tryit/whereami-flag-over-app.txt#L1-L2)
 
 ```text
 $ WIDGETS_WORKSPACE=ws_labs widgets whereami -w ws_acme
@@ -262,7 +262,7 @@ $ WIDGETS_WORKSPACE=ws_labs widgets whereami -w ws_acme
 A dry run of a command with a lookup lists it, with the values it would send, and sends nothing:
 
 <!-- ds:block id=custom-out-list-dry-run-ha7n7ybh title="output" -->
-**output** · [`example-commands-custom/tryit/list-dry-run.txt:1-2`](../../example-commands-custom/tryit/list-dry-run.txt#L1-L2)
+**output** · [`examples/commands/custom/tryit/list-dry-run.txt:1-2`](../../examples/commands/custom/tryit/list-dry-run.txt#L1-L2)
 
 ```text
 $ widgets widget list -w ws_labs --dry-run
@@ -270,7 +270,7 @@ $ widgets widget list -w ws_labs --dry-run
 ```
 <!-- /ds:block hash=7f243b -->
 
-The [test](../../example-commands-custom/main_test.go) also checks that a plain `widget list` sends three requests: the workspace fallback, the project lookup and the list.
+The [test](../../examples/commands/custom/main_test.go) also checks that a plain `widget list` sends three requests: the workspace fallback, the project lookup and the list.
 
 ## Pitfalls
 
@@ -290,11 +290,11 @@ The [test](../../example-commands-custom/main_test.go) also checks that a plain 
 - [Which extension point?](../choosing/commands-extension-point.md): a value, a hook or a command of your own.
 - [Agents and scripts](agents.md#exit-codes): the exit codes (2 for a missing value, 5 for a lookup that found nothing).
 
-<!-- ds:def id=custom-out-paint-dry-run-ybxu3k85 file=example-commands-custom/tryit/paint-dry-run.txt pick=file -->
-<!-- ds:def id=custom-out-list-project-5ngfkwf9 file=example-commands-custom/tryit/list-project.txt pick=file -->
-<!-- ds:def id=custom-out-list-not-found-ay4x5sev file=example-commands-custom/tryit/list-not-found.txt pick=file -->
-<!-- ds:def id=custom-out-list-project-id-fqzgh9h9 file=example-commands-custom/tryit/list-project-id.txt pick=file -->
-<!-- ds:def id=custom-out-whereami-fallback-9cdu6c58 file=example-commands-custom/tryit/whereami-fallback.txt pick=file -->
-<!-- ds:def id=custom-out-whereami-app-xw73jg68 file=example-commands-custom/tryit/whereami-app.txt pick=file -->
-<!-- ds:def id=custom-out-whereami-flag-over-app-ggxyn2xb file=example-commands-custom/tryit/whereami-flag-over-app.txt pick=file -->
-<!-- ds:def id=custom-out-list-dry-run-ha7n7ybh file=example-commands-custom/tryit/list-dry-run.txt pick=file -->
+<!-- ds:def id=custom-out-paint-dry-run-ybxu3k85 file=examples/commands/custom/tryit/paint-dry-run.txt pick=file -->
+<!-- ds:def id=custom-out-list-project-5ngfkwf9 file=examples/commands/custom/tryit/list-project.txt pick=file -->
+<!-- ds:def id=custom-out-list-not-found-ay4x5sev file=examples/commands/custom/tryit/list-not-found.txt pick=file -->
+<!-- ds:def id=custom-out-list-project-id-fqzgh9h9 file=examples/commands/custom/tryit/list-project-id.txt pick=file -->
+<!-- ds:def id=custom-out-whereami-fallback-9cdu6c58 file=examples/commands/custom/tryit/whereami-fallback.txt pick=file -->
+<!-- ds:def id=custom-out-whereami-app-xw73jg68 file=examples/commands/custom/tryit/whereami-app.txt pick=file -->
+<!-- ds:def id=custom-out-whereami-flag-over-app-ggxyn2xb file=examples/commands/custom/tryit/whereami-flag-over-app.txt pick=file -->
+<!-- ds:def id=custom-out-list-dry-run-ha7n7ybh file=examples/commands/custom/tryit/list-dry-run.txt pick=file -->

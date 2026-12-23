@@ -2,7 +2,7 @@
 
 Complete reference for both command-line tools. Every block below is real captured output from the binaries in this repo, not illustrative text — including the error cases and their exit codes.
 
-For step-by-step guides with pitfalls, see [Fetch a schema](./cli/fetch-schema.md), [Filter a schema](./cli/filter-schema.md), [Generate a Go SDK](./cli/generate-go.md), [Generate a TypeScript SDK](./cli/generate-ts.md), [config.jsonc](./cli/config.md) and [Run the generators from Go code](./cli/programmatic.md). Every workflow is also a runnable script in [`example-cli/`](../example-cli/README.md).
+For step-by-step guides with pitfalls, see [Fetch a schema](./cli/fetch-schema.md), [Filter a schema](./cli/filter-schema.md), [Generate a Go SDK](./cli/generate-go.md), [Generate a TypeScript SDK](./cli/generate-ts.md), [config.jsonc](./cli/config.md) and [Run the generators from Go code](./cli/programmatic.md). Every workflow is also a runnable script in [`examples/cli/`](../examples/cli/README.md).
 
 - [gqlkit](#gqlkit)
   - [gqlkit generate](#gqlkit-generate)

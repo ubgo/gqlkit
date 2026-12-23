@@ -4,7 +4,7 @@ The generated SDK is build output derived from two inputs: the schema and your c
 
 ## Before you start
 
-Have the regeneration as one command (a script or a Taskfile task) so it is run the same way every time. [`example-cli/generate-go.sh`](../../example-cli/generate-go.sh) and [`example-cli/generate-ts.sh`](../../example-cli/generate-ts.sh) are complete versions; the [keep-in-sync recipe](../recipes.md#keep-the-sdk-in-sync-as-the-schema-changes) shows a Taskfile.
+Have the regeneration as one command (a script or a Taskfile task) so it is run the same way every time. [`examples/cli/generate-go.sh`](../../examples/cli/generate-go.sh) and [`examples/cli/generate-ts.sh`](../../examples/cli/generate-ts.sh) are complete versions; the [keep-in-sync recipe](../recipes.md#keep-the-sdk-in-sync-as-the-schema-changes) shows a Taskfile.
 
 ## Decision table
 
@@ -43,10 +43,10 @@ Commit the schema (`schema.graphql`) so every schema change is a reviewable diff
 
 ## Try it
 
-`example-cli/test.sh` regenerates on every run (each script removes its output directory first) and builds the result:
+`examples/cli/test.sh` regenerates on every run (each script removes its output directory first) and builds the result:
 
 ```sh
-./example-cli/test.sh
+./examples/cli/test.sh
 ```
 
 ## Pitfalls

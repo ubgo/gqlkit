@@ -25,4 +25,4 @@ func main() {
 }
 ```
 
-Guides: [docs/commands](../docs/commands/). Worked example: [example-commands](../example-commands/).
+Guides: [docs/commands](../docs/commands/). Worked example: [examples/commands/acme](../examples/commands/acme/).

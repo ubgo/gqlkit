@@ -2,7 +2,7 @@
 
 Vendor schemas are large: thousands of types, hundreds of root fields. Generating an SDK for all of it gives you a package that is slow to compile and hard to navigate, when your app calls a dozen operations. `gqlkit-sdl fetch` can keep or drop root query and mutation fields while it fetches, and `--remove-unused` then prunes every type nothing left can reach. Use it whenever you only need part of an API.
 
-The runnable version is steps 3 and 4 of [`example-cli/fetch-and-filter.sh`](../../example-cli/fetch-and-filter.sh).
+The runnable version is steps 3 and 4 of [`examples/cli/fetch-and-filter.sh`](../../examples/cli/fetch-and-filter.sh).
 
 ## Before you start
 
@@ -49,7 +49,7 @@ From [`gqlkit-sdl/schema/filter.go`](../../gqlkit-sdl/schema/filter.go):
 ## Try it
 
 ```sh
-./example-cli/fetch-and-filter.sh
+./examples/cli/fetch-and-filter.sh
 ```
 
 Real output for the two filtered fetches:

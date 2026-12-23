@@ -32,10 +32,10 @@ This page is the reference: every option, field and check. To learn the hooks st
 
 ## The call
 
-acme's [`gen/main.go`](../../example-commands/gen/main.go); its `config` sets the fields under [Config](#config):
+acme's [`gen/main.go`](../../examples/commands/acme/gen/main.go); its `config` sets the fields under [Config](#config):
 
 <!-- ds:block id=thecall-74qrwg3s -->
-**main** · [`example-commands/gen/main.go:24-46`](../../example-commands/gen/main.go#L24-L46)
+**main** · [`examples/commands/acme/gen/main.go:24-46`](../../examples/commands/acme/gen/main.go#L24-L46)
 
 ```go
 func main() {
@@ -132,7 +132,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 acme's `behaviour` hook:
 
 <!-- ds:block id=behaviour-smk5f986 -->
-**behaviour** · [`example-commands/gen/main.go:110-137`](../../example-commands/gen/main.go#L110-L137)
+**behaviour** · [`examples/commands/acme/gen/main.go:110-137`](../../examples/commands/acme/gen/main.go#L110-L137)
 
 ```go
 func behaviour(m *commandgen.Model) error {
@@ -422,7 +422,7 @@ A generated command runs: parse flags, resolve values, run lookups (cached per r
 The shaping example uses most of this page; its tests check every output quoted here and in [the guide](hooks.md):
 
 ```
-$ cd example-commands-shaping
+$ cd examples/commands/shaping
 $ go run ./gen
 paged: none (nothing is paged unless a hook says so)
 not paged (fetched once, as the server answers):

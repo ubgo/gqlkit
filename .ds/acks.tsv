@@ -7,3 +7,4 @@ at	actor	actor_kind	delegated_by	id	repo	doc	line	env	block_hash	sentence_hash	n
 2026-12-22T17:01:51Z	khanakia	human		adminswitch-nfgm6yc6	gqlkit	docs/commands/example-walkthrough.md	387		8352a928b2f6e6ab6590cfd55f733cbe7df2dc46a1ef205238c51712f4864930		BoolMap.Flag now names the flag	6	
 2026-12-22T17:01:51Z	khanakia	human		tokens-82rkm42g	gqlkit	docs/commands/output.md	186		bcec52f37066579ac0e243592aeeaf7360e7e394ca5658b65aa54fdbd0ce46cc		default columns follow Model.Select; explicit columns dropped	6	
 2026-12-22T17:01:51Z	khanakia	human		custom-showwidget-wubjchvn	gqlkit	docs/commands/runner.md	227		332b4ff6af4c922235a5e1b6e84fdf34feb89e11dd2f2d3347edf097f801fc88		Ctx.Call returns not_found for a null answer; handler maps it with errors.As	6	
+2026-12-22T17:16:02Z	khanakia	human		paging-app-main-ecwnkmtb	gqlkit	docs/commands/paging.md	31		cbd242d9058f5e85d67ff05b03b096037bdf7e993ec4e2b18b7630f7f6726f6d		import path follows the move to examples/	6	
