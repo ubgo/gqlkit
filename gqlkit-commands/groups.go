@@ -36,11 +36,14 @@ func (inv *invocation) mount(root *cobra.Command) error {
 		specOf[cc] = c
 		inv.generated[cc] = true
 	}
-	// A bare group runs its list command, so it takes that command's
-	// translation flags too (`order -o json`).
+	// A bare group runs its list command, so it takes that command's own
+	// flags and translation flags too (`order -p demo -o json`), under the
+	// same names and clash rule as on the list command.
 	for group := range inv.ours {
 		for _, sub := range group.Commands() {
 			if c := specOf[sub]; c != nil && sub.Name() == inv.listVerb() {
+				inv.ownCommandFlags(group, c)
+				inv.groupList[group] = c
 				if err := inv.translationFlags(root, group, c); err != nil {
 					errs = append(errs, err.Error())
 				}
@@ -106,10 +109,9 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Co
 			}
 			group := found
 			found.RunE = func(cmd *cobra.Command, args []string) error {
-				for _, c := range group.Commands() {
-					if c.Name() == inv.listVerb() && len(args) == 0 {
-						return c.RunE(c, args)
-					}
+				if c := inv.groupList[group]; c != nil && len(args) == 0 {
+					// The flags were parsed on the group.
+					return inv.runEntry(cmd, c, args)
 				}
 				if len(args) > 0 {
 					// Never echo the argument (it may be a pasted secret).
@@ -177,6 +179,18 @@ func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Co
 		Args:    cobra.ArbitraryArgs,
 		Example: indentExamples(c.Examples),
 	}
+	inv.ownCommandFlags(cmd, c)
+	command := c
+	cmd.RunE = func(cc *cobra.Command, args []string) error {
+		return inv.runEntry(cc, command, args)
+	}
+	return cmd
+}
+
+// ownCommandFlags mounts a list command's own flags on cmd (the command,
+// or the bare group that runs it): its values', its arguments', its format
+// flag and its custom flags, with completion of their choices.
+func (inv *invocation) ownCommandFlags(cmd *cobra.Command, c *commandspec.Command) {
 	fs := cmd.Flags()
 	inv.valueFlags(fs, c.Values)
 	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
@@ -191,11 +205,6 @@ func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Co
 		}
 	}
 	completeChoices(cmd, c)
-	command := c
-	cmd.RunE = func(cc *cobra.Command, args []string) error {
-		return inv.runEntry(cc, command, args)
-	}
-	return cmd
 }
 
 // completeChoices lets shell completion offer an argument's choices (an
