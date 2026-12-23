@@ -83,6 +83,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - An argument setting that cannot fit its GraphQL type fails generation: `File` on an Int, `Invert` on a String, a `Bool` value or a `Choices` entry the enum does not have (after the schema renamed one, say), a `Kind` or `List` the server would refuse on every use (blind test 6, H17).
 - A required argument that nothing can give (its flag taken away, no position, value or default, or an empty `Source`) fails generation; every run was refused with no way named. A `Hidden` command, which only Go code calls, may keep one. `HiddenFlag` on a required argument is a note (blind test 6, H18).
 - Paging that cannot work fails generation: `Items` that is not a list, `Next`, `HasNext` or `TotalPages` of the wrong kind, `Limit`, `Offset` or `Page` naming a text argument, two parts naming one argument, a negative `Max`. Only whether the paths exist was checked (blind test 6, H27).
+- `Model.FillAll` with an argument no command has, and `Config.Scalars` with a name that is no scalar of the schema, are errors that name what there is. Both did nothing without a word, so after the API renamed an argument the app's main value quietly filled nothing, and a misspelt `Datetime` sent times unchecked (blind test 6, H20). `Model.Positional`'s doc says each argument keeps its flag, as it does (H25).
 
 ## [0.14.4] — 2026-12-23
 
