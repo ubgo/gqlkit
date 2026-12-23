@@ -312,10 +312,13 @@ func (inv *invocation) takeOnce(root *cobra.Command) {
 type onceValue struct {
 	pflag.Value
 	given bool
+	// parsedAgain marks a completion request: cobra reads the words more
+	// than once then, so a second value says nothing.
+	parsedAgain bool
 }
 
 func (o *onceValue) Set(s string) error {
-	if o.given {
+	if o.given && !o.parsedAgain {
 		return givenTwice{}
 	}
 	o.given = true

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -476,6 +477,17 @@ func (a *App) writeErrorLine(e *Error, human bool) {
 // runner message is.
 func (inv *invocation) note(format string, parts ...part) {
 	_, _ = fmt.Fprintln(inv.app.errOut, compose(format, parts))
+}
+
+// completionFailed answers a completion request whose words are refused,
+// as cobra does (no words, the shell's default completion, the reason on
+// stderr, exit 0), with the reason in the runner's words: cobra's quotes
+// the whole line, and a secret typed on it.
+func (inv *invocation) completionFailed(cmd *cobra.Command, err error) {
+	inv.seen.ran(cmd)
+	e, _ := inv.errorLine(err)
+	_, _ = fmt.Fprintf(inv.app.out, ":%d\n", cobra.ShellCompDirectiveDefault)
+	_, _ = fmt.Fprintf(inv.app.errOut, "[Debug] [Error] %s\n", output.Printable(e.Message))
 }
 
 // panicked is the error of a run the app's code panicked in: an app bug,

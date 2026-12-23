@@ -39,6 +39,13 @@ type seen struct {
 	carried carried
 }
 
+// ran sets the path of the command the argv words named.
+func (s *seen) ran(cmd *cobra.Command) {
+	for c := cmd; c != nil; c = c.Parent() {
+		s.path = append([]*cobra.Command{c}, s.path...)
+	}
+}
+
 // secret records a value the run knows as secret (a secret argument read
 // from stdin or a prompt, a secret field of the variables).
 func (s *seen) secret(v string) { s.secrets = append(s.secrets, v) }

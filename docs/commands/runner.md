@@ -417,7 +417,7 @@ $ widgets widget list
 ```
 <!-- /ds:block hash=e54450 -->
 
-Decoding into `any` and encoding again sorts the keys (`color` first); decode into a struct to keep their order.
+Decoding into `any` sorts the keys (`color` first); a struct keeps their order.
 
 What a hook sees (`*commands.HookCtx`):
 
@@ -427,8 +427,8 @@ What a hook sees (`*commands.HookCtx`):
 | `Command` | The command's name (`widget list`), or `lookup` / `resolve <key>`. |
 | `Document` | The GraphQL document. |
 | `Variables` | A copy with secret ones as `[redacted]` (real with `NeedsSecrets`); a before hook's changes to the others are sent. |
-| `Data` | After: the answer's `data`; replace it to change what is printed. A secret in it is a string `[redacted:1]`, `[redacted:2]`..., the real value again wherever the hook leaves it (real with `NeedsSecrets`). |
-| `Errors` | After: a copy of the GraphQL errors (`Message`, `Path`, `Extensions`), `[redacted]` for a secret. |
+| `Data` | After: the answer's `data`; replace it to change what is printed. A secret is a string `[redacted:1]`..., the real value again where the hook leaves it. |
+| `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. |
 
 A hook sees no headers or token: they are the sender's. A before hook runs for every page and every lookup, and not in a dry run.
 
