@@ -14,9 +14,12 @@ import (
 	"github.com/vektah/gqlparser/v2/parser"
 )
 
-// rowShape is what a request's document says the value a format prints
-// holds, read before the request is sent: a format that cannot print it is
-// refused then, so a mutation never runs only to fail at the printing.
+// rowShape is the one shape model of the output stage's check (misfit):
+// what a request's document says the value a format prints holds, read
+// before the request is sent (a format that cannot print it is refused
+// then, so a mutation never runs only to fail at the printing), or the
+// shape of a value in hand (valueShape: an answer, a c.Print value, a
+// --jq result), read before it is written.
 type rowShape struct {
 	known  bool // false: something the document does not say (a fragment the reader cannot follow)
 	list   bool // the printed value is a list of rows
@@ -26,6 +29,11 @@ type rowShape struct {
 	// set is the row's selection, to walk a path further.
 	set   ast.SelectionSet
 	frags ast.FragmentDefinitionList
+	// held: the shape of a value in hand (value), not of a document;
+	// records says a document selected its objects (output.Options).
+	held    bool
+	value   any
+	records bool
 }
 
 // simplePath is a path of field names (".a.b"); elementItems one field of
@@ -165,85 +173,6 @@ func firstName(path string, bare bool) string {
 	return ""
 }
 
-// checkPrintable refuses, before the request is sent, a format that
-// cannot print what the document asks for: a table of rows with no plain
-// field, a key-value, lines or template format that reads a field the rows
-// do not have, or a field of a list or of a plain value. --jq results have
-// shapes of their own, checked as they come (printAs); a default table
-// gives way to JSON instead.
-func (inv *invocation) checkPrintable(c *commandspec.Command, doc string) error {
-	if inv.g.jq != "" {
-		return nil
-	}
-	f, err := inv.formatFor(c, c != nil && c.List)
-	if err != nil {
-		return err
-	}
-	return inv.checkShape(c, f, printedShape(c, doc))
-}
-
-// checkShape refuses a format that cannot print a value of shape sh (what a
-// document asks for, or a value already in hand); an unknown shape passes.
-func (inv *invocation) checkShape(c *commandspec.Command, f format, sh rowShape) error {
-	if !sh.known {
-		return nil
-	}
-	refuse := func(why string) error {
-		return usage("%s: format %s cannot print this answer: %s; use %s", commandName(c), f.name, why, inv.formatHint(commandspec.FormatJSON))
-	}
-	field := func(rows rowShape, path string, bare bool) error {
-		name := firstName(path, bare)
-		switch {
-		case !rows.known || name == "" || rows.fields == nil && !rows.scalar:
-			// fields nil: an empty list in hand, whose rows are unknown.
-			return nil
-		case rows.scalar:
-			return refuse("it reads " + path + " of each row, and a row is a plain value")
-		case !hasField(rows, name):
-			return refuse("it reads " + path + ", which the rows do not have")
-		}
-		return nil
-	}
-	switch f.def.Kind {
-	case commandspec.FormatTable:
-		return inv.tableMisfit(c, f, sh)
-	case commandspec.FormatKeyValue:
-		rows := sh.at(f.def.From)
-		if err := field(rows, f.def.Key, true); err != nil {
-			return err
-		}
-		return field(rows, f.def.Value, true)
-	case commandspec.FormatLines:
-		return field(sh, f.def.Path, false)
-	case commandspec.FormatTemplate:
-		t, err := parse.Parse("output", f.def.Text, "", "", nil)
-		if err != nil {
-			return nil // the template's own error comes when it runs
-		}
-		if why := templateMisfit(t["output"].Root, shapeDot(sh)); why != "" {
-			return refuse(why)
-		}
-	}
-	return nil
-}
-
-// tableMisfit refuses a table named with -o whose rows have no plain
-// field. A default table gives way to JSON, and columns a hook or the
-// format set decide for themselves.
-func (inv *invocation) tableMisfit(c *commandspec.Command, f format, sh rowShape) error {
-	if f.byDefault || len(f.def.Columns) > 0 || c != nil && c.Output != nil && len(c.Output.Columns) > 0 && inv.g.selectSet == "" {
-		return nil
-	}
-	from := f.def.From
-	if from == "" && c != nil && c.Output != nil {
-		from = c.Output.From
-	}
-	if rows := sh.at(from); rows.known && !rows.scalar && rows.fields != nil && !hasPlain(rows) {
-		return inv.noColumns(c)
-	}
-	return nil
-}
-
 func hasField(s rowShape, name string) bool { _, ok := s.fields[name]; return ok }
 
 func hasPlain(s rowShape) bool {
@@ -362,23 +291,19 @@ func pipeMisfit(p *parse.PipeNode, d tdot) string {
 	return ""
 }
 
-// checkValue refuses a format that cannot print a value in hand. A table
-// is left to the writer, which lays out the rows it gets (one object of
-// objects is a row per key) and refuses rows with nothing to show.
-func (inv *invocation) checkValue(c *commandspec.Command, f format, v any) error {
-	if f.def.Kind == commandspec.FormatTable {
-		return nil
-	}
-	return inv.checkShape(c, f, valueShape(v))
+// valueShape is the shape of a value in hand (an answer, a custom
+// command's c.Print, a --jq result), for the checks a request document
+// gets before sending: its fields are the keys it has, a list's merged
+// over its rows. An empty list is a list of unknown rows; null, or a list
+// of objects and plain values together, is unknown. records: a document
+// selected the value's objects (the table's layout, output.Options).
+func valueShape(v any, records bool) rowShape {
+	sh := heldShape(output.Plain(v))
+	sh.held, sh.value, sh.records = true, v, records
+	return sh
 }
 
-// valueShape is the shape of a value in hand (a custom command's c.Print,
-// a --jq result), for the checks a request document gets before sending:
-// its fields are the keys it has, a list's merged over its rows. An empty
-// list is a list of unknown rows; null, or a list of objects and plain
-// values together, is unknown.
-func valueShape(v any) rowShape {
-	v = output.Plain(v)
+func heldShape(v any) rowShape {
 	if l, ok := v.([]any); ok {
 		if len(l) == 0 {
 			return rowShape{known: true, list: true}

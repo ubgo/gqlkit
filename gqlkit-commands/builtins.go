@@ -62,7 +62,8 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 // variables, as api graphql.
 func (inv *invocation) runAPI(cc *cobra.Command, query, file string, rawVars []string) error {
 	inv.cmd = cc
-	if err := inv.checkOutput(nil); err != nil {
+	out, err := inv.stageFor(nil, false)
+	if err != nil {
 		return err
 	}
 	doc, err := inv.apiDocument(query, file)
@@ -75,7 +76,7 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file string, rawVars []s
 	}
 	inv.written = append(inv.written, doc)
 	cl := &call{command: apiGraphQL, kind: documentKind(doc), doc: doc, vars: vars}
-	if err := inv.checkPrintable(nil, doc); err != nil {
+	if err := out.beforeSend(doc); err != nil {
 		return err
 	}
 	if inv.g.dryRun {
@@ -89,7 +90,7 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file string, rawVars []s
 	if err != nil {
 		return err
 	}
-	return inv.printResult(nil, res, false)
+	return inv.printResult(res)
 }
 
 // apiDocument is the document of --query, or of the --file it names ("-"

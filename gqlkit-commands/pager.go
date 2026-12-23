@@ -16,11 +16,11 @@ type pager struct {
 	c    *commandspec.Command
 	cl   *call
 	spec *commandspec.PagingSpec
-	f    format
-	// stream prints every item as one JSON line as it arrives; without it
-	// the items are collected and printed as one list only when every page
-	// came back, so a failing page prints nothing. A --jq run collects:
-	// its expression sees the whole list, as on a terminal.
+	// out prints each page's items as it arrives when it streams; without
+	// it (or not streaming) the pages are collected and printed as one
+	// list only when every page came back, so a failing page prints
+	// nothing. A --jq run collects: its expression sees the whole list.
+	out    *stage
 	stream bool
 	// size is the page size asked for, max where the run stops and limited
 	// whether --limit set that stop.
@@ -37,48 +37,43 @@ type pager struct {
 	seen map[string]bool
 
 	count int
+	// items are the kept items (real values), pages the pages they came
+	// from: the stage masks a page, whose secret paths lead from it.
 	items []any
+	pages []keptPage
 	// partial is the first page's answer that had data and errors: its
 	// items are kept, and the run ends with that error (exit 11).
 	partial *Error
 }
 
-// runPaged runs a command page by page and prints the items, streaming
-// them when the output allows.
-func (inv *invocation) runPaged(c *commandspec.Command, cl *call) error {
-	f, err := inv.formatFor(c, true)
-	if err != nil {
-		return err
-	}
-	p := inv.newPager(c, cl, f, true)
+// runPaged runs a command page by page and prints the items through its
+// output stage, streaming them when the output allows.
+func (inv *invocation) runPaged(c *commandspec.Command, cl *call, out *stage) error {
+	p := inv.newPagerTo(c, cl, out, inv.g.limit)
 	if err := p.run(); err != nil {
 		return err
 	}
-	if !p.stream {
-		if err := inv.printAs(c, p.items, f, false); err != nil {
-			return outputFailed(err)
+	if p.stream {
+		if p.partial != nil {
+			return p.partial
 		}
+		return nil
 	}
-	if p.partial != nil {
-		return p.partial
+	res, err := p.result()
+	if err != nil {
+		return err
 	}
-	return nil
+	return inv.printResult(res)
 }
 
-// newPager is the pager of a paged run of c, at its first page, stopping
-// at the run's --limit. With mayStream a piped JSON run prints each item
-// as it comes.
-func (inv *invocation) newPager(c *commandspec.Command, cl *call, f format, mayStream bool) *pager {
-	return inv.newPagerTo(c, cl, f, mayStream, inv.g.limit)
-}
-
-// newPagerTo is newPager stopping after limit items (0: only the list's
-// MaxItems stop).
-func (inv *invocation) newPagerTo(c *commandspec.Command, cl *call, f format, mayStream bool, limit int) *pager {
+// newPagerTo is the pager of a paged run of c, at its first page,
+// stopping after limit items (0: only the list's MaxItems stop). With an
+// output stage that streams, each page's items print as they come.
+func (inv *invocation) newPagerTo(c *commandspec.Command, cl *call, out *stage, limit int) *pager {
 	spec := c.Paging
 	p := &pager{
-		inv: inv, c: c, cl: cl, spec: spec, f: f,
-		stream: mayStream && !inv.app.tty(stdout) && commandspec.IsTrue(inv.list.Output.ListStream) && f.def.Kind == commandspec.FormatJSON && inv.g.jq == "",
+		inv: inv, c: c, cl: cl, spec: spec, out: out,
+		stream: out != nil && out.streams(),
 		size:   inv.list.Paging.PageSize, max: inv.list.Paging.MaxItems,
 		limitArg: c.Arg(spec.Limit), cursorArg: c.Arg(spec.Cursor), offsetArg: c.Arg(spec.Offset), pageArg: c.Arg(spec.Page),
 		page: spec.FirstPage(), seen: map[string]bool{}, items: []any{},
@@ -91,6 +86,16 @@ func (inv *invocation) newPagerTo(c *commandspec.Command, cl *call, f format, ma
 	}
 	p.startAt(cl.vars)
 	return p
+}
+
+// result is the collected items as one list Result (real values).
+func (p *pager) result() (*Result, error) {
+	res, err := newResult(p.c, p.items, p.partial)
+	if err != nil {
+		return nil, err
+	}
+	res.items, res.pages = true, p.pages
+	return res, nil
 }
 
 // run gets every page up to the stop.
@@ -187,14 +192,11 @@ func (p *pager) next() (bool, error) {
 	if p.partial == nil {
 		p.partial = partial
 	}
-	if !p.inv.showSecrets(p.c, p.f.def) {
-		data = p.inv.mask(p.c, data, false)
-	}
-	items, err := output.Items(data, p.spec.Items)
+	items, err := pageItems(p.c, data)
 	if err != nil {
 		return false, err
 	}
-	if err := p.take(items); err != nil {
+	if err := p.take(data, items); err != nil {
 		return false, err
 	}
 	if p.count >= p.max {
@@ -232,18 +234,14 @@ func (p *pager) vars(size int) map[string]any {
 }
 
 // take prints or keeps a page's items, up to the stop.
-func (p *pager) take(items []any) error {
-	items = items[:min(len(items), p.max-p.count)]
-	p.count += len(items)
-	if !p.stream {
-		p.items = append(p.items, items...)
-		return nil
+func (p *pager) take(page any, items []any) error {
+	n := min(len(items), p.max-p.count)
+	p.count += n
+	if p.stream {
+		return p.out.streamPage(page, n)
 	}
-	for _, it := range items {
-		if err := output.WriteJSONLine(p.inv.app.out, it); err != nil {
-			return err
-		}
-	}
+	p.items = append(p.items, items[:n]...)
+	p.pages = append(p.pages, keptPage{data: page, n: n})
 	return nil
 }
 
