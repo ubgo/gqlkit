@@ -12,15 +12,15 @@ The runner's own flags on the generated commands: where each appears, how an API
 
 ## The flags
 
-The runner adds these to generated commands (and to a bare group that runs its list command), each only where it fits and never where the command's `NoFlags` names it. The app's own commands get none, but `--yes` with `Everywhere`. `describe` and `llms.txt` list under each flag every command in its scope that takes it otherwise, a `NoFlags` drop included.
+The runner adds these to the list's commands, generated and custom, `api graphql` (and to a bare group that runs its list command), each only where it fits and never where the command's `NoFlags` names it. The app's own commands get none, but `--yes` with `Everywhere`. `describe` and `llms.txt` list under each flag every command in its scope that takes it otherwise, a `NoFlags` drop included.
 
 | Flag | On | Meaning |
 |---|---|---|
-| `-o, --output FORMAT` | every generated command | Output format. |
-| `--json` | every generated command | Compact JSON (`-o json`); not with another `-o`. |
-| `--jq EXPR` | every generated command | jq expression over the answer. |
+| `-o, --output FORMAT` | every command of the list, `api graphql` | Output format. |
+| `--json` | every command of the list, `api graphql` | Compact JSON (`-o json`); not with another `-o`. |
+| `--jq EXPR` | every command of the list, `api graphql` | jq expression over the answer. |
 | `--select FIELDS` | answers with fields | GraphQL selection that replaces the default. |
-| `--dry-run` | every generated command | Print the request; send nothing ([details](agents.md#preview-with---dry-run)). |
+| `--dry-run` | every command of the list, `api graphql` | Print the request; send nothing ([details](agents.md#preview-with---dry-run)). |
 | `--all` | paged commands | Follow every page. |
 | `--limit N` | paged commands | Stop after N items. |
 | `-y, --yes` | commands that confirm, custom commands; every command with `Everywhere` | Answer yes to confirmations, not to a value typed back. |

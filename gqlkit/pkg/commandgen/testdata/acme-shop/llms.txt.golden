@@ -6,7 +6,9 @@ Sign-in, the server address and the app's own flags are described by `acme-shop 
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
 The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
-## Flags of every generated command
+## Runner flags
+
+Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `acme-shop describe` and the app's own commands take none of them, but a flag whose note says every command.
 
 - `-o, --output`: output format
 - `--json`: compact JSON (same as -o json)
@@ -35,7 +37,7 @@ Create an API key; its secret is in the answer.
 - `--name` string, required
 - `--seed-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret: Extra entropy for the key, read from stdin
 
-Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 ### `acme-shop api-key reveal ID`
 
@@ -43,7 +45,7 @@ Show an API key's secret again.
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
-Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 ### `acme-shop customer list`
 
@@ -54,7 +56,7 @@ Customers in cursor pages.
 
 Paged: --all follows every page, --limit N is the page size and stops after N items.
 
-Runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--select`, `--no-headers`.
 
 ### `acme-shop order cancel ID`
 
@@ -64,7 +66,7 @@ Cancel an order that has not shipped.
 
 Asks before running; pass --yes without a terminal (else exit 10).
 
-Runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--select`, `--no-headers`.
 
 ### `acme-shop order get ID`
 
@@ -72,7 +74,7 @@ One order by id.
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
-Runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--select`, `--no-headers`.
 
 ### `acme-shop order list`
 
@@ -84,7 +86,7 @@ Orders, newest first, in Relay pages.
 
 Paged: --all follows every page, --limit N stops after N items.
 
-Runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--select`, `--no-headers`.
 
 ### `acme-shop product create`
 
@@ -95,7 +97,7 @@ Create a product.
 - `--tags` list of string
 - `--input-json` JSON, @file or -: The whole ProductInput; field flags override its fields
 
-Runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--select`, `--no-headers`.
 
 ### `acme-shop product delete ID`
 
@@ -114,7 +116,7 @@ Products in offset pages.
 
 Paged: --all follows every page, --limit N is the page size and stops after N items.
 
-Runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--select`, `--no-headers`.
 
 ### `acme-shop api graphql`
 
@@ -126,7 +128,7 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
 - `--query` (string): GraphQL document
 - `--var` (strings): variable NAME=VALUE, repeatable (JSON when it parses, else text)
 
-Runner flags here: `--show-secrets`, `--no-headers`.
+Scoped runner flags here: `--show-secrets`, `--no-headers`.
 
 ## Output
 

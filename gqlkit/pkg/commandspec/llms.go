@@ -8,6 +8,15 @@ import (
 	"strings"
 )
 
+// LlmsFlagsHeading heads llms.txt's list of the runner's translation
+// flags, and LlmsScopedFlagsLine starts the line of a command's section
+// that names the flags with a scope it takes (--select, --show-secrets,
+// --no-headers, --yes), beside those every command takes.
+const (
+	LlmsFlagsHeading    = "Runner flags"
+	LlmsScopedFlagsLine = "Scoped runner flags here:"
+)
+
 // Llms writes the llms.txt page of an app with the translation flags under
 // their default names: what it does, the flags, values, every visible
 // command with its flags and an example, output and error rules, and the
@@ -119,7 +128,12 @@ func (p *llmsPage) intro() {
 }
 
 func (p *llmsPage) flags() {
-	p.w("## Flags of every generated command\n\n")
+	p.w("## %s\n\n", LlmsFlagsHeading)
+	others := "The app's own commands take"
+	if IsTrue(p.l.Agents.Describe) {
+		others = "`" + p.l.App.Name + " describe` and the app's own commands take"
+	}
+	p.w("Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. %s none of them, but a flag whose note says every command.\n\n", others)
 	for _, f := range ListTranslationFlags(p.l, p.o.Flags) {
 		p.w("- `%s`: %s\n", f.Flag, f.Doc)
 		for _, g := range p.o.Gaps[f.Key] {
@@ -317,7 +331,7 @@ func (p *llmsPage) scopedFlags(c *Command, here func(flag string) string) {
 		}
 	}
 	if len(takes) > 0 {
-		p.w("Runner flags here: %s.\n\n", strings.Join(takes, ", "))
+		p.w("%s %s.\n\n", LlmsScopedFlagsLine, strings.Join(takes, ", "))
 	}
 }
 

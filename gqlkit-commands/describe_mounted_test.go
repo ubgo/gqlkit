@@ -53,6 +53,7 @@ func mountedHook(m *commandgen.Model) error {
 	m.App.Name = "acme"
 	m.Groups = map[string][]string{"widget": {"widgets", "w"}, "gadget": {"g"}}
 	m.Secrets.Fields = []string{"Widget.token"}
+	m.Errors.Exits = map[string]string{"70": "wrong_endpoint", "100": "over_quota", "64": "bad_region"}
 	for field, name := range map[string]string{
 		"widgets": "widget list", "widget": "widget get", "gadgets": "gadget list", "shelves": "shelf list", "stats": "stats",
 		"createWidget": "widget create", "deleteWidget": "widget delete", "renewWidget": "widget renew",
@@ -282,13 +283,13 @@ func checkPositional(t *testing.T, path string, cc *cobra.Command, positional []
 	var want []string
 	for _, w := range usage {
 		if !strings.HasPrefix(w, "[") {
-			want = append(want, strings.ToUpper(strings.TrimSuffix(w, "...")))
+			want = append(want, strings.TrimSuffix(w, "..."))
 		}
 	}
 	var got []string
 	for _, p := range positional {
 		if p != "..." {
-			got = append(got, strings.ToUpper(commandspec.EnvName(p)))
+			got = append(got, commandspec.EnvName(p))
 		}
 	}
 	if !slices.Equal(got, want) {

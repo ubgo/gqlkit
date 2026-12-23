@@ -6,7 +6,9 @@ Sign-in, the server address and the app's own flags are described by `acme --hel
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
 The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
-## Flags of every generated command
+## Runner flags
+
+Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `acme describe` and the app's own commands take none of them, but a flag whose note says every command.
 
 - `-o, --output`: output format
 - `--json`: compact JSON (same as -o json)
@@ -43,7 +45,7 @@ Create a todo
 - `--tags` list of string
 - `--input-json` JSON, @file or -: The whole NewTodo; field flags override its fields
 
-Runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--select`, `--no-headers`.
 
 ### `acme todo delete ID`
 
@@ -59,7 +61,7 @@ Get a todo
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
-Runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--select`, `--no-headers`.
 
 ### `acme todo list`
 
@@ -76,7 +78,7 @@ List todos
 
 Paged: --all follows every page, --limit N is the page size and stops after N items.
 
-Runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--select`, `--no-headers`.
 
 ### `acme todo update ID`
 
@@ -89,13 +91,13 @@ Update a todo
 - `--tags` list of string
 - `--input-json` required: this flag or its field flags, JSON, @file or -: The whole UpdateTodoInput; field flags override its fields
 
-Runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--select`, `--no-headers`.
 
 ### `acme user list`
 
 List users
 
-Runner flags here: `--select`, `--no-headers`.
+Scoped runner flags here: `--select`, `--no-headers`.
 
 ### `acme api graphql`
 
@@ -107,7 +109,7 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
 - `--query` (string): GraphQL document
 - `--var` (strings): variable NAME=VALUE, repeatable (JSON when it parses, else text)
 
-Runner flags here: `--no-headers`.
+Scoped runner flags here: `--no-headers`.
 
 ## Output
 

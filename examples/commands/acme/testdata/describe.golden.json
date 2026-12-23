@@ -1221,8 +1221,8 @@
     "10": "confirmation_required",
     "11": "partial",
     "12": "output_failed",
-    "130": "interrupted",
-    "70": "wrong_endpoint"
+    "70": "wrong_endpoint",
+    "130": "interrupted"
   }
 }
 

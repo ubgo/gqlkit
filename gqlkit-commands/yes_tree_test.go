@@ -162,7 +162,7 @@ func describeClaims(t *testing.T, raw string, keyOf map[string]string) claims {
 // llmsClaims reads the flags section of llms.txt the same way.
 func llmsClaims(t *testing.T, page string, keyOf map[string]string) claims {
 	t.Helper()
-	start := strings.Index(page, "## Flags of every generated command")
+	start := strings.Index(page, "## "+commandspec.LlmsFlagsHeading+"\n")
 	end := strings.Index(page[start+1:], "\n## ")
 	c := claims{shown: map[string]string{}, gaps: map[string]map[string]string{}}
 	key := ""

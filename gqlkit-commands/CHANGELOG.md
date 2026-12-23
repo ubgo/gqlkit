@@ -53,6 +53,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `describe --json COMMAND` reached through a group alias, a command alias or both (`widgets ls`) describes the list's command as its own name does; it gave a generated or custom command as the app's own (`kind` `app`, cobra's flag types, no positional, required or confirmation).
 - `describe --json` (`except`) and `describe --llms` list under each translation flag every command its scope covers that does not take it as shown: a `NoFlags` drop of any flag (`NoFlags: [jq]`), a bare group that runs such a list command, and `api graphql` beside a clash. Only a flag set `Everywhere` listed its `NoFlags` drops before.
 - The runner guide's Mount options `Flags` row and the generator guide's Translation flags list name `FlagConfirm` / `--confirm`; a test fails when either list misses a translation flag.
+- A custom command's positional words show upper-case in help, usage errors and `llms.txt` (`widget card ID`), as a generated command's do, and a `MoreArgs` command's usage ends in `[ARGS...]`. Exit codes in `describe` and `llms.txt` are in numeric order (an app's 70 before 130). The `llms.txt` flag list is headed Runner flags and says which commands take each flag: every listed command (custom ones and `api graphql` too) takes one with no note, each section names the scoped ones it takes (`Scoped runner flags here:`), and `describe` takes none but an `Everywhere` flag.
 
 ## [0.1.2] — 2026-12-23
 

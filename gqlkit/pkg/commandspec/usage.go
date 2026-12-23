@@ -6,7 +6,9 @@ import (
 )
 
 // Usage is name with what a command takes by position after it: "show ID",
-// "exec [-- ARGS...]". The help and llms.txt print the same line.
+// "card ORDER_ID [ARGS...]", "exec [-- ARGS...]". A positional is shown
+// by its upper-case name (EnvName), an argument's and a custom command's
+// alike. The help and llms.txt print the same line.
 func Usage(name string, c *Command) string {
 	for _, a := range c.Args {
 		if a.Positional > 0 {
@@ -18,10 +20,13 @@ func Usage(name string, c *Command) string {
 	}
 	if c.Custom != nil {
 		for _, p := range c.Custom.Positional {
-			name += " " + p
+			name += " " + EnvName(p)
 		}
-		if c.Custom.Passthrough {
+		switch {
+		case c.Custom.Passthrough:
 			name += " [-- ARGS...]"
+		case c.Custom.MoreArgs:
+			name += " [ARGS...]"
 		}
 	}
 	return name

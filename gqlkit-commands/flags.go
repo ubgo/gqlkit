@@ -283,7 +283,11 @@ func (inv *invocation) checkCustom(cc *cobra.Command, c *commandspec.Command, ct
 	if cu.Mode == commandspec.ModeAdd && !cu.MoreArgs && !cu.Passthrough && len(ctx.Args) > len(cu.Positional) {
 		want := "no arguments"
 		if len(cu.Positional) > 0 {
-			want = fmt.Sprintf("%d argument(s): %s", len(cu.Positional), strings.Join(cu.Positional, " "))
+			names := make([]string, len(cu.Positional))
+			for i, p := range cu.Positional {
+				names[i] = commandspec.EnvName(p)
+			}
+			want = fmt.Sprintf("%d argument(s): %s", len(cu.Positional), strings.Join(names, " "))
 		}
 		return usage("%s takes %s; got %d", c.Name, want, len(ctx.Args))
 	}
