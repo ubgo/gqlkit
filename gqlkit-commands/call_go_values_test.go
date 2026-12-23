@@ -85,13 +85,18 @@ func TestCallSendsAGoValueAsItsJSON(t *testing.T) {
 		m.Add(runCommand(nil))
 		return nil
 	}))
-	e := newEnv(t, list)
-	e.setup = func(a *App) { a.Handle("run", func(c *Ctx) error { checkGoValues(t, e, c, kinds); return nil }) }
-	for _, k := range append([]string{"in", "all"}, kinds...) {
-		e.fake.on(k, "1")
-	}
-	if r := e.run("", "run"); r.code != 0 {
-		t.Fatalf("exit %d: %s", r.code, r.stderr)
+	// A run for each kind: all of them in one take longer than a run may.
+	for _, kind := range kinds {
+		e := newEnv(t, list)
+		e.setup = func(a *App) {
+			a.Handle("run", func(c *Ctx) error { checkGoValues(t, e, c, []string{kind}); return nil })
+		}
+		for _, k := range []string{"in", "all", kind} {
+			e.fake.on(k, "1")
+		}
+		if r := e.run("", "run"); r.code != 0 {
+			t.Fatalf("%s: exit %d: %s", kind, r.code, r.stderr)
+		}
 	}
 }
 
