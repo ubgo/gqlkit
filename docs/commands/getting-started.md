@@ -386,6 +386,7 @@ $ go run . user list | cat
 - **`--jq` with `-o table`.** A table named on the line keeps the command's columns, so a filter that changes the rows' shape (`.[] | .text`) fails there; leave `-o` out and the results print as JSON.
 - **A terminal and a pipe print differently.** A single object is indented on a terminal and compact in a pipe; an error adds a line for people (`acme: ...`) before the JSON line on a terminal. A script reads stdout as JSON and the last line of stderr.
 - **Stale generated code.** `cmdlist/` is written only by `go run ./gen`. After the schema changes, regenerate and commit; the example's freshness test (`gen/main_test.go`) fails until you do. Copy the test.
+- **`go mod tidy` before the first generate.** `main.go` imports `cmdlist/`, which only `go run ./gen` writes, so tidy fails until then: generate first, then tidy.
 - **A rename or edit that names a missing field.** `m.Edit`, `m.Rename` and `m.Positional` fail the run when the schema no longer has the field or argument, naming it. Read the error; do not wrap it away.
 - **`todo delete` in a script.** Without a terminal it exits 10 and sends nothing until you pass `--yes`.
 - **A token on the command line.** Give the app no token flag; read it from the environment or a keychain, as `main.go` does.

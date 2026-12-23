@@ -2,6 +2,7 @@ package commands
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -116,8 +117,7 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Co
 					return inv.runEntry(cmd, c, args)
 				}
 				if len(args) > 0 {
-					// Never echo the argument (it may be a pasted secret).
-					return unknownSub(cmd)
+					return unknownSub(cmd, args[0])
 				}
 				return cmd.Help()
 			}
@@ -129,10 +129,11 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Co
 	return parent, nil
 }
 
-// groupsRefuseArgs gives every group without a run of its own (a built-in
-// such as api or profile) one that refuses a word it does not know with a
-// usage error (exit 2), instead of printing help and exiting 0, and prints
-// help when given nothing.
+// groupsRefuseArgs gives every group without a run of its own (the
+// runner's api, cobra's completion, a group of the app's such as profile)
+// one that refuses a word it does not know with a usage error (exit 2),
+// instead of printing help and exiting 0, and prints help when given
+// nothing. Mount calls it, and Run again for what was added after Mount.
 func groupsRefuseArgs(c *cobra.Command) {
 	for _, sub := range c.Commands() {
 		groupsRefuseArgs(sub)
@@ -141,7 +142,7 @@ func groupsRefuseArgs(c *cobra.Command) {
 		c.Args = cobra.ArbitraryArgs
 		c.RunE = func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
-				return unknownSub(cmd)
+				return unknownSub(cmd, args[0])
 			}
 			return cmd.Help()
 		}
@@ -167,9 +168,25 @@ func (inv *invocation) hideEmptyGroups(c *cobra.Command) {
 }
 
 // unknownSub is the usage error for a word a group does not know.
-func unknownSub(cmd *cobra.Command) *Error {
+func unknownSub(cmd *cobra.Command, word string) *Error {
 	path := cmd.CommandPath()
-	return usage("unknown command for %s; run `%s --help` to list them", path, path)
+	return usage("unknown command%s for %s; run `%s --help` to list them", commandWord(word), path, path)
+}
+
+// commandWordShape is what a command name looks like: lower-case letters,
+// digits and hyphens, starting with a letter, at most 32 long.
+var commandWordShape = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+
+// commandWord is a word typed where a command name goes, quoted and with a
+// leading space for a message, when it has a command name's shape: a
+// mistyped name ("ordr") is named back. Any other word (a pasted token, a
+// value that slipped into the wrong place) gives "", so it is never
+// repeated.
+func commandWord(word string) string {
+	if !commandWordShape.MatchString(word) {
+		return ""
+	}
+	return fmt.Sprintf(" %q", word)
 }
 
 // listVerb is the verb of list queries; a bare group runs it.

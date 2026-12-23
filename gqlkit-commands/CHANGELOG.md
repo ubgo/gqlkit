@@ -35,6 +35,12 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A bare group takes its list command's own flags; a group of only hidden commands is hidden; `help <unknown>` is exit 2 with the JSON error line.
 - `--all --dry-run` shows the first page's real variables; `Ctx.Call` of a replaced command pages and limits; a wrapper sees the items under `--all`; after hooks see the variables that were sent.
 - `Mount` refuses flag settings that cannot be mounted as written, and a page-size argument filled by `--limit` where that flag is off.
+- An unknown word under any command with subcommands, cobra's `completion` and a group the app adds after `Mount` included, is exit 2 with the JSON error line, not help with exit 0.
+- `describe --help` says it prints JSON by default (indented on a terminal, one line with `--json`). Flags that exclude each other are exit 2 before anything is sent instead of one being dropped: `describe --json --llms`, `api graphql --query` with `--file`, and `--json` with another `-o` format (or a command's format flag with a different `-o`).
+- Usage errors never repeat a value: a `--jq` error says what failed (a parse error with its place in the expression) without the expression or the answer's value, a flag's wrong value is no longer quoted through its reason (`--secret=x`), and `describe` repeats only a command path. An unknown command, help topic or describe path is named back when it is shaped like a command name (`unknown command "lst" for acme todo`); any other word is not.
+- `describe --json` of a bare group lists the same flag objects as the list command it runs (`arg`, `type`, `kind`, `choices`, `forms`, clash flags), not cobra's flag types.
+- The guides name no version that is not released yet; `task commands:lint` refuses a doc that names a module version missing from that module's CHANGELOG.
+- Ctrl-C at a prompt ends the prompt's line before the error. A table the runner makes from the rows (a single object, a list under `--select`) takes its columns in the order of the selection that was sent, as the generated list columns do, not in the order a server sent the keys. Getting started says to generate before the first `go mod tidy`.
 
 ## [0.1.2] — 2026-12-23
 

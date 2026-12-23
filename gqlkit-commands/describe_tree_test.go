@@ -3,9 +3,12 @@ package commands
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -125,5 +128,89 @@ func TestDescribeListsRunnerFlags(t *testing.T) {
 	}
 	if _, ok := got[commandspec.FlagAll]; ok {
 		t.Errorf("item remove is not paged and lists --all: %v", got)
+	}
+}
+
+// B13: describe's help promised a machine-readable form with --json, so a
+// plain describe read as one for people, yet both printed the same JSON;
+// and `describe --json --llms` printed the llms page as if --json were not
+// there. Help says JSON is the default (indented on a terminal), and two
+// flags of a built-in that each choose what is printed or read are a usage
+// error together, never one of them silently.
+func TestBuiltinsRefuseFlagsThatExcludeEachOther(t *testing.T) {
+	t.Parallel()
+	e := shopEnv(t)
+	dir := t.TempDir()
+	doc := filepath.Join(dir, "op.graphql")
+	if err := os.WriteFile(doc, []byte("query { me { id } }"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"describe", "--json", "--llms"},
+		{"api", "graphql", "--query", "query { me { id } }", "--file", doc},
+		// The output flags of api graphql and every generated command:
+		// --json is -o json, so another -o beside it is a contradiction.
+		{"api", "graphql", "--query", "query { me { id } }", "--json", "-o", "yaml"},
+		{"order", "get", "o_1", "--json", "-o", "table"},
+	} {
+		r := e.run("", args...)
+		if r.code != commandspec.ExitUsage || r.stdout != "" {
+			t.Errorf("%v: exit %d, stdout %q", args, r.code, r.stdout)
+			continue
+		}
+		if el := r.errLine(t); el.Code != commandspec.CodeUsage {
+			t.Errorf("%v: error %+v", args, el)
+		}
+	}
+	if e.sent != 0 {
+		t.Errorf("%d requests sent", e.sent)
+	}
+	r := e.run("", "describe", "--help")
+	if !strings.Contains(r.stdout, "JSON by default") {
+		t.Errorf("describe --help does not say JSON is the default:\n%s", r.stdout)
+	}
+}
+
+// B17: describe of a bare group (which runs its list command) built its
+// flags from cobra's flag set: an enum or time flag was "type": "string",
+// with no arg, kind, choices or forms, so an agent reading the group saw
+// other flags than the command it runs. The group's flags are the same
+// objects as the command's own describe, from the one builder; a group
+// takes no words, so none is marked positional there.
+func TestGroupDescribesTheListCommandsFlags(t *testing.T) {
+	t.Parallel()
+	const sdl = `scalar Time
+enum Role { ADMIN MEMBER }
+type User { id: ID! name: String! }
+type Query { users(role: Role, createdAfter: Time, tags: [String!], limit: Int, output: String): [User!]! user(id: ID!): User }`
+	list := genListWith(t, sdl, commandgen.Config{Scalars: map[string]string{"Time": commandspec.ArgTime}, Naming: commandgen.Naming{Command: commandgen.GroupVerb()}}, hook(func(m *commandgen.Model) error {
+		m.Field("users").Arg("createdAfter").Flag = "since"
+		m.Field("users").Arg("role").Positional = 1
+		return nil
+	}))
+	e := newEnv(t, list)
+	describe := func(path ...string) []map[string]any {
+		r := e.run("", append([]string{"describe", "--json"}, path...)...)
+		var d struct {
+			Command describedCommand `json:"command"`
+		}
+		if r.code != 0 || json.Unmarshal([]byte(r.stdout), &d) != nil {
+			t.Fatalf("describe %v: exit %d %s %s", path, r.code, r.stdout, r.stderr)
+		}
+		return d.Command.Flags
+	}
+	cmd, group := describe("user", "list"), describe("user")
+	for _, f := range cmd {
+		delete(f, "positional")
+	}
+	want, _ := json.Marshal(cmd)
+	got, _ := json.Marshal(group)
+	if string(got) != string(want) {
+		t.Errorf("group flags differ from the command's:\n got %s\nwant %s", got, want)
+	}
+	for _, f := range group {
+		if f["flag"] == "since" && (f["kind"] != commandspec.ArgTime || f["forms"] == nil) {
+			t.Errorf("since: %v", f)
+		}
 	}
 }

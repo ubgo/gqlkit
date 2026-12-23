@@ -1,6 +1,6 @@
 # Agents and scripts
 
-What a CI job, a script or an AI agent can rely on from every app's generated commands, with the default settings. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
+What a CI job, a script or an AI agent can rely on from every app's generated commands, by default. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
 
 ## Before you start
 
@@ -29,7 +29,7 @@ The examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acm
 - Pass `--yes` to commands that ask; without it they exit 10 and send nothing. One whose confirmation has a `match` takes `--confirm <value>` instead. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) every command accepts `-y`; `describe --json` lists any that takes it otherwise under the flag's `except`.
 - Read stdout as JSON (NDJSON with `--all`), and stderr's last line as the JSON error.
 - Branch on the [exit code](#exit-codes), not the message.
-- Run `describe --json` once to learn every command and flag.
+- Run `describe --json` once to learn every command.
 - Use `--dry-run` to see the request before a change.
 
 ## It never waits for input
@@ -48,7 +48,7 @@ $ acme todo delete 1 < /dev/null
 {"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
 ```
 
-There is no colour and no spinner in a pipe.
+No colour or spinner in a pipe.
 
 ## Output is stable JSON
 
@@ -72,15 +72,15 @@ $ acme fail --code todo.NOT_FOUND --message "no such todo"
 {"code":"todo.NOT_FOUND","message":"no such todo","exit":5,"path":["fail"]}
 ```
 
-On a terminal a human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat an argument's value (but a format, command or file name):
+On a terminal a human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat a value, a `--jq` expression's included (a format, file or mistyped command name may come back):
 
 ```console
 $ acme --bogus-flag secretvalue ping
 {"code":"usage","message":"unknown flag: --bogus-flag","exit":2}
 $ acme todo get 1 2 extra
 {"code":"usage","message":"todo get takes 1 argument(s), got 3","exit":2}
-$ acme help nope
-{"code":"usage","message":"no help topic of that name; run `acme --help` to list the commands","exit":2}
+$ acme todo lst
+{"code":"usage","message":"unknown command \"lst\" for acme todo; run `acme todo --help` to list them","exit":2}
 ```
 
 With `commands.HTTPSender` a proxy's non-GraphQL error keeps its code and message. A custom command running another program may end with its exit code and no JSON line.
@@ -103,7 +103,7 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 | 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
 | 10 | `confirmation_required` | No `--yes` (or right `--confirm`) without a terminal, or the answer was no. | Re-run with the flag the message names, if intended. |
 | 11 | `partial` | Data and errors came back; the data is printed. | Use the data, report the errors. |
-| 12 | `output_failed` | The request ran, but printing its answer failed (a key the style cannot write, a renderer's error). | Do not retry a change; read it with `-o json`. |
+| 12 | `output_failed` | The request ran, but printing its answer failed (a key the style cannot write). | Do not retry a change; read it with `-o json`. |
 | 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
 | 130 | `interrupted` | Ctrl-C, also at a prompt ([output](example-walkthrough.md#errors-and-exit-codes)). | |
 | 128+n | | A program run by a custom command was killed by signal n. | |
@@ -112,7 +112,7 @@ The runner never retries; the app's sender may.
 
 ## Discover commands with describe
 
-`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, the groups (name, other names, summary) and exit codes. A command's `runnerFlags` are the translation flags it has: `key` is the default name (as in `Options.Flags`), `flag` and `short` how this app spells it there. A flag missing there is refused with exit 2 (a command whose answer is a plain value has no `select`). `describe --json COMMAND` prints one:
+`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` prints the same JSON, indented on a terminal. A command's `runnerFlags` are the translation flags it has: `key` is the default name (as in `Options.Flags`), `flag` and `short` how this app spells it there. A flag missing there is refused with exit 2 (a command whose answer is a plain value has no `select`). `describe --json COMMAND` prints one:
 
 ```console
 $ acme describe --json todo stats
@@ -121,7 +121,7 @@ $ acme describe --json todo stats
 
 A secret argument shows as its `--<flag>-stdin` flag with `"secret": true`. Positional arguments are under `positional`. Hidden commands and `HiddenFlag` arguments are only here, with `"hidden": true`: help and `llms.txt` leave them out.
 
-COMMAND can be any command under the app's root: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show name, summary, their own flags with type, default and help, `runnerFlags`, and `commands` under a group. `describe --llms COMMAND` is refused with exit 2: the page is always whole.
+COMMAND can be any command under the app's root: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show name, summary, their own flags (a bare group: its list command's), `runnerFlags`, and `commands` under a group. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
 
 ## llms.txt
 
@@ -138,7 +138,7 @@ Every command below prints JSON when piped; every error, the app's own commands'
 The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
 ```
 
-The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` is built from the compiled list and the `Mount` options, so it matches the installed version.
+The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` comes from the compiled list and `Mount` options: it matches the binary.
 
 ### Which llms.txt to publish
 
@@ -183,13 +183,13 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` repeats (JSON when it parses, else text); `--file` reads the document from a file or `-`.
+`--var NAME=VALUE` repeats (JSON when it parses, else text); `--file` reads the document from a file or `-` (not with `--query`).
 
 An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 
 ## Try it
 
-Ask for something that is not there, and branch on the exit code (5), not on the message:
+Ask for something that is not there; branch on the exit code (5), not the message:
 
 ```console
 $ acme user get 7

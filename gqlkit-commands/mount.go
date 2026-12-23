@@ -8,7 +8,9 @@ import (
 	"maps"
 	"os"
 	"os/signal"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -291,6 +293,10 @@ func (a *App) Run(args []string) int {
 		inv.completions = nil
 	}
 	refuseUnknownHelp(root)
+	// cobra adds its completion command when it runs; added here, it and
+	// any group the app added after Mount refuse an unknown word too.
+	root.InitDefaultCompletionCmd(args...)
+	groupsRefuseArgs(root)
 	root.SilenceErrors, root.SilenceUsage = true, true
 	root.SetArgs(args)
 	root.SetIn(a.in)
@@ -332,8 +338,8 @@ const (
 // refuseUnknownHelp makes cobra's help command refuse a topic that is no
 // command (`help nope`) with a usage error, exit 2 and the JSON line,
 // instead of printing "Unknown help topic" and the root's help with exit
-// 0. The word is not repeated (it may be a pasted secret). A help command
-// of the app's own is left alone.
+// 0. The word is named only when it has a command name's shape
+// (commandWord). A help command of the app's own is left alone.
 func refuseUnknownHelp(root *cobra.Command) {
 	root.InitDefaultHelpCmd()
 	help := childNamed(root, "help")
@@ -343,6 +349,16 @@ func refuseUnknownHelp(root *cobra.Command) {
 	show := help.Run
 	help.RunE = func(c *cobra.Command, args []string) error {
 		if cmd, rest, err := c.Root().Find(args); err != nil || cmd == nil || len(rest) > 0 {
+			word := ""
+			switch {
+			case len(rest) > 0:
+				word = rest[0]
+			case err != nil:
+				word = unknownWord(err)
+			}
+			if w := commandWord(word); w != "" {
+				return usage("no help topic%s; run `%s --help` to list the commands", w, root.Name())
+			}
 			return usage("no help topic of that name; run `%s --help` to list the commands", root.Name())
 		}
 		show(c, args)
@@ -387,7 +403,7 @@ func argsError(cmd *cobra.Command, err error) error {
 	switch {
 	case strings.HasPrefix(msg, "unknown command"):
 		if cmd != nil && cmd.HasSubCommands() {
-			return usage("unknown command for %s; run `%s --help` to list them", path, path)
+			return usage("unknown command%s for %s; run `%s --help` to list them", commandWord(unknownWord(err)), path, path)
 		}
 		return usage("%s takes no arguments; run `%s --help`", path, path)
 	case strings.HasPrefix(msg, "accepts "), strings.HasPrefix(msg, "requires "), strings.HasPrefix(msg, "received "):
@@ -395,6 +411,23 @@ func argsError(cmd *cobra.Command, err error) error {
 		return usage("%s %s", path, msg)
 	}
 	return usage("invalid arguments for %s; run `%s --help`", path, path)
+}
+
+// cobraUnknownWord finds the word in cobra's `unknown command "WORD" for`.
+var cobraUnknownWord = regexp.MustCompile(`^unknown command ("(?:[^"\\]|\\.)*") for`)
+
+// unknownWord is the word cobra's unknown command error names; "" when it
+// names none.
+func unknownWord(err error) string {
+	m := cobraUnknownWord.FindStringSubmatch(err.Error())
+	if m == nil {
+		return ""
+	}
+	w, uerr := strconv.Unquote(m[1])
+	if uerr != nil {
+		return ""
+	}
+	return w
 }
 
 // isOurs reports whether err is already an *Error or a silent exit.

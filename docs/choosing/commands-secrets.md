@@ -31,7 +31,7 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 
 ## Pitfalls
 
-- **Every format masks, `lines`, `template`, `keyvalue` and `go` too,** unless `--show-secrets` is given or the command is `SecretsShow`; an export that hands values over in `.env` lines sets `SecretsShow`. Before gqlkit-commands v0.1.3 those formats printed real values with no flag.
+- **Every format masks, `lines`, `template`, `keyvalue` and `go` too,** unless `--show-secrets` is given or the command is `SecretsShow`; an export that hands values over in `.env` lines sets `SecretsShow`. Earlier releases printed real values in those formats with no flag.
 - **`Send` sees real variables and raw, unmasked answers.** A debug log of every answer holds every secret; skip `req.Sensitive` and log only while debugging.
 - **`Sensitive` is only a hint.** It changes nothing in the runner; your sender must read it.
 - **Masking happens before `--jq`,** so a filter cannot unmask; and `--show-secrets` exists only on commands with secret fields (custom commands and `api graphql` only when the list declares some).

@@ -32,6 +32,10 @@ type Options struct {
 	// format has none of its own.
 	Columns []commandspec.Column
 	From    string
+	// Selection is the GraphQL selection the answer was asked with (the
+	// command's, or --select's): columns the runner makes from the rows
+	// follow its order, not the order of the answer's keys.
+	Selection string
 	// MaxColumns caps generated columns.
 	MaxColumns int
 	NoHeaders  bool

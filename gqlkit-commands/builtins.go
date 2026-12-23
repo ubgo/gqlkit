@@ -92,6 +92,9 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file string, rawVars []s
 // apiDocument is the document of --query, or of the --file it names ("-"
 // for stdin).
 func (inv *invocation) apiDocument(query, file string) (string, error) {
+	if query != "" && file != "" {
+		return "", usage("--query and --file both give the document; pass one of them")
+	}
 	doc := query
 	if file != "" {
 		var b []byte

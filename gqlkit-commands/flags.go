@@ -360,8 +360,39 @@ func (inv *invocation) argHelp(a *commandspec.Arg) string {
 // error never echoes a value.
 var flagValueInError = regexp.MustCompile(`invalid argument ".*" for`)
 
+// safeFlagError is a flag error without the value given. pflag quotes the
+// value, and so does the reason a value gives (strconv's `parsing "VALUE"`):
+// a reason that holds the value is replaced by the kind the flag takes.
 func safeFlagError(err error) string {
-	return flagValueInError.ReplaceAllString(err.Error(), "invalid value for")
+	var bad *pflag.InvalidValueError
+	if !errors.As(err, &bad) {
+		return flagValueInError.ReplaceAllString(err.Error(), "invalid value for")
+	}
+	f := bad.GetFlag()
+	name := "--" + f.Name
+	if f.Shorthand != "" && f.ShorthandDeprecated == "" {
+		name = "-" + f.Shorthand + ", " + name
+	}
+	reason := "it takes " + flagKindNoun(f.Value.Type())
+	if cause := bad.Unwrap(); cause != nil && (bad.GetValue() == "" || !strings.Contains(cause.Error(), bad.GetValue())) {
+		reason = cause.Error()
+	}
+	return fmt.Sprintf("invalid value for %q flag: %s", name, reason)
+}
+
+// flagKindNoun is what a flag of pflag's type takes, in words.
+func flagKindNoun(typ string) string {
+	switch {
+	case typ == "bool":
+		return "true or false"
+	case typ == "duration":
+		return "a length of time"
+	case strings.HasPrefix(typ, "int"), strings.HasPrefix(typ, "uint"):
+		return "a whole number"
+	case strings.HasPrefix(typ, "float"):
+		return "a number"
+	}
+	return "a " + typ
 }
 
 // itemCount is the --limit flag: 1 or more, so "--limit 0" is an error and

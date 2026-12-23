@@ -42,9 +42,15 @@ func tableLayout(data any, o Options) (rows []any, cols []commandspec.Column, he
 	}
 	header = !o.NoHeaders
 	if len(cols) == 0 {
-		rows = keyedRows(rows)
+		var keyed bool
+		rows, keyed = keyedRows(rows)
+		var order []string
+		if !keyed {
+			_, list := Plain(data).([]any)
+			order = selectionOrder(o.Selection, from, list)
+		}
 		var values bool
-		cols, values = scalarColumns(rows, o.MaxColumns)
+		cols, values = scalarColumns(rows, o.MaxColumns, order)
 		if values {
 			header = false
 		}
@@ -143,20 +149,20 @@ func columnCell(c commandspec.Column, row any, o Options) (string, error) {
 
 // keyedRows turns one object whose every value is an object (counts per
 // user, say) into one row per key: a KEY field first, then the inner
-// fields. Anything else is returned as it is.
-func keyedRows(rows []any) []any {
+// fields; keyed is true then. Anything else is returned as it is.
+func keyedRows(rows []any) ([]any, bool) {
 	if len(rows) != 1 {
-		return rows
+		return rows, false
 	}
 	o, ok := rows[0].(*Object)
 	if !ok || len(o.Keys) == 0 {
-		return rows
+		return rows, false
 	}
 	out := make([]any, 0, len(o.Keys))
 	for _, k := range o.Keys {
 		inner, ok := o.Values[k].(*Object)
 		if !ok {
-			return rows
+			return rows, false
 		}
 		row := &Object{Keys: append([]string{keyColumn}, inner.Keys...), Values: map[string]any{keyColumn: k}}
 		for _, ik := range inner.Keys {
@@ -164,18 +170,20 @@ func keyedRows(rows []any) []any {
 		}
 		out = append(out, row)
 	}
-	return out
+	return out, true
 }
 
 // keyColumn is the field keyedRows adds for the outer key.
 const keyColumn = "key"
 
-// scalarColumns are the top-level scalar fields of the rows, in the order
-// they first appear: every row's, so a list of mixed types (a union or an
-// interface) shows each type's fields, not only the first row's. Rows that
+// scalarColumns are the top-level scalar fields of the rows, each row's in
+// the selection's order (fields order does not name after, as answered),
+// in the order they first appear: every row's, so a list of mixed types (a
+// union or an interface) shows each type's fields, not only the first
+// row's. Rows that
 // are no objects (plain values, or none) are one VALUE column, and values
 // is true: such a table has no header row.
-func scalarColumns(rows []any, max int) (cols []commandspec.Column, values bool) {
+func scalarColumns(rows []any, max int, order []string) (cols []commandspec.Column, values bool) {
 	seen := map[string]bool{}
 	objects := 0
 	for _, r := range rows {
@@ -191,7 +199,7 @@ func scalarColumns(rows []any, max int) (cols []commandspec.Column, values bool)
 			continue
 		}
 		objects++
-		for _, k := range keys {
+		for _, k := range inOrder(keys, order) {
 			if seen[k] {
 				continue
 			}

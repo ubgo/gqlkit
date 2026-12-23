@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -31,6 +32,9 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 	if c != nil && c.Output != nil && c.Output.FormatFlag != "" {
 		name = inv.flags.String(c.Output.FormatFlag)
 	}
+	if err := inv.formatFlagsAgree(c, name); err != nil {
+		return format{}, err
+	}
 	switch {
 	case name != "":
 	case inv.g.output != "":
@@ -55,6 +59,30 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 	return format{}, usage("unknown output format %q; use one of %s", name, strings.Join(commandspec.FormatNames(inv.list, c), ", "))
 }
 
+// formatFlagsAgree refuses two format flags that name different formats:
+// the command's own format flag (named, its value) and -o, or either and
+// --json, which is -o json. One of them would be dropped silently.
+func (inv *invocation) formatFlagsAgree(c *commandspec.Command, named string) error {
+	if named != "" && inv.g.output != "" && named != inv.g.output {
+		return usage("--%s and %s choose different formats; pass one of them", c.Output.FormatFlag, inv.flagName(commandspec.FlagOutput))
+	}
+	if picked := cmp.Or(named, inv.g.output); inv.g.json && picked != "" && picked != commandspec.FormatJSON {
+		return usage("%s and format %q choose different formats; pass one of them", inv.flagName(commandspec.FlagJSON), picked)
+	}
+	return nil
+}
+
+// jqError is the usage error of a --jq that fails: what went wrong, never
+// the expression the person typed or a value of the answer.
+func (inv *invocation) jqError(err error) error {
+	reason := "it failed"
+	var je *jqx.Error
+	if errors.As(err, &je) {
+		reason = je.Safe()
+	}
+	return usage("%s: %s", inv.flagName(commandspec.FlagJQ), reason)
+}
+
 // checkOutput refuses an unknown format or a broken --jq before anything is
 // sent: after a mutation it is too late.
 func (inv *invocation) checkOutput(c *commandspec.Command) error {
@@ -63,7 +91,7 @@ func (inv *invocation) checkOutput(c *commandspec.Command) error {
 	}
 	if inv.g.jq != "" {
 		if err := jqx.Check(inv.g.jq); err != nil {
-			return usage("%s: %v", inv.flagName(commandspec.FlagJQ), err)
+			return inv.jqError(err)
 		}
 	}
 	return nil
@@ -145,7 +173,7 @@ func (inv *invocation) printAs(c *commandspec.Command, data any, f format) error
 	}
 	res, err := jqx.Run(inv.g.jq, output.Plain(data), nil)
 	if err != nil {
-		return usage("%s: %v", inv.flagName(commandspec.FlagJQ), err)
+		return inv.jqError(err)
 	}
 	for _, x := range res {
 		err := inv.write(c, x, f)
@@ -239,6 +267,12 @@ func (inv *invocation) writeOptions(c *commandspec.Command, f format) output.Opt
 		// --select chose the fields: the table shows them (every row's
 		// scalar fields), not the columns of the command's own selection.
 		o.Columns = nil
+	}
+	if c != nil && inv.g.jq == "" {
+		// Columns made from the rows follow the selection that was sent.
+		// A paged command's selection is its items' (the generator wraps
+		// it in the page), and by now its rows are the items (print).
+		o.Selection = cmp.Or(inv.g.selectSet, c.SelectPlaceholder)
 	}
 	return o
 }
