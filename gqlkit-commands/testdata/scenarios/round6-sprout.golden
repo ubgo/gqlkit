@@ -1,0 +1,621 @@
+# Scenario round6-sprout: rewritten by go test -run TestScenarios/round6-sprout -update; review every change.
+
+## generator summary
+  | paged:
+  |   bed list (beds): offset
+  |   plant list (plants): cursor
+  | not paged (fetched once, as the server answers):
+  |   device list (devices)
+  |   plant names (plantNames)
+  |   reading list (readings)
+  |   setting export (exportSettings)
+  |   setting list (settings)
+  | hints (nothing changed; a hook can switch these on):
+  |   scalar Decimal: arguments take it as a string; set Config.Scalars["Decimal"] (one of string, int, float, bool, time, date, json) to parse it
+  |   setting set: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
+
+## H51: a sign-in page with status 202
+$ sprout plant delete p1 --yes
+server mode: raw 202 <html>Sign in</html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: mutation($id: ID!) { deletePlant(id: $id) }
+  variables: {"id":"p1"}
+
+## H51: a sign-in page with status 202
+$ sprout plant get p1 --jq .id
+server mode: raw 202 <html>Sign in</html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: query($id: ID!) { plant(id: $id) { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } }
+  variables: {"id":"p1"}
+
+## H51: a sign-in page with status 202
+$ sprout plant count
+server mode: raw 202 <html>Sign in</html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: query { plantCount }
+  variables: null
+
+## H51: a sign-in page with status 202
+$ sprout plant list
+server mode: raw 202 <html>Sign in</html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: null
+
+## H51: a sign-in page with status 202
+$ sprout plant list --all
+server mode: raw 202 <html>Sign in</html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"limit":3}
+
+## H51: a sign-in page with status 202
+$ sprout plant list --all --jq length
+server mode: raw 202 <html>Sign in</html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"limit":3}
+
+## H51: a sign-in page with status 202
+$ sprout plant list --all -o table
+server mode: raw 202 <html>Sign in</html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"limit":3}
+
+## H51: a sign-in page with status 202
+$ sprout setting export --house h
+server mode: raw 202 <html>Sign in</html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: query($house: ID!) { exportSettings(house: $house) { key value secret } }
+  variables: {"house":"h"}
+
+## H51: a sign-in page with status 202
+$ sprout api graphql --query '{ plantCount }'
+server mode: raw 202 <html>Sign in</html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: { plantCount }
+  variables: null
+
+## H51: every 2xx status
+$ sprout plant delete p1 --yes
++ (server mode raw 201 <html>login</html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 202 <html>login</html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 203 <html>login</html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 204 <html>login</html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 205 <html>login</html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 206 <html>login</html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 299 <html>login</html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
+
+## H51: every body that is no answer
+$ sprout plant delete p1 --yes
++ (server mode raw 200 )
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 202 )
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 206 )
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 200 {})
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 202 {})
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 206 {})
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 200 null)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 202 null)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 206 null)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 200 [])
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 202 [])
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 206 [])
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 200 {"ok":true})
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 202 {"ok":true})
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 206 {"ok":true})
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 200 {"data":null})
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 202 {"data":null})
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
++ (server mode raw 206 {"data":null})
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"p1"}
+
+## H51: an error in such an answer is still one
+$ sprout plant delete p1 --yes
+server mode: raw 202 {"errors":[{"message":"not now","extensions":{"code":"CONFLICT"}}]}
+exit: 6
+stderr:
+  | {"code":"CONFLICT","message":"not now","exit":6}
+request 1: mutation($id: ID!) { deletePlant(id: $id) }
+  variables: {"id":"p1"}
+
+## H51: the second page
+$ sprout plant list --all --jq length
+server mode: raw@2 202 <html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"limit":3}
+request 2: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"after":"c3","limit":3}
+
+## H51: an app's own sender with no answer
+$ sprout plant delete p1 --yes
+env: SEND=empty
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+
+## H53: an id with a line break is not two ids
+$ sprout plant list --limit 9 -o ids
+server mode: odd
+exit: 12
+stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: a row's value (path .id) has a line break or a zero byte, and this format prints one value per line; use -o json","exit":12}
+request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"limit":9}
+
+## H53: with --all, as a script pipes it
+$ sprout plant list --all -o ids
+server mode: odd
+exit: 12
+stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: a row's value (path .id) has a line break or a zero byte, and this format prints one value per line; use -o json","exit":12}
+request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"limit":3}
+request 2: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"after":"c3","limit":3}
+request 3: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"after":"c6","limit":3}
+
+## H53: the table keeps it on one line
+$ sprout plant list --limit 9 -o table
+server mode: odd
+exit: 0
+stdout:
+  | ID      NAME     STATUS   ORGANIC  HEIGHT  PRICE  COUNT             PLANTED
+  | p1      Basil 1  GROWING  false    1.5     1.10   9007199254740991  9mo ago
+  | p2      Basil 2  GROWING  true     3       2.10   9007199254740992  9mo ago
+  | p3      Basil 3  GROWING  false    4.5     3.10   9007199254740993  9mo ago
+  | p4      Basil 4  GROWING  true     6       4.10   9007199254740994  9mo ago
+  | p5      Basil 5  GROWING  false    7.5     5.10   9007199254740995  9mo ago
+  | p6      Basil 6  GROWING  true     9       6.10   9007199254740996  9mo ago
+  | p7      Basil 7  GROWING  false    10.5    7.10   9007199254740997  9mo ago
+  | p1 bed  Basil 8  GROWING  true     12      8.10   9007199254740998  9mo ago
+request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"limit":9}
+
+## H54: the server's code beside data
+$ sprout plant count
+server mode: partial NOT_FOUND
+exit: 11
+stdout:
+  | 7
+stderr:
+  | {"code":"NOT_FOUND","message":"no access to one of them","exit":11}
+request 1: query { plantCount }
+  variables: null
+
+## H54: on one row
+$ sprout plant list --all --jq length
+server mode: partial FORBIDDEN
+exit: 11
+stdout:
+  | 7
+stderr:
+  | {"code":"FORBIDDEN","message":"no access to one of them","exit":11,"path":["plants","items",1]}
+request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"limit":3}
+request 2: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"after":"c3","limit":3}
+request 3: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"after":"c6","limit":3}
+
+## H54: partial where the server gave none
+$ sprout plant count
+server mode: partial
+exit: 11
+stdout:
+  | 7
+stderr:
+  | {"code":"partial","message":"no access to one of them","exit":11}
+request 1: query { plantCount }
+  variables: null
+
+## H55: a redirect loop
+$ sprout plant get p1
++ (server mode redirect 307 /moved)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post a path of the server (not shown): stopped after 10 redirects","exit":8}
+  request 1 variables: {"id":"p1"}
+  request 2 variables: {"id":"p1"}
+  request 3 variables: {"id":"p1"}
+  request 4 variables: {"id":"p1"}
+  request 5 variables: {"id":"p1"}
+  request 6 variables: {"id":"p1"}
+  request 7 variables: {"id":"p1"}
+  request 8 variables: {"id":"p1"}
+  request 9 variables: {"id":"p1"}
+  request 10 variables: {"id":"p1"}
++ (server mode redirect 308 /moved)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post a path of the server (not shown): stopped after 10 redirects","exit":8}
+  request 1 variables: {"id":"p1"}
+  request 2 variables: {"id":"p1"}
+  request 3 variables: {"id":"p1"}
+  request 4 variables: {"id":"p1"}
+  request 5 variables: {"id":"p1"}
+  request 6 variables: {"id":"p1"}
+  request 7 variables: {"id":"p1"}
+  request 8 variables: {"id":"p1"}
+  request 9 variables: {"id":"p1"}
+  request 10 variables: {"id":"p1"}
++ (server mode redirect 307 http://HOST/moved)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": stopped after 10 redirects","exit":8}
+  request 1 variables: {"id":"p1"}
+  request 2 variables: {"id":"p1"}
+  request 3 variables: {"id":"p1"}
+  request 4 variables: {"id":"p1"}
+  request 5 variables: {"id":"p1"}
+  request 6 variables: {"id":"p1"}
+  request 7 variables: {"id":"p1"}
+  request 8 variables: {"id":"p1"}
+  request 9 variables: {"id":"p1"}
+  request 10 variables: {"id":"p1"}
+
+## H57: a full disk with nothing sent
+$ sprout plant delete p4 --yes --dry-run
+stdout is full after 1 bytes
+exit: 12
+stdout:
+  | { ⏎(no newline)
+stderr:
+  | {"code":"output_failed","message":"the output could not be printed (no request was sent): write /dev/stdout: no space left on device","exit":12}
+
+## H57: describe
+$ sprout describe --json
+stdout is full after 1 bytes
+exit: 12
+stdout:
+  | { ⏎(no newline)
+stderr:
+  | {"code":"output_failed","message":"the output could not be printed (no request was sent): write /dev/stdout: no space left on device","exit":12}
+
+## H57: describe --llms
+$ sprout describe --llms
+stdout is full after 1 bytes
+exit: 12
+stdout:
+  | # ⏎(no newline)
+stderr:
+  | {"code":"output_failed","message":"the output could not be printed (no request was sent): write /dev/stdout: no space left on device","exit":12}
+
+## H57: completion
+$ sprout completion bash
+stdout is full after 1 bytes
+exit: 12
+stdout:
+  | # ⏎(no newline)
+stderr:
+  | {"code":"output_failed","message":"the output could not be printed (no request was sent): write /dev/stdout: no space left on device","exit":12}
+
+## H57: stdin that is a directory
+$ sprout plant create --input-json -
+env: STDIN=directory
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json: cannot read stdin","exit":2}
+
+## H57: a secret from it
+$ sprout device pair --name x --phrase-stdin
+env: STDIN=directory
+exit: 2
+stderr:
+  | {"code":"usage","message":"--phrase-stdin: cannot read stdin","exit":2}
+
+## H58: a key that comes twice
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"1"},{"key":"A","secret":false,"value":"2"}]}}
++ -f json
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: two rows have one key (field key), and the json style holds one value for each; use the dotenv style","exit":12}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: two rows have one key (field key), and the yaml style holds one value for each; use the dotenv style","exit":12}
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A=1
+  | A=2
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='1'
+  | export A='2'
+  request 1 variables: {"house":"h"}
++ -f plain
+  exit 0
+  | A=1
+  | A=2
+  request 1 variables: {"house":"h"}
+
+## H58: a null value
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"N","value":null,"secret":false}]}}
++ -f json
+  exit 0
+  | {"N":null}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | "N": null
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | N=''
+  stderr:
+  | the dotenv format writes a null value as empty text (1 of them here)
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export N=''
+  stderr:
+  | the shell format writes a null value as empty text (1 of them here)
+  request 1 variables: {"house":"h"}
++ -f plain
+  exit 0
+  | N=
+  stderr:
+  | the plain format writes a null value as empty text (1 of them here)
+  request 1 variables: {"house":"h"}
+
+## H58: a null row
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"x"},null]}}
++ -f json
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: a row is null, so it has no key","exit":12}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: a row is null, so it has no key","exit":12}
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: a row is null, so it has no key","exit":12}
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: a row is null, so it has no key","exit":12}
+  request 1 variables: {"house":"h"}
++ -f plain
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: a row is null, so it has no key","exit":12}
+  request 1 variables: {"house":"h"}
+
+## H59: an export of partial data
+$ sprout setting export --house h
+server mode: partial FORBIDDEN
++ 
+  exit 11
+  | DOOR=«door»
+  stderr:
+  | {"code":"FORBIDDEN","message":"no access to one of them","exit":11}
+  request 1 variables: {"house":"h"}
++ -f json
+  exit 11
+  | {"DOOR":"«door»"}
+  stderr:
+  | {"code":"FORBIDDEN","message":"no access to one of them","exit":11}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 11
+  | DOOR: "«door»"
+  stderr:
+  | {"code":"FORBIDDEN","message":"no access to one of them","exit":11}
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 11
+  | export DOOR='«door»'
+  stderr:
+  | {"code":"FORBIDDEN","message":"no access to one of them","exit":11}
+  request 1 variables: {"house":"h"}
++ -f plain
+  exit 11
+  | DOOR=«door»
+  stderr:
+  | {"code":"FORBIDDEN","message":"no access to one of them","exit":11}
+  request 1 variables: {"house":"h"}
+
+## H60: an app that did not register its hook
+$ sprout plant count
+env: NO_HOOK=1
+exit: 1
+stderr:
+  | {"code":"internal","message":"gqlkit-commands: the command list and the Go registrations differ; declared but not registered: [hook trace]; registered but not declared: []","exit":1}
+
+## H61: another --confirm where nothing asks
+$ sprout bed empty b1 --confirm nope
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match ID (or --id); nothing was sent","exit":10}
+
+## H61: in a dry run
+$ sprout bed empty b1 --confirm nope --dry-run
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match ID (or --id); nothing was sent","exit":10}
+
+## H61: where it asks
+$ sprout bed empty b1 --hard --confirm nope
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match ID (or --id); nothing was sent","exit":10}
+
+## H61: the right one
+$ sprout bed empty b1 --confirm b1
+exit: 0
+stdout:
+  | 4
+request 1: mutation($id: ID!, $hard: Boolean = false) { emptyBed(id: $id, hard: $hard) }
+  variables: {"id":"b1"}
+
+## H61: and none, where nothing asks
+$ sprout bed empty b1
+exit: 0
+stdout:
+  | 4
+request 1: mutation($id: ID!, $hard: Boolean = false) { emptyBed(id: $id, hard: $hard) }
+  variables: {"id":"b1"}
+
+## H63: a time as a plain value
+$ sprout plant get p1 --jq .plantedAt -o table
+exit: 0
+stdout:
+  | 2026-03-01T10:00:00Z
+request 1: query($id: ID!) { plant(id: $id) { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } }
+  variables: {"id":"p1"}
+
+## H63: a tab
+$ sprout plant list --limit 1 --jq '.[]|[.id,.name]|@tsv' -o table
+exit: 0
+stdout:
+  | p1	Basil 1
+request 1: query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }
+  variables: {"limit":1}
+
+## H63: spaces at both ends
+$ sprout plant get p1 --jq '"  x "' -o table
+exit: 0
+stdout:
+  |   x 
+request 1: query($id: ID!) { plant(id: $id) { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } }
+  variables: {"id":"p1"}
+
+## H63: into the next command, as the pages show
+$ sprout plant get p1 --jq .id -o table
+exit: 0
+stdout:
+  | p1
+request 1: query($id: ID!) { plant(id: $id) { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } }
+  variables: {"id":"p1"}
+

@@ -1,0 +1,1229 @@
+# Scenario round6-harbor-bench: rewritten by go test -run TestScenarios/round6-harbor-bench -update; review every change.
+
+## generator summary
+  | paged:
+  |   berth list (berths): offset
+  |   crew list (crew): cursor
+  |   manifest list (manifests): page
+  |   vessel list (vessels): relay
+  | not paged (fetched once, as the server answers):
+  |   boarding-pass list (boardingPasses)
+  |   grid list (grid)
+  |   notice list (notices)
+  |   old-search list (oldSearch)
+  |   price-cap list (priceCap)
+  |   search list (search)
+  |   setting list (settings)
+  |   voyage list (voyages)
+  | hints (nothing changed; a hook can switch these on):
+  |   scalar Decimal: arguments take it as a string; set Config.Scalars["Decimal"] (one of string, int, float, bool, time, date, json) to parse it
+  |   scalar URL: arguments take it as a string; set Config.Scalars["URL"] (one of string, int, float, bool, time, date, json) to parse it
+  |   boarding-pass revoke: revokeBoardingPass looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+  |   login: --input-json can carry input.device.key, which may be secret; mark the whole object secret in a hook: c.Whole("input").Secret = true
+  |   purge-all: purgeAll looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+  |   setting delete: deleteSetting looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+  |   setting delete: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
+  |   setting get: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
+  |   setting set: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
+  |   voyage list: voyages looks like offset paging; page it in a hook: m.Page(m.Field("voyages"), commandspec.PagingSpec{Style: "offset"})
+  | notes:
+  |   command assign-captain: mutation assignCaptain has no known verb (rename it in a hook to choose)
+  |   command boarding-pass list: query boardingPasses has no known verb (rename it in a hook to choose)
+  |   command clash get: --user-id (argument userID) clashes with another flag of the command; named --userID (set its Flag in a hook to choose)
+  |   command clash get: --user-id (argument user_id) clashes with another flag of the command; named --user_id (set its Flag in a hook to choose)
+  |   command close-harbor: mutation closeHarbor has no known verb (rename it in a hook to choose)
+  |   command describe-query: query describe would be "describe get", which is taken; named "describe-query" (rename it in a hook to choose)
+  |   command harbor-by-slug get: query harborBySlug has no known verb (rename it in a hook to choose)
+  |   command help-query: query help would be "help get", which is taken; named "help-query" (rename it in a hook to choose)
+  |   command manifest import: --dry-run is the API's argument dryRun, sent as given; the runner adds no --dry-run here (where it needs one, it is --cli-dry-run)
+  |   command notice list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command old-search list: query oldSearch has no known verb (rename it in a hook to choose)
+  |   command ping-mutation: mutation ping would be "ping", which is taken; named "ping-mutation" (rename it in a hook to choose)
+  |   command place-orders: mutation placeOrders has no known verb (rename it in a hook to choose)
+  |   command price-cap list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command price-cap list: query priceCap has no known verb (rename it in a hook to choose)
+  |   command purge-all: --confirm is the API's argument confirm, sent as given; the runner adds no --confirm here (where it needs one, it is --cli-confirm)
+  |   command purge-all: mutation purgeAll has no known verb (rename it in a hook to choose)
+  |   command raw-meta get: query rawMeta has no known verb (rename it in a hook to choose)
+  |   command report get: --help (argument help) clashes with cobra's --help; named --arg-help (set its Flag in a hook to choose)
+  |   command report get: --json is the API's argument json, sent as given; the runner adds no --json here (where it needs one, it is --cli-json)
+  |   command report get: --output is the API's argument output, sent as given; the runner adds no --output here (where it needs one, it is --cli-output)
+  |   command report get: --select is the API's argument select, sent as given; the runner adds no --select here (where it needs one, it is --cli-select)
+  |   command report get: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --cli-yes)
+  |   command scrap-vessels: mutation scrapVessels has no known verb (rename it in a hook to choose)
+  |   command voyage list: --limit (filter.limit) clashes with argument page.limit; named --filter-limit
+  |   command voyage list: --limit (page.limit) clashes with argument filter.limit; named --page-limit
+  |   subscription vesselMoved: skipped (subscriptions are not commands)
+  |   login: input.device.name is required when input.device is given and only --input-json gives it
+  |   vessel create: input.contact, input.contact.name are required and only --input-json gives them
+  |   vessel create: input.contact.phones[].number is required when input.contact.phones is given and only --input-json gives it
+  |   vessel create: input.home.lat, input.home.lng are required when input.home is given and only --input-json gives them
+  |   vessel update: input.home.lat, input.home.lng are required when input.home is given and only --input-json gives them
+
+## probe ok: nothing changed
+  | 0 changes
+
+## probe H1: the argument a question reads is renamed
+  | error: commandgen: command vessel delete: Confirm.When .force: the command has no variable "force"; it has hard, id ⏎(no newline)
+
+## probe H2: the enum value a default names is gone
+  | error: commandgen: command vessel list: argument state: Default "MOORED" is not one of its choices ⏎(no newline)
+
+## probe H4: a column's field is renamed
+  | error: commandgen: command vessel list: Output: column LABEL .label: the document does not select "label"; it has berth, bridgeCode, builtOn, captain, id, lengthM, meta, state, tags, title, tonnage, updatedAt ⏎(no newline)
+
+## probe H4: a column's field is deprecated
+  | error: commandgen: command vessel list: Output: column LABEL .label: the document does not select "label"; it has berth, bridgeCode, builtOn, captain, id, lengthM, meta, state, tags, title, tonnage, updatedAt (Vessel has it: select it to read it) ⏎(no newline)
+
+## probe H17: the value a switch sends is renamed
+  | error: commandgen: command setting set: argument mode: Bool: it sends "replace", which MergeMode does not have; it has overwrite, merge ⏎(no newline)
+
+## probe H10: a value's flag is gone from one command
+  | flag-removed: setting list: setting list: --harbor removed
+  | flag-added: setting list: setting list: --port-id added, required
+  | 2 changes
+
+## probe H10: a new required field in a nested input
+  | required: vessel create: vessel create: --input-json: contact.role added, required
+  | 1 changes
+
+## probe H10: an argument's type
+  | type: func get: func get: --range takes String, was Int
+  | type: node get: node get: --id takes [ID], was ID
+  | type: ping-mutation: ping-mutation: --text takes Int, was String
+  | 3 changes
+
+## probe H10: an enum value is gone
+  | values: vessel create: vessel create: --state no longer takes AT_SEA
+  | values: vessel list: vessel list: --state no longer takes AT_SEA
+  | values: vessel update: vessel update: --state no longer takes AT_SEA
+  | values: voyage list: voyage list: --filter-json: and[].state no longer takes AT_SEA
+  | values: voyage list: voyage list: --state no longer takes AT_SEA
+  | 5 changes
+
+## probe H10: a default
+  | default: notice list: notice list: --limit is 5 when left out, was 50
+  | 1 changes
+
+## probe H10: a field of the answer
+  | answer: assign-captain: assign-captain: the answer no longer holds tags
+  | answer: berth get: berth get: the answer no longer holds vessel.tags
+  | answer: berth list: berth list: the answer no longer holds vessel.tags
+  | answer: harbor-by-slug get: harbor-by-slug get: the answer no longer holds vessel.tags
+  | answer: price-cap list: price-cap list: the answer no longer holds vessel.tags
+  | answer: scrap-vessels: scrap-vessels: the answer no longer holds tags
+  | answer: search list: search list: the answer no longer holds tags
+  | answer: vessel create: vessel create: the answer no longer holds tags
+  | answer: vessel get: vessel get: the answer no longer holds tags
+  | answer: vessel list: vessel list: the answer no longer holds edges.node.tags
+  | answer: vessel move: vessel move: the answer no longer holds tags
+  | answer: vessel update: vessel update: the answer no longer holds tags
+  | answer: voyage get: voyage get: the answer no longer holds vessel.tags
+  | answer: voyage list: voyage list: the answer no longer holds vessel.tags
+  | 14 changes
+
+## probe ok: a new required argument and field
+  | flag-added: node get: node get: --kind added, required
+  | flag-added: vessel create: vessel create: --flag added, required
+  | 2 changes
+
+## probe ok: an optional argument is required
+  | required: vessel list: vessel list: --sort is now required
+  | default: vessel list: vessel list: --sort is not sent when left out, was "ASC"
+  | 2 changes
+
+## probe ok: a command is gone, a new one there
+  | command-added: release get: release get: added
+  | command-removed: version get: version get: removed
+  | 2 changes
+
+## probe ok: one object is a list
+  | command-removed: asset get: asset get: removed
+  | command-added: asset list: asset list: added
+  | 2 changes
+
+## probe ok: a secret field is renamed
+  | error: commandgen: Secrets.Fields: the schema has no output field "Person.pin" (Type.field) ⏎(no newline)
+
+## probe ok: the field that says when is renamed
+  | error: commandgen: Secrets.When["Setting.value"]: Setting has no Boolean field "secret" ⏎(no newline)
+
+## probe ok: a page is no page any more
+  | error: commandgen: hook: Page vessel list: vessels does not have the relay shape (arguments first and after, an answer with pageInfo { hasNextPage endCursor } and a list in nodes or edges.node); name its parts (Limit, Cursor, Next, HasNext, Items) ⏎(no newline)
+
+## probe ok: a word's argument is renamed
+  | error: commandgen: hook: Edit vessel: Positional vessel get: no argument id; the command has vid ⏎(no newline)
+
+## probe ok: a new argument takes the runner's name
+  | flag-removed: vessel get: vessel get: --output is now --cli-output
+  | flag-added: vessel get: vessel get: --output added
+  | 2 changes
+
+## probe ok: refused: Edit of no field
+  | error: commandgen: hook: Edit: no command for the field "zork" (is it in the schema, and kept by the filters?) ⏎(no newline)
+
+## probe ok: refused: Rename of no field
+  | error: commandgen: hook: Edit: no command for the field "zork" (is it in the schema, and kept by the filters?) ⏎(no newline)
+
+## probe ok: refused: Fill of no argument
+  | error: commandgen: hook: Fill berth get: no argument zork; the command has harborId, id ⏎(no newline)
+
+## probe ok: refused: a page style the answer does not have
+  | error: commandgen: hook: Page voyage get: voyage does not have the relay shape (arguments first and after, an answer with pageInfo { hasNextPage endCursor } and a list in nodes or edges.node); name its parts (Limit, Cursor, Next, HasNext, Items) ⏎(no newline)
+
+## probe ok: refused: a selection of no field
+  | error: commandgen: command me get: invalid document: input:1:14: Cannot query field "zork" on type "Person".
+  | 
+  |   query { me { zork } } ⏎(no newline)
+
+## probe ok: refused: a bad flag name
+  | error: commandgen: command func get: argument range: "ra nge" is not a flag name ⏎(no newline)
+
+## probe ok: refused: one flag twice
+  | error: commandgen: command func get: --map is given by both argument range and argument map; a flag name a hook sets is never renamed: give one another Flag in a hook ⏎(no newline)
+
+## probe ok: refused: -h
+  | error: commandgen: command func get: argument range: the short flag -h is taken by cobra's help ⏎(no newline)
+
+## probe ok: refused: a secret number
+  | error: commandgen: command func get: argument range: only a single string, JSON or input-object argument can be secret ⏎(no newline)
+
+## probe ok: refused: a switch that is a map and inverted
+  | error: commandgen: command setting set: argument mode: Bool.Flag "replace" differs from Flag "merge" (the generator copies it into Flag; a list made by hand sets both) ⏎(no newline)
+
+## probe ok: refused: Match of no argument
+  | error: commandgen: command vessel delete: Confirm.Match: no argument zork; the command has id, force ⏎(no newline)
+
+## probe ok: refused: Match of a Boolean
+  | error: commandgen: command vessel delete: Confirm.Match: argument force is bool; only a string, int or enum (a name or an id) can be typed back ⏎(no newline)
+
+## probe ok: refused: When that does not parse
+  | error: commandgen: command vessel delete: Confirm.When: jq ".force =" does not parse: unexpected EOF ⏎(no newline)
+
+## probe ok: refused: a name in Message
+  | error: commandgen: command vessel delete: Confirm.Message: {idd} names no argument, input field or value of the command; it would print as typed ⏎(no newline)
+
+## probe ok: refused: an unknown kind of format
+  | error: commandgen: Output.Formats.n.Kind: "zork" is not one of json, yaml, table, keyvalue, lines, template, go ⏎(no newline)
+
+## probe ok: refused: a format's foreign setting
+  | error: commandgen: Output.Formats.ids: lines reads no Key; remove it ⏎(no newline)
+
+## probe ok: refused: a secret of no field
+  | error: commandgen: Secrets.Fields: the schema has no output field "Person.pinn" (Type.field) ⏎(no newline)
+
+## probe ok: refused: a secret of an input
+  | error: commandgen: Secrets.Fields: the schema has no output field "LoginInput.knock" (Type.field) ⏎(no newline)
+
+## probe ok: refused: a secret of a union
+  | error: commandgen: Secrets.Fields: the schema has no output field "SearchHit.pin" (Type.field) ⏎(no newline)
+
+## probe ok: refused: a condition that is no Boolean
+  | error: commandgen: Secrets.When["Setting.value"]: Setting has no Boolean field "note" ⏎(no newline)
+
+## probe ok: refused: a code with an exit nobody named
+  | error: commandgen: Errors.Exact.X: exit 75 is neither a base exit code nor named in Errors.Exits ⏎(no newline)
+
+## probe ok: refused: a group setting of no group
+  | error: commandgen: GroupSummaries["zork"]: no command is in the group "zork" ⏎(no newline)
+
+## probe ok: refused: a hook of no command
+  | error: commandgen: Hooks.Before hook k: glob "zork *" matches no command
+  | Hooks.After hook k: glob "zork *" matches no command ⏎(no newline)
+
+## probe ok: refused: NoFlags of no flag
+  | error: commandgen: command me get: NoFlags: "zork" is not one of output, json, jq, select, all, limit, yes, confirm, dry-run, show-secrets, no-headers ⏎(no newline)
+
+## probe ok: refused: a lookup that is no document
+  | error: commandgen: value harbor fallback: invalid document: input:1:8: Cannot query field "zork" on type "Person".
+  | 
+  |   { me { zork } } ⏎(no newline)
+
+## probe ok: refused: a lookup of an unknown value
+  | error: commandgen: Arguments["berthId"].Resolve.Uses: no value named "zork" in Values ⏎(no newline)
+
+## probe ok: refused: a template that does not parse
+  | error: commandgen: Templates text 1: template: :1: missing value for if ⏎(no newline)
+
+## probe ok: refused: no schema there
+  | error: commandgen: schema glob nothing.graphql matches no file ⏎(no newline)
+
+## probe ok: refused: a scalar of an unknown kind
+  | error: commandgen: Config.Scalars["DateTime"]: "zork" is not one of string, int, float, bool, time, date, json ⏎(no newline)
+
+## H1: the condition reads its argument
+$ harbor vessel delete --id 1 --force
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"vessel delete changes data; pass --yes to run it without a terminal.","exit":10}
+
+## H1: and lets the rest go
+$ harbor vessel delete --id 1
+exit: 0
+stdout:
+  | true
+request 1: mutation($id: ID!, $force: Boolean = false) { deleteVessel(id: $id, force: $force) }
+  variables: {"id":"1"}
+
+## H2: the app's default is read as the flag is
+$ harbor vessel move --vessel-id 1 --berth-id 2
+exit: 0
+stdout:
+  | {"id":"1","label":"Möwe 1","bridgeCode":"••••••","state":"MOORED","lengthM":12.50,"tonnage":9007199254740991,"builtOn":"2020-01-02","updatedAt":"2026-12-20T10:00:00Z","captain":{"id":"m1","name":"Mate 1","email":"mate1@example.com","pin":"••••••"},"berth":{"id":"b1","number":1,"free":false,"pricePerDay":10.10,"grid":[[1,2]]},"tags":["a","b"],"meta":{"k":1}}
+request 1: mutation($vesselId: ID!, $berthId: ID!, $at: DateTime) { moveVessel(vesselId: $vesselId, berthId: $berthId, at: $at) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"at":"2026-12-16T12:00:00Z","berthId":"2","vesselId":"1"}
+
+## H2: the same by the flag
+$ harbor vessel move --vessel-id 1 --berth-id 2 --at 7d
+exit: 0
+stdout:
+  | {"id":"1","label":"Möwe 1","bridgeCode":"••••••","state":"MOORED","lengthM":12.50,"tonnage":9007199254740991,"builtOn":"2020-01-02","updatedAt":"2026-12-20T10:00:00Z","captain":{"id":"m1","name":"Mate 1","email":"mate1@example.com","pin":"••••••"},"berth":{"id":"b1","number":1,"free":false,"pricePerDay":10.10,"grid":[[1,2]]},"tags":["a","b"],"meta":{"k":1}}
+request 1: mutation($vesselId: ID!, $berthId: ID!, $at: DateTime) { moveVessel(vesselId: $vesselId, berthId: $berthId, at: $at) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"at":"2026-12-16T12:00:00Z","berthId":"2","vesselId":"1"}
+
+## H2: an enum's default
+$ harbor vessel list --jq .totalCount
++ 
+  exit 0
+  | 6
+  request 1 variables: {"state":"MOORED"}
++ --state moored
+  exit 0
+  | 6
+  request 1 variables: {"state":"MOORED"}
+
+## H2: what the flag refuses
+$ harbor vessel list --state ZORK
+exit: 2
+stderr:
+  | {"code":"usage","message":"--state must be one of AT_SEA, MOORED, DRY_DOCK, RETIRED","exit":2}
+
+## H3: choices of a whole number
+$ harbor func get
++ --range 9
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--range must be one of 1, 2","exit":2}
++ --range 2
+  exit 0
+  | 2
+  request 1 variables: {"range":2}
++ --range 02
+  exit 0
+  | 2
+  request 1 variables: {"range":2}
+
+## H3: of a time
+$ harbor weather get
++ --at 2026-01-02
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--at must be one of 2026-01-01","exit":2}
++ --at 2026-01-01
+  exit 0
+  | {"tempC":4.50,"wind":3,"text":"Regen","at":"2026-12-23T00:00:00Z"}
+  request 1 variables: {"at":"2026-01-01T00:00:00Z"}
+
+## H3: from a handler
+$ harbor x call 'func get' '{"range":9}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"range must be one of 1, 2","exit":2}
+
+## H4: the columns print
+$ harbor vessel list -o table
+exit: 0
+stdout:
+  | ID  LABEL
+  | v1  Möwe 1
+  | v2  Möwe 2
+  | v3  Möwe 3
+request 1: query($first: Int, $after: String, $state: VesselState, $sort: SortDir = ASC) { vessels(first: $first, after: $after, state: $state, sort: $sort) { edges { node { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"state":"MOORED"}
+
+## H4: a column the answer lacks is no blank
+$ harbor vessel list -o table
+exit: 2
+stderr:
+  | {"code":"usage","message":"vessel list: format table cannot print this answer: it reads .zork, which the rows do not have; use -o json","exit":2}
+
+## H5: a secret list on a terminal
+$ harbor scrap-vessels --ids 1
+tty: in,out,err
+exit: 0
+stdout:
+  | ID      LABEL  BRIDGE CODE  STATE  LENGTH M  TONNAGE  BUILT ON  UPDATED
+  | ••••••
+request 1: mutation($ids: [ID!]!, $reason: String) { scrapVessels(ids: $ids, reason: $reason) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"ids":["1"]}
+
+## H5: as a table, in a pipe
+$ harbor scrap-vessels --ids 1 --ids 2 -o table
+exit: 0
+stdout:
+  | ID      LABEL  BRIDGE CODE  STATE  LENGTH M  TONNAGE  BUILT ON  UPDATED
+  | ••••••
+  | ••••••
+request 1: mutation($ids: [ID!]!, $reason: String) { scrapVessels(ids: $ids, reason: $reason) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"ids":["1","2"]}
+
+## H5: as JSON
+$ harbor scrap-vessels --ids 1
+exit: 0
+stdout:
+  | ["••••••"]
+request 1: mutation($ids: [ID!]!, $reason: String) { scrapVessels(ids: $ids, reason: $reason) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"ids":["1"]}
+
+## H5: a query
+$ harbor boarding-pass list -o table
+exit: 0
+stdout:
+  | ID      NAME  PHRASE  CREATED  EXPIRES
+  | ••••••
+request 1: query { boardingPasses { id name phrase createdAt expiresAt } }
+  variables: null
+
+## H6: 40 calls that need one lookup
+$ harbor x 'at once call'
+exit: 0
+request 1: { me { id } }
+  variables: null
+request 2: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 3: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 4: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 5: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 6: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 7: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 8: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 9: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 10: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 11: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 12: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 13: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 14: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 15: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 16: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 17: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 18: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 19: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 20: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 21: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 22: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 23: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 24: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 25: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 26: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 27: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 28: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 29: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 30: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 31: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 32: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 33: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 34: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 35: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 36: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 37: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 38: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 39: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 40: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+request 41: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+
+## H6: one value
+$ harbor x 'at once value'
+exit: 0
+request 1: { me { id } }
+  variables: null
+
+## H6: queries
+$ harbor x 'at once query'
+exit: 0
+request 1: { me { id } }
+  variables: null
+request 2: { me { id } }
+  variables: null
+request 3: { me { id } }
+  variables: null
+request 4: { me { id } }
+  variables: null
+request 5: { me { id } }
+  variables: null
+request 6: { me { id } }
+  variables: null
+request 7: { me { id } }
+  variables: null
+request 8: { me { id } }
+  variables: null
+request 9: { me { id } }
+  variables: null
+request 10: { me { id } }
+  variables: null
+request 11: { me { id } }
+  variables: null
+request 12: { me { id } }
+  variables: null
+request 13: { me { id } }
+  variables: null
+request 14: { me { id } }
+  variables: null
+request 15: { me { id } }
+  variables: null
+request 16: { me { id } }
+  variables: null
+request 17: { me { id } }
+  variables: null
+request 18: { me { id } }
+  variables: null
+request 19: { me { id } }
+  variables: null
+request 20: { me { id } }
+  variables: null
+request 21: { me { id } }
+  variables: null
+request 22: { me { id } }
+  variables: null
+request 23: { me { id } }
+  variables: null
+request 24: { me { id } }
+  variables: null
+request 25: { me { id } }
+  variables: null
+request 26: { me { id } }
+  variables: null
+request 27: { me { id } }
+  variables: null
+request 28: { me { id } }
+  variables: null
+request 29: { me { id } }
+  variables: null
+request 30: { me { id } }
+  variables: null
+request 31: { me { id } }
+  variables: null
+request 32: { me { id } }
+  variables: null
+request 33: { me { id } }
+  variables: null
+request 34: { me { id } }
+  variables: null
+request 35: { me { id } }
+  variables: null
+request 36: { me { id } }
+  variables: null
+request 37: { me { id } }
+  variables: null
+request 38: { me { id } }
+  variables: null
+request 39: { me { id } }
+  variables: null
+request 40: { me { id } }
+  variables: null
+
+## H6: prints
+$ harbor x 'at once print'
+exit: 0
+stdout:
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+  | "line"
+
+## H7: no content is no answer
+$ harbor vessel delete --id 1
+server mode: raw 204 
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: mutation($id: ID!, $force: Boolean = false) { deleteVessel(id: $id, force: $force) }
+  variables: {"id":"1"}
+
+## H7: of a list
+$ harbor scrap-vessels --ids 1
+server mode: raw 204 
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+request 1: mutation($ids: [ID!]!, $reason: String) { scrapVessels(ids: $ids, reason: $reason) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"ids":["1"]}
+
+## H7: null for a Boolean!
+$ harbor vessel delete --id 1
+server answers: {"data":{"deleteVessel":null}}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"vessel delete: the answer has the wrong shape: data.deleteVessel is null where the request asks for a value (its type is not nullable)","exit":1}
+request 1: mutation($id: ID!, $force: Boolean = false) { deleteVessel(id: $id, force: $force) }
+  variables: {"id":"1"}
+
+## H7: a sender that forgot the data
+$ harbor vessel delete --id 1
++ 
+  server answers {"data":null}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"1"}
++ 
+  server answers {}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: {"id":"1"}
++ 
+  server answers {"data":{}}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"vessel delete: the answer has no deleteVessel, the field the request asks for","exit":1}
+  request 1 variables: {"id":"1"}
+
+## H7: an empty Response
+$ harbor vessel delete --id 1
+env: SEND=empty
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+
+## H7: null data
+$ harbor vessel delete --id 1
+env: SEND=null
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+
+## H7: null for the field
+$ harbor vessel delete --id 1
+env: SEND=null field
+exit: 1
+stderr:
+  | {"code":"api_error","message":"vessel delete: the answer has the wrong shape: data.deleteVessel is null where the request asks for a value (its type is not nullable)","exit":1}
+
+## H8: a wrapper's own result prints
+$ harbor vessel get --id 1
+env: WRAP=own
+exit: 0
+stdout:
+  | {"id":"mine","pin":"••••••"}
+
+## H8: one it changed too
+$ harbor vessel get --id 1
+env: WRAP=changed
+exit: 0
+stdout:
+  | {"id":"mine","pin":"••••••"}
+request 1: query($id: ID!) { vessel(id: $id) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"id":"1"}
+
+## H8: through --jq
+$ harbor vessel get --id 1 --jq .id
+env: WRAP=changed
+exit: 0
+stdout:
+  | "mine"
+request 1: query($id: ID!) { vessel(id: $id) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"id":"1"}
+
+## H8: an empty one is a mistake
+$ harbor vessel get --id 1
+env: WRAP=empty
+exit: 1
+stderr:
+  | {"code":"internal","message":"gqlkit-commands: the app printed a Result with no answer; set its Raw to JSON (null for none)","exit":1}
+
+## H8: a handler's
+$ harbor x 'own result'
+exit: 0
+stdout:
+  | {"pin":"••••••","a":1}
+
+## H9: a value that fills a list, cut at commas
+$ harbor scrap-vessels --ids c,d
+exit: 0
+stdout:
+  | ["••••••","••••••"]
+request 1: mutation($ids: [ID!]!, $reason: String) { scrapVessels(ids: $ids, reason: $reason) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"ids":["c","d"]}
+
+## H9: and given twice
+$ harbor scrap-vessels --ids c --ids d
+exit: 0
+stdout:
+  | ["••••••","••••••"]
+request 1: mutation($ids: [ID!]!, $reason: String) { scrapVessels(ids: $ids, reason: $reason) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"ids":["c","d"]}
+
+## H12: an added command asks
+$ harbor nuke
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"nuke changes data; pass --yes to run it without a terminal.","exit":10}
+
+## H12: and runs once it is answered
+$ harbor nuke --yes
+exit: 0
+stdout:
+  | handler ran
+
+## H12: on a terminal
+$ harbor nuke
+tty: in,out,err
++  stdin "y\n"
+  exit 0
+  | handler ran
+  stderr:
+  | sure? [y/N]  ⏎(no newline)
++  stdin "n\n"
+  exit 10
+  stderr:
+  | sure? [y/N] harbor: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
+
+## H12: as describe says
+$ harbor describe --json nuke
+exit: 0
+stdout:
+  | {"app":"harbor","version":"v1.0.0","command":{"name":"nuke","kind":"custom","custom":{"mode":"add"},"summary":"Nuke","flags":[],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":{"message":"sure?","asks":"always"},"output":{"formats":["g","ids","json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"tide","77":"blocked","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## H14: an app command that takes a group's name
+$ harbor vessel get --id 1
+exit: (mount refused)
+stderr:
+  | mount: gqlkit-commands: group "vessel" of the list clashes with the app's own command "harbor boat"; rename the list's commands in a generator hook (m.Field("<field>").Name = ...)
+
+## H22: a nil handler
+$ harbor x anything
+env: NIL=handler
+exit: 1
+stderr:
+  | {"code":"internal","message":"gqlkit-commands: registered as nil: [add x]; each needs a Go function","exit":1}
+
+## H22: a nil renderer, before the change is sent
+$ harbor vessel delete --id 1 -o g
+env: NIL=format
+exit: 1
+stderr:
+  | {"code":"internal","message":"gqlkit-commands: registered as nil: [format g]; each needs a Go function","exit":1}
+
+## H22: a nil *Error is no error
+$ harbor x 'nil error'
+exit: 0
+
+## H22: joined with none
+$ harbor x 'nil error after a print'
+exit: 0
+stdout:
+  | "printed"
+
+## H28: a value nothing gives
+$ harbor asset get
+exit: 2
+stderr:
+  | {"code":"usage","message":"bare is not set, and nothing can give it: the app declares no flag, default or lookup for it and answers none in Options.Value","exit":2}
+
+## ok: the answers of a terminal
+$ harbor vessel delete --id 1
+tty: in,out,err
++  stdin "y\n"
+  exit 0
+  | true
+  stderr:
+  | Delete 1? [y/N]  ⏎(no newline)
+  request 1 variables: {"id":"1"}
++  stdin "yes\n"
+  exit 0
+  | true
+  stderr:
+  | Delete 1? [y/N]  ⏎(no newline)
+  request 1 variables: {"id":"1"}
++  stdin "Y"
+  exit 0
+  | true
+  stderr:
+  | Delete 1? [y/N]  ⏎(no newline)
+  request 1 variables: {"id":"1"}
++  stdin "n\n"
+  exit 10
+  stderr:
+  | Delete 1? [y/N] harbor: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
++  stdin "\n"
+  exit 10
+  stderr:
+  | Delete 1? [y/N] harbor: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
+
+## ok: the end of input
+$ harbor vessel delete --id 1
+tty: in,out,err
+exit: 10
+stderr:
+  | Delete 1? [y/N] harbor: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
+
+## ok: without --yes the way out is a terminal
+$ harbor vessel delete --id 1
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"vessel delete changes data and asks first; run it on a terminal.","exit":10}
+
+## ok: a condition over an argument left out
+$ harbor scrap-vessels --ids 1
++ 
+  exit 0
+  | ["••••••"]
+  request 1 variables: {"ids":["1"]}
++ --reason long1
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"scrap-vessels changes data; pass --yes to run it without a terminal.","exit":10}
+
+## ok: a condition that fails
+$ harbor scrap-vessels --ids 1
+exit: 1
+stderr:
+  | {"code":"internal","message":"gqlkit-commands: scrap-vessels: Confirm.When: jq: the expression raised an error (not shown: it may hold a value)","exit":1}
+
+## ok: Ctx.Call of what is not there
+$ harbor x call
++ 'zork' '{}'
+  exit 1
+  stderr:
+  | {"code":"internal","message":"gqlkit-commands: Ctx.Call: \"(not shown)\" is not a generated command","exit":1}
++ 'vessel get' '{"idd":1}'
+  exit 1
+  stderr:
+  | {"code":"internal","message":"gqlkit-commands: Ctx.Call: (not shown) has no argument \"(not shown)\"","exit":1}
+
+## ok: Ctx.Call with a wrong value
+$ harbor x call
++ 'vessel get' '{}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"vessel get: --id is required","exit":2}
++ 'vessel get' '{"id":null}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"id is null, and it takes no null","exit":2}
++ 'func get' '{"range":1.5}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"range takes a whole number","exit":2}
++ 'func get' '{"range":"1.5"}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"range takes a whole number","exit":2}
+
+## ok: Ctx.Call reads as a flag does
+$ harbor x call
++ 'func get' '{"range":"02"}'
+  exit 0
+  | 2
+  request 1 variables: {"range":2}
++ 'case get' '{"case":"CLOSED"}'
+  exit 0
+  | "closed"
+  request 1 variables: {"case":"closed"}
++ 'count get' '{"min":12345678901234567890}'
+  exit 0
+  | 12345678901234567890
+  request 1 variables: {"min":12345678901234567890}
++ 'meta set' '{"id":1,"meta":{"a":1.10}}'
+  exit 0
+  | {"a":1.10}
+  request 1 variables: {"id":"1","meta":{"a":1.10}}
+
+## ok: a Go float that is whole
+$ harbor x float
+exit: 0
+stdout:
+  | 1
+request 1: query($range: Int!, $map: String, $chan: String) { func(range: $range, map: $map, chan: $chan) }
+  variables: {"range":1}
+
+## ok: Go times
+$ harbor x times
+exit: 0
+stdout:
+  | {"tempC":4.50,"wind":3,"text":"Regen","at":"2026-12-23T00:00:00Z"}
+request 1: query($at: DateTime, $days: [Date!]) { weather(at: $at, days: $days) { tempC wind text at } }
+  variables: {"at":"2026-01-01T00:00:00Z","days":["2026-01-02"]}
+
+## ok: ReadSecret without a terminal
+$ harbor x ask
+exit: 2
+stderr:
+  | {"code":"usage","message":"no terminal to ask for the PIN; pass it with --pw-stdin","exit":2}
+
+## ok: from stdin, and never in an error
+$ harbor x ask --pw-stdin
+stdin: "«heron»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"could not use (not shown)","exit":1}
+request 1: mutation($personId: ID!, $pin: String!) { setPin(personId: $personId, pin: $pin) }
+  variables: {"personId":"1","pin":"«heron»"}
+
+## ok: nor in the dry run
+$ harbor x ask --pw-stdin --dry-run
+stdin: "«heron»"
+exit: 1
+stdout:
+  | {"operation":"setPin","kind":"mutation","document":"mutation($personId: ID!, $pin: String!) { setPin(personId: $personId, pin: $pin) }","variables":{"personId":"1","pin":"[redacted]"}}
+stderr:
+  | {"code":"api_error","message":"could not use (not shown)","exit":1}
+
+## ok: a secret with JSON output is never asked for
+$ harbor pin set --person-id 1 --json
+stdin: "«heron»\n"
+tty: in,out,err
+exit: 2
+stderr:
+  | harbor: no terminal to ask for the pin; pass it with --pin-stdin
+  | {"code":"usage","message":"no terminal to ask for the pin; pass it with --pin-stdin","exit":2}
+
+## ok: on a terminal it is
+$ harbor pin set --person-id 1
+stdin: "«heron»\n"
+tty: in,out,err
+exit: 0
+stdout:
+  | true
+stderr:
+  | pin:  ⏎(no newline)
+request 1: mutation($personId: ID!, $pin: String!) { setPin(personId: $personId, pin: $pin) }
+  variables: {"personId":"1","pin":"«heron»"}
+
+## ok: a handler's error that quotes an answer's secret
+$ harbor x 'own words'
+exit: 1
+stderr:
+  | {"code":"api_error","message":"bad pin (not shown)","exit":1}
+request 1: query { me { id name email pin } }
+  variables: null
+
+## ok: a before hook's error
+$ harbor vessel delete --id 1
+env: HOOK=error
+exit: 1
+stderr:
+  | {"code":"hook_failed","message":"the hook says no","exit":1}
+
+## ok: its own exit
+$ harbor vessel delete --id 1
+env: HOOK=exit
+exit: 77
+stderr:
+  | {"code":"blocked","message":"not today","exit":77}
+
+## ok: its panic
+$ harbor vessel delete --id 1
+env: HOOK=panic
+exit: 1
+stderr:
+  | {"code":"internal","message":"gqlkit-commands: the app's code panicked (a bug in the app; the panic's value and stack are not shown)","exit":1}
+
+## ok: an after hook's error
+$ harbor vessel delete --id 1
+env: HOOK=after error
+exit: 1
+stderr:
+  | {"code":"hook_failed","message":"the hook says no","exit":1}
+request 1: mutation($id: ID!, $force: Boolean = false) { deleteVessel(id: $id, force: $force) }
+  variables: {"id":"1"}
+
+## ok: an after hook's broken data
+$ harbor me get
+env: HOOK=after broken
+exit: 1
+stderr:
+  | {"code":"hook_failed","message":"me get: the data an after hook left is not JSON","exit":1}
+request 1: query { me { id name email pin } }
+  variables: null
+
+## ok: a field it adds under a secret's name
+$ harbor me get --jq .pin
+env: HOOK=after pin
+exit: 0
+stdout:
+  | "••••••"
+request 1: query { me { id name email pin } }
+  variables: null
+
+## ok: a redacted secret stays as it is
+$ harbor pin set --person-id 1 --pin-stdin
+stdin: "«heron»"
+env: HOOK=pin
+exit: 0
+stdout:
+  | true
+request 1: mutation($personId: ID!, $pin: String!) { setPin(personId: $personId, pin: $pin) }
+  variables: {"personId":"1","pin":"«heron»"}
+
+## ok: with NeedsSecrets it changes
+$ harbor pin set --person-id 1 --pin-stdin
+stdin: "«heron»"
+env: FULL=pin
+exit: 0
+stdout:
+  | true
+request 1: mutation($personId: ID!, $pin: String!) { setPin(personId: $personId, pin: $pin) }
+  variables: {"personId":"1","pin":"new-pin"}
+
+## ok: a handler's panic
+$ harbor x panic
+exit: 1
+stderr:
+  | {"code":"internal","message":"gqlkit-commands: the app's code panicked (a bug in the app; the panic's value and stack are not shown)","exit":1}
+
+## ok: a sender's answer: nothing
+$ harbor vessel delete --id 1
+env: SEND=nothing
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the sender returned no answer","exit":1}
+
+## ok: a sender's answer: 401
+$ harbor vessel delete --id 1
+env: SEND=401
+exit: 3
+stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401","exit":3,"requestId":"req-7"}
+
+## ok: a sender's answer: 500
+$ harbor vessel delete --id 1
+env: SEND=500
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+
+## ok: a sender's answer: timeout
+$ harbor vessel delete --id 1
+env: SEND=timeout
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"the request timed out","exit":8}
+
+## ok: a sender's answer: another field
+$ harbor vessel delete --id 1
+env: SEND=another field
+exit: 1
+stderr:
+  | {"code":"api_error","message":"vessel delete: the answer has no deleteVessel, the field the request asks for","exit":1}
+
+## ok: a sender's answer: panic
+$ harbor vessel delete --id 1
+env: SEND=panic
+exit: 1
+stderr:
+  | {"code":"internal","message":"gqlkit-commands: the app's code panicked (a bug in the app; the panic's value and stack are not shown)","exit":1}
+
+## ok: a sender's answer: partial
+$ harbor vessel delete --id 1
+env: SEND=partial
+exit: 11
+stdout:
+  | true
+stderr:
+  | {"code":"partial","message":"half","exit":11,"path":["deleteVessel"]}
+
+## ok: a value's source: error
+$ harbor setting list
+env: VALUE=error
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the config is broken","exit":1}
+
+## ok: a value's source: exit
+$ harbor setting list
+env: VALUE=exit
+exit: 4
+stderr:
+  | {"code":"auth","message":"log in","exit":4}
+
+## ok: a value's source: panic
+$ harbor setting list
+env: VALUE=panic
+exit: 1
+stderr:
+  | {"code":"internal","message":"gqlkit-commands: the app's code panicked (a bug in the app; the panic's value and stack are not shown)","exit":1}
+
+## ok: a value's source: empty
+$ harbor setting list
+env: VALUE=empty
+exit: 0
+stdout:
+  | [{"key":"HOST","value":"h.example.com","secret":false,"note":null},{"key":"DOOR","value":"••••••","secret":true,"note":null}]
+request 1: { me { id } }
+  variables: null
+request 2: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"m1"}
+
+## ok: a value's source: spaces
+$ harbor setting list
+env: VALUE=spaces
+exit: 2
+stderr:
+  | {"code":"usage","message":"value harbor is empty; it is a required ID","exit":2}
+
+## ok: a value's source: query
+$ harbor setting list
+env: VALUE=query
+exit: 0
+stdout:
+  | [{"key":"HOST","value":"h.example.com","secret":false,"note":null},{"key":"DOOR","value":"••••••","secret":true,"note":null}]
+request 1: { me { id } }
+  variables: null
+request 2: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"from-a-query"}
+
+## ok: a value's source that asks the server, in a dry run
+$ harbor setting list --dry-run
+env: VALUE=query
+exit: 0
+stdout:
+  | {"lookups":[{"document":"{ me { id } }","value":"harbor"}],"operation":"settings","kind":"query","document":"query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }","variables":{"harborId":"a-dry-run"}}
+
+## ok: a value given needs no source
+$ harbor setting list --harbor h
+env: VALUE=error
+exit: 0
+stdout:
+  | [{"key":"HOST","value":"h.example.com","secret":false,"note":null},{"key":"DOOR","value":"••••••","secret":true,"note":null}]
+request 1: query($harborId: ID!) { settings(harborId: $harborId) { key value secret note } }
+  variables: {"harborId":"h"}
+
+## ok: Mount refuses: no sender
+$ harbor me get
+env: MOUNT=no sender
+exit: (mount refused)
+stderr:
+  | mount: gqlkit-commands: Options.Send is required: the app sends every request
+
+## ok: Mount refuses: unknown flag
+$ harbor me get
+env: MOUNT=unknown flag
+exit: (mount refused)
+stderr:
+  | mount: gqlkit-commands: Options.Flags["zz"] is not a translation flag (one of output, json, jq, select, all, limit, yes, confirm, dry-run, show-secrets, no-headers)
+
+## ok: Mount refuses: bad flag name
+$ harbor me get
+env: MOUNT=bad flag name
+exit: (mount refused)
+stderr:
+  | mount: gqlkit-commands: Options.Flags["jq"].Name "j q" is not a flag name: letters, digits, '-', '_' and '.', without the leading dashes
+
+## ok: Mount refuses: one name twice
+$ harbor me get
+env: MOUNT=one name twice
+exit: (mount refused)
+stderr:
+  | mount: gqlkit-commands: Options.Flags["output"] and Options.Flags["jq"] both take the flag --output; give one another Name
+
+## ok: Mount refuses: bad prefix
+$ harbor me get
+env: MOUNT=bad prefix
+exit: (mount refused)
+stderr:
+  | mount: gqlkit-commands: Options.ClashPrefix "c li" must start with a letter and hold only lowercase letters, digits and hyphens ("cli-", "x-")
+
+## ok: Mount refuses an app command named vessel
+$ harbor me get
+exit: (mount refused)
+stderr:
+  | mount: gqlkit-commands: group "vessel" of the list clashes with the app's own command "harbor vessel"; rename the list's commands in a generator hook (m.Field("<field>").Name = ...)
+
+## ok: Mount refuses an app command named describe
+$ harbor me get
+exit: (mount refused)
+stderr:
+  | mount: gqlkit-commands: built-in "describe" clashes with the app's own command; turn it off with List.Agents in a generator hook
+
+## ok: Mount refuses an app flag --id
+$ harbor me get
+exit: (mount refused)
+stderr:
+  | mount: gqlkit-commands: berth get: --id clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags); boarding-pass revoke: --id clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags); meta set: --id clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags); node get: --id clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags); vessel delete: --id clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags); vessel get: --id clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags); vessel update: --id clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags); voyage get: --id clashes with a flag of the app; rename one, the command's in a generator hook (Arg.Flag, Value.Flag or Custom.Flags)
+
+## ok: Mount refuses an app flag -o
+$ harbor me get
+exit: (mount refused)
+stderr:
+  | mount: gqlkit-commands: asset get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; assign-captain: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; berth get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; berth list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; boarding-pass create: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; boarding-pass list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; boarding-pass revoke: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; case get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; clash get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; close-harbor: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; count get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; crew list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; describe-query: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; func get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; grid list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; harbor-by-slug get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; help-query: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; login: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; manifest import: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; manifest list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; me get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; meta set: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; node get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; notice list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; notice send: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; nuke: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; old-search list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; pin set: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; ping get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; ping-mutation: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; place-orders: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; price-cap list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; purge-all: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; raw-meta get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; report get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; scrap-vessels: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; search list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; setting delete: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; setting get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; setting list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; setting set: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; total get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; type get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; version get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; vessel create: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; vessel delete: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; vessel get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; vessel list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; vessel move: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; vessel update: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; voyage get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; voyage list: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; weather get: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; x: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]; api graphql: translation flag -o clashes with a flag of the app; rename or turn it off with Options.Flags["output"]
+

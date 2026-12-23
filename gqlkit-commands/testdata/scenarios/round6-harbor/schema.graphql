@@ -1,0 +1,158 @@
+"""The harbor desk API: vessels, berths, voyages and the people aboard."""
+schema { query: Query mutation: Mutation subscription: Subscription }
+
+"A moment, RFC 3339."
+scalar DateTime
+"A calendar day."
+scalar Date
+scalar JSON
+"An exact amount of money."
+scalar Decimal
+scalar BigInt
+scalar URL
+
+"Anything with an id."
+interface Node { id: ID! }
+interface Asset implements Node { id: ID! label: String! bridgeCode: String }
+
+"Vessel state (Zustand)."
+enum VesselState { AT_SEA MOORED DRY_DOCK "Not in use." RETIRED @deprecated(reason: "use DRY_DOCK") }
+enum SortDir { ASC DESC }
+enum MergeMode { replace merge }
+enum Case { Open OPEN closed }
+
+"Ein Schiff. Größe in Metern."
+type Vessel implements Node & Asset {
+  id: ID!
+  "Der Name des Schiffs"
+  label: String!
+  "Access code of the bridge."
+  bridgeCode: String
+  state: VesselState!
+  lengthM: Float
+  tonnage: BigInt
+  builtOn: Date
+  updatedAt: DateTime!
+  captain: Person
+  berth: Berth
+  sister: Vessel
+  tags: [String!]!
+  meta: JSON
+  oldName: String @deprecated(reason: "use label")
+}
+type Person implements Node { id: ID! name: String! email: String pin: String boss: Person }
+type Berth implements Node { id: ID! number: Int! free: Boolean! pricePerDay: Decimal grid: [[Int!]!] vessel: Vessel }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type VesselEdge { cursor: String! node: Vessel! }
+type VesselConnection { edges: [VesselEdge!]! pageInfo: PageInfo! totalCount: Int! }
+type CrewPage { items: [Person!]! nextCursor: String total: Int }
+type ManifestPage { rows: [Manifest!]! totalPages: Int! page: Int! }
+type Manifest { id: ID! code: String! weightKg: Float hazardous: Boolean! owner: Person }
+type Voyage implements Node { id: ID! from: String! to: String! departsAt: DateTime! vessel: Vessel! legs: [Leg!]! }
+type Leg { order: Int! port: String! arriveAt: DateTime }
+type Setting { key: String! value: String! secret: Boolean! note: String }
+type BoardingPass { id: ID! name: String! phrase: String! createdAt: DateTime! expiresAt: DateTime }
+type Totals { vessels: Int! byState: [StateCount!]! revenue: Decimal }
+type StateCount { state: VesselState! count: Int! }
+type Notice { id: ID! text: String! to: Person level: Int }
+union SearchHit = Vessel | Person | Berth
+type Receipt { ok: Boolean! id: ID message: String warnings: [String!] }
+type Weather { tempC: Float! wind: Float! text: String! at: DateTime! }
+type Export { name: String! url: URL body: String! }
+
+input GeoInput { lat: Float! lng: Float! note: String = "none" }
+input ContactInput { name: String! phones: [PhoneInput!] email: String }
+input PhoneInput { number: String! kind: String = "work" }
+"What a vessel is made of."
+input VesselInput {
+  "Der Name. Bitte kurz."
+  label: String!
+  state: VesselState = MOORED
+  lengthM: Float
+  builtOn: Date
+  tags: [String!]
+  home: GeoInput
+  contact: ContactInput!
+  meta: JSON
+  type: String
+}
+input VesselPatch { label: String state: VesselState lengthM: Float home: GeoInput meta: JSON tags: [String!] }
+input VoyageFilter { from: String to: String after: DateTime state: [VesselState!] limit: Int and: [VoyageFilter!] }
+input PageInput { limit: Int = 20 offset: Int = 0 }
+input LoginInput { user: String! knock: String! remember: Boolean = false device: DeviceInput }
+input DeviceInput { name: String! key: String }
+input OrderInput { sku: String! qty: Int! }
+
+type Query {
+  "One vessel by its id."
+  vessel(id: ID!): Vessel
+  "Every vessel."
+  vessels(first: Int, after: String, state: VesselState, sort: SortDir = ASC): VesselConnection!
+  "Berths of the harbor (Liegeplätze)."
+  berths(harborId: ID!, limit: Int = 20, offset: Int = 0, free: Boolean): [Berth!]!
+  berth(harborId: ID!, id: ID!): Berth
+  "People aboard."
+  crew(harborId: ID!, limit: Int, cursor: String): CrewPage!
+  manifests(pageNo: Int = 1, pageSize: Int = 10): ManifestPage!
+  "Find voyages."
+  voyages(filter: VoyageFilter, page: PageInput): [Voyage!]!
+  voyage(id: ID!): Voyage
+  "Search everything."
+  search(term: String!, kinds: [String!]): [SearchHit!]!
+  "Any node by id."
+  node(id: ID!): Node
+  asset(id: ID!): Asset
+  settings(harborId: ID!): [Setting!]!
+  setting(harborId: ID!, key: String!): Setting
+  boardingPasses: [BoardingPass!]!
+  "Harbor by its slug."
+  harborBySlug(slug: String!): Berth
+  me: Person!
+  totals(since: DateTime, day: Date): Totals!
+  weather(at: DateTime, days: [Date!]): Weather!
+  "Print a report."
+  report(output: String!, json: Boolean, yes: Boolean, help: String, select: String): String!
+  type(name: String!): String
+  func(range: Int!, map: String, chan: String): Int!
+  "Shows help."
+  help: String!
+  describe: String!
+  ping: String!
+  count(min: BigInt, price: Decimal, link: URL): BigInt
+  version: String!
+  notices(limit: Int = 50): [Notice!]!
+  "Old search."
+  oldSearch(q: String): [String!]! @deprecated(reason: "use search")
+  grid(rows: [[Int!]!]!): [[Int!]!]!
+  case(case: Case!): String
+  clash(userId: ID, userID: ID, user_id: ID): String
+  priceCap(limit: Int): [Berth!]!
+  rawMeta: JSON
+}
+type Mutation {
+  "Register a vessel."
+  createVessel(input: VesselInput!): Vessel!
+  updateVessel(id: ID!, input: VesselPatch!): Vessel
+  "Delete a vessel. This cannot be undone."
+  deleteVessel(id: ID!, force: Boolean = false): Boolean!
+  "Move a vessel to a berth."
+  moveVessel(vesselId: ID!, berthId: ID!, at: DateTime): Vessel!
+  scrapVessels(ids: [ID!]!, reason: String): [Vessel!]!
+  setSetting(harborId: ID!, key: String!, value: String!, mode: MergeMode = merge, apply: Boolean = true): Setting!
+  deleteSetting(harborId: ID!, key: String!): Receipt!
+  createBoardingPass(name: String!, expiresAt: DateTime): BoardingPass!
+  revokeBoardingPass(id: ID!): Receipt
+  "Sign in."
+  login(input: LoginInput!): BoardingPass!
+  setPin(personId: ID!, pin: String!): Boolean!
+  importManifest(harborId: ID!, csv: String!, dryRun: Boolean): Receipt!
+  placeOrders(orders: [OrderInput!]!): [Receipt!]!
+  ping(text: String): String!
+  "Send a notice (Mitteilung) to a person."
+  sendNotice(to: ID!, text: String!, level: Int = 1): Notice!
+  purgeAll(confirm: String): Int!
+  assignCaptain(vesselId: ID!, personId: ID!): Vessel!
+  setMeta(id: ID!, meta: JSON!): JSON
+  closeHarbor(harborId: ID!, until: Date!): Receipt!
+}
+type Subscription { vesselMoved: Vessel! }

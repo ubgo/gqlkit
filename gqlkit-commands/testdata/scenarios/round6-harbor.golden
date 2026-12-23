@@ -1,0 +1,482 @@
+# Scenario round6-harbor: rewritten by go test -run TestScenarios/round6-harbor -update; review every change.
+
+## generator summary
+  | paged:
+  |   berth list (berths): offset
+  |   crew list (crew): cursor
+  |   manifest list (manifests): page
+  |   vessel list (vessels): relay
+  | not paged (fetched once, as the server answers):
+  |   boarding-pass list (boardingPasses)
+  |   grid list (grid)
+  |   notice list (notices)
+  |   old-search list (oldSearch)
+  |   price-cap list (priceCap)
+  |   search list (search)
+  |   setting list (settings)
+  |   voyage list (voyages)
+  | hints (nothing changed; a hook can switch these on):
+  |   scalar Decimal: arguments take it as a string; set Config.Scalars["Decimal"] (one of string, int, float, bool, time, date, json) to parse it
+  |   scalar URL: arguments take it as a string; set Config.Scalars["URL"] (one of string, int, float, bool, time, date, json) to parse it
+  |   boarding-pass revoke: revokeBoardingPass looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+  |   login: --input-json can carry input.device.key, which may be secret; mark the whole object secret in a hook: c.Whole("input").Secret = true
+  |   purge-all: purgeAll looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+  |   setting delete: deleteSetting looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+  |   setting delete: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
+  |   setting get: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
+  |   setting set: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
+  |   voyage list: voyages looks like offset paging; page it in a hook: m.Page(m.Field("voyages"), commandspec.PagingSpec{Style: "offset"})
+  | notes:
+  |   command assign-captain: mutation assignCaptain has no known verb (rename it in a hook to choose)
+  |   command boarding-pass list: query boardingPasses has no known verb (rename it in a hook to choose)
+  |   command clash get: --user-id (argument userID) clashes with another flag of the command; named --userID (set its Flag in a hook to choose)
+  |   command clash get: --user-id (argument user_id) clashes with another flag of the command; named --user_id (set its Flag in a hook to choose)
+  |   command close-harbor: mutation closeHarbor has no known verb (rename it in a hook to choose)
+  |   command describe-query: query describe would be "describe get", which is taken; named "describe-query" (rename it in a hook to choose)
+  |   command harbor-by-slug get: query harborBySlug has no known verb (rename it in a hook to choose)
+  |   command help-query: query help would be "help get", which is taken; named "help-query" (rename it in a hook to choose)
+  |   command manifest import: --dry-run is the API's argument dryRun, sent as given; the runner adds no --dry-run here (where it needs one, it is --run-dry-run)
+  |   command notice list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --run-limit)
+  |   command old-search list: query oldSearch has no known verb (rename it in a hook to choose)
+  |   command ping-mutation: mutation ping would be "ping", which is taken; named "ping-mutation" (rename it in a hook to choose)
+  |   command place-orders: mutation placeOrders has no known verb (rename it in a hook to choose)
+  |   command price-cap list: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --run-limit)
+  |   command price-cap list: query priceCap has no known verb (rename it in a hook to choose)
+  |   command purge-all: --confirm is the API's argument confirm, sent as given; the runner adds no --confirm here (where it needs one, it is --run-confirm)
+  |   command purge-all: mutation purgeAll has no known verb (rename it in a hook to choose)
+  |   command raw-meta get: query rawMeta has no known verb (rename it in a hook to choose)
+  |   command report get: --help (argument help) clashes with cobra's --help; named --arg-help (set its Flag in a hook to choose)
+  |   command report get: --json is the API's argument json, sent as given; the runner adds no --json here (where it needs one, it is --run-json)
+  |   command report get: --output is the API's argument output, sent as given; the runner adds no --output here (where it needs one, it is --run-output)
+  |   command report get: --select is the API's argument select, sent as given; the runner adds no --select here (where it needs one, it is --run-select)
+  |   command report get: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --run-yes)
+  |   command voyage list: --limit (filter.limit) clashes with argument page.limit; named --filter-limit
+  |   command voyage list: --limit (page.limit) clashes with argument filter.limit; named --page-limit
+  |   subscription vesselMoved: skipped (subscriptions are not commands)
+  |   login: input.device.name is required when input.device is given and only --input-json gives it
+  |   vessel create: input.contact, input.contact.name are required and only --input-json gives them
+  |   vessel create: input.contact.phones[].number is required when input.contact.phones is given and only --input-json gives it
+  |   vessel create: input.home.lat, input.home.lng are required when input.home is given and only --input-json gives them
+  |   vessel update: input.home.lat, input.home.lng are required when input.home is given and only --input-json gives them
+
+## ok: one vessel by its word
+$ harbor vessel get v1
+exit: 0
+stdout:
+  | {"id":"v1","label":"Möwe 1","bridgeCode":"••••••","state":"MOORED","lengthM":12.50,"tonnage":9007199254740991,"builtOn":"2020-01-02","updatedAt":"2026-12-20T10:00:00Z","captain":{"id":"m1","name":"Mate 1","email":"mate1@example.com","pin":"••••••"},"berth":{"id":"b1","number":1,"free":false,"pricePerDay":10.10,"grid":[[1,2]]},"tags":["a","b"],"meta":{"k":1}}
+request 1: query($id: ID!) { vessel(id: $id) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"id":"v1"}
+
+## ok: through the group's other name
+$ harbor v get v1
+exit: 0
+stdout:
+  | {"id":"v1","label":"Möwe 1","bridgeCode":"••••••","state":"MOORED","lengthM":12.50,"tonnage":9007199254740991,"builtOn":"2020-01-02","updatedAt":"2026-12-20T10:00:00Z","captain":{"id":"m1","name":"Mate 1","email":"mate1@example.com","pin":"••••••"},"berth":{"id":"b1","number":1,"free":false,"pricePerDay":10.10,"grid":[[1,2]]},"tags":["a","b"],"meta":{"k":1}}
+request 1: query($id: ID!) { vessel(id: $id) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"id":"v1"}
+
+## H13: a second name of one word runs
+$ harbor vessel show v1 --query .id
+exit: 0
+stdout:
+  | "v1"
+request 1: query($id: ID!) { vessel(id: $id) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"id":"v1"}
+
+## H13: and is described as it runs
+$ harbor describe --json vessel get
+exit: 0
+stdout:
+  | {"app":"harbor","version":"v1.0.0","command":{"name":"vessel get","aliases":["show"],"kind":"query","operation":"vessel","summary":"One vessel by its id.","doc":"One vessel by its id.","positional":["id"],"flags":[{"flag":"id","arg":"id","type":"ID","kind":"string","required":true,"positional":1}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"query"},{"key":"select","flag":"select"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run","short":"n"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["card","ids","json","shout","table","yaml"],"secretPaths":[".bridgeCode",".captain.pin"],"secrets":"mask"},"returns":"Vessel"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"key_expired","71":"tide_low","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## ok: the app's formats
+$ harbor vessel get v1
++ -o ids
+  exit 0
+  | v1
+  request 1 variables: {"id":"v1"}
++ -o shout
+  exit 0
+  | !!{"id":"v1","label":"Möwe 1","bridgeCode":"••••••","state":"MOORED","lengthM":12.50,"tonnage":9007199254740991,"builtOn":"2020-01-02","updatedAt":"2026-12-20T10:00:00Z","captain":{"id":"m1","name":"Mate 1","email":"mate1@example.com","pin":"••••••"},"berth":{"id":"b1","number":1,"free":false,"pricePerDay":10.10,"grid":[[1,2]]},"tags":["a","b"],"meta":{"k":1}}
+  request 1 variables: {"id":"v1"}
+
+## ok: a template over rows
+$ harbor vessel list --limit 2 -o card
+exit: 0
+stdout:
+  | <v1>
+  | <v2>
+request 1: query($first: Int, $after: String, $state: VesselState, $sort: SortDir = ASC) { vessels(first: $first, after: $after, state: $state, sort: $sort) { edges { node { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":2}
+
+## ok: and over one object
+$ harbor vessel get v1 -o card
+exit: 2
+stderr:
+  | {"code":"usage","message":"vessel get: format card cannot print this answer: it ranges over the answer, which is one object, not a list; use -o json","exit":2}
+
+## ok: the app's own command
+$ harbor whoami --yes
+exit: 0
+stdout:
+  | me
+
+## ok: every page of two
+$ harbor vessel list --all --query length
+exit: 0
+stdout:
+  | 6
+request 1: query($first: Int, $after: String, $state: VesselState, $sort: SortDir = ASC) { vessels(first: $first, after: $after, state: $state, sort: $sort) { edges { node { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":2}
+request 2: query($first: Int, $after: String, $state: VesselState, $sort: SortDir = ASC) { vessels(first: $first, after: $after, state: $state, sort: $sort) { edges { node { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"c2","first":2}
+request 3: query($first: Int, $after: String, $state: VesselState, $sort: SortDir = ASC) { vessels(first: $first, after: $after, state: $state, sort: $sort) { edges { node { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"c4","first":2}
+
+## ok: a repeated cursor
+$ harbor vessel list --all --query length
+server mode: loop
+exit: 11
+stdout:
+  | 6
+stderr:
+  | {"code":"paging_loop","message":"vessel list: page 3 gave a next cursor the server already gave; stopped after 6 items instead of reading the same pages again","exit":11}
+request 1: query($first: Int, $after: String, $state: VesselState, $sort: SortDir = ASC) { vessels(first: $first, after: $after, state: $state, sort: $sort) { edges { node { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":2}
+request 2: query($first: Int, $after: String, $state: VesselState, $sort: SortDir = ASC) { vessels(first: $first, after: $after, state: $state, sort: $sort) { edges { node { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"c2","first":2}
+request 3: query($first: Int, $after: String, $state: VesselState, $sort: SortDir = ASC) { vessels(first: $first, after: $after, state: $state, sort: $sort) { edges { node { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"c4","first":2}
+
+## ok: the cap
+$ harbor berth list --harbor h --all --query length
++ 
+  exit 11
+  | 2
+  stderr:
+  | {"code":"paging_capped","message":"berth list: stopped at 2 items, the most one run collects, and more items follow; pass --limit N to read up to N items","exit":11}
+  request 1 variables: {"harborId":"h","limit":3,"offset":0}
++ --limit 5
+  exit 0
+  | 5
+  request 1 variables: {"harborId":"h","limit":5,"offset":0}
+
+## ok: a size below 1
+$ harbor vessel list
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --limit=-1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --first 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--first takes a whole number, 1 or more (the page size)","exit":2}
+
+## ok: --limit with --all
+$ harbor vessel list --all --limit 1 --query length
+exit: 0
+stdout:
+  | 1
+request 1: query($first: Int, $after: String, $state: VesselState, $sort: SortDir = ASC) { vessels(first: $first, after: $after, state: $state, sort: $sort) { edges { node { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":1}
+
+## H27: pages whose items are a list
+$ harbor crew list --harbor h --all --query length
+exit: 0
+stdout:
+  | 5
+request 1: query($harborId: ID!, $limit: Int, $cursor: String) { crew(harborId: $harborId, limit: $limit, cursor: $cursor) { items { id name email pin } nextCursor total } }
+  variables: {"harborId":"h","limit":100}
+
+## ok: numbered pages
+$ harbor manifest list --all --page-size 2 --query length
+exit: 0
+stdout:
+  | 5
+request 1: query($pageNo: Int = 1, $pageSize: Int = 10) { manifests(pageNo: $pageNo, pageSize: $pageSize) { rows { id code weightKg hazardous owner { id name email pin } } totalPages page } }
+  variables: {"pageNo":1,"pageSize":2}
+request 2: query($pageNo: Int = 1, $pageSize: Int = 10) { manifests(pageNo: $pageNo, pageSize: $pageSize) { rows { id code weightKg hazardous owner { id name email pin } } totalPages page } }
+  variables: {"pageNo":2,"pageSize":2}
+request 3: query($pageNo: Int = 1, $pageSize: Int = 10) { manifests(pageNo: $pageNo, pageSize: $pageSize) { rows { id code weightKg hazardous owner { id name email pin } } totalPages page } }
+  variables: {"pageNo":3,"pageSize":2}
+
+## H4: the columns a list has
+$ harbor vessel scrap v1 v2 --yes -o table
+exit: 0
+stdout:
+  | ID  NAME    TAGS
+  | v1  Möwe 1  **
+  | v2  Möwe 2  **
+request 1: mutation($ids: [ID!]!, $reason: String) { scrapVessels(ids: $ids, reason: $reason) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"ids":["v1","v2"]}
+
+## ok: no question without --force
+$ harbor vessel delete v1
+exit: 0
+stdout:
+  | true
+stderr:
+  | deleting [v1]
+request 1: mutation($id: ID!, $force: Boolean = false) { deleteVessel(id: $id, force: $force) }
+  variables: {"id":"v1"}
+
+## ok: the typed-back question
+$ harbor vessel delete v1 --force
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"vessel delete asks for the value of ID (or --id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
++ --confirm v2
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match ID (or --id); nothing was sent","exit":10}
++ --yes
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"--yes does not skip this confirmation: vessel delete asks for the value of ID (or --id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
+
+## ok: its answer
+$ harbor vessel delete v1 --force --confirm v1
+exit: 0
+stdout:
+  | true
+stderr:
+  | deleting [v1]
+request 1: mutation($id: ID!, $force: Boolean = false) { deleteVessel(id: $id, force: $force) }
+  variables: {"force":true,"id":"v1"}
+
+## ok: a dry run shows the question
+$ harbor vessel delete v1 --force -n
+exit: 0
+stdout:
+  | {"operation":"deleteVessel","kind":"mutation","document":"mutation($id: ID!, $force: Boolean = false) { deleteVessel(id: $id, force: $force) }","variables":{"force":true,"id":"v1"},"confirm":"Delete v1?"}
+
+## ok: on a terminal
+$ harbor vessel delete v1 --force
+tty: in,out,err
++  stdin "v1\n"
+  exit 0
+  | true
+  stderr:
+  | Delete v1?
+  | Type v1 to confirm: deleting [v1]
+  request 1 variables: {"force":true,"id":"v1"}
++  stdin "y\n"
+  exit 10
+  stderr:
+  | Delete v1?
+  | Type v1 to confirm: harbor: not confirmed: what was typed is not the value of ID (or --id); nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of ID (or --id); nothing was sent","exit":10}
++ --json stdin "v1\n"
+  exit 10
+  stderr:
+  | harbor: vessel delete asks for the value of ID (or --id) typed back; pass --confirm with that value to run it without a terminal.
+  | {"code":"confirmation_required","message":"vessel delete asks for the value of ID (or --id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
+
+## H16: a lookup fills the argument
+$ harbor vessel move v1 --slug north --query .id
+exit: 0
+stdout:
+  | "v1"
+request 1: query($slug: String!) { harborBySlug(slug: $slug) { id } }
+  variables: {"slug":"north"}
+request 2: mutation($vesselId: ID!, $berthId: ID!, $at: DateTime) { moveVessel(vesselId: $vesselId, berthId: $berthId, at: $at) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"berthId":"b3","vesselId":"v1"}
+
+## H16: nothing found names what was asked
+$ harbor vessel move v1 --slug south
+exit: 5
+stderr:
+  | {"code":"not_found","message":"no berth (not shown)","exit":5}
+request 1: query($slug: String!) { harborBySlug(slug: $slug) { id } }
+  variables: {"slug":"south"}
+
+## H18: the argument has a hidden flag beside it
+$ harbor vessel move v1 --berth-id b9
+exit: 0
+stdout:
+  | {"id":"v1","label":"Möwe 1","bridgeCode":"••••••","state":"MOORED","lengthM":12.50,"tonnage":9007199254740991,"builtOn":"2020-01-02","updatedAt":"2026-12-20T10:00:00Z","captain":{"id":"m1","name":"Mate 1","email":"mate1@example.com","pin":"••••••"},"berth":{"id":"b1","number":1,"free":false,"pricePerDay":10.10,"grid":[[1,2]]},"tags":["a","b"],"meta":{"k":1}}
+request 1: mutation($vesselId: ID!, $berthId: ID!, $at: DateTime) { moveVessel(vesselId: $vesselId, berthId: $berthId, at: $at) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"berthId":"b9","vesselId":"v1"}
+
+## ok: the dry run lists the lookup
+$ harbor vessel move v1 --slug north -n
+exit: 0
+stdout:
+  | {"lookups":[{"document":"query($slug: String!) { harborBySlug(slug: $slug) { id } }","resolve":"berthId","variables":{"slug":"north"}}],"operation":"moveVessel","kind":"mutation","document":"mutation($vesselId: ID!, $berthId: ID!, $at: DateTime) { moveVessel(vesselId: $vesselId, berthId: $berthId, at: $at) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }","variables":{"berthId":"$resolved:berthId","vesselId":"v1"}}
+
+## H20: a value fills every harborId
+$ harbor berth get --id b1 --harbor h
+exit: 0
+stdout:
+  | {"id":"b1","number":1,"free":false,"pricePerDay":10.10,"grid":[[1,2]],"vessel":null}
+request 1: query($harborId: ID!, $id: ID!) { berth(harborId: $harborId, id: $id) { id number free pricePerDay grid vessel { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } tags meta } } }
+  variables: {"harborId":"h","id":"b1"}
+
+## ok: a value its lookup gives fills it too
+$ harbor berth get --id b1
+exit: 0
+stdout:
+  | {"id":"b1","number":1,"free":false,"pricePerDay":10.10,"grid":[[1,2]],"vessel":null}
+request 1: { me { id } }
+  variables: null
+request 2: query($harborId: ID!, $id: ID!) { berth(harborId: $harborId, id: $id) { id number free pricePerDay grid vessel { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } tags meta } } }
+  variables: {"harborId":"m1","id":"b1"}
+
+## H17: switches that send what the type takes
+$ harbor setting set DOOR -H h --value-stdin
+stdin: "«heron»"
++ --replace
+  exit 0
+  | {"key":"DOOR","value":"••••••","secret":true,"note":null}
+  request 1 variables: {"harborId":"h","key":"DOOR","mode":"replace","value":"«heron»"}
++ --replace=false
+  exit 0
+  | {"key":"DOOR","value":"••••••","secret":true,"note":null}
+  request 1 variables: {"harborId":"h","key":"DOOR","mode":"merge","value":"«heron»"}
++ --preview
+  exit 0
+  | {"key":"DOOR","value":"••••••","secret":true,"note":null}
+  request 1 variables: {"apply":false,"harborId":"h","key":"DOOR","value":"«heron»"}
+
+## ok: settings as a file
+$ harbor setting list -H h
++ 
+  exit 0
+  | HOST=h.example.com
+  | DOOR='••••••'
+  request 1 variables: {"harborId":"h"}
++ -f sh
+  exit 0
+  | export HOST='h.example.com'
+  | export DOOR='••••••'
+  request 1 variables: {"harborId":"h"}
++ -f json
+  exit 0
+  | [{"key":"HOST","value":"h.example.com","secret":false,"note":null},{"key":"DOOR","value":"••••••","secret":true,"note":null}]
+  request 1 variables: {"harborId":"h"}
+
+## ok: a file argument
+$ harbor manifest import -H h «tmp»/m.csv
+exit: 0
+stdout:
+  | {"ok":true,"id":"r1","message":null,"warnings":null}
+request 1: mutation($harborId: ID!, $csv: String!, $dryRun: Boolean) { importManifest(harborId: $harborId, csv: $csv, dryRun: $dryRun) { ok id message warnings } }
+  variables: {"csv":"a,b\n","harborId":"h"}
+
+## ok: a login prints its pass
+$ harbor login --user u --knock-stdin
+stdin: "«heron»"
+exit: 0
+stdout:
+  | {"id":"p2","name":"login","phrase":"«pass»","createdAt":"2026-12-20T10:00:00Z","expiresAt":null}
+request 1: mutation($input: LoginInput!) { login(input: $input) { id name phrase createdAt expiresAt } }
+  variables: {"input":{"knock":"«heron»","user":"u"}}
+
+## ok: but not in the mask mode
+$ harbor login --user u --knock-stdin
+stdin: "«heron»"
+env: AGENT=1
+exit: 0
+stdout:
+  | {"id":"p2","name":"login","phrase":"••••••","createdAt":"2026-12-20T10:00:00Z","expiresAt":null}
+request 1: mutation($input: LoginInput!) { login(input: $input) { id name phrase createdAt expiresAt } }
+  variables: {"input":{"knock":"«heron»","user":"u"}}
+
+## ok: a replaced command calls the generated one
+$ harbor voyage get --id 1 --query .to
+exit: 0
+stdout:
+  | "Oslo"
+request 1: query($id: ID!) { voyage(id: $id) { id from to departsAt vessel { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } legs { order port arriveAt } } }
+  variables: {"id":"1"}
+
+## ok: an added command
+$ harbor vessel board v1 more --count 3 --every 2d --tier GOLD --names a --names b
+exit: 0
+stdout:
+  | {"args":["v1","more"],"count":3,"every":"48h0m0s","harbor":"m1","names":["a","b"],"now":"2026-12-23T12:00:00Z","src":"fallback","tier":"gold"}
+request 1: { me { id } }
+  variables: null
+
+## ok: and what it refuses
+$ harbor vessel board
++ v1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"vessel board: --count is required","exit":2}
++ v1 --count 1 --tier tin
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--tier must be one of gold, silver","exit":2}
++ v1 --count x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--count takes a whole number","exit":2}
+
+## ok: hooks see no secret
+$ harbor vessel get v1
+env: AUDIT=1
+exit: 0
+stdout:
+  | {"id":"v1","label":"Möwe 1","bridgeCode":"••••••","state":"MOORED","lengthM":12.50,"tonnage":9007199254740991,"builtOn":"2020-01-02","updatedAt":"2026-12-20T10:00:00Z","captain":{"id":"m1","name":"Mate 1","email":"mate1@example.com","pin":"••••••"},"berth":{"id":"b1","number":1,"free":false,"pricePerDay":10.10,"grid":[[1,2]]},"tags":["a","b"],"meta":{"k":1}}
+stderr:
+  | audit vessel get {"id":"v1"}
+  | stamp vessel get {"vessel":{"id":"v1","label":"Möwe 1","bridgeCode":"[redacted:1]","state":"MOORED","lengthM":12.50,"tonnage":9007199254740991,"builtOn":"2020-01-02","updatedAt":"2026-12-20T10:00:00Z","captain":{"id":"m1","name":"Mate 1","email":"mate1@example.com","pin":"[redacted:2]"},"berth":{"id":"b1","number":1,"free":false,"pricePerDay":10.10,"grid":[[1,2]]},"tags":["a","b"],"meta":{"k":1}}}
+request 1: query($id: ID!) { vessel(id: $id) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }
+  variables: {"id":"v1"}
+
+## ok: a command the hook leaves out
+$ harbor me get
+env: AUDIT=1
+exit: 0
+stdout:
+  | {"id":"m1","name":"Mate 1","email":"mate1@example.com","pin":"••••••"}
+request 1: query { me { id name email pin } }
+  variables: null
+
+## ok: arguments named like the runner's flags
+$ harbor report get --output x --json --yes=false --select s
+exit: 0
+stdout:
+  | "report"
+request 1: query($output: String!, $json: Boolean, $yes: Boolean, $help: String, $select: String) { report(output: $output, json: $json, yes: $yes, help: $help, select: $select) }
+  variables: {"json":true,"output":"x","select":"s","yes":false}
+
+## ok: the server's codes
+$ harbor vessel get v1
++ (server mode refuse vessel.gone)
+  exit 5
+  stderr:
+  | {"code":"vessel.gone","message":"the harbor says no","exit":5}
+  request 1 variables: {"id":"v1"}
++ (server mode refuse KEY_EXPIRED)
+  exit 70
+  stderr:
+  | {"code":"KEY_EXPIRED","message":"Sign in again (the harbor says no)","exit":70}
+  request 1 variables: {"id":"v1"}
++ (server mode refuse db.CONFLICT.x)
+  exit 6
+  stderr:
+  | {"code":"db.CONFLICT.x","message":"the harbor says no","exit":6}
+  request 1 variables: {"id":"v1"}
++ (server mode refuse auth.none)
+  exit 3
+  stderr:
+  | {"code":"auth.none","message":"the harbor says no","exit":3}
+  request 1 variables: {"id":"v1"}
++ (server mode refuse auth.role.low)
+  exit 4
+  stderr:
+  | {"code":"auth.role.low","message":"the harbor says no","exit":4}
+  request 1 variables: {"id":"v1"}
++ (server mode refuse OTHER)
+  exit 1
+  stderr:
+  | {"code":"OTHER","message":"the harbor says no","exit":1}
+  request 1 variables: {"id":"v1"}
+
