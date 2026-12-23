@@ -23,6 +23,10 @@ type fit struct {
 // for each setting which check reads it, or why nothing can.
 var fits = []fit{
 	{"Confirm.When", (*generator).confirmFits},
+	{"Document, Returns, Field, Arg.Var", (*generator).documentFits},
+	{"Arg.Kind, List, File, Bool, Invert, Choices, Flag, Positional, HiddenFlag, Source", (*generator).argsFit},
+	{"Source.Value, Resolve.Uses, Command.Values", (*generator).sourcesFit},
+	{"Paging", (*generator).pagingFits},
 	{"Output.Columns, Output.From, Output.Define", (*generator).outputFits},
 }
 
@@ -31,6 +35,7 @@ var listFits = []struct {
 	settings string
 	check    func(g *generator) []error
 }{
+	{"Values.Fallback, Arguments.Resolve", (*generator).lookupFits},
 	{"Output.Formats", (*generator).listFormatFits},
 }
 
@@ -75,9 +80,15 @@ func softened(errs []error, but string) []error {
 	return errs
 }
 
-// fitError is a jq setting or a template that reads what is not there.
+// fitError is a setting that can never work: the jq or template text of it,
+// if it is one, and why.
 type fitError struct {
 	setting, text, why string
+}
+
+// misfit is a fitError of a setting that is not jq.
+func misfit(setting, format string, args ...any) error {
+	return &fitError{setting: setting, why: fmt.Sprintf(format, args...)}
 }
 
 func (e *fitError) Error() string {

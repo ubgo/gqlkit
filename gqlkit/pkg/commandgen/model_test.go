@@ -103,8 +103,8 @@ func TestHookFieldsReachTheCode(t *testing.T) {
 			[]string{`Source: &commandspec.ArgSource{Value: "workspaceId"},`, `Values: []string{"workspaceId"},`, `Values: map[string]*commandspec.Value{"workspaceId": &commandspec.Value{Flag: commandspec.Ptr("")}},`}},
 		{"positional", on("setVariable", func(m *Model, c *commandspec.Command) error { return m.Positional(c, "key") }), []string{`Positional: 1,`}},
 		{"document", set("deleteVariable", func(c *commandspec.Command) {
-			c.Document = "mutation($workspaceId: ID!, $key: String!) { deleted: deleteVariable(workspaceId: $workspaceId, key: $key) }"
-		}), []string{`Document: "mutation($workspaceId: ID!, $key: String!) { deleted: deleteVariable(workspaceId: $workspaceId, key: $key) }",`}},
+			c.Document = "mutation($workspaceId: ID!, $key: String!) { deleteVariable: deleteVariable(workspaceId: $workspaceId, key: $key) }"
+		}), []string{`Document: "mutation($workspaceId: ID!, $key: String!) { deleteVariable: deleteVariable(workspaceId: $workspaceId, key: $key) }",`}},
 		{"selection", on("variable", func(m *Model, c *commandspec.Command) error { return m.Select(c, "key note") }),
 			[]string{`SelectPlaceholder: "key note",`, `{ variable(workspaceId: $workspaceId, key: $key) { key note } }`}},
 		{"output columns", set("variable", func(c *commandspec.Command) {

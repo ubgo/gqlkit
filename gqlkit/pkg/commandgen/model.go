@@ -201,20 +201,31 @@ func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
 }
 
 // FillAll is Fill on every command that has the argument (a workspace id
-// that every operation takes, say).
+// that every operation takes, say). An argument no command has (renamed in
+// the schema) is an error that names the ones there are.
 func (m *Model) FillAll(arg, value string) error {
+	names, found := map[string]bool{}, false
 	for _, c := range m.Commands {
+		for _, a := range c.Args {
+			names[a.Name] = true
+		}
 		if argOrObject(c, arg) != nil {
+			found = true
 			if err := m.Fill(c, arg, value); err != nil {
 				return err
 			}
 		}
 	}
+	if !found {
+		return fmt.Errorf("FillAll: no command has an argument %q; they have %s", arg, someNames(sortedKeys(names)))
+	}
 	return nil
 }
 
-// Positional makes arguments positional, in order: they take no flag. A
-// name ending in "..." is a variadic list and must be last.
+// Positional makes arguments positional, in order. Each keeps its flag as
+// a second way in (`run-job abc` or `run-job --id abc`, not both); set
+// Arg.Flag to "" to take it away. A name ending in "..." is a variadic list
+// and must be last.
 func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 	if c == nil {
 		return errNoCommand("Positional")
@@ -232,7 +243,6 @@ func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 		if variadic && (i != len(names)-1 || !a.List) {
 			return fmt.Errorf("Positional %s: %q... must be a list and the last positional", c.Name, name)
 		}
-		// The flag stays as a second way in (`run-job --id abc`).
 		a.Positional, a.Variadic = i+1, variadic
 	}
 	return nil

@@ -249,3 +249,20 @@ func (g *generator) selected(name string, def *ast.Definition, set ast.Selection
 		},
 	}
 }
+
+// data is the data object a checked document answers.
+func (g *generator) data(doc string) *jqValue {
+	q := g.docs[doc]
+	if q == nil || len(q.Operations) == 0 {
+		return anyValue
+	}
+	op := q.Operations[0]
+	root := g.schema.Query
+	if op.Operation == ast.Mutation {
+		root = g.schema.Mutation
+	}
+	if root == nil {
+		return anyValue
+	}
+	return g.selected(".", root, op.SelectionSet)
+}

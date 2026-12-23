@@ -277,6 +277,9 @@ func build(cfg Config, opts []Option) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := checkScalars(schema, cfg.Scalars); err != nil {
+		return nil, err
+	}
 	g := newGenerator(schema, cfg, &o)
 	m, err := g.build(pkg)
 	if err != nil {
@@ -287,4 +290,27 @@ func build(cfg Config, opts []Option) (*Result, error) {
 		return nil, err
 	}
 	return &Result{Model: m, Files: files, Summary: g.summary}, nil
+}
+
+// checkScalars refuses a Config.Scalars entry that names no scalar of the
+// schema: its kind would apply to nothing, without a word. An enum may be
+// read as another kind, and an input object as JSON, as it is.
+func checkScalars(schema *ast.Schema, scalars map[string]string) error {
+	for _, name := range sortedKeys(scalars) {
+		def := schema.Types[name]
+		switch {
+		case def == nil:
+			var custom []string
+			for _, d := range sortedKeys(schema.Types) {
+				if t := schema.Types[d]; t.Kind == ast.Scalar && !t.BuiltIn {
+					custom = append(custom, d)
+				}
+			}
+			return fmt.Errorf("Config.Scalars[%q]: the schema has no scalar of that name; it has %s", name, someNames(custom))
+		case def.Kind == ast.Scalar || def.Kind == ast.Enum || def.Kind == ast.InputObject && scalars[name] == commandspec.ArgJSON:
+		default:
+			return fmt.Errorf("Config.Scalars[%q]: %s is an %s type, not a scalar", name, name, strings.ToLower(strings.ReplaceAll(string(def.Kind), "_", " ")))
+		}
+	}
+	return nil
 }

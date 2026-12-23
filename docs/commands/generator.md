@@ -75,10 +75,10 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 | `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (the shaping example: `shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in its test). A glob that matches nothing fails. |
 | `Output` | `string` | required | Folder the files are written to. |
 | `Package` | `string` | base name of `Output` | Go package name of the generated code; an `Output` such as `cmd-list` fails until it is set. |
-| `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDate`, `ArgJSON`). `ArgInt` takes any whole number, `ArgTime` RFC 3339, `ArgDate` a day: `{"Date": commandspec.ArgDate}` ([time or date](../choosing/commands-time-arguments.md)). Any other is a string flag. |
+| `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDate`, `ArgJSON`). `ArgInt` takes any whole number, `ArgTime` RFC 3339, `ArgDate` a day: `{"Date": commandspec.ArgDate}` ([time or date](../choosing/commands-time-arguments.md)). Any other is a string flag; a name the schema lacks fails. |
 | `Naming` | `commandgen.Naming` | kebab case | How names become command and flag names. |
 | `InputObjects` | `commandgen.InputObjects` | one flag per field | How input-object arguments become flags. `Naming` and `InputObjects` act before the first hook, so a hook that wants other flag names sets `Arg.Flag`. |
-| `Flags` | `map[string]commandspec.FlagSetting` | the defaults | The app's [translation flag](#translation-flags) settings, the same value it passes to `Mount` as `Options.Flags` (`commands.FlagName` is this type). The generated `llms.txt` and the summary's clash notes use it (a hook does not change it); refused as `Mount` refuses it. |
+| `Flags` | `map[string]commandspec.FlagSetting` | the defaults | The app's [translation flag](#translation-flags) settings, the same value it passes to `Mount` as `Options.Flags` (`commands.FlagName` is this type). The generated `llms.txt` and the summary's clash notes use it; refused as `Mount` refuses it. |
 | `ClashPrefix` | `string` | `cli-` | The app's `Options.ClashPrefix`, for the same reason. |
 
 | `Naming` field | Default | Meaning |
@@ -127,7 +127,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 | `m.Page(c, commandspec.PagingSpec{...})` | Page a command; see [Paging](paging.md). |
 | `m.Select(c, "id key value")` | Set the item selection (printed by default, replaced by `--select`); for a paged or connection answer, one item's selection. `""` restores the default. |
 | `m.Fill(c, arg, value)` | The argument is filled by the app: no flag; its value comes from the named [value](#values-and-lookups), which is added to `m.Values` with no flag when missing. |
-| `m.FillAll(arg, value)` | `Fill` on every command that has the argument. |
+| `m.FillAll(arg, value)` | `Fill` on every command that has the argument; none is an error. |
 | `m.Positional(c, "key", "files...")` | Take arguments by position, in this order (help, `describe` and `llms.txt` show it); each keeps its flag as a second way in (the word or the flag, not both: exit 2; [switches](input.md#words-and-switches)). A name ending in `...` is a list and must be last. |
 | `c.Arg(name)` | A command's argument (a flattened input field is `"input.title"`), or nil. |
 | `c.Whole(name)` | The whole-object flag of an input argument (`--input-json`), or nil; `c.Whole("input").Secret = true` makes the whole object secret. |
@@ -209,7 +209,7 @@ func behaviour(m *commandgen.Model) error {
 | `Var`, `Field` | the variable and the input field path | Where the value goes. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
 | `Required` | non-null with no default | Missing: exit 2. Help says "required" only when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`) the object must be sent, by it or its field flags; set only when no required field flag says so. |
-| `Needs` | the required fields no flag of their own gives | On an input object or a list of them: paths with `[]` per list level (`owner.name`, `phones[].number`; `[].sku` in a list argument), at every depth. Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number: give it in --input-json`). Not an object a required field flag already sends. At most 64 are named; all are checked. |
+| `Needs` | the required fields no flag of their own gives | On an input object or a list of them: paths with `[]` per list level (`owner.name`, `phones[].number`; `[].sku` in a list argument), at every depth. Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number: give it in --input-json`). An object a required field flag already sends is left out. At most 64 are named; all are checked. |
 | `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how its innermost value is read. |
 | `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`). A default on a `Required` argument is always sent. Help shows both. |
 | `Choices` | enum values | Allowed values. |
@@ -272,7 +272,7 @@ Values (`m.Values`, filled with `m.Fill` and `m.FillAll`, from a flag, a `Defaul
 
 ## Secrets
 
-Secret arguments: [argument fields](#argument-fields) (`Secret`). The summary hints at input objects whose fields look secret (`password`, `apiKey`, a `value` of a type so named, or a plain field (not an id) or a `value`'s type whose description calls it a secret) and that only the JSON flag would carry. Secret answer fields and the mask are in [Output and secrets](output.md#step-7--mark-secret-answer-fields); what agents rely on, in [Agents and scripts](agents.md#secrets).
+Secret arguments: [argument fields](#argument-fields) (`Secret`). The summary hints at input objects whose fields look secret (`password`, `apiKey`, a `value` of a type so named, or a plain field, not an id, whose own or type's description calls it a secret) and that only the JSON flag would carry. Secret answer fields and the mask are in [Output and secrets](output.md#step-7--mark-secret-answer-fields); what agents rely on, in [Agents and scripts](agents.md#secrets).
 
 ## Paging
 
@@ -341,7 +341,7 @@ A template that fails, or writes Go that does not parse, fails generation.
 
 ## The summary
 
-`Summary` says what the generator decided, so a wrong guess shows at once; `Summary.Text()` renders it ([an example](paging.md#the-summary)).
+`Summary` says what the generator decided; `Summary.Text()` renders it ([an example](paging.md#the-summary)).
 
 | Part | Lists |
 |---|---|
@@ -358,7 +358,10 @@ After the last hook the generator fills defaults and checks the list; every prob
 - names: two commands, aliases or a built-in on one path; a command that is also a group;
 - flags: a flag a hook named that another flag of the command has (two the generator chose are renamed, with a note), a short form used twice or not one letter, `help` or `-h` taken;
 - positions: a gap, a required one after an optional one, a positional or [flag-filled](values.md#pitfalls) secret;
-- documents: every command, lookup and fallback document is valid, and a paged one selects what `Items`, `Next`, `HasNext` and `TotalPages` read;
+- documents: every one is valid; a command's answers its `Field`, takes the variable of each argument and needs no other;
+- arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`) fits its type, and a required one can be given (unless the command is `Hidden`);
+- lookups: `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
+- paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read, each of the right kind, as are the arguments named;
 - what `Confirm.When` reads: a variable, input field or enum value the command lacks, or a comparison with a value of another kind (a key jq builds at a run is not checked);
 - what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document does not select (a note where an after hook or a wrapper may add it; for `Output.Formats`, one no command could answer);
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
@@ -382,15 +385,15 @@ gen: commandgen: RequireHelp: 1 without help (describe it in the schema, or set 
 exit status 1
 ```
 
-Fix it in the schema (`"A note for people." note: String`) or with `a.Doc` / `CustomFlag.Doc` in a hook. Hidden commands, filled arguments, hidden flags, `--<flag>-stdin` and the global `--limit` are not checked. `commandgen.MissingHelp(list)` returns the same list.
+Fix it in the schema or with `a.Doc` / `CustomFlag.Doc` in a hook. Hidden commands, filled arguments, hidden flags, `--<flag>-stdin` and the global `--limit` are not checked. `commandgen.MissingHelp(list)` returns the same list.
 
 ## Translation flags
 
-The flags the runner adds (`-o`, `--jq`, `--yes`...), where each appears, the API arguments that keep their names, and renaming them with `Options.Flags` and the same `Config.Flags`: [Translation flags](flags.md).
+The flags the runner adds (`-o`, `--json`, `--jq`, `--select`, `--dry-run`, `--all`, `--limit`, `--yes`, `--confirm`, `--show-secrets`, `--no-headers`), where each appears, the API arguments that keep their names, and renaming them with `Options.Flags` and the same `Config.Flags`: [Translation flags](flags.md).
 
 ## Precedence
 
-Values and arguments are tried in the order in [Values and lookups](values.md#precedence), with the steps a generated command runs. The output format is the one `FormatFlag`, `-o` or `--json` names (two naming different formats: nothing is sent and it is exit 2); with none: the command's `Output.Default`; else the list's `Output.Default.TTY` or `.Pipe`.
+For values and arguments, see [Values and lookups](values.md#precedence). The output format is the one `FormatFlag`, `-o` or `--json` names (two naming different formats: nothing is sent and it is exit 2); with none: the command's `Output.Default`; else the list's `Output.Default.TTY` or `.Pipe`.
 
 ## Try it
 
@@ -411,19 +414,15 @@ $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
 252:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
-Every setting a hook made is a plain field there; a Go function (`shape.ForcedDelete`) is an import. `go run ./gen -bare` summarises the config before any hook.
+A hook's setting is a plain field there, a Go function (`shape.ForcedDelete`) an import. `go run ./gen -bare` summarises the config before any hook.
 
 ## Pitfalls
 
-- **Paths are relative to the folder you run in**, so `go run ./gen` and a test under `gen/` need different roots ([`Schema`](#config)).
 - **`llms.txt` with other flag settings than `Mount`'s** describes another app: pass the variable `Mount` gets, not a copy ([why](flags.md#share-the-flag-settings-with-mount)).
 - **`Generate` writes, `Build` does not.** Only the freshness test notices a `cmdlist/` that no longer matches the hooks, so keep it in every app's tests.
 
 ## Related
 
-- [Shape the generated commands](hooks.md): the hooks step by step.
-- [Getting started](getting-started.md): the first generator program.
+- [Shape the generated commands](hooks.md), step by step; [Getting started](getting-started.md).
 - [Paging](paging.md), [Values and lookups](values.md), [Output and secrets](output.md).
-- [The runner in Go](runner.md): custom commands, runner hooks, `Options`.
-- [Translation flags](flags.md): the runner's flags and the app's names for them.
-- [Agents and scripts](agents.md): exit codes and the error line.
+- [The runner in Go](runner.md), [Translation flags](flags.md), [Agents and scripts](agents.md).
