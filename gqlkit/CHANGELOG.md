@@ -6,6 +6,14 @@ Tagged as `gqlkit@vX.Y.Z`. See releases at <https://github.com/ubgo/gqlkit/relea
 
 ## [Unreleased]
 
+## [0.14.4] — 2026-12-23
+
+### Added
+- `pkg/commandspec`: `FlagGap` and `LlmsOptions.Gaps` let llms.txt list, under a translation flag, the commands of a mounted app that take it otherwise (or not at all); `TranslationFlagList` is `TranslationFlags` with each flag's key; `ShowFlag` formats a flag as both show it; `Everywhere(settings, flag)` reports a flag set Everywhere. The `gqlkit-commands` runner fills the gaps from its command tree, so `describe --llms` matches what each command accepts.
+
+### Fixed
+- `pkg/commandspec`: the llms.txt intro said every command prints JSON when piped and nothing ever prompts; it now says it of the commands it lists, since the app's own commands are not the runner's.
+
 ## [0.14.3] — 2026-12-23
 
 ### Added

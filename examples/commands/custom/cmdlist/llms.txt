@@ -3,8 +3,8 @@
 > Widgets of a workspace.
 
 Sign-in, the server address and the app's own flags are described by `widgets --help`.
-Every command prints JSON when piped; errors are one JSON line on stderr; exit codes are listed at the end.
-Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
 
 ## Flags of every generated command
 

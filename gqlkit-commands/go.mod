@@ -7,7 +7,7 @@ require (
 	github.com/itchyny/gojq v0.12.19
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.9
-	github.com/ubgo/gqlkit/gqlkit v0.14.3
+	github.com/ubgo/gqlkit/gqlkit v0.14.4
 	github.com/vektah/gqlparser/v2 v2.5.32
 	golang.org/x/term v0.37.0
 )

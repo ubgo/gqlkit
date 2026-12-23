@@ -34,6 +34,7 @@ func (inv *invocation) mount(root *cobra.Command) error {
 		}
 		parent.AddCommand(cc)
 		specOf[cc] = c
+		inv.generated[cc] = true
 	}
 	// A bare group runs its list command, so it takes that command's
 	// translation flags too (`order -o json`).
@@ -58,6 +59,8 @@ func (inv *invocation) mount(root *cobra.Command) error {
 		root.AddCommand(b)
 	}
 	groupsRefuseArgs(root)
+	// A flag the app set Everywhere goes on the rest of the tree too.
+	inv.mountEverywhere(root)
 	if len(errs) > 0 {
 		return fmt.Errorf(errPrefix+"%s", strings.Join(errs, "; "))
 	}

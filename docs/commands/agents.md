@@ -26,7 +26,7 @@ The examples use `acme`, the app in [`examples/commands/acme/`](../../examples/c
 
 - Sign in the way the app says (`acme --help`); acme reads its token from `ACME_TOKEN`.
 - Pass a secret argument through its `--<flag>-stdin` flag. `--<flag> VALUE` is refused.
-- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. An app that sets `Everywhere` on `--yes` ([details](generator.md#translation-flags)) accepts `-y` on every command, so a script can always pass it; `describe --json` says so in the flag's text.
+- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. An app that sets `Everywhere` on `--yes` ([details](runner.md#mount-options)) accepts `-y` on every command, its own too, for scripts; `describe --json` lists under the flag (`except`) any command that takes it otherwise.
 - Read stdout as JSON (NDJSON with `--all`), and stderr's last line as the JSON error.
 - Branch on the exit code: 0 ok, 2 usage, 3 not signed in, 5 not found, 8 server unreachable, 10 needs `--yes`, and so on ([table](#exit-codes)).
 - Run `describe --json` once to learn every command and flag.
@@ -129,8 +129,8 @@ $ acme describe --llms | head -n 7
 > Todos and users of the mock API.
 
 Sign-in, the server address and the app's own flags are described by `acme --help`.
-Every command prints JSON when piped; errors are one JSON line on stderr; exit codes are listed at the end.
-Nothing ever prompts when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
 ```
 
 The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` is built from the list compiled into the binary, so it matches the installed version and the app's flag names; the generated file shows the default names.

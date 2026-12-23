@@ -79,7 +79,13 @@ type Options struct {
 	// their default names (commandspec.FlagOutput, FlagJSON, FlagJQ,
 	// FlagSelect, FlagDryRun, FlagAll, FlagLimit, FlagYes,
 	// FlagShowSecrets, FlagNoHeaders). Everywhere on FlagYes mounts --yes
-	// (and -y) on every command, so scripts can always pass it.
+	// (and -y) on every command, so scripts can always pass it: the
+	// generated ones, the root, groups, describe, api, cobra's help and
+	// completion, and the app's own commands. A command that already has
+	// a flag of that name or short form keeps its own and gets none.
+	// Mount adds it to the commands under the root at that moment, and
+	// Run once more before it runs, so a command the app adds between
+	// Mount and Run gets it too; one added while a command runs does not.
 	Flags map[string]FlagName
 	// ClashPrefix is put before a translation flag's name on a command
 	// whose own API argument takes that name (the argument keeps it):
@@ -200,6 +206,17 @@ func MustMount(root *cobra.Command, list *commandspec.List, opts Options) *App {
 	return a
 }
 
+// everywhere are the translation flags the app set Everywhere.
+func (a *App) everywhere() []string {
+	var out []string
+	for _, key := range commandspec.EverywhereFlags {
+		if commandspec.Everywhere(a.opts.Flags, key) {
+			out = append(out, key)
+		}
+	}
+	return out
+}
+
 // Root is the app's root command.
 func (a *App) Root() *cobra.Command { return a.root }
 
@@ -259,6 +276,14 @@ func (a *App) Run(args []string) int {
 	inv := a.inv
 	inv.ctx = ctx
 	root := a.root
+	if len(a.everywhere()) > 0 {
+		// Commands the app added after Mount, and cobra's help and
+		// completion commands (cobra adds them when it runs, and keeps
+		// them if they are there), take the Everywhere flags too.
+		root.InitDefaultHelpCmd()
+		root.InitDefaultCompletionCmd(args...)
+		inv.mountEverywhere(root)
+	}
 	root.SilenceErrors, root.SilenceUsage = true, true
 	root.SetArgs(args)
 	root.SetIn(a.in)
