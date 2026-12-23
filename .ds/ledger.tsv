@@ -1,4 +1,4 @@
-# docsync ledger format=2 extract=6 repo=gqlkit commit=2efbd4e scanned_at=2026-12-23T05:53:59Z
+# docsync ledger format=2 extract=6 repo=gqlkit commit=1af6edb scanned_at=2026-12-23T06:51:45Z
 id	repo	kind	file	symbol	lines	hash	owner	stability	env	args
 adminswitch-nfgm6yc6	gqlkit	func	examples/commands/acme/gen/main.go	adminSwitch	203-210	8352a928b2f6e6ab6590cfd55f733cbe7df2dc46a1ef205238c51712f4864930		stable		id=adminswitch-nfgm6yc6
 behaviour-smk5f986	gqlkit	func	examples/commands/acme/gen/main.go	behaviour	110-137	41223c64653f7c0b826d59d489fc8d401269d9f29135c08c2805cf4317e1bb8e		stable		id=behaviour-smk5f986
@@ -62,16 +62,16 @@ paging-number-23w6ue98	gqlkit	func	examples/commands/paging/gen/main.go	pageByNu
 paging-relay-qmt853xf	gqlkit	func	examples/commands/paging/gen/main.go	pageRelay	71-84	d4cef592701945219e9b13f05dcbc2ecb4af74f453f0acd92b6d9ec8f708e2c0		stable		id=paging-relay-qmt853xf
 paging-style-nes99xmm	gqlkit	func	examples/commands/paging/gen/main.go	pageByStyle	90-95	a3977d74771656d069c6e6ee5eff9ffcef5986e9f954bc305e8ba33679e7a63c		stable		id=paging-style-nes99xmm
 secrets-zwvx2cyk	gqlkit	func	examples/commands/output/gen/main.go	secrets	77-81	c1a931699953b5ad9a25b14effaff77d42ff7755ab7634e1826d97638f46c07b		stable		id=secrets-zwvx2cyk
-shaping-badnoflag-h8en58bp	gqlkit	func	examples/commands/shaping/shape/mistakes.go	badNoFlag	78-83	d9ac51745debc61709a6da736db999a3e26d51f1632a2c5f540af6b2c81a503a		stable		id=shaping-badnoflag-h8en58bp
+shaping-badnoflag-h8en58bp	gqlkit	func	examples/commands/shaping/shape/mistakes.go	badNoFlag	90-95	d9ac51745debc61709a6da736db999a3e26d51f1632a2c5f540af6b2c81a503a		stable		id=shaping-badnoflag-h8en58bp
 shaping-commandsmarkdown-gbaagf3b	gqlkit	const	examples/commands/shaping/shape/hooks.go	CommandsMarkdown	124-131	2b79ac8bd1a8a6948847dc088f81b3049ea7fad4cce8f2ef9cf77c153a08fe4f		stable		id=shaping-commandsmarkdown-gbaagf3b
 shaping-config-3jqv66x8	gqlkit	func	examples/commands/shaping/shape/shape.go	Config	30-50	19edbf63c1c9ab37e332762fdf3ec3c71501873278a6e4cce6014dccd34c86e9		stable		id=shaping-config-3jqv66x8
 shaping-documents-bvbfazk9	gqlkit	func	examples/commands/shaping/shape/hooks.go	Documents	114-119	f47f00f37a82f55fe9a6f6dee4ee33e25f89ef42756c79fbd58db35945d48c1f		stable		id=shaping-documents-bvbfazk9
-shaping-dropdeleteid-vpevbhrj	gqlkit	func	examples/commands/shaping/shape/mistakes.go	dropDeleteID	53-55	0627d2c688d1d51a928e2b07d440d48c53e6773fd69313e8c1b0001e9215ee8b		stable		id=shaping-dropdeleteid-vpevbhrj
+shaping-dropdeleteid-vpevbhrj	gqlkit	func	examples/commands/shaping/shape/mistakes.go	dropDeleteID	57-59	0627d2c688d1d51a928e2b07d440d48c53e6773fd69313e8c1b0001e9215ee8b		stable		id=shaping-dropdeleteid-vpevbhrj
 shaping-dropproxyargs-dunbngwb	gqlkit	func	examples/commands/shaping/shape/shape.go	dropProxyArgs	78-80	e9b5ae05d3e2878ad0ab39d50d8ea11a7c23796b911a53e9077096b92453a18e		stable		id=shaping-dropproxyargs-dunbngwb
 shaping-dropstafffields-zu3qbrdd	gqlkit	func	examples/commands/shaping/shape/shape.go	dropStaffFields	85-87	991d5fc5940c83a0bf98c9648b3c77365b7c8be33037d25745288f45ff231b69		stable		id=shaping-dropstafffields-zu3qbrdd
 shaping-forceddelete-6pf4kxcy	gqlkit	func	examples/commands/shaping/shape/hooks.go	ForcedDelete	78-81	e166910b150ad20ac389b9af16ef238494cb51bec2406c43e4a1f5eb39463663		stable		id=shaping-forceddelete-6pf4kxcy
-shaping-importwithouthelp-76zytfjp	gqlkit	func	examples/commands/shaping/shape/mistakes.go	importWithoutHelp	65-74	6bd3afbf54dc87c682fa4528acc2c8ce0bf342251fa4f3fea602299e6cee18bb		stable		id=shaping-importwithouthelp-76zytfjp
-shaping-nameclash-y9yhsaus	gqlkit	func	examples/commands/shaping/shape/mistakes.go	nameClash	59-61	a5d2846840176edd1df8169f9f440f95cabdd27a52d8843b9ba7c9b49af2f4a8		stable		id=shaping-nameclash-y9yhsaus
+shaping-importwithouthelp-76zytfjp	gqlkit	func	examples/commands/shaping/shape/mistakes.go	importWithoutHelp	77-86	6bd3afbf54dc87c682fa4528acc2c8ce0bf342251fa4f3fea602299e6cee18bb		stable		id=shaping-importwithouthelp-76zytfjp
+shaping-nameclash-y9yhsaus	gqlkit	func	examples/commands/shaping/shape/mistakes.go	nameClash	63-65	a5d2846840176edd1df8169f9f440f95cabdd27a52d8843b9ba7c9b49af2f4a8		stable		id=shaping-nameclash-y9yhsaus
 shaping-names-vhuznjwr	gqlkit	func	examples/commands/shaping/shape/hooks.go	Names	18-45	15c933f85c1d29953a8177fda610d6f2ae40ebe2e432c1f5b5c5219c9726f9db		stable		id=shaping-names-vhuznjwr
 shaping-newapp-p4esbppe	gqlkit	func	examples/commands/shaping/main.go	newApp	25-29	3a088634d351d2ef1ca2cc78508bd467cf897ec2c353010f84901f3010f491b7		stable		id=shaping-newapp-p4esbppe
 shaping-options-y7es6nwr	gqlkit	func	examples/commands/shaping/shape/shape.go	Options	61-74	1610b6815b77163ef472d2a980b69f786372a3dab572dc58f36c1b926fd2718c		stable		id=shaping-options-y7es6nwr

@@ -354,7 +354,7 @@ A template that fails, or writes Go that does not parse, fails generation.
 After the last hook the generator fills defaults and checks the whole list; every problem fails `Generate`, naming the command:
 
 - names: two commands, aliases or a built-in on one path; a command that is also a group;
-- flags: a flag or short form used twice, `help` or `-h` taken, a short form that is not one letter;
+- flags: a flag a hook named that another flag of the command has (two names the generator chose are renamed instead, with a note), a short form used twice, `help` or `-h` taken, a short form that is not one letter;
 - positions: a gap, a required one after an optional one, a secret that is positional;
 - documents: every command, lookup and fallback document is valid against the schema;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read;

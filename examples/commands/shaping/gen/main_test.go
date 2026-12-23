@@ -96,6 +96,7 @@ func TestMistakes(t *testing.T) {
 	want := map[shape.Mistake]string{
 		shape.MistakeDropRequired: "commandgen: mutation deleteWidget: FilterArgs drops id, which is required and has no default",
 		shape.MistakeNameClash:    `commandgen: command "widget ls" is given by both query widgets and query widgetCount; rename one in a hook`,
+		shape.MistakeFlagClash:    "commandgen: command widget create: --width is given by both argument input.size.width and argument input.size.height; a flag name a hook sets is never renamed: give one another Flag in a hook",
 		shape.MistakeNoHelp: "commandgen: RequireHelp: 1 without help (describe it in the schema, or set Doc, Summary or GroupSummaries in a hook):\n" +
 			"  widget import: --file has no help",
 		shape.MistakeBadNoFlag: `commandgen: command report sales: NoFlags: "dryrun" is not one of output, json, jq, select, all, limit, yes, confirm, dry-run, show-secrets, no-headers`,

@@ -160,7 +160,7 @@ func Names(m *commandgen.Model) error {
 - `Groups` gives a group other names: `shop w ls`.
 - `GroupSummaries` gives a group its line in help, `describe` and `llms.txt` (`"widget": "List, read and change widgets"`); without one it says "Commands for widget". `RequireHelp` names a group with none, and a summary for a group no command is in fails generation.
 - `Aliases` gives a command other names; a one-word alias stays in its group (`widget list`).
-- Setting `Arg.Flag` replaces a name the generator chose. A name a hook gives is never renamed: a clash fails generation ([Try it](#try-it) shows the error).
+- Setting `Arg.Flag` replaces a name the generator chose. A name a hook gives is never renamed: a clash fails generation naming both (`go run ./gen -mistake flag-clash`).
 
 ```
 $ go run . w -o table --no-headers
@@ -423,7 +423,7 @@ gen: commandgen: mutation deleteWidget: FilterArgs drops id, which is required a
 ```
 
 <!-- ds:block id=shaping-dropdeleteid-vpevbhrj -->
-**dropDeleteID** · [`examples/commands/shaping/shape/mistakes.go:53-55`](../../examples/commands/shaping/shape/mistakes.go#L53-L55)
+**dropDeleteID** · [`examples/commands/shaping/shape/mistakes.go:57-59`](../../examples/commands/shaping/shape/mistakes.go#L57-L59)
 
 ```go
 func dropDeleteID(op *commandgen.Operation, arg *ast.ArgumentDefinition) bool {
@@ -440,7 +440,7 @@ gen: commandgen: command "widget ls" is given by both query widgets and query wi
 ```
 
 <!-- ds:block id=shaping-nameclash-y9yhsaus -->
-**nameClash** · [`examples/commands/shaping/shape/mistakes.go:59-61`](../../examples/commands/shaping/shape/mistakes.go#L59-L61)
+**nameClash** · [`examples/commands/shaping/shape/mistakes.go:63-65`](../../examples/commands/shaping/shape/mistakes.go#L63-L65)
 
 ```go
 func nameClash(m *commandgen.Model) error {
@@ -458,7 +458,7 @@ gen: commandgen: RequireHelp: 1 without help (describe it in the schema, or set 
 ```
 
 <!-- ds:block id=shaping-importwithouthelp-76zytfjp -->
-**importWithoutHelp** · [`examples/commands/shaping/shape/mistakes.go:65-74`](../../examples/commands/shaping/shape/mistakes.go#L65-L74)
+**importWithoutHelp** · [`examples/commands/shaping/shape/mistakes.go:77-86`](../../examples/commands/shaping/shape/mistakes.go#L77-L86)
 
 ```go
 func importWithoutHelp(m *commandgen.Model) error {
@@ -482,7 +482,7 @@ gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, j
 ```
 
 <!-- ds:block id=shaping-badnoflag-h8en58bp -->
-**badNoFlag** · [`examples/commands/shaping/shape/mistakes.go:78-83`](../../examples/commands/shaping/shape/mistakes.go#L78-L83)
+**badNoFlag** · [`examples/commands/shaping/shape/mistakes.go:90-95`](../../examples/commands/shaping/shape/mistakes.go#L90-L95)
 
 ```go
 func badNoFlag(m *commandgen.Model) error {

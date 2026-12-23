@@ -2,7 +2,9 @@ package commandgen
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -309,26 +311,28 @@ func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
 	}
 }
 
-// checkFlags makes every flag name of a command unique, and never fails:
-//   - --help is cobra's: an argument whose flag would be --help is named
-//     --arg-help;
+// checkFlags makes every flag name of a command unique:
+//   - a name a hook set (Arg.Flag changed after generation, or on an
+//     argument a hook added) is never renamed: when it clashes with any
+//     other flag of the command (an argument's, a secret's -stdin, a
+//     value's, cobra's --help), generation fails naming both;
+//   - --help is cobra's: an argument whose generated flag would be --help
+//     is named --arg-help;
 //   - a translation flag's name (--limit, --output, --all...) stays the
 //     API argument's, sent as given: the runner then adds no flag of that
 //     name to the command (it uses the clash prefix, --cli-output, where
 //     it still needs one), and a note names the command and the flag; the
 //     names and the prefix are the app's (Config.Flags, ClashPrefix);
-//   - two flags with one name (user_id and userId both give --user-id, or
-//     an argument and a value's flag): the later one is named after the
-//     argument's own name (--user_id), else numbered, with a note.
-func (g *generator) checkFlags(cmd *commandspec.Command) {
-	seen := map[string]bool{commandspec.FlagHelp: true}
-	ofValue := map[string]bool{}
-	note := func(text string) { g.pending = append(g.pending, pendingNote{field: cmd.Field, text: text}) }
-	for _, v := range cmd.Values {
-		if val := g.list.Values[v]; val != nil && val.Flag != nil && *val.Flag != "" {
-			seen[*val.Flag], ofValue[*val.Flag] = true, true
-		}
+//   - two generated flags with one name (user_id and userId both give
+//     --user-id, or an argument and a value's flag): the later one is
+//     named after the argument's own name (--user_id), else numbered,
+//     with a note.
+func (g *generator) checkFlags(cmd *commandspec.Command) error {
+	seen, err := g.hookFlags(cmd)
+	if err != nil {
+		return err
 	}
+	note := func(text string) { g.pending = append(g.pending, pendingNote{field: cmd.Field, text: text}) }
 	free := func(a *commandspec.Arg, flag string) bool {
 		if flag == "" || seen[flag] {
 			return false
@@ -339,14 +343,8 @@ func (g *generator) checkFlags(cmd *commandspec.Command) {
 		if a.Flag == "" {
 			continue
 		}
-		if a.HiddenFlag && a.Source != nil && ofValue[a.Flag] {
-			// The value a lookup starts from has the name: the flag that
-			// would override the lookup's answer is dropped.
-			a.Flag, a.HiddenFlag = "", false
-			continue
-		}
 		want := a.Flag
-		if !free(a, want) {
+		if !g.byHook(a) && !free(a, want) {
 			candidates := []string{strings.ReplaceAll(a.Name, ".", "-"), "arg-" + want}
 			for i := 2; i < len(cmd.Args)+3; i++ {
 				candidates = append(candidates, fmt.Sprintf("%s-%d", want, i))
@@ -371,6 +369,64 @@ func (g *generator) checkFlags(cmd *commandspec.Command) {
 			note(fmt.Sprintf("--%s is the API's argument %s, sent as given; the runner adds no --%s here (where it needs one, it is --%s%s)", a.Flag, a.Name, a.Flag, g.clashPrefix(), a.Flag))
 		}
 	}
+	return nil
+}
+
+// byHook reports whether a hook named the argument's flag: it changed
+// the name the generator gave, or added the argument.
+func (g *generator) byHook(a *commandspec.Arg) bool {
+	gen, ok := g.flags[a]
+	return a.Flag != "" && (!ok || gen != a.Flag)
+}
+
+// hookFlags drops the flag of an argument a lookup fills from a value of
+// the same name, and fails when a flag a hook named clashes with another
+// flag of the command, naming both. It returns the names taken so far:
+// cobra's --help, the values' flags and the hook-named flags.
+func (g *generator) hookFlags(cmd *commandspec.Command) (map[string]bool, error) {
+	seen := map[string]bool{commandspec.FlagHelp: true}
+	owners := map[string][]string{commandspec.FlagHelp: {"cobra's --help"}}
+	ofValue := map[string]bool{}
+	for _, v := range cmd.Values {
+		if val := g.list.Values[v]; val != nil && val.Flag != nil && *val.Flag != "" {
+			seen[*val.Flag], ofValue[*val.Flag] = true, true
+			owners[*val.Flag] = append(owners[*val.Flag], "value "+v)
+		}
+	}
+	for _, a := range cmd.Args {
+		if a.Flag != "" && a.HiddenFlag && a.Source != nil && ofValue[a.Flag] {
+			// The value a lookup starts from has the name: the flag that
+			// would override the lookup's answer is dropped.
+			a.Flag, a.HiddenFlag = "", false
+		}
+	}
+	hooked := map[string]bool{}
+	for _, a := range cmd.Args {
+		if a.Flag == "" {
+			continue
+		}
+		owners[a.Flag] = append(owners[a.Flag], "argument "+a.Name)
+		if a.Secret {
+			owners[a.Flag+"-stdin"] = append(owners[a.Flag+"-stdin"], "argument "+a.Name+" (--"+a.Flag+"-stdin)")
+		}
+		if g.byHook(a) {
+			hooked[a.Flag] = true
+			if a.Secret {
+				hooked[a.Flag+"-stdin"] = true
+			}
+		}
+	}
+	var errs []string
+	for _, n := range slices.Sorted(maps.Keys(hooked)) {
+		seen[n] = true
+		if len(owners[n]) > 1 {
+			errs = append(errs, fmt.Sprintf("command %s: --%s is given by both %s; a flag name a hook sets is never renamed: give one another Flag in a hook", cmd.Name, n, strings.Join(owners[n], " and ")))
+		}
+	}
+	if len(errs) > 0 {
+		return nil, errors.New(strings.Join(errs, "\n"))
+	}
+	return seen, nil
 }
 
 // isTranslationName reports whether f is the name of a translation flag
