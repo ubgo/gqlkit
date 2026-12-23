@@ -210,7 +210,7 @@ func docExits() []docExit {
 			{"README.md", "a mapped error with "}, {"example-walkthrough.md", "with a `NOT_FOUND` part is "},
 		}},
 		{exit: commandspec.ExitAPIError, run: shopRun(failWith("MOCK_FAILURE", 200), "order", "get", "o1"), claims: []docClaim{
-			{"example-walkthrough.md", "(`MOCK_FAILURE` stays "}, {"example-walkthrough.md", "`MOCK_FAILURE` is "}, {"generator.md", "GraphQL errors included), then "},
+			{"example-walkthrough.md", "(`MOCK_FAILURE` stays "}, {"example-walkthrough.md", "`MOCK_FAILURE` is "}, {"generator.md", "(when no map named the code), then "},
 		}},
 		{exit: 70, run: func(t *testing.T) (int, int) {
 			e := docEnv(t, func(m *commandgen.Model) {
@@ -261,6 +261,25 @@ func docExits() []docExit {
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `{"user":"alice","tags":[{}]}`), claims: []docClaim{
 			{"generator.md", "A call lacking one is refused with "}, {"getting-started.md", "and a call without it stops with "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: func(t *testing.T) (int, int) {
+			e := docEnv(t, func(m *commandgen.Model) {
+				m.Field("items").Output = &commandspec.CommandOutput{FormatFlag: "format", FormatShort: "f"}
+			}, nil)
+			if code, _ := runIn(e, "", "items", "-f", "json", "-o", "json"); code != 0 {
+				t.Errorf("-f json -o json: exit %d, want 0 (the same format)", code)
+			}
+			if code, _ := runIn(e, "", "items", "--format", "yaml", "--json"); code != commandspec.ExitUsage {
+				t.Errorf("--format yaml --json: exit %d, want %d", code, commandspec.ExitUsage)
+			}
+			before := len(e.fake.requests())
+			code, sent := runIn(e, "", "items", "--format", "yaml", "-o", "json")
+			return code, sent - before
+		}, claims: []docClaim{
+			{"generator.md", "different formats: nothing is sent and it is "}, {"output.md", "(both naming different formats is "},
+		}},
+		{exit: commandspec.ExitAPIError, file: "confirm_when_test.go", holds: "line.Code != commandspec.CodeInternal || r.code != commandspec.ExitAPIError", claims: []docClaim{
+			{"generator.md", "failing when run is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `[1]`), claims: []docClaim{
 			{"getting-started.md", "(anything else is "},

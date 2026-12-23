@@ -238,6 +238,9 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 			out = append(out, fmt.Sprintf("`--%s` %s, %s", f.Name, a.Kind, PageSizeHelp(a)))
 		}
 	}
+	if f, ok := CommandFormatFlag(p.l, c); ok {
+		out = append(out, fmt.Sprintf("`--%s`%s %s", f.Name, shortSuffix(f.Short), f.Doc()))
+	}
 	if c.Custom != nil {
 		for _, name := range slices.Sorted(maps.Keys(c.Custom.Flags)) {
 			d := c.Custom.Flags[name]
@@ -271,7 +274,7 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 		}
 		line := fmt.Sprintf("`--%s` is the API's argument", f.AppName)
 		if f.Mounted {
-			line += fmt.Sprintf("; the runner's is `--%s` here", f.Name)
+			line += fmt.Sprintf("; the runner's is `--%s`%s here", f.Name, shortSuffix(f.Short))
 		}
 		renamed = append(renamed, line)
 	}

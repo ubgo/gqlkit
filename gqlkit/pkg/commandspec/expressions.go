@@ -1,0 +1,193 @@
+package commandspec
+
+import (
+	"errors"
+	"fmt"
+	"path"
+	"slices"
+	"strings"
+	"text/template"
+
+	"github.com/itchyny/gojq"
+)
+
+// Expression is one jq path or template of a list, where it is set and
+// the $variables it may use.
+type Expression struct {
+	// Where names the setting: "command order list: Confirm.When".
+	Where string
+	// Text is the jq expression, or the template's text.
+	Text string
+	// Template marks a Go template (a template format's Text).
+	Template bool
+	// Vars are the $variables a jq expression may use (a Fallback.Pick
+	// sees the values, a resolver's Pick its Uses).
+	Vars []string
+}
+
+// Expressions are every jq path and template of the list, by where they
+// are set: the formats' paths and templates (the list's and each
+// command's), table columns, Output.From, Errors.CodePath, the values'
+// Fallback.Pick and the resolvers' Pick, each command's Confirm.When and
+// its paging paths. CheckExpressions parses them all; the generator and
+// the runner's App.Check read this one list.
+func Expressions(l *List) []Expression {
+	var out []Expression
+	add := func(where, text string, vars ...string) {
+		if text != "" {
+			out = append(out, Expression{Where: where, Text: text, Vars: vars})
+		}
+	}
+	columns := func(where string, cols []Column) {
+		for _, c := range cols {
+			if c.Func == nil {
+				add(where+": column "+c.Title, c.Path)
+			}
+		}
+	}
+	formats := func(where string, defs map[string]*Format) {
+		for _, name := range sortedNames(defs) {
+			f, at := defs[name], where+"format "+name
+			if f == nil {
+				continue
+			}
+			columns(at, f.Columns)
+			add(at+": From", f.From)
+			add(at+": Path", f.Path)
+			for _, item := range []string{f.Key, f.Value} {
+				if strings.HasPrefix(item, ".") {
+					add(at, item)
+				}
+			}
+			if f.Text != "" {
+				out = append(out, Expression{Where: at + ": Text", Text: f.Text, Template: true})
+			}
+		}
+	}
+	formats("", l.Output.Formats)
+	add("Errors.CodePath", l.Errors.CodePath)
+	values := sortedNames(l.Values)
+	for _, name := range values {
+		if fb := l.Values[name].Fallback; fb != nil {
+			add("value "+name+": Fallback.Pick", fb.Pick, values...)
+		}
+	}
+	for _, name := range sortedNames(l.Arguments) {
+		if r := l.Arguments[name].Resolve; r != nil {
+			add("resolver "+name+": Pick", r.Pick, r.Uses...)
+		}
+	}
+	for _, c := range l.Commands {
+		at := "command " + c.Name + ": "
+		if c.Output != nil {
+			columns(at+"Output", c.Output.Columns)
+			add(at+"Output.From", c.Output.From)
+			formats(at, c.Output.Define)
+		}
+		if c.Confirm != nil {
+			add(at+"Confirm.When", c.Confirm.When)
+		}
+		if p := c.Paging; p != nil {
+			add(at+"Paging.Items", p.Items)
+			add(at+"Paging.Next", p.Next)
+			add(at+"Paging.HasNext", p.HasNext)
+			add(at+"Paging.TotalPages", p.TotalPages)
+		}
+	}
+	return out
+}
+
+// CheckExpressions parses every expression of the list (Expressions): a jq
+// path that does not parse or uses a $variable it cannot see, and a
+// template that does not parse, each named by where it is set. A broken
+// one would otherwise fail every run of its command, after the person
+// typed it; the generator fails instead.
+func CheckExpressions(l *List) error {
+	var errs []error
+	for _, e := range Expressions(l) {
+		if err := CheckExpression(e); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", e.Where, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// CheckExpression parses one expression: jq with its $variables, or a Go
+// template.
+func CheckExpression(e Expression) error {
+	if e.Template {
+		_, err := template.New("format").Parse(e.Text)
+		return err
+	}
+	q, err := gojq.Parse(e.Text)
+	if err != nil {
+		return fmt.Errorf("jq %q does not parse: %w", e.Text, err)
+	}
+	dollar := make([]string, len(e.Vars))
+	for i, n := range slices.Sorted(slices.Values(e.Vars)) {
+		dollar[i] = "$" + n
+	}
+	if _, err := gojq.Compile(q, gojq.WithVariables(dollar)); err != nil {
+		return fmt.Errorf("jq %q does not compile: %w", e.Text, err)
+	}
+	return nil
+}
+
+// CheckGlobs refuses the command-name settings that name no command, a
+// typo that would otherwise pass in silence: a Hooks entry's glob (and a
+// "!" one) that matches no command of the list (api graphql included),
+// a Hooks entry with no glob at all, and a ListVerb no command has as its
+// last word.
+func CheckGlobs(l *List) error {
+	names := []string{BuiltinAPIGraphQL}
+	for _, c := range l.Commands {
+		names = append(names, c.Name)
+	}
+	var errs []error
+	for _, set := range []struct {
+		key  string
+		refs []HookRef
+	}{{"Hooks.Before", l.Hooks.Before}, {"Hooks.After", l.Hooks.After}} {
+		for _, h := range set.refs {
+			if len(h.Commands) == 0 {
+				errs = append(errs, fmt.Errorf("%s hook %s: no command glob; it would run nowhere", set.key, h.Hook))
+			}
+			for _, g := range h.Commands {
+				glob := strings.TrimPrefix(g, "!")
+				if _, err := path.Match(glob, ""); err != nil {
+					errs = append(errs, fmt.Errorf("%s hook %s: glob %q is not a glob: %w", set.key, h.Hook, g, err))
+					continue
+				}
+				if !slices.ContainsFunc(names, func(n string) bool { return GlobMatch(glob, n) }) {
+					errs = append(errs, fmt.Errorf("%s hook %s: glob %q matches no command", set.key, h.Hook, g))
+				}
+			}
+		}
+	}
+	if v := l.ListVerb; v != "" && !slices.ContainsFunc(l.Commands, func(c *Command) bool {
+		return strings.HasSuffix(" "+c.Name, " "+v) && strings.Contains(c.Name, " ")
+	}) {
+		errs = append(errs, fmt.Errorf("ListVerb %q: no command in a group ends with it, so no bare group runs one", v))
+	}
+	return errors.Join(errs...)
+}
+
+// GlobMatch reports whether a command-name glob (path.Match, "*" for
+// every name) matches name; the runner picks a hook's commands with it.
+func GlobMatch(glob, name string) bool {
+	if glob == "*" {
+		return true
+	}
+	ok, _ := path.Match(glob, name)
+	return ok
+}
+
+// sortedNames are a map's keys in order.
+func sortedNames[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	slices.Sort(out)
+	return out
+}

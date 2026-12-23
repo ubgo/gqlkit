@@ -23,14 +23,53 @@ const (
 // verb.
 var DefaultVerbs = []string{"create", "update", "delete", "set", "add", "remove", "get", "list", "import", "export", "restore", "reveal", "roll", "revoke", "enable", "disable", "send", "start", "stop", "cancel", "move", "copy"}
 
-// HintSecretWords are argument names the generator points out as maybe
-// secret in its hints. Nothing is secret unless a hook says so.
-var HintSecretWords = []string{"password", "secret", "token"}
+// HintSecretWords are the last words of argument and field names the
+// generator points out as maybe secret in its hints (adminPassword,
+// apiToken, pin). Nothing is secret unless a hook says so.
+var HintSecretWords = []string{"password", "passphrase", "passcode", "secret", "token", "pin", "apikey", "credential", "credentials"}
 
-// HintConfirmVerbs are the mutation verbs the generator points out as maybe
+// HintSecretKeys are the words before a last word "key" that make a name
+// look secret in the hints (apiKey, privateKey, signingKey); "key" alone
+// does too, while sortKey or idempotencyKey does not.
+var HintSecretKeys = []string{"api", "access", "private", "secret", "signing", "license", "encryption", "master", "client", "auth"}
+
+// HintConfirmVerbs are the mutation verbs, the first or last word of the
+// field (deleteWidget, widgetPurge), the generator points out as maybe
 // destructive in its hints. Nothing asks for confirmation unless a hook
 // says so.
-var HintConfirmVerbs = []string{"delete", "remove", "revoke"}
+var HintConfirmVerbs = []string{"delete", "remove", "revoke", "purge", "archive", "cancel", "destroy", "drop", "erase", "wipe", "truncate", "terminate", "reset"}
+
+// SecretName reports whether a name's words (CamelWords) read like a
+// secret for the hints: its last word is one of HintSecretWords, or it is
+// "key" alone or after one of HintSecretKeys.
+func SecretName(words []string) bool {
+	if len(words) == 0 {
+		return false
+	}
+	last := words[len(words)-1]
+	switch {
+	case slices.Contains(HintSecretWords, last):
+		return true
+	case last != "key":
+		return false
+	}
+	return len(words) == 1 || slices.Contains(HintSecretKeys, words[len(words)-2])
+}
+
+// DestructiveVerb is the word of a mutation's field name that reads as
+// destructive for the hints (one of HintConfirmVerbs, first or last), or
+// "".
+func DestructiveVerb(words []string) string {
+	if len(words) == 0 {
+		return ""
+	}
+	for _, w := range []string{words[0], words[len(words)-1]} {
+		if slices.Contains(HintConfirmVerbs, w) {
+			return w
+		}
+	}
+	return ""
+}
 
 // DefaultHTTPExits maps non-GraphQL HTTP answers to exit codes.
 var DefaultHTTPExits = map[string]int{"401": ExitUnauthenticated, "403": ExitForbidden, "404": ExitNotFound, "409": ExitConflict, "429": ExitRateLimited, HTTP5xx: ExitUnavailable}

@@ -19,8 +19,11 @@ import (
 )
 
 // mountedSDL has every shape describe and llms.txt speak of: a paged
-// list, a positional id, a typed-back and a plain confirmation, a secret
-// argument and answer field, date and time arguments, enums, and API
+// list, a positional id, positionals taken in another order than the
+// schema's, a typed-back and a plain confirmation, a secret argument and
+// answer field, date and time arguments, enums, an input object whose
+// required objects have field flags (Flatten 2) beside required objects
+// and lists only its JSON gives, a mutation answering a list, and API
 // arguments named like the runner's flags (output, jq, limit, force).
 const mountedSDL = `
 scalar Date
@@ -29,6 +32,11 @@ enum Color { RED GREEN }
 type Widget { id: ID! name: String! token: String color: Color }
 type WidgetPage { nodes: [Widget!]! next: String }
 input WidgetInput { name: String! color: Color adminToken: String }
+input Addr { name: String! city: String }
+input Geo { lat: Float! lng: Float! }
+input Spot { label: String geo: Geo! }
+input Parcel { label: String! }
+input ShipInput { from: Addr! to: Addr! spot: Spot! parcels: [Parcel!]! ref: String }
 type Query {
   widgets(first: Int, after: String, color: Color, since: DateTime): WidgetPage!
   widget(id: ID!): Widget
@@ -43,6 +51,8 @@ type Mutation {
   touchWidget(id: ID!): Widget
   archiveWidget(id: ID!): Widget
   attachWidget(id: ID!, path: String!): Widget
+  relabelWidgets(ids: [ID!]!, color: Color!, force: Boolean): [Widget!]!
+  shipWidget(input: ShipInput!): Widget
 }
 `
 
@@ -59,6 +69,7 @@ func mountedHook(m *commandgen.Model) error {
 		"widgets": "widget list", "widget": "widget get", "gadgets": "gadget list", "shelves": "shelf list", "stats": "stats",
 		"createWidget": "widget create", "deleteWidget": "widget delete", "renewWidget": "widget renew",
 		"touchWidget": "widget touch", "archiveWidget": "widget archive", "attachWidget": "widget attach",
+		"relabelWidgets": "widget relabel", "shipWidget": "widget ship",
 	} {
 		if err := m.Rename(field, name); err != nil {
 			return err
@@ -72,7 +83,11 @@ func mountedHook(m *commandgen.Model) error {
 			return err
 		}
 	}
+	if err := pos(m, "relabelWidgets", "color", "ids..."); err != nil {
+		return err
+	}
 	m.Field("widgets").Aliases = []string{"ls"}
+	m.Field("widgets").Output = &commandspec.CommandOutput{FormatFlag: "as", FormatShort: "a"}
 	m.Field("deleteWidget").Confirm = &commandspec.Confirm{Message: "Delete {id}?", Match: "id"}
 	m.Field("archiveWidget").Confirm = &commandspec.Confirm{Message: "Archive {id}?"}
 	m.Field("archiveWidget").NoFlags = []string{commandspec.FlagYes}
@@ -131,7 +146,8 @@ func mountedBuild(t *testing.T, flags map[string]FlagName, prefix string) (strin
 	res, err := commandgen.Build(commandgen.Config{
 		Schema: []string{schema}, Output: filepath.Join(dir, "cmdlist"), Package: "cmdlist",
 		Flags: flags, ClashPrefix: prefix, Naming: commandgen.Naming{Command: commandgen.GroupVerb()},
-		Scalars: map[string]string{"DateTime": commandspec.ArgTime, "Date": commandspec.ArgDate},
+		InputObjects: commandgen.InputObjects{Flatten: commandspec.Ptr(2)},
+		Scalars:      map[string]string{"DateTime": commandspec.ArgTime, "Date": commandspec.ArgDate},
 	}, commandgen.Hook(mountedHook))
 	if err != nil {
 		t.Fatal(err)

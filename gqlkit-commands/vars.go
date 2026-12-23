@@ -75,16 +75,10 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	return vars, secret, nil
 }
 
-// positionals are a command's positional arguments in order.
+// positionals are a command's positional arguments in the order taken
+// (commandspec.PositionalArgs, which help and describe read too).
 func positionals(c *commandspec.Command) []*commandspec.Arg {
-	var out []*commandspec.Arg
-	for _, a := range c.Args {
-		if a.Positional > 0 {
-			out = append(out, a)
-		}
-	}
-	slices.SortFunc(out, func(x, y *commandspec.Arg) int { return x.Positional - y.Positional })
-	return out
+	return commandspec.PositionalArgs(c)
 }
 
 func boolInt(b bool) int {

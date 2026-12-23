@@ -37,7 +37,7 @@ func sharedState() map[string]any {
 		"CommaValues": commandspec.CommaValues, "CustomFlagValues": commandspec.CustomFlagValues,
 		"DefaultHTTPExits": commandspec.DefaultHTTPExits, "DefaultVerbs": commandspec.DefaultVerbs, "ExitNames": commandspec.ExitNames,
 		"FormatKindValues": commandspec.FormatKindValues, "GlobalFlagValues": commandspec.GlobalFlagValues, "EverywhereFlags": commandspec.EverywhereFlags, "HintConfirmVerbs": commandspec.HintConfirmVerbs,
-		"HintSecretWords": commandspec.HintSecretWords, "KVStyleValues": commandspec.KVStyleValues, "KindValues": commandspec.KindValues,
+		"HintSecretWords": commandspec.HintSecretWords, "HintSecretKeys": commandspec.HintSecretKeys, "KVStyleValues": commandspec.KVStyleValues, "KindValues": commandspec.KindValues,
 		"ModeValues": commandspec.ModeValues, "PagingStyleValues": commandspec.PagingStyleValues, "PagingValues": commandspec.PagingValues,
 		"MatchKinds": commandspec.MatchKinds, "PrettyValues": commandspec.PrettyValues, "ScalarKinds": commandspec.ScalarKinds,
 		"SecretsValues": commandspec.SecretsValues, "TimeValues": commandspec.TimeValues,

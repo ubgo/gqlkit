@@ -208,10 +208,12 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) (positional, flags []any) {
 	flags = []any{}
 	words := !inv.ours[cc]
-	for _, a := range c.Args {
-		if a.Positional > 0 && words {
+	if words {
+		for _, a := range positionals(c) {
 			positional = append(positional, a.Name)
 		}
+	}
+	for _, a := range c.Args {
 		if f := inv.describeArg(a, inv.flagMounts[cc]); f != nil {
 			if a.Positional > 0 && words {
 				// The flag is the second way in: the word at that position.
@@ -219,6 +221,17 @@ func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) 
 			}
 			flags = append(flags, f)
 		}
+	}
+	if ff, ok := commandspec.CommandFormatFlag(inv.list, c); ok {
+		f := newObject()
+		f.Set("flag", ff.Name)
+		if ff.Short != "" {
+			f.Set("short", ff.Short)
+		}
+		f.Set("kind", commandspec.ArgString)
+		f.Set("choices", ff.Formats)
+		f.Set("doc", ff.Doc())
+		flags = append(flags, f)
 	}
 	if c.Custom != nil {
 		for _, p := range c.Custom.Positional {
@@ -342,8 +355,11 @@ func (inv *invocation) describeOutput(c *commandspec.Command) *output.Object {
 	if c.Output != nil && len(c.Output.Columns) > 0 {
 		o.Set("columns", c.Output.Columns)
 	}
-	if c.Output != nil && c.Output.FormatFlag != "" {
-		o.Set("formatFlag", c.Output.FormatFlag)
+	if f, ok := commandspec.CommandFormatFlag(inv.list, c); ok {
+		o.Set("formatFlag", f.Name)
+		if f.Short != "" {
+			o.Set("formatShort", f.Short)
+		}
 	}
 	if len(c.SecretPaths) > 0 {
 		o.Set("secretPaths", c.SecretPaths)

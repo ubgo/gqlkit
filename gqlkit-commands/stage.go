@@ -75,8 +75,10 @@ func (inv *invocation) stageFor(c *commandspec.Command, list bool) (*stage, erro
 // command's columns do not fit (one value per line, as in a pipe).
 func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, error) {
 	name, compact, jqJSON, byDefault := "", false, false, false
-	if c != nil && c.Output != nil && c.Output.FormatFlag != "" {
-		name = inv.flags.String(c.Output.FormatFlag)
+	if c != nil {
+		if f, ok := commandspec.CommandFormatFlag(inv.list, c); ok {
+			name = inv.flags.String(f.Name)
+		}
 	}
 	if err := inv.formatFlagsAgree(c, name); err != nil {
 		return format{}, err
@@ -527,7 +529,12 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 	out.Set("kind", cl.kind)
 	out.Set("document", cl.doc)
 	out.Set("variables", redactVars(cl.vars, cl.secretVars))
-	if msg, need, err := inv.confirmMessage(c, cl); err == nil && need {
+	msg, need, err := inv.confirmMessage(c, cl)
+	if err != nil {
+		// The real run fails there too: the dry run says so.
+		return err
+	}
+	if need {
 		out.Set("confirm", msg)
 	}
 	return output.WriteJSONLine(inv.app.out, out)

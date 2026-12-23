@@ -51,6 +51,9 @@ func render(m *Model, extra []string, flags commandspec.LlmsOptions) (map[string
 		if !isFileName(name) {
 			continue
 		}
+		if err := plainFileName(name); err != nil {
+			return nil, fmt.Errorf("template %q: %w", name, err)
+		}
 		var buf bytes.Buffer
 		if err := t.ExecuteTemplate(&buf, name, m); err != nil {
 			return nil, fmt.Errorf("template %s: %w", name, err)
@@ -69,6 +72,9 @@ func render(m *Model, extra []string, flags commandspec.LlmsOptions) (map[string
 		files[name] = out
 	}
 	if m.App.Name != "" && m.Agents.LlmsTxt != nil && *m.Agents.LlmsTxt != "" {
+		if err := plainFileName(*m.Agents.LlmsTxt); err != nil {
+			return nil, fmt.Errorf("Agents.LlmsTxt %q: %w", *m.Agents.LlmsTxt, err)
+		}
 		flags.Gaps = commandspec.ListFlagGaps(m.List, flags.Flags, flags.ClashPrefix)
 		flags.BuildTime = true
 		files[*m.Agents.LlmsTxt] = []byte(commandspec.LlmsWith(m.List, flags))
@@ -79,7 +85,23 @@ func render(m *Model, extra []string, flags commandspec.LlmsOptions) (map[string
 // isFileName reports whether a template is a file to write: its name has
 // an extension and is not a template file's own name.
 func isFileName(name string) bool {
-	return strings.Contains(name, ".") && !strings.HasSuffix(name, ".tmpl") && !strings.ContainsAny(name, "/\\ ")
+	return strings.Contains(name, ".") && !strings.HasSuffix(name, ".tmpl")
+}
+
+// plainFileName refuses a file name the generator cannot write into
+// Config.Output as it is: a folder in it ("sub/notes.txt", "../x.txt", an
+// absolute path), a blank, or only dots. Every file goes into Output
+// itself: a .go file in a folder below would be another package.
+func plainFileName(name string) error {
+	switch {
+	case strings.ContainsAny(name, "/\\"):
+		return fmt.Errorf("a file name with a folder; every file is written into Config.Output itself, so name it without one")
+	case strings.ContainsAny(name, " \t\n"):
+		return fmt.Errorf("a file name with a blank")
+	case strings.Trim(name, ".") == "":
+		return fmt.Errorf("not a file name")
+	}
+	return nil
 }
 
 // numbered prefixes each line with its number, for a parse error.

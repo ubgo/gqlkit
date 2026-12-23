@@ -76,7 +76,7 @@ A widget's data in a file format (csv or json).
 - `--output` string, required
 - `--workspace` value workspaceId
 
-`--output` is the API's argument; the runner's is `--x-output` here.
+`--output` is the API's argument; the runner's is `--x-output` (-o) here.
 
 ### `widgets widget list`
 

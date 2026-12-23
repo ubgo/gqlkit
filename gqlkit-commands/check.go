@@ -4,10 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
-	"text/template"
 
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -94,86 +91,13 @@ func (a *App) registered() []string {
 	return out
 }
 
-// expressions parses every jq path and template of the list.
+// expressions parses every jq path and template of the list, and refuses
+// the command globs and ListVerb that name no command: the checks the
+// generator runs (commandspec.CheckExpressions, CheckGlobs), for a list
+// written or changed by hand.
 func (a *App) expressions() error {
-	x := &exprCheck{}
-	l := a.list
-	x.formats("", l.Output.Formats)
-	x.jq("Errors.CodePath", l.Errors.CodePath)
-	for _, name := range sortedKeys(l.Values) {
-		if fb := l.Values[name].Fallback; fb != nil {
-			x.jq("value "+name+": Fallback.Pick", fb.Pick, sortedKeys(l.Values)...)
-		}
-	}
-	for _, name := range sortedKeys(l.Arguments) {
-		if r := l.Arguments[name].Resolve; r != nil {
-			x.jq("resolver "+name+": Pick", r.Pick, r.Uses...)
-		}
-	}
-	for _, c := range l.Commands {
-		x.command(c)
-	}
-	if len(x.errs) > 0 {
-		return errors.New(errPrefix + strings.Join(x.errs, "\n"))
+	if err := errors.Join(commandspec.CheckExpressions(a.list), commandspec.CheckGlobs(a.list)); err != nil {
+		return errors.New(errPrefix + err.Error())
 	}
 	return nil
-}
-
-// exprCheck collects the jq paths and templates that do not parse.
-type exprCheck struct{ errs []string }
-
-// jq records expr when it does not parse with the given $variables.
-func (x *exprCheck) jq(where, expr string, vars ...string) {
-	if expr == "" {
-		return
-	}
-	if err := jqx.Check(expr, vars...); err != nil {
-		x.errs = append(x.errs, where+": "+err.Error())
-	}
-}
-
-// columns checks the paths of columns that are not Go functions.
-func (x *exprCheck) columns(where string, cols []commandspec.Column) {
-	for _, c := range cols {
-		if c.Func == nil {
-			x.jq(where+": column "+c.Title, c.Path)
-		}
-	}
-}
-
-// formats checks the paths and templates of named formats.
-func (x *exprCheck) formats(where string, defs map[string]*commandspec.Format) {
-	for _, name := range sortedKeys(defs) {
-		f, at := defs[name], where+"format "+name
-		x.columns(at, f.Columns)
-		x.jq(at+": From", f.From)
-		x.jq(at+": Path", f.Path)
-		for _, item := range []string{f.Key, f.Value} {
-			if strings.HasPrefix(item, ".") {
-				x.jq(at, item)
-			}
-		}
-		if _, err := template.New(name).Parse(f.Text); err != nil {
-			x.errs = append(x.errs, at+": "+err.Error())
-		}
-	}
-}
-
-// command checks one command's output, confirmation and paging paths.
-func (x *exprCheck) command(c *commandspec.Command) {
-	at := "command " + c.Name + ": "
-	if c.Output != nil {
-		x.columns(at+"Output", c.Output.Columns)
-		x.jq(at+"Output.From", c.Output.From)
-		x.formats(at, c.Output.Define)
-	}
-	if c.Confirm != nil {
-		x.jq(at+"Confirm.When", c.Confirm.When)
-	}
-	if p := c.Paging; p != nil {
-		x.jq(at+"Paging.Items", p.Items)
-		x.jq(at+"Paging.Next", p.Next)
-		x.jq(at+"Paging.HasNext", p.HasNext)
-		x.jq(at+"Paging.TotalPages", p.TotalPages)
-	}
 }

@@ -21,7 +21,7 @@ const (
 
 // Summary is what a generation reports, for the caller to print (Text), so
 // a wrong guess shows at once: the paged commands and their style, the
-// list-like commands left unpaged (each fetches once, as the server
+// list-like queries left unpaged (each fetches once, as the server
 // answers), hints (shapes and names a hook could act on; a hint changes
 // nothing) and notes (a flag or command renamed because its name was
 // taken, an API argument that keeps a translation flag's name, a skipped
@@ -118,13 +118,13 @@ func (g *generator) finishSummary() {
 		switch {
 		case c.Paging != nil:
 			s.Paged = append(s.Paged, SummaryPaged{Command: c.Name, Field: c.Field, Style: c.Paging.Style})
-		case op.ListLike || g.pageLike(c, sh):
+		case op.Kind == commandspec.KindQuery && (op.ListLike || g.pageLike(c, sh)):
+			// A mutation is never paged: "not paged" would read as a gap.
 			s.Unpaged = append(s.Unpaged, SummaryCommand{Command: c.Name, Field: c.Field})
 		}
 		g.hintShape(op, c, sh, hint)
 		g.hintRows(op, c, hint)
-		_, verb := g.commandName(op)
-		if op.Kind == commandspec.KindMutation && c.Confirm == nil && slices.Contains(commandspec.HintConfirmVerbs, verb) {
+		if op.Kind == commandspec.KindMutation && c.Confirm == nil && commandspec.DestructiveVerb(fieldWords(op.Name)) != "" {
 			hint(c, HintConfirm, fmt.Sprintf("%s looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}", op.Name))
 		}
 		hintSecrets(c, hint)
@@ -212,12 +212,13 @@ func hintSecrets(c *commandspec.Command, hint hintFunc) {
 	}
 }
 
-// looksSecret reports whether a name ends in one of HintSecretWords and is
-// not a paging token.
+// looksSecret reports whether a name reads like a secret
+// (commandspec.SecretName: apiKey, adminPassword, pin) and is not a
+// paging token.
 func looksSecret(name string) bool {
 	words := commandspec.CamelWords(name)
 	pageToken := len(words) > 1 && slices.Contains([]string{"next", "page", "continuation", "cursor"}, words[len(words)-2])
-	return len(words) > 0 && !pageToken && slices.Contains(commandspec.HintSecretWords, words[len(words)-1])
+	return !pageToken && commandspec.SecretName(words)
 }
 
 // hintSecretInputs hints at a whole-object or JSON input argument whose
@@ -268,9 +269,16 @@ func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen
 	*walked++
 	seen[def.Name] = true
 	defer delete(seen, def.Name)
+	// A type is named like a secret where a run of its words is one
+	// (ApiKeyInput, SecretValue).
 	secretWord := func(name string) bool {
 		words := commandspec.CamelWords(name)
-		return slices.ContainsFunc(words, func(w string) bool { return slices.Contains(commandspec.HintSecretWords, w) })
+		for i := range words {
+			if commandspec.SecretName(words[:i+1]) {
+				return true
+			}
+		}
+		return false
 	}
 	var out []string
 	for _, f := range def.Fields {

@@ -240,9 +240,9 @@ func ownFlags(l *List, c *Command) []ownFlag {
 				out = append(out, ownFlag{"argument " + a.Name, a.Flag, a.Short})
 			}
 		}
-		if c.Output != nil && c.Output.FormatFlag != "" {
-			out = append(out, ownFlag{"Output.FormatFlag", c.Output.FormatFlag, c.Output.FormatShort})
-		}
+	}
+	if f, ok := CommandFormatFlag(l, c); ok {
+		out = append(out, ownFlag{"Output.FormatFlag", f.Name, f.Short})
 	}
 	if c.Custom != nil {
 		for _, name := range slices.Sorted(maps.Keys(c.Custom.Flags)) {

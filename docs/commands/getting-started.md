@@ -20,7 +20,7 @@ From nothing to a working command line for a GraphQL API: a small generator prog
 
 ## Before you start
 
-- Go 1.25 or newer, and this repo cloned (for `mockapi` and its schema). [Task](https://taskfile.dev) is optional; each `task` line says what it runs.
+- Go 1.25 or newer, and this repo cloned as `gqlkit` (for `mockapi` and, until the next release this page needs, the modules). [Task](https://taskfile.dev) is optional.
 - The finished program is [`examples/commands/start/`](../../examples/commands/start/README.md): the two files below are its files, and its test runs every command on this page against mockapi and compares the output with this page.
 - Every output block is from a real run on a terminal, unless the command ends in `| cat` (a pipe) or `< /dev/null` (no terminal on stdin). The age column (`23mo ago`) is counted from the day the page was made.
 
@@ -36,13 +36,14 @@ It serves GraphQL at `http://localhost:8081/query`. It does not check tokens, an
 
 ## Step 2 — Write gen/main.go
 
-The commands are generated, not written: a Go program of your own reads the schema and writes a Go package with every command in it. Make a folder for the app and copy the schema next to it:
+The commands are generated, not written: a Go program of your own reads the schema and writes a Go package with every command in it. From the repo root, make a folder beside the clone and copy the schema there:
 
 ```sh
-mkdir acme && cd acme
-cp ../mockapi/graph/schema.graphqls .
+cd .. && mkdir acme && cd acme
+export GOWORK=off   # even under a go.work
+cp ../gqlkit/mockapi/graph/schema.graphqls .
 go mod init example.com/acme
-go get github.com/ubgo/gqlkit/gqlkit github.com/ubgo/gqlkit/gqlkit-commands github.com/spf13/cobra
+go mod edit -replace=github.com/ubgo/gqlkit/gqlkit=../gqlkit/gqlkit -replace=github.com/ubgo/gqlkit/gqlkit-commands=../gqlkit/gqlkit-commands
 ```
 
 Then `gen/main.go`, which starts with `package main` and its doc comment. First the call and the config:
@@ -127,6 +128,12 @@ func shape(m *commandgen.Model) error {
 
 Nothing is paged, confirmed or secret unless a hook says so, and there is no server address or token here: those are the app's (Step 4). Every option and default is in the [generator reference](generator.md).
 
+Then add what `gen/main.go` imports:
+
+```sh
+go mod tidy
+```
+
 ## Step 3 — Generate the command list
 
 ```console
@@ -137,7 +144,7 @@ not paged (fetched once, as the server answers):
   user list (users)
 ```
 
-The summary says which commands are paged and which lists are fetched once, so a forgotten list shows here ([the summary](paging.md#the-summary)). Two files land in `cmdlist/`, both to commit: `commands_gen.go` (a `List()` function that builds every command with its defaults filled in) and `llms.txt` (a page for AI agents, also printed by `acme describe --llms`).
+The summary says what is paged and what is fetched once, so a forgotten list shows ([the summary](paging.md#the-summary)). Two files land in `cmdlist/`, both to commit: `commands_gen.go` (a `List()` function) and `llms.txt` (a page for AI agents, also `acme describe --llms`).
 
 A mistake in a hook fails the run and names the command: a document the schema refuses, two commands with one name, an error a hook returns (`gen: hook: ...`).
 
@@ -182,9 +189,10 @@ func run(args []string, opts commands.Options) int {
 ```
 <!-- /ds:block hash=f8fccb -->
 
-That is the whole program. `commands.MustMount` adds every generated command under the root. `commands.HTTPSender` sends one POST of `{query, variables}` after the function adds what each request needs, here a token from `ACME_TOKEN`. `app.Run` returns the exit code. `run` takes `commands.Options` only so the example's test can give its own streams, terminal and clock; your `main` can mount and run in one place.
+That is the whole program. `commands.MustMount` adds every generated command under the root. `commands.HTTPSender` sends one POST of `{query, variables}`; its function adds a token from `ACME_TOKEN`. `app.Run` returns the exit code. `run` takes `commands.Options` only for the example's test.
 
 ```sh
+go mod tidy
 go build -o acme .
 ```
 
@@ -270,7 +278,7 @@ $ ACME_TOKEN=tok_alice ./acme request-header Authorization
 "Bearer tok_alice"
 ```
 
-Where a token comes from is the app's choice (an env var, a keychain, its own `login` command). Keep it off the command line, so it never lands in shell history or `ps`. The [acme example](example-walkthrough.md#maingo) adds a `--host` flag to its root as well.
+Where a token comes from is the app's choice (an env var, a keychain, a `login` command); keep it off the command line, out of shell history and `ps`.
 
 ## Step 7 — Change data
 
@@ -386,7 +394,8 @@ $ go run . user list | cat
 - **`--jq` with `-o table`.** A table named on the line keeps the command's columns, so a filter that changes the rows' shape (`.[] | .text`) fails there; leave `-o` out and the results print as JSON.
 - **A terminal and a pipe print differently.** A single object is indented on a terminal and compact in a pipe; an error adds a line for people (`acme: ...`) before the JSON line on a terminal. A script reads stdout as JSON and the last line of stderr.
 - **Stale generated code.** `cmdlist/` is written only by `go run ./gen`. After the schema changes, regenerate and commit; the example's freshness test (`gen/main_test.go`) fails until you do. Copy the test.
-- **`go mod tidy` before the first generate.** `main.go` imports `cmdlist/`, which only `go run ./gen` writes, so tidy fails until then: generate first, then tidy.
+- **A `go.work` above the app.** `go run ./gen` says the folder is not in the workspace: keep Step 2's `export GOWORK=off` in that shell.
+- **`go mod tidy` before the first generate.** `main.go` imports `cmdlist/`, which only `go run ./gen` writes, so tidy it after Step 3, as Step 4 does.
 - **A rename or edit that names a missing field.** `m.Edit`, `m.Rename` and `m.Positional` fail the run when the schema no longer has the field or argument, naming it. Read the error; do not wrap it away.
 - **`todo delete` in a script.** Without a terminal it exits 10 and sends nothing until you pass `--yes`.
 - **A token on the command line.** Give the app no token flag; read it from the environment or a keychain, as `main.go` does.

@@ -1,6 +1,6 @@
 # Command lines from a GraphQL schema
 
-gqlkit turns a GraphQL API into a scriptable command line with no hand-written code per command. A small Go program of yours (`gen/main.go`) calls the generator library, `commandgen.Generate`, which reads the schema and writes Go code that builds a command list; the `gqlkit-commands` module mounts that list under your app's own root command. The generated part only translates: command-line input into a GraphQL request, and the answer into JSON, tables, YAML or other formats, with paging, documented exit codes and a machine-readable description for AI agents.
+gqlkit turns a GraphQL API into a scriptable command line, no hand-written code per command. A small Go program of yours (`gen/main.go`) calls the generator library, `commandgen.Generate`, which reads the schema and writes Go code that builds a command list; the `gqlkit-commands` module mounts that list under your app's own root command. The generated part translates input into a GraphQL request, and the answer into JSON, tables or YAML, with paging, fixed exit codes and a description for AI agents.
 
 ![acme todo list as a table, a custom command as YAML, and --jq](screenshots/table-output.png)
 
@@ -14,7 +14,7 @@ The screenshots show `acme`, the [example app](example-walkthrough.md).
 
 A GraphQL API usually gets its command line late and by hand: a command per operation, flags per argument, token handling, output formats, paging, error messages. Every schema change means more code, and every command line handles tokens, errors and exit codes differently, so scripts and AI agents guess.
 
-With the generator the schema is the source: every operation you include becomes a command with a flag per argument, and a schema change is one regenerate away. The generated commands of every app behave the same: a secret argument never travels in argv, output is JSON in a pipe (unless the app or the command names another default), an error is one JSON line on stderr, exit codes are fixed, nothing prompts without a terminal, and `describe --json` lists every command.
+The schema is the source: each operation becomes a command with a flag per argument; a schema change is one regenerate away. Every app's generated commands behave alike: a secret argument never travels in argv, output is JSON in a pipe (unless the app or the command names another default), an error is one JSON line on stderr, exit codes are fixed, nothing prompts without a terminal, and `describe --json` lists every command.
 
 ## What the app owns
 
@@ -81,4 +81,4 @@ go get github.com/ubgo/gqlkit/gqlkit            # the generator (commandgen), us
 go get github.com/ubgo/gqlkit/gqlkit-commands   # the runner your app imports
 ```
 
-The first releases are `github.com/ubgo/gqlkit/gqlkit` v0.14.2 (the first with `commandgen` and `commandspec`) and `github.com/ubgo/gqlkit/gqlkit-commands` v0.1.0. The runner depends on `github.com/spf13/cobra` and on the `gqlkit` module for the shared list types (`commandspec`), never the other way round. There is no `gqlkit` subcommand for command lines: the generator is the library.
+These pages need the next release; until then, `replace` both by a clone ([Getting started](getting-started.md#step-2--write-genmaingo)). The first releases are `github.com/ubgo/gqlkit/gqlkit` v0.14.2 (the first with `commandgen` and `commandspec`) and `github.com/ubgo/gqlkit/gqlkit-commands` v0.1.0. The runner depends on `github.com/spf13/cobra` and on the `gqlkit` module for the shared list types (`commandspec`), never the other way round. There is no `gqlkit` subcommand for command lines: the generator is the library.

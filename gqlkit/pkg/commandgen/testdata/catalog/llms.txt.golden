@@ -57,7 +57,7 @@ A document rendered in a format: output is the API's own argument.
 - `--id` string, required
 - `--output` string: Format the server renders: html or text.
 
-`--output` is the API's argument; the runner's is `--cli-output` here.
+`--output` is the API's argument; the runner's is `--cli-output` (-o) here.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -161,7 +161,7 @@ Approve a refund; yes is the API's own acknowledgement flag.
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
 - `--yes` bool: Acknowledge the refund policy.
 
-`--yes` is the API's argument; the runner's is `--cli-yes` here.
+`--yes` is the API's argument; the runner's is `--cli-yes` (-y) here.
 
 Asks before running; pass --cli-yes without a terminal (else exit 10).
 

@@ -3,7 +3,6 @@ package commands
 import (
 	"encoding/json"
 	"errors"
-	"path"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -65,13 +64,7 @@ func matchCommand(globs []string, name string) bool {
 	return matched || (onlyExcludes && len(globs) > 0)
 }
 
-func globMatch(glob, name string) bool {
-	if glob == "*" {
-		return true
-	}
-	ok, _ := path.Match(glob, name)
-	return ok
-}
+func globMatch(glob, name string) bool { return commandspec.GlobMatch(glob, name) }
 
 // runBeforeHooks runs the before hooks of a call on a copy of its
 // variables and keeps their changes, except to a secret the hook did not
