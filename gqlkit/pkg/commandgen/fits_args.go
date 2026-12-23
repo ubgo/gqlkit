@@ -193,6 +193,9 @@ func (g *generator) sendsFit(c *commandspec.Command, a *commandspec.Arg) []error
 	if wrong {
 		return one(misfit(setting, "it sends %s, and the type is %s", says, t.String()))
 	}
+	if err := g.kindFits(c, a, named, t); err != nil {
+		return one(err)
+	}
 	for _, s := range texts {
 		if len(named.Enum) > 0 && !slices.Contains(named.Enum, s) {
 			verb := map[string]string{"Bool": "sends", "Choices": "has"}[setting]
@@ -204,6 +207,31 @@ func (g *generator) sendsFit(c *commandspec.Command, a *commandspec.Arg) []error
 	}
 	if a.List && t.Elem == nil && named.Kind != kindAny || a.List && t.Elem == nil && slices.Contains(builtinScalars, t.Name()) {
 		return one(misfit("List", "it sends a list, and the type is %s", t.String()))
+	}
+	return nil
+}
+
+// kindFits checks the kinds whose values may still not be of the type: one
+// no value of which is, or an error a note is made of where some are.
+func (g *generator) kindFits(c *commandspec.Command, a *commandspec.Arg, named *jqValue, t *ast.Type) error {
+	setting, _, _ := whatSends(a)
+	plain := named.Kind != kindAny && named.Kind != kindObject || named.Scalar // a built-in scalar or an enum
+	switch {
+	case setting == "Choices" && len(a.Choices) == 0:
+		return misfit("Kind enum", "it has no Choices, so every value is refused")
+	case !plain || setting != "Kind "+a.Kind:
+	case a.Kind == commandspec.ArgObject:
+		err := misfit(setting, "it sends a JSON object, and the type is %s", t.String())
+		if hooked(g.list.Hooks.Before, c) || c.Custom != nil {
+			return softError{err, "Go code must make a value of that type of it"}
+		}
+		return err
+	case a.Kind == commandspec.ArgFloat && t.Name() == "Int":
+		return misfit(setting, "the type is %s, which takes whole numbers; use int", t.String())
+	case a.Kind == commandspec.ArgJSON && len(listLevels(t)) <= len("[]"):
+		return softError{misfit(setting, "it sends any JSON value, and the type is %s", t.String()), "only a value of that type is taken; another kind reads the flag as one"}
+	case a.Kind == commandspec.ArgFloat && t.Name() == "ID":
+		return softError{misfit(setting, "it sends a number, and the type is %s", t.String()), "only text or a whole number is taken; use string"}
 	}
 	return nil
 }
