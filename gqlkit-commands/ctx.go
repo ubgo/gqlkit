@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"os"
 	"reflect"
 	"slices"
 	"time"
@@ -15,8 +16,20 @@ import (
 
 // Ctx is what a custom command's handler gets: its input, the app's
 // values, calls with the same sender (auth), hooks and error mapping as
-// generated commands, and output through the selected format.
+// generated commands, and output through the selected format. It is not
+// itself a context.Context (its Value resolves a value of the list): give
+// code that takes one c.Context.
+//
+// A Ctx may be used from several goroutines at once, every method with
+// every other. Calls run in parallel; a lookup several of them need is sent
+// once; a Print, and a question with its answer, is whole before the next
+// one starts, and so is each Write to Stdout or Stderr. The app's own
+// functions (Send, hooks, Options.Value) then run at once too and guard
+// what they share. The handler waits for its goroutines before it returns.
+// Not covered: reading Stdin directly beside ReadSecret or Confirm, and
+// changing a Result another goroutine prints.
 type Ctx struct {
+	// Context is the run's, cancelled on Ctrl-C.
 	context.Context
 	// Args are the positional arguments (before --). On a replaced or
 	// wrapped command, each positional argument is at its place, given as
@@ -206,7 +219,7 @@ func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 	cl := c.inv.admitRaw(c.Name(), commandspec.DocumentKind(doc), doc, vars)
 	// Its answer printed with c.Print is masked by field name: aliases
 	// of this document count.
-	c.inv.written = append(c.inv.written, doc)
+	c.inv.written.add(doc)
 	if c.inv.g.dryRun {
 		return c.inv.printDryRun(&commandspec.Command{}, cl)
 	}
@@ -237,7 +250,7 @@ func (c *Ctx) Name() string {
 // does, so `return c.Print(res)` keeps exit 11.
 func (c *Ctx) Print(v any) error {
 	if r, ok := v.(*Result); ok {
-		return c.inv.printResult(r)
+		return c.inv.printResult(c.command, r)
 	}
 	return c.inv.printValue(c.command, v)
 }
@@ -292,5 +305,17 @@ func (a *App) handlerStderr() io.Writer {
 	if t != nil && t == reflect.TypeOf(a.stdout) && t.Comparable() && a.errOut == a.stdout {
 		return a.out
 	}
-	return a.errOut
+	if _, file := a.errOut.(*os.File); file {
+		return a.errOut // a child process gets the terminal itself
+	}
+	return stderrWriter{a}
+}
+
+// stderrWriter is a stderr that is no file, each write whole: goroutines
+// of a handler and the runner's own notes share it.
+type stderrWriter struct{ app *App }
+
+func (s stderrWriter) Write(p []byte) (n int, err error) {
+	s.app.toStderr(func(w io.Writer) { n, err = w.Write(p) })
+	return n, err
 }

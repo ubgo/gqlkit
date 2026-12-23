@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"errors"
@@ -70,7 +71,9 @@ func (inv *invocation) stageFor(c *commandspec.Command, list bool) (*stage, erro
 			return nil, inv.jqError(err)
 		}
 	}
-	inv.jsonNamed = inv.jsonNamed || !f.byDefault && f.def.Kind == commandspec.FormatJSON
+	if !f.byDefault && f.def.Kind == commandspec.FormatJSON {
+		inv.did.jsonNamed.Store(true)
+	}
 	return &stage{inv: inv, c: c, f: f}, nil
 }
 
@@ -180,11 +183,11 @@ func (s *stage) streams() bool {
 func (s *stage) streamPage(page any, n int) error {
 	items, err := s.maskedItems(keptPage{data: page, n: n})
 	if err != nil {
-		return outputFailed(err)
+		return s.inv.outputFailed(err)
 	}
 	for _, it := range items {
 		if err := output.WriteJSONLine(s.inv.app.out, it); err != nil {
-			return outputFailed(err)
+			return s.inv.outputFailed(err)
 		}
 	}
 	return nil
@@ -213,18 +216,29 @@ func (s *stage) masked(data any, byName bool) any {
 
 // printResult prints a *Result (a generated command's answer, the items a
 // paged run collected, api graphql's data object, a handler's c.Print of
-// a Call), through the stage of its command.
-func (inv *invocation) printResult(r *Result) error {
+// a Call), through the stage of its command. running is the command that
+// runs, whose stage prints a Result the app made. One whose Raw the app
+// wrote prints that (printChanged).
+func (inv *invocation) printResult(running *commandspec.Command, r *Result) error {
+	if r == nil {
+		if inv.g.dryRun {
+			return nil // Ctx.Call gave none: the request is printed
+		}
+		return internal("the app printed a nil Result; Ctx.Call gives one only under --dry-run")
+	}
+	if r.changed() {
+		return inv.printChanged(running, r)
+	}
 	c := r.command
 	s, err := inv.stageFor(c, r.items || c != nil && c.List)
 	if err != nil {
-		return outputFailed(err)
+		return inv.outputFailed(err)
 	}
 	if r.doc != "" {
 		// A Result printed by a handler: its document was not checked
 		// against this format before it was sent.
 		if err := s.beforeSend(r.doc); err != nil {
-			return outputFailed(err)
+			return inv.outputFailed(err)
 		}
 	}
 	if err := s.printResult(r); err != nil {
@@ -236,6 +250,31 @@ func (inv *invocation) printResult(r *Result) error {
 	return nil
 }
 
+// printChanged prints the Raw an app wrote into a Result: as any value of
+// the app's, masked by field name, and where the command's secret paths
+// still lead to one, there too. A partial answer keeps its exit 11.
+func (inv *invocation) printChanged(running *commandspec.Command, r *Result) error {
+	if len(bytes.TrimSpace(r.Raw)) == 0 {
+		return internal("the app printed a Result with no answer; set its Raw to JSON (null for none)")
+	}
+	c, field := r.command, ""
+	if c == nil {
+		c = running
+	}
+	if c != nil && c.Field != "" && !r.items && !commandspec.IsTrue(inv.list.Output.Unwrap) {
+		field = c.Field
+	}
+	// The keys the document gave secret fields count by name.
+	inv.written.add(r.doc)
+	if c != nil {
+		inv.written.add(c.Document)
+	}
+	if err := inv.printAppValue(c, r.Raw, c != nil, field); err != nil || r.partial == nil {
+		return err
+	}
+	return r.partial
+}
+
 func (s *stage) printResult(r *Result) error {
 	// A document selected the answer's objects field by field, unless the
 	// command answers a scalar (a JSON value).
@@ -245,50 +284,68 @@ func (s *stage) printResult(r *Result) error {
 		for _, p := range r.pages {
 			kept, err := s.maskedItems(p)
 			if err != nil {
-				return outputFailed(err)
+				return s.inv.outputFailed(err)
 			}
 			items = append(items, kept...)
 		}
-		return outputFailed(s.print(items, "", records))
+		return s.inv.outputFailed(s.print(items, "", records))
 	}
 	field := ""
 	if s.c != nil && !commandspec.IsTrue(s.inv.list.Output.Unwrap) {
 		field = s.c.Field
 	}
-	return outputFailed(s.print(s.masked(output.Clone(r.data), false), field, records))
+	return s.inv.outputFailed(s.print(s.masked(output.Clone(r.data), false), field, records))
 }
 
 // printValue prints a custom command's raw value (c.Print of anything but
 // a *Result), masked by field name: no document described its shape.
 func (inv *invocation) printValue(c *commandspec.Command, v any) error {
-	inv.seen.answers = append(inv.seen.answers, v)
+	return inv.printAppValue(c, v, false, "")
+}
+
+// printAppValue is printValue under a field (print says where it shows);
+// atPaths: masked at the command's secret paths too.
+func (inv *invocation) printAppValue(c *commandspec.Command, v any, atPaths bool, field string) error {
 	raw, ok := v.(json.RawMessage)
-	if !ok {
+	if ok {
+		raw = bytes.Clone(raw) // seen keeps it
+	} else {
 		b, err := json.Marshal(v)
 		if err != nil {
-			return outputFailed(err)
+			return inv.outputFailed(err)
 		}
 		raw = b
 	}
+	inv.seen.answer(raw)
 	data, err := output.Decode(raw)
 	if err != nil {
-		return outputFailed(err)
+		return inv.outputFailed(err)
 	}
 	_, list := data.([]any)
 	s, err := inv.stageFor(c, list)
 	if err != nil {
-		return outputFailed(err)
+		return inv.outputFailed(err)
 	}
-	return outputFailed(s.print(s.masked(data, true), "", false))
+	if atPaths {
+		data = s.masked(data, false)
+	}
+	return inv.outputFailed(s.print(s.masked(data, true), field, false))
 }
 
-// print writes one masked value through the stage's format, cut to
+// print is draw, whole: another goroutine's print waits.
+func (s *stage) print(data any, field string, records bool) error {
+	s.inv.printing.Lock()
+	defer s.inv.printing.Unlock()
+	return s.draw(data, field, records)
+}
+
+// draw writes one masked value through the stage's format, cut to
 // --limit. A page's items are taken for every format but JSON and YAML.
 // A field (List.Output.Unwrap off) puts the value back under its root
 // field in JSON and YAML when no --jq is given; the other formats, and
 // --jq in every format, read the value itself. records: a document
 // selected the value's objects field by field (output.Options.Records).
-func (s *stage) print(data any, field string, records bool) error {
+func (s *stage) draw(data any, field string, records bool) error {
 	inv, c, f := s.inv, s.c, s.f
 	if _, items := data.([]any); c != nil && c.Paging != nil && !items && f.def.Kind != commandspec.FormatJSON && f.def.Kind != commandspec.FormatYAML && inv.g.jq == "" {
 		// A page run without --all: every format but JSON and YAML prints
@@ -399,10 +456,11 @@ func (s *stage) writeWith(data any, o output.Options) error {
 	return err
 }
 
-// outputFailed is a printing failure after the request was answered: exit
-// 12, so a caller knows the request ran (a mutation changed data) and
-// must not be retried for it.
-func outputFailed(err error) error {
+// outputFailed is a printing failure: exit 12. After an answer a caller
+// must know the request ran (a mutation changed data) and must not be
+// retried for it; where the runner sent nothing (a dry run, describe, a
+// handler's own value) the message says that.
+func (inv *invocation) outputFailed(err error) error {
 	if err == nil {
 		return nil
 	}
@@ -410,7 +468,11 @@ func outputFailed(err error) error {
 	if errors.As(err, &e) && e.Code != commandspec.CodeUsage {
 		return err // exit 11 (partial), an exit 12 already made, and the app's own codes stay
 	}
-	return underPrefix(commandspec.CodeOutputFailed, commandspec.ExitOutputFailed, "the request was answered, but printing it failed: ", err)
+	why := specText("the output could not be printed (no request was sent): ")
+	if inv.did.sent.Load() {
+		why = "the request was answered, but printing it failed: "
+	}
+	return underPrefix(commandspec.CodeOutputFailed, commandspec.ExitOutputFailed, why, err)
 }
 
 // jsonHint is how the person asks for JSON on this command ("-o json"),
@@ -494,8 +556,8 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 		return err
 	}
 	out := newObject()
-	if len(inv.lookups) > 0 {
-		out.Set("lookups", inv.lookups)
+	if lookups := inv.cache.listed(); len(lookups) > 0 {
+		out.Set("lookups", lookups)
 	}
 	out.Set("operation", c.Field)
 	out.Set("kind", cl.kind)

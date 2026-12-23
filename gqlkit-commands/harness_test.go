@@ -219,6 +219,11 @@ func newEnv(t *testing.T, list []byte) *env {
 	return &env{t: t, list: list, fake: newFake(t), token: "tok_test", appValues: map[string]string{}}
 }
 
+// runCommand is a command the app adds, "run", with these flags.
+func runCommand(flags map[string]*commandspec.CustomFlag) *commandspec.Command {
+	return &commandspec.Command{Name: "run", Kind: commandspec.KindCustom, Summary: "Run a case", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: flags}}
+}
+
 // appRoot is the test app's own root command: it has its own persistent
 // --host and --profile flags and a login command, as a real app would.
 func appRoot() *cobra.Command {

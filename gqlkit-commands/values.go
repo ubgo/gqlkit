@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -40,14 +42,18 @@ const pendingPrefix = "$"
 // so the input stage does not read it as the argument's kind (isPending).
 func (inv *invocation) standIn(what string) string {
 	s := pendingPrefix + what
-	inv.standIns[s] = true
+	keep(inv.cache, inv.cache.standIns, s, true)
 	return s
 }
 
 // isPending reports whether v is a stand-in this dry run made.
 func (inv *invocation) isPending(v any) bool {
 	s, ok := v.(string)
-	return ok && inv.standIns[s]
+	if !ok || !strings.HasPrefix(s, pendingPrefix) {
+		return false
+	}
+	_, made := kept(inv.cache, inv.cache.standIns, s)
+	return made
 }
 
 // Command names a lookup request carries (Request.Command, HookCtx.Command
@@ -71,8 +77,8 @@ type resolvedValue struct {
 // value resolves a named value: its flag, the app's Value, its default,
 // its fallback query. With required, a missing value is exit 2
 // naming every source tried.
-func (inv *invocation) value(name string, required bool) (resolvedValue, error) {
-	rv, tried, err := inv.findValue(name, required)
+func (inv *invocation) value(name string, required bool, under ...string) (resolvedValue, error) {
+	rv, tried, err := inv.findValue(name, required, under...)
 	if err != nil || rv.set || !required {
 		return rv, err
 	}
@@ -82,9 +88,14 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 // findValue is value without the not-set error: rv.set is false when no
 // source gave the value, and tried names the sources asked. The fallback
 // lookup runs only withFallback. An error is a real failure (the app's
-// Value failed, the lookup failed).
-func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedValue, tried []specText, err error) {
-	if rv, ok := inv.values[name]; ok && (rv.set || !withFallback) {
+// Value failed, the lookup failed). under are the values whose fallbacks
+// need this one: a value is not looked up with itself.
+func (inv *invocation) findValue(name string, withFallback bool, under ...string) (rv resolvedValue, tried []specText, err error) {
+	if slices.Contains(under, name) {
+		return resolvedValue{}, nil, internal(`the fallback of the value "%s" needs that value`, codeName(name))
+	}
+	defer inv.cache.asking.lock("value " + name)()
+	if rv, ok := kept(inv.cache, inv.cache.values, name); ok && (rv.set || !withFallback) {
 		return rv, nil, nil
 	}
 	v := inv.list.Values[name]
@@ -93,7 +104,7 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 	}
 	set := func(val, src string) (resolvedValue, []specText, error) {
 		rv := resolvedValue{v: val, source: src, set: true}
-		inv.values[name] = rv
+		keep(inv.cache, inv.cache.values, name, rv)
 		return rv, tried, nil
 	}
 	if f := commandspec.OrDefault(v.Flag, ""); f != "" {
@@ -107,20 +118,8 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 	}
 	if inv.app.opts.Value != nil {
 		tried = append(tried, "the app's settings")
-		s, ok, err := inv.app.opts.Value(context.WithValue(inv.ctx, queryKey{}, &queryScope{inv: inv, value: name}), inv.cmd, name)
-		switch {
-		case errors.Is(err, ErrDryRun):
-			// The app looked it up with Query: listed, not sent.
-			rv := resolvedValue{v: inv.standIn("lookup:" + name), source: ValueFromApp, set: true, pending: true}
-			inv.values[name] = rv
-			return rv, tried, nil
-		case err != nil:
-			return resolvedValue{}, tried, err
-		case ok && s != "":
-			if err := utf8Text(specText("value "+name), s); err != nil {
-				return resolvedValue{}, tried, err
-			}
-			return set(s, ValueFromApp)
+		if rv, err := inv.appValue(name); err != nil || rv.set {
+			return rv, tried, err
 		}
 	}
 	if v.Default != nil {
@@ -129,12 +128,12 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 	if v.Fallback != nil && withFallback {
 		tried = append(tried, "a lookup")
 		if inv.g.dryRun {
-			inv.lookups = append(inv.lookups, dryLookup{Fallback: name, Document: inv.shownDocument(v.Fallback.Query)})
+			inv.cache.list(dryLookup{Fallback: name, Document: inv.shownDocument(v.Fallback.Query)})
 			rv := resolvedValue{v: inv.standIn("fallback:" + name), source: ValueFromFallback, set: true, pending: true}
-			inv.values[name] = rv
+			keep(inv.cache, inv.cache.values, name, rv)
 			return rv, tried, nil
 		}
-		s, ok, err := inv.runFallback(v.Fallback)
+		s, ok, err := inv.runFallback(v.Fallback, append(slices.Clone(under), name))
 		if err != nil {
 			return resolvedValue{}, tried, err
 		}
@@ -142,8 +141,28 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 			return set(s, ValueFromFallback)
 		}
 	}
-	inv.values[name] = resolvedValue{}
+	keep(inv.cache, inv.cache.values, name, resolvedValue{})
 	return resolvedValue{}, tried, nil
+}
+
+// appValue asks the app's Options.Value for a value; set is false when it
+// has none. Its ErrDryRun says the app looks it up with Query: listed, not
+// sent.
+func (inv *invocation) appValue(name string) (resolvedValue, error) {
+	s, ok, err := inv.app.opts.Value(context.WithValue(inv.ctx, queryKey{}, &queryScope{inv: inv, value: name}), inv.cmd, name)
+	rv := resolvedValue{v: s, source: ValueFromApp, set: true}
+	switch {
+	case errors.Is(err, ErrDryRun):
+		rv.v, rv.pending = inv.standIn("lookup:"+name), true
+	case err != nil || !ok || s == "":
+		return resolvedValue{}, err
+	default:
+		if err := utf8Text(specText("value "+name), s); err != nil {
+			return resolvedValue{}, err
+		}
+	}
+	keep(inv.cache, inv.cache.values, name, rv)
+	return rv, nil
 }
 
 // scalarString renders a jq result as a value string; "" for null and for
@@ -173,20 +192,12 @@ func textOf(x any) string {
 
 // valueVars is every value already resolved, for $vars in jq and
 // {placeholders} in messages.
-func (inv *invocation) valueVars() map[string]any {
-	out := map[string]any{}
-	for k, rv := range inv.values {
-		if rv.set {
-			out[k] = rv.v
-		}
-	}
-	return out
-}
+func (inv *invocation) valueVars() map[string]any { return inv.cache.known() }
 
 // runFallback runs a value's lookup query; ok is false unless pick yields
 // exactly one value.
-func (inv *invocation) runFallback(fb *commandspec.Fallback) (string, bool, error) {
-	vars, err := inv.docVars(fb.Query, nil)
+func (inv *invocation) runFallback(fb *commandspec.Fallback, under []string) (string, bool, error) {
+	vars, err := inv.docVars(fb.Query, nil, under...)
 	if err != nil {
 		return "", false, err
 	}
@@ -217,7 +228,8 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 		return nil, err
 	}
 	key := doc + "\x00" + string(vb)
-	if data, ok := inv.answers[key]; ok {
+	defer inv.cache.asking.lock("document " + key)()
+	if data, ok := kept(inv.cache, inv.cache.answers, key); ok {
 		return data, nil
 	}
 	ans, err := inv.send(inv.admitRaw(lookupCommand, commandspec.KindQuery, doc, vars))
@@ -225,7 +237,7 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 		return nil, err
 	}
 	data := output.Plain(ans.data)
-	inv.answers[key] = data
+	keep(inv.cache, inv.cache.answers, key, data)
 	return data, nil
 }
 
@@ -265,7 +277,7 @@ func Query(ctx context.Context, document string, vars map[string]any) (json.RawM
 		return nil, internal("Query needs the context the runner gives Options.Value")
 	}
 	if q.inv.g.dryRun {
-		q.inv.lookups = append(q.inv.lookups, dryLookup{Value: q.value, Document: q.inv.shownDocument(document), Variables: q.inv.shownRaw(document, nonNil(vars))})
+		q.inv.cache.list(dryLookup{Value: q.value, Document: q.inv.shownDocument(document), Variables: q.inv.shownRaw(document, nonNil(vars))})
 		return nil, ErrDryRun
 	}
 	data, err := q.inv.lookup(document, nonNil(vars))

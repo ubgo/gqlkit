@@ -99,7 +99,7 @@ type secretSet map[string]bool
 // knownSecrets are the run's secretSet.
 func (inv *invocation) knownSecrets() secretSet {
 	out := secretSet{}
-	for _, s := range inv.seen.secrets {
+	for _, s := range inv.seen.allSecrets() {
 		for _, v := range []string{s, trimNewline(s), strings.TrimSpace(s)} {
 			if v != "" && v != redacted {
 				out[v] = true

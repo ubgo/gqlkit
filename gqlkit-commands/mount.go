@@ -165,6 +165,7 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	if opts.Send == nil {
 		return nil, errors.New(errPrefix + "Options.Send is required: the app sends every request")
 	}
+	opts.Send, opts.Value = soundSender(opts.Send), soundValue(opts.Value)
 	list = commandspec.Clone(list)
 	if list.App.Name == "" {
 		list.App.Name = root.Name()
@@ -238,19 +239,19 @@ func (a *App) Root() *cobra.Command { return a.root }
 
 // Handle registers the handler of a custom command (mode add or replace, as
 // the list declares it) by the command's name.
-func (a *App) Handle(name string, h Handler) { a.handlers[name] = h }
+func (a *App) Handle(name string, h Handler) { a.handlers[name] = soundHandler(h) }
 
 // Wrap registers a wrapper around the generated command name, declared
 // with mode "wrap".
-func (a *App) Wrap(name string, w Wrapper) { a.wrappers[name] = w }
+func (a *App) Wrap(name string, w Wrapper) { a.wrappers[name] = soundWrapper(w) }
 
 // Hook registers a hook by the name the list's Hooks settings use.
 func (a *App) Hook(name string, h Hook, opts ...HookOption) {
-	a.hooks[name] = hookReg{fn: h, secrets: slices.Contains(opts, NeedsSecrets), adds: slices.Contains(opts, AddsFields)}
+	a.hooks[name] = hookReg{fn: soundHook(h), secrets: slices.Contains(opts, NeedsSecrets), adds: slices.Contains(opts, AddsFields)}
 }
 
 // Format registers the renderer of a FormatGo output format by its Name.
-func (a *App) Format(name string, r Renderer) { a.renderers[name] = r }
+func (a *App) Format(name string, r Renderer) { a.renderers[name] = soundRenderer(r) }
 
 func isTTY(v any) bool {
 	f, ok := v.(*os.File)
@@ -310,30 +311,9 @@ func (a *App) Run(args []string) int {
 	}
 	inv.argv = args
 	inv.seen.words = append(inv.seen.words, args...)
-	root := a.root
-	if a.everywhere() {
-		// Commands the app added after Mount, and cobra's help and
-		// completion commands (cobra adds them when it runs, and keeps
-		// them if they are there), take the Everywhere flags too.
-		root.InitDefaultHelpCmd()
-		root.InitDefaultCompletionCmd(args...)
-		inv.mountEverywhere(root)
-	}
-	completing := completionRequest(args)
-	if completing {
-		inv.prepareCompletion(root)
-	}
-	refuseUnknownHelp(root)
-	// cobra adds its completion command when it runs; added here, it and
-	// any group the app added after Mount refuse an unknown word too.
-	root.InitDefaultCompletionCmd(args...)
-	groupsRefuseArgs(root)
-	root.SilenceErrors, root.SilenceUsage = true, true
-	root.SetArgs(args)
-	root.SetIn(a.in)
-	root.SetOut(a.out)
-	root.SetErr(a.errOut)
-	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error { return flagFailure(c, err) })
+	root, completing := a.root, completionRequest(args)
+	a.prepareRoot(args, completing)
+	soundCommands(root)
 	started := false
 	markStarted(root, &started)
 	defer catchSigpipe()()
@@ -341,7 +321,8 @@ func (a *App) Run(args []string) int {
 		return commandspec.ExitOK
 	}
 	cmd, err := inv.runRoot(ctx, root, args)
-	if err == nil || a.pipe.closed {
+	closed, failed := a.pipe.stopped()
+	if err == nil || closed {
 		// A reader of stdout that stopped reading (| head -1) chose to:
 		// the run ends quietly with exit 0, whatever failed after.
 		return commandspec.ExitOK
@@ -357,6 +338,9 @@ func (a *App) Run(args []string) int {
 		// is wrong without it.
 		err = argsFailure(cmd, err)
 	}
+	if failed != nil && !isOurs(err) && errors.Is(err, failed) {
+		err = inv.outputFailed(err)
+	}
 	if ctx.Err() != nil {
 		err = interrupted()
 	}
@@ -365,6 +349,37 @@ func (a *App) Run(args []string) int {
 		a.writeErrorLine(e, a.tty(stderr))
 	}
 	return code
+}
+
+// prepareRoot gives the app's root command what a run needs: the streams,
+// cobra's own commands with the runner's flags, and the runner's checks of
+// the command line.
+func (a *App) prepareRoot(args []string, completing bool) {
+	inv, root := a.inv, a.root
+	// The streams first: cobra's completion command keeps the output it
+	// finds when it is made.
+	root.SetIn(a.in)
+	root.SetOut(a.out)
+	root.SetErr(a.errOut)
+	if a.everywhere() {
+		// Commands the app added after Mount, and cobra's help and
+		// completion commands (cobra adds them when it runs, and keeps
+		// them if they are there), take the Everywhere flags too.
+		root.InitDefaultHelpCmd()
+		root.InitDefaultCompletionCmd(args...)
+		inv.mountEverywhere(root)
+	}
+	if completing {
+		inv.prepareCompletion(root)
+	}
+	refuseUnknownHelp(root)
+	// cobra adds its completion command when it runs; added here, it and
+	// any group the app added after Mount refuse an unknown word too.
+	root.InitDefaultCompletionCmd(args...)
+	groupsRefuseArgs(root)
+	root.SilenceErrors, root.SilenceUsage = true, true
+	root.SetArgs(args)
+	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error { return flagFailure(c, err) })
 }
 
 // execute runs the command line. A panic in the app's code (a handler, a

@@ -408,11 +408,11 @@ $ ./shop activity list --all | wc -l
 
 Items not a list, a non-boolean `HasNext` or a fractional `TotalPages` are exit 1. `c.CallAll` reports a cut in `Result.Partial()`.
 
-A page with data and errors keeps its items; the run goes on to the last page and ends with exit 11 (`partial`):
+A page with data and errors keeps its items; the run goes on to the last page and ends with exit 11 (the server's code, else `partial`):
 
 ```console
 $ ./shop invoice list --all > invoices.ndjson; echo "exit $?"
-{"code":"partial","message":"invoice (not shown) could not be read","exit":11}
+{"code":"INVOICE_UNREADABLE","message":"invoice (not shown) could not be read","exit":11}
 exit 11
 $ sed -n 11,13p invoices.ndjson
 {"id":"inv11","number":"INV-0011"}

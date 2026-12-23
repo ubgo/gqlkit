@@ -417,7 +417,7 @@ func BenchmarkAdmitAnswer(b *testing.B) {
 		b.Run(fmt.Sprintf("document %v", doc != ""), func(b *testing.B) {
 			c := &call{command: "x", field: "projects", doc: doc, types: types}
 			for b.Loop() {
-				if _, err := admitAnswer(c, c.docNode(), &Response{Data: raw}); err != nil {
+				if _, err := admitAnswer(c, c.docNode(), &Response{Data: raw}, false); err != nil {
 					b.Fatal(err)
 				}
 			}

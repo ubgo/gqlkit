@@ -210,7 +210,7 @@ func docExits() []docExit {
 			return runIn(e, "", "drop", "--id", "i1", "--confirm", "i2")
 		}, claims: []docClaim{{"flags.md", "That value, without a terminal; another is "}}},
 		{exit: commandspec.ExitNotFound, run: shopRun(answer("order", `{"data":{"order":null}}`), "order", "get", "o1"), claims: []docClaim{
-			{"README.md", "and a get that finds nothing ("}, {"agents.md", "a query for one object answered `null` is "},
+			{"README.md", "and a get that finds nothing ("}, {"agents.md", "a query for one object answered `null` is "}, {"agents.md", "Ask for something missing ("},
 			{"example-walkthrough.md", "comes back `null` is "}, {"getting-started.md", "single nullable object that comes back `null` "}, {"llms.txt", "A single nullable object answered `null` "},
 		}},
 		{exit: commandspec.ExitNotFound, run: shopRun(failWith("record.not_found", 200), "order", "get", "o1"), claims: []docClaim{
@@ -374,7 +374,7 @@ func docExits() []docExit {
 			{"runner.md", "else a no-echo prompt on a terminal (nothing typed, Ctrl-D: "},
 		}},
 		{exit: commandspec.ExitAPIError, file: "registration_drift_test.go", holds: "el.Code != commandspec.CodeInternal", claims: []docClaim{
-			{"runner.md", "a difference ends every run with "},
+			{"runner.md", "a difference, or a nil function, ends every run with "},
 		}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(*Ctx) error { return errors.New("boom") }, "", "run", "--size", "s"), claims: []docClaim{
 			{"runner.md", "Any other error from a handler is "},

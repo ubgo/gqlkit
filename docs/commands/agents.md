@@ -1,6 +1,6 @@
 # Agents and scripts
 
-What a script or an AI agent can rely on from every generated command, however the app sends requests; each promise has a runner test (`agents_test.go`, `security_test.go`).
+What scripts and AI agents can rely on, however the app sends requests; each promise has a runner test (`agents_test.go`, `security_test.go`).
 
 ## Before you start
 
@@ -26,9 +26,9 @@ The examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acm
 
 - Sign in the way the app says (`acme --help`); acme reads its token from `ACME_TOKEN`.
 - Pipe a secret argument to its `--<flag>-stdin` switch. `--<flag> VALUE` is refused.
-- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. One whose confirmation has a `match` takes `--confirm <value>` instead; one that asks only `sometimes` may run at once: `--dry-run` first. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) every command accepts `-y`.
+- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. One whose confirmation has a `match` takes `--confirm <value>` instead; one that asks only `sometimes` may run at once: `--dry-run` first. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) all accept `-y`.
 - Read stdout as JSON (piped `--all`: NDJSON), stderr's last line as the JSON error.
-- Branch on the [exit code](#exit-codes), not the message.
+- Branch on the [exit code](#exit-codes).
 - `describe --json` lists every command.
 - `--dry-run` shows the request before a change.
 
@@ -83,17 +83,17 @@ $ acme todo creat --text hello
 {"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
 ```
 
-`commands.HTTPSender` keeps a proxy's non-GraphQL error's code and message. A panic in the app's code is exit 1, code `internal`, without its stack. A custom command running another program may end with its exit code and no JSON line.
+`commands.HTTPSender` keeps the code and message of a proxy's non-GraphQL error (a failed status). A panic in the app's code is exit 1, code `internal`, without its stack. A custom command running another program may end with its exit code and no JSON line.
 
 ## Exit codes
 
-The codes are the same in every app, which maps its errors to them with [`Errors`](generator.md#errors); `describe --json` and `llms.txt` list them too:
+The codes are the same in every app, which maps its errors to them with [`Errors`](generator.md#errors); `describe --json` and `llms.txt` list them:
 
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
 | 0 | `ok` | Success, or stdout's reader left early. | Read stdout. |
-| 1 | `api_error` | The API refused the request, or the answer is not GraphQL or has the wrong shape. Also code `hook_failed` (an app hook failed) and `internal` (an app bug). | Read `message`. |
-| 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
+| 1 | `api_error` | The API refused the request, or the answer is not GraphQL (any 2xx status) or has the wrong shape. Also `hook_failed` (an app hook) and `internal` (an app bug). | Read `message`. |
+| 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, unreadable files or stdin, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
 | 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |
 | 5 | `not_found` | A mapped code, a lookup that found nothing, or a query for a single object answered `null`. | Treat as absent. |
@@ -102,8 +102,8 @@ The codes are the same in every app, which maps its errors to them with [`Errors
 | 8 | `unavailable` | Server unreachable, timeout, HTTP 5xx. | Retry later. |
 | 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
 | 10 | `confirmation_required` | No `--yes` (or right `--confirm`) without a terminal, or the answer was no. | Re-run with the flag the message names, if intended. |
-| 11 | `partial` | Data and errors came back; the data is printed. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data, report the errors. |
-| 12 | `output_failed` | The request ran, but printing its answer failed (a key the style cannot write). | Do not retry a change; read it with `-o json`. |
+| 11 | `partial` | Data and errors came back; the data is printed. `code` is the server's, if any. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data, report the errors. |
+| 12 | `output_failed` | The request ran, but printing its answer failed (a key the style cannot write, a full disk). `message` says when no request was sent (`describe`, a dry run). | Do not retry a change; read it with `-o json`. |
 | 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
 | 130 | `interrupted` | Ctrl-C, also at a prompt ([output](example-walkthrough.md#errors-and-exit-codes)). | |
 | 128+n | | A program run by a custom command was killed by signal n. | |
@@ -112,7 +112,7 @@ The runner never retries.
 
 ## Discover commands with describe
 
-`describe --json` prints every command (kind, operation, flags, positionals, confirmation, formats, columns, paging), the translation flags as the app named them, values, groups and exit codes. A command's `runnerFlags` are the translation flags it has (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
+`describe --json` prints every command (kind, operation, flags, positionals, confirmation, formats, columns, paging), the translation flags as the app named them, values, groups and exit codes. A command's `runnerFlags` are its translation flags (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
 
 ```console
 $ acme describe --json todo stats
@@ -144,7 +144,7 @@ The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/comman
 
 ### Which llms.txt to publish
 
-Publish `cmdlist/llms.txt` with the binary, which prints it too (`describe --llms`). They agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and the mask mode.
+Publish `cmdlist/llms.txt` with the binary. It agrees with `describe --llms` when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and the mask mode.
 
 ### Ship it as an agent skill
 
@@ -178,10 +178,10 @@ Always:
   {"code":"usage","message":"--message is secret and cannot be given on the command line; use --message-stdin or run on a terminal to be asked.","exit":2}
   ```
 - **One reader of stdin.** Two stdin readers (`--<flag>-stdin`, `-`) are exit 2 before either reads.
-- **No secret in errors.** None shows ([limits](../choosing/commands-secrets.md#what-an-error-line-hides)).
+- **No secret in errors** ([limits](../choosing/commands-secrets.md#what-an-error-line-hides)).
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's print, unless `--show-secrets` ([settings](output.md#step-7--mark-secret-answer-fields)).
 - **A mask mode for agents.** `Options.MaskSecrets` lets an agent switch on (`ACME_AGENT=1`) masking of every secret field, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
-- **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secrets, [those in a document](input.md#secrets-in-a-document) too, as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
+- **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secrets, [those in a document](input.md#secrets-in-a-document) too, as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`: the app's sender [logs no answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
 - **Tokens are the app's.** The runner prints none; errors hide what `HTTPSender` sends.
 
 ## Calls the commands do not cover
@@ -199,7 +199,7 @@ An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.
 
 ## Try it
 
-Ask for something missing; branch on the exit code (5), not the message:
+Ask for something missing (exit 5):
 
 ```console
 $ acme user get 7

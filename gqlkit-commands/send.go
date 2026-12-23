@@ -12,6 +12,7 @@ import (
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -116,10 +117,11 @@ func (inv *invocation) send(c *call) (*answer, error) {
 		return nil, err
 	}
 	req := Request{Command: c.command, Operation: c.field, Kind: c.kind, Document: c.doc, Variables: nonNil(vars), Sensitive: c.sensitive}
-	inv.seen.answers = append(inv.seen.answers, req.Variables)
-	inv.seen.docs = append(inv.seen.docs, req.Document)
+	inv.seen.answer(output.Clone(req.Variables))
+	inv.seen.docs.add(req.Document)
 	inv.seen.secretVars(c.vars, c.secretVars)
 	inv.seen.secretVars(req.Variables, c.secretVars)
+	inv.did.sent.Store(true)
 	resp, err := inv.app.opts.Send(inv.ctx, inv.cmd, req)
 	if err != nil {
 		return nil, inv.sendError(err)
@@ -127,7 +129,11 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	if resp == nil {
 		return nil, failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "the sender returned no answer")
 	}
-	inv.seen.answers = append(inv.seen.answers, resp.Data)
+	got := resp.Data
+	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
+		got = bytes.Clone(got) // a hook may write into it
+	}
+	inv.seen.answer(got)
 	// The after hooks see the variables that were sent.
 	sent := *c
 	sent.vars = vars
@@ -218,16 +224,21 @@ func nonNil(m map[string]any) map[string]any {
 // checks what they made of it (hookedAnswer) and maps GraphQL errors. An
 // answer with errors (or a failed status) and data of the wrong shape is
 // the server's error: the hooks get null for its data, never a shape the
-// document does not say.
+// document does not say. An answer with neither data nor errors is no
+// GraphQL answer (the spec asks for one of them): the run must not go on as
+// if the request was done or found nothing.
 func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 	failed := len(resp.Errors) > 0 || resp.Status >= http.StatusMultipleChoices
 	n := c.docNode()
-	data, err := admitAnswer(c, n, resp)
+	data, err := admitAnswer(c, n, resp, failed)
 	if err != nil {
 		if !failed {
 			return nil, err
 		}
 		resp.Data = json.RawMessage("null")
+	}
+	if data == nil && !failed {
+		return nil, noAnswer(resp.RequestID)
 	}
 	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
 		before := bytes.Clone(resp.Data) // a hook may write into Data itself
@@ -248,23 +259,40 @@ func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 	}
 	e := inv.mapError(resp, resp.Errors[0])
 	if ans := (&answer{Response: resp, data: data}); ans.rootValue(c) {
-		e.Exit, e.Code = commandspec.ExitPartial, commandspec.CodePartial
+		e.Exit = commandspec.ExitPartial
+		if inv.serverCode(resp.Errors[0]) == "" {
+			e.Code = commandspec.CodePartial
+		}
 		return ans, e
 	}
 	return nil, e
 }
 
-// mapError maps an error (its code at List.Errors.CodePath, else the HTTP
-// status) to an exit code and a message.
-func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
-	code := ""
+// noAnswer is the error of a request that got no GraphQL answer though its
+// HTTP status said success (a gateway's page, an empty 204).
+func noAnswer(requestID string) *Error {
+	e := failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "the answer is not a GraphQL response")
+	e.RequestID = requestID
+	return e
+}
+
+// serverCode is the code the server gave an error (at List.Errors.CodePath);
+// "" when it gave none.
+func (inv *invocation) serverCode(e GraphQLError) string {
 	var plain any
-	if b, err := json.Marshal(first); err == nil {
+	if b, err := json.Marshal(e); err == nil {
 		_ = json.Unmarshal(b, &plain)
 	}
 	if v, ok, _ := jqx.One(inv.list.Errors.CodePath, plain, nil); ok {
-		code = textOf(v)
+		return textOf(v)
 	}
+	return ""
+}
+
+// mapError maps an error (its code at List.Errors.CodePath, else the HTTP
+// status) to an exit code and a message.
+func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
+	code := inv.serverCode(first)
 	status := 0
 	if resp.Status != 0 && resp.Status != http.StatusOK {
 		status = resp.Status
