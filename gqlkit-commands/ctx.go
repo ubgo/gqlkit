@@ -37,7 +37,7 @@ type Ctx struct {
 func (inv *invocation) newCtx(cc *cobra.Command, c *commandspec.Command, args []string) *Ctx {
 	ctx := &Ctx{
 		Context: inv.ctx,
-		Flags:   Flags{cc},
+		Flags:   inv.flagsOf(cc, c),
 		Stdin:   inv.app.in,
 		Stdout:  inv.app.out,
 		Stderr:  inv.app.errOut,
@@ -55,6 +55,16 @@ func (inv *invocation) newCtx(cc *cobra.Command, c *commandspec.Command, args []
 		ctx.Passthrough = nil
 	}
 	return ctx
+}
+
+// flagsOf reads cc's flags; a custom command's declared list flags are
+// split at commas as the list says.
+func (inv *invocation) flagsOf(cc *cobra.Command, c *commandspec.Command) Flags {
+	f := Flags{cc: cc, comma: inv.list.Flags.Lists.Comma}
+	if c != nil && c.Custom != nil {
+		f.custom = c.Custom.Flags
+	}
+	return f
 }
 
 // Value resolves a named value (List.Values) and says where it came from

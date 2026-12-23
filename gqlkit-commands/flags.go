@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -22,7 +23,13 @@ const pflagString = "string"
 
 // Flags reads a command's flags by name; an unknown name, or no command
 // (Ctx.Call), gives the zero value.
-type Flags struct{ cc *cobra.Command }
+type Flags struct {
+	cc *cobra.Command
+	// custom is the custom command's declared flags, whose lists are split
+	// at commas as List.Flags.Lists.Comma says (comma is that setting).
+	custom map[string]*commandspec.CustomFlag
+	comma  string
+}
 
 func (f Flags) lookup(name string) *pflag.Flag {
 	if f.cc == nil {
@@ -64,16 +71,38 @@ func (f Flags) Int(name string) int {
 
 // Strings is a list flag's values. They are read from the flag itself:
 // GetStringArray goes through one line of CSV, where a single "" is lost
-// and a line end inside a value changes.
+// and a line end inside a value changes. A custom command's list flag is
+// split at commas as List.Flags.Lists.Comma says.
 func (f Flags) Strings(name string) []string {
 	fl := f.lookup(name)
 	if fl == nil {
 		return nil
 	}
-	if v, ok := fl.Value.(pflag.SliceValue); ok {
-		return v.GetSlice()
+	v, ok := fl.Value.(pflag.SliceValue)
+	if !ok {
+		return nil
 	}
-	return nil
+	items := v.GetSlice()
+	d := f.custom[name]
+	if d == nil || !(f.comma == commandspec.CommaAll || f.comma == commandspec.CommaEnums && len(d.Choices) > 0) {
+		return items
+	}
+	var out []string
+	for _, it := range items {
+		for _, p := range strings.Split(it, ",") {
+			if p = strings.TrimSpace(p); p != "" {
+				out = append(out, p)
+			}
+		}
+	}
+	return out
+}
+
+// Duration is a duration flag's value (CustomFlagDuration): a Go duration
+// or days and weeks ("7d", "2w"); 0 when not given.
+func (f Flags) Duration(name string) time.Duration {
+	d, _ := parseAge(f.String(name))
+	return d
 }
 
 // Changed reports whether a flag was given.
@@ -203,24 +232,74 @@ func (inv *invocation) valueFlags(fs *pflag.FlagSet, values []string) {
 	}
 }
 
-// customFlags mounts the flags a custom command declares.
+// customFlags mounts the flags a custom command declares, their notes
+// (required, choices, forms) after the doc as an argument's are.
 func (inv *invocation) customFlags(fs *pflag.FlagSet, c *commandspec.CustomSpec) {
 	for _, name := range sortedKeys(c.Flags) {
 		if fs.Lookup(name) != nil {
 			continue
 		}
 		d := c.Flags[name]
+		doc := d.Doc
+		if notes := commandspec.CustomFlagNotes(d); len(notes) > 0 {
+			doc = strings.TrimSpace(doc + " (" + strings.Join(notes, "; ") + ")")
+		}
 		switch d.Type {
 		case commandspec.CustomFlagBool:
-			fs.BoolP(name, d.Short, false, d.Doc)
+			fs.BoolP(name, d.Short, false, doc)
 		case commandspec.CustomFlagInt:
-			fs.IntP(name, d.Short, 0, d.Doc)
+			fs.IntP(name, d.Short, 0, doc)
 		case commandspec.CustomFlagList:
-			fs.StringArrayP(name, d.Short, nil, d.Doc)
+			fs.StringArrayP(name, d.Short, nil, doc)
 		default:
-			fs.StringP(name, d.Short, "", d.Doc)
+			fs.StringP(name, d.Short, "", doc)
 		}
 	}
+}
+
+// checkCustom refuses a run of a custom command the handler should never
+// see: words beyond a new command's Positional (unless MoreArgs or
+// Passthrough), a Required flag not given, a value outside a flag's
+// Choices, a duration that does not parse.
+func (inv *invocation) checkCustom(cc *cobra.Command, c *commandspec.Command, ctx *Ctx) error {
+	cu := c.Custom
+	if cu.Mode == commandspec.ModeAdd && !cu.MoreArgs && !cu.Passthrough && len(ctx.Args) > len(cu.Positional) {
+		want := "no arguments"
+		if len(cu.Positional) > 0 {
+			want = fmt.Sprintf("%d argument(s): %s", len(cu.Positional), strings.Join(cu.Positional, " "))
+		}
+		return usage("%s takes %s; got %d", c.Name, want, len(ctx.Args))
+	}
+	for _, name := range sortedKeys(cu.Flags) {
+		d := cu.Flags[name]
+		fl := cc.Flags().Lookup(name)
+		if fl == nil {
+			continue
+		}
+		if !fl.Changed {
+			if d.Required {
+				return usage("%s: --%s is required", c.Name, name)
+			}
+			continue
+		}
+		switch {
+		case d.Type == commandspec.CustomFlagDuration:
+			if _, ok := parseAge(fl.Value.String()); !ok {
+				return usage("--%s takes a length of time (90m, 1h30m, 7d, 2w)", name)
+			}
+		case len(d.Choices) > 0:
+			vals := []string{ctx.Flags.String(name)}
+			if d.Type == commandspec.CustomFlagList {
+				vals = ctx.Flags.Strings(name)
+			}
+			for _, v := range vals {
+				if !slices.Contains(d.Choices, v) {
+					return usage("--%s must be one of %s", name, strings.Join(d.Choices, ", "))
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // argFlags mounts the flags of a generated command's arguments.

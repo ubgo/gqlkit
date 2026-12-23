@@ -313,8 +313,9 @@ m.Add(&commandspec.Command{
 | `CustomSpec` field | Meaning |
 |---|---|
 | `Mode` | `add` (a new command), `replace` or `wrap` (both set on a generated command; refused on any other). |
-| `Positional` | Positional argument names for help and `describe`. |
-| `Flags` | `map[string]*CustomFlag{Type (string, bool, int, strings), Doc, Short}`. |
+| `Positional` | The words a new command takes, in order, for help and `describe`; more words are refused (exit 2) unless `MoreArgs` or `Passthrough`. |
+| `MoreArgs` | A new command takes any number of words after its `Positional` ones. |
+| `Flags` | `map[string]*CustomFlag{Type (string, bool, int, strings, duration), Doc, Short, Required, Choices}`. The runner refuses a run without a `Required` flag or with a value outside `Choices` (exit 2) before the handler runs, completes `Choices` in the shell, and splits a `strings` value at commas as `Flags.Lists.Comma` says. |
 | `Passthrough` | Everything after `--` is handed over untouched. |
 
 A custom command's `Values` lists the values it reads, so their flags are added.

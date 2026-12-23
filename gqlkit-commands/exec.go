@@ -46,7 +46,7 @@ func newResult(c *commandspec.Command, data any, partial *Error) (*Result, error
 // runEntry runs one list entry: a custom handler, a wrapped command, or a
 // generated command, and prints the answer.
 func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args []string) error {
-	inv.flags = Flags{cc}
+	inv.flags = inv.flagsOf(cc, c)
 	inv.cmd = cc
 	if err := inv.checkOutput(c); err != nil {
 		return err
@@ -54,6 +54,9 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 	if c.Custom != nil && c.Custom.Mode != commandspec.ModeWrap {
 		h := inv.app.handlers[c.Name]
 		ctx := inv.newCtx(cc, c, args)
+		if err := inv.checkCustom(cc, c, ctx); err != nil {
+			return err
+		}
 		return h(ctx)
 	}
 	if w, ok := inv.app.wrappers[c.Name]; ok {

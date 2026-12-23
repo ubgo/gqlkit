@@ -204,6 +204,9 @@ func (inv *invocation) describeInput(c *commandspec.Command) (positional, flags 
 		for _, p := range c.Custom.Positional {
 			positional = append(positional, p)
 		}
+		if c.Custom.MoreArgs {
+			positional = append(positional, "...")
+		}
 		for _, n := range sortedKeys(c.Custom.Flags) {
 			d := c.Custom.Flags[n]
 			f := newObject()
@@ -212,6 +215,12 @@ func (inv *invocation) describeInput(c *commandspec.Command) (positional, flags 
 				f.Set("short", d.Short)
 			}
 			f.Set("kind", d.Type)
+			if d.Required {
+				f.Set("required", true)
+			}
+			if len(d.Choices) > 0 {
+				f.Set("choices", d.Choices)
+			}
 			if d.Doc != "" {
 				f.Set("doc", d.Doc)
 			}

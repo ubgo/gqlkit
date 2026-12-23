@@ -64,3 +64,19 @@ func TimeForms(l *List, kind string) string {
 	}
 	return forms
 }
+
+// CustomFlagNotes are a custom flag's notes for help, describe and
+// llms.txt: required, its choices, a duration's forms.
+func CustomFlagNotes(f *CustomFlag) []string {
+	var notes []string
+	if f.Required {
+		notes = append(notes, "required")
+	}
+	if len(f.Choices) > 0 {
+		notes = append(notes, "one of "+strings.Join(f.Choices, "|"))
+	}
+	if f.Type == CustomFlagDuration {
+		notes = append(notes, "90m, 1h30m, 7d or 2w")
+	}
+	return notes
+}

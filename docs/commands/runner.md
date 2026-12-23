@@ -91,7 +91,7 @@ Plus `app.Format(name, Renderer)` for an output format written in Go.
 
 ### Step 2 — Declare the command in a generator hook
 
-`m.Add` puts the command in the list: its name, summary, positional arguments, flags (`CustomFlag{Type, Doc, Short}`, `Type` one of `string`, `bool`, `int`, `strings`), the values it reads and, with `Passthrough`, everything after `--`:
+`m.Add` puts the command in the list: its name, summary, positional arguments, flags (`CustomFlag{Type, Doc, Short, Required, Choices}`, `Type` one of `string`, `bool`, `int`, `strings`, `duration`; the runner checks `Required` and `Choices` before the handler runs), the values it reads and, with `Passthrough`, everything after `--`:
 
 <!-- ds:block id=custom-custom-qatb5sd9 -->
 **custom** · [`examples/commands/custom/gen/main.go:170-198`](../../examples/commands/custom/gen/main.go#L170-L198)
@@ -496,12 +496,12 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 |---|---|
 | `c.Args` | Positional arguments (before `--`). |
 | `c.Passthrough` | Everything after `--`, for a command declared with `Passthrough: true`. |
-| `c.Flags.String(name)`, `.Bool(name)`, `.Int(name)`, `.Strings(name)`, `.Changed(name)` | Read the command's flags; an unknown name gives the zero value. |
+| `c.Flags.String(name)`, `.Bool(name)`, `.Int(name)`, `.Strings(name)`, `.Duration(name)`, `.Changed(name)` | Read the command's flags; an unknown name gives the zero value. `.Duration` reads a `duration` flag (`90m`, `7d`, `2w`). |
 | `c.Stdin`, `c.Stdout`, `c.Stderr` | The app's streams. |
 | `c.Context` | The run's `context.Context`; cancelled on Ctrl-C. |
 | `c.Name()` | The running command's name. |
 | `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming every source tried. |
-| `c.Call(command, vars) (*Result, error)` | Run a generated command by name, with the same `Send`, values, lookups, hooks and error mapping. `vars` are keyed by argument name and may leave out filled arguments. No confirmation. Under `--dry-run` it prints the request and returns `nil, nil`. A query for one object that answers `null` returns the exit-5 `not_found` error, as the generated command does. |
+| `c.Call(command, vars) (*Result, error)` | Run a generated command by name, with the same `Send`, values, lookups, hooks and error mapping. `vars` are keyed by argument name and may leave out filled arguments. No confirmation. Under `--dry-run` it prints the request and returns `nil, nil`. A query for one object that answers `null` returns the exit-5 `not_found` error, as the generated command does. Called for the command the handler replaces, `--all` and `--limit` page it as they page the generated command, and the items come back as one list. |
 | `c.Query(doc, vars, &out) error` | Send any document through `Send` and the hooks; decodes `data` into `out` (when not nil). Under `--dry-run` it prints the request, sends nothing and leaves `out` untouched. |
 | `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking. A `*Result` of a partial answer prints its data and returns the exit-11 error. |
 | `c.DryRun() bool` | Whether `--dry-run` was given. |
@@ -668,7 +668,7 @@ ok  	examples/commands/custom/gen	0.205s
 - **Hooks do not run in a dry run.** A check written as a before hook does not check a `--dry-run`.
 - **An after hook that decodes into a map sorts the keys.** Decode into a struct, or accept the new order.
 - **The clash name has no short form.** On `widget export`, `-o` is gone too, not only `--output`.
-- **Positional arguments of an added command are not counted.** `Positional` is for help and `describe`; check `len(c.Args)` in the handler.
+- **An added command takes only the words its `Positional` names.** More are refused with exit 2; set `MoreArgs` for a list of words, or `Passthrough` for everything after `--`. Fewer are the handler's to check (`len(c.Args)`).
 - **`*Ctx` is a `context.Context`, but its `Value(name)` resolves a list value.** Pass `c.Context` to code that reads context values.
 
 ## Related

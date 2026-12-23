@@ -190,7 +190,8 @@ func (p *llmsPage) commandFlags(c *Command) []string {
 	if c.Custom != nil {
 		for _, name := range slices.Sorted(maps.Keys(c.Custom.Flags)) {
 			d := c.Custom.Flags[name]
-			out = append(out, fmt.Sprintf("`--%s`%s (%s)%s", name, shortSuffix(d.Short), d.Type, docSuffix(d.Doc)))
+			notes := strings.Join(append([]string{d.Type}, CustomFlagNotes(d)...), ", ")
+			out = append(out, fmt.Sprintf("`--%s`%s (%s)%s", name, shortSuffix(d.Short), notes, docSuffix(d.Doc)))
 		}
 	}
 	for _, v := range c.Values {

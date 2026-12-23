@@ -324,9 +324,18 @@ func (ck *checker) custom(key string, c *Command) {
 	if cu.Mode == ModeWrap && (cu.Passthrough || len(cu.Positional) > 0) {
 		ck.bad("%s: a wrapped command takes the arguments of the generated one; Positional and Passthrough are for modes %s and %s", key, ModeAdd, ModeReplace)
 	}
+	if cu.MoreArgs && cu.Mode != ModeAdd {
+		ck.bad("%s: MoreArgs is for a new command (mode %s)", key, ModeAdd)
+	}
 	for name, f := range cu.Flags {
 		ck.oneOf(key+".Flags."+name+".Type", f.Type, CustomFlagValues)
 		ck.short(key+".Flags."+name+".Short", f.Short)
+		if len(f.Choices) > 0 && f.Type != CustomFlagString && f.Type != CustomFlagList {
+			ck.bad("%s.Flags.%s.Choices: only a %s or %s flag has choices", key, name, CustomFlagString, CustomFlagList)
+		}
+		if f.Required && f.Type == CustomFlagBool {
+			ck.bad("%s.Flags.%s.Required: a bool flag cannot be required", key, name)
+		}
 	}
 }
 

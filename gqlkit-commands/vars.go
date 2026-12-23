@@ -27,7 +27,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	if len(given) > 0 {
 		preset = given[0]
 	}
-	fs := Flags{cc}
+	fs := Flags{cc: cc}
 	positional := positionals(c)
 	variadic := len(positional) > 0 && positional[len(positional)-1].Variadic
 	if cc != nil && !variadic && len(args) > len(positional) {

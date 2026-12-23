@@ -161,10 +161,13 @@ const (
 	CustomFlagBool   = "bool"
 	CustomFlagInt    = "int"
 	CustomFlagList   = "strings"
+	// CustomFlagDuration is a length of time: a Go duration (90m, 1h30m)
+	// or days and weeks (7d, 2w); Flags.Duration reads it.
+	CustomFlagDuration = "duration"
 )
 
 // CustomFlagValues lists every custom flag type.
-var CustomFlagValues = []string{CustomFlagString, CustomFlagBool, CustomFlagInt, CustomFlagList}
+var CustomFlagValues = []string{CustomFlagString, CustomFlagBool, CustomFlagInt, CustomFlagList, CustomFlagDuration}
 
 // Base exit codes, the same for every app.
 const (
