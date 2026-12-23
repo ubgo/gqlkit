@@ -12,20 +12,30 @@ import (
 )
 
 // field reads a key-value item's key or value: a field name, or a jq path
-// when it starts with a dot.
-func field(item any, name string) (string, error) {
+// when it starts with a dot. null: the item has none there. A path that
+// gives several values is refused: one alone would drop the others.
+func field(item any, name string) (text string, null bool, err error) {
 	var v any
 	if strings.HasPrefix(name, ".") {
 		res, err := jqx.Run(name, Exact(item), nil)
-		if err != nil {
-			return "", err
-		}
-		if len(res) > 0 {
+		switch {
+		case err != nil:
+			return "", false, err
+		case len(res) > 1:
+			return "", false, &Reason{Kind: ErrUsage, Text: fmt.Sprintf("a row has several values at %s, and a key or its value is one", source(name))}
+		case len(res) == 1:
 			v = res[0]
 		}
 	} else {
 		v = fieldOf(item, name)
 	}
+	text, err = lineText(v)
+	return text, v == nil, err
+}
+
+// lineText is a value as one piece of text: a text as it is, anything else
+// as JSON (a number in the server's digits), null as nothing.
+func lineText(v any) (string, error) {
 	switch t := v.(type) {
 	case nil:
 		return "", nil
@@ -79,68 +89,125 @@ func checkKey(style, key, from string) error {
 	return nil
 }
 
-func writeKeyValue(w io.Writer, data any, o Options) error {
+// kvPair is one key and its value; null says the value is null, not "".
+type kvPair struct {
+	k, v string
+	null bool
+}
+
+// kvPairs reads the pairs of the rows. A row that is null or has no key
+// holds no setting: in a partial answer the server's error says why, so it
+// is left out, in a whole one it is refused.
+func kvPairs(rows []any, o Options) ([]kvPair, error) {
 	f := o.Format
-	rows, err := Items(data, f.From)
-	if err != nil {
-		return err
-	}
-	type kv struct{ k, v string }
-	pairs := make([]kv, 0, len(rows))
+	pairs := make([]kvPair, 0, len(rows))
 	for _, r := range rows {
-		k, err := field(r, f.Key)
-		if err != nil {
-			return err
+		if r == nil {
+			return nil, &Reason{Kind: ErrUsage, Text: "a row is null, so it has no key"}
 		}
-		v, err := field(r, f.Value)
+		k, none, err := field(r, f.Key)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		pairs = append(pairs, kv{k, v})
+		if none {
+			if o.Partial {
+				continue
+			}
+			return nil, &Reason{Kind: ErrUsage, Text: fmt.Sprintf("a row's key (%s) is null or missing", source(f.Key))}
+		}
+		v, null, err := field(r, f.Value)
+		if err != nil {
+			return nil, err
+		}
+		pairs = append(pairs, kvPair{k, v, null})
 	}
+	return pairs, nil
+}
+
+// checkPairs refuses pairs the style cannot hold. JSON and YAML have one
+// value for a key (YAML's readers refuse a second one); in the line styles
+// the reader takes the last, as with any env file.
+func checkPairs(pairs []kvPair, f commandspec.Format) error {
+	oneEach := f.Style == commandspec.KVJSON || f.Style == commandspec.KVYAML
+	seen := map[string]bool{}
 	for _, p := range pairs {
 		if err := checkKey(f.Style, p.k, f.Key); err != nil {
 			return err
 		}
-	}
-	for _, p := range pairs {
-		if (f.Style == commandspec.KVShell || f.Style == commandspec.KVDotenv || f.Style == "") && strings.ContainsRune(p.v, 0) {
+		if oneEach && seen[p.k] {
+			return &Reason{Kind: ErrUsage, Text: fmt.Sprintf("two rows have one key (%s), and the %s style holds one value for each; use the dotenv style", source(f.Key), f.Style)}
+		}
+		seen[p.k] = true
+		switch {
+		case !oneEach && f.Style != commandspec.KVPlain && strings.ContainsRune(p.v, 0):
 			return &Reason{Kind: ErrUsage, Text: fmt.Sprintf("a row's value (%s) has a zero byte, which no environment variable can hold; use the json style", source(f.Value))}
+		case f.Style == commandspec.KVPlain && strings.ContainsAny(p.v, "\r\n"):
+			return &Reason{Kind: ErrUsage, Text: fmt.Sprintf("a row's value (%s) has a line break, which the plain style cannot hold; use the dotenv style", source(f.Value))}
 		}
 	}
-	var b strings.Builder
-	switch f.Style {
-	case commandspec.KVJSON:
+	return nil
+}
+
+func writeKeyValue(w io.Writer, data any, o Options) error {
+	f := o.Format
+	rows, err := rowsOf(data, f.From, o)
+	if err != nil {
+		return err
+	}
+	pairs, err := kvPairs(rows, o)
+	if err != nil {
+		return err
+	}
+	if err := checkPairs(pairs, f); err != nil {
+		return err
+	}
+	if f.Style == commandspec.KVJSON {
 		obj := &Object{Values: map[string]any{}}
 		for _, p := range pairs {
-			obj.Set(p.k, p.v)
+			obj.Set(p.k, p.value())
 		}
 		return writeJSON(w, obj, false)
-	case commandspec.KVPlain:
-		for _, p := range pairs {
-			if strings.ContainsAny(p.v, "\r\n") {
-				return &Reason{Kind: ErrUsage, Text: fmt.Sprintf("a row's value (%s) has a line break, which the plain style cannot hold; use the dotenv style", source(f.Value))}
-			}
-			b.WriteString(p.k + "=" + p.v + "\n")
+	}
+	var b strings.Builder
+	if f.Style == commandspec.KVYAML && o.Next {
+		b.WriteString(yamlDocument)
+	}
+	nulls := 0
+	for _, p := range pairs {
+		if p.null {
+			nulls++
 		}
-	case commandspec.KVYAML:
-		if o.Next {
-			b.WriteString(yamlDocument)
-		}
-		for _, p := range pairs {
-			b.WriteString(yamlKey(p.k, 0) + " " + yamlQuoted(p.v) + "\n")
-		}
-	case commandspec.KVShell:
-		for _, p := range pairs {
-			b.WriteString("export " + p.k + "='" + strings.ReplaceAll(p.v, "'", `'\''`) + "'\n")
-		}
-	default: // dotenv
-		for _, p := range pairs {
-			b.WriteString(p.k + "=" + QuoteDotenv(p.v) + "\n")
-		}
+		b.WriteString(p.line(f.Style))
+	}
+	if nulls > 0 && f.Style != commandspec.KVYAML && o.NullsAsEmpty != nil {
+		o.NullsAsEmpty(nulls)
 	}
 	_, err = io.WriteString(w, b.String())
 	return err
+}
+
+// value is the pair's value where null can be written.
+func (p kvPair) value() any {
+	if p.null {
+		return nil
+	}
+	return p.v
+}
+
+// line is the pair in a style that writes one after another.
+func (p kvPair) line(style string) string {
+	switch style {
+	case commandspec.KVPlain:
+		return p.k + "=" + p.v + "\n"
+	case commandspec.KVYAML:
+		if p.null {
+			return yamlKey(p.k, 0) + " null\n"
+		}
+		return yamlKey(p.k, 0) + " " + yamlQuoted(p.v) + "\n"
+	case commandspec.KVShell:
+		return "export " + p.k + "='" + strings.ReplaceAll(p.v, "'", `'\''`) + "'\n"
+	}
+	return p.k + "=" + QuoteDotenv(p.v) + "\n" // dotenv
 }
 
 // safeBare reports whether r may appear in a dotenv value written bare.

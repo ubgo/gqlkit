@@ -3,6 +3,7 @@ package output
 import (
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
@@ -50,6 +51,26 @@ func Items(data any, path string) ([]any, error) {
 		return asList(res[0]), nil
 	}
 	return res, nil
+}
+
+// rowsOf is Items for a format that prints rows: without the null ones of
+// a partial answer (Options.Partial).
+func rowsOf(data any, path string, o Options) ([]any, error) {
+	rows, err := Items(data, path)
+	if err != nil {
+		return nil, err
+	}
+	rows, _ = givenRows(rows, o).([]any)
+	return rows, nil
+}
+
+// givenRows is data, a list of a partial answer without its null rows.
+func givenRows(data any, o Options) any {
+	rows, list := data.([]any)
+	if !o.Partial || !list {
+		return data
+	}
+	return slices.DeleteFunc(slices.Clone(rows), func(r any) bool { return r == nil })
 }
 
 // ErrNotList is a page whose items are not a list.

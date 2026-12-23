@@ -36,7 +36,7 @@ func tableLayout(data any, o Options) (rows []any, cols []commandspec.Column, he
 	if len(o.Format.Columns) > 0 {
 		cols = o.Format.Columns
 	}
-	rows, err = Items(data, from)
+	rows, err = rowsOf(data, from, o)
 	if err != nil {
 		return nil, nil, false, err
 	}

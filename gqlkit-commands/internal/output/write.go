@@ -13,6 +13,7 @@ import (
 	"strings"
 	"text/template"
 	"time"
+	"unicode"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -20,6 +21,10 @@ import (
 
 // Renderer is a format written in Go (a "go" kind format).
 type Renderer func(w io.Writer, data any) error
+
+// ErrLine is a value a lines format cannot print: it has a line break, so
+// it would read as two.
+var ErrLine = errors.New("a value does not fit one line")
 
 // ErrUsage marks an error the person caused (a value a format cannot hold).
 var ErrUsage = errors.New("usage")
@@ -80,6 +85,13 @@ type Options struct {
 	// --jq expression with several results, a second c.Print): YAML starts
 	// a new document, or the two would read as one.
 	Next bool
+	// Partial marks an answer that is not whole, whose error is said after
+	// it: a row that is null there is one the server could not give, so
+	// only JSON and YAML show its place.
+	Partial bool
+	// NullsAsEmpty is told how many values are null where the format can
+	// only write empty text.
+	NullsAsEmpty func(n int)
 	// Renderers are the registered go formats.
 	Renderers map[string]Renderer
 }
@@ -96,19 +108,19 @@ func Write(w io.Writer, data any, o Options) error {
 	case commandspec.FormatKeyValue:
 		return writeKeyValue(w, data, o)
 	case commandspec.FormatLines:
-		return writeLines(w, data, o.Format.Path)
+		return writeLines(w, data, o)
 	case commandspec.FormatTemplate:
 		t, err := template.New("output").Parse(o.Format.Text)
 		if err != nil {
 			return &Reason{Text: "template format", Err: err}
 		}
-		return templateError(t.Execute(w, templateValue(Exact(data))))
+		return templateError(t.Execute(w, templateValue(Exact(givenRows(data, o)))))
 	case commandspec.FormatGo:
 		r, ok := o.Renderers[o.Format.Name]
 		if !ok {
 			return reason("output format %q is not registered (app.Format)", o.Format.Name)
 		}
-		if err := r(w, data); err != nil {
+		if err := r(w, givenRows(data, o)); err != nil {
 			// The renderer's own text may quote the answer.
 			return reason("the %s format could not write the answer (its error is not shown: it may hold a value)", o.Format.Name)
 		}
@@ -183,11 +195,20 @@ func writeJSON(w io.Writer, v any, pretty bool) error {
 	return err
 }
 
-func writeLines(w io.Writer, data any, path string) error {
-	rows, err := Items(data, "")
+// lineBreaks are the characters that end a line, or a value, for what
+// reads lines: \n for all, \r for Python and Node, a zero byte for xargs,
+// which drops the rest of the value.
+const lineBreaks = "\r\n\x00"
+
+// writeLines prints one value per line, a null none. A value that a reader
+// of lines would take as two is refused, and nothing is printed.
+func writeLines(w io.Writer, data any, o Options) error {
+	path := o.Format.Path
+	rows, err := rowsOf(data, "", o)
 	if err != nil {
 		return err
 	}
+	var out strings.Builder
 	for _, r := range rows {
 		res, err := jqx.Run(path, Exact(r), nil)
 		if err != nil {
@@ -197,20 +218,42 @@ func writeLines(w io.Writer, data any, path string) error {
 			if x == nil {
 				continue
 			}
-			line, ok := x.(string)
-			if !ok {
-				b, err := marshal(x)
-				if err != nil {
-					return err
-				}
-				line = string(b)
-			}
-			if _, err := fmt.Fprintln(w, line); err != nil {
+			line, err := lineText(x)
+			if err != nil {
 				return err
 			}
+			if strings.ContainsAny(line, lineBreaks) {
+				return &Reason{Kind: ErrLine, Text: fmt.Sprintf("a row's value (%s) has a line break or a zero byte, and this format prints one value per line", source(path))}
+			}
+			out.WriteString(line + "\n")
 		}
 	}
-	return nil
+	_, err = io.WriteString(w, out.String())
+	return err
+}
+
+// WriteText prints a plain value (a scalar, or a list of them, one after
+// another) as it is, with no quotes. On a terminal the characters that
+// could act on it are dropped; a line break and a tab stay.
+func WriteText(w io.Writer, data any, terminal bool) error {
+	var out strings.Builder
+	for _, x := range asList(data) {
+		text, err := lineText(x)
+		if err != nil {
+			return err
+		}
+		if terminal {
+			text = strings.Map(func(r rune) rune {
+				if unicode.IsControl(r) && r != '\n' && r != '\t' {
+					return -1
+				}
+				return r
+			}, text)
+		}
+		out.WriteString(text + "\n")
+	}
+	_, err := io.WriteString(w, out.String())
+	return err
 }
 
 // templateSafe are text/template's reasons that hold no value of the data

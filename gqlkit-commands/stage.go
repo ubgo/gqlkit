@@ -1,9 +1,11 @@
 package commands
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"errors"
+	"io"
 	"slices"
 	"strings"
 
@@ -44,6 +46,8 @@ type stage struct {
 	// (beforeSend), so an answer whose rows leave a field out (a type of a
 	// union without it) is not checked for it again.
 	decided bool
+	// partial: the answer is not whole (its error follows it).
+	partial bool
 	// toJSON: the default table cannot print this answer, so JSON does.
 	toJSON bool
 }
@@ -227,7 +231,11 @@ func (inv *invocation) printResult(r *Result) error {
 			return outputFailed(err)
 		}
 	}
+	s.partial = r.partial != nil
 	if err := s.printResult(r); err != nil {
+		if r.partial != nil {
+			return notWholeEither(err, r.partial)
+		}
 		return err
 	}
 	if r.partial != nil {
@@ -323,11 +331,11 @@ func (s *stage) print(data any, field string, records bool) error {
 	return s.write(data, records)
 }
 
-// printJQ runs --jq once over the value and prints each result. Every
-// result is checked before any is written: a format that reads a field a
-// result lacks fails instead of printing part of the results. In a table
-// a plain result (a scalar, a list of plain values) prints alone; objects
-// go through the table's columns (exit 12 when they cannot read them).
+// printJQ runs --jq once over the value and prints each result, all or,
+// when a format cannot print one of them, none. Under a table a plain
+// result (a scalar, a list of plain values) prints as the text it is
+// (output.WriteText); objects go through the table's columns (exit 12
+// when they cannot read them).
 func (s *stage) printJQ(data any) error {
 	res, err := jqx.Run(s.inv.g.jq, output.Exact(data), nil)
 	if err != nil {
@@ -335,20 +343,23 @@ func (s *stage) printJQ(data any) error {
 	}
 	for _, x := range res {
 		if s.f.def.Kind == commandspec.FormatTable && plainResult(x) {
-			continue // printed alone, with no columns
+			continue // printed as it is, with no columns
 		}
 		if err := s.misfit(valueShape(x, false)); err != nil {
 			return err
 		}
 	}
-	for _, x := range res {
-		o := s.writeOptions(false)
+	var out bytes.Buffer
+	for i, x := range res {
 		if s.f.def.Kind == commandspec.FormatTable && plainResult(x) {
-			// A plain value prints alone, one per line: no table's columns
-			// or From read a scalar, whoever made them.
-			o.Columns, o.From, o.Format.Columns, o.Format.From = nil, "", nil, ""
+			if err := output.WriteText(&out, x, s.inv.app.tty(stdout)); err != nil {
+				return err
+			}
+			continue
 		}
-		err := s.writeWith(x, o)
+		o := s.writeOptions(false)
+		o.Next = s.inv.printed || i > 0
+		err := s.render(&out, x, o)
 		if errors.Is(err, output.ErrColumn) {
 			// The answer came; the --jq result is not rows the table's
 			// columns read. The cell's value stays out of the message.
@@ -358,12 +369,28 @@ func (s *stage) printJQ(data any) error {
 			return err
 		}
 	}
-	return nil
+	return s.flush(&out)
 }
 
-// write renders one value.
+// write prints one value, whole or, when it cannot be, not at all.
 func (s *stage) write(data any, records bool) error {
-	return s.writeWith(data, s.writeOptions(records))
+	o := s.writeOptions(records)
+	o.Next = s.inv.printed
+	var out bytes.Buffer
+	if err := s.render(&out, data, o); err != nil {
+		return err
+	}
+	return s.flush(&out)
+}
+
+// flush writes what was rendered to stdout.
+func (s *stage) flush(out *bytes.Buffer) error {
+	s.inv.printed = true
+	if out.Len() == 0 {
+		return nil
+	}
+	_, err := s.inv.app.out.Write(out.Bytes())
+	return err
 }
 
 // plainResult reports whether a --jq result is a plain value: a scalar,
@@ -382,16 +409,17 @@ func plainResult(x any) bool {
 	return true
 }
 
-// writeWith renders one value with the given settings.
-func (s *stage) writeWith(data any, o output.Options) error {
-	o.Next = s.inv.printed
-	s.inv.printed = true
-	err := output.Write(s.inv.app.out, data, o)
+// render writes one value to w with the given settings.
+func (s *stage) render(w io.Writer, data any, o output.Options) error {
+	err := output.Write(w, data, o)
 	if errors.Is(err, output.ErrNoColumns) {
 		if l, ok := data.([]any); ok && len(l) == 0 {
 			return nil // no rows, so no columns to make: nothing to print
 		}
 		return s.inv.noColumns(s.c)
+	}
+	if errors.Is(err, output.ErrLine) {
+		return underPrefix(commandspec.CodeUsage, commandspec.ExitUsage, "", err).then("; use %s", s.inv.jsonHint())
 	}
 	if errors.Is(err, output.ErrUsage) {
 		return foreign(commandspec.CodeUsage, commandspec.ExitUsage, err)
@@ -456,6 +484,10 @@ func (s *stage) writeOptions(records bool) output.Options {
 		Now:        inv.app.now,
 		Renderers:  inv.app.renderers,
 		Records:    records,
+		Partial:    s.partial,
+		NullsAsEmpty: func(n int) {
+			inv.note("the %s format writes a null value as empty text (%s of them here)", specText(f.name), figure(n))
+		},
 	}
 	if c != nil && c.Output != nil {
 		o.Columns, o.From = c.Output.Columns, c.Output.From

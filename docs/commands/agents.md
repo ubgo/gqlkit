@@ -211,7 +211,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 ## Pitfalls
 
 - **A pseudo-terminal is a terminal.** A pty gets tables, prompts and a human error line first; pass `--json` (no prompts), read stderr's last line.
-- **`--jq` with `-o table`.** A plain result prints alone; objects go through the columns (exit 12 when unreadable).
+- **`--jq` with `-o table`.** A plain result prints as unquoted text; objects go through the columns (exit 12 when unreadable).
 
 ## Related
 
