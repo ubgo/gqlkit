@@ -76,7 +76,7 @@ func TestPagingPathsAreSelected(t *testing.T) {
 	t.Parallel()
 	const sdl = `type T { id: ID! } type Info { more: Boolean } type P { rows: [T!]! more: Boolean! info: Info } type Query { list(page: Int, size: Int): P! }`
 	spec := commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "page", Limit: "size", Items: ".rows"}
-	for path, want := range map[string]string{".more": "", ".info.more": "", ".hasMore": `does not select "hasMore"`, ".info.next": `does not select "info"`, ".rows | length > 0": ""} {
+	for path, want := range map[string]string{".more": "", ".info.more": "", ".hasMore": `does not select "hasMore"`, ".info.next": `does not select "next"`, ".rows | length > 0": ""} {
 		_, err := genWith(t, sdl, Config{}, Hook(func(m *Model) error {
 			s := spec
 			s.HasNext = path
@@ -85,5 +85,25 @@ func TestPagingPathsAreSelected(t *testing.T) {
 		if got := err != nil; got != (want != "") || got && !strings.Contains(err.Error(), want) {
 			t.Errorf("HasNext %s: %v, want %q", path, err, want)
 		}
+	}
+}
+
+// A paged command's default selection holds the page's single objects
+// with their scalars (a page { total }), beside the items, so a script can
+// read the total. Before, only the page's own scalars were selected:
+// --jq .page was null and --select could not add it (it replaces the
+// item selection).
+func TestPageTotalIsSelected(t *testing.T) {
+	t.Parallel()
+	const sdl = `type T { id: ID! } type PageInfo { total: Int! limit: Int! offset: Int! } type P { rows: [T!]! page: PageInfo! } type Query { list(limit: Int, offset: Int): P! }`
+	res, err := genWith(t, sdl, Config{}, Hook(func(m *Model) error {
+		return page(m, "list", commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset", Items: ".rows"})
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := res.Model.Commands[0].Document
+	if !strings.Contains(doc, "page { total limit offset }") {
+		t.Errorf("the document does not select the page's total:\n%s", doc)
 	}
 }

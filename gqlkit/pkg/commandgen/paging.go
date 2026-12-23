@@ -244,7 +244,13 @@ func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefiniti
 		if lf := def.Fields.ForName(field); lf != nil {
 			if ld := g.schema.Types[lf.Type.Name()]; ld != nil && isComposite(ld) {
 				sh.itemType = ld
-				nested := g.nestedPaths(def, spec.Next, spec.HasNext, spec.TotalPages)
+				var paths []string
+				for _, p := range []string{spec.Next, spec.HasNext, spec.TotalPages} {
+					if !g.coveredByLeaves(def, p) {
+						paths = append(paths, p)
+					}
+				}
+				nested := g.nestedPaths(def, paths...)
 				sh.wrap = func(s string) string {
 					return strings.TrimSpace(field + " { " + s + " } " + g.otherLeaves(def, field) + nested)
 				}
@@ -322,17 +328,49 @@ func (g *generator) listField(def *ast.Definition, name string) (string, *ast.De
 	return "", nil
 }
 
-// otherLeaves is a page type's scalar fields beside the items list.
+// otherLeaves is what a page type holds beside the items list: its scalar
+// fields, and each single object field (a page { total } or pageInfo) with
+// its own scalar fields, so a count or total the API puts in a nested
+// object is in the answer, not only in --select.
 func (g *generator) otherLeaves(def *ast.Definition, skip string) string {
 	var out []string
 	for _, fd := range g.selectable(def) {
 		if fd.Name == skip {
 			continue
 		}
-		if d := g.schema.Types[fd.Type.Name()]; d != nil && isComposite(d) {
+		d := g.schema.Types[fd.Type.Name()]
+		if d == nil || !isComposite(d) {
+			out = append(out, fd.Name)
 			continue
 		}
-		out = append(out, fd.Name)
+		if fd.Type.Elem == nil && d.Kind == ast.Object {
+			if inner := g.leaves(d, map[string]string{}); inner != "" {
+				out = append(out, fd.Name+" { "+inner+" }")
+			}
+		}
 	}
 	return strings.Join(out, " ")
+}
+
+// coveredByLeaves reports whether otherLeaves already selects a ".a.b"
+// path: a single object field of def and one of its scalars.
+func (g *generator) coveredByLeaves(def *ast.Definition, path string) bool {
+	parts := strings.Split(strings.TrimPrefix(path, "."), ".")
+	if len(parts) != 2 {
+		return false
+	}
+	fd := def.Fields.ForName(parts[0])
+	if fd == nil || fd.Type.Elem != nil {
+		return false
+	}
+	d := g.schema.Types[fd.Type.Name()]
+	if d == nil || d.Kind != ast.Object || !slices.Contains(g.selectable(def), fd) {
+		return false
+	}
+	inner := d.Fields.ForName(parts[1])
+	if inner == nil || !slices.Contains(g.selectable(d), inner) {
+		return false
+	}
+	id := g.schema.Types[inner.Type.Name()]
+	return id == nil || !isComposite(id)
 }
