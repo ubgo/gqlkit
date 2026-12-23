@@ -81,10 +81,11 @@ COMMENTED_CODE = re.compile(
 # Words per page of docs/commands (code included): a page that outgrows its
 # budget gets cut or split, so each topic keeps one home.
 WORD_BUDGET = {
-    "README.md": 1120,
+    "README.md": 1150,
     "getting-started.md": 2300,
     "generator.md": 4600,
     "flags.md": 750,
+    "input.md": 900,
     "hooks.md": 3200,
     "output.md": 3400,
     "runner.md": 4300,

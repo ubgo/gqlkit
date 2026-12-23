@@ -91,6 +91,9 @@ func (inv *invocation) send(c *call) (*Response, error) {
 	if err := inv.runBeforeHooks(c, &vars); err != nil {
 		return nil, err
 	}
+	if err := sendable(vars); err != nil {
+		return nil, err
+	}
 	req := Request{Command: c.command, Operation: c.field, Kind: c.kind, Document: c.doc, Variables: nonNil(vars), Sensitive: c.sensitive}
 	inv.seen.answers = append(inv.seen.answers, req.Variables)
 	inv.seen.secretVars(c.vars, c.secretVars)
@@ -107,6 +110,19 @@ func (inv *invocation) send(c *call) (*Response, error) {
 	sent := *c
 	sent.vars = vars
 	return inv.finish(&sent, resp)
+}
+
+// sendable refuses a request with a variable Go cannot write as JSON (a
+// channel, a json.RawMessage that is not JSON): a handler or a hook of the
+// app gave it, as every value a person gives is read by the input stage.
+// The app's sender would fail on it as if the server were unreachable.
+func sendable(vars map[string]any) error {
+	for _, k := range sortedKeys(vars) {
+		if _, err := json.Marshal(vars[k]); err != nil {
+			return internal("the variable %s the app's code gave cannot be written as JSON", codeName(k))
+		}
+	}
+	return nil
 }
 
 // call sends cl and unwraps the answer. A partial answer (exit 11) gives

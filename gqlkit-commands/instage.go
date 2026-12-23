@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"math"
 	"reflect"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -287,15 +288,40 @@ func wordAs(kind, s string) (any, bool) {
 		n, err := strconv.ParseInt(s, 10, 64)
 		return n, err == nil
 	case commandspec.ArgFloat:
-		// Checked as a float64, sent as typed: a long decimal keeps its
-		// digits (the server's scalar decides its own precision).
-		f, err := strconv.ParseFloat(s, 64)
-		return json.Number(s), err == nil && !math.IsNaN(f) && !math.IsInf(f, 0)
+		// Checked as a float64, sent with the digits typed: a long decimal
+		// keeps them (the server's scalar decides its own precision).
+		n, ok := decimal(s)
+		_, err := strconv.ParseFloat(s, 64)
+		return n, ok && err == nil
 	case commandspec.ArgBool:
 		b, err := strconv.ParseBool(s)
 		return b, err == nil
 	}
 	return s, true
+}
+
+// decimalText is a decimal number as people write one: a sign, leading
+// zeros, and a point with digits on either side of it.
+var decimalText = regexp.MustCompile(`^([+-]?)0*(\d*)(?:\.(\d*))?([eE][+-]?\d+)?$`)
+
+// decimal is a decimal number's text as the JSON number it means, with
+// every digit after the leading zeros kept: ".5" is 0.5, "5." is 5, "+1.5"
+// is 1.5 and "007" is 7, as a whole number's text takes "+5" and "007".
+// Another notation (hex, 1_000) is not one; the caller checks that there
+// is a digit and the range (strconv.ParseFloat).
+func decimal(s string) (json.Number, bool) {
+	m := decimalText.FindStringSubmatch(s)
+	if m == nil {
+		return "", false
+	}
+	sign, whole, part, exp := strings.TrimPrefix(m[1], "+"), m[2], m[3], m[4]
+	if whole == "" {
+		whole = "0"
+	}
+	if part != "" {
+		part = "." + part
+	}
+	return json.Number(sign + whole + part + exp), true
 }
 
 // decodeInput reads a JSON value given as input with every number exact
