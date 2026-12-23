@@ -1,0 +1,17 @@
+func lookups(m *commandgen.Model) error {
+	m.Arguments = map[string]*commandspec.ListBinding{
+		names.LookupProjectID: {Resolve: &commandspec.Resolve{
+			Uses:     []string{names.ValueWorkspace, names.ValueProject},
+			Query:    "query($workspaceId: ID!, $project: String!) { projectBySlug(workspaceId: $workspaceId, slug: $project) { id } }",
+			Pick:     ".projectBySlug.id",
+			NotFound: "no project {project} in workspace {workspaceId}",
+			Cache:    commandspec.CacheRun,
+		}},
+	}
+	return m.Edit("widgets", func(c *commandspec.Command) error {
+		a := c.Arg("projectId")
+		a.Source = &commandspec.ArgSource{Resolve: names.LookupProjectID}
+		a.HiddenFlag = true
+		return nil
+	})
+}

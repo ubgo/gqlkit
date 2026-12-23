@@ -124,8 +124,8 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 | `m.Add(c)`, `m.Remove(c)` | Add (usually a custom one) or take out. |
 | `m.Page(c, commandspec.PagingSpec{...})` | Page a command; see [Paging](paging.md). |
 | `m.Select(c, "id key value")` | Set the item selection (printed by default, replaced by `--select`); for a paged or connection answer, one item's selection. `""` restores the default. |
-| `m.Fill(c, arg, value)` | The argument is filled by the app: no flag; its value comes from the named [value](#values-and-lookups), which is added to `m.Values` with no flag when missing. |
-| `m.FillAll(arg, value)` | `Fill` on every command that has the argument; none is an error. |
+| `m.Fill(c, arg, value)` | Filled by the app, with no flag (a secret keeps `--<argument>-stdin`): its value comes from the named [value](#values-and-lookups), added to `m.Values` with no flag when missing. |
+| `m.FillAll(arg, value)` | `Fill` on every command that has it; none is an error. |
 | `m.Positional(c, "key", "files...")` | Take arguments by position, in this order (help, `describe` and `llms.txt` show it); each keeps its flag as a second way in (the word or the flag, not both: exit 2; [switches](input.md#words-and-switches)). A last list takes every word left (`...` optional). |
 | `c.Arg(name)` | A command's argument (a flattened input field is `"input.title"`), or nil. |
 | `c.Whole(name)` | The whole-object flag of an input argument (`--input-json`), or nil; `c.Whole("input").Secret = true` makes the whole object secret. |

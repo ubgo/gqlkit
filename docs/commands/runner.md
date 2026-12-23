@@ -94,7 +94,7 @@ Plus `app.Format(name, Renderer)` for an output format written in Go.
 `m.Add` puts the command in the list: its name, summary, positional arguments, flags (`CustomFlag{Type, Doc, Short, Required, Choices}`, `Type` one of `string`, `bool`, `int`, `strings`, `duration`; the runner checks `Required`, `Choices` (case as enums) and `int` or `bool` text before the handler runs), the values it reads and, with `Passthrough`, everything after `--`:
 
 <!-- ds:block id=custom-custom-qatb5sd9 -->
-**custom** · [`examples/commands/custom/gen/main.go:170-198`](../../examples/commands/custom/gen/main.go#L170-L198)
+**custom** · [`examples/commands/custom/gen/main.go:169-197`](../../examples/commands/custom/gen/main.go#L169-L197)
 
 ```go
 func custom(m *commandgen.Model) error {
@@ -309,7 +309,7 @@ A wrapper that returns `nil, nil` prints nothing. Set `res.Raw`, or return `&com
 A hook runs before each request reaches `Send`, or after each answer, for the commands the list names. It is registered by name in Go and switched on by glob in a generator hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`):
 
 <!-- ds:block id=custom-extensions-ndnsgb3a lines=15-19 title="extensions (the hooks)" -->
-**extensions (the hooks)** · [`examples/commands/custom/gen/main.go:160-164`](../../examples/commands/custom/gen/main.go#L160-L164)
+**extensions (the hooks)** · [`examples/commands/custom/gen/main.go:159-163`](../../examples/commands/custom/gen/main.go#L159-L163)
 
 ```go
 	m.Hooks.Before = []commandspec.HookRef{

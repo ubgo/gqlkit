@@ -113,7 +113,6 @@ func lookups(m *commandgen.Model) error {
 		a := c.Arg("projectId")
 		a.Source = &commandspec.ArgSource{Resolve: names.LookupProjectID}
 		a.HiddenFlag = true
-		c.Values = append(c.Values, names.ValueProject)
 		return nil
 	})
 }

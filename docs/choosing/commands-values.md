@@ -46,7 +46,7 @@ So a flag always wins (a value's flag that nothing would read is exit 2), an opt
 - **`commands.Query` needs the context the runner gave `Options.Value`;** any other context fails with exit 1 (`internal`).
 - **Dry runs hand out stand-ins** (`$fallback:<value>`, `$lookup:<value>`) for values a real run looks up; a custom command must not send or store them.
 - **`Pick` must give exactly one value.** A list, an object or `null` leaves a fallback unset. A list lookup exits 5 when its `Pick` finds nothing, `null` or several results; a single list or object it finds is sent as the argument's value.
-- **A custom command sees only its declared values' flags.** `c.Value` reads any value, but the flag exists on it only when `Command.Values` names the value.
+- **A custom command sees only its declared values' flags.** `c.Value` reads any value, but the flag exists on it only when `Command.Values` names the value. A generated command takes the flags of the values its arguments use by itself, those of a lookup included.
 - **Hidden flags are not in help or `llms.txt`,** only in `describe --json` (`"hidden": true`), so an agent that reads `llms.txt` never learns a `HiddenFlag` override.
 
 ## Related

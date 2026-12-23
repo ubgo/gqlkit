@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=6 repo=gqlkit commit=6fa00e1 scanned_at=2026-12-23T22:17:33Z
+# docsync refs format=2 extract=6 repo=gqlkit commit=9d3986f scanned_at=2026-12-23T23:36:41Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 header-686qr8zv	gqlkit	docs/commands/example-walkthrough.md	69	block	block		d5bcb6b85d41e9c82fd7e6ec536c35046cef6c93dcd641e60000708fada73b74			id=header-686qr8zv
 inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	294	block	block	9afe552f9da12ffac64d0d03069c93d14da6bb5ce88be5063c9990ab2cb17adb	8c5d973bfd165f9bf0200ea820aee1054ff1982a907bc3dfaad7d565bdd8c397			id=inputs-5a9zjvkd
@@ -78,10 +78,10 @@ custom-appvalue-v4vahuf8	gqlkit	docs/commands/values.md	74	block	block		7eb2df4e
 custom-out-paint-dry-run-ybxu3k85	gqlkit	docs/commands/values.md	103	block	block	33a7760bd5aa70254b9de46cf79593f352fb83bae8a8e393ded8238e901c4d09	73549dd7f688a27a120099d9ebc12aaf95b4148647d026f35ba82292f4915d66			id=custom-out-paint-dry-run-ybxu3k85 title=output
 custom-whereami-mbdsmfs7	gqlkit	docs/commands/values.md	116	block	block		015af9a34d760a3c412cf3b1b204306862b93e36af49d197b195d6325f554d94			id=custom-whereami-mbdsmfs7
 custom-lookups-84v74mxr	gqlkit	docs/commands/values.md	153	block	block		9155c23ca84888c5005e59bda890e11ff6e83a79ab8a3f5ad765eb7822e5c3a9			id=custom-lookups-84v74mxr
-custom-out-list-project-5ngfkwf9	gqlkit	docs/commands/values.md	188	block	block		3eb46357fa1b1f06c34adb799f47187747340244202dc3404bc67b331a66e8b0			id=custom-out-list-project-5ngfkwf9 title=output
-custom-out-list-not-found-ay4x5sev	gqlkit	docs/commands/values.md	197	block	block	3a28f78f4427441f42619aad120e6854c94fdfac2626a9c7c1103a6e5716ee4b	905c531e223c8617ee80d40c0afde5fdb2db3b44d195313f3b9e203c77ff0ef6			id=custom-out-list-not-found-ay4x5sev title=output
-custom-out-list-project-id-fqzgh9h9	gqlkit	docs/commands/values.md	207	block	block		1ac08fdfaa04398015909aa8f4072c2774b26c81a526bfef36a820f9d92068f9			id=custom-out-list-project-id-fqzgh9h9 title=output
-custom-out-whereami-fallback-9cdu6c58	gqlkit	docs/commands/values.md	231	block	block		c1f7864be4544acd0b3192035a2c7274da646314dcf6ff69ca47d168b325d8b1			id=custom-out-whereami-fallback-9cdu6c58 title=output
-custom-out-whereami-app-xw73jg68	gqlkit	docs/commands/values.md	242	block	block		e76c22f3fca02feafb852f0ccc8300359874662fdcbcb9971c4121705c2bb9f3			id=custom-out-whereami-app-xw73jg68 title=output
-custom-out-whereami-flag-over-app-ggxyn2xb	gqlkit	docs/commands/values.md	253	block	block		417244f2cb087ff59a9192d6b46bf59a521a982a7068bf336dd2efdffa19fd0d			id=custom-out-whereami-flag-over-app-ggxyn2xb title=output
-custom-out-list-dry-run-ha7n7ybh	gqlkit	docs/commands/values.md	264	block	block		7f243beb262f3fe8c8ddb97179a69b27ca2e6fe6a8d04efc6e4cbafdf3d7a566			id=custom-out-list-dry-run-ha7n7ybh title=output
+custom-out-list-project-5ngfkwf9	gqlkit	docs/commands/values.md	187	block	block		3eb46357fa1b1f06c34adb799f47187747340244202dc3404bc67b331a66e8b0			id=custom-out-list-project-5ngfkwf9 title=output
+custom-out-list-not-found-ay4x5sev	gqlkit	docs/commands/values.md	196	block	block	3a28f78f4427441f42619aad120e6854c94fdfac2626a9c7c1103a6e5716ee4b	905c531e223c8617ee80d40c0afde5fdb2db3b44d195313f3b9e203c77ff0ef6			id=custom-out-list-not-found-ay4x5sev title=output
+custom-out-list-project-id-fqzgh9h9	gqlkit	docs/commands/values.md	206	block	block		1ac08fdfaa04398015909aa8f4072c2774b26c81a526bfef36a820f9d92068f9			id=custom-out-list-project-id-fqzgh9h9 title=output
+custom-out-whereami-fallback-9cdu6c58	gqlkit	docs/commands/values.md	232	block	block		c1f7864be4544acd0b3192035a2c7274da646314dcf6ff69ca47d168b325d8b1			id=custom-out-whereami-fallback-9cdu6c58 title=output
+custom-out-whereami-app-xw73jg68	gqlkit	docs/commands/values.md	243	block	block		e76c22f3fca02feafb852f0ccc8300359874662fdcbcb9971c4121705c2bb9f3			id=custom-out-whereami-app-xw73jg68 title=output
+custom-out-whereami-flag-over-app-ggxyn2xb	gqlkit	docs/commands/values.md	254	block	block		417244f2cb087ff59a9192d6b46bf59a521a982a7068bf336dd2efdffa19fd0d			id=custom-out-whereami-flag-over-app-ggxyn2xb title=output
+custom-out-list-dry-run-ha7n7ybh	gqlkit	docs/commands/values.md	265	block	block		7f243beb262f3fe8c8ddb97179a69b27ca2e6fe6a8d04efc6e4cbafdf3d7a566			id=custom-out-list-dry-run-ha7n7ybh title=output

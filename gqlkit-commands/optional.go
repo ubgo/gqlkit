@@ -293,7 +293,7 @@ func (inv *invocation) flagsFor(a *commandspec.Arg) specText {
 	var open, asked []specText
 	for _, name := range inv.sourceValues(a) {
 		v := inv.list.Values[name]
-		if v == nil || commandspec.OrDefault(v.Flag, "") == "" {
+		if v == nil || commandspec.OrDefault(v.Flag, "") == "" || inv.flags.lookup(*v.Flag) == nil {
 			continue
 		}
 		if rv, _, err := inv.findValue(name, false); err != nil || rv.set {

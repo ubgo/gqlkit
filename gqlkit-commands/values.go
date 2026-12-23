@@ -83,6 +83,9 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 	if err != nil || rv.set || !required {
 		return rv, err
 	}
+	if v := inv.list.Values[name]; len(tried) == 0 && commandspec.OrDefault(v.Flag, "") != "" {
+		return rv, usage("%s is not set, and nothing can give it here: this command does not take --%s, and the app has no default or lookup for it and answers none in Options.Value", specText(name), specText(*v.Flag))
+	}
 	if len(tried) == 0 {
 		return rv, usage("%s is not set, and nothing can give it: the app declares no flag, default or lookup for it and answers none in Options.Value", specText(name))
 	}
@@ -116,7 +119,7 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 		inv.cache.keepValue(name, rv)
 		return rv, tried, nil
 	}
-	if commandspec.OrDefault(v.Flag, "") != "" {
+	if f := commandspec.OrDefault(v.Flag, ""); f != "" && inv.flags.lookup(f) != nil {
 		tried = append(tried, "--"+specText(*v.Flag))
 		if rv, err := inv.valueOfFlag(v); err != nil || rv.set {
 			if err == nil {

@@ -181,7 +181,8 @@ func argOrObject(c *commandspec.Command, name string) *commandspec.Arg {
 	return whole
 }
 
-// Fill makes an argument filled by the app: it gets no flag, and the
+// Fill makes an argument filled by the app: it gets no flag (a secret one
+// keeps --<argument>-stdin, for a value given for one run), and the
 // runner asks for the named value (the app's Options.Value, then the
 // value's default and fallback in List.Values). The value is added to
 // List.Values (with no flag of its own) when it is not there.
@@ -194,6 +195,9 @@ func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
 		return fmt.Errorf("Fill %s: %s", c.Name, c.NoArg(arg))
 	}
 	a.Source = &commandspec.ArgSource{Value: value}
+	if a.Flag != "" {
+		m.g.filled[a] = a.Flag
+	}
 	a.Flag, a.Short, a.Positional, a.Variadic, a.HiddenFlag = "", "", 0, false, false
 	c.Values = append(c.Values, value)
 	if m.Values == nil {

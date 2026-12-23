@@ -30,6 +30,9 @@ type generator struct {
 	// flags holds the flag name the generator gave each argument; one a
 	// hook changed (or an argument a hook added) is never renamed.
 	flags map[*commandspec.Arg]string
+	// filled are the flags m.Fill took away: a secret gets its own back, for
+	// --<flag>-stdin.
+	filled map[*commandspec.Arg]string
 	// ops is the operation of each generated command; shapes its answer's
 	// shape, for Model.Page and Model.Select.
 	ops     map[*commandspec.Command]*Operation
@@ -65,7 +68,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		generated: map[*commandspec.Command]string{}, ops: map[*commandspec.Command]*Operation{},
 		shapes: map[*commandspec.Command]shape{}, selects: map[*commandspec.Command]string{}, scalarsSeen: map[string]bool{},
 		columns:  map[*commandspec.Command][]commandspec.Column{},
-		defaults: map[*commandspec.Arg]any{}, flags: map[*commandspec.Arg]string{},
+		defaults: map[*commandspec.Arg]any{}, flags: map[*commandspec.Arg]string{}, filled: map[*commandspec.Arg]string{},
 		verbless: map[*commandspec.Command]bool{}, docs: map[string]*ast.QueryDocument{},
 	}
 }
@@ -112,6 +115,8 @@ func (g *generator) finish() error {
 		if c.Name = strings.Join(strings.Fields(c.Name), " "); c.Name == "" {
 			return fmt.Errorf("a command of %s has no name", describeCmd(c))
 		}
+		g.secretsByStdin(c)
+		g.takeValues(c)
 		slices.Sort(c.Values)
 		c.Values = slices.Compact(c.Values)
 		g.pagedArgs(c)
@@ -158,6 +163,17 @@ func (g *generator) finish() error {
 	}
 	sort.SliceStable(l.Commands, func(i, j int) bool { return l.Commands[i].Name < l.Commands[j].Name })
 	return nil
+}
+
+// secretsByStdin gives a secret argument that m.Fill filled its flag back:
+// it is mounted as --<flag>-stdin alone, the one way a person has to give a
+// secret the app answers. Here, since Secret may be set after Fill.
+func (g *generator) secretsByStdin(c *commandspec.Command) {
+	for _, a := range c.Args {
+		if flag := g.filled[a]; a.Secret && a.Source != nil && a.Flag == "" {
+			a.Flag = flag
+		}
+	}
 }
 
 // flagFromMapping makes the flag of an argument with an Invert or a Bool

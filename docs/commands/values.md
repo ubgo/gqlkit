@@ -59,13 +59,13 @@ func values(m *commandgen.Model) error {
 
 | `commandspec.Value` field | Meaning |
 |---|---|
-| `Flag` | The flag added to every command that uses the value. `nil` is the kebab case of the name; `commandspec.Ptr("")` is no flag (what `Fill` creates), and is needed where the value fills a [secret](#pitfalls). |
+| `Flag` | The flag added to every command whose arguments use the value, through a lookup too; one the command has for something else stays (a note says so). `nil` is the kebab case of the name; `commandspec.Ptr("")` is no flag (what `Fill` creates), and is needed where the value fills a [secret](#pitfalls). |
 | `Short` | A one-letter alias. |
 | `Default` | A fixed value when neither the flag nor the app gave one; what an argument it fills refuses fails generation (`""` for a required ID). |
 | `Fallback` | `&commandspec.Fallback{Query, Pick}`: a query sent when nothing else gave a value, for an optional argument too. `Pick` is jq over the answer and must give one value. Values whose fallbacks share a query send it once per run. |
 | `Doc` | The flag's help text. |
 
-A custom command lists the values it reads in `Command.Values`, for their flags (`c.Value` reads any). Help, `describe` and `llms.txt` say what a run without the flag uses, or that it is `required`.
+A custom command lists the values it reads in `Command.Values`, for their flags. Help, `describe` and `llms.txt` say what a run without the flag uses, or that it is `required`.
 
 ### Step 2 — Answer a value from the app
 
@@ -151,7 +151,7 @@ func whereami(c *commands.Ctx) error {
 The API's `widgets(workspaceId, projectId)` wants an id; people know the project's slug. A list lookup in `m.Arguments` sends a query with the values it `Uses` and picks the id from the answer; the argument's `Source` names it:
 
 <!-- ds:block id=custom-lookups-84v74mxr -->
-**lookups** · [`examples/commands/custom/gen/main.go:102-119`](../../examples/commands/custom/gen/main.go#L102-L119)
+**lookups** · [`examples/commands/custom/gen/main.go:102-118`](../../examples/commands/custom/gen/main.go#L102-L118)
 
 ```go
 func lookups(m *commandgen.Model) error {
@@ -168,12 +168,11 @@ func lookups(m *commandgen.Model) error {
 		a := c.Arg("projectId")
 		a.Source = &commandspec.ArgSource{Resolve: names.LookupProjectID}
 		a.HiddenFlag = true
-		c.Values = append(c.Values, names.ValueProject)
 		return nil
 	})
 }
 ```
-<!-- /ds:block hash=9155c2 -->
+<!-- /ds:block hash=ee0a4c -->
 
 | `commandspec.Resolve` field | Meaning |
 |---|---|
@@ -272,7 +271,7 @@ $ widgets widget list -w ws_labs --dry-run
 ```
 <!-- /ds:block hash=7f243b -->
 
-The [test](../../examples/commands/custom/main_test.go) also checks that a plain `widget list` sends three requests: the workspace fallback, the project lookup and the list.
+A plain `widget list` sends three requests: the workspace fallback, the project lookup and the list ([test](../../examples/commands/custom/main_test.go)).
 
 ## Pitfalls
 
@@ -282,8 +281,8 @@ The [test](../../examples/commands/custom/main_test.go) also checks that a plain
 - **Fallbacks may not need each other.** A circle of non-null variables (`$team: ID!`) fails generation and `Mount`; use `ID` where either value may be given.
 - **`Default` wins over `Fallback`:** with both, no query is sent.
 - **A failing fallback fails the run,** for an optional argument too. For a command that must run without it (a sign-in), set the argument's `Source` to `nil` after `FillAll`.
-- **A value that fills a secret has no flag.** Its flag would take the secret on the command line, so generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. The app's `Options.Value`, a default or a fallback gives it, `--<argument>-stdin` for one run.
-- **`Fill` takes the argument's flag away.** The value has none unless you give it one (`Flag`), so a value only the app answers cannot be set per command.
+- **A value that fills a secret has no flag.** Its flag would take the secret on the command line, so generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. The app's `Options.Value`, a default or a fallback gives it, `--<argument>-stdin` (which `Fill` leaves) for one run.
+- **`Fill` takes the argument's flag away.** Without a `Flag` on the value, only the app sets it.
 - **Dry runs hand out stand-ins.** In a dry run `c.Value` and `c.RequireValue` return `$fallback:<value>` or `$lookup:<value>` for a value a real run looks up; never send or store them (see `exec -n` in [The runner in Go](runner.md#add-a-command)).
 - **`Pick` must give one value.** A fallback's list, object or `null` leaves the value unset. A list lookup exits 5 (with the `NotFound` message) when it finds nothing, `null` or several results; one list or object is sent as the argument's value.
 
