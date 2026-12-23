@@ -89,3 +89,103 @@ func (inv *invocation) switchValue(cc *cobra.Command, f *pflag.Flag, word string
 	}
 	return "true or false", isYes // Low, of low and LOW
 }
+
+// commandFirst is args with every flag moved behind the command's words
+// that cobra would misread on its way to them. cobra looks for the command
+// with the flags of the root (then of the group) alone and takes the word
+// after a flag they do not have for its value, so `app --json widget list`
+// asked for a command "list". A flag the app's own command has there stays
+// where it is (with cobra's TraverseChildren it is read there), and so does
+// the last word of a completion request, which is being typed.
+func (inv *invocation) commandFirst(root *cobra.Command, args []string) []string {
+	if completionRequest(args) && len(args) > 1 {
+		last := len(args) - 1
+		return slices.Concat(args[:1], inv.commandFirst(root, args[1:last]), args[last:])
+	}
+	out, _ := inv.wordsFirst(root, args)
+	return out
+}
+
+// wordsFirst is commandFirst from command c on, and the command found.
+func (inv *invocation) wordsFirst(c *cobra.Command, args []string) ([]string, *cobra.Command) {
+	var out, moved []string // up to the last command word, and behind it
+	var stay, move []string // since that word
+	next := 0               // the index after it
+	for i := 0; i < len(args) && args[i] != "--"; i++ {
+		if word := args[i]; len(word) < 2 || word[0] != '-' {
+			sub := childNamed(c, word)
+			if sub == nil {
+				break
+			}
+			out, moved = slices.Concat(out, stay, args[i:i+1]), append(moved, move...)
+			stay, move, c, next = nil, nil, sub, i+1
+			continue
+		}
+		end := i + 1
+		if inv.takesWord(c, args[i:]) {
+			end = min(i+2, len(args))
+		}
+		if !inv.ours[c] && cobraReads(c, args[i], end-i == 2) {
+			stay = append(stay, args[i:end]...)
+		} else {
+			move = append(move, args[i:end]...)
+		}
+		i = end - 1
+	}
+	return slices.Concat(out, moved, args[next:]), c
+}
+
+// cobraReads reports whether cobra, looking for a command at c, has the
+// flag of a word and takes the next one for its value just when takes says.
+func cobraReads(c *cobra.Command, word string, takes bool) bool {
+	c.InitDefaultHelpFlag()
+	c.InitDefaultVersionFlag()
+	name, _, value := strings.Cut(strings.TrimLeft(word, "-"), "=")
+	if name == "" {
+		return false
+	}
+	long := strings.HasPrefix(word, "--")
+	f := lookupFlag(c, "", name[:1])
+	if long {
+		f = lookupFlag(c, name, "")
+	}
+	cluster := !long && len(word) > 2
+	return f != nil && takes == (f.NoOptDefVal == "" && !value && !cluster)
+}
+
+// takesWord reports whether the flag args start with takes the next word
+// for its value: as every command from c down reads the flag, and where
+// they differ, or none has it, as the command the words name does.
+func (inv *invocation) takesWord(c *cobra.Command, args []string) bool {
+	word := args[0]
+	if name, long := strings.CutPrefix(word, "--"); long {
+		return !strings.Contains(name, "=") && inv.flagTakesWord(c, name, "", args[1:])
+	}
+	for i := 1; i < len(word); i++ {
+		if i+1 < len(word) && word[i+1] == '=' {
+			return false
+		}
+		if inv.flagTakesWord(c, "", word[i:i+1], args[1:]) {
+			return i == len(word)-1 // else the rest is its value
+		}
+	}
+	return false
+}
+
+func (inv *invocation) flagTakesWord(c *cobra.Command, name, short string, rest []string) bool {
+	valued, on := false, false
+	walkCommands(c, func(cc *cobra.Command) {
+		if f := lookupFlag(cc, name, short); f != nil {
+			valued, on = valued || f.NoOptDefVal == "", on || f.NoOptDefVal != ""
+		}
+	})
+	if valued != on {
+		return valued
+	}
+	if len(rest) == 0 || childNamed(c, rest[0]) == nil {
+		return true // no command's word: as cobra reads it
+	}
+	_, named := inv.wordsFirst(c, rest)
+	f := lookupFlag(named, name, short)
+	return f != nil && f.NoOptDefVal == ""
+}

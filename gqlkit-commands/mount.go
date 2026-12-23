@@ -310,6 +310,8 @@ func (a *App) Run(args []string) int {
 	inv.seen.words = append(inv.seen.words, args...)
 	root, completing := a.root, completionRequest(args)
 	a.prepareRoot(args, completing)
+	args = inv.commandFirst(root, args)
+	root.SetArgs(args)
 	soundCommands(root)
 	started := false
 	markStarted(root, &started)
@@ -377,7 +379,6 @@ func (a *App) prepareRoot(args []string, completing bool) {
 	root.InitDefaultCompletionCmd(args...)
 	groupsRefuseArgs(root)
 	root.SilenceErrors, root.SilenceUsage = true, true
-	root.SetArgs(args)
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error { return flagFailure(c, err) })
 }
 
