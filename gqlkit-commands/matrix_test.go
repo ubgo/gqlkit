@@ -606,7 +606,10 @@ func (c matrixCase) exit(r matrixRun) int {
 		return commandspec.ExitConfirmationRequired
 	}
 	if fail == "null" {
-		if c.op.get && !c.is("custom", "replace") {
+		// A replacing handler reads the answer through Ctx.Call, which
+		// ends a null single object with not_found like the generated
+		// command does.
+		if c.op.get {
 			return commandspec.ExitNotFound
 		}
 		return commandspec.ExitOK

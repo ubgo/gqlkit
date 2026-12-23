@@ -241,29 +241,30 @@ tasks:
       - sh scripts/commands-screenshots.sh
 
   commands:fuzz:
-    desc: "Fuzz the command-line parser, random schemas and random argument values for longer, all three at once, e.g. task commands:fuzz FUZZTIME=5m"
+    desc: "Fuzz the command-line parser, random schemas and random argument values for longer, one target after another with one worker each, e.g. task commands:fuzz FUZZTIME=5m PARALLEL=2 (long runs belong on the manual commands-long workflow)"
     vars:
       FUZZTIME: '{{.FUZZTIME | default "2m"}}'
+      PARALLEL: '{{.PARALLEL | default "1"}}'
+    # One target at a time, each taking the lock and waiting for room on its
+    # own: three targets side by side with two workers each pushed a shared
+    # laptop's load to 26 (2026-12-23).
     cmds:
-      - "{{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}task commands:fuzz:run FUZZTIME={{.FUZZTIME}}"
+      - for: [FuzzArgs, FuzzSchemas, FuzzValues]
+        cmd: "{{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}task commands:fuzz:one TARGET={{.ITEM}} FUZZTIME={{.FUZZTIME}} PARALLEL={{.PARALLEL}}"
 
-  # Hidden twin for testlock: the targets side by side, two workers each.
-  commands:fuzz:run:
-    deps:
-      - {task: commands:fuzz:one, vars: {TARGET: FuzzArgs, FUZZTIME: "{{.FUZZTIME}}"}}
-      - {task: commands:fuzz:one, vars: {TARGET: FuzzSchemas, FUZZTIME: "{{.FUZZTIME}}"}}
-      - {task: commands:fuzz:one, vars: {TARGET: FuzzValues, FUZZTIME: "{{.FUZZTIME}}"}}
-
+  # Hidden twin for testlock: one target. -parallel is the number of fuzz
+  # worker processes, each a full test binary.
   commands:fuzz:one:
     cmds:
-      - cd gqlkit-commands && GOWORK=off go test . -run '^$' -fuzz '^{{.TARGET}}$' -fuzztime {{.FUZZTIME}} -parallel 2
+      - cd gqlkit-commands && GOWORK=off go test . -run '^$' -fuzz '^{{.TARGET}}$' -fuzztime {{.FUZZTIME}} -parallel {{.PARALLEL | default "1"}}
 
   commands:matrix:
-    desc: "The combination matrix with many more random rows (schema shapes x hooks x flags x failures), and every generated package compiled, e.g. task commands:matrix ROWS=100000"
+    desc: "The combination matrix with many more random rows (schema shapes x hooks x flags x failures), and every generated package compiled, one row worker at a time unless PARALLEL says more, e.g. task commands:matrix ROWS=100000 PARALLEL=2 (long runs belong on the manual commands-long workflow)"
     vars:
       ROWS: '{{.ROWS | default "40000"}}'
+      PARALLEL: '{{.PARALLEL | default "1"}}'
     cmds:
-      - cd gqlkit-commands && GQLKIT_MATRIX={{.ROWS}} GOWORK=off {{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}go test . -count=1 -timeout 30m -v -run 'Matrix|PartialPages'
+      - cd gqlkit-commands && GQLKIT_MATRIX={{.ROWS}} GOWORK=off {{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}go test . -count=1 -timeout 60m -parallel {{.PARALLEL}} -v -run 'Matrix|PartialPages'
 
   examples:commands:acme:generate:
     desc: Regenerate examples/commands/acme/cmdlist (the generated Go command list and llms.txt) from the mockapi schema with examples/commands/acme/gen/main.go
