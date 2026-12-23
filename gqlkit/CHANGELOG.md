@@ -51,6 +51,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `llms.txt` says `--limit N` gives the first N items (pages followed), what a paged command prints with and without `--all` or `--limit`, and names `Paging.MaxItems` with its exit 11, so a count of that many reads as "at least" (blind test 4, E4, E5).
 
 ### Fixed
+- `pkg/commandgen`: with several template file names refused, generation names the first by name on every run; before, the one named depended on map order, so a golden of the failure flickered.
 - `pkg/commandgen`: `Arg.Needs` and the secret-field hints stop at 64 paths, so input objects that reach one type twice, nested deep, no longer run generation out of memory.
 - `pkg/commandgen`: the generated code now writes every field of the list; a test fails when a field of `List`, `Command` or `Arg` is missing from the template.
 - `pkg/commandspec`: `llms.txt` described a secret's `--<flag>-stdin` as a flag of the value's kind ("`--key-stdin` string, required"), so an agent wrote `--key-stdin VALUE`. `ArgNotes` now says it takes no value and the value is piped on stdin (`StdinValue` names it: text, JSON or JSON object), and a required one is "required without a terminal; a terminal asks for it".

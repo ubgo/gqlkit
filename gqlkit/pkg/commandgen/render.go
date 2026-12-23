@@ -46,7 +46,10 @@ func render(m *Model, extra []string, flags commandspec.LlmsOptions) (map[string
 		}
 	}
 	files := map[string][]byte{}
-	for _, tt := range t.Templates() {
+	// In name order, so a failure names the same template on every run.
+	tts := t.Templates()
+	slices.SortFunc(tts, func(a, b *template.Template) int { return strings.Compare(a.Name(), b.Name()) })
+	for _, tt := range tts {
 		name := tt.Name()
 		if !isFileName(name) {
 			continue

@@ -49,6 +49,21 @@ func TestFileNamesWithAFolderFailGeneration(t *testing.T) {
 	}
 }
 
+// TestGenerationFailureNamesOneTemplate: with several bad file names the
+// error names the same one on every run (the first in name order), so a
+// golden of the failure is stable.
+func TestGenerationFailureNamesOneTemplate(t *testing.T) {
+	t.Parallel()
+	const sdl = `type Query { ping: Boolean }`
+	tpl := Templates(`{{define "sub/notes.txt"}}s{{end}}{{define "../escape.txt"}}e{{end}}{{define "z/last.txt"}}z{{end}}`)
+	for i := 0; i < 30; i++ {
+		_, err := gen(t, sdl, Hook(named), tpl)
+		if err == nil || !strings.Contains(err.Error(), `"../escape.txt"`) {
+			t.Fatalf("run %d: want the error to name \"../escape.txt\" (first by name), got %v", i, err)
+		}
+	}
+}
+
 func keys(m map[string][]byte) []string {
 	var out []string
 	for k := range m {
