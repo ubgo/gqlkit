@@ -197,19 +197,48 @@ func (s *stage) streamPage(page any, n int) error {
 // maskedItems is the kept items of a page, masked as the page is: the
 // secret paths lead from the page.
 func (s *stage) maskedItems(p keptPage) ([]any, error) {
-	page := s.masked(output.Clone(p.data), false)
-	items, err := pageItems(s.c, page)
+	items, err := s.maskedPage(p.data, false)
 	if err != nil {
 		return nil, err
 	}
 	return items[:min(len(items), p.n)], nil
 }
 
+// maskedPage is every item of a page (real values), masked as the page is.
+// A secret the items are in (the page, an object on the way to them)
+// masks each of them: the list keeps its length.
+func (s *stage) maskedPage(page any, byName bool) ([]any, error) {
+	items, err := pageItems(s.c, page)
+	if err != nil {
+		return nil, err
+	}
+	n, mask := len(items), s.inv.list.Secrets.Mask
+	items, err = output.MaskedItems(s.masked(output.Clone(page), byName), s.c.Paging.Items, mask)
+	if err != nil || len(items) == n {
+		return items, err
+	}
+	return slices.Repeat([]any{mask}, n), nil
+}
+
+// maskedAnswer is an answer (real values) masked, as this format prints
+// it: every format but JSON and YAML prints the items of a page, as --all
+// does. --jq reads the page.
+func (s *stage) maskedAnswer(data any, byName bool) (any, error) {
+	_, items := data.([]any)
+	if s.c == nil || s.c.Paging == nil || items || data == nil || s.f.def.Kind == commandspec.FormatJSON || s.f.def.Kind == commandspec.FormatYAML || s.inv.g.jq != "" {
+		return s.masked(output.Clone(data), byName), nil
+	}
+	return s.maskedPage(data, byName)
+}
+
+// showsSecrets reports whether the command's secrets print in this format.
+func (s *stage) showsSecrets() bool { return s.inv.showSecrets(s.c, s.f.def) }
+
 // masked is a value with its secrets masked, unless they print in this
 // format (showSecrets). byName masks by field name: a value whose shape
 // the command's secret paths do not describe.
 func (s *stage) masked(data any, byName bool) any {
-	if s.inv.showSecrets(s.c, s.f.def) {
+	if s.showsSecrets() {
 		return data
 	}
 	return s.inv.mask(s.c, data, byName)
@@ -263,7 +292,11 @@ func (s *stage) printResult(r *Result) error {
 	if s.c != nil && !commandspec.IsTrue(s.inv.list.Output.Unwrap) {
 		field = s.c.Field
 	}
-	return outputFailed(s.print(s.masked(output.Clone(r.data), false), field, records))
+	data, err := s.maskedAnswer(r.data, false)
+	if err != nil {
+		return outputFailed(err)
+	}
+	return outputFailed(s.print(data, field, records))
 }
 
 // printValue prints a custom command's raw value (c.Print of anything but
@@ -287,27 +320,20 @@ func (inv *invocation) printValue(c *commandspec.Command, v any) error {
 	if err != nil {
 		return outputFailed(err)
 	}
-	return outputFailed(s.print(s.masked(data, true), "", false))
+	if data, err = s.maskedAnswer(data, true); err != nil {
+		return outputFailed(err)
+	}
+	return outputFailed(s.print(data, "", false))
 }
 
 // print writes one masked value through the stage's format, cut to
-// --limit. A page's items are taken for every format but JSON and YAML.
+// --limit.
 // A field (List.Output.Unwrap off) puts the value back under its root
 // field in JSON and YAML when no --jq is given; the other formats, and
 // --jq in every format, read the value itself. records: a document
 // selected the value's objects field by field (output.Options.Records).
 func (s *stage) print(data any, field string, records bool) error {
-	inv, c, f := s.inv, s.c, s.f
-	if _, items := data.([]any); c != nil && c.Paging != nil && !items && f.def.Kind != commandspec.FormatJSON && f.def.Kind != commandspec.FormatYAML && inv.g.jq == "" {
-		// A page run without --all: every format but JSON and YAML prints
-		// the page's items, as --all does, after the masks (whose paths
-		// lead from the page).
-		items, err := pageItems(c, data)
-		if err != nil {
-			return err
-		}
-		data = items
-	}
+	inv, c := s.inv, s.c
 	if inv.g.limit > 0 {
 		data = truncate(data, inv.g.limit)
 	}
@@ -315,7 +341,7 @@ func (s *stage) print(data any, field string, records bool) error {
 		return s.printJQ(data)
 	}
 	if !s.toJSON {
-		if err := s.fit(valueShape(data, records)); err != nil {
+		if err := s.fit(s.valueShape(data, records)); err != nil {
 			return err
 		}
 	}
@@ -345,7 +371,7 @@ func (s *stage) printJQ(data any) error {
 		if s.f.def.Kind == commandspec.FormatTable && plainResult(x) {
 			continue // printed as it is, with no columns
 		}
-		if err := s.misfit(valueShape(x, false)); err != nil {
+		if err := s.misfit(s.valueShape(x, false)); err != nil {
 			return err
 		}
 	}
@@ -485,6 +511,7 @@ func (s *stage) writeOptions(records bool) output.Options {
 		Renderers:  inv.app.renderers,
 		Records:    records,
 		Partial:    s.partial,
+		Mask:       inv.list.Secrets.Mask,
 		NullsAsEmpty: func(n int) {
 			inv.note("the %s format writes a null value as empty text (%s of them here)", specText(f.name), figure(n))
 		},

@@ -395,10 +395,9 @@ stderr:
 ## ok: every format of a row
 $ two ts
 + -o table
-  exit 0
-  | ID  BIG                      F                      OWN  PARTS                   AT      FN
-  | 1   99999999999999999999999  0.1234567890123456789       [{"qty":1,"sku":"s1"}]  3d ago  99999999999999999999999|[map[qty:1 sku:s1]]
-  request 1 variables: null
+  exit 2
+  stderr:
+  | {"code":"usage","message":"ts: format table cannot print this answer: it reads .owner.name, which the rows do not have; use -o json","exit":2}
 + -o parts
   exit 0
   | s1
@@ -441,9 +440,9 @@ server answers: {"data":{"ts":[]}}
   | []
   request 1 variables: null
 + -o table
-  exit 0
-  | ID  BIG  F  OWN  PARTS  AT  FN
-  request 1 variables: null
+  exit 2
+  stderr:
+  | {"code":"usage","message":"ts: format table cannot print this answer: it reads .owner.name, which the rows do not have; use -o json","exit":2}
 + -o wide
   exit 0
   | ID  NAME  P

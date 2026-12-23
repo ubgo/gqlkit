@@ -89,6 +89,9 @@ type Options struct {
 	// it: a row that is null there is one the server could not give, so
 	// only JSON and YAML show its place.
 	Partial bool
+	// Mask is the text a masked secret prints as: a row that is the mask
+	// is a secret one, which a table and a lines format print as such.
+	Mask string
 	// NullsAsEmpty is told how many values are null where the format can
 	// only write empty text.
 	NullsAsEmpty func(n int)
@@ -210,6 +213,10 @@ func writeLines(w io.Writer, data any, o Options) error {
 	}
 	var out strings.Builder
 	for _, r := range rows {
+		if isMask(r, o.Mask) {
+			out.WriteString(o.Mask + "\n")
+			continue
+		}
 		res, err := jqx.Run(path, Exact(r), nil)
 		if err != nil {
 			return err

@@ -24,7 +24,12 @@ var (
 // that is a list already (the items --all collected, a --jq result) is the
 // list. The items keep their key order, except those of a path that needs
 // jq.
-func Items(data any, path string) ([]any, error) {
+func Items(data any, path string) ([]any, error) { return MaskedItems(data, path, "") }
+
+// MaskedItems is Items of a value whose secrets are masked with mask. Where
+// the path leads through one, or an item is one, the mask itself is the
+// item: a secret row is a row still, never one left out.
+func MaskedItems(data any, path, mask string) ([]any, error) {
 	list, isList := data.([]any)
 	m := elementPath.FindStringSubmatch(path)
 	switch {
@@ -33,11 +38,11 @@ func Items(data any, path string) ([]any, error) {
 	case isList && (m != nil || fieldPath.MatchString(path)):
 		return list, nil
 	case fieldPath.MatchString(path):
-		return asList(at(data, path)), nil
+		return asList(maskedAt(data, path, mask)), nil
 	case m != nil:
 		var out []any
-		for _, x := range asList(at(data, m[1])) {
-			if v := at(x, m[2]); v != nil {
+		for _, x := range asList(maskedAt(data, m[1], mask)) {
+			if v := maskedAt(x, m[2], mask); v != nil {
 				out = append(out, v)
 			}
 		}
@@ -56,7 +61,7 @@ func Items(data any, path string) ([]any, error) {
 // rowsOf is Items for a format that prints rows: without the null ones of
 // a partial answer (Options.Partial).
 func rowsOf(data any, path string, o Options) ([]any, error) {
-	rows, err := Items(data, path)
+	rows, err := MaskedItems(data, path, o.Mask)
 	if err != nil {
 		return nil, err
 	}
@@ -130,11 +135,23 @@ func asList(v any) []any {
 }
 
 // at is the value at a path of field names, nil when a field is missing.
-func at(v any, path string) any {
+func at(v any, path string) any { return maskedAt(v, path, "") }
+
+// maskedAt is at, or the mask where one stands on the way.
+func maskedAt(v any, path, mask string) any {
 	for _, f := range strings.Split(path[1:], ".") {
+		if isMask(v, mask) {
+			return v
+		}
 		v = fieldOf(v, f)
 	}
 	return v
+}
+
+// isMask reports whether v is a secret masked whole ("" is no mask).
+func isMask(v any, mask string) bool {
+	s, ok := v.(string)
+	return ok && mask != "" && s == mask
 }
 
 // fieldOf is one field of an object, ordered or plain; nil for anything

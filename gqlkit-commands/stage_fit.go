@@ -3,6 +3,7 @@ package commands
 import (
 	"cmp"
 	"slices"
+	"strings"
 	"text/template/parse"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -78,6 +79,10 @@ func (s *stage) misfit(sh rowShape) error {
 		if missing {
 			return s.refused("it reads " + specText(f.def.From) + ", which the answer does not have")
 		}
+		masked := rowShape{known: true, scalar: true}
+		if s.masksRows(sh, f.def.From) && (unread(masked, specText(f.def.Key), true) != "" || unread(masked, specText(f.def.Value), true) != "") {
+			return s.refused(wholeSecret)
+		}
 		if err := reads(rows, specText(f.def.Key), true); err != nil {
 			return err
 		}
@@ -89,11 +94,45 @@ func (s *stage) misfit(sh rowShape) error {
 		if err != nil {
 			return nil // the template's own error comes when it runs
 		}
+		if reads := templateMisfit(t["output"].Root, tdot{kind: dotScalar}); reads != "" && s.masksRows(sh, "") {
+			return s.refused(wholeSecret)
+		}
 		if why := specText(templateMisfit(t["output"].Root, shapeDot(sh))); why != "" {
 			return s.refused(why)
 		}
 	}
 	return nil
+}
+
+// wholeSecret is why a format of fields cannot print a masked row.
+const wholeSecret = "each row is a secret, masked whole"
+
+// masksRows reports whether the rows of a document's answer (at from, for
+// a format that has one) are masked whole in this format: a secret path
+// leads to them, or to an object they are in, and no condition may show
+// it.
+func (s *stage) masksRows(sh rowShape, from string) bool {
+	if s.c == nil || sh.held || s.showsSecrets() {
+		return false
+	}
+	rows := from
+	if s.c.Paging != nil {
+		rows = s.c.Paging.Items // a From path over a list reads the list
+	}
+	if rows != "" && rows != "." && !simplePath.MatchString(rows) && !elementItems.MatchString(rows) {
+		return false // what other jq makes of a mask is not known
+	}
+	to := pathNamesOf(rows)
+	return slices.ContainsFunc(s.c.SecretPaths, func(p string) bool {
+		names := pathNamesOf(p)
+		return s.c.SecretWhen[p] == "" && len(names) <= len(to) && slices.Equal(names, to[:len(names)])
+	})
+}
+
+// pathNamesOf is the field names of a path: ".edges[].node" and
+// "[.edges[].node]" are edges and node, "." and ".[]" none.
+func pathNamesOf(path string) []string {
+	return strings.FieldsFunc(path, func(r rune) bool { return strings.ContainsRune(".[]", r) })
 }
 
 // refused is the usage error of a format that cannot print an answer.
@@ -121,9 +160,8 @@ func unread(rows rowShape, path specText, bare bool) specText {
 
 // tableMisfit refuses a table that would print blank rows: rows with no
 // plain field where the runner makes the columns, or rows the table's own
-// columns cannot read. A format's columns are written for its rows, so a
-// document must select each one's field; a command's, which --select or a
-// hook's document may have left behind, one at least. In a value in hand
+// columns cannot read: a document must select the field of each (--select
+// drops the command's columns for its own). In a value in hand
 // every row must have a field one column reads, unless its document was
 // checked (decided). A row that is null, a jq column that is no field path
 // and a Go column are not checked.
@@ -156,18 +194,13 @@ func (s *stage) tableMisfit(sh rowShape) error {
 	case sh.held:
 		return s.rowsMisfit(sh.value, from, cols)
 	}
-	var first specText
-	read := false
 	for _, col := range cols {
-		why := specText("")
-		if col.Func == nil {
-			why = unread(rows, specText(col.Path), false)
+		if col.Func != nil {
+			continue
 		}
-		read = read || why == ""
-		first = cmp.Or(first, why)
-	}
-	if first != "" && (!read || len(s.f.def.Columns) > 0) {
-		return s.refused(first)
+		if why := unread(rows, specText(col.Path), false); why != "" {
+			return s.refused(why)
+		}
 	}
 	return nil
 }
@@ -175,7 +208,7 @@ func (s *stage) tableMisfit(sh rowShape) error {
 // rowsMisfit refuses a value in hand with a row none of the columns can
 // read.
 func (s *stage) rowsMisfit(v any, from string, cols []commandspec.Column) error {
-	rows, err := output.Items(v, from)
+	rows, err := output.MaskedItems(v, from, s.inv.list.Secrets.Mask)
 	if err != nil {
 		return nil // the writer says why
 	}
@@ -184,7 +217,7 @@ func (s *stage) rowsMisfit(v any, from string, cols []commandspec.Column) error 
 		row += " of the " + specText(s.inv.flagName(commandspec.FlagJQ)) + " result"
 	}
 	for _, r := range rows {
-		if r == nil {
+		if r == nil || r == any(s.inv.list.Secrets.Mask) {
 			continue
 		}
 		one := heldShape([]any{output.Plain(r)})
@@ -209,9 +242,14 @@ func (s *stage) rowsMisfit(v any, from string, cols []commandspec.Column) error 
 // as output.Items reads it, and a key that is not there (or a value that
 // can have none) is missing. each is the path's field of every element of
 // the list at names ("[.edges[].node]"), "" for a path of names alone.
-func heldAt(v any, path string, names []string, each string) (sh rowShape, missing bool) {
+// A masked secret on the way is the rows' own shape: not known.
+func (s rowShape) heldAt(path string, names []string, each string) (sh rowShape, missing bool) {
+	v := s.value
 	at := output.Exact(v)
 	for _, n := range names {
+		if at == any(s.mask) {
+			return rowShape{}, false
+		}
 		if at == nil {
 			break
 		}
@@ -223,7 +261,7 @@ func heldAt(v any, path string, names []string, each string) (sh rowShape, missi
 		at = next
 	}
 	if list, _ := at.([]any); each != "" && len(list) > 0 {
-		row := heldShape(list)
+		row := heldShape(slices.DeleteFunc(slices.Clone(list), func(x any) bool { return x == any(s.mask) }))
 		if row.known && (row.scalar || row.nested || row.lacks(each)) {
 			return rowShape{}, true
 		}

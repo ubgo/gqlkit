@@ -306,8 +306,10 @@ var stageOnly = map[string][]string{
 	"jqx.Run": {"resolve.go"},
 	// The page-to-items extraction and the table's own fit.
 	// (stage_fit.go is the stage's check of the format).
-	"output.Items":     {"stage_fit.go"},
-	"output.TableFits": {"stage_fit.go"},
+	"output.Items":       {"stage_fit.go"},
+	"output.MaskedItems": {"stage_fit.go"},
+	"output.TableFits":   {"stage_fit.go"},
+	"output.WriteText":   nil,
 	// The masks: mask.go holds the rules, the stage applies them.
 	"output.MaskWhen":     {"mask.go"},
 	"output.MaskKeysWhen": {"mask.go"},

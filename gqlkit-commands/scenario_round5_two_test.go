@@ -211,9 +211,11 @@ func round5TwoSteps() []step {
 		ln("ok: words and flags of one argument", "").each(v("search t 1 2 --ids 3").exits(2).sends().says("given twice"), v("search --term t a --term b").exits(2).sends(), v("bulk n").exits(2).sends(), v("bulk n 1 2 --dry-run").exits(0).shows(`"ids":["1","2"]`)),
 		ln("ok: numbers in a template", "ts -o nums").exits(0).prints("1 big=99999999999999999999999 n=3 f=0.1234567890123456789 gt\n"),
 		ln("ok: a template for one row", "ts -o one").exits(2).sends().says("range"),
-		ln("ok: every format of a row", "ts").exits(0).each(v("-o table"), v("-o parts").prints("s1\n"), v("-o nl"), v("-o wide")),
+		// OWN reads .owner.name, which ts does not ask for: a blank column in
+		// round 5, a refusal since H4 of blind test 6.
+		ln("ok: every format of a row", "ts").each(v("-o table").exits(2).sends().says("it reads .owner.name"), v("-o parts").exits(0).prints("s1\n"), v("-o nl").exits(0), v("-o wide").exits(0)),
 		ln("ok: a key that is no dotenv name", "ts -o kvb").exits(12).says("is not a name the dotenv style can write"),
-		ln("ok: every format of no row", "ts").answer(round5Data("ts", "[]")).exits(0).each(v("-o nums").prints(""), v("-o parts").prints(""), v("-o nl").prints(""), v("-o kvb").prints(""), v("-o json").prints("[]\n"), v("-o table"), v("-o wide")),
+		ln("ok: every format of no row", "ts").answer(round5Data("ts", "[]")).each(v("-o nums").exits(0).prints(""), v("-o parts").exits(0).prints(""), v("-o nl").exits(0).prints(""), v("-o kvb").exits(0).prints(""), v("-o json").exits(0).prints("[]\n"), v("-o table").exits(2).sends(), v("-o wide").exits(0)),
 		ln("ok: a format the command does not offer", "kvs --format ids").exits(2).sends(),
 		ln("ok: a selection without the format's fields", "kvs --select 'data{items{id}}'").exits(2).sends(),
 	)

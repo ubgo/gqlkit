@@ -106,6 +106,9 @@ func kvPairs(rows []any, o Options) ([]kvPair, error) {
 			return nil, &Reason{Kind: ErrUsage, Text: "a row is null, so it has no key"}
 		}
 		k, none, err := field(r, f.Key)
+		if isMask(r, o.Mask) && (err != nil || none) {
+			return nil, &Reason{Kind: ErrUsage, Text: "a row is masked whole, so it has no key"}
+		}
 		if err != nil {
 			return nil, err
 		}

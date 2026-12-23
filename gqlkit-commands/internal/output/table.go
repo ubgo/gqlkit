@@ -86,6 +86,12 @@ func writeTable(w io.Writer, data any, o Options) error {
 	}
 	for _, r := range rows {
 		cells := make([]string, len(cols))
+		if isMask(r, o.Mask) {
+			// A secret row: the mask stands for it, whatever the columns.
+			cells[0] = o.Mask
+			lines = append(lines, cells)
+			continue
+		}
 		pr, er := Plain(r), Exact(r)
 		for i, c := range cols {
 			row := er
