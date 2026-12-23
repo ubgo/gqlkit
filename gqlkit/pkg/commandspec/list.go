@@ -453,24 +453,60 @@ type Confirm struct {
 // NotFound.
 var Placeholder = regexp.MustCompile(`\{[A-Za-z0-9_:.-]+\}`)
 
-// ConfirmNames are the names Confirm.Message may hold as {name}: each
-// argument's variable (Arg.Var) and name, each input-object field's path
-// (Arg.Field) and each value of the list. The question shows the value
-// sent, else the schema default, else NoValue.
-func ConfirmNames(l *List, c *Command) map[string]bool {
-	names := map[string]bool{}
+// ConfirmNames are the names Confirm.Message may hold as {name}, each with
+// the one argument whose value it shows, or nil for a value of the list: an
+// argument's name (Arg.Name, a field's in full: ticket.id) or variable
+// (Arg.Var), else an input-object field's path in its object (Arg.Field:
+// id), else a value. A path that fields of two objects have, or a field
+// and a value of the command that does not fill it, is in twice instead,
+// with what it may be. The question shows the value sent, else the schema
+// default, else NoValue.
+func ConfirmNames(l *List, c *Command) (names map[string]*Arg, twice map[string][]string) {
+	names, twice = map[string]*Arg{}, map[string][]string{}
+	add := func(name string, a *Arg) {
+		if names[name] == nil {
+			names[name] = a
+		}
+	}
 	for _, a := range c.Args {
-		names[a.Name] = true
+		add(a.Name, a)
+	}
+	for _, a := range c.Args {
 		if a.Field == "" {
-			names[a.Var] = true
-		} else {
-			names[a.Field] = true
+			add(a.Var, a)
+		}
+	}
+	fields := map[string]*Arg{}
+	for _, a := range c.Args {
+		if a.Field == "" || names[a.Field] != nil {
+			continue
+		}
+		if was := fields[a.Field]; was == nil {
+			fields[a.Field] = a
+		} else if was.Var != a.Var {
+			if twice[a.Field] == nil {
+				twice[a.Field] = []string{was.Name}
+			}
+			twice[a.Field] = append(twice[a.Field], a.Name)
+		}
+	}
+	for path, a := range fields {
+		if slices.Contains(c.Values, path) && (a.Source == nil || a.Source.Value != path) {
+			if twice[path] == nil {
+				twice[path] = []string{a.Name}
+			}
+			twice[path] = append(twice[path], "the value "+path)
+		}
+		if twice[path] == nil {
+			names[path] = a
 		}
 	}
 	for v := range l.Values {
-		names[v] = true
+		if _, ok := names[v]; !ok && twice[v] == nil {
+			names[v] = nil
+		}
 	}
-	return names
+	return names, twice
 }
 
 // NoValue is what a confirmation question shows for a placeholder whose

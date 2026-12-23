@@ -342,7 +342,7 @@ func (c matrixCase) hook(m *commandgen.Model) error {
 			// flattened field), else its object's: one that names nothing
 			// fails generation (D14).
 			ph := c.op.target[strings.LastIndex(c.op.target, ".")+1:]
-			if !commandspec.ConfirmNames(m.List, cmd)[ph] {
+			if names, _ := commandspec.ConfirmNames(m.List, cmd); names[ph] == nil {
 				ph, _, _ = strings.Cut(c.op.target, ".")
 			}
 			cmd.Confirm = &commandspec.Confirm{Message: "Sure about {" + ph + "}?"}

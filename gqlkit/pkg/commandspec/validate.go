@@ -355,10 +355,14 @@ func (ck *checker) confirmMessage(key string, c *Command) {
 	if c.Confirm == nil {
 		return
 	}
-	names := ConfirmNames(ck.list, c)
+	names, twice := ConfirmNames(ck.list, c)
 	for _, m := range Placeholder.FindAllString(c.Confirm.Message, -1) {
 		name := m[1 : len(m)-1]
-		if names[name] {
+		if _, ok := names[name]; ok {
+			continue
+		}
+		if may := twice[name]; may != nil {
+			ck.bad("%s: Confirm.Message: {%s} may be %s; name the field in full: {%s}", key, name, strings.Join(may, " or "), may[0])
 			continue
 		}
 		if arg, field := ck.list.unflagged(c, name); arg != "" {
