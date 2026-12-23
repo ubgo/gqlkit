@@ -15,8 +15,8 @@ import (
 // Blind test 7 (2026-12-23), two testers. Tester A (the app author,
 // findings I1 to I50) built three apps: relay, a shop with Relay pages; db,
 // a database API with filters that hold themselves; hand, a hosting API
-// written by hand; repro holds the small schemas he showed most findings
-// on. Tester B (combinations, state and size, I51 to I85) built orchard.
+// written by hand; repro holds the small schemas that show most findings
+// of A. Tester B (combinations, state and size, I51 to I85) built orchard.
 // Reports: docsi/reviews/2026-12-23-blind-test-7-a.md and -7-b.md (private).
 //
 // I5, I11 to I14, I18, I35, I50, I52, I56, I57, I71, I72 and I85 have no
