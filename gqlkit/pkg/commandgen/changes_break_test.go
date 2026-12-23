@@ -131,6 +131,7 @@ func TestChangesReportWhatBreaksAScript(t *testing.T) {
 		}, `command-added | boat show: added; it was an alias of "boat get"`, `command-removed | boat get: alias "boat show" now runs "boat show"`, "command-removed | setting get: removed")),
 
 		set("a short form that moved", "createBoat", func(_ *Model, c *commandspec.Command) { c.Arg("crew").Short = "o" }, "flag-removed | boat create: -o is now --crew, was --output"),
+		replace("a runner's flag taken that has a short form", "crew: Int", "crew: Int, output: String", "flag-added | boat create: --output added", "flag-removed | boat create: --output is now --cli-output"),
 		set("a runner's flag off", "boat", func(_ *Model, c *commandspec.Command) { c.NoFlags = []string{commandspec.FlagJQ} }, "flag-removed | boat get: --jq removed"),
 		replace("a runner's flag taken", "crew: Int", "crew: Int, json: String", "flag-added | boat create: --json added", "flag-removed | boat create: --json is now --cli-json"),
 		set("a switch", "createBoat", func(_ *Model, c *commandspec.Command) {

@@ -156,20 +156,29 @@ func surfaceChanges(was, now surface, add addChange) {
 			factChanges(word, prev, f, add)
 		}
 	}
+	shortChanges(was, now, add)
+	runnerChanges(was, now, add)
+}
+
+// shortChanges reports a short form that is gone from a flag the command
+// still has, or that stands for another flag now.
+func shortChanges(was, now surface, add addChange) {
 	for short, flag := range was.shorts {
-		to, runner := now.shorts[short], slices.Contains(sortedValues(was.runner), flag)
 		_, kept := now.flags[flag]
-		switch {
-		case to == flag, to == "" && !kept && !runner: // the flag's own line says it
-		case to == "":
-			if !runner || slices.Contains(sortedValues(now.runner), flag) {
-				add(ChangeFlagRemoved, "%s (%s) removed", short, flag)
+		here := flag // the flag's name now
+		for key, f := range was.runner {
+			if f == flag {
+				here = now.runner[key]
+				kept = here != ""
 			}
-		default:
+		}
+		switch to := now.shorts[short]; {
+		case to == "" && kept:
+			add(ChangeFlagRemoved, "%s (%s) removed", short, flag)
+		case to != "" && to != here:
 			add(ChangeFlagRemoved, "%s is now %s, was %s", short, to, flag)
 		}
 	}
-	runnerChanges(was, now, add)
 }
 
 // runnerChanges reports the runner's flags a command no longer takes, or
@@ -185,14 +194,6 @@ func runnerChanges(was, now surface, add addChange) {
 			add(ChangeFlagRemoved, "%s removed", flag)
 		}
 	}
-}
-
-func sortedValues(m map[string]string) []string {
-	var out []string
-	for _, k := range sortedKeys(m) {
-		out = append(out, m[k])
-	}
-	return out
 }
 
 // factChanges reports how what one flag, word or field takes changed. A

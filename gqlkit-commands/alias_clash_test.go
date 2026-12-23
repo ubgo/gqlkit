@@ -19,13 +19,14 @@ import (
 // for a command, a group and one inside a group; words apart mount.
 func TestMountRefusesAWordOfTwoCommands(t *testing.T) {
 	t.Parallel()
-	sdl := `type T { id: ID! } type Query { ping: T vesselGet(id: ID!): T }`
+	sdl := `type T { id: ID! } type Query { ping: T vesselGet(id: ID!): T vesselCount: Int }`
 	send := func(context.Context, *cobra.Command, Request) (*Response, error) { return nil, errors.New("unused") }
 	build := func() *commandspec.List {
 		return decodeList(t, genListWith(t, sdl, commandgen.Config{}, hook(func(m *commandgen.Model) error {
 			m.App.Name = "acme"
 			m.Field("ping").Aliases = []string{"pong"}
 			m.Field("vesselGet").Name = "vessel get"
+			m.Field("vesselCount").Name = "vessel count"
 			m.Field("vesselGet").Aliases = []string{"show"}
 			m.Groups = map[string][]string{"vessel": {"v"}}
 			return nil
@@ -42,6 +43,8 @@ func TestMountRefusesAWordOfTwoCommands(t *testing.T) {
 			_, err := Mount(root, build(), Options{Send: send})
 			if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("the app's own command %q", "acme "+own.Name())) {
 				t.Errorf("app %s %q: Mount = %v, want a refusal naming the app's command", how, word, err)
+			} else if n := strings.Count(err.Error(), "clashes with"); n != 1 {
+				t.Errorf("app %s %q: one clash is told %d times: %v", how, word, n, err)
 			}
 		}
 	}

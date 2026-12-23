@@ -20,7 +20,9 @@ func (inv *invocation) mount(root *cobra.Command) error {
 	for _, c := range l.Commands {
 		parent, err := inv.ensureGroups(root, c.Name)
 		if err != nil {
-			errs = append(errs, err.Error())
+			if !slices.Contains(errs, err.Error()) { // once for the whole group
+				errs = append(errs, err.Error())
+			}
 			continue
 		}
 		leaf := c.Name[strings.LastIndex(c.Name, " ")+1:]
