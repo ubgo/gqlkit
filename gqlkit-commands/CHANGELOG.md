@@ -31,6 +31,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `--all --dry-run` shows the first page's real variables; `Ctx.Call` of a replaced command pages and limits; a wrapper sees the items under `--all`; after hooks see the variables that were sent.
 - `Mount` refuses flag settings that cannot be mounted as written, and a page-size argument filled by `--limit` where that flag is off.
 - Two inputs that read stdin in one run (a `--<flag>-stdin`, or `-` for a JSON, input-object or file argument, as a flag or a word) are exit 2 "both read stdin" before stdin is read; before, `--input-json -` parsed what `--password-stdin` was meant to read and its error quoted the secret's first character. JSON that does not parse is named by flag and byte offset, never quoted.
+- An input object's JSON that is not an object (`--input-json '[1]'`, a string, a number) is exit 2 "takes a JSON object" from argv, a file, stdin or `--<flag>-stdin`; from stdin it was sent as it was. The secret-field refusal of inline JSON comes only when the JSON holds the field (broken JSON: when the field's name shows in it); before, any inline JSON that was not an object got it, `--password-stdin` given or not.
 
 ## [0.1.2] — 2026-12-23
 

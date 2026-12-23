@@ -26,23 +26,35 @@ func secretFieldInArgv(whole, field *commandspec.Arg) error {
 }
 
 // heldSecret is the secret field argument of a whole-object argument that
-// the object's JSON text holds (null included), or nil. JSON that is not
-// an object cannot be read for it, so any secret field counts.
+// the object's JSON text holds (null included), or nil. JSON that does not
+// parse holds a field when the field's name shows quoted in it; JSON that
+// is not an object holds none (parse refuses it as not an object).
 func heldSecret(c *commandspec.Command, whole *commandspec.Arg, text string) *commandspec.Arg {
 	if whole.Kind != commandspec.ArgObject || whole.Field != "" || whole.Secret {
 		return nil
 	}
-	var obj map[string]any
-	parsed := json.Unmarshal([]byte(text), &obj) == nil
+	var v any
+	broken := json.Unmarshal([]byte(text), &v) != nil
+	obj, isObj := v.(map[string]any)
 	for _, a := range c.Args {
 		if a.Var != whole.Var || a.Field == "" || !a.Secret {
 			continue
 		}
-		if !parsed || holdsPath(obj, a.Field) {
+		name := a.Field[strings.LastIndex(a.Field, ".")+1:]
+		if broken && strings.Contains(text, `"`+name+`"`) || isObj && holdsPath(obj, a.Field) {
 			return a
 		}
 	}
 	return nil
+}
+
+// objectOnly refuses an input object's JSON that is not an object (null
+// is the object left out).
+func objectOnly(a *commandspec.Arg, v any) error {
+	if _, ok := v.(map[string]any); ok || v == nil || a.Kind != commandspec.ArgObject {
+		return nil
+	}
+	return usage("%s takes a JSON object", argLabel(a))
 }
 
 // holdsPath says whether a JSON object has a value, null included, at a
@@ -316,6 +328,9 @@ func (inv *invocation) secretValue(fs Flags, a *commandspec.Arg) (any, bool, err
 	if err != nil {
 		return nil, false, usage("%s takes JSON; what it read is not JSON (not shown: it is secret)", argLabel(a))
 	}
+	if err := objectOnly(a, v); err != nil {
+		return nil, false, err
+	}
 	return v, true, nil
 }
 
@@ -436,6 +451,9 @@ func (inv *invocation) parse(a *commandspec.Arg, s string) (any, bool, error) {
 		v, err := decodeJSON([]byte(text))
 		if err != nil {
 			return nil, false, notJSON(label, err)
+		}
+		if err := objectOnly(a, v); err != nil {
+			return nil, false, err
 		}
 		return v, true, nil
 	}
