@@ -205,7 +205,7 @@ func Generate(cfg Config, opts ...Option) (*Summary, error) {
 	if err != nil {
 		return nil, err
 	}
-	changes, note := compareWithPrevious(cfg.Output, res.Files, res.Model.List)
+	changes, note := compareWithPrevious(cfg.Output, res.Files, res.Model.List, commandspec.MountInput{Flags: cfg.Flags, ClashPrefix: cfg.ClashPrefix})
 	res.Summary.Changes = changes
 	if note != "" {
 		res.Summary.Notes = append(res.Summary.Notes, note)

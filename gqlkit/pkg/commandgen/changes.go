@@ -1,7 +1,6 @@
 package commandgen
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -27,21 +26,28 @@ type SummaryChange struct {
 	Text    string `json:"text"`
 }
 
-// Change kinds. A renamed command is one removed and one added; a renamed
-// flag is one removed and one added flag.
+// Change kinds. A renamed command is one removed and one added (only added
+// when its old name is an alias, which still runs it); a renamed flag is
+// one removed and one added flag.
 const (
 	ChangeCommandRemoved = "command-removed"
 	ChangeCommandAdded   = "command-added"
 	ChangeFlagRemoved    = "flag-removed"
 	ChangeFlagAdded      = "flag-added"
 	ChangeRequired       = "required"
+	ChangeType           = "type"
+	ChangeValues         = "values"
+	ChangeDefault        = "default"
+	ChangeConfirm        = "confirm"
+	ChangeAnswer         = "answer"
+	ChangeFormat         = "format"
 	ChangePositional     = "positional"
 	ChangePaged          = "paged"
 	ChangeUnpaged        = "unpaged"
 )
 
 // changeKinds are the kinds in the order a command's changes are listed.
-var changeKinds = []string{ChangeCommandRemoved, ChangeCommandAdded, ChangePositional, ChangeFlagRemoved, ChangeFlagAdded, ChangeRequired, ChangePaged, ChangeUnpaged}
+var changeKinds = []string{ChangeCommandRemoved, ChangeCommandAdded, ChangePositional, ChangeFlagRemoved, ChangeFlagAdded, ChangeRequired, ChangeType, ChangeValues, ChangeDefault, ChangeConfirm, ChangeAnswer, ChangeFormat, ChangePaged, ChangeUnpaged}
 
 // changesHeading starts the summary's part on the changes.
 const changesHeading = "changed since the previous list (scripts that call these may break):"
@@ -52,8 +58,9 @@ const changesHeading = "changed since the previous list (scripts that call these
 // and holds the whole list exactly (llms.txt can be switched off or
 // renamed, leaves hidden commands out and is prose). No previous file is
 // no changes and no note; one that cannot be read back (a template
-// replaced the list block) is a note, never a guess.
-func compareWithPrevious(dir string, files map[string][]byte, cur *commandspec.List) ([]SummaryChange, string) {
+// replaced the list block) is a note, never a guess. mount holds the app's
+// flag settings, read for both lists: the old ones are not in the file.
+func compareWithPrevious(dir string, files map[string][]byte, cur *commandspec.List, mount commandspec.MountInput) ([]SummaryChange, string) {
 	if dir == "" {
 		return nil, ""
 	}
@@ -75,7 +82,7 @@ func compareWithPrevious(dir string, files map[string][]byte, cur *commandspec.L
 		if err != nil {
 			return nil, fmt.Sprintf("changes since the previous list: not compared, %s cannot be read back (%v)", name, err)
 		}
-		return listChanges(old, cur), ""
+		return listChanges(old, cur, mount), ""
 	}
 	return nil, ""
 }
@@ -85,8 +92,8 @@ var errNoList = errors.New("no command list")
 
 // readList reads a generated Go file back into the list it builds: the
 // &commandspec.List{...} literal, decoded field by field (the inverse of
-// goLit). A Go function in it (Column.Func, Confirm.If) is left nil: the
-// comparison does not read it. A field this version does not know is
+// goLit). A Go function in it (Column.Func, Confirm.If) gets a stand-in
+// that says it is there and must not be called. A field this version does not know is
 // skipped.
 func readList(src []byte) (*commandspec.List, error) {
 	f, err := parser.ParseFile(token.NewFileSet(), "", src, parser.SkipObjectResolution)
@@ -124,6 +131,11 @@ func isSpecType(e ast.Expr, name string) bool {
 func decodeExpr(e ast.Expr, v reflect.Value) error {
 	switch v.Kind() {
 	case reflect.Func:
+		if id, ok := e.(*ast.Ident); !ok || id.Name != "nil" {
+			v.Set(reflect.MakeFunc(v.Type(), func([]reflect.Value) []reflect.Value {
+				panic("commandgen: a function of a list read back from its file")
+			}))
+		}
 		return nil
 	case reflect.Interface:
 		return decodeAny(e, v)
@@ -327,126 +339,4 @@ func decodeComposite(c *ast.CompositeLit, v reflect.Value) error {
 		return fmt.Errorf("cannot read a composite literal into %s", v.Type())
 	}
 	return nil
-}
-
-// surface is what a command line of one command is made of: the words it
-// takes by position, its flags (spelled as typed, with whether a run needs
-// each) and its paging.
-type surface struct {
-	words []string
-	flags map[string]bool
-	// needed are the positional-only words a run needs.
-	needed map[string]bool
-	paging string
-}
-
-// commandSurface reads a command's surface: a flag as typed (a secret's
-// --<flag>-stdin), needed as help marks it "required" (Arg.Needed); a
-// positional word without a flag is in words only.
-func commandSurface(c *commandspec.Command) surface {
-	s := surface{flags: map[string]bool{}, needed: map[string]bool{}}
-	for _, a := range commandspec.PositionalArgs(c) {
-		w := commandspec.EnvName(a.Name)
-		if a.Variadic {
-			w += "..."
-		}
-		s.words = append(s.words, w)
-	}
-	for _, a := range c.Args {
-		switch {
-		case a.Flag == "" && a.Positional > 0:
-			s.needed[commandspec.EnvName(a.Name)] = a.Needed()
-		case a.Flag == "":
-		case a.Secret:
-			s.flags["--"+a.Flag+"-stdin"] = a.Needed()
-		default:
-			s.flags["--"+a.Flag] = a.Needed()
-		}
-	}
-	if c.Custom != nil {
-		for _, p := range c.Custom.Positional {
-			s.words = append(s.words, commandspec.EnvName(p))
-		}
-		for name, f := range c.Custom.Flags {
-			s.flags["--"+name] = f != nil && f.Required
-		}
-	}
-	if c.Paging != nil {
-		s.paging = cmp.Or(c.Paging.Style, "paged")
-	}
-	return s
-}
-
-// listChanges lists what changed from old to cur, command by command (by
-// name), each command's changes in changeKinds order.
-func listChanges(old, cur *commandspec.List) []SummaryChange {
-	var out []SummaryChange
-	add := func(kind, cmd, text string) {
-		out = append(out, SummaryChange{Kind: kind, Command: cmd, Text: cmd + ": " + text})
-	}
-	was := map[string]*commandspec.Command{}
-	for _, c := range old.Commands {
-		was[c.Name] = c
-	}
-	now := map[string]bool{}
-	for _, c := range cur.Commands {
-		now[c.Name] = true
-		prev, ok := was[c.Name]
-		if !ok {
-			add(ChangeCommandAdded, c.Name, "added")
-			continue
-		}
-		surfaceChanges(commandSurface(prev), commandSurface(c), func(kind, text string) { add(kind, c.Name, text) })
-	}
-	for _, c := range old.Commands {
-		if !now[c.Name] {
-			add(ChangeCommandRemoved, c.Name, "removed")
-		}
-	}
-	slices.SortStableFunc(out, func(a, b SummaryChange) int {
-		return cmp.Or(strings.Compare(a.Command, b.Command), slices.Index(changeKinds, a.Kind)-slices.Index(changeKinds, b.Kind), strings.Compare(a.Text, b.Text))
-	})
-	return out
-}
-
-// surfaceChanges reports how one command's surface changed.
-func surfaceChanges(was, now surface, add func(kind, text string)) {
-	if !slices.Equal(was.words, now.words) {
-		add(ChangePositional, fmt.Sprintf("takes %s by position, was %s", wordsText(now.words), wordsText(was.words)))
-	}
-	for flag := range was.flags {
-		if _, ok := now.flags[flag]; !ok {
-			add(ChangeFlagRemoved, flag+" removed")
-		}
-	}
-	for flag, needed := range now.flags {
-		prev, ok := was.flags[flag]
-		switch {
-		case !ok && needed:
-			add(ChangeFlagAdded, flag+" added, required")
-		case !ok:
-			add(ChangeFlagAdded, flag+" added")
-		case needed && !prev:
-			add(ChangeRequired, flag+" is now required")
-		}
-	}
-	for word, needed := range now.needed {
-		if prev, ok := was.needed[word]; ok && needed && !prev {
-			add(ChangeRequired, word+" is now required")
-		}
-	}
-	switch {
-	case was.paging == "" && now.paging != "":
-		add(ChangePaged, "now paged ("+now.paging+"); without --all a run sends one request, --all follows every page")
-	case was.paging != "" && now.paging == "":
-		add(ChangeUnpaged, "no longer paged; a run sends one request, --all is gone")
-	}
-}
-
-// wordsText is positional words for the summary: `A B`, or none.
-func wordsText(words []string) string {
-	if len(words) == 0 {
-		return "none"
-	}
-	return "`" + strings.Join(words, " ") + "`"
 }
