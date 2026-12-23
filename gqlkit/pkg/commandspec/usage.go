@@ -38,6 +38,9 @@ func ArgNotes(l *List, a *Arg) []string {
 	if a.File {
 		notes = append(notes, "a file path, or - for stdin")
 	}
+	if a.Kind == ArgTime || a.Kind == ArgDate {
+		notes = append(notes, TimeForms(l, a.Kind))
+	}
 	if a.Kind == ArgObject || a.Kind == ArgJSON {
 		if ref := OrDefault(l.Flags.FileRef, ""); ref != "" {
 			notes = append(notes, "JSON, "+ref+"file or -")
@@ -46,4 +49,18 @@ func ArgNotes(l *List, a *Arg) []string {
 		}
 	}
 	return notes
+}
+
+// TimeForms says which forms a time or date flag takes, for help,
+// describe and llms.txt: RFC 3339 or a day, and with
+// List.Flags.Time.Relative an age back ("7d") or ahead ("+7d").
+func TimeForms(l *List, kind string) string {
+	forms := "RFC 3339 or YYYY-MM-DD"
+	if kind == ArgDate {
+		forms = "YYYY-MM-DD"
+	}
+	if IsTrue(l.Flags.Time.Relative) {
+		forms += ", or an age: 7d ago, +7d ahead"
+	}
+	return forms
 }

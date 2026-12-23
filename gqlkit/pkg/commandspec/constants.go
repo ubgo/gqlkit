@@ -26,15 +26,17 @@ const (
 	ArgBool   = "bool"
 	ArgEnum   = "enum"
 	ArgTime   = "time"
+	// ArgDate is a calendar day, sent as YYYY-MM-DD.
+	ArgDate   = "date"
 	ArgJSON   = "json"
 	ArgObject = "object"
 )
 
 // ArgKindValues lists every argument kind.
-var ArgKindValues = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgEnum, ArgTime, ArgJSON, ArgObject}
+var ArgKindValues = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgEnum, ArgTime, ArgDate, ArgJSON, ArgObject}
 
 // ScalarKinds are the kinds a custom scalar may map to (commandgen.Config.Scalars).
-var ScalarKinds = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgTime, ArgJSON}
+var ScalarKinds = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgTime, ArgDate, ArgJSON}
 
 // Built-in commands the runner mounts beside the generated ones (List.Agents):
 // describe and the raw api.

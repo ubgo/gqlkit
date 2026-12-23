@@ -265,13 +265,21 @@ func (inv *invocation) describeArg(a *commandspec.Arg) *output.Object {
 	if a.File {
 		f.Set("file", true)
 	}
+	if a.Kind == commandspec.ArgTime || a.Kind == commandspec.ArgDate {
+		f.Set("forms", commandspec.TimeForms(inv.list, a.Kind))
+	}
 	if a.HiddenFlag {
 		f.Set("hidden", true)
 	}
 	if a.Source != nil {
 		f.Set("source", a.Source)
 	}
-	if a.Doc != "" {
+	switch {
+	case a.Global == commandspec.FlagLimit:
+		// The runner's --limit (stop after N items) fills the page size;
+		// the API's text is about one page.
+		f.Set("doc", limitHelp)
+	case a.Doc != "":
 		f.Set("doc", a.Doc)
 	}
 	return f

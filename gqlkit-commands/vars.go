@@ -280,6 +280,8 @@ func (inv *invocation) parse(a *commandspec.Arg, s string) (any, bool, error) {
 		return nil, false, usage("%s must be one of %s", label, strings.Join(a.Choices, ", "))
 	case commandspec.ArgTime:
 		return inv.parseTime(label, s)
+	case commandspec.ArgDate:
+		return inv.parseDate(label, s)
 	case commandspec.ArgJSON, commandspec.ArgObject:
 		text, err := inv.readRef(a, s)
 		if err != nil {
@@ -297,8 +299,8 @@ func (inv *invocation) parse(a *commandspec.Arg, s string) (any, bool, error) {
 	return s, true, nil
 }
 
-// parseTime takes RFC 3339, a date, or an age ("24h", "7d", "2w") meaning
-// that long before now.
+// parseTime takes RFC 3339, a date, or an age: "24h", "7d", "2w" (or
+// "-7d") mean that long before now, "+7d" that long after it.
 func (inv *invocation) parseTime(label, s string) (any, bool, error) {
 	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
 		return t.Format(time.RFC3339Nano), true, nil
@@ -306,12 +308,46 @@ func (inv *invocation) parseTime(label, s string) (any, bool, error) {
 	if t, err := time.Parse(time.DateOnly, s); err == nil {
 		return t.Format(time.RFC3339), true, nil
 	}
-	if commandspec.IsTrue(inv.list.Flags.Time.Relative) {
-		if d, ok := parseAge(s); ok {
-			return inv.app.now().Add(-d).UTC().Format(time.RFC3339), true, nil
-		}
+	if t, ok := inv.relativeTime(s); ok {
+		return t.Format(time.RFC3339), true, nil
 	}
-	return nil, false, usage("%s takes a time (RFC 3339, YYYY-MM-DD, or an age such as 24h or 7d)", label)
+	return nil, false, usage("%s takes a time (%s)", label, commandspec.TimeForms(inv.list, commandspec.ArgTime))
+}
+
+// parseDate takes a day (YYYY-MM-DD), the day of an RFC 3339 time, or an
+// age as parseTime, and sends the day.
+func (inv *invocation) parseDate(label, s string) (any, bool, error) {
+	if t, err := time.Parse(time.DateOnly, s); err == nil {
+		return t.Format(time.DateOnly), true, nil
+	}
+	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
+		return t.Format(time.DateOnly), true, nil
+	}
+	if t, ok := inv.relativeTime(s); ok {
+		return t.Format(time.DateOnly), true, nil
+	}
+	return nil, false, usage("%s takes a date (%s)", label, commandspec.TimeForms(inv.list, commandspec.ArgDate))
+}
+
+// relativeTime reads an age when List.Flags.Time.Relative is on: no sign
+// or "-" is that long ago, "+" that long ahead. A negative age is refused,
+// so "--24h" cannot mean the future.
+func (inv *invocation) relativeTime(s string) (time.Time, bool) {
+	if !commandspec.IsTrue(inv.list.Flags.Time.Relative) {
+		return time.Time{}, false
+	}
+	sign := time.Duration(-1)
+	switch {
+	case strings.HasPrefix(s, "+"):
+		sign, s = 1, s[1:]
+	case strings.HasPrefix(s, "-"):
+		s = s[1:]
+	}
+	d, ok := parseAge(s)
+	if !ok || d < 0 || strings.HasPrefix(s, "+") || strings.HasPrefix(s, "-") {
+		return time.Time{}, false
+	}
+	return inv.app.now().Add(sign * d).UTC(), true
 }
 
 // Units of an age ("7d", "2w") that time.ParseDuration does not know.
