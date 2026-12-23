@@ -280,6 +280,7 @@ func (a *App) Run(args []string) int {
 		root.InitDefaultCompletionCmd(args...)
 		inv.mountEverywhere(root)
 	}
+	refuseUnknownHelp(root)
 	root.SilenceErrors, root.SilenceUsage = true, true
 	root.SetArgs(args)
 	root.SetIn(a.in)
@@ -309,6 +310,34 @@ func (a *App) Run(args []string) int {
 		writeError(a.errOut, root.Name(), e, a.tty(stderr))
 	}
 	return code
+}
+
+// cobraHelpUse and cobraHelpShort tell cobra's own help command from one
+// the app set with SetHelpCommand.
+const (
+	cobraHelpUse   = "help [command]"
+	cobraHelpShort = "Help about any command"
+)
+
+// refuseUnknownHelp makes cobra's help command refuse a topic that is no
+// command (`help nope`) with a usage error, exit 2 and the JSON line,
+// instead of printing "Unknown help topic" and the root's help with exit
+// 0. The word is not repeated (it may be a pasted secret). A help command
+// of the app's own is left alone.
+func refuseUnknownHelp(root *cobra.Command) {
+	root.InitDefaultHelpCmd()
+	help := childNamed(root, "help")
+	if help == nil || help.Use != cobraHelpUse || help.Short != cobraHelpShort || help.Run == nil || help.RunE != nil {
+		return
+	}
+	show := help.Run
+	help.RunE = func(c *cobra.Command, args []string) error {
+		if cmd, rest, err := c.Root().Find(args); err != nil || cmd == nil || len(rest) > 0 {
+			return usage("no help topic of that name; run `%s --help` to list the commands", root.Name())
+		}
+		show(c, args)
+		return nil
+	}
 }
 
 // markStarted sets *started when cobra gets past the command line and runs

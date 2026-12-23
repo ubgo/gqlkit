@@ -59,6 +59,7 @@ func (inv *invocation) mount(root *cobra.Command) error {
 		root.AddCommand(b)
 	}
 	groupsRefuseArgs(root)
+	inv.hideEmptyGroups(root)
 	// A flag the app set Everywhere goes on the rest of the tree too.
 	inv.mountEverywhere(root)
 	if len(errs) > 0 {
@@ -142,6 +143,24 @@ func groupsRefuseArgs(c *cobra.Command) {
 			return cmd.Help()
 		}
 	}
+}
+
+// hideEmptyGroups hides each group of the list whose every command is
+// hidden (a group of hidden groups too): help would list a group with
+// nothing in it. Its commands still run.
+func (inv *invocation) hideEmptyGroups(c *cobra.Command) {
+	for _, sub := range c.Commands() {
+		inv.hideEmptyGroups(sub)
+	}
+	if !inv.ours[c] || !c.HasSubCommands() {
+		return
+	}
+	for _, sub := range c.Commands() {
+		if !sub.Hidden {
+			return
+		}
+	}
+	c.Hidden = true
 }
 
 // unknownSub is the usage error for a word a group does not know.
