@@ -312,12 +312,9 @@ func (a *App) Run(args []string) int {
 		root.InitDefaultCompletionCmd(args...)
 		inv.mountEverywhere(root)
 	}
-	if len(args) > 0 && (args[0] == cobra.ShellCompRequestCmd || args[0] == cobra.ShellCompNoDescRequestCmd) {
-		for _, register := range inv.completions {
-			register()
-		}
-		inv.completions = nil
-		inv.noFileCompletion(root)
+	completing := completionRequest(args)
+	if completing {
+		inv.prepareCompletion(root)
 	}
 	refuseUnknownHelp(root)
 	// cobra adds its completion command when it runs; added here, it and
@@ -333,6 +330,9 @@ func (a *App) Run(args []string) int {
 	started := false
 	markStarted(root, &started)
 	defer catchSigpipe()()
+	if completing && inv.refuseCompletion(root, args[1:]) {
+		return commandspec.ExitOK
+	}
 	cmd, err := inv.runRoot(ctx, root, args)
 	if err == nil || a.pipe.closed {
 		// A reader of stdout that stopped reading (| head -1) chose to:
@@ -342,9 +342,7 @@ func (a *App) Run(args []string) int {
 	if cmd == nil {
 		cmd, _, _ = root.Find(args)
 	}
-	for c := cmd; c != nil; c = c.Parent() {
-		inv.seen.path = append([]*cobra.Command{c}, inv.seen.path...)
-	}
+	inv.seen.ran(cmd)
 	if !started && !isOurs(err) {
 		// cobra refused the command line before any command ran: an
 		// unknown command or a wrong number of arguments. Its message

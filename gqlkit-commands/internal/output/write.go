@@ -14,7 +14,6 @@ import (
 	"text/template"
 	"time"
 
-	"github.com/goccy/go-yaml"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -77,6 +76,10 @@ type Options struct {
 	// TimeMode renders times in tables: relative, local or rfc3339.
 	TimeMode string
 	Now      func() time.Time
+	// Next marks a value that follows another one on the same output (a
+	// --jq expression with several results, a second c.Print): YAML starts
+	// a new document, or the two would read as one.
+	Next bool
 	// Renderers are the registered go formats.
 	Renderers map[string]Renderer
 }
@@ -87,16 +90,11 @@ func Write(w io.Writer, data any, o Options) error {
 	case commandspec.FormatJSON, "":
 		return writeJSON(w, data, o.Pretty)
 	case commandspec.FormatYAML:
-		b, err := yaml.MarshalWithOptions(yamlValue(data), yaml.UseLiteralStyleIfMultiline(true))
-		if err != nil {
-			return err
-		}
-		_, err = w.Write(b)
-		return err
+		return writeYAML(w, data, o.Next)
 	case commandspec.FormatTable:
 		return writeTable(w, data, o)
 	case commandspec.FormatKeyValue:
-		return writeKeyValue(w, data, o.Format)
+		return writeKeyValue(w, data, o)
 	case commandspec.FormatLines:
 		return writeLines(w, data, o.Format.Path)
 	case commandspec.FormatTemplate:
@@ -165,43 +163,6 @@ func sameValue(a, b string) bool {
 	y, ok2 := new(big.Rat).SetString(b)
 	return ok1 && ok2 && x.Cmp(y) == 0
 }
-
-// yamlValue turns ordered objects into map slices, so YAML keeps the key
-// order, and numbers into their JSON text, unquoted: a json.Number as the
-// server wrote it (98765432109876543210 is no float), a jq result's number
-// as JSON writes it.
-func yamlValue(v any) any {
-	switch t := v.(type) {
-	case *Object:
-		ms := make(yaml.MapSlice, 0, len(t.Keys))
-		for _, k := range t.Keys {
-			ms = append(ms, yaml.MapItem{Key: k, Value: yamlValue(t.Values[k])})
-		}
-		return ms
-	case map[string]any:
-		o, _ := asObject(t)
-		return yamlValue(o)
-	case []any:
-		out := make([]any, len(t))
-		for i, x := range t {
-			out[i] = yamlValue(x)
-		}
-		return out
-	case json.Number:
-		return yamlNumber(t.String())
-	case float64, int, *big.Int:
-		if b, err := marshal(t); err == nil {
-			return yamlNumber(b)
-		}
-	}
-	return v
-}
-
-// yamlNumber is a number's JSON text, which YAML reads as the same number.
-type yamlNumber string
-
-// MarshalYAML writes the text as it is.
-func (n yamlNumber) MarshalYAML() ([]byte, error) { return []byte(n), nil }
 
 // WriteJSONLine writes one compact JSON value and a newline.
 func WriteJSONLine(w io.Writer, v any) error { return writeJSON(w, v, false) }

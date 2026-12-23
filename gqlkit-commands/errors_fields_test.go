@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -81,9 +82,8 @@ func leakFieldsList(t *testing.T) []byte {
 		m.Field("connect").Arg("input.creds.token").Secret = true
 		m.Field("seal").Arg("token").Secret = true
 		m.Field("link").Whole("input").Secret = true
-		m.Add(&commandspec.Command{Name: "probe", Kind: commandspec.KindCustom, Summary: "Probe", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{
-			"secret-stdin": {Type: commandspec.CustomFlagBool, Doc: "read the secret from stdin"},
-		}}})
+		stdin := &commandspec.CustomFlag{Type: commandspec.CustomFlagBool, Doc: "read the secret from stdin"}
+		m.Add(&commandspec.Command{Name: "probe", Kind: commandspec.KindCustom, Summary: "Probe", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{"secret-stdin": stdin}}})
 		return do(m.Rename("connect", "connect"), m.Rename("link", "link"), m.Rename("seal", "seal"))
 	})...)
 }
@@ -258,6 +258,29 @@ func TestErrorFieldsStayReadable(t *testing.T) {
 		got := e.run("", tc.args...).errLine(t)
 		if got.Code != tc.want.Code || got.RequestID != tc.want.RequestID || !reflect.DeepEqual(got.Path, tc.want.Path) {
 			t.Errorf("%s: code %q, path %v, requestId %q, want %q, %v, %q", tc.name, got.Code, got.Path, got.RequestID, tc.want.Code, tc.want.Path, tc.want.RequestID)
+		}
+	}
+}
+
+// The dry run is the other way out of a run: the request it prints shows
+// no secret, whatever way it came in.
+func TestNoSecretInADryRun(t *testing.T) {
+	t.Parallel()
+	list := leakFieldsList(t)
+	for _, way := range leakWays {
+		if way.stdin == nil {
+			continue // a dry run gets no answer
+		}
+		e := leakFieldsEnv(t, list, nil)
+		e.tty = [3]bool{way.tty, false, false}
+		r := e.run(way.stdin(leakSecret), append(slices.Clone(way.args), "--dry-run")...)
+		if r.code != 0 || !strings.Contains(r.stdout, redacted) {
+			t.Errorf("%s: exit %d, want a request with [redacted]: %s%s", way.name, r.code, r.stdout, r.stderr)
+		}
+		for _, s := range leakShows {
+			if strings.Contains(r.stdout+r.stderr, s) {
+				t.Errorf("%s: the dry run shows %q: %s%s", way.name, s, r.stdout, r.stderr)
+			}
 		}
 	}
 }

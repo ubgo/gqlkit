@@ -50,10 +50,12 @@ Formats for every command go in `List.Output.Formats`; formats for one command (
 
 ## Pitfalls
 
-- **`lines`, `template`, `keyvalue` and `go` formats print real secrets** outside the agent's mode; write templates and renderers that print no secret field.
+- **`lines`, `template`, `keyvalue` and `go` formats get masked secrets too** (`••••••`), as JSON does; real values take `--show-secrets` or `Secrets: SecretsShow`, and the agent's mode masks over both.
 - **A pseudo-terminal is a terminal.** An agent harness that uses a pty gets tables, indented JSON and prompts; tell the agent to pass `--json`, which also turns every prompt into an exit.
 - **`--jq` prints JSON unless a format is named.** On a terminal a list's default table gives way to JSON, as in a pipe; `-o table --jq '...'` prints a plain result alone and objects through the command's columns (one with none of their fields is exit 12).
 - **Rows with no plain field print JSON.** When every field of the rows is an object or a list, the terminal's default table gives way to JSON and `-o table` is exit 2; give such a command `Output.Columns` (jq paths into the objects) or `Output.From` in a hook.
+- **A `.env` value reads back exactly in `docker compose`:** in single quotes where they hold it, else in double quotes with escapes (a value with a single quote, a carriage return, or a backslash at the end such as `C:\data\`). A dotenv reader that knows no escapes in double quotes reads those with doubled backslashes; use the `json` style for it. A value with a zero byte is exit 12 in the `dotenv` and `shell` styles: no environment variable holds one.
+- **YAML reads back as the answer** with a parser of YAML 1.1 (PyYAML) or 1.2: a text that one of them takes for a number, a date or a word such as `yes` is quoted, `1e21` prints as `1.0e+21`, and several values (`--jq '.[]'`, two `c.Print` calls) are separate documents (`---` between them), so read them with a loader of all documents (`yaml.safe_load_all`).
 - **Masking happens before `--jq`,** so a filter cannot read a masked value back; `--dry-run` ignores `--jq`.
 - **An unknown `-o` or a `--jq` that does not parse is exit 2 before sending,** so nothing runs; a misspelt format name in a hook fails generation.
 - **Only `json`, `yaml` and `table` are built in.** A Go format with no renderer registered fails `App.Check` and panics at `app.Run`.

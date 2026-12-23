@@ -9,6 +9,36 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
+// completionRequest reports whether args ask for shell completion.
+func completionRequest(args []string) bool {
+	return len(args) > 0 && (args[0] == cobra.ShellCompRequestCmd || args[0] == cobra.ShellCompNoDescRequestCmd)
+}
+
+// prepareCompletion sets the commands up for a completion request.
+func (inv *invocation) prepareCompletion(root *cobra.Command) {
+	for _, register := range inv.completions {
+		register()
+	}
+	inv.completions = nil
+	inv.noFileCompletion(root)
+	for _, o := range inv.onces {
+		o.parsedAgain = true
+	}
+}
+
+// refuseCompletion answers a request whose words cobra cannot read, and
+// reports whether it did.
+func (inv *invocation) refuseCompletion(root *cobra.Command, words []string) bool {
+	if len(words) == 0 {
+		return false // cobra's own usage error
+	}
+	cmd, err := completionRefusal(root, words)
+	if err != nil {
+		inv.completionFailed(cmd, err)
+	}
+	return err != nil
+}
+
 // noFileCompletion tells the shell not to offer file names for a flag the
 // runner mounted that takes no file: an argument of any kind but a file,
 // JSON or input object (date and time ones included), a value, a custom

@@ -332,11 +332,14 @@ type onceValue struct {
 	pflag.Value
 	given bool
 	text  string // the value given
+	// parsedAgain marks a completion request: cobra reads the words more
+	// than once then, so a second value says nothing.
+	parsedAgain bool
 }
 
 func (o *onceValue) Set(s string) error {
 	switch {
-	case !o.given:
+	case !o.given || o.parsedAgain:
 	case o.Type() == boolType && sameSwitch(o.text, s):
 		return nil
 	default:

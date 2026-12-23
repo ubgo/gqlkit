@@ -384,6 +384,8 @@ func plainResult(x any) bool {
 
 // writeWith renders one value with the given settings.
 func (s *stage) writeWith(data any, o output.Options) error {
+	o.Next = s.inv.printed
+	s.inv.printed = true
 	err := output.Write(s.inv.app.out, data, o)
 	if errors.Is(err, output.ErrNoColumns) {
 		if l, ok := data.([]any); ok && len(l) == 0 {

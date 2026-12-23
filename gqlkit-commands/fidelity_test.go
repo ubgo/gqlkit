@@ -155,12 +155,13 @@ func TestEveryFormatKeepsNumbersAndText(t *testing.T) {
 	type shape struct {
 		args []string
 		// printsName: the run prints the name too; valueOnly: a decimal
-		// may print as the same value in other digits (a template).
+		// may print as the same value in other digits (a template; YAML,
+		// where 1e21 is text for a 1.1 parser and 1.0e+21 the number).
 		printsName, valueOnly bool
 	}
 	shapes := []shape{
 		{args: []string{"-o", "json"}, printsName: true},
-		{args: []string{"-o", "yaml"}, printsName: true},
+		{args: []string{"-o", "yaml"}, printsName: true, valueOnly: true},
 		{args: []string{"-o", "table"}, printsName: true},
 		{args: []string{"-o", "ns"}},
 		{args: []string{"-o", "fs"}},
@@ -169,10 +170,10 @@ func TestEveryFormatKeepsNumbersAndText(t *testing.T) {
 		{args: []string{"-o", "kvf"}},
 		{args: []string{"-o", "gofmt"}, printsName: true},
 		{args: []string{"-o", "json", "--jq", "map({n, f, name})"}, printsName: true},
-		{args: []string{"-o", "yaml", "--jq", "map({n, f, name})"}, printsName: true},
+		{args: []string{"-o", "yaml", "--jq", "map({n, f, name})"}, printsName: true, valueOnly: true},
 		{args: []string{"-o", "table", "--jq", "map({n, f, name})"}, printsName: true},
 		{args: []string{"-o", "json", "--jq", ".[0].n, .[0].f"}},
-		{args: []string{"-o", "yaml", "--jq", ".[0].n, .[0].f"}},
+		{args: []string{"-o", "yaml", "--jq", ".[0].n, .[0].f"}, valueOnly: true},
 	}
 	// Every int and every decimal once, side by side.
 	pairs := [][2]string{}
