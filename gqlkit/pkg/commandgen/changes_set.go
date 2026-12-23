@@ -12,7 +12,11 @@ import (
 type changeSet struct {
 	command string
 	items   []*change
+	byField map[fieldFact]*change // the lines of addAt
 }
+
+// fieldFact is what of a field of the schema changed.
+type fieldFact struct{ field, what string }
 
 // change is one line of a changeSet.
 type change struct {
@@ -59,21 +63,26 @@ func (s *changeSet) addAt(p place, d factDiff) {
 	if len(p.names) == 0 {
 		return
 	}
-	if p.field != "" {
-		for _, c := range s.items {
-			if c.at.field == p.field && c.what == d.what {
-				for _, n := range p.names {
-					if !slices.Contains(c.at.names, n) {
-						c.at.names = append(c.at.names, n)
-					}
-				}
-				c.at.more = c.at.more || p.more
-				c.breaks = c.breaks || d.breaks
-				return
+	key := fieldFact{p.field, d.what}
+	if c := s.byField[key]; c != nil {
+		for _, n := range p.names {
+			if !slices.Contains(c.at.names, n) {
+				c.at.names = append(c.at.names, n)
 			}
 		}
+		c.at.more = c.at.more || p.more
+		c.breaks = c.breaks || d.breaks
+		return
 	}
-	s.items = append(s.items, &change{kind: d.kind, text: d.text, what: d.what, breaks: d.breaks, at: p})
+	c := &change{kind: d.kind, text: d.text, what: d.what, breaks: d.breaks, at: p}
+	s.items = append(s.items, c)
+	if p.field == "" {
+		return
+	}
+	if s.byField == nil {
+		s.byField = map[fieldFact]*change{}
+	}
+	s.byField[key] = c
 }
 
 // summary is the set as the lines of a Summary.

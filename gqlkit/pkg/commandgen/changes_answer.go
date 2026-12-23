@@ -43,18 +43,25 @@ func answerChanged(old, cur *commandspec.List, prev, c *commandspec.Command, gon
 	if was.form != now.form || len(before) == 0 || len(after) == 0 {
 		return // one line says it all, or an older list does not say
 	}
-	other := []string{} // the fields another line tells of
+	other, told := []string{}, map[string]bool{} // the fields another line tells of
+	tell := func(p string) { other, told[p] = append(other, p), true }
 	under := func(p string) bool {
-		return slices.ContainsFunc(other, func(o string) bool { return strings.HasPrefix(p, o+".") })
+		for i := strings.LastIndex(p, "."); i > 0; i = strings.LastIndex(p[:i], ".") {
+			if told[p[:i]] {
+				return true
+			}
+		}
+		return false
 	}
+	beforeAt, afterAt := byPath(before), byPath(after)
 	for _, b := range before {
-		a := fieldAt(after, b.path)
-		if a == nil || under(b.path) {
+		a, ok := afterAt[b.path]
+		if !ok || under(b.path) {
 			continue
 		}
 		at := place{names: []spot{{name: b.path}}, field: a.field}
-		if text := typeChange(b, *a); text != "" {
-			other = append(other, b.path)
+		if text := typeChange(b, a); text != "" {
+			tell(b.path)
 			set.addAt(at, factDiff{kind: ChangeAnswer, what: "answer type", text: "in the answer is " + text, breaks: true})
 		} else if null := newNull(b.typ, a.typ); null != "" {
 			set.addAt(at, factDiff{kind: ChangeAnswer, what: "answer null", text: "in the answer" + null, breaks: true})
@@ -62,15 +69,16 @@ func answerChanged(old, cur *commandspec.List, prev, c *commandspec.Command, gon
 	}
 	var lost []string
 	for _, b := range before {
-		if fieldAt(after, b.path) == nil && !under(b.path) {
-			lost, other = append(lost, b.path), append(other, b.path)
+		if _, ok := afterAt[b.path]; !ok && !under(b.path) {
+			lost = append(lost, b.path)
+			tell(b.path)
 		}
 	}
 	if len(lost) > 0 {
 		set.breaks(ChangeAnswer, "the answer no longer holds %s", someNames(lost))
 	}
 	columnChanges(prev, c, other, set)
-	maskChanges(prev, c, before, set)
+	maskChanges(prev, c, beforeAt, set)
 }
 
 // rootAnswer is a command's whole answer.
@@ -156,12 +164,14 @@ func formOf(l *commandspec.List, typ string) string {
 	return ""
 }
 
-func fieldAt(fields []answerField, path string) *answerField {
-	i := slices.IndexFunc(fields, func(f answerField) bool { return f.path == path })
-	if i < 0 {
-		return nil
+// byPath finds a field by its path: an answer has as many fields as its
+// types have together, so a search of the list for each is their square.
+func byPath(fields []answerField) map[string]answerField {
+	at := make(map[string]answerField, len(fields))
+	for _, f := range fields {
+		at[f.path] = f
 	}
-	return &fields[i]
+	return at
 }
 
 // answerFields are the fields a command's document asks for below its root
@@ -179,6 +189,7 @@ func answerFields(l *commandspec.List, c *commandspec.Command) []answerField {
 		}
 	}
 	var out []answerField
+	seen := map[string]bool{}
 	var walk func(prefix, typ string, set ast.SelectionSet, spreads []string)
 	walk = func(prefix, typ string, set ast.SelectionSet, spreads []string) {
 		for _, s := range set {
@@ -190,8 +201,8 @@ func answerFields(l *commandspec.List, c *commandspec.Command) []answerField {
 				if len(s.SelectionSet) > 0 {
 					f.form = formObject
 				}
-				if fieldAt(out, f.path) == nil {
-					out = append(out, f)
+				if !seen[f.path] {
+					out, seen[f.path] = append(out, f), true
 				}
 				walk(f.path+".", commandspec.NamedType(f.typ), s.SelectionSet, spreads)
 			case *ast.InlineFragment:
@@ -245,7 +256,7 @@ func rowsText(from string) string {
 }
 
 // maskChanges reports the fields a script read that are secret now.
-func maskChanges(prev, c *commandspec.Command, before []answerField, set *changeSet) {
+func maskChanges(prev, c *commandspec.Command, before map[string]answerField, set *changeSet) {
 	bare := func(paths []string) []string {
 		var out []string
 		for _, p := range paths {
@@ -253,13 +264,17 @@ func maskChanges(prev, c *commandspec.Command, before []answerField, set *change
 		}
 		return out
 	}
-	was := bare(prev.SecretPaths)
+	was := map[string]bool{}
+	for _, p := range bare(prev.SecretPaths) {
+		was[p] = true
+	}
 	for _, p := range bare(c.SecretPaths) {
+		_, read := before[p]
 		switch {
-		case slices.Contains(was, p):
+		case was[p]:
 		case p == "":
 			set.breaks(ChangeAnswer, "the answer is secret now and printed as a mask")
-		case fieldAt(before, p) != nil:
+		case read:
 			set.breaks(ChangeAnswer, "%s", fmt.Sprintf("%s in the answer is secret now and printed as a mask", p))
 		}
 	}

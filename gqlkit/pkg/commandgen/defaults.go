@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"reflect"
 	"strconv"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -27,6 +28,9 @@ func (g *generator) settleDefault(a *commandspec.Arg) error {
 	}
 	if d != nil && !reflect.DeepEqual(d, schema) {
 		a.SendDefault = true
+		if at, bad := commandspec.NotUTF8(a.Default); bad { // plainValue changed it in d
+			return fmt.Errorf("%sis not UTF-8 text; convert it first (text not shown)", strings.TrimPrefix(at+" ", " "))
+		}
 		if d, err = g.asFlagText(a, d); err != nil {
 			return err
 		}

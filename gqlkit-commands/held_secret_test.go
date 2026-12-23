@@ -144,12 +144,18 @@ func runHeld(t *testing.T, l *commandspec.List, answers map[string]string, maskM
 	t.Helper()
 	s := &modelServer{schema: modelSchema(t, heldSDL)}
 	s.fail = func(_ int, req Request, _ *Response) (*Response, error) {
-		for field, answer := range answers {
-			if strings.Contains(req.Document, " "+field+" ") || strings.Contains(req.Document, " "+field+"(") {
-				return &Response{Data: json.RawMessage(`{"` + field + `":` + answer + `}`)}, nil
+		first, at := "", len(req.Document) // the root field stands before those in it
+		for field := range answers {
+			for _, end := range []string{" ", "("} {
+				if i := strings.Index(req.Document, " "+field+end); i >= 0 && i < at {
+					first, at = field, i
+				}
 			}
 		}
-		return nil, fmt.Errorf("no answer for %s", req.Document)
+		if first == "" {
+			return nil, fmt.Errorf("no answer for %s", req.Document)
+		}
+		return &Response{Data: json.RawMessage(`{"` + first + `":` + answers[first] + `}`)}, nil
 	}
 	return runModelApp(t, l, s, func(a *App) {
 		a.Handle("print", handler)
@@ -446,6 +452,49 @@ type Mutation { rotate: [Key!]! }`
 		r := runModelApp(t, l, s, nil, nil, tc.args...)
 		if r.code != tc.code || tc.code != 0 && len(s.requests) > 0 {
 			t.Errorf("%q: exit %d after %d requests, want %d: %q %s", tc.args, r.code, len(s.requests), tc.code, r.stdout, r.stderr)
+		}
+	}
+}
+
+// TestRawPrintsAsItsResult: an answer's own bytes print as c.Print of the
+// Result does, whatever secrets another type has under the same names, and
+// the real secrets stay hidden: c.Print(res.Raw) masked an open field that
+// shares its name with one. Every place of a secret × a second answer in
+// the run × each format.
+func TestRawPrintsAsItsResult(t *testing.T) {
+	t.Parallel()
+	answers := map[string]string{"key": heldKey, "keys": "[" + heldKey + "," + heldKey2 + "]", "account": heldAccount}
+	for _, secret := range []string{"Key.id", "Owner.id", "Account.id", "Account.title", "Key.token", "Account.key", "Query.key", "Query.keys"} {
+		l := heldList(t, secret, false)
+		for cmd := range answers {
+			for _, first := range []string{"", "key", "account"} {
+				for _, f := range []string{"json", "yaml", "table", "self", "dot"} {
+					if f == "table" && secret == "Query."+cmd {
+						continue // a masked list has no columns, which the Result names
+					}
+					var got [2]result
+					for i, raw := range []bool{false, true} {
+						got[i] = runHeld(t, l, answers, false, func(c *Ctx) error {
+							if first != "" {
+								if _, err := c.Call(first, nil); err != nil {
+									return err
+								}
+							}
+							res, err := c.Call(cmd, nil)
+							if err != nil {
+								return err
+							}
+							if raw {
+								return c.Print(res.Raw)
+							}
+							return c.Print(res)
+						}, "-o", f)
+					}
+					if got[0].code != got[1].code || got[0].stdout != got[1].stdout {
+						t.Errorf("%s secret, %s after %q, -o %s: raw %d %q, the Result %d %q", secret, cmd, first, f, got[1].code, got[1].stdout, got[0].code, got[0].stdout)
+					}
+				}
+			}
 		}
 	}
 }

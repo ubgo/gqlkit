@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // What a handler prints of an answer it holds (c.Print of Result.Raw, of a
@@ -107,16 +109,22 @@ func (h *heldSecrets) isWhole(v any) bool {
 	return tells
 }
 
-// maskHeld masks what a handler prints (data, in place) of the answers the
-// run holds. raw: it is JSON text, which may be an answer's own bytes.
-func (inv *invocation) maskHeld(data any, raw bool) any {
+// heldRoots are the commands that data is the whole answer of, of those the
+// run holds: it prints as c.Print of that Result does.
+func (inv *invocation) heldRoots(data any) []*commandspec.Command {
 	h, done := inv.heldSecrets(nil)
 	defer done()
-	if raw && len(h.roots) > 0 {
-		if c := h.roots[output.SameText(output.Exact(data))]; c != nil {
-			data = inv.maskPaths(c, data)
-		}
+	if len(h.roots) == 0 {
+		return nil
 	}
+	return slices.Clone(h.roots[output.SameText(output.Exact(data))])
+}
+
+// maskHeld masks what a handler prints (data, in place) of the secrets of
+// the answers the run holds.
+func (inv *invocation) maskHeld(data any) any {
+	h, done := inv.heldSecrets(nil)
+	defer done()
 	return h.masked(data, "", inv.fieldNames())
 }
 

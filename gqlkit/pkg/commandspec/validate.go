@@ -30,6 +30,7 @@ func ValidateList(l *List) error {
 	if ck.parts(); len(ck.errs) > 0 {
 		return errors.Join(ck.errs...) // nothing else can be read safely
 	}
+	ck.texts()
 	ck.app()
 	ck.values()
 	ck.arguments()

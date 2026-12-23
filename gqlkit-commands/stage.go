@@ -283,7 +283,16 @@ func (s *stage) masked(data any, byName bool) any {
 		data = s.inv.mask(s.c, data, false)
 	}
 	if byName {
-		data = s.inv.maskHeld(data, s.raw)
+		var own []*commandspec.Command
+		if s.raw { // JSON text, which may be an answer's own bytes
+			own = s.inv.heldRoots(data)
+		}
+		for _, c := range own {
+			data = s.inv.mask(c, data, false)
+		}
+		if data = s.inv.maskHeld(data); len(own) > 0 {
+			return data
+		}
 	}
 	return s.inv.mask(s.c, data, byName)
 }
