@@ -130,6 +130,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A list whose rows are lists (`[[Item]]`) prints as JSON on a terminal, and `-o table`, lines and key-value formats are refused before sending; the default table failed there with exit 12 on every run. A page of strings prints one per line (blind test 5, F62; the columns are the generator's fix).
 - A key-value format with a `From` path prints nothing (`{}` in the JSON style) for an empty or null list, exit 0. It failed with exit 12 and "a row is a plain value", so an export of a project with no variables yet broke its script (blind test 5, F72).
 - A command that answers a custom scalar (`JSON`) is no longer refused by lines and key-value formats before sending with "a row is a plain value", which nobody can know: the answer is checked when it comes (exit 12). A root enum or date is checked then too (blind test 5, F70).
+- `Output.Pretty = PrettyAlways` indents a plain piped run too, as `-o json` did (blind test 5, F68).
 
 ## [0.1.2] — 2026-12-23
 

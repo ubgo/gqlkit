@@ -333,3 +333,29 @@ func TestFormatFitCases(t *testing.T) {
 		}
 	}
 }
+
+// TestPrettyAlwaysIndentsEveryRun (class guard, F68 of blind test 5): each
+// Output.Pretty × a terminal or a pipe × how JSON is named × a scalar's,
+// an object's and a list's command: always indents unless --json asks for
+// one line, never does not, and the default follows the terminal.
+func TestPrettyAlwaysIndentsEveryRun(t *testing.T) {
+	t.Parallel()
+	for _, pretty := range []string{commandspec.PrettyTTY, commandspec.PrettyAlways, commandspec.PrettyNever} {
+		l := fitList(t)
+		l.Output.Pretty = pretty
+		for _, tty := range []bool{false, true} {
+			for _, flag := range [][]string{nil, {"-o", "json"}, {"--json"}, {"--jq", "."}} {
+				for cmd, answer := range map[string]string{"item": fitItem, "setitem": fitItem, "items": fitItems} {
+					if cmd == "items" && tty && flag == nil {
+						continue // a table
+					}
+					r, _ := runFit(t, l, answer, tty, append([]string{cmd}, flag...)...)
+					want := (pretty == commandspec.PrettyAlways || pretty == commandspec.PrettyTTY && tty) && !slices.Contains(flag, "--json")
+					if got := strings.Contains(r.stdout, "\n  "); r.code != 0 || got != want {
+						t.Errorf("%s, terminal %v, %s %q: indented %v, want %v: %q %s", pretty, tty, cmd, flag, got, want, r.stdout, r.stderr)
+					}
+				}
+			}
+		}
+	}
+}

@@ -99,7 +99,6 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 		byDefault = true
 		tty := inv.app.tty(stdout)
 		name = commandspec.DefaultFormat(inv.list, c, isList, tty)
-		compact = !tty && (c == nil || c.Output == nil || c.Output.Default == "")
 		if f, ok := commandspec.FormatDef(inv.list, c, name); ok && f.Kind == commandspec.FormatTable && inv.g.jq != "" {
 			name, jqJSON = commandspec.FormatJSON, true
 		}

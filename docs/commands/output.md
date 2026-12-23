@@ -67,7 +67,7 @@ An unknown format or a `--jq` that does not parse is exit 2 before anything is s
 
 ## Step 2 — Change how JSON and YAML look
 
-Three list-wide settings change JSON and YAML for every command. `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always (`PrettyAlways`) or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`. `commandspec.Ptr` gives the pointer the optional settings take.
+Three list-wide settings change JSON and YAML for every command. `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always, in a pipe too (`PrettyAlways`; not `--json` or streamed items), or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`. `commandspec.Ptr` gives the pointer the optional settings take.
 
 <!-- ds:block id=jsonlook-v7v4j4ud -->
 **jsonLook** · [`examples/commands/output/gen/main.go:177-182`](../../examples/commands/output/gen/main.go#L177-L182)
