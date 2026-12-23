@@ -1,0 +1,165 @@
+# Scenario round4-upgrade-v1: rewritten by go test -run TestScenarios/round4-upgrade-v1 -update; review every change.
+
+## generator summary
+  | paged:
+  |   widget list (widgets): offset
+  | notes:
+  |   command gadget-count get: query gadgetCount has no known verb (rename it in a hook to choose)
+
+## v1: help
+$ gizmo --help
+exit: 0
+stdout:
+  | The gizmo app
+  | 
+  | Usage:
+  |   gizmo [command]
+  | 
+  | Available Commands:
+  |   api          Raw API calls for what the commands do not cover
+  |   completion   Generate the autocompletion script for the specified shell
+  |   describe     Describe every command (or one) for people and AI agents
+  |   gadget-count Commands for gadget-count
+  |   help         Help about any command
+  |   widget       Commands for widget
+  | 
+  | Flags:
+  |   -h, --help   help for gizmo
+  | 
+  | Use "gizmo [command] --help" for more information about a command.
+
+## v1: get
+$ gizmo widget get w1
+exit: 0
+stdout:
+  | {"id":"w1","name":"One"}
+request 1: query($id: ID!) { widget(id: $id) { id name } }
+  variables: {"id":"w1"}
+
+## v1: list
+$ gizmo widget list --limit 2
+exit: 0
+stdout:
+  | {"id":"w1","name":"One"}
+  | {"id":"w2","name":"Two"}
+request 1: query($limit: Int, $offset: Int) { widgets(limit: $limit, offset: $offset) { id name } }
+  variables: {"limit":2,"offset":0}
+
+## v1: count
+$ gizmo gadget-count get
+exit: 0
+stdout:
+  | 7
+request 1: query { gadgetCount }
+  variables: null
+
+## v1: create
+$ gizmo widget create --name A --dry-run
+exit: 0
+stdout:
+  | {"operation":"createWidget","kind":"mutation","document":"mutation($input: WidgetInput!) { createWidget(input: $input) { id name } }","variables":{"input":{"name":"A"}}}
+
+## v1: llms.txt
+$ gizmo describe --llms
+exit: 0
+stdout:
+  | # gizmo
+  | 
+  | > Widgets, before and after an upgrade.
+  | 
+  | Sign-in, the server address and the app's own flags are described by `gizmo --help`.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `gizmo describe` and the app's own commands take none of them, but a flag whose note says every command.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (same as -o json)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+  | - `--all`: follow every page (paged commands)
+  | - `--limit`: give the first N items, following the pages (paged commands)
+  | - `-y, --yes`: answer yes to confirmations (commands that confirm)
+  | - `--dry-run`: print the request, send nothing
+  | - `--no-headers`: tables without a header row (commands with tables)
+  | 
+  | ## Groups
+  | 
+  | - `gizmo gadget-count`: Commands for gadget-count
+  | - `gizmo widget`: Commands for widget
+  | 
+  | ## Commands
+  | 
+  | ### `gizmo gadget-count get`
+  | 
+  | How many gadgets there are.
+  | 
+  | ### `gizmo widget create`
+  | 
+  | Create a widget.
+  | 
+  | - `--name` string, required
+  | - `--input-json` JSON, @file or -: The widget.
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `gizmo widget get ID`
+  | 
+  | One widget.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag: The widget's id.
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `gizmo widget list`
+  | 
+  | Every widget.
+  | 
+  | - `--limit` int, page size and stop: API argument limit
+  | - `--offset` int
+  | 
+  | Paged: --all follows every page, --limit N is the page size and gives the first N items.
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `gizmo api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--file` (string): file holding the document, or - for stdin
+  | - `--query` (string): GraphQL document
+  | - `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+  | - `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
+  | 
+  | Scoped runner flags here: `--no-headers`.
+  | 
+  | ## Output
+  | 
+  | - Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
+  | - --output FORMAT: json, table, yaml.
+  | - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+  | - A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --limit N above 10000 reads N.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+

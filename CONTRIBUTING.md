@@ -179,6 +179,8 @@ task docs:check      # links, anchors and formatting of every markdown file
 
 CI runs on manual dispatch only, so the local gate is `task check`: it runs `task lint` (gofmt + golangci-lint on every Go module), `task commands:lint` (stricter rules for the command-line packages: long or branching functions, repeated blocks, error comparisons), the Go tests exactly as CI runs them (`GOWORK=off`, `-race`), the gqlkit-ts type check and tests, `task docs:check` and `task examples:test`. Run it with mockapi up before opening a pull request.
 
+The command-line runner keeps the app of every blind test round as a replayable scenario (`gqlkit-commands/scenario_*_test.go`, fixtures and transcripts in `gqlkit-commands/testdata/scenarios/`): its schema, generator settings and Go code, a fake GraphQL server that logs every request, and every command line of the round's findings and of its "checked and right" list, compared with a golden transcript and checked for sentinel secrets by `TestScenarios` in the normal test run. Each future blind round adds its app there; `go test -run TestScenarios -update` rewrites the transcripts (review the diff: a transcript records the fixed behaviour, never a bug).
+
 The generator has a two-layer test suite in `gqlkit/pkg/clientgen` and `gqlkit/pkg/clientgents`: targeted unit tests on the type-mapping functions **plus** end-to-end guards that generate an SDK and then `go build` / `tsc` it. New generator behavior should ship with both where it makes sense. **After any template or generator change, regenerate the examples and confirm they build** (`task examples:ts:test`, and rebuild `examples/go-mockapi/sdk`) — this catches template regressions the unit tests can't.
 
 ## Ways to contribute

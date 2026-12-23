@@ -1,0 +1,112 @@
+# Scenario round3-freight-defaults: rewritten by go test -run TestScenarios/round3-freight-defaults -update; review every change.
+
+## generator summary
+  | paged:
+  |   shipment list (shipments): relay
+  |   warehouse list (warehouses): offset
+  | not paged (fetched once, as the server answers):
+  |   carrier list (carriers)
+  |   search list (search)
+  | notes:
+  |   command big-number get: query bigNumber has no known verb (rename it in a hook to choose)
+  |   command options: --all is the API's argument all, sent as given; the runner adds no --all here (where it needs one, it is --cli-all)
+  |   command options: --confirm is the API's argument confirm, sent as given; the runner adds no --confirm here (where it needs one, it is --cli-confirm)
+  |   command options: --dry-run is the API's argument dryRun, sent as given; the runner adds no --dry-run here (where it needs one, it is --cli-dry-run)
+  |   command options: --jq is the API's argument jq, sent as given; the runner adds no --jq here (where it needs one, it is --cli-jq)
+  |   command options: --json is the API's argument json, sent as given; the runner adds no --json here (where it needs one, it is --cli-json)
+  |   command options: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command options: --no-headers is the API's argument noHeaders, sent as given; the runner adds no --no-headers here (where it needs one, it is --cli-no-headers)
+  |   command options: --output is the API's argument output, sent as given; the runner adds no --output here (where it needs one, it is --cli-output)
+  |   command options: --select is the API's argument select, sent as given; the runner adds no --select here (where it needs one, it is --cli-select)
+  |   command options: --show-secrets is the API's argument showSecrets, sent as given; the runner adds no --show-secrets here (where it needs one, it is --cli-show-secrets)
+  |   command options: --yes is the API's argument yes, sent as given; the runner adds no --yes here (where it needs one, it is --cli-yes)
+  |   command purge-warehouse: mutation purgeWarehouse has no known verb (rename it in a hook to choose)
+  |   command rotate-carrier-key: mutation rotateCarrierKey has no known verb (rename it in a hook to choose)
+  |   shipment create: input.parcels, input.parcels[].customs.code, input.parcels[].customs.value, input.parcels[].items, input.parcels[].items[].dims.lengthMm, input.parcels[].items[].qty, input.parcels[].items[].sku, input.parcels[].label are required and only --input-json gives them
+
+## 2b: runner flags move to --cli-*
+$ freight options --help
+exit: 0
+stdout:
+  | Run the options query
+  | 
+  | Usage:
+  |   freight options [flags]
+  | 
+  | Flags:
+  |       --all                 
+  |       --cli-dry-run         print the request and send nothing
+  |       --cli-jq string       jq expression over the answer
+  |       --cli-json            compact JSON (same as -o json)
+  |   -o, --cli-output string   output format: json, md, table, yaml
+  |       --confirm string      
+  |       --dry-run             
+  |       --filter string       
+  |   -h, --help                help for options
+  |       --jq string           
+  |       --json                
+  |       --limit int           
+  |       --max int             
+  |       --no-headers          
+  |       --output string       
+  |       --preview             
+  |       --reveal              
+  |       --select string       
+  |       --show-secrets        
+  |       --yes
+
+## 2b: the notes in describe
+$ freight describe --json options
+exit: 0
+stdout:
+  | {"app":"freight","version":"v1.0.0","command":{"name":"options","kind":"query","operation":"options","summary":"Run the options query","flags":[{"flag":"output","arg":"output","type":"String","kind":"string"},{"flag":"limit","arg":"limit","type":"Int","kind":"int"},{"flag":"select","arg":"select","type":"String","kind":"string"},{"flag":"all","arg":"all","type":"Boolean","kind":"bool"},{"flag":"jq","arg":"jq","type":"String","kind":"string"},{"flag":"dry-run","arg":"dryRun","type":"Boolean","kind":"bool"},{"flag":"yes","arg":"yes","type":"Boolean","kind":"bool"},{"flag":"confirm","arg":"confirm","type":"String","kind":"string"},{"flag":"show-secrets","arg":"showSecrets","type":"Boolean","kind":"bool"},{"flag":"json","arg":"json","type":"Boolean","kind":"bool"},{"flag":"no-headers","arg":"noHeaders","type":"Boolean","kind":"bool"},{"flag":"filter","arg":"filter","type":"String","kind":"string"},{"flag":"max","arg":"max","type":"Int","kind":"int"},{"flag":"preview","arg":"preview","type":"Boolean","kind":"bool"},{"flag":"reveal","arg":"reveal","type":"Boolean","kind":"bool"},{"flag":"cli-output","short":"o","runner":"output","doc":"output format: json, md, table, yaml"},{"flag":"cli-json","runner":"json","doc":"compact JSON (same as -o json)"},{"flag":"cli-jq","runner":"jq","doc":"jq expression over the answer"},{"flag":"cli-dry-run","runner":"dry-run","doc":"print the request and send nothing"}],"runnerFlags":[{"key":"output","flag":"cli-output","short":"o"},{"key":"json","flag":"cli-json"},{"key":"jq","flag":"cli-jq"},{"key":"dry-run","flag":"cli-dry-run"}],"confirm":null,"output":{"formats":["json","md","table","yaml"]},"returns":"String!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"carrier_down","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## 2b: -o kept on --cli-output
+$ freight options --output o -o yaml
+exit: 0
+stdout:
+  | "{\"output\":\"o\"}"
+request 1: query($output: String, $limit: Int, $select: String, $all: Boolean, $jq: String, $dryRun: Boolean, $yes: Boolean, $confirm: String, $showSecrets: Boolean, $json: Boolean, $noHeaders: Boolean, $filter: String, $max: Int, $preview: Boolean, $reveal: Boolean) { options(output: $output, limit: $limit, select: $select, all: $all, jq: $jq, dryRun: $dryRun, yes: $yes, confirm: $confirm, showSecrets: $showSecrets, json: $json, noHeaders: $noHeaders, filter: $filter, max: $max, preview: $preview, reveal: $reveal) }
+  variables: {"output":"o"}
+
+## 2b: --all and --limit
+$ freight shipment list --all --limit 3
+exit: 0
+stdout:
+  | {"id":"s1","reference":"REF-s1","status":"IN_TRANSIT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s1","pdfToken":"••••••"},"createdOn":"2026-12-01"}
+  | {"id":"s2","reference":"REF-s2","status":"DELIVERED","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Company","id":"co1","name":"Widgets Ltd","apiToken":"••••••"},"label":{"url":"https://example.com/l/s2","pdfToken":"••••••"},"createdOn":"2026-12-02"}
+  | {"id":"s3","reference":"REF-s3","status":"DRAFT","carrier":"FASTCO","trackingSecret":"••••••","shipper":{"__typename":"Person","id":"p1","name":"Alice"},"label":{"url":"https://example.com/l/s3","pdfToken":"••••••"},"createdOn":"2026-12-03"}
+request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } cursor } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+request 2: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } cursor } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"c2","first":1}
+
+## 2b: dry run
+$ freight shipment list --all --dry-run
+exit: 0
+stdout:
+  | {"operation":"shipments","kind":"query","document":"query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } cursor } pageInfo { hasNextPage endCursor } } }","variables":{"first":2}}
+
+## 2b: --yes and --confirm
+$ freight purge-warehouse w1 --yes --confirm w1
+exit: 0
+stdout:
+  | 3
+request 1: mutation($id: ID!, $keepDays: Int) { purgeWarehouse(id: $id, keepDays: $keepDays) }
+  variables: {"id":"w1"}
+
+## 2b: masked
+$ freight shipment get s1 --select 'id trackingSecret'
+exit: 0
+stdout:
+  | {"id":"s1","trackingSecret":"••••••"}
+request 1: query($id: ID!) { shipment(id: $id) { id trackingSecret } }
+  variables: {"id":"s1"}
+
+## 2b: a secret from stdin
+$ freight broker-pin set --id b1 --pin-stdin --dry-run
+stdin: "«pin»\n"
+exit: 0
+stdout:
+  | {"operation":"setBrokerPin","kind":"mutation","document":"mutation($id: ID!, $pin: String!) { setBrokerPin(id: $id, pin: $pin) }","variables":{"id":"b1","pin":"[redacted]"}}
+

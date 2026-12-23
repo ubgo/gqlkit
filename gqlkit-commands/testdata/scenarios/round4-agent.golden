@@ -1,0 +1,603 @@
+# Scenario round4-agent: rewritten by go test -run TestScenarios/round4-agent -update; review every change.
+
+## generator summary
+  | paged:
+  |   widget list (widgets): relay
+  | not paged (fetched once, as the server answers):
+  |   widget by-color (widgetsByColor)
+
+## E1: a handler's c.Query redacts a secret variable in a dry run
+$ gadgetry widget rotate-key w1 --reason-stdin --dry-run
+stdin: "«reason»\n"
+exit: 0
+stdout:
+  | {"operation":"","kind":"mutation","document":"mutation($id: ID!, $r: String) { rotateKey(id: $id, reason: $r) { id apiKey } }","variables":{"id":"w1","r":"[redacted]"}}
+
+## E1: and sends it
+$ gadgetry widget rotate-key w1 --reason-stdin --yes
+stdin: "«reason»\n"
+exit: 0
+stdout:
+  | {"rotateKey":{"id":"w1","apiKey":"••••••"}}
+request 1: mutation($id: ID!, $r: String) { rotateKey(id: $id, reason: $r) { id apiKey } }
+  variables: {"id":"w1","r":"«reason»"}
+
+## E4: --limit without --all is the server's page
+$ gadgetry widget list --limit 3 --jq 'map(.name)'
+exit: 0
+stdout:
+  | ["Widget 1","Widget 2","Widget 3"]
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":3}
+
+## E4: --all --limit gives items
+$ gadgetry widget list --all --limit 3 --jq 'map(.name)'
+exit: 0
+stdout:
+  | ["Widget 1","Widget 2","Widget 3"]
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":3}
+
+## E4: llms.txt says so
+$ gadgetry describe --llms
+exit: 0
+stdout:
+  | # gadgetry
+  | 
+  | > Widgets for agents.
+  | 
+  | Sign-in, the server address and the app's own flags are described by `gadgetry --help`.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | The commands below never prompt without a terminal or with JSON output: pass --yes (every command takes it; it does nothing where nothing asks) and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `gadgetry describe` and the app's own commands take none of them, but a flag whose note says every command.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (same as -o json)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+  | - `--all`: follow every page (paged commands)
+  | - `--limit`: give the first N items, following the pages (paged commands)
+  | - `-y, --yes`: answer yes to confirmations (every command; does nothing where nothing asks)
+  | - `--dry-run`: print the request, send nothing
+  | - `--show-secrets`: print secret fields unmasked (commands with secret fields)
+  | - `--no-headers`: tables without a header row (commands with tables)
+  | 
+  | ## Groups
+  | 
+  | - `gadgetry widget`: Commands for widget
+  | 
+  | ## Commands
+  | 
+  | ### `gadgetry check`
+  | 
+  | A number check.
+  | 
+  | - `--big` int
+  | 
+  | ### `gadgetry widget by-color`
+  | 
+  | Widgets of a color.
+  | 
+  | - `--color` enum, one of C0|C1|C2|C3|C4|C5|C6|C7|C8|C9|C10|C11|... (588 more; shell completion or describe --json lists them all)
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget clone ID`
+  | 
+  | Clone a widget
+  | 
+  | - `ID` (position 1)
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget create`
+  | 
+  | Create a widget.
+  | 
+  | - `--name` string, required
+  | - `--kind` enum, required, one of BOLT|NUT|GEAR
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget delete ID`
+  | 
+  | Delete a widget.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | ### `gadgetry widget get ID`
+  | 
+  | One widget.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget list`
+  | 
+  | Widgets, a page at a time.
+  | 
+  | - `--first` int
+  | - `--after` string
+  | 
+  | Paged: --all follows every page, --limit N gives the first N items, following the pages.
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget report`
+  | 
+  | A report by kind
+  | 
+  | - `--kind` (string, required, one of BOLT|NUT|GEAR): the kind
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget rotate-key ID`
+  | 
+  | Rotate a widget's key with a secret reason
+  | 
+  | - `ID` (position 1)
+  | - `--reason-stdin` (bool): read the reason from stdin
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget rotate-key-raw`
+  | 
+  | Rotate a widget's key.
+  | 
+  | - `--id` string, required
+  | - `--reason-stdin` no value: pipe the text on stdin, secret
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--file` (string): file holding the document, or - for stdin
+  | - `--query` (string): GraphQL document
+  | - `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+  | - `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--no-headers`.
+  | 
+  | ## Output
+  | 
+  | - Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
+  | - --output FORMAT: json, table, yaml.
+  | - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+  | - A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items. A run reads at most 50 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 50 items mean at least 50; --limit N above 50 reads N.
+  | - Secret fields are masked (••••••) unless --show-secrets is given.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+
+## E4: describe too
+$ gadgetry describe --json widget list
+exit: 0
+stdout:
+  | {"app":"gadgetry","version":"v1.0.0","command":{"name":"widget list","aliases":["ls"],"kind":"query","operation":"widgets","summary":"Widgets, a page at a time.","doc":"Widgets, a page at a time.","flags":[{"flag":"first","arg":"first","type":"Int","kind":"int"},{"flag":"after","arg":"after","type":"String","kind":"string"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"all","flag":"all"},{"key":"limit","flag":"limit"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"NAME","path":".name"},{"title":"KIND","path":".kind"},{"title":"PRICE","path":".price"},{"title":"API KEY","path":".apiKey"}],"secretPaths":[".edges[].node.apiKey"],"secrets":"mask"},"paging":{"style":"relay","limit":"first","cursor":"after","next":".pageInfo.endCursor","hasNext":".pageInfo.hasNextPage","items":"[.edges[].node]"},"returns":"WidgetConnection!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## E5: --all stops at MaxItems
+$ gadgetry widget list --all --jq length
+exit: 11
+stdout:
+  | 50
+stderr:
+  | {"code":"paging_capped","message":"widget list: stopped at 50 items, the most one run collects, and more items follow; pass --limit N to read up to N items","exit":11}
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":51}
+
+## E5: --limit above the cap
+$ gadgetry widget list --all --limit 100 --jq length
+exit: 0
+stdout:
+  | 100
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":100}
+
+## E6: the default selection keeps totalCount
+$ gadgetry widget list --dry-run
+exit: 0
+stdout:
+  | {"operation":"widgets","kind":"query","document":"query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }","variables":{}}
+
+## E6
+$ gadgetry widget list --limit 2
+exit: 0
+stdout:
+  | {"id":"w1","name":"Widget 1","kind":"NUT","price":1.5,"apiKey":"••••••"}
+  | {"id":"w2","name":"Widget 2","kind":"GEAR","price":2.5,"apiKey":"••••••"}
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":2}
+
+## E15: a 600-value enum in help
+$ gadgetry widget by-color --help
+exit: 0
+stdout:
+  | Widgets of a color.
+  | 
+  | Usage:
+  |   gadgetry widget by-color [flags]
+  | 
+  | Flags:
+  |       --color string    (one of C0|C1|C2|C3|C4|C5|C6|C7|C8|C9|C10|C11|... (588 more; shell completion or describe --json lists them all))
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for by-color
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (same as -o json)
+  |       --no-headers      tables without a header row
+  |   -o, --output string   output format: json, table, yaml
+  |       --select string   GraphQL selection that replaces the default
+  |       --show-secrets    print secret fields unmasked
+  |   -y, --yes             answer yes to confirmations
+
+## E15: an added command's positional in llms.txt
+$ gadgetry describe --json widget clone
+exit: 0
+stdout:
+  | {"app":"gadgetry","version":"v1.0.0","command":{"name":"widget clone","kind":"custom","custom":{"mode":"add","positional":["id"]},"summary":"Clone a widget","positional":["id"],"flags":[],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## E15: an Int argument out of range
+$ gadgetry check --big 99999999999999999999 --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--big takes a whole number from -2147483648 to 2147483647 (a GraphQL Int)","exit":2}
+
+## E15: a 32-bit Int
+$ gadgetry check --big 3000000000 --dry-run
+exit: 2
+stderr:
+  | {"code":"usage","message":"--big takes a whole number from -2147483648 to 2147483647 (a GraphQL Int)","exit":2}
+
+## ok: create with an enum
+$ gadgetry widget create --name W --kind bolt
+exit: 0
+stdout:
+  | {"id":"w999","name":"W","kind":"BOLT","price":1.5,"apiKey":"••••••"}
+request 1: mutation($name: String!, $kind: Kind!) { createWidget(name: $name, kind: $kind) { id name kind price apiKey } }
+  variables: {"kind":"BOLT","name":"W"}
+
+## ok: delete without a terminal
+$ gadgetry widget delete w1
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"widget delete changes data; pass --yes to run it without a terminal.","exit":10}
+
+## ok: delete with --yes
+$ gadgetry widget delete w1 --yes
+exit: 0
+stdout:
+  | true
+request 1: mutation($id: ID!) { deleteWidget(id: $id) }
+  variables: {"id":"w1"}
+
+## ok: --yes everywhere
+$ gadgetry widget get w1 --yes
+exit: 0
+stdout:
+  | {"id":"w1","name":"Widget 1","kind":"NUT","price":1.5,"apiKey":"••••••"}
+request 1: query($id: ID!) { widget(id: $id) { id name kind price apiKey } }
+  variables: {"id":"w1"}
+
+## ok: --yes on describe
+$ gadgetry describe --yes --json widget get
+exit: 0
+stdout:
+  | {"app":"gadgetry","version":"v1.0.0","command":{"name":"widget get","kind":"query","operation":"widget","summary":"One widget.","doc":"One widget.","positional":["id"],"flags":[{"flag":"id","arg":"id","type":"ID","kind":"string","required":true,"positional":1}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"],"secretPaths":[".apiKey"],"secrets":"mask"},"returns":"Widget"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## ok: all names
+$ gadgetry widget list --all --limit 5 --jq 'map(.name)'
+exit: 0
+stdout:
+  | ["Widget 1","Widget 2","Widget 3","Widget 4","Widget 5"]
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":5}
+
+## ok: one field
+$ gadgetry widget get w1 --jq .name
+exit: 0
+stdout:
+  | "Widget 1"
+request 1: query($id: ID!) { widget(id: $id) { id name kind price apiKey } }
+  variables: {"id":"w1"}
+
+## ok: Ctx.Call
+$ gadgetry widget clone w2
+exit: 0
+stdout:
+  | {"id":"w999","name":"Widget 2 copy","kind":"GEAR","price":1.5,"apiKey":"••••••"}
+request 1: query($id: ID!) { widget(id: $id) { id name kind price apiKey } }
+  variables: {"id":"w2"}
+request 2: mutation($name: String!, $kind: Kind!) { createWidget(name: $name, kind: $kind) { id name kind price apiKey } }
+  variables: {"kind":"GEAR","name":"Widget 2 copy"}
+
+## ok: a custom command's required flag
+$ gadgetry widget report
+exit: 2
+stderr:
+  | {"code":"usage","message":"widget report: --kind is required","exit":2}
+
+## ok: and its choices
+$ gadgetry widget report --kind nut
+exit: 0
+stdout:
+  | {"count":17,"kind":"NUT"}
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":51}
+
+## ok: CallAll
+$ gadgetry widget report --kind NUT
+exit: 0
+stdout:
+  | {"count":17,"kind":"NUT"}
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":51}
+
+## ok: secret prompt on a terminal
+$ gadgetry widget rotate-key w1 --yes
+stdin: "«reason»\n"
+tty: in,out,err
+exit: 0
+stdout:
+  | {
+  |   "rotateKey": {
+  |     "id": "w1",
+  |     "apiKey": "••••••"
+  |   }
+  | }
+stderr:
+  | reason:  ⏎(no newline)
+request 1: mutation($id: ID!, $r: String) { rotateKey(id: $id, reason: $r) { id apiKey } }
+  variables: {"id":"w1","r":"«reason»"}
+
+## ok: the generated secret argument
+$ gadgetry widget rotate-key-raw --id w1 --reason-stdin --dry-run
+stdin: "«reason»\n"
+exit: 0
+stdout:
+  | {"operation":"rotateKey","kind":"mutation","document":"mutation($id: ID!, $reason: String) { rotateKey(id: $id, reason: $reason) { id name kind price apiKey } }","variables":{"id":"w1","reason":"[redacted]"}}
+
+## ok: the mask mode in json
+$ gadgetry widget get w1 --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | {"id":"w1","name":"Widget 1","kind":"NUT","price":1.5,"apiKey":"••••••"}
+request 1: query($id: ID!) { widget(id: $id) { id name kind price apiKey } }
+  variables: {"id":"w1"}
+
+## ok: the mask mode in a table
+$ gadgetry widget list --limit 2 -o table --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | ID  NAME      KIND  PRICE  API KEY
+  | w1  Widget 1  NUT   1.5    ••••••
+  | w2  Widget 2  GEAR  2.5    ••••••
+request 1: query($first: Int, $after: String) { widgets(first: $first, after: $after) { edges { node { id name kind price apiKey } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":2}
+
+## ok: the mask mode with --select aliases
+$ gadgetry widget get w1 --select 'id k: apiKey' --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | {"id":"w1","k":"••••••"}
+request 1: query($id: ID!) { widget(id: $id) { id k: apiKey } }
+  variables: {"id":"w1"}
+
+## ok: the mask mode in api graphql fragments
+$ gadgetry api graphql --query '{ widget(id:"w1") { ...F } } fragment F on Widget { apiKey }' --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | {"widget":{"apiKey":"••••••"}}
+request 1: { widget(id:"w1") { ...F } } fragment F on Widget { apiKey }
+  variables: null
+
+## ok: the mask mode in c.Print
+$ gadgetry widget rotate-key w1 --reason-stdin --yes --show-secrets
+stdin: "«reason»\n"
+env: AGENT=1
+exit: 0
+stdout:
+  | {"rotateKey":{"id":"w1","apiKey":"••••••"}}
+request 1: mutation($id: ID!, $r: String) { rotateKey(id: $id, reason: $r) { id apiKey } }
+  variables: {"id":"w1","r":"«reason»"}
+
+## ok: --show-secrets
+$ gadgetry widget get w1 --show-secrets
+exit: 0
+stdout:
+  | {"id":"w1","name":"Widget 1","kind":"NUT","price":1.5,"apiKey":"«apikey»w1"}
+request 1: query($id: ID!) { widget(id: $id) { id name kind price apiKey } }
+  variables: {"id":"w1"}
+
+## ok: describe --llms in the mask mode
+$ gadgetry describe --llms
+env: AGENT=1
+exit: 0
+stdout:
+  | # gadgetry
+  | 
+  | > Widgets for agents.
+  | 
+  | Sign-in, the server address and the app's own flags are described by `gadgetry --help`.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | The commands below never prompt without a terminal or with JSON output: pass --yes (every command takes it; it does nothing where nothing asks) and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `gadgetry describe` and the app's own commands take none of them, but a flag whose note says every command.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (same as -o json)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+  | - `--all`: follow every page (paged commands)
+  | - `--limit`: give the first N items, following the pages (paged commands)
+  | - `-y, --yes`: answer yes to confirmations (every command; does nothing where nothing asks)
+  | - `--dry-run`: print the request, send nothing
+  | - `--show-secrets`: print secret fields unmasked (commands with secret fields)
+  | - `--no-headers`: tables without a header row (commands with tables)
+  | 
+  | ## Groups
+  | 
+  | - `gadgetry widget`: Commands for widget
+  | 
+  | ## Commands
+  | 
+  | ### `gadgetry check`
+  | 
+  | A number check.
+  | 
+  | - `--big` int
+  | 
+  | ### `gadgetry widget by-color`
+  | 
+  | Widgets of a color.
+  | 
+  | - `--color` enum, one of C0|C1|C2|C3|C4|C5|C6|C7|C8|C9|C10|C11|... (588 more; shell completion or describe --json lists them all)
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget clone ID`
+  | 
+  | Clone a widget
+  | 
+  | - `ID` (position 1)
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget create`
+  | 
+  | Create a widget.
+  | 
+  | - `--name` string, required
+  | - `--kind` enum, required, one of BOLT|NUT|GEAR
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget delete ID`
+  | 
+  | Delete a widget.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | ### `gadgetry widget get ID`
+  | 
+  | One widget.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget list`
+  | 
+  | Widgets, a page at a time.
+  | 
+  | - `--first` int
+  | - `--after` string
+  | 
+  | Paged: --all follows every page, --limit N gives the first N items, following the pages.
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget report`
+  | 
+  | A report by kind
+  | 
+  | - `--kind` (string, required, one of BOLT|NUT|GEAR): the kind
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget rotate-key ID`
+  | 
+  | Rotate a widget's key with a secret reason
+  | 
+  | - `ID` (position 1)
+  | - `--reason-stdin` (bool): read the reason from stdin
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry widget rotate-key-raw`
+  | 
+  | Rotate a widget's key.
+  | 
+  | - `--id` string, required
+  | - `--reason-stdin` no value: pipe the text on stdin, secret
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+  | 
+  | ### `gadgetry api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--file` (string): file holding the document, or - for stdin
+  | - `--query` (string): GraphQL document
+  | - `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+  | - `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--no-headers`.
+  | 
+  | ## Output
+  | 
+  | - Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
+  | - --output FORMAT: json, table, yaml.
+  | - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+  | - A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items. A run reads at most 50 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 50 items mean at least 50; --limit N above 50 reads N.
+  | - Secret fields are masked (••••••); the app's mask mode is on for this run, so they stay masked even with --show-secrets.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+
+## ok: an alias path
+$ gadgetry describe --json widget ls
+exit: 0
+stdout:
+  | {"app":"gadgetry","version":"v1.0.0","command":{"name":"widget list","aliases":["ls"],"kind":"query","operation":"widgets","summary":"Widgets, a page at a time.","doc":"Widgets, a page at a time.","flags":[{"flag":"first","arg":"first","type":"Int","kind":"int"},{"flag":"after","arg":"after","type":"String","kind":"string"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"all","flag":"all"},{"key":"limit","flag":"limit"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"NAME","path":".name"},{"title":"KIND","path":".kind"},{"title":"PRICE","path":".price"},{"title":"API KEY","path":".apiKey"}],"secretPaths":[".edges[].node.apiKey"],"secrets":"mask"},"paging":{"style":"relay","limit":"first","cursor":"after","next":".pageInfo.endCursor","hasNext":".pageInfo.hasNextPage","items":"[.edges[].node]"},"returns":"WidgetConnection!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+

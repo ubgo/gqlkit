@@ -1,0 +1,69 @@
+# Blind test 2's app: a library API with relay and offset paging, a
+# three-level input, secrets in and out, and arguments named like the
+# runner's flags (rebuilt from the round's report; synthetic names).
+scalar Date
+scalar DateTime
+
+enum Genre { FICTION SCIENCE HISTORY POETRY }
+enum LoanStatus { ACTIVE OVERDUE RETURNED }
+enum Role { READER LIBRARIAN }
+
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type Book { id: ID! title: String! genre: Genre! year: Int! }
+type BookEdge { node: Book! cursor: String! }
+type BookConnection { edges: [BookEdge!]! pageInfo: PageInfo! }
+type Loan { id: ID! bookId: ID! memberId: ID! status: LoanStatus! due: Date! }
+type LoanPage { items: [Loan!]! total: Int! }
+type Member { id: ID! name: String! email: String! role: Role! "Secret." apiKey: String joined: DateTime! }
+type MemberEdge { node: Member! cursor: String! }
+type MemberConnection { edges: [MemberEdge!]! pageInfo: PageInfo! }
+type Branch { id: ID! name: String! opens: String! }
+
+input SectionInput { "Section code." code: String! "Genre kept there." genre: Genre! "How many books fit." capacity: Int! }
+input ShelfInput { "Shelf label." label: String! "The shelf's sections." sections: [SectionInput!]! }
+input BranchInput {
+  "The branch's name."
+  name: String!
+  "Opening time of day (HH:MM)."
+  opens: String
+  "The admin token (secret)."
+  adminToken: String!
+  "The shelves."
+  shelves: [ShelfInput!]!
+}
+
+type Query {
+  "Books, a page at a time."
+  books("Page size." first: Int, "Start after this cursor." after: String, "Only this genre." genre: Genre): BookConnection!
+  "One book."
+  book("The book's id." id: ID!): Book
+  "Books by their ids."
+  booksByIds("The ids." ids: [ID!]!): [Book!]!
+  "Loans, a page at a time."
+  loans("Page size." limit: Int, "Skip this many." offset: Int, "Only this status." status: LoanStatus, "Only loans since this time." since: DateTime): LoanPage!
+  "Members, a page at a time."
+  members("Page size." first: Int, "Start after this cursor." after: String, "The most members the API returns in all." limit: Int): MemberConnection!
+  "One member."
+  member("The member's id." id: ID!): Member
+  "Every branch."
+  branches: [Branch!]!
+  "Internal statistics."
+  stats: Int!
+  "Is the API up."
+  ping: String!
+}
+
+type Mutation {
+  "Register a member."
+  registerMember("The member's name." name: String!, "The first password." password: String!, "The role." role: Role): Member!
+  "Create a branch."
+  createBranch("The branch." input: BranchInput!): Branch!
+  "Delete a branch."
+  deleteBranch("The branch's id." id: ID!, "Delete even with loans." force: Boolean): Boolean!
+  "Delete a loan."
+  deleteLoan("The loan's id." id: ID!): Boolean!
+  "Renew a member's loans until a day."
+  renewLoans("The loan's id." id: ID!, "The new due day." until: Date!): Int!
+  "Export the catalog."
+  exportCatalog("Where the server writes it." output: String, "Every book, not only new ones." all: Boolean, "A filter the server applies." jq: String): String!
+}

@@ -2,6 +2,8 @@
 
 Every bug found in the generator or the runner, and the test that rebuilds it from nothing. Run them all with `task commands:test` from the repository root (hermetic: temporary folders, servers in-process, no network). Each test was seen failing with its fix removed.
 
+Every blind test round's app is kept as a scenario that replays all of its command lines against a logging fake server (`TestScenarios`, `scenario_*_test.go`, `testdata/scenarios/`); each future blind round adds its app there, and `go test -run TestScenarios -update` rewrites the transcripts for review.
+
 | Bug | Fix | Test |
 |---|---|---|
 | A command whose operation has no description in the schema had an empty summary (`todo create`, `ping`). | The generator falls back to the schema's first sentence, then to a sentence from the operation's name and kind ("Create a todo", "List todos", "Run the ping query"). | `gqlkit/pkg/commandgen` `TestEveryCommandHasASummary`; example `TestHelpGolden` |
