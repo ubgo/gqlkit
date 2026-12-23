@@ -57,6 +57,9 @@ type invocation struct {
 	// generated are the commands of the list, where translationFlags
 	// decided every translation flag (NoFlags included).
 	generated map[*cobra.Command]bool
+	// specOf is the list's command each generated or custom command was
+	// mounted from, so describe finds it by any path that reaches it.
+	specOf map[*cobra.Command]*commandspec.Command
 	// groupList is the list command a bare group runs, by group.
 	groupList map[*cobra.Command]*commandspec.Command
 	// builtinCmds are the runner's describe and api commands.
@@ -78,7 +81,7 @@ func (inv *invocation) completeValues(cmd *cobra.Command, flag string, values []
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
-	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}}
+	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}}
 }
 
 // flag is a translation flag's name and short form; on is false when the

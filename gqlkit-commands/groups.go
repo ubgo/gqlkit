@@ -16,7 +16,7 @@ import (
 func (inv *invocation) mount(root *cobra.Command) error {
 	l := inv.list
 	var errs []string
-	specOf := map[*cobra.Command]*commandspec.Command{}
+	specOf := inv.specOf
 	for _, c := range l.Commands {
 		parent, err := inv.ensureGroups(root, c.Name)
 		if err != nil {

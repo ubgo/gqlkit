@@ -41,10 +41,13 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 		return err
 	}
 	if name != "" {
+		// The path is looked up as cobra runs it, so a group alias, a
+		// command alias or both reach the same command.
 		var one *output.Object
-		if c := inv.findCommand(name); c != nil {
+		cc := inv.mountedCommand(name)
+		if c := inv.specOf[cc]; c != nil {
 			one = inv.describeOne(c)
-		} else if cc := inv.mountedCommand(name); cc != nil {
+		} else if cc != nil {
 			one = inv.describeTree(cc)
 		} else {
 			return usage("no command%s; run `%s describe` for the list", describeWords(name), l.App.Name)
@@ -121,25 +124,6 @@ func describeName(name string) string {
 		return "COMMAND"
 	}
 	return name
-}
-
-// findCommand finds a command by name or alias path.
-func (inv *invocation) findCommand(name string) *commandspec.Command {
-	for _, c := range inv.list.Commands {
-		if c.Name == name {
-			return c
-		}
-		group := ""
-		if i := strings.LastIndex(c.Name, " "); i >= 0 {
-			group = c.Name[:i] + " "
-		}
-		for _, a := range c.Aliases {
-			if a == name || group+a == name {
-				return c
-			}
-		}
-	}
-	return nil
 }
 
 // newObject is an empty object that prints its keys in the order set.
