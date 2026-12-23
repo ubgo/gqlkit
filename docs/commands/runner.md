@@ -510,7 +510,7 @@ What a handler gets:
 | `c.DryRun() bool` | `--dry-run` was given. |
 | `c.IsTerminal() bool` | Stdin is a terminal. |
 | `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal (nothing typed, Ctrl-D: exit 2), else exit 2. |
-| `c.Confirm(msg) error` | A further question to the list's `Confirm`: `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming that flag. |
+| `c.Confirm(msg) error` | A further question to the list's `Confirm`: `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming that flag. Known secrets show `[redacted]`. |
 | `c.MaskSecrets() bool`, `c.Mask() string` | Whether [mask mode](agents.md#secrets) is on, and the text a masked value prints. |
 | `c.Now()` | The app's clock (`Options.Now` in tests). |
 

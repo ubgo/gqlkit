@@ -286,7 +286,7 @@ func (c *Ctx) Mask() string { return c.inv.list.Secrets.Mask }
 // it may wait (stdin a terminal, no JSON format named, the mask mode
 // off); an empty answer there (Enter, Ctrl-D) is exit 2.
 func (c *Ctx) ReadSecret(prompt, stdinFlag string) (string, error) {
-	return c.inv.admitReadSecret(prompt, stdinFlag, c.Flags.Bool(stdinFlag))
+	return c.inv.admitReadSecret(c.inv.shownText(prompt), stdinFlag, c.Flags.Bool(stdinFlag))
 }
 
 func trimNewline(s string) string {
@@ -302,9 +302,10 @@ func trimNewline(s string) string {
 // Confirm asks a question of the handler's own (the list's Confirm is
 // asked before the handler runs) [y/N] on a terminal; --yes skips it; without a terminal and
 // no --yes it returns the exit-10 error, which names --yes as the app
-// mounted it (Options.Flags).
+// mounted it (Options.Flags). A secret the run knows (what ReadSecret read,
+// MarkSecret named, a secret argument or answer field) is [redacted] in msg.
 func (c *Ctx) Confirm(msg string) error {
-	return c.inv.askYes(msg, c.inv.noTerminalYes(specText(c.Name())))
+	return c.inv.askYes(c.inv.shownText(msg), c.inv.noTerminalYes(specText(c.Name())))
 }
 
 // Now is the app's clock.

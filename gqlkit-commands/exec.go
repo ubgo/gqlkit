@@ -420,7 +420,7 @@ func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, 
 		}
 		return confirmRefused("%s cannot be typed (it holds a line break or a control character); pass %s with its value; %s", label, specText(flag), inv.unsent())
 	}
-	ans, err := inv.promptLine(msg + "\nType " + typed + " to confirm:")
+	ans, err := inv.promptLine(msg + "\nType " + inv.shownText(typed) + " to confirm:")
 	if err != nil {
 		return err
 	}

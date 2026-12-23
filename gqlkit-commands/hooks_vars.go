@@ -43,8 +43,8 @@ func (inv *invocation) shown(vars map[string]any, names map[string]bool, work *e
 }
 
 // shownVars is vars as a before hook without NeedsSecrets sees them: the
-// secret variables by name and every value the run knows is secret, inside
-// a longer text and as an object's key too, are [redacted], a second one
+// secret variables by name and every text, number and object key that holds a
+// value the run knows is secret, whole, are [redacted], a second one
 // [redacted:2]. doc is the document it sees.
 func (inv *invocation) shownVars(vars map[string]any, names map[string]bool, doc string, work *effort) (map[string]any, *hiddenVars) {
 	h := &hiddenVars{names: names, theirs: map[string]bool{}}

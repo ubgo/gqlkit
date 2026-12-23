@@ -24,8 +24,8 @@ const (
 // value is sent where it stands; one it writes over is refused (hook_failed,
 // nothing sent). Document is for
 // reading, its secrets redacted the same way: marked arguments, what
-// ReadSecret read or MarkSecret named, and the secrets of earlier answers,
-// also inside a text or as a key. An after hook runs on the
+// ReadSecret read or MarkSecret named, and the secrets of earlier answers;
+// a text or a key that holds one is hidden whole. An after hook runs on the
 // server's answer once its shape was checked: Data may be replaced (fields
 // added, dropped or reshaped) and Errors read. A field it adds under a
 // secret field's name is masked; a secret it puts under another name shows.

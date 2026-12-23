@@ -26,8 +26,9 @@ import (
 //   - every value the run knows is secret (heldSecrets: read for a secret
 //     from stdin or a prompt, Ctx.ReadSecret's answer, a secret variable
 //     sent before, what MarkSecret named, a secret of an earlier answer),
-//     wherever it stands in the variables, inside a longer text and as a
-//     key too.
+//     wherever it stands in the variables: the whole text or key that holds
+//     it is replaced, as what is around a secret is often a part of one (a
+//     user before a password, the quotes of a JSON text).
 //
 // A document is shown the same way (shownDocument): a value written into it
 // in a secret argument's place, or that holds a secret the run knows.
@@ -274,6 +275,19 @@ func (inv *invocation) shownDocument(doc string, work *effort) string {
 	// A secret with a quote or a space in it, put between quotes as it is,
 	// is several tokens.
 	return cutTold(b.String(), h.odd, work)
+}
+
+// shownText is a question of the app's own words (Ctx.Confirm, the prompt of
+// Ctx.ReadSecret, a value to type back) as the terminal shows it: each secret
+// the run knows, and it alone, is [redacted]. The sentence is the app's, so
+// what stands around the secret stays.
+func (inv *invocation) shownText(text string) string {
+	h, done := inv.heldSecrets(nil)
+	defer done()
+	if len(h.told) == 0 {
+		return text
+	}
+	return cutTold(text, h.told, nil)
 }
 
 // cutTold is text without the secrets told, in any encoding, found as an
