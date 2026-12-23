@@ -294,18 +294,44 @@ func selectFault(sel string) specText {
 // reads (Paging.Keep) for a run that follows pages: its rows would be
 // filtered away, or the pages end early, without a word.
 func (inv *invocation) admitSelectPaged(c *commandspec.Command, doc string) error {
-	if doc == c.Document || len(c.Paging.Keep) == 0 {
+	return inv.admitSelectKeeps(c, doc, c.Paging.Keep)
+}
+
+// admitSelectItems is admitSelectPaged for a run of one page whose format
+// prints the page's items: what Items reads must stay.
+func (inv *invocation) admitSelectItems(c *commandspec.Command, doc string) error {
+	reads, _ := namesRead(c.Paging.Items, false)
+	return inv.admitSelectKeeps(c, doc, slices.DeleteFunc(slices.Clone(c.Paging.Keep), func(path string) bool {
+		return slices.ContainsFunc(strings.Split(path, "."), func(name string) bool { return !slices.Contains(reads, name) })
+	}))
+}
+
+// admitSelectKeeps refuses a --select without one of the fields keep: each
+// must be asked for itself, on every run (asksItself). Another field under
+// its name would be taken for it, and a cursor of another field skips rows.
+func (inv *invocation) admitSelectKeeps(c *commandspec.Command, doc string, keep []string) error {
+	if doc == c.Document || len(keep) == 0 {
 		return nil
 	}
-	q, err := parser.ParseQuery(&ast.Source{Input: "{ " + inv.g.selectSet + " }"})
-	if err != nil {
-		return nil // admitSelect said so
+	given, own := selectionOf(inv.g.selectSet), selectionOf(c.SelectPlaceholder)
+	flag := specText(inv.flagName(commandspec.FlagSelect))
+	i := slices.IndexFunc(keep, func(path string) bool { return !asksItself(given, own, strings.Split(path, ".")) })
+	if given == nil || i < 0 {
+		return nil // admitSelect said what does not parse
 	}
-	given := rowShape{known: true, set: q.Operations[0].SelectionSet}
-	if slices.ContainsFunc(c.Paging.Keep, func(field string) bool { _, missing := given.at("." + field); return missing }) {
-		return usage("%s must ask for %s, which the pages of %s are read by", specText(inv.flagName(commandspec.FlagSelect)), joined(c.Paging.Keep, ", "), specText(c.Name))
+	if _, missing := (rowShape{known: true, set: given}).at("." + keep[i]); !missing {
+		return usage("%s must ask for %s itself, with no other field under that name and no @skip or @include: the pages of %s are read by it", flag, specText(keep[i]), specText(c.Name))
 	}
-	return nil
+	return usage("%s must ask for %s, which the pages of %s are read by", flag, joined(keep, ", "), specText(c.Name))
+}
+
+// selectionOf is the selection set a --select text stands for.
+func selectionOf(text string) ast.SelectionSet {
+	q, err := parser.ParseQuery(&ast.Source{Input: "{ " + text + " }"})
+	if err != nil || len(q.Operations) != 1 {
+		return nil
+	}
+	return q.Operations[0].SelectionSet
 }
 
 // namesFragment reports whether a selection set spreads a named fragment,

@@ -266,10 +266,16 @@ func (s *stage) maskedPage(page any, byName bool) ([]any, error) {
 // does. --jq reads the page.
 func (s *stage) maskedAnswer(data any, byName bool) (any, error) {
 	_, items := data.([]any)
-	if s.c == nil || s.c.Paging == nil || items || data == nil || s.f.def.Kind == commandspec.FormatJSON || s.f.def.Kind == commandspec.FormatYAML || s.inv.g.jq != "" {
+	if items || data == nil || !s.readsPage() {
 		return s.masked(output.Clone(data), byName), nil
 	}
 	return s.maskedPage(data, byName)
+}
+
+// readsPage reports whether this format prints the items of a page, which
+// Paging.Items reads: every one but JSON and YAML, and not under --jq.
+func (s *stage) readsPage() bool {
+	return s.c != nil && s.c.Paging != nil && s.f.def.Kind != commandspec.FormatJSON && s.f.def.Kind != commandspec.FormatYAML && s.inv.g.jq == ""
 }
 
 // showsSecrets reports whether the command's secrets print in this format.

@@ -98,31 +98,98 @@ func (n *answerNode) kid(key string) *answerNode {
 // fragments in place, each named fragment once. known is false when the
 // document lacks a fragment it names.
 func eachField(set ast.SelectionSet, frags ast.FragmentDefinitionList, fn func(*ast.Field)) (known bool) {
+	return eachAsked(set, frags, func(f *ast.Field, _ asked) { fn(f) })
+}
+
+// asked is when the server answers a selection: @skip and @include, its own
+// and those of the fragments around it, may leave it out.
+type asked int
+
+const (
+	askedAlways asked = iota
+	askedMaybe        // a variable decides
+	askedNever        // @skip(if: true), @include(if: false)
+)
+
+// eachAsked is eachField with when each field is asked for.
+func eachAsked(set ast.SelectionSet, frags ast.FragmentDefinitionList, fn func(*ast.Field, asked)) (known bool) {
 	known = true
-	seen := map[string]bool{}
-	var walk func(set ast.SelectionSet)
-	walk = func(set ast.SelectionSet) {
+	type spread struct {
+		name string
+		when asked
+	}
+	seen := map[spread]bool{}
+	var walk func(set ast.SelectionSet, around asked)
+	walk = func(set ast.SelectionSet, around asked) {
 		for _, sel := range set {
 			switch x := sel.(type) {
 			case *ast.Field:
-				fn(x)
+				fn(x, max(around, askedBy(x.Directives)))
 			case *ast.InlineFragment:
-				walk(x.SelectionSet)
+				walk(x.SelectionSet, max(around, askedBy(x.Directives)))
 			case *ast.FragmentSpread:
-				if seen[x.Name] {
+				at := spread{x.Name, max(around, askedBy(x.Directives))}
+				if seen[at] {
 					continue
 				}
-				seen[x.Name] = true
+				seen[at] = true
 				if f := frags.ForName(x.Name); f != nil {
-					walk(f.SelectionSet)
+					walk(f.SelectionSet, at.when)
 				} else {
 					known = false
 				}
 			}
 		}
 	}
-	walk(set)
+	walk(set, askedAlways)
 	return known
+}
+
+// askedBy is what a selection's own @skip and @include say.
+func askedBy(ds ast.DirectiveList) asked {
+	when := askedAlways
+	for _, d := range ds {
+		leaves, known := map[string]string{"skip": "true", "include": "false"}[d.Name]
+		given := d.Arguments.ForName("if")
+		switch {
+		case !known || given == nil || given.Value == nil:
+		case given.Value.Kind == ast.Variable:
+			when = max(when, askedMaybe)
+		case given.Value.Raw == leaves:
+			when = askedNever
+		}
+	}
+	return when
+}
+
+// asksItself reports whether a selection asks for the field at a path of
+// response keys on every run, and for the very field the command's own
+// selection answers there: an alias may put another field under its name.
+func asksItself(set, own ast.SelectionSet, path []string) bool {
+	for _, key := range path {
+		name := key
+		var ownInner, inner ast.SelectionSet
+		eachField(own, nil, func(f *ast.Field) {
+			if responseKey(f) == key {
+				name, ownInner = f.Name, append(ownInner, f.SelectionSet...)
+			}
+		})
+		always, other := false, false
+		eachAsked(set, nil, func(f *ast.Field, when asked) {
+			if responseKey(f) != key || when == askedNever {
+				return
+			}
+			always, other = always || when == askedAlways, other || f.Name != name
+			if when == askedAlways {
+				inner = append(inner, f.SelectionSet...)
+			}
+		})
+		if !always || other {
+			return false
+		}
+		set, own = inner, ownInner
+	}
+	return true
 }
 
 // responseKey is the key a field is answered under.

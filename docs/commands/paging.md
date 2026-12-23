@@ -447,7 +447,7 @@ Argument names may be input-object fields (`pagination.limit`). An argument name
 | `--all --limit N` | every page until N items, above `MaxItems` too |
 | the API's position (`--after`, `--offset`, `--page-no`) | the run starts there; past the first page number, in the API's own page size |
 | the API's page size (`--first`, `--page-size`) | the run asks for that size (capped by `Max`) |
-| `--select` | the fields of one item; those the paging reads (`.nodes[-1].id`) must stay, else exit 2 |
+| `--select` | the fields of one item; those the paging (`.nodes[-1].id`), or `Items` under any format but JSON and YAML, reads must stay, unaliased, without `@skip`: else exit 2 |
 
 ## Arguments named like the runner's flags
 
@@ -455,7 +455,7 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 
 ## Pitfalls
 
-- **Without `--all` or `--limit`, the output is the server's page** (`{"nodes":[...],"pageInfo":{...}}`), not items: pass `--limit N`, `--all` or `--jq '.nodes[]'`.
+- **Without `--all` or `--limit`, the output is the server's page**, not items: pass `--limit N`, `--all` or `--jq '.nodes[]'`.
 - **A style alone needs the whole shape:** paging an offset list as Relay fails generation:
 
   ```
@@ -471,7 +471,7 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 
 ## Where it is tested
 
-- This guide: [`examples/commands/paging/e2e_test.go`](../../examples/commands/paging/e2e_test.go) runs every command above against the fake server and checks output, stderr, exit and requests; [`gen/main_test.go`](../../examples/commands/paging/gen/main_test.go) pins the summary and the two generation errors.
+- This guide: [`examples/commands/paging/e2e_test.go`](../../examples/commands/paging/e2e_test.go) runs every command above; [`gen/main_test.go`](../../examples/commands/paging/gen/main_test.go) pins the summary and the two generation errors.
 - Generator goldens for the synthetic catalog schema, with and without paging: [`testdata/catalog`](../../gqlkit/pkg/commandgen/testdata/catalog), built by [`fixtures_test.go`](../../gqlkit/pkg/commandgen/fixtures_test.go).
 - The catalog app against an in-process server (every style, API arguments keeping their names, the stops, an error on page 3): [`catalog_e2e_test.go`](../../gqlkit-commands/catalog_e2e_test.go).
 - Every style with every mix of page size, position, `--all`, `--limit`, server maximum and output: [`matrix_paging_test.go`](../../gqlkit-commands/matrix_paging_test.go).

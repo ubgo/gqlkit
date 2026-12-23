@@ -35,6 +35,11 @@ func (s *stage) beforeSend(doc string) error {
 // answerFits is beforeSend's check of the format against what the document
 // asks for, for a Result a handler prints too.
 func (s *stage) answerFits(doc string) error {
+	if s.readsPage() && !s.fieldsAdded() {
+		if err := s.inv.admitSelectItems(s.c, doc); err != nil {
+			return err
+		}
+	}
 	sh := printedShape(s.c, doc)
 	s.decided = sh.known
 	err := s.fit(sh)
