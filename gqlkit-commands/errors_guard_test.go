@@ -22,7 +22,7 @@ func isErrStageFile(name string) bool {
 // the code: a specText may be made of them (Items, Next, HasNext: a
 // PagingSpec's paths; From: a format's; command and field: a call's command name and root
 // field).
-var specFields = []string{"Name", "Flag", "Short", "Shorthand", "FormatFlag", "Formats", "Choices", "Key", "Value", "Path", "Field", "name", "Items", "Next", "HasNext", "TotalPages", "command", "field", "From"}
+var specFields = []string{"Name", "Flag", "Short", "Shorthand", "FormatFlag", "Formats", "Choices", "Key", "Value", "Path", "Field", "name", "Items", "Next", "HasNext", "TotalPages", "Keep", "command", "field", "From"}
 
 // specFuncs are the functions whose result is a name from the list or the
 // code, made from the list's entries: a specText may be made of them.

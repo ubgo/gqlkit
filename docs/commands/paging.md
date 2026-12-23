@@ -316,7 +316,7 @@ func pageOwnNames(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=42573c -->
 
-`Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.meta.totalPages`) is selected in the document for you, and one the document cannot select (a misspelt field, a field a filter dropped) fails generation. Beside the items the document selects the page's scalars and each single object of the page with its scalars (`page { total limit offset }`), so a total is in the answer without `--select`.
+`Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.meta.totalPages`) is selected in the document for you, and one the document cannot select (a misspelt field, a field a filter dropped) fails generation. Beside the items the document selects the page's scalars and its single objects' scalars (`page { total limit offset }`), so a total is in the answer.
 
 ### Try it
 
@@ -447,6 +447,7 @@ Argument names may be input-object fields (`pagination.limit`). An argument name
 | `--all --limit N` | every page until N items, above `MaxItems` too |
 | the API's position (`--after`, `--offset`, `--page-no`) | the run starts there; past the first page number, in the API's own page size |
 | the API's page size (`--first`, `--page-size`) | the run asks for that size (capped by `Max`) |
+| `--select` | the fields of one item; those the paging reads (`.nodes[-1].id`) must stay, else exit 2 |
 
 ## Arguments named like the runner's flags
 
@@ -455,18 +456,18 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 ## Pitfalls
 
 - **Without `--all` or `--limit`, the output is the server's page** (`{"nodes":[...],"pageInfo":{...}}`), not items: pass `--limit N`, `--all` or `--jq '.nodes[]'`.
-- **A style alone needs the whole shape.** Paging an offset list as Relay fails generation, naming what is missing:
+- **A style alone needs the whole shape:** paging an offset list as Relay fails generation:
 
   ```
   commandgen: hook: Edit orders: Page order list: orders does not have the relay shape (arguments first and after, an answer with pageInfo { hasNextPage endCursor } and a list in nodes or edges.node); name its parts (Limit, Cursor, Next, HasNext, Items)
   ```
 
-- **The page style must know where the pages end.** Name `HasNext`, `TotalPages` or `Limit`, or generation fails: `Page reports: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end`.
+- **The page style must know its end.** Name `HasNext`, `TotalPages` or `Limit`, or generation fails: `Page reports: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end`.
 - **An API counting pages from 0 needs `Start: commandspec.Ptr(0)`;** left nil, page 0 is skipped.
 - **A server that sends fewer items than asked, without saying so, ends offset paging early** (and page with only `Limit`): one that answers at most 50 when asked for 500 looks finished after one page. Set `Max`.
 - **One `--limit` can be two things.** On `customer list`, `--limit 100` reads one page of 100. A size in an input object's JSON (`--page-json '{"limit":20}'`) or from `Ctx.CallAll` stays the page size; `--limit` is then only the stop.
-- **Hooks run in order.** Names added to `m.Paging` help only the `m.Page` calls after them.
-- **A failing page in a pipe leaves earlier pages printed.** Check the exit code; collected output prints only when every page came back.
+- **Hooks run in order:** names added to `m.Paging` help only later `m.Page` calls.
+- **A failing page in a pipe leaves earlier pages printed.** Check the exit code; collected output prints only whole.
 
 ## Where it is tested
 

@@ -244,6 +244,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"PagingSpec.Page": refused(pagedBy("nope", func(p *commandspec.PagingSpec) {
 			*p = commandspec.PagingSpec{Style: commandspec.PagingPage, Limit: "limit", Page: "nope", Items: ".items"}
 		})),
+		"PagingSpec.Keep":    because(computed),
 		"PagingSpec.Next":    refused(pagedBy(".nope", func(p *commandspec.PagingSpec) { p.Next = ".nope" }), pagedBy(".nextObj", func(p *commandspec.PagingSpec) { p.Next = ".nextObj" })),
 		"PagingSpec.HasNext": refused(pagedBy(".nope", func(p *commandspec.PagingSpec) { p.HasNext = ".nope" })),
 		"PagingSpec.TotalPages": refused(pagedBy(".nope", func(p *commandspec.PagingSpec) {

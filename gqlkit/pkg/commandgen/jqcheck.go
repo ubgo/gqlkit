@@ -74,8 +74,8 @@ func (v *jqValue) what() string {
 // nothing is said of it.
 type jqCheck struct {
 	misses []string
-	// reads counts the fields that were found.
-	reads int
+	// reads are the names of the fields that were found.
+	reads []string
 	// either lets one side of `a // b` name a field that is not there
 	// while the other side reads one that is (one format over two answers).
 	either bool
@@ -124,6 +124,17 @@ func jqMisses(text string, in *jqValue, either bool) (*jqValue, string) {
 	return out, strings.Join(c.misses, "; ")
 }
 
+// jqReads are the names of the fields of in the expression reads.
+func jqReads(text string, in *jqValue) []string {
+	q, err := gojq.Parse(text)
+	if text == "" || err != nil {
+		return nil
+	}
+	c := &jqCheck{}
+	c.query(q, in, jqScope{})
+	return c.reads
+}
+
 func (c *jqCheck) miss(format string, args ...any) *jqValue {
 	if m := fmt.Sprintf(format, args...); !slices.Contains(c.misses, m) {
 		c.misses = append(c.misses, m)
@@ -144,7 +155,7 @@ func (c *jqCheck) field(v *jqValue, name string) *jqValue {
 		if f == nil {
 			return c.miss("%s", v.lacks(name))
 		}
-		c.reads++
+		c.reads = append(c.reads, f.name)
 		return f
 	case kindList:
 		return c.miss("%s, so it has no %q; %s[] is each item", v.what(), name, v.name)
@@ -218,7 +229,7 @@ func (s jqScope) bind(patterns []*gojq.Pattern, left *jqValue) jqScope {
 func (c *jqCheck) alternative(q *gojq.Query, in *jqValue, s jqScope) *jqValue {
 	left, right := &jqCheck{either: c.either}, &jqCheck{either: c.either}
 	out := merged(left.query(q.Left, in, s), right.query(q.Right, in, s))
-	fine := func(x *jqCheck) bool { return c.either && len(x.misses) == 0 && x.reads > 0 }
+	fine := func(x *jqCheck) bool { return c.either && len(x.misses) == 0 && len(x.reads) > 0 }
 	if !fine(right) {
 		for _, m := range left.misses {
 			c.miss("%s", m)
@@ -229,7 +240,7 @@ func (c *jqCheck) alternative(q *gojq.Query, in *jqValue, s jqScope) *jqValue {
 			c.miss("%s", m)
 		}
 	}
-	c.reads += left.reads + right.reads
+	c.reads = append(append(c.reads, left.reads...), right.reads...)
 	return out
 }
 
@@ -240,7 +251,9 @@ func merged(a, b *jqValue) *jqValue {
 		return b
 	case b.kind == kindNone || b.kind == kindNull || a == b:
 		return a
-	case a.kind == b.kind && a.kind != kindObject && a.kind != kindList:
+	case a.kind == kindList && b.kind == kindList:
+		return &jqValue{kind: kindList, elem: merged(a.elem, b.elem)}
+	case a.kind == b.kind && a.kind != kindObject:
 		return &jqValue{kind: a.kind}
 	}
 	return anyValue
@@ -297,7 +310,7 @@ func (c *jqCheck) termValue(t *gojq.Term, in *jqValue, s jqScope) *jqValue {
 	case gojq.TermTypeObject:
 		return c.object(t.Object, in, s)
 	case gojq.TermTypeArray:
-		elem := anyValue
+		elem := &jqValue{kind: kindNone}
 		if t.Array.Query != nil {
 			elem = c.query(t.Array.Query, in, s)
 		}

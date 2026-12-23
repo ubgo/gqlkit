@@ -161,6 +161,9 @@ func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 	if cmd.Paging == nil {
 		return nil, internal("Ctx.CallAll: %s is not paged; use Call", codeName(name))
 	}
+	if err := c.inv.admitSelectPaged(cmd, cl.doc); err != nil {
+		return nil, err
+	}
 	p := c.inv.newPagerTo(cmd, cl, nil, 0)
 	if c.inv.g.dryRun {
 		first := *cl

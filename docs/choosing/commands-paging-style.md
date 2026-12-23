@@ -46,6 +46,7 @@ The full table of default names and end conditions is in [Paging: styles](../com
 - **Stopping at `MaxItems` with more to come is exit 11 (`paging_capped`).** The items read print; a script that must have every item raises `MaxItems` or passes a `--limit` above it.
 - **Without `--all` or `--limit` the output is the server's page,** not a list of items; scripts that want items pass `--limit N`, `--all` or `--jq '.nodes[]'`.
 - **A failing page in a pipe leaves earlier pages printed,** and a server whose pages cannot be followed (a repeated cursor, more pages claimed with no cursor or an empty page, 100 pages in a row without an item) ends the run with exit 11 after the items read before. Check the exit code, not the output ([Step 7](../commands/paging.md#step-7--see-the-safety-stops)).
+- **`Items` may be any jq that gives a list** (`[.edges[].node]`, `.data.rows`, `[.rows[] | select(.live)]`), and `m.Select` and `--select` are then still one item's fields. A field the paging itself reads (`live`, or `id` where `Next` is `.rows[-1].id`) must stay in the selection: generation refuses an `m.Select` without it, and `--all --select` without it is exit 2. Jq that makes rows of its own (`[.rows[] | {id}]`) leaves the selection the whole page's.
 - **Hooks run in order.** Names added to `m.Paging` help only the `m.Page` calls after them.
 
 ## Related

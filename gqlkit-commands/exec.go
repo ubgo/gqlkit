@@ -204,15 +204,18 @@ func (inv *invocation) sendGenerated(p *admitted, mayStream bool) (*Result, erro
 // pages reports whether a run of c pages: --all, or --limit N, which
 // follows the pages until N items as --all --limit N does (its pages never
 // ask for more than N). --all on a command that is not paged is a usage
-// error.
-func (inv *invocation) pages(c *commandspec.Command, _ *call) (bool, error) {
+// error, and so is a --select the pages cannot be read by.
+func (inv *invocation) pages(c *commandspec.Command, cl *call) (bool, error) {
 	if inv.g.all {
 		if c.Paging == nil {
 			return false, usage("%s is not paged; %s applies to paged list commands", specText(c.Name), specText(inv.flagName(commandspec.FlagAll)))
 		}
-		return true, nil
+		return true, inv.admitSelectPaged(c, cl.doc)
 	}
-	return inv.g.limit > 0 && c.Paging != nil, nil
+	if inv.g.limit > 0 && c.Paging != nil {
+		return true, inv.admitSelectPaged(c, cl.doc)
+	}
+	return false, nil
 }
 
 // dryRunCall prints the request a run sends first: for a paged run the
