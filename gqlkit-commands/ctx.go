@@ -213,9 +213,9 @@ func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
 // prints the request, sends nothing, leaves out untouched and returns nil,
 // as Call does: a mutation never runs in a dry run. A variable the
 // document passes to a secret argument or input field of the list (at
-// any depth), and any value the run knows is secret (ReadSecret's
-// answer), is [redacted] in the dry run and in hooks without
-// NeedsSecrets, as for a generated command.
+// any depth), and any value the run knows is secret (what ReadSecret
+// read, MarkSecret named or an earlier answer held), is [redacted] in the
+// dry run and in hooks without NeedsSecrets, as for a generated command.
 func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 	cl := c.inv.admitRaw(c.Name(), commandspec.DocumentKind(doc), doc, vars)
 	// Its answer printed with c.Print is masked by field name: aliases
@@ -247,9 +247,11 @@ func (c *Ctx) Name() string {
 // field name in any case (every field named like a List.Secrets field,
 // aliases of the c.Query documents followed) and where it is a secret of
 // an answer the run got (Result.Raw, a struct decoded from it, one field
-// of it), unless --show-secrets is given or the command's Secrets is
+// of it, a number in any spelling, also as an object's key), unless
+// --show-secrets is given or the command's Secrets is
 // SecretsShow; in the app's mask mode always. A secret the handler changed
-// (joined into a text, cut, formatted) is not found: print Ctx.Mask
+// (joined into a text, cut, formatted), or one no answer gave
+// (ReadSecret, MarkSecret), is not found: print Ctx.Mask
 // yourself when Ctx.MaskSecrets says so. A *Result of a partial answer
 // prints its data and returns the exit-11 error, as a generated command
 // does, so `return c.Print(res)` keeps exit 11.

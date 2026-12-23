@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -22,7 +21,9 @@ const (
 // HookCtx is what a hook sees. A before hook runs ahead of the app's Send: it
 // may change Variables (other than redacted secret ones, which stay
 // as they are unless it was registered with NeedsSecrets). Document is for
-// reading, its secrets redacted the same way. An after hook runs on the
+// reading, its secrets redacted the same way: marked arguments, what
+// ReadSecret read or MarkSecret named, and the secrets of earlier answers,
+// also inside a text or as a key. An after hook runs on the
 // server's answer once its shape was checked: Data may be replaced (fields
 // added, dropped or reshaped) and Errors read. A field it adds under a
 // secret field's name is masked; a secret it puts under another name shows.
@@ -57,14 +58,16 @@ func (inv *invocation) hooksFor(refs []commandspec.HookRef, command string) []ho
 // see (it got [redacted]): that one keeps its real value, at the top
 // level, inside an input object or in a list's items. A hook without
 // NeedsSecrets sees the document and the variables as --dry-run shows them
-// (shownDocument, shownVars).
+// (shownDocument, shownVars). Ctrl-C ends the search for secrets too.
 func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.Before, c.command) {
 		hc := &HookCtx{Phase: PhaseBefore, Command: c.command, Document: c.doc, Variables: redactVars(*vars, nil)}
-		var byValue [][]any
-		if !reg.secrets {
-			hc.Document = inv.shownDocument(c.doc)
-			hc.Variables, byValue = inv.shownVars(*vars, c.secretVars)
+		var hidden *hiddenVars
+		if !reg.secrets && unlessStopped(inv.stops(), func(work *effort) {
+			hc.Document = inv.shownDocument(c.doc, work)
+			hc.Variables, hidden = inv.shownVars(*vars, c.secretVars, work)
+		}) {
+			return inv.interrupted()
 		}
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)
@@ -73,13 +76,8 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 		for k, x := range hc.Variables {
 			next[k] = output.Clone(x)
 		}
-		if !reg.secrets {
-			for name := range c.secretVars {
-				keepHidden(*vars, next, strings.Split(name, "."))
-			}
-			for _, at := range byValue {
-				putBack(*vars, next, at)
-			}
+		if hidden != nil {
+			hidden.back(next)
 		}
 		*vars = next
 	}
@@ -91,10 +89,13 @@ func (inv *invocation) runAfterHooks(c *call, resp *Response) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.After, c.command) {
 		hc := &HookCtx{Phase: PhaseAfter, Command: c.command, Document: c.doc, Variables: redactVars(c.vars, nil), Data: resp.Data, Errors: resp.Errors}
 		answer := hiddenAnswer{given: resp.Data, shown: resp.Data}
-		if !reg.secrets {
-			answer = inv.hideAnswer(c, resp.Data)
-			hc.Document, hc.Variables = inv.shownDocument(c.doc), inv.shown(c.vars, c.secretVars)
-			hc.Data, hc.Errors = bytes.Clone(answer.shown), inv.hideErrors(resp.Errors)
+		if !reg.secrets && unlessStopped(inv.stops(), func(work *effort) {
+			answer = inv.hideAnswer(c, resp.Data, work)
+			hc.Document = inv.shownDocument(c.doc, work)
+			hc.Variables, _ = inv.shownVars(c.vars, c.secretVars, work)
+			hc.Data, hc.Errors = bytes.Clone(answer.shown), inv.hideErrors(resp.Errors, work)
+		}) {
+			return inv.interrupted()
 		}
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)

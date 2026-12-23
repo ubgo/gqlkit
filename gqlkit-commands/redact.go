@@ -1,7 +1,10 @@
 package commands
 
 import (
+	"encoding/json"
+	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -21,10 +24,11 @@ import (
 //     Ctx.Query, a lookup) passes to a secret argument or input field of
 //     the list at any depth (admitRaw), and api graphql's --var-stdin
 //     variable;
-//   - every value the run knows is secret (read for a secret from stdin
-//     or a prompt, Ctx.ReadSecret's answer, a secret variable sent
-//     before), wherever it stands in the variables, inside a longer text
-//     too.
+//   - every value the run knows is secret (heldSecrets: read for a secret
+//     from stdin or a prompt, Ctx.ReadSecret's answer, a secret variable
+//     sent before, what MarkSecret named, a secret of an earlier answer),
+//     wherever it stands in the variables, inside a longer text and as a
+//     key too.
 //
 // A document is shown the same way (shownDocument): a value written into it
 // in a secret argument's place, or that holds a secret the run knows.
@@ -57,81 +61,218 @@ func (s secretVars) names() map[string]bool {
 	return out
 }
 
+// hiddenVars is what shownVars hid, which back puts in again.
+type hiddenVars struct {
+	// given are the variables as plain JSON values (plainValue) and names
+	// the secret ones.
+	given map[string]any
+	names map[string]bool
+	// places are those replaced for their value, by their path in given,
+	// and keys the object keys, by the text that stands for each.
+	places [][]any
+	keys   map[string]string
+	// made are the Go values of the app's that hold a secret: the hook got
+	// plain JSON in place of each.
+	made map[string]any
+}
+
 // shownVars is vars as --dry-run and a hook without NeedsSecrets see
-// them: the secret variables by name (redactVars) and every value the
-// run knows is secret replaced. byValue are the places replaced for
-// their value, which runBeforeHooks gives back their real value.
-func (inv *invocation) shownVars(vars map[string]any, names map[string]bool) (shown map[string]any, byValue [][]any) {
-	shown = redactVars(vars, names)
-	known := inv.knownSecrets()
-	if len(known) == 0 {
-		return shown, nil
+// them: the secret variables by name (redactVars) and every value the run
+// knows is secret replaced, inside a longer text and as an object's key
+// too. hidden is for the hook, whose changes keep them (back).
+func (inv *invocation) shownVars(vars map[string]any, names map[string]bool, work *effort) (map[string]any, *hiddenVars) {
+	h, done := inv.heldSecrets(work)
+	defer done()
+	hidden := &hiddenVars{names: names, given: map[string]any{}, keys: map[string]string{}, made: map[string]any{}}
+	for k, v := range vars {
+		hidden.given[k] = plainValue(v)
 	}
-	var walk func(v any, at []any) any
-	walk = func(v any, at []any) any {
-		switch x := v.(type) {
-		case map[string]any:
-			for k, item := range x {
-				x[k] = walk(item, append(append([]any{}, at...), k))
-			}
-		case []any:
-			for i, item := range x {
-				x[i] = walk(item, append(append([]any{}, at...), i))
-			}
-		case string:
-			if known.in(x) {
-				byValue = append(byValue, at)
-				return redacted
-			}
-		}
-		return v
-	}
+	shown := redactVars(hidden.given, names)
+	texts := textSet{}
+	eachText(shown, func(text string) { texts[text] = true })
+	found := h.holding(texts.all(), work)
+	isName := inv.fieldNames()
 	for k, v := range shown {
-		shown[k] = walk(v, []any{k})
-	}
-	return shown, byValue
-}
-
-// secretSet are the values the run knows as secret, each as it was read
-// and without the spaces around it.
-type secretSet map[string]bool
-
-// knownSecrets are the run's secretSet.
-func (inv *invocation) knownSecrets() secretSet {
-	out := secretSet{}
-	for _, s := range inv.seen.allSecrets() {
-		for _, v := range []string{s, trimNewline(s), strings.TrimSpace(s)} {
-			if v != "" && v != redacted {
-				out[v] = true
-			}
+		before := len(hidden.places) + len(hidden.keys)
+		shown[k] = hidden.hide(v, []any{k}, found, isName)
+		if isPlain(vars[k]) {
+			continue
 		}
+		if len(hidden.places)+len(hidden.keys) == before && !hidesUnder(names, k) {
+			shown[k] = vars[k] // nothing in it is secret
+			continue
+		}
+		hidden.made[k] = vars[k]
 	}
-	return out
+	return shown, hidden
 }
 
-// in reports whether text holds a secret: it is one, or one of at least
-// minSecretRun characters stands in it ("Bearer <token>").
-func (s secretSet) in(text string) bool {
-	if s[text] {
-		return true
-	}
-	for v := range s {
-		if len(v) >= minSecretRun && strings.Contains(text, v) {
+// hidesUnder reports whether a name of names is the variable or in it.
+func hidesUnder(names map[string]bool, variable string) bool {
+	for name := range names {
+		if top, _, _ := strings.Cut(name, "."); top == variable {
 			return true
 		}
 	}
 	return false
 }
 
-// cut is text with each secret replaced where it stands, in any encoding,
-// found as an error line finds it (hider).
-func (s secretSet) cut(text string) string {
-	return strings.ReplaceAll(newHider(s, nil).hide(text), notShown, redacted)
+// eachText calls fn with every text, number (as its NumberKey) and object
+// key in a plain value.
+func eachText(v any, fn func(text string)) {
+	switch x := v.(type) {
+	case map[string]any:
+		for k, item := range x {
+			fn(k)
+			eachText(item, fn)
+		}
+	case []any:
+		for _, item := range x {
+			eachText(item, fn)
+		}
+	default:
+		if text := searched(v); text != "" {
+			fn(text)
+		}
+	}
 }
 
-// shown is shownVars without the places.
+// searched is the text a plain value is looked for by; "" for one that is
+// no text and no number.
+func searched(v any) string {
+	if text, ok := v.(string); ok {
+		return text
+	}
+	if v == nil {
+		return ""
+	}
+	key, _ := output.NumberKey(textOf(v))
+	return key
+}
+
+// hide replaces what found holds in v, which stands at the path at.
+func (h *hiddenVars) hide(v any, at []any, found map[string]bool, isName func(string) bool) any {
+	switch x := v.(type) {
+	case map[string]any:
+		for _, k := range sortedKeys(x) {
+			item := h.hide(x[k], append(slices.Clip(at), k), found, isName)
+			if !found[k] || isName(k) {
+				x[k] = item
+				continue
+			}
+			mark := markText(len(h.keys) + 1)
+			h.keys[mark] = k
+			delete(x, k)
+			x[mark] = item
+		}
+	case []any:
+		for i, item := range x {
+			x[i] = h.hide(item, append(slices.Clip(at), i), found, isName)
+		}
+	default:
+		if text := searched(v); text != "" && found[text] {
+			h.places = append(h.places, at)
+			return redacted
+		}
+	}
+	return v
+}
+
+// back puts the real values in next, the variables a hook left, wherever it
+// kept the place of one it did not see. A Go value it did not change is the
+// app's own again.
+func (h *hiddenVars) back(next map[string]any) {
+	if len(h.keys) > 0 {
+		for k, x := range next {
+			next[k] = h.keysBack(x)
+		}
+	}
+	for name := range h.names {
+		keepHidden(h.given, next, strings.Split(name, "."))
+	}
+	for _, at := range h.places {
+		putBack(h.given, next, at)
+	}
+	for k, made := range h.made {
+		if _, there := next[k]; there && reflect.DeepEqual(next[k], h.given[k]) {
+			next[k] = made
+		}
+	}
+}
+
+// keysBack gives the hidden keys of v their names again.
+func (h *hiddenVars) keysBack(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		for _, k := range sortedKeys(x) {
+			item := h.keysBack(x[k])
+			if real, ok := h.keys[k]; ok {
+				delete(x, k)
+				k = real
+			}
+			x[k] = item
+		}
+	case []any:
+		for i, item := range x {
+			x[i] = h.keysBack(item)
+		}
+	}
+	return v
+}
+
+// plainValue is v as plain JSON values: a copy whose objects are maps and
+// whose lists are slices, with what Go types the app's code gave (a
+// struct, a []string, raw JSON) read as the JSON they are sent as. What
+// cannot be written as JSON stays (sendable refuses it).
+func plainValue(v any) any {
+	switch x := v.(type) {
+	case nil, bool, string, json.Number, int, int64, float64:
+		return v
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for k, item := range x {
+			out[k] = plainValue(item)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, item := range x {
+			out[i] = plainValue(item)
+		}
+		return out
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return v
+	}
+	got, err := output.Decode(b)
+	if err != nil {
+		return v
+	}
+	return output.Exact(got)
+}
+
+// isPlain reports whether v holds no Go type of the app's.
+func isPlain(v any) bool {
+	switch x := v.(type) {
+	case nil, bool, string, json.Number, int, int64, float64:
+		return true
+	case map[string]any:
+		for _, item := range x {
+			if !isPlain(item) {
+				return false
+			}
+		}
+		return true
+	case []any:
+		return !slices.ContainsFunc(x, func(item any) bool { return !isPlain(item) })
+	}
+	return false
+}
+
+// shown is shownVars for the dry run and the confirmation question.
 func (inv *invocation) shown(vars map[string]any, names map[string]bool) map[string]any {
-	out, _ := inv.shownVars(vars, names)
+	out, _ := inv.shownVars(vars, names, nil)
 	return out
 }
 
@@ -246,64 +387,140 @@ func putBack(given, next map[string]any, at []any) {
 // or a name.
 var docToken = regexp.MustCompile(`"""(?s:(?:\\"""|.)*?)"""|"(?:\\.|[^"\\\n\r])*"|#[^\n\r]*|-?[0-9][-+.0-9A-Za-z_]*|[A-Za-z_][0-9A-Za-z_]*`)
 
+// docWord is one of those tokens in a document: its raw text's place, and
+// what it is searched for (texts, none for a name of the schema's).
+type docWord struct {
+	at     []int
+	kind   lexer.Type
+	marked bool
+	texts  []string
+}
+
+// docWords reads the tokens of a document; ok is false when they do not
+// match the lexer's. marked are the places of the values in a secret
+// argument's place, and free those of the names a person chose (a key of a
+// JSON value, an enum value, an alias).
+func docWords(doc string, marked, free map[int]bool) (words []docWord, ok bool) {
+	raws := docToken.FindAllStringIndex(doc, -1)
+	lx := lexer.New(&ast.Source{Input: doc})
+	for {
+		tok, err := lx.ReadToken()
+		if err != nil || tok.Kind == lexer.EOF {
+			return words, true
+		}
+		w := docWord{kind: tok.Kind, marked: marked[tok.Pos.Start]}
+		switch tok.Kind {
+		case lexer.String, lexer.BlockString, lexer.Comment:
+			w.texts = []string{tok.Value}
+		case lexer.Int, lexer.Float:
+			w.texts = []string{tok.Value, searched(json.Number(tok.Value))}
+		case lexer.Name:
+			if free[tok.Pos.Start] {
+				w.texts = []string{tok.Value}
+			}
+		default:
+			continue
+		}
+		if len(raws) == 0 {
+			return nil, false
+		}
+		w.at, raws = raws[0], raws[1:]
+		words = append(words, w)
+	}
+}
+
+// freeNames are the places of the names in a document that are no field's,
+// argument's or type's.
+func freeNames(q *ast.QueryDocument, doc string) map[int]bool {
+	free := map[int]bool{}
+	var walk func(v *ast.Value)
+	walk = func(v *ast.Value) {
+		if v == nil {
+			return
+		}
+		if v.Kind == ast.EnumValue && v.Position != nil {
+			free[v.Position.Start] = true
+		}
+		for _, c := range v.Children {
+			if v.Kind == ast.ObjectValue && c.Position != nil {
+				free[c.Position.Start] = true
+			}
+			walk(c.Value)
+		}
+	}
+	docFields(doc, func(f *ast.Field) {
+		if f.Alias != f.Name && f.Position != nil {
+			free[f.Position.Start] = true
+		}
+		for _, a := range f.Arguments {
+			walk(a.Value)
+		}
+	})
+	for _, op := range q.Operations {
+		for _, d := range op.VariableDefinitions {
+			walk(d.DefaultValue)
+		}
+	}
+	return free
+}
+
 // shownDocument is a request's document as --dry-run and a hook without
 // NeedsSecrets see it: every value written in a secret argument's place,
-// and every string, number and comment that holds a value the run knows is
-// secret, is "[redacted]". The document that is sent stays as it is.
-func (inv *invocation) shownDocument(doc string) string {
+// and every string, number, comment and JSON key that holds a value the run
+// knows is secret, is "[redacted]". The document that is sent stays as it
+// is.
+func (inv *invocation) shownDocument(doc string, work *effort) string {
 	q, _ := parser.ParseQuery(&ast.Source{Input: doc})
 	marked := map[int]bool{}
 	for _, l := range commandspec.SecretsIn(inv.list, q).Literals {
 		marked[l.At] = true
 	}
-	known := inv.knownSecrets()
-	if len(marked) == 0 && len(known) == 0 {
+	h, done := inv.heldSecrets(work)
+	defer done()
+	if len(marked) == 0 && len(h.told) == 0 {
 		return doc
 	}
 	if q == nil {
 		// Not a document: the text itself is searched.
-		return known.cut(doc)
+		return cutTold(doc, h.told, work)
 	}
-	raws := docToken.FindAllStringIndex(doc, -1)
-	lx := lexer.New(&ast.Source{Input: doc})
+	words, ok := docWords(doc, marked, freeNames(q, doc))
+	if !ok {
+		return cutTold(doc, h.told, work)
+	}
+	texts := textSet{}
+	for _, w := range words {
+		for _, t := range w.texts {
+			texts[t] = true
+		}
+	}
+	found := h.holding(texts.all(), work)
 	var b strings.Builder
 	from := 0
-	for {
-		tok, err := lx.ReadToken()
-		if err != nil || tok.Kind == lexer.EOF {
-			break
-		}
-		hide := marked[tok.Pos.Start]
-		switch tok.Kind {
-		case lexer.String, lexer.BlockString, lexer.Comment, lexer.Int, lexer.Float:
-			hide = hide || known.in(tok.Value)
-		case lexer.Name:
-		default:
+	for _, w := range words {
+		if !w.marked && !slices.ContainsFunc(w.texts, func(t string) bool { return found[t] }) {
 			continue
 		}
-		if len(raws) == 0 {
-			return known.cut(doc)
-		}
-		at := raws[0]
-		raws = raws[1:]
-		if !hide {
-			continue
-		}
-		b.WriteString(doc[from:at[0]])
-		if tok.Kind == lexer.Comment {
+		b.WriteString(doc[from:w.at[0]])
+		if w.kind == lexer.Comment {
 			b.WriteString("# " + redacted)
 		} else {
 			b.WriteString(`"` + redacted + `"`)
 		}
-		from = at[1]
+		from = w.at[1]
 	}
 	b.WriteString(doc[from:])
 	// A secret with a quote or a space in it, put between quotes as it is,
 	// is several tokens.
-	for v := range known {
-		if len(v) < minSecretRun || !strings.ContainsAny(v, "\" \\\n") {
-			delete(known, v)
-		}
+	return cutTold(b.String(), h.odd, work)
+}
+
+// cutTold is text without the secrets told, in any encoding, found as an
+// error line finds them (hider).
+func cutTold(text string, told []string, work *effort) string {
+	h := newHider(nil, nil, work)
+	for _, s := range told {
+		h.add(s)
 	}
-	return known.cut(b.String())
+	return strings.ReplaceAll(h.hide(text), notShown, redacted)
 }

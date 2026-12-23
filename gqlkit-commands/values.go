@@ -138,7 +138,7 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 	if v.Fallback != nil && withFallback {
 		tried = append(tried, "a lookup")
 		if inv.g.dryRun {
-			inv.cache.list(dryLookup{Fallback: name, Document: inv.shownDocument(v.Fallback.Query)})
+			inv.cache.list(dryLookup{Fallback: name, Document: inv.shownDocument(v.Fallback.Query, nil)})
 			rv := resolvedValue{v: inv.standIn("fallback:" + name), source: ValueFromFallback, set: true, pending: true}
 			inv.cache.keepValue(name, rv)
 			return rv, tried, nil
@@ -317,7 +317,7 @@ func Query(ctx context.Context, document string, vars map[string]any) (json.RawM
 		return nil, internal("Query needs the context the runner gives Options.Value")
 	}
 	if q.inv.g.dryRun {
-		q.inv.cache.list(dryLookup{Value: q.value, Document: q.inv.shownDocument(document), Variables: q.inv.shownRaw(document, nonNil(vars))})
+		q.inv.cache.list(dryLookup{Value: q.value, Document: q.inv.shownDocument(document, nil), Variables: q.inv.shownRaw(document, nonNil(vars))})
 		return nil, ErrDryRun
 	}
 	data, err := q.inv.lookup(document, nonNil(vars))

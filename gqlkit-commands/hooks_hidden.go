@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"regexp"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -25,32 +26,38 @@ type hiddenAnswer struct {
 
 // hideAnswer hides the secrets of an answer: the secret fields the output
 // masks (at the command's secret paths for its own document, by name for
-// any other, with their conditions), whether or not this command shows them, and every text that holds one of those values or a
-// secret the run read. Data that is not JSON is left to the runner's own
-// error, and shown only when it holds none.
-func (inv *invocation) hideAnswer(c *call, data json.RawMessage) hiddenAnswer {
+// any other, with their conditions), whether or not this command shows
+// them, and every text, number and object key that holds one of those
+// values or a secret the run knows (heldSecrets). Data that is not JSON is
+// left to the runner's own error, and shown only when it holds none.
+func (inv *invocation) hideAnswer(c *call, data json.RawMessage, work *effort) hiddenAnswer {
 	h := hiddenAnswer{shown: data, given: data, values: map[string]any{}}
+	work.spend(len(data))
 	v, err := output.Decode(data)
 	if err != nil {
-		h.shown = json.RawMessage(redactText(inv.seen.known(string(data), inv.secretAnswerKeys(), nil), string(data)))
+		h.shown = json.RawMessage(redactText(inv.seen.known(string(data), inv.secretAnswerKeys(), nil, work), string(data)))
 		return h
 	}
-	start := 1
-	for bytes.Contains(data, []byte(markText(start))) {
-		start++ // the server's own text looks like a mark
+	theirs := textSet{} // the server's own text that looks like a mark
+	for _, m := range markShape.FindAll(data, -1) {
+		theirs[string(m)] = true
 	}
+	last := 0
 	hide := func(x any) any {
-		if _, done := h.values[textOf(x)]; done {
-			return x
+		if text, isText := x.(string); isText {
+			if _, done := h.values[text]; done {
+				return x
+			}
 		}
-		mark := markText(start + len(h.values))
+		last++
+		for theirs[markText(last)] {
+			last++
+		}
+		mark := markText(last)
 		h.values[mark] = x
 		return mark
 	}
 	secrets := map[string]bool{}
-	for _, s := range inv.seen.allSecrets() {
-		secretTexts(s, func(x string) { secrets[strings.TrimSpace(x)] = true })
-	}
 	secret := func(x any) any {
 		walkLeaves(plainAnswer(x), func(s string) { secrets[strings.TrimSpace(s)] = true })
 		return hide(x)
@@ -63,16 +70,19 @@ func (inv *invocation) hideAnswer(c *call, data json.RawMessage) hiddenAnswer {
 		keys, when := inv.secretKeys(inv.list.Secrets.Fields)
 		output.ReplaceKeysWhen(v, keys, when, secret)
 	}
-	// A short one is not looked for: it says nothing, and would hide every
-	// 7 of the answer.
-	maps.DeleteFunc(secrets, func(s string, _ bool) bool { return len(s) < minSecretRun })
-	hider := newHider(secrets, nil)
+	found := inv.hiddenTexts(secrets, v, work)
+	isName := inv.fieldNames()
 	v = mapTexts(v, func(x any, text string) any {
-		got := hider.hide(text)
-		if _, isText := x.(string); got == notShown || isText && got != text {
+		got, hit := found[text]
+		if _, isText := x.(string); hit && (isText || got == notShown) {
 			return hide(x)
 		}
 		return x
+	}, func(key string) string {
+		if _, hit := found[key]; hit && !isName(key) {
+			return hide(key).(string)
+		}
+		return key
 	})
 	if len(h.values) == 0 {
 		return h
@@ -83,8 +93,39 @@ func (inv *invocation) hideAnswer(c *call, data json.RawMessage) hiddenAnswer {
 	return h
 }
 
-// markText stands for the n-th hidden value.
+// hiddenTexts are the texts, numbers and keys of v that hold one of secrets
+// or one the run knows, with what is left of each.
+func (inv *invocation) hiddenTexts(secrets map[string]bool, v any, work *effort) map[string]string {
+	held, done := inv.heldSecrets(work)
+	defer done()
+	for _, s := range held.common {
+		secrets[strings.TrimSpace(s)] = true
+	}
+	h := newHider(nil, nil, work)
+	for s := range secrets {
+		// A short one is not looked for: it says nothing, and would hide
+		// every 7 of the answer.
+		if len(s) >= minSecretRun && !held.isTold[s] {
+			h.add(s)
+		}
+	}
+	texts, numbers := textSet{}, map[string]string{}
+	add := func(text string) {
+		texts[text] = true
+		if key, ok := output.NumberKey(text); ok && held.isTold[key] {
+			numbers[text] = notShown // in any spelling
+		}
+	}
+	mapTexts(v, func(x any, text string) any { add(text); return x }, func(key string) string { add(key); return key })
+	found := h.hideAll(texts.all(), held.hider)
+	maps.Copy(found, numbers)
+	return found
+}
+
+// markText stands for the n-th hidden value, markShape finds one.
 func markText(n int) string { return fmt.Sprintf("%s:%d]", strings.TrimSuffix(redacted, "]"), n) }
+
+var markShape = regexp.MustCompile(`\[redacted:[0-9]+\]`)
 
 // back is the data a hook left, each mark in it the value it stands for.
 func (h hiddenAnswer) back(data json.RawMessage) json.RawMessage {
@@ -103,6 +144,11 @@ func (h hiddenAnswer) back(data json.RawMessage) json.RawMessage {
 			return real
 		}
 		return x
+	}, func(key string) string {
+		if real, ok := h.values[key]; ok {
+			return textOf(real)
+		}
+		return key
 	})
 	out, err := json.Marshal(v)
 	if err != nil {
@@ -111,20 +157,29 @@ func (h hiddenAnswer) back(data json.RawMessage) json.RawMessage {
 	return out
 }
 
-// mapTexts replaces every string and number of v by what fn makes of it.
-func mapTexts(v any, fn func(x any, text string) any) any {
+// mapTexts replaces every string and number of v by what fn makes of it,
+// and every object key by what key does.
+func mapTexts(v any, fn func(x any, text string) any, key func(string) string) any {
 	switch x := v.(type) {
 	case *output.Object:
-		for _, k := range x.Keys {
-			x.Values[k] = mapTexts(x.Values[k], fn)
+		for i, k := range x.Keys {
+			x.Values[k] = mapTexts(x.Values[k], fn, key)
+			if to := key(k); to != k {
+				x.RenameAt(i, to)
+			}
 		}
 	case map[string]any:
-		for k, item := range x {
-			x[k] = mapTexts(item, fn)
+		for _, k := range sortedKeys(x) {
+			item := mapTexts(x[k], fn, key)
+			if to := key(k); to != k {
+				delete(x, k)
+				k = to
+			}
+			x[k] = item
 		}
 	case []any:
 		for i, item := range x {
-			x[i] = mapTexts(item, fn)
+			x[i] = mapTexts(item, fn, key)
 		}
 	case string:
 		return fn(x, x)
@@ -143,31 +198,40 @@ func redactText(k known, text string) string {
 }
 
 // hideErrors is a copy of an answer's errors without a secret: in the
-// message, the path and the extensions at any depth.
-func (inv *invocation) hideErrors(errs []GraphQLError) []GraphQLError {
+// message, the path and the extensions at any depth, as a value and as a
+// key.
+func (inv *invocation) hideErrors(errs []GraphQLError, work *effort) []GraphQLError {
 	if len(errs) == 0 {
 		return nil
 	}
 	said, _ := json.Marshal(errs)
-	k := inv.seen.known(string(said), inv.secretAnswerKeys(), nil)
-	clean := func(x any, text string) any {
-		if got := redactText(k, text); got != text {
-			return got
+	k := inv.seen.known(string(said), inv.secretAnswerKeys(), nil, work)
+	texts := textSet{}
+	change := func(errs []GraphQLError, text func(string) string) []GraphQLError {
+		value := func(x any, s string) any {
+			if got := text(s); got != s {
+				return got
+			}
+			return x
 		}
-		return x
-	}
-	out := make([]GraphQLError, len(errs))
-	for i, e := range errs {
-		out[i] = GraphQLError{Message: redactText(k, e.Message)}
-		if e.Path != nil {
-			out[i].Path, _ = mapTexts(output.Clone(e.Path), clean).([]any)
-		}
-		if e.Extensions != nil {
-			out[i].Extensions = make(map[string]any, len(e.Extensions))
-			for name, x := range e.Extensions {
-				out[i].Extensions[redactText(k, name)] = mapTexts(output.Clone(x), clean)
+		out := make([]GraphQLError, len(errs))
+		for i, e := range errs {
+			out[i] = GraphQLError{Message: text(e.Message)}
+			if e.Path != nil {
+				out[i].Path, _ = mapTexts(plainValue(e.Path), value, text).([]any)
+			}
+			if e.Extensions != nil {
+				out[i].Extensions, _ = mapTexts(plainValue(e.Extensions), value, text).(map[string]any)
 			}
 		}
+		return out
 	}
-	return out
+	change(errs, func(s string) string { texts[s] = true; return s })
+	found := k.secrets.hideAll(texts.all())
+	return change(errs, func(s string) string {
+		if got, ok := found[s]; ok {
+			return strings.ReplaceAll(got, notShown, redacted)
+		}
+		return s
+	})
 }

@@ -485,7 +485,7 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 	for name := range commandspec.ConfirmNames(inv.list, c) {
 		all[name] = commandspec.NoValue
 	}
-	for k, v := range inv.valueVars() {
+	for k, v := range inv.shown(inv.valueVars(), nil) {
 		all[k] = v
 	}
 	for _, a := range c.Args {

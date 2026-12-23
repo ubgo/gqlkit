@@ -46,6 +46,18 @@ func (o *Object) Set(k string, v any) {
 	o.Values[k] = v
 }
 
+// RenameAt puts the value of the i-th key under another name, in its place;
+// to is not a key of o yet.
+func (o *Object) RenameAt(i int, to string) {
+	from := o.Keys[i]
+	o.Keys[i], o.Values[to] = to, o.Values[from]
+	delete(o.Values, from)
+	if o.added[from] {
+		delete(o.added, from)
+		o.MarkAdded(to)
+	}
+}
+
 // Keep drops every key keep does not report, and reports whether one was.
 func (o *Object) Keep(keep func(key string) bool) (dropped bool) {
 	kept := make([]string, 0, len(o.Keys))

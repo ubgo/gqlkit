@@ -64,6 +64,9 @@ func (c *callTime) held() (at time.Time, ok bool) {
 type docSet struct {
 	mu   sync.Mutex
 	docs []string
+	// aliases are those of the first read documents, each once.
+	aliases []alias
+	read    int
 }
 
 func (d *docSet) add(docs ...string) {
@@ -80,6 +83,21 @@ func (d *docSet) all() []string {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return slices.Clone(d.docs)
+}
+
+// allAliases are the aliases of the documents, each document read once.
+func (d *docSet) allAliases() []alias {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for _, doc := range d.docs[d.read:] {
+		for _, a := range docAliases(doc) {
+			if !slices.Contains(d.aliases, a) {
+				d.aliases = append(d.aliases, a)
+			}
+		}
+		d.read++
+	}
+	return slices.Clone(d.aliases)
 }
 
 // runCache is what a run looked up.

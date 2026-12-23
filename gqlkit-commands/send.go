@@ -12,7 +12,6 @@ import (
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -120,7 +119,7 @@ func (inv *invocation) send(c *call) (*answer, error) {
 		return nil, err
 	}
 	req := Request{Command: c.command, Operation: c.field, Kind: c.kind, Document: c.doc, Variables: nonNil(vars), Sensitive: c.sensitive}
-	inv.seen.answer(output.Clone(req.Variables))
+	inv.seen.answer(plainValue(req.Variables))
 	inv.seen.docs.add(req.Document)
 	inv.seen.secretVars(c.vars, c.secretVars)
 	inv.seen.secretVars(req.Variables, c.secretVars)

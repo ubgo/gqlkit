@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -383,11 +384,19 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 	for _, p := range line.Path {
 		text += "\n" + pathText(p)
 	}
-	k := inv.seen.known(text, inv.secretAnswerKeys(), inv.formatNames())
-	line.Message = k.say(said)
-	line.Code = k.code(line.Code, inv.codeNames())
-	line.Path = k.path(line.Path, inv.pathNames())
-	line.RequestID = k.token(line.RequestID)
+	ctx := inv.ctx
+	if ctx == nil || ctx.Err() != nil {
+		ctx = context.Background() // the line of a run Ctrl-C ended is written
+	}
+	if unlessStopped(ctx, func(work *effort) {
+		k := inv.seen.known(text, inv.secretAnswerKeys(), inv.formatNames(), work)
+		line.Message = k.say(said)
+		line.Code = k.code(line.Code, inv.codeNames())
+		line.Path = k.path(line.Path, inv.pathNames())
+		line.RequestID = k.token(line.RequestID)
+	}) {
+		return inv.errorLine(inv.interrupted())
+	}
 	return &line, line.Exit
 }
 
