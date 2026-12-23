@@ -92,7 +92,7 @@ var hookVarsEdits = map[string]func(h *HookCtx){
 	"change a field": func(h *HookCtx) {
 		in := inside(h.Variables)
 		for _, k := range slices.Sorted(maps.Keys(in)) {
-			if k != "pin" { // a secret it did not see stays (TestABeforeHookKeepsSecretsInTheirItems)
+			if k != "pin" { // writing over a secret it did not see is refused (TestABeforeHookKeepsSecretsInTheirItems)
 				in[k] = "changed"
 				return
 			}
@@ -204,7 +204,9 @@ func TestADryRunRunsNoBeforeHook(t *testing.T) {
 
 // A hook that did not see the secrets of a list drops, moves, adds and
 // rebuilds its items: each secret stays with its item, one it removed is
-// not sent, and a [redacted] that stands for none is never sent.
+// not sent, a [redacted] that stands for none is never sent, and neither is a
+// request whose secret it wrote over (I75 of blind test 7: that was dropped
+// without a word).
 func TestABeforeHookKeepsSecretsInTheirItems(t *testing.T) {
 	t.Parallel()
 	list := genListWith(t, hookVarsSDL, commandgen.Config{}, hook(func(m *commandgen.Model) error {
@@ -231,7 +233,9 @@ func TestABeforeHookKeepsSecretsInTheirItems(t *testing.T) {
 		"one put before":         {func(p []any) []any { return append([]any{map[string]any{"name": "new"}}, p...) }, `{"name":"new"},` + x + "," + y},
 		"one put after":          {func(p []any) []any { return append(p, map[string]any{"name": "new", "token": "mine"}) }, x + "," + y + `,{"name":"new","token":"mine"}`},
 		"token removed":          {func(p []any) []any { delete(p[0].(map[string]any), "token"); return p }, `{"name":"x"},` + y},
-		"token written":          {func(p []any) []any { p[0].(map[string]any)["token"] = "mine"; return p }, x + "," + y},
+		"token written":          {func(p []any) []any { p[0].(map[string]any)["token"] = "mine"; return p }, ""},
+		"token set to null":      {func(p []any) []any { p[0].(map[string]any)["token"] = nil; return p }, ""},
+		"token an object":        {func(p []any) []any { p[1].(map[string]any)["token"] = map[string]any{"a": 1}; return p }, ""},
 		"rebuilt":                {rebuild, x + "," + y},
 		"rebuilt, first dropped": {func(p []any) []any { return rebuild(p[1:]) }, ""},
 		"moved to a name":        {func(p []any) []any { m := p[0].(map[string]any); m["name"] = m["token"]; return p }, ""},

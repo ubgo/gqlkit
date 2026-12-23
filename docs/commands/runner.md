@@ -428,7 +428,7 @@ A hook sees (`*commands.HookCtx`):
 | `Phase` | `commands.PhaseBefore` or `commands.PhaseAfter`. |
 | `Command` | The command's name (`widget list`), or `lookup` / `resolve <key>`. |
 | `Document` | The GraphQL document. |
-| `Variables` | A copy with secret ones as `[redacted]` (real with `NeedsSecrets`). What a before hook leaves is sent, removals and a new map included; a `[redacted]` it leaves in place is sent as the secret, whatever it writes there. |
+| `Variables` | A copy with secret ones as `[redacted]` (real with `NeedsSecrets`). What a before hook leaves is sent, removals and a new map included; a `[redacted]` it leaves is sent as the secret, one it writes over is refused. |
 | `Data` | After: the answer's `data`; replace it to change what is printed. A secret is a string `[redacted:1]`..., the real value again where the hook leaves it. |
 | `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. |
 

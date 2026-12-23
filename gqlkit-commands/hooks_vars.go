@@ -19,8 +19,9 @@ type hiddenVars struct {
 	// address, wherever in a list the hook moved it to.
 	objects map[uintptr]hiddenObject
 	// said: a real value holds the text [redacted] itself; lost: the hook
-	// left one where no secret of the run belongs.
-	said, lost bool
+	// left one where no secret of the run belongs; wrote: it put something
+	// else over one.
+	said, lost, wrote bool
 }
 
 // hiddenObject is an object as the hook got it (kept, so its address stays
@@ -61,7 +62,8 @@ func (h *hiddenVars) back(left map[string]any) map[string]any {
 
 func (h *hiddenVars) value(left, shown, given any) any {
 	if isHidden(shown, given) {
-		return output.Clone(given) // it saw [redacted]: what it wrote there is no change
+		h.wrote = h.wrote || left != redacted
+		return output.Clone(given)
 	}
 	switch x := left.(type) {
 	case map[string]any:

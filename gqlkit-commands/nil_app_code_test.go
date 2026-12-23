@@ -146,6 +146,25 @@ func (p nilPlace) run(t *testing.T, list []byte, give func() error) (r result) {
 	return result{code: code, stdout: out.String(), stderr: errOut.String()}
 }
 
+// declared is the place in an app whose list declares "run", which every app
+// then registers.
+func (p nilPlace) declared() nilPlace {
+	set := p.set
+	p.set = func(e *env, l *commandspec.List, give func() error) {
+		if set != nil {
+			set(e, l, give)
+		}
+		next := e.setup
+		e.setup = func(a *App) {
+			a.Handle("run", func(*Ctx) error { return nil })
+			if next != nil {
+				next(a)
+			}
+		}
+	}
+	return p
+}
+
 func nilPlaces() map[string]nilPlace {
 	key := []string{"key", "--id", "k"}
 	custom := func(mode string) *commandspec.CustomSpec { return &commandspec.CustomSpec{Mode: mode} }
@@ -250,20 +269,7 @@ func TestTypedNilErrorOfTheApp(t *testing.T) {
 		return nil
 	}))
 	for at, p := range nilPlaces() {
-		// The list declares "run": every app registers it.
-		set := p.set
-		p.set = func(e *env, l *commandspec.List, give func() error) {
-			if set != nil {
-				set(e, l, give)
-			}
-			next := e.setup
-			e.setup = func(a *App) {
-				a.Handle("run", func(*Ctx) error { return nil })
-				if next != nil {
-					next(a)
-				}
-			}
-		}
+		p = p.declared()
 		none, gone := p.run(t, list, func() error { return nil }), p.run(t, list, realGone)
 		if at != "Send without one" && none.code != 0 || gone.code == 0 {
 			t.Errorf("%s: exits %d %q without an error, %d with one", at, none.code, none.stderr, gone.code)

@@ -20,9 +20,9 @@ const (
 // HookCtx is what a hook sees. A before hook runs ahead of the app's Send, and
 // what it leaves in Variables is what is sent: it may change, add and remove
 // them, and set another map. A secret is "[redacted]" unless the hook was
-// registered with NeedsSecrets: where it leaves that place, the real value is
-// sent whatever it wrote there. Document is for
-// reading, its secrets redacted the same way. An after hook runs on the
+// registered with NeedsSecrets: where it leaves that text, the real value is
+// sent; it may remove a secret, and one it writes over is refused (hook_failed,
+// nothing sent). Document is for reading, its secrets redacted the same way. An after hook runs on the
 // server's answer once its shape was checked: Data may be replaced (fields
 // added, dropped or reshaped) and Errors read. A field it adds under a
 // secret field's name is masked; a secret it puts under another name shows.
@@ -72,6 +72,9 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 			continue
 		}
 		*vars = hidden.back(hc.Variables)
+		if hidden.wrote {
+			return failure(commandspec.CodeHook, commandspec.ExitAPIError, "a before hook wrote over a secret it was not shown (%s); nothing was sent (a hook that sets secrets needs commands.NeedsSecrets)", specText(redacted))
+		}
 		if hidden.lost {
 			return failure(commandspec.CodeHook, commandspec.ExitAPIError, "a before hook left %s where it stands for no secret of the request; nothing was sent (a hook that moves secrets needs commands.NeedsSecrets)", specText(redacted))
 		}

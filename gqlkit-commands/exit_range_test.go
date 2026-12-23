@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // TestAnExitCodeAlwaysFits (class guard, I68 of blind test 7): every way app
@@ -34,19 +33,7 @@ func TestAnExitCodeAlwaysFits(t *testing.T) {
 		"SilentExit": SilentExit,
 	}
 	for at, p := range nilPlaces() {
-		set := p.set
-		p.set = func(e *env, l *commandspec.List, give func() error) {
-			if set != nil {
-				set(e, l, give)
-			}
-			next := e.setup
-			e.setup = func(a *App) {
-				a.Handle("run", func(*Ctx) error { return nil })
-				if next != nil {
-					next(a)
-				}
-			}
-		}
+		p = p.declared()
 		for way, give := range ways {
 			fits := p.run(t, list, func() error { return give(70) })
 			for _, code := range []int{2, 255, -1, 256, 512, 1000, math.MaxInt32, math.MinInt32} {
