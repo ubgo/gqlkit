@@ -263,7 +263,7 @@ func (s *stage) columnsFit(v any) bool {
 			}
 		}
 	}
-	return true
+	return s.rowsMisfit(v, s.c.Output.From, s.c.Output.Columns) == nil // no row the columns read nothing of
 }
 
 // write prints one value, whole or, when it cannot be, not at all.

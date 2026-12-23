@@ -113,7 +113,9 @@ func TestEveryTextFlagGivenEmptyIsRefused(t *testing.T) {
 	t.Parallel()
 	list := genListWith(t, `type Item { id: ID! name: String } type Page { rows: [Item!]! totalPages: Int! } type Query { rows(page: Int, limit: Int): Page! } type Mutation { drop(id: ID!): Boolean }`, commandgen.Config{}, hook(func(m *commandgen.Model) error {
 		m.App.Name = "acme"
-		m.Page(m.Field("rows"), commandspec.PagingSpec{Style: "page", Page: "page", Limit: "limit", Items: ".rows", TotalPages: ".totalPages"})
+		if err := m.Page(m.Field("rows"), commandspec.PagingSpec{Style: "page", Page: "page", Limit: "limit", Items: ".rows", TotalPages: ".totalPages"}); err != nil {
+			return err
+		}
 		m.Field("drop").Confirm = &commandspec.Confirm{Match: "id"}
 		return do(m.Positional(m.Field("drop"), "id"))
 	}))

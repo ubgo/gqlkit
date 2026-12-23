@@ -58,7 +58,7 @@ func TestANullIsRefusedWithoutAdviceToGiveIt(t *testing.T) {
 			if r.code != commandspec.ExitUsage || len(e.fake.requests()) > 0 || strings.Contains(r.stderr, "give it") {
 				t.Errorf("%v: exit %d: %s", w.args, r.code, r.stderr)
 			}
-			if !strings.Contains(r.stderr, c.at+" is null") && !(c.value == "null" && strings.Contains(r.stderr, arg+" is null")) {
+			if !strings.Contains(r.stderr, c.at+" is null") && (c.value != "null" || !strings.Contains(r.stderr, arg+" is null")) {
 				t.Errorf("%v: want %s named: %s", w.args, c.at, r.stderr)
 			}
 			if _, from, ok := strings.Cut(r.stderr, "came from "); ok && (w.from == "" || !strings.HasPrefix(from, w.from)) {

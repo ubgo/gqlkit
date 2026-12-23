@@ -298,7 +298,7 @@ func TakesChoice(l *List, a *Arg, s string, now time.Time) (choice string, ok bo
 	if len(a.Choices) == 0 {
 		return s, true
 	}
-	same := func(string) bool { return false }
+	var same func(string) bool
 	switch a.Kind {
 	case ArgTime, ArgDate:
 		relative := IsTrue(l.Flags.Time.Relative)

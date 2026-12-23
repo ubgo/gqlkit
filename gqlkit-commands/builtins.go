@@ -103,7 +103,7 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file, stdinVar string, r
 func (inv *invocation) apiDocument(query, file string) (string, error) {
 	for _, flag := range []string{commandspec.APIFlagQuery, commandspec.APIFlagFile} {
 		if f := inv.cmd.Flags().Lookup(flag); f != nil && f.Changed && strings.TrimSpace(f.Value.String()) == "" {
-			return "", emptyFlag(specText("--" + flag))
+			return "", emptyFlag(specText("--" + f.Name))
 		}
 	}
 	if query != "" && file != "" {

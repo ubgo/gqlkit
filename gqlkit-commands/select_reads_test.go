@@ -27,16 +27,17 @@ type Page { rows: [Row!]! }
 type Query { posts(first: Int, after: ID, on: Boolean): [Row!]! filtered(first: Int, after: ID, on: Boolean): Page! deep(first: Int, after: ID, on: Boolean): Page! plain(on: Boolean): [Row!]! }`,
 		commandgen.Config{}, hook(func(m *commandgen.Model) error {
 			m.App.Name = "acme"
-			m.Page(m.Field("posts"), commandspec.PagingSpec{Style: "cursor", Limit: "first", Cursor: "after", Next: ".[-1].id", Items: "."})
-			m.Page(m.Field("filtered"), commandspec.PagingSpec{Style: "cursor", Limit: "first", Cursor: "after", Next: ".rows[-1].id", Items: "[.rows[] | select(.live)]"})
-			m.Page(m.Field("deep"), commandspec.PagingSpec{Style: "cursor", Limit: "first", Cursor: "after", Next: ".rows[-1].id", Items: "[.rows[] | select(.owner.live)]"})
 			m.Output.Formats = map[string]*commandspec.Format{
 				"ids": {Kind: commandspec.FormatLines, Path: ".id"}, "cols": {Kind: commandspec.FormatTable, Columns: []commandspec.Column{{Title: "ID", Path: ".id"}}},
 				"kv": {Kind: commandspec.FormatKeyValue, Key: "id", Value: "id"}, "text": {Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.id}}\n{{end}}"},
 			}
 			m.Secrets.Fields = []string{"Row.value"}
 			m.Secrets.When = map[string]string{"Row.value": "live"}
-			return nil
+			return do(
+				m.Page(m.Field("posts"), commandspec.PagingSpec{Style: "cursor", Limit: "first", Cursor: "after", Next: ".[-1].id", Items: "."}),
+				m.Page(m.Field("filtered"), commandspec.PagingSpec{Style: "cursor", Limit: "first", Cursor: "after", Next: ".rows[-1].id", Items: "[.rows[] | select(.live)]"}),
+				m.Page(m.Field("deep"), commandspec.PagingSpec{Style: "cursor", Limit: "first", Cursor: "after", Next: ".rows[-1].id", Items: "[.rows[] | select(.owner.live)]"}),
+			)
 		}))
 	row := func(id, value string) string {
 		return `{"id":"` + id + `","parent":"p","live":true,"dead":false,"value":"` + value + `","x":"p","owner":{"live":true,"dead":false},"boss":{"live":true,"dead":false}}`

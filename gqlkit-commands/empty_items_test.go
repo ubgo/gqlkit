@@ -158,7 +158,7 @@ type Query { a: Int } type Mutation { set(v: [T!]): Boolean word(v: [T!]): Boole
 			if err == nil {
 				got = items(e, "preset")
 			}
-			if got != want && !(blank && way == "a value's default" && got == -1) {
+			if got != want && (!blank || way != "a value's default" || got != -1) {
 				t.Errorf("%s %q: %d items, want %d (%v)", way, text, got, want, err)
 			}
 		}

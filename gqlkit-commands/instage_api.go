@@ -319,8 +319,9 @@ func (inv *invocation) admitSelectKeeps(c *commandspec.Command, doc string, keep
 	if given == nil || i < 0 {
 		return nil // admitSelect said what does not parse
 	}
-	if _, missing := (rowShape{known: true, set: given}).at("." + keep[i]); !missing {
-		return usage("%s must ask for %s itself, with no other field under that name and no @skip or @include: the pages of %s are read by it", flag, specText(keep[i]), specText(c.Name))
+	path := keep[i]
+	if _, missing := (rowShape{known: true, set: given}).at("." + path); !missing {
+		return usage("%s must ask for %s itself, with no other field under that name and no @skip or @include: the pages of %s are read by it", flag, specText(path), specText(c.Name))
 	}
 	return usage("%s must ask for %s, which the pages of %s are read by", flag, joined(keep, ", "), specText(c.Name))
 }

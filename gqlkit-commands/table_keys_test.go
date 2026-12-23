@@ -100,7 +100,9 @@ func TestATableShowsEveryKey(t *testing.T) {
 // none of the fields the table's columns read is exit 12 whether or not one
 // of the columns is a Go function: every mix of columns × a command's own
 // and a format's × a --jq result, a handler's value × rows with a field of
-// theirs, with none, and both. A table of Go columns alone prints.
+// theirs, with none, and both. A table of Go columns alone prints, and so
+// does a --jq result under the command's own columns: as a table of its own
+// fields (J10 of blind test 8), so none is hidden there either.
 func TestAGoColumnHidesNoMisfit(t *testing.T) {
 	t.Parallel()
 	list := tableKeysList(t)
@@ -134,7 +136,11 @@ func TestAGoColumnHidesNoMisfit(t *testing.T) {
 							a.Handle("report", func(c *Ctx) error { return c.Print(json.RawMessage(rows)) })
 						}, nil, append(slices.Clone(args), "-o", format)...)
 						want := 0
-						if !fits && paths > 0 {
+						if own && len(args) > 1 && !fits && paths > 0 {
+							if !strings.Contains(strings.SplitN(r.stdout, "\n", 2)[0], "X") {
+								t.Errorf("%d Go and %d path columns, %q: x is hidden: %q", funcs, paths, args, r.stdout)
+							}
+						} else if !fits && paths > 0 {
 							want = commandspec.ExitOutputFailed
 						}
 						if r.code != want || (r.code == 0) != (r.stdout != "") {

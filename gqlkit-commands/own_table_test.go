@@ -31,7 +31,9 @@ func TestAJQResultOfItsOwnShapeIsATable(t *testing.T) {
 	for _, columns := range []bool{false, true} {
 		list := genListWith(t, ownTableSDL, commandgen.Config{}, hook(func(m *commandgen.Model) error {
 			m.App.Name = "acme"
-			m.Page(m.Field("rows"), commandspec.PagingSpec{Style: "page", Page: "page", Limit: "limit", Items: ".rows", TotalPages: ".totalPages"})
+			if err := m.Page(m.Field("rows"), commandspec.PagingSpec{Style: "page", Page: "page", Limit: "limit", Items: ".rows", TotalPages: ".totalPages"}); err != nil {
+				return err
+			}
 			m.Field("box").Output = &commandspec.CommandOutput{From: ".items", Columns: []commandspec.Column{{Title: "ID", Path: ".id"}, {Title: "LABEL", Path: `.name // "-"`}, {Title: "N", Path: ".size"}}}
 			m.Output.Formats = map[string]*commandspec.Format{"names": {Kind: commandspec.FormatTable, Columns: []commandspec.Column{{Title: "NAME", Path: ".name"}}}}
 			if columns {

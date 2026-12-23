@@ -33,27 +33,28 @@ var specFuncs = []string{"argLabel", "secretLabel", "commandName", "CommandPath"
 // a name from the list or the code: a flag as mounted (flagText), a named
 // value's name. Each is reviewed; a new one needs a reason here.
 var specIdents = map[string][]string{
-	"confirmMatch":  {"flag"},         // inv.flagText: the confirm flag as mounted
-	"noTerminalYes": {"flag"},         // inv.flagText: the yes flag as mounted
-	"next":          {"flag"},         // inv.flagText: --limit as mounted
-	"noColumns":     {"s"},            // inv.flagText: --select as mounted
-	"value":         {"name"},         // a named value's name: the list's Values key
-	"findValue":     {"name"},         // a named value's name: the list's Values key
-	"appValue":      {"name"},         // a named value's name: the list's Values key
-	"notAChoice":    {"choices"},      // an argument's or a custom flag's Choices
-	"admitVarTypes": {"name"},         // a variable the document declares: a GraphQL name
-	"admitCustom":   {"names"},        // the custom command's Positional names
-	"readPath":      {"name", "path"}, // the Paging setting and its path
-	"wrongShape":    {"path", "kind"}, // a Paging path; the kind is the pager's constant word
-	"resolve":       {"key"},          // the list's Arguments key of a resolver
-	"jsonHint":      {"n"},            // the mounted name of the output flag
-	"withShort":     {"flag"},         // inv.flagName or a command's Output.FormatFlag: a flag as mounted
-	"bracketed":     {"names"},        // declared and registered names: the list's custom commands, hooks and formats
-	"cutError":      {"says"},         // the paging's HasNext or TotalPages path
-	"checkHooked":   {"key"},          // as checkObject
-	"checkObject":   {"key"},          // a key of the answer the request's document asks for (answerNode.kid found it): a field name or alias, never an answer's value
-	"tableMisfit":   {"from"},         // the format's or the command's From path
-	"admitObject":   {"name"},         // an input object type's name: a List.Inputs key
+	"confirmMatch":     {"flag"},         // inv.flagText: the confirm flag as mounted
+	"noTerminalYes":    {"flag"},         // inv.flagText: the yes flag as mounted
+	"next":             {"flag"},         // inv.flagText: --limit as mounted
+	"noColumns":        {"s"},            // inv.flagText: --select as mounted
+	"value":            {"name"},         // a named value's name: the list's Values key
+	"findValue":        {"name"},         // a named value's name: the list's Values key
+	"appValue":         {"name"},         // a named value's name: the list's Values key
+	"notAChoice":       {"choices"},      // an argument's or a custom flag's Choices
+	"admitVarTypes":    {"name"},         // a variable the document declares: a GraphQL name
+	"admitCustom":      {"names"},        // the custom command's Positional names
+	"readPath":         {"name", "path"}, // the Paging setting and its path
+	"wrongShape":       {"path", "kind"}, // a Paging path; the kind is the pager's constant word
+	"resolve":          {"key"},          // the list's Arguments key of a resolver
+	"jsonHint":         {"n"},            // the mounted name of the output flag
+	"withShort":        {"flag"},         // inv.flagName or a command's Output.FormatFlag: a flag as mounted
+	"bracketed":        {"names"},        // declared and registered names: the list's custom commands, hooks and formats
+	"cutError":         {"says"},         // the paging's HasNext or TotalPages path
+	"checkHooked":      {"key"},          // as checkObject
+	"checkObject":      {"key"},          // a key of the answer the request's document asks for (answerNode.kid found it): a field name or alias, never an answer's value
+	"tableMisfit":      {"from"},         // the format's or the command's From path
+	"admitSelectKeeps": {"keep", "path"}, // fields of the command's Paging.Keep
+	"admitObject":      {"name"},         // an input object type's name: a List.Inputs key
 }
 
 // partBuilders are the calls whose format is a runner message's: the
