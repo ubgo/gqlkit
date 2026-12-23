@@ -25,7 +25,10 @@ import (
 // "message"}}, {"error":"..."}, {"code","message"}, {"message"}) keeps its
 // code and message for the error mapping. The credentials the request
 // carries, in a header or the URL, are secrets of the run (MarkSecret): no
-// error line quotes one.
+// error line quotes one. A redirect to the same host name (another path or
+// port, http to https) gets the same request again, a POST with its body and
+// headers, whatever the status; one to another host, or from https to http,
+// is not followed and is exit 8, naming the status and the host.
 func HTTPSender(url string, prepare func(*http.Request) error) Sender {
 	return HTTPSenderWith(http.DefaultClient, url, prepare)
 }
@@ -33,11 +36,12 @@ func HTTPSender(url string, prepare func(*http.Request) error) Sender {
 // requestIDHeaders are the response headers read as the request id.
 var requestIDHeaders = []string{"X-Request-Id", "Request-Id", "X-Amzn-Requestid", "Cf-Ray"}
 
-// HTTPSenderWith is HTTPSender with a given client.
+// HTTPSenderWith is HTTPSender with a given client. A client with its own
+// CheckRedirect keeps that rule for redirects.
 func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request) error) Sender {
 	return func(ctx context.Context, _ *cobra.Command, req Request) (*Response, error) {
 		var refused error // what prepare said
-		opts := []graphqlclient.ClientOption{graphqlclient.WithHTTPClient(client), graphqlclient.WithRequestFunc(func(r *http.Request) error {
+		opts := []graphqlclient.ClientOption{graphqlclient.WithHTTPClient(onItsHost(client)), graphqlclient.WithRequestFunc(func(r *http.Request) error {
 			if prepare != nil {
 				refused = appError(prepare(r))
 			}

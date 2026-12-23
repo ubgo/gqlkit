@@ -33,6 +33,7 @@ What every option shares, because the runner does it around the sender:
 - Keeps the HTTP status in `Response.Status`, so `List.Errors.HTTP` maps it (401 is exit 3, 404 is 5, 429 is 7, 5xx is 8 by default; see [Generator reference: errors](../commands/generator.md#errors)).
 - With a failed status, reads a non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) as an error with its code and message, so the error maps still apply.
 - With a 2xx status, refuses any body that is not GraphQL (a sign-in page, an empty 204, `{"ok":true}`) as exit 1 (`api_error`): the request may not have run. A `Response` of your own `Sender` with neither data nor errors ends the same way.
+- Follows a redirect only on the endpoint's own host name (another path or port, http to https), with the same method, body and headers. One to another host, or from https to http, is not followed and is exit 8, `the server answered 308 with a redirect to this host, which is not followed`: change the endpoint. A client with its own `CheckRedirect` (`HTTPSenderWith`) keeps its rule.
 
 When you need more, wrap it rather than rewrite it: build the `HTTPSender` inside your `Sender`, call it, and act on the answer, as `acme` and `acme-env` do.
 

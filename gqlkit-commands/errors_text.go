@@ -505,6 +505,8 @@ func netText(err error) text {
 		return out.then(own(": ")).then(netText(e.Err))
 	case *net.DNSError:
 		return text{format: "lookup %s: ", parts: []part{hostText(e.Name)}}.then(own(e.Err))
+	case *redirectError:
+		return e.ownText()
 	case *os.SyscallError:
 		return own(e.Syscall + ": ").then(netText(e.Err))
 	}
