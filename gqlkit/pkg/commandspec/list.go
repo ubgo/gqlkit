@@ -198,6 +198,12 @@ type Arg struct {
 	// a list); the runner refuses a call that lacks one (exit 2), and help,
 	// describe and llms.txt name them.
 	Needs []string `json:"needs,omitempty"`
+	// NonNullItems are the lists in an input-object argument whose items
+	// may not be null ([ShelfInput!]), as paths from the argument in
+	// Needs' form ending in [] for the level ("shelves[]",
+	// "shelves[].sections[]", "matrix[][]"). The runner refuses a null
+	// item at any of them (exit 2), wherever the list is sent.
+	NonNullItems []string `json:"nonNullItems,omitempty"`
 	// Default is a plain JSON value: string, float64, bool, []any,
 	// map[string]any, or int64 for a whole number a float64 would round.
 	Default any `json:"default,omitempty"`

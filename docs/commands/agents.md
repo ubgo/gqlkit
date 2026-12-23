@@ -52,7 +52,7 @@ No colour or spinner in a pipe.
 
 ## Output is stable JSON
 
-When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format, such as `.env` lines; `describe --json` says which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
+When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
 
 With `--all`, a [paged](paging.md) list prints one JSON object per line (NDJSON); `--limit N` stops after N items:
 
@@ -72,11 +72,9 @@ $ acme fail --code todo.NOT_FOUND --message "no such todo"
 {"code":"todo.NOT_FOUND","message":"no such todo","exit":5,"path":["fail"]}
 ```
 
-On a terminal a human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat a value, a `--jq` expression's included; an unknown flag is cut at its first space or `=`, and an unknown short flag is named only when it stands alone (`-xVALUE` is not repeated) (a format, file or mistyped command name may come back):
+A terminal gets a human line (`acme: no such todo`) first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat a value, a `--jq` expression's or one in its flag's word included (a format, file or mistyped command name may come back):
 
 ```console
-$ acme --bogus-flag secretvalue ping
-{"code":"usage","message":"unknown flag: --bogus-flag","exit":2}
 $ acme ping "--bogus-flag secretvalue"
 {"code":"usage","message":"unknown flag: --bogus-flag","exit":2}
 $ acme todo get 1 2 extra
@@ -163,7 +161,7 @@ Hooks do not run on a dry run. `--dry-run` ignores `--jq`: filter the line with 
 
 These hold whatever the generator hooks set:
 
-- **No secret argument in argv.** A secret argument, JSON or input object has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused without echoing the value. Inline JSON may not hold a secret field (give it through `--input-json -`, a file or `--<field>-stdin`):
+- **No secret argument in argv.** A secret argument, JSON or input object has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused without echoing the value. An empty required secret is exit 2. Inline JSON may not hold a secret field (give it through `--input-json -`, a file or `--<field>-stdin`):
 
   ```
   $ acme echo --message "in argv"

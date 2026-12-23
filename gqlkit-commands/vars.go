@@ -106,6 +106,12 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 			secret[a.Name] = true
 		}
 		if x, ok := preset[a.Name]; ok {
+			// A Call variable follows the flag rules (case-insensitive
+			// enums, choices, kinds), as the flag would.
+			x, err := inv.normalizeValue(a, x, a.Name)
+			if err != nil {
+				return nil, nil, err
+			}
 			setVar(vars, a, x)
 			continue
 		}
@@ -123,7 +129,13 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 			setVar(vars, a, val)
 		}
 	}
+	if err := inv.normalizeFields(c, vars); err != nil {
+		return nil, nil, err
+	}
 	if err := checkRequired(c, vars); err != nil {
+		return nil, nil, err
+	}
+	if err := inv.checkPageSize(c, vars); err != nil {
 		return nil, nil, err
 	}
 	return vars, secret, nil
@@ -244,6 +256,16 @@ func (inv *invocation) positionalValue(a *commandspec.Arg, i int, args []string)
 	return inv.parse(a, args[i])
 }
 
+// secretLabel names a secret argument for a prompt and its errors in
+// words, from its flag ("admin-token" gives "admin token"), never by its
+// internal path (input.adminToken).
+func secretLabel(a *commandspec.Arg) string {
+	if a.Flag == "" {
+		return a.Name
+	}
+	return strings.ReplaceAll(a.Flag, "-", " ")
+}
+
 // secretValue reads a secret argument from stdin or a prompt, never from
 // argv. A JSON or input-object one is decoded; a text that is not JSON is
 // refused without showing it.
@@ -257,12 +279,21 @@ func (inv *invocation) secretValue(fs Flags, a *commandspec.Arg) (any, bool, err
 			return nil, false, err
 		}
 		s = trimNewline(text)
+		if s == "" && a.Required {
+			// An unset variable piped in (printf '%s' "$PW") is a
+			// mistake, not an empty secret to send.
+			return nil, false, usage("--%s read nothing; %s is required", stdinFlag, secretLabel(a))
+		}
 	case !a.Needed():
 		return nil, false, nil
 	default:
-		text, err := inv.readSecretPrompt(a.Name, a.Name+":", stdinFlag)
+		label := secretLabel(a)
+		text, err := inv.readSecretPrompt(label, label+":", stdinFlag)
 		if err != nil {
 			return nil, false, err
+		}
+		if text == "" {
+			return nil, false, usage("nothing typed for the %s; it is required", label)
 		}
 		s = text
 	}
@@ -355,7 +386,11 @@ func (inv *invocation) parseAll(a *commandspec.Arg, texts []string) (any, bool, 
 
 // parse converts one flag text to the argument's kind.
 func (inv *invocation) parse(a *commandspec.Arg, s string) (any, bool, error) {
-	label := argLabel(a)
+	return inv.parseAs(a, s, argLabel(a))
+}
+
+// parseAs is parse naming the value label in its errors.
+func (inv *invocation) parseAs(a *commandspec.Arg, s, label string) (any, bool, error) {
 	if a.File {
 		text, err := inv.readFileArg(a, s)
 		return text, err == nil, err
