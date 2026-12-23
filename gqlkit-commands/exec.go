@@ -77,8 +77,9 @@ func rawSum(raw []byte) uint64 { return max(maphash.Bytes(rawSeed, raw), 1) }
 func (r *Result) changed() bool { return r.sum != rawSum(r.Raw) }
 
 // runEntry runs one list entry: a custom handler, a wrapped command, or a
-// generated command, and prints the answer. A replaced or wrapped command
-// is the generated one under Go code, so its arguments go through the
+// generated command, and prints the answer. The flags a custom command
+// declares are checked whatever its mode (admitCustom). A replaced or wrapped
+// command is the generated one under Go code, so its arguments go through the
 // same checks and its confirmation is asked, in the same order, before
 // the handler or the wrapper runs (admitGenerated): the Go code never
 // sees a run the generated command would refuse.
@@ -89,21 +90,18 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 		return err
 	}
 	ctx := inv.newCtx(cc, c, args)
-	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
+	if c.Custom != nil {
 		if err := inv.admitCustom(cc, c, ctx); err != nil {
 			return err
 		}
+	}
+	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
 		if err := inv.confirm(c, &call{command: c.Name, secretVars: map[string]bool{}}); err != nil {
 			return err
 		}
 		return inv.app.handlers[c.Name](ctx)
 	}
 	replaced := c.Custom != nil && c.Custom.Mode == commandspec.ModeReplace
-	if replaced {
-		if err := inv.admitCustom(cc, c, ctx); err != nil {
-			return err
-		}
-	}
 	p, err := inv.admitGenerated(cc, c, ctx.Args, replaced)
 	if err != nil {
 		return err
