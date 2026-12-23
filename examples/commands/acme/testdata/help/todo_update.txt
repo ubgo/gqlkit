@@ -10,7 +10,7 @@ Flags:
       --id string           (required: the word ID or this flag)
       --input-json string   The whole UpdateTodoInput; field flags override its fields (required: this flag or its field flags; JSON, @file or -)
       --jq string           jq expression over the answer
-      --json                compact JSON (same as -o json)
+      --json                compact JSON (-o json on one line)
       --no-headers          tables without a header row
   -o, --output string       output format: json, table, yaml
       --priority int        

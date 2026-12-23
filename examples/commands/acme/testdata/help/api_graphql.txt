@@ -14,7 +14,7 @@ Flags:
       --file string        file holding the document, or - for stdin
   -h, --help               help for graphql
       --jq string          jq expression over the answer
-      --json               compact JSON (same as -o json)
+      --json               compact JSON (-o json on one line)
       --no-headers         tables without a header row
   -o, --output string      output format: json, table, yaml
       --query string       GraphQL document

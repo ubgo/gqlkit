@@ -70,6 +70,20 @@ func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) 
 	return positional, append(flags, inv.clashFlags(cc)...)
 }
 
+// describeItems says what the innermost values of a list of lists are.
+func describeItems(f *output.Object, a *commandspec.Arg) {
+	if a.Items == nil {
+		return
+	}
+	o := newObject()
+	o.Set("type", strings.TrimSuffix(a.Items.Type, "!"))
+	o.Set("kind", a.Items.Kind)
+	if len(a.Items.Choices) > 0 {
+		o.Set("choices", a.Items.Choices)
+	}
+	f.Set("items", o)
+}
+
 // describeArg is the flag of an argument; nil when no flag gives it. m is
 // the translation flags of the command it is mounted on.
 func (inv *invocation) describeArg(a *commandspec.Arg, m commandspec.FlagMount) *output.Object {
@@ -101,16 +115,7 @@ func (inv *invocation) describeArg(a *commandspec.Arg, m commandspec.FlagMount) 
 	if len(a.Choices) > 0 && !a.Switch() {
 		f.Set("choices", a.Choices)
 	}
-	if a.Items != nil {
-		// What the innermost values of a list of lists are.
-		o := newObject()
-		o.Set("type", strings.TrimSuffix(a.Items.Type, "!"))
-		o.Set("kind", a.Items.Kind)
-		if len(a.Items.Choices) > 0 {
-			o.Set("choices", a.Items.Choices)
-		}
-		f.Set("items", o)
-	}
+	describeItems(f, a)
 	describeSends(f, a)
 	if v, ok := a.FlagDefault(); ok {
 		f.Set("default", v)

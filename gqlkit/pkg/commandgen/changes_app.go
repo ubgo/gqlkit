@@ -10,7 +10,7 @@ import (
 // appChanges reports what changed for every command: the exit code of an
 // error, how values are read, how many items --all reads and the commands
 // beside the list's.
-func appChanges(old, cur *commandspec.List, set *changeSet) {
+func appChanges(old, cur *commandspec.List, mount commandspec.MountInput, set *changeSet) {
 	e, f := old.Errors, cur.Errors
 	for _, m := range []struct {
 		what     string
@@ -38,7 +38,9 @@ func appChanges(old, cur *commandspec.List, set *changeSet) {
 		if now < was {
 			add = set.breaks
 		}
-		add(ChangePaged, "--all stops at %d items, was %d", now, was)
+		if all, on := appFlags(mount.Flags)[commandspec.FlagAll]; on {
+			add(ChangePaged, "--%s stops at %d items, was %d", all.name, now, was)
+		}
 	}
 	readingChanges(old, cur, set)
 	printingChanges(old.Output, cur.Output, set)

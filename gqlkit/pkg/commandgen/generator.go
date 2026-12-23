@@ -108,6 +108,7 @@ func (g *generator) build(pkg string) (*Model, error) {
 func (g *generator) finish() error {
 	l := g.list
 	commandspec.FillList(l)
+	l.AppFlags = flagSettings(g.cfg)
 	for _, c := range l.Commands {
 		if c.Name = strings.Join(strings.Fields(c.Name), " "); c.Name == "" {
 			return fmt.Errorf("a command of %s has no name", describeCmd(c))

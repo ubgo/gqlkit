@@ -93,11 +93,7 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 		},
 		commandspec.FlagYes: func(n, s string) { fs.BoolVarP(&g.yes, n, s, false, yesHelp) },
 		commandspec.FlagConfirm: func(n, s string) {
-			help := "the value of " + commandspec.MatchLabel(c.MatchArg()) + ", typed back to confirm"
-			if yes, ok := m.Get(commandspec.FlagYes); ok {
-				help += " (--" + yes.Name + " does not skip it)"
-			}
-			fs.StringVarP(&g.confirm, n, s, "", help)
+			fs.StringVarP(&g.confirm, n, s, "", confirmHelp(c, m))
 		},
 		commandspec.FlagDryRun:      func(n, s string) { fs.BoolVarP(&g.dryRun, n, s, false, "print the request and send nothing") },
 		commandspec.FlagShowSecrets: func(n, s string) { fs.BoolVarP(&g.showSecrets, n, s, false, "print secret fields unmasked") },
@@ -127,6 +123,16 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 		return errors.New(strings.Join(errs, "; "))
 	}
 	return nil
+}
+
+// confirmHelp is the help text of --confirm on a command that asks for a
+// value typed back.
+func confirmHelp(c *commandspec.Command, m commandspec.FlagMount) string {
+	help := "the value of " + commandspec.MatchLabel(c.MatchArg()) + ", typed back to confirm"
+	if yes, ok := m.Get(commandspec.FlagYes); ok {
+		help += " (--" + yes.Name + " does not skip it)"
+	}
+	return help
 }
 
 // recordFlags keeps the translation flags MountFlags gave cc, as they

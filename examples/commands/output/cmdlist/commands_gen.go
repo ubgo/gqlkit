@@ -18,12 +18,13 @@ func List() *commandspec.List {
 		Flags:     commandspec.Flags{Lists: commandspec.Lists{Comma: "enums"}, Enums: commandspec.Enums{CaseInsensitive: commandspec.Ptr(true)}, Time: commandspec.TimeFlags{Relative: commandspec.Ptr(true)}, FileRef: commandspec.Ptr("@")},
 		Output: commandspec.Output{Default: commandspec.OutputDefault{Pipe: "json"}, Pretty: "tty", Unwrap: commandspec.Ptr(true), ListStream: commandspec.Ptr(true), Table: commandspec.TableConfig{MaxColumns: 3, Time: "relative"}, Formats: map[string]*commandspec.Format{"keys": &commandspec.Format{Kind: "lines", Path: ".key"}, "markdown": &commandspec.Format{Kind: "go", Name: "markdown"}, "report": &commandspec.Format{Kind: "template", Text: `{{range .}}{{.key}} is seen by {{len .environments}} environment(s)
 {{end}}`}}, YAML: commandspec.Ptr(true)},
-		Secrets: commandspec.Secrets{Fields: []string{"Variable.value", "Token.token"}, Mask: "••••••", When: map[string]string{"Variable.value": "secret"}},
-		Paging:  commandspec.Paging{Relay: &commandspec.RelayPaging{First: "first", After: "after", PageInfo: "pageInfo", HasNext: "hasNextPage", End: "endCursor", Items: []string{"nodes", "edges.node"}}, Cursor: &commandspec.CursorPaging{Limit: []string{"limit", "first"}, Cursor: []string{"after", "before", "cursor"}, Next: []string{"next", "nextCursor"}}, Offset: &commandspec.OffsetPaging{Limit: []string{"limit"}, Offset: []string{"offset", "skip"}}, PageSize: 100, MaxItems: 10000},
-		Errors:  commandspec.Errors{CodePath: ".extensions.code", HTTP: map[string]int{"401": 3, "403": 4, "404": 5, "409": 6, "429": 7, "5xx": 8}},
-		Hooks:   commandspec.Hooks{Before: []commandspec.HookRef{}, After: []commandspec.HookRef{}},
-		Agents:  commandspec.Agents{Describe: commandspec.Ptr(true), LlmsTxt: commandspec.Ptr("llms.txt"), RawAPI: commandspec.Ptr(true)},
-		Outputs: map[string]map[string]string{"Environment": map[string]string{"id": "ID!", "name": "String!"}, "Token": map[string]string{"createdAt": "DateTime!", "id": "ID!", "name": "String!", "token": "String!"}, "Variable": map[string]string{"environments": "[Environment!]!", "key": "String!", "secret": "Boolean!", "value": "String!"}},
+		Secrets:  commandspec.Secrets{Fields: []string{"Variable.value", "Token.token"}, Mask: "••••••", When: map[string]string{"Variable.value": "secret"}},
+		Paging:   commandspec.Paging{Relay: &commandspec.RelayPaging{First: "first", After: "after", PageInfo: "pageInfo", HasNext: "hasNextPage", End: "endCursor", Items: []string{"nodes", "edges.node"}}, Cursor: &commandspec.CursorPaging{Limit: []string{"limit", "first"}, Cursor: []string{"after", "before", "cursor"}, Next: []string{"next", "nextCursor"}}, Offset: &commandspec.OffsetPaging{Limit: []string{"limit"}, Offset: []string{"offset", "skip"}}, PageSize: 100, MaxItems: 10000},
+		Errors:   commandspec.Errors{CodePath: ".extensions.code", HTTP: map[string]int{"401": 3, "403": 4, "404": 5, "409": 6, "429": 7, "5xx": 8}},
+		Hooks:    commandspec.Hooks{Before: []commandspec.HookRef{}, After: []commandspec.HookRef{}},
+		Agents:   commandspec.Agents{Describe: commandspec.Ptr(true), LlmsTxt: commandspec.Ptr("llms.txt"), RawAPI: commandspec.Ptr(true)},
+		Outputs:  map[string]map[string]string{"Environment": map[string]string{"id": "ID!", "name": "String!"}, "Token": map[string]string{"createdAt": "DateTime!", "id": "ID!", "name": "String!", "token": "String!"}, "Variable": map[string]string{"environments": "[Environment!]!", "key": "String!", "secret": "Boolean!", "value": "String!"}},
+		AppFlags: &commandspec.FlagSettings{},
 
 		Commands: []*commandspec.Command{
 			{

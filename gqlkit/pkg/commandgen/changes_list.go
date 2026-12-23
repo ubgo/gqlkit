@@ -18,7 +18,8 @@ func listChanges(old, cur *commandspec.List, mount commandspec.MountInput) []Sum
 		tell(set)
 		out = append(out, set.summary()...)
 	}
-	on("", func(set *changeSet) { appChanges(old, cur, set) })
+	on("", func(set *changeSet) { appChanges(old, cur, mount, set) })
+	flagSettingChanges(old, cur, mount, on)
 	was, now := runsAt(old), runsAt(cur)
 	inputs := newInputDiffs(old, cur)
 	keeps := map[*commandspec.Command]string{} // a command that runs under an old command's name
@@ -124,12 +125,17 @@ func commandChanges(inputs *inputDiffs, prev, c *commandspec.Command, mount comm
 	unread := gone(prev.SelectPlaceholder != "" && c.SelectPlaceholder == "" && prev.Returns != "" && c.Returns != "", commandspec.FlagSelect, commandspec.FlagNoHeaders, commandspec.FlagShowSecrets)
 	surfaceChanges(was, now, fields.field, told, set)
 	fields.report(set)
-	confirmChanges(prev, c, unasked, set)
+	confirmChanges(prev, c, unasked, func(c *commandspec.Command) string { return confirmNeeds(cur, c, mount) }, set)
 	answerChanged(old, cur, prev, c, unread, set)
 	formatChanges(old, cur, prev, c, set)
 	switch {
 	case was.paging == "" && now.paging != "":
-		set.breaks(ChangePaged, "now paged (%s); without --all a run sends one request, --all follows every page", now.paging)
+		all := now.runner[commandspec.FlagAll]
+		if all == "" { // off, or in NoFlags
+			set.breaks(ChangePaged, "now paged (%s); a run sends one request", now.paging)
+			break
+		}
+		set.breaks(ChangePaged, "now paged (%s); without %s a run sends one request, %s follows every page", now.paging, all, all)
 	case was.paging != "" && now.paging == "":
 		set.breaks(ChangeUnpaged, "no longer paged; a run sends one request%s", unpaged)
 	}
@@ -146,8 +152,9 @@ func argOf(prev *commandspec.Command, a *commandspec.Arg) *commandspec.Arg {
 
 // confirmChanges reports a question a run asks now, asks no longer, or
 // asks on another condition or with another value typed back; gone names
-// the flags that went with it.
-func confirmChanges(prev, c *commandspec.Command, gone string, set *changeSet) {
+// the flags that went with it, and needs how a run without a terminal
+// answers a command's question.
+func confirmChanges(prev, c *commandspec.Command, gone string, needs func(c *commandspec.Command) string, set *changeSet) {
 	may := func(breaks bool) func(kind, format string, args ...any) {
 		if breaks {
 			return set.breaks
@@ -158,7 +165,7 @@ func confirmChanges(prev, c *commandspec.Command, gone string, set *changeSet) {
 	case prev.Confirm == nil && c.Confirm == nil:
 		return
 	case prev.Confirm == nil:
-		set.breaks(ChangeConfirm, "now asks to confirm%s; without a terminal it needs %s", whenText(c.Confirm), confirmFlag(c))
+		set.breaks(ChangeConfirm, "now asks to confirm%s; without a terminal it needs %s", whenText(c.Confirm), needs(c))
 		return
 	case c.Confirm == nil:
 		may(gone != "")(ChangeConfirm, "no longer asks to confirm%s", gone)
@@ -167,8 +174,8 @@ func confirmChanges(prev, c *commandspec.Command, gone string, set *changeSet) {
 	if was, now := whenText(prev.Confirm), whenText(c.Confirm); was != now {
 		may(was != "")(ChangeConfirm, "asks to confirm%s, was%s", cmp.Or(now, " always"), cmp.Or(was, " always"))
 	}
-	if was, now := confirmFlag(prev), confirmFlag(c); was != now {
-		set.breaks(ChangeConfirm, "without a terminal its confirmation needs %s, was %s%s", now, was, gone)
+	if confirmFlag(prev) != confirmFlag(c) {
+		set.breaks(ChangeConfirm, "without a terminal its confirmation needs %s, was %s%s", needs(c), needs(prev), gone)
 	}
 }
 
@@ -184,12 +191,24 @@ func whenText(c *commandspec.Confirm) string {
 	}
 }
 
-// confirmFlag is the flag that answers a command's confirmation.
+// confirmFlag is the runner flag that answers a command's confirmation,
+// by its default name, and what it takes.
 func confirmFlag(c *commandspec.Command) string {
 	if a := c.MatchArg(); a != nil {
-		return "--" + commandspec.FlagConfirm + " with the value of " + commandspec.MatchLabel(a)
+		return commandspec.FlagConfirm + " with the value of " + commandspec.MatchLabel(a)
 	}
-	return "--" + commandspec.FlagYes
+	return commandspec.FlagYes
+}
+
+// confirmNeeds is confirmFlag as the command takes the flag under the
+// app's settings ("--force"), or a terminal where it takes none.
+func confirmNeeds(l *commandspec.List, c *commandspec.Command, mount commandspec.MountInput) string {
+	key, value, _ := strings.Cut(confirmFlag(c), " ")
+	f, ok := runnerSurface(l, c, mount)[key]
+	if !ok {
+		return "a terminal"
+	}
+	return strings.TrimSpace("--" + f.name + " " + value)
 }
 
 // formatChanges reports formats -o no longer takes, and another format in

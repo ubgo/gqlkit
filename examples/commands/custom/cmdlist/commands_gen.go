@@ -19,6 +19,7 @@ func List() *commandspec.List {
 		Hooks:     commandspec.Hooks{Before: []commandspec.HookRef{commandspec.HookRef{Hook: "audit", Commands: []string{"*"}}, commandspec.HookRef{Hook: "checkkey", Commands: []string{"widget set-key"}}}, After: []commandspec.HookRef{commandspec.HookRef{Hook: "spelling", Commands: []string{"widget *"}}}},
 		Agents:    commandspec.Agents{Describe: commandspec.Ptr(true), LlmsTxt: commandspec.Ptr("llms.txt"), RawAPI: commandspec.Ptr(true)},
 		Outputs:   map[string]map[string]string{"Widget": map[string]string{"color": "String!", "id": "ID!", "name": "String!", "paintedBy": "ID"}},
+		AppFlags:  &commandspec.FlagSettings{Flags: map[string]commandspec.FlagSetting{"dry-run": commandspec.FlagSetting{Short: "n"}, "json": commandspec.FlagSetting{Off: true}, "yes": commandspec.FlagSetting{Everywhere: true}}, ClashPrefix: "x-"},
 
 		Commands: []*commandspec.Command{
 			{

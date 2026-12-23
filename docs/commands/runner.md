@@ -540,7 +540,7 @@ exit 2
 
 ## Mount options
 
-`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root, on its own copy (one list may be mounted many times at once); `commands.MustMount` panics instead (a test catches it).
+`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root, on its own copy (one list may be mounted many times); `commands.MustMount` panics instead (a test catches it).
 
 | Option | Meaning |
 |---|---|
@@ -548,7 +548,7 @@ exit 2
 | `Value` | Fills a [value](values.md#values) from the app's settings or a `commands.Query` lookup. |
 | `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagConfirm`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](flags.md), where `Everywhere` and what `Mount` refuses are. Pass the same variable to `commandgen.Config.Flags` ([the pattern](flags.md#share-the-flag-settings-with-mount)). |
 | `ClashPrefix` | Put before a translation flag's name on a command whose API argument takes it (default `cli-`). Lowercase letters, digits and hyphens, starting with a letter. Give `commandgen.Config.ClashPrefix` the same value. |
-| `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. `describe --llms` of a run with it on says secret fields stay masked even with `--show-secrets`. |
+| `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. With it on, `describe --llms` says secret fields stay masked even with `--show-secrets`. |
 | `Version` | Shown by `describe`. |
 | `Stdin`, `Stdout`, `Stderr` | Replace the streams (tests). Default: the process's. |
 | `Terminal` | `&commands.Terminal{In, Out, Err}`: which streams are terminals (tests). |
@@ -576,11 +576,11 @@ Flags:
       --id string          (required: the word ID or this flag)
       --jq string          jq expression over the answer
       --output string      (required)
-  -w, --workspace string   workspace id (default: the API key's workspace)
+  -w, --workspace string   workspace id (default: the API key's workspace) (looked up when left out)
   -o, --x-output string    output format: json, table, yaml
   -y, --yes                answer yes to confirmations
 ```
-<!-- /ds:block hash=53eaa0 -->
+<!-- /ds:block hash=136aee -->
 
 <!-- ds:block id=custom-out-export-hag4uxsw title="output" -->
 **output** · [`examples/commands/custom/tryit/export.txt:1-4`](../../examples/commands/custom/tryit/export.txt#L1-L4)
