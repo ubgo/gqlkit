@@ -401,7 +401,7 @@ func docExits() []docExit {
 			{"runner.md", "a difference, or a nil function, ends every run with "},
 		}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(*Ctx) error { return errors.New("boom") }, "", "run", "--size", "s"), claims: []docClaim{
-			{"runner.md", "Any other error from a handler is "},
+			{"runner.md", "Any other error from a handler is "}, {"runner.md", "Codes outside 0 to 255 are "},
 		}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(c *Ctx) error { _, err := c.Call("nope", nil); return err }, "", "run", "--size", "s"), claims: []docClaim{
 			{"runner.md", "or argument, a value) is "},

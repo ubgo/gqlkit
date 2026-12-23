@@ -523,10 +523,10 @@ A `Ctx` may be used from several goroutines: lookups are shared, prints stay who
 | Call | Meaning |
 |---|---|
 | `commands.Exit(code, errCode, message)` | End with that exit and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](agents.md#exit-codes) (`commandspec.ExitUsage`, `ExitNotFound`, with `commandspec.CodeUsage`, `CodeNotFound`) or an app code (64 to 113, named in `Errors.Exits`). A run's value in `message` shows as `(not shown)`. |
-| `commands.PassExit(err)` | Pass a child's `*exec.ExitError` exit code on silently (128+n for signal n); `nil` and other errors pass through. |
-| `commands.SilentExit(code)` | End silently with `code`. |
+| `commands.PassExit(err)` | Pass a child's `*exec.ExitError` code on silently (128+n for signal n); `nil` and other errors pass through. |
+| `commands.SilentExit(code)` | End silently with `code`. Codes outside 0 to 255 are exit 1, in a line. |
 
-Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a name your code got wrong (`c.Call` of an unknown command or argument, a value) is exit 1 (`internal`), as is a panic (no stack shown). A nil pointer returned as an `error` is no error. Return `c.Call` and `c.Query` errors unchanged: they keep their exit.
+Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a name your code got wrong (`c.Call` of an unknown command or argument, a value) is exit 1 (`internal`), as is a panic. A nil pointer returned as an `error` is no error. Return `c.Call` and `c.Query` errors unchanged.
 
 <!-- ds:block id=custom-out-exec-missing-9wrmqp9y title="output" -->
 **output** · [`examples/commands/custom/tryit/exec-missing.txt:1-3`](../../examples/commands/custom/tryit/exec-missing.txt#L1-L3)

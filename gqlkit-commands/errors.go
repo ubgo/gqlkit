@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -115,8 +117,8 @@ func theirs(s string) text { return text{format: "%s", parts: []part{foreignText
 
 func (e *Error) Error() string { return e.Message }
 
-// Exit returns an error with an exit code, a code and a message, for a
-// custom command's handler. The message is the app's: the error line
+// Exit returns an error with an exit code (0 to 255; another is exit 1), a
+// code and a message, for a custom command's handler. The message is the app's: the error line
 // keeps it, with any value of the run's command line, input or answers
 // replaced.
 func Exit(code int, errCode, msg string) error {
@@ -352,7 +354,14 @@ func PassExit(err error) error {
 // that ran a program which already reported on stderr.
 func SilentExit(code int) error { return &exitError{code: code} }
 
-// errorLine is the exit point: it turns a run's error into the error line
+// exitFits reports whether a program may exit with code. A system keeps the
+// low 8 bits of any other, so 256 would read as success; Windows keeps 32.
+func exitFits(code int) bool {
+	return code >= 0 && (code <= math.MaxUint8 || runtime.GOOS == "windows")
+}
+
+// errorLine is the exit point: a code that does not fit is exit 1, and the
+// line says so. It turns a run's error into the error line
 // (nil for a silent child exit) and the exit code. A message the runner
 // built is built again from its parts, each foreign one cleaned and each
 // typed name named back only when known.mayEcho allows it; any other (an
@@ -365,7 +374,10 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 	}
 	var ce *exitError
 	if errors.As(err, &ce) {
-		return nil, ce.code
+		if exitFits(ce.code) {
+			return nil, ce.code
+		}
+		err = internal("the app gave the exit code %s, outside 0 to 255", figure(ce.code))
 	}
 	var e *Error
 	if !errors.As(err, &e) {
@@ -375,6 +387,10 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 	said := line.said
 	if said.String() != line.Message {
 		said = theirs(line.Message)
+	}
+	if !exitFits(line.Exit) {
+		said = said.then(text{format: " (the app gave the exit code %s, outside 0 to 255)", parts: []part{figure(line.Exit)}})
+		line.Exit = commandspec.ExitAPIError
 	}
 	text := said.notOwn() + "\n" + line.RequestID
 	if !inv.codeNames()[line.Code] {
