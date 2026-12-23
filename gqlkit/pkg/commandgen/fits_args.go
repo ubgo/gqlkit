@@ -187,19 +187,19 @@ func (g *generator) sendsFit(c *commandspec.Command, a *commandspec.Arg) []error
 	if a.File {
 		says = "the file's text"
 	}
-	wrong := named.kind != kindAny && sends != kindAny && named.kind != sends ||
+	wrong := named.Kind != kindAny && sends != kindAny && named.Kind != sends ||
 		t.Name() == "ID" && sends == kindBool ||
-		len(named.enum) > 0 && (a.File || setting == "Kind "+commandspec.ArgTime || setting == "Kind "+commandspec.ArgDate)
+		len(named.Enum) > 0 && (a.File || setting == "Kind "+commandspec.ArgTime || setting == "Kind "+commandspec.ArgDate)
 	if wrong {
 		return one(misfit(setting, "it sends %s, and the type is %s", says, t.String()))
 	}
 	for _, s := range texts {
-		if len(named.enum) > 0 && !slices.Contains(named.enum, s) {
+		if len(named.Enum) > 0 && !slices.Contains(named.Enum, s) {
 			verb := map[string]string{"Bool": "sends", "Choices": "has"}[setting]
-			return one(misfit(setting, "it %s %s, which %s does not have; it has %s", verb, strconv.Quote(s), t.Name(), someNames(named.enum)))
+			return one(misfit(setting, "it %s %s, which %s does not have; it has %s", verb, strconv.Quote(s), t.Name(), someNames(named.Enum)))
 		}
 	}
-	if a.List && t.Elem == nil && named.kind != kindAny || a.List && t.Elem == nil && slices.Contains(builtinScalars, t.Name()) {
+	if a.List && t.Elem == nil && named.Kind != kindAny || a.List && t.Elem == nil && slices.Contains(builtinScalars, t.Name()) {
 		return one(misfit("List", "it sends a list, and the type is %s", t.String()))
 	}
 	return nil

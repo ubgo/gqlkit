@@ -61,10 +61,10 @@ func exprCases() []exprCase {
 		}, ".items", badJQ, "format x: From"},
 		{"format Key", func(m *Model, s string) error {
 			return listFormat(commandspec.Format{Kind: commandspec.FormatKeyValue, Key: s, Value: "id"})(m, s)
-		}, ".name", ".name ===", "format x"},
+		}, ".name", ".name ===", "format x: Key"},
 		{"format Value", func(m *Model, s string) error {
 			return listFormat(commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "name", Value: s})(m, s)
-		}, ".id", ".id ===", "format x"},
+		}, ".id", ".id ===", "format x: Value"},
 		{"format column", func(m *Model, s string) error {
 			return listFormat(commandspec.Format{Kind: commandspec.FormatTable, Columns: []commandspec.Column{{Title: "A", Path: s}}})(m, s)
 		}, ".id", badJQ, "format x: column A"},

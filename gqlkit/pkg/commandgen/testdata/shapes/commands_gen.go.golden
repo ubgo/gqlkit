@@ -48,7 +48,7 @@ func List() *commandspec.List {
 					},
 				},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"nodes[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"nodes[]"}, Scalars: map[string]string{"nodes.battery": "Int", "pageInfo.hasNextPage": "Boolean"}},
 			},
 			{
 				Name:              "gadget pages",
@@ -78,7 +78,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "NAME", Path: ".name"}, commandspec.Column{Title: "BATTERY", Path: ".battery"}}},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"items[]"}, Any: []string{"nextCursor"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"items[]"}, Any: []string{"nextCursor"}, Scalars: map[string]string{"items.battery": "Int"}},
 				Paging:  &commandspec.PagingSpec{Style: "cursor", Limit: "limit", Cursor: "cursor", Next: ".nextCursor", Items: ".items"},
 			},
 			{
@@ -136,7 +136,7 @@ func List() *commandspec.List {
 				Secrets:           "mask",
 				SecretPaths:       []string{".[].owner.token"},
 				SelectSecrets:     []string{"Owner.token"},
-				Answer:            &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
+				Answer:            &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}, Scalars: map[string]string{"active": "Boolean", "count": "Int", "sizeCm": "Float"}},
 			},
 			{
 				Name:              "owner set-token",
@@ -226,7 +226,7 @@ func List() *commandspec.List {
 				},
 				Secrets:       "mask",
 				SelectSecrets: []string{"Owner.token"},
-				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]"}, Any: []string{"meta", "createdAt"}},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]"}, Any: []string{"meta", "createdAt"}, Scalars: map[string]string{"active": "Boolean", "battery": "Int", "count": "Int", "sizeCm": "Float"}},
 			},
 			{
 				Name:              "viewer",
@@ -318,7 +318,7 @@ func List() *commandspec.List {
 				Secrets:       "mask",
 				SecretPaths:   []string{".[].owner.token"},
 				SelectSecrets: []string{"Owner.token"},
-				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}, Scalars: map[string]string{"active": "Boolean", "count": "Int", "sizeCm": "Float"}},
 			},
 			{
 				Name:     "widget count",
@@ -409,7 +409,7 @@ func List() *commandspec.List {
 				Secrets:       "mask",
 				SecretPaths:   []string{".owner.token"},
 				SelectSecrets: []string{"Owner.token"},
-				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}, Scalars: map[string]string{"active": "Boolean", "count": "Int", "sizeCm": "Float"}},
 			},
 			{
 				Name:     "widget delete",
@@ -454,7 +454,7 @@ func List() *commandspec.List {
 				Secrets:       "mask",
 				SecretPaths:   []string{".owner.token"},
 				SelectSecrets: []string{"Owner.token"},
-				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}, Scalars: map[string]string{"active": "Boolean", "count": "Int", "sizeCm": "Float"}},
 			},
 			{
 				Name:              "widget list",
@@ -527,7 +527,7 @@ func List() *commandspec.List {
 				},
 				Secrets:       "mask",
 				SelectSecrets: []string{"Owner.token"},
-				Answer:        &commandspec.AnswerTypes{Lists: []string{"edges[]", "edges.node.tags[]"}, Any: []string{"edges.node.meta", "edges.node.createdAt"}},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"edges[]", "edges.node.tags[]"}, Any: []string{"edges.node.meta", "edges.node.createdAt"}, Scalars: map[string]string{"edges.node.active": "Boolean", "edges.node.count": "Int", "edges.node.sizeCm": "Float", "pageInfo.hasNextPage": "Boolean", "totalCount": "Int"}},
 			},
 			{
 				Name:              "widget page",
@@ -569,7 +569,7 @@ func List() *commandspec.List {
 				Secrets:       "mask",
 				SecretPaths:   []string{".[].owner.token"},
 				SelectSecrets: []string{"Owner.token"},
-				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}, Scalars: map[string]string{"active": "Boolean", "count": "Int", "sizeCm": "Float"}},
 			},
 			{
 				Name:              "widget update",
@@ -647,7 +647,7 @@ func List() *commandspec.List {
 				Secrets:       "mask",
 				SecretPaths:   []string{".owner.token"},
 				SelectSecrets: []string{"Owner.token"},
-				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}, Scalars: map[string]string{"active": "Boolean", "count": "Int", "sizeCm": "Float"}},
 			},
 		},
 	}

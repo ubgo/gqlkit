@@ -82,7 +82,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "NAME", Path: ".name"}}},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"nodes[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"nodes[]"}, Scalars: map[string]string{"pageInfo.hasNextPage": "Boolean"}},
 				Paging:  &commandspec.PagingSpec{Style: "relay", Limit: "first", Cursor: "after", Next: ".pageInfo.endCursor", HasNext: ".pageInfo.hasNextPage", Items: ".nodes"},
 			},
 			{
@@ -176,7 +176,7 @@ func List() *commandspec.List {
 					},
 				},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"nodes[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"nodes[]"}, Scalars: map[string]string{"nodes.priceCents": "Int", "pageInfo.hasNextPage": "Boolean"}},
 			},
 			{
 				Name:              "invoice list",
@@ -239,7 +239,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "LINE", Path: ".line"}}},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"entries[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"entries[]"}, Scalars: map[string]string{"hasMore": "Boolean"}},
 				Paging:  &commandspec.PagingSpec{Style: "page", Limit: "perPage", Page: "page", HasNext: ".hasMore", Start: commandspec.Ptr(0), Items: ".entries"},
 			},
 			{
@@ -271,7 +271,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "NUMBER", Path: ".number"}, commandspec.Column{Title: "TOTAL CENTS", Path: ".totalCents"}}},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{},
+				Answer:  &commandspec.AnswerTypes{Scalars: map[string]string{"totalCents": "Int"}},
 				Paging:  &commandspec.PagingSpec{Style: "offset", Limit: "limit", Offset: "offset", Items: "."},
 			},
 			{
@@ -305,7 +305,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "TITLE", Path: ".title"}, commandspec.Column{Title: "PRICE CENTS", Path: ".priceCents"}}},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"nodes[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"nodes[]"}, Scalars: map[string]string{"nodes.priceCents": "Int", "pageInfo.hasNextPage": "Boolean"}},
 				Paging:  &commandspec.PagingSpec{Style: "relay", Limit: "first", Cursor: "after", Next: ".pageInfo.endCursor", HasNext: ".pageInfo.hasNextPage", Items: ".nodes", Max: 250},
 			},
 			{
@@ -337,7 +337,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "NAME", Path: ".name"}}},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"rows[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"rows[]"}, Scalars: map[string]string{"totalPages": "Int"}},
 				Paging:  &commandspec.PagingSpec{Style: "page", Limit: "pageSize", Page: "pageNo", TotalPages: ".totalPages", Start: commandspec.Ptr(1), Items: ".rows"},
 			},
 			{
@@ -369,7 +369,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "STARS", Path: ".stars"}}},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"reviews[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"reviews[]"}, Scalars: map[string]string{"reviews.stars": "Int"}},
 				Paging:  &commandspec.PagingSpec{Style: "cursor", Limit: "pageSize", Cursor: "pageToken", Next: ".nextPageToken", Items: ".reviews"},
 			},
 		},

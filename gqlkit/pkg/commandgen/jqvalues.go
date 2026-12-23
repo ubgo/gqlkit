@@ -6,12 +6,33 @@ import (
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/jqshape"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
 
-// The values the settings' jq reads (jqValue), built from the schema, a
-// command's arguments and a document's selection.
+// The values the settings' jq reads (jqshape.Value), built from the schema,
+// a command's arguments and a document's selection.
+
+type (
+	jqValue   = jqshape.Value
+	valueKind = jqshape.Kind
+)
+
+const (
+	kindAny    = jqshape.Unknown
+	kindObject = jqshape.Object
+	kindList   = jqshape.List
+	kindText   = jqshape.Text
+	kindNumber = jqshape.Number
+	kindBool   = jqshape.Bool
+)
+
+// anyValue is a value nothing is known of; every read of it passes.
+var anyValue = jqshape.Any
+
+// someNames lists names for a message.
+func someNames(names []string) string { return jqshape.Names(names) }
 
 // namedValue is a value of GraphQL type t called name in messages. object
 // makes the value of an object type; nil gives it every field of the type.
@@ -20,27 +41,27 @@ func (g *generator) namedValue(name string, t *ast.Type, object func(name string
 		return anyValue
 	}
 	if t.Elem != nil {
-		return &jqValue{kind: kindList, name: name, typ: t.String(), elem: g.namedValue(name+"[]", t.Elem, object)}
+		return &jqValue{Kind: kindList, Name: name, Type: t.String(), Elem: g.namedValue(name+"[]", t.Elem, object)}
 	}
-	v := &jqValue{name: name, typ: t.String()}
+	v := &jqValue{Name: name, Type: t.String()}
 	def := g.schema.Types[t.Name()]
 	switch {
 	case def == nil:
 		return anyValue
 	case def.Kind == ast.Enum:
-		v.kind, v.enum = kindText, enumValues(def)
+		v.Kind, v.Enum = kindText, enumValues(def)
 	case def.Kind != ast.Scalar && object != nil:
 		return object(name, def)
 	case def.Kind != ast.Scalar:
 		return g.typeFields(name, def)
 	case def.Name == "Int" || def.Name == "Float":
-		v.kind = kindNumber
+		v.Kind = kindNumber
 	case def.Name == "String":
-		v.kind = kindText
+		v.Kind = kindText
 	case def.Name == "Boolean":
-		v.kind = kindBool
+		v.Kind = kindBool
 	case def.Name == "ID":
-		v.scalar = true
+		v.Scalar = true
 	default:
 		return anyValue // a custom scalar
 	}
@@ -56,10 +77,10 @@ func (g *generator) typeFields(name string, def *ast.Definition) *jqValue {
 		defs = append(defs, g.schema.GetPossibleTypes(def)...)
 	}
 	return &jqValue{
-		kind: kindObject, name: name, typ: def.Name,
-		field: func(n string) *jqValue {
+		Kind: kindObject, Name: name, Type: def.Name,
+		Field: func(n string) *jqValue {
 			if n == typenameField && def.Kind != ast.InputObject {
-				return &jqValue{kind: kindText}
+				return &jqValue{Kind: kindText}
 			}
 			for _, d := range defs {
 				if f := d.Fields.ForName(n); f != nil {
@@ -68,7 +89,7 @@ func (g *generator) typeFields(name string, def *ast.Definition) *jqValue {
 			}
 			return nil
 		},
-		lacks: func(n string) string {
+		Lacks: func(n string) string {
 			var names []string
 			for _, d := range defs {
 				for _, f := range d.Fields {
@@ -76,6 +97,9 @@ func (g *generator) typeFields(name string, def *ast.Definition) *jqValue {
 						names = append(names, f.Name)
 					}
 				}
+			}
+			if len(defs) > 1 {
+				return fmt.Sprintf("neither %s nor a type it may be has a field %q; they have %s", def.Name, n, someNames(names))
 			}
 			return fmt.Sprintf("%s has no field %q; it has %s", def.Name, n, someNames(names))
 		},
@@ -100,15 +124,15 @@ func (g *generator) variables(c *commandspec.Command) *jqValue {
 		}
 	}
 	return &jqValue{
-		kind: kindObject, name: ".",
-		field: func(n string) *jqValue {
+		Kind: kindObject, Name: ".",
+		Field: func(n string) *jqValue {
 			t, ok := types[n]
 			if !ok {
 				return nil
 			}
 			return g.namedValue("."+n, t, nil)
 		},
-		lacks: func(n string) string {
+		Lacks: func(n string) string {
 			var names []string
 			for v := range types {
 				names = append(names, v)
@@ -183,9 +207,9 @@ func pageItems(c *commandspec.Command, v *jqValue) *jqValue {
 	if c.Paging == nil {
 		return v
 	}
-	items, why := jqMisses(c.Paging.Items, v, false)
-	if why != "" || items.kind != kindList {
-		return &jqValue{kind: kindList, name: ".", elem: anyValue}
+	items, why := jqshape.Misses(c.Paging.Items, v, false)
+	if why != "" || items.Kind != kindList {
+		return &jqValue{Kind: kindList, Name: ".", Elem: anyValue}
 	}
 	return items
 }
@@ -235,21 +259,48 @@ func (g *generator) selectedField(name string, fields []*ast.Field) *jqValue {
 func (g *generator) selected(name string, def *ast.Definition, set ast.SelectionSet) *jqValue {
 	fields := fieldsUnder(set)
 	return &jqValue{
-		kind: kindObject, name: name, typ: def.Name,
-		field: func(n string) *jqValue { return g.selectedField(joinPath(name, n), fields[n]) },
-		lacks: func(n string) string {
+		Kind: kindObject, Name: name, Type: def.Name,
+		Field: func(n string) *jqValue { return g.selectedField(joinPath(name, n), fields[n]) },
+		Lacks: func(n string) string {
 			var names []string
 			for k := range fields {
 				names = append(names, k)
 			}
 			slices.Sort(names)
 			why := fmt.Sprintf("the document does not select %q; it has %s", n, someNames(names))
-			if g.typeFields(name, def).field(n) != nil {
-				why += fmt.Sprintf(" (%s has it: select it to read it)", def.Name)
-			}
-			return why
+			return why + g.whoHas(def, n)
 		},
 	}
+}
+
+// whoHas is the pointer to a field the document leaves out, or "": the type
+// that has it, or the types an interface or union may be that do.
+func (g *generator) whoHas(def *ast.Definition, field string) string {
+	if field == typenameField || def.Fields.ForName(field) != nil {
+		return fmt.Sprintf(" (%s has it: select it to read it)", def.Name)
+	}
+	if def.Kind != ast.Interface && def.Kind != ast.Union {
+		return ""
+	}
+	var have []string
+	for _, d := range g.schema.GetPossibleTypes(def) {
+		if d.Kind == ast.Object && d.Fields.ForName(field) != nil {
+			have = append(have, d.Name)
+		}
+	}
+	if len(have) == 0 {
+		return ""
+	}
+	slices.Sort(have)
+	return fmt.Sprintf(" (%s has none, but of the types it may be %s: select it inside ... on %s to read it)", def.Name, has(have), have[0])
+}
+
+// has says who has a field: "Server has it", "Disk, Server have it".
+func has(names []string) string {
+	if len(names) == 1 {
+		return names[0] + " has it"
+	}
+	return someNames(names) + " have it"
 }
 
 // data is the data object a checked document answers.

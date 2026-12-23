@@ -109,7 +109,7 @@ func TestYesEverywhereReachesTheWholeTree(t *testing.T) {
 // so a test can find them on a command by what help prints, apart from
 // the app's own flags.
 var runnerUsage = map[string]string{
-	commandspec.FlagOutput: "output format: ", commandspec.FlagJSON: "compact JSON (same as -o json)",
+	commandspec.FlagOutput: "output format: ", commandspec.FlagJSON: "compact JSON (-o json on one line)",
 	commandspec.FlagJQ: "jq expression over the answer", commandspec.FlagSelect: "GraphQL selection that replaces the default",
 	commandspec.FlagAll: "follow every page", commandspec.FlagLimit: "give the first N items",
 	commandspec.FlagYes: "answer yes to confirmations", commandspec.FlagDryRun: "print the request and send nothing",

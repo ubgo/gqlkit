@@ -5,10 +5,10 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"text/template/parse"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/jqshape"
 )
 
 // The output stage's one check of whether a format can print an answer
@@ -27,18 +27,58 @@ func (s *stage) beforeSend(doc string) error {
 		return err
 	}
 	if s.inv.g.jq != "" {
-		return nil
+		return s.jqMisfit(doc)
 	}
+	return s.answerFits(doc)
+}
+
+// answerFits is beforeSend's check of the format against what the document
+// asks for, for a Result a handler prints too.
+func (s *stage) answerFits(doc string) error {
 	sh := printedShape(s.c, doc)
 	s.decided = sh.known
 	err := s.fit(sh)
-	adds := func(h hookReg) bool { return h.adds }
-	if (err != nil || s.toJSON) && slices.ContainsFunc(s.inv.hooksFor(s.inv.list.Hooks.After, commandName(s.c)), adds) {
+	if (err != nil || s.toJSON) && s.fieldsAdded() {
 		s.decided, s.toJSON = false, false
 		return nil
 	}
 	return err
 }
+
+// fieldsAdded reports whether an after hook of the command may add a field
+// the document does not ask for (AddsFields).
+func (s *stage) fieldsAdded() bool {
+	return slices.ContainsFunc(s.inv.hooksFor(s.inv.list.Hooks.After, commandName(s.c)), func(h hookReg) bool { return h.adds })
+}
+
+// jqMisfit refuses a --jq that fails over every answer the document can
+// have: a field of a plain value, the items of a number. It would end as
+// exit 12 with the answer lost, after a mutation ran. One that finds null
+// prints it, and a result's own shape is checked as it comes. What a
+// wrapper or a hook that adds fields makes of the answer is not known.
+func (s *stage) jqMisfit(doc string) error {
+	if s.fieldsAdded() || s.wrapped() {
+		return nil
+	}
+	sh := answerShape(s.c, doc)
+	if s.c != nil && s.c.Paging != nil && s.readsItems() {
+		sh = pageShape(s.c, sh)
+	}
+	if _, why, fails := jqshape.Reads(s.inv.g.jq, sh.whole()); fails {
+		return usage("%s fails over this answer: %s", specText(s.inv.flagName(commandspec.FlagJQ)), specText(why.Plain))
+	}
+	return nil
+}
+
+// readsItems reports whether --jq gets the items of all pages rather than
+// one page.
+func (s *stage) readsItems() bool {
+	paged, err := s.inv.pages(s.c)
+	return paged && err == nil
+}
+
+// wrapped reports whether the app's wrapper may change the answer.
+func (s *stage) wrapped() bool { return s.c != nil && s.c.Custom != nil }
 
 // fit is misfit for the format of this run: a default table that cannot
 // print the value gives way to JSON (print), a format named, or a default
@@ -65,7 +105,7 @@ func (s *stage) misfit(sh rowShape) error {
 	if f.def.Kind == commandspec.FormatTable {
 		return s.tableMisfit(sh)
 	}
-	if !sh.known {
+	if !sh.known && sh.made == nil {
 		return nil
 	}
 	reads := func(rows rowShape, path specText, bare bool) error {
@@ -86,19 +126,21 @@ func (s *stage) misfit(sh rowShape) error {
 		if err := reads(rows, specText(f.def.Key), true); err != nil {
 			return err
 		}
+		if rows.judged() && jqshape.Nothing(commandspec.FieldPath(f.def.Key), rows.row(rowName)) {
+			return s.refused("a row has no key: " + specText(f.def.Key) + " gives nothing")
+		}
+		if rows.judged() && commandspec.NamesVariables(f.def.Style) && jqshape.NoName(commandspec.FieldPath(f.def.Key), rows.row(rowName)) != "" {
+			return s.refused("a row's key (" + specText(f.def.Key) + ") is no text, so it names no variable")
+		}
 		return reads(rows, specText(f.def.Value), true)
 	case commandspec.FormatLines:
 		return reads(sh, specText(f.def.Path), false)
 	case commandspec.FormatTemplate:
-		t, err := parse.Parse("output", f.def.Text, "", "", nil)
-		if err != nil {
-			return nil // the template's own error comes when it runs
-		}
 		rows, _ := sh.value.([]any)
 		if mask := any(s.inv.list.Secrets.Mask); sh.held && (sh.value == mask || slices.Contains(rows, mask)) {
 			return nil // a masked row reads as whatever the template takes it for
 		}
-		if why := specText(templateMisfit(t["output"].Root, shapeDot(sh))); why != "" {
+		if why := specText(jqshape.TemplateReads(f.def.Text, sh.whole())); why != "" {
 			return s.refused(why)
 		}
 	}
@@ -168,19 +210,30 @@ func (s *stage) refused(why specText) error {
 }
 
 // unread is why rows cannot give what a path reads, or "": the rows are
-// plain values or lists, or none has the field. Unknown rows, an empty
-// list's among them, and a path of other jq pass.
+// plain values or lists, or none has the field, or the path is other jq
+// that fails or finds null whatever the rows hold (jqshape). Unknown rows,
+// an empty list's among them, pass, and other jq over a value in hand: it
+// says itself when it runs.
 func unread(rows rowShape, path specText, bare bool) specText {
 	fields := fieldsPath(string(path), bare)
 	switch {
 	case !rows.known || fields == "":
-		return ""
 	case rows.nested:
 		return "it reads " + path + " of each row, and a row is a list"
 	case rows.scalar:
 		return "it reads " + path + " of each row, and a row is a plain value"
 	case rows.fields != nil && rows.lacks(fields):
 		return "it reads " + path + ", which the rows do not have"
+	}
+	if !rows.judged() {
+		return ""
+	}
+	text := string(path)
+	if bare {
+		text = commandspec.FieldPath(text)
+	}
+	if _, why, _ := jqshape.Reads(text, rows.row(rowName)); why != nil {
+		return "it reads " + path + ", and " + specText(why.Full)
 	}
 	return ""
 }
@@ -243,15 +296,18 @@ func (s *stage) rowsMisfit(v any, from string, cols []commandspec.Column) error 
 	if s.inv.g.jq != "" {
 		row += " of the " + specText(s.inv.flagName(commandspec.FlagJQ)) + " result"
 	}
+	allFuncs := !slices.ContainsFunc(cols, func(col commandspec.Column) bool { return col.Func == nil })
 	for _, r := range rows {
 		if r == nil || r == any(s.inv.list.Secrets.Mask) {
 			continue
 		}
 		one := heldShape([]any{output.Plain(r)})
+		// What a Go column reads is not known, so it says nothing of a row
+		// that has no field of the others.
 		reads := func(col commandspec.Column) bool {
-			return col.Func != nil || unread(one, specText(col.Path), false) == ""
+			return col.Func == nil && unread(one, specText(col.Path), false) == ""
 		}
-		if slices.ContainsFunc(cols, reads) {
+		if slices.ContainsFunc(cols, reads) || allFuncs {
 			continue
 		}
 		switch {

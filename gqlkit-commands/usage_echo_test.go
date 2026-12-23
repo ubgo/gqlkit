@@ -65,16 +65,22 @@ func TestUsageErrorsNeverRepeatAValue(t *testing.T) {
 			t.Errorf("%v: the value is repeated: %s", args, r.stderr)
 		}
 	}
-	// A --jq run error, over the answer's value too, comes once the request
-	// was answered: exit 12 output_failed (B1), and the same rule.
-	for _, args := range [][]string{
-		{"order", "get", "o_1", "--jq", `"` + s + `" | error`},
-		{"order", "get", "o_1", "--jq", `.customer.name | keys`},
-		{"order", "get", "o_1", "--jq", `.customer.name - 1`},
+	// A --jq that fails over every answer the document can have is refused
+	// before it is sent (exit 2); one only the answer tells comes once the
+	// request was answered: exit 12 output_failed (B1). The same rule.
+	for _, tc := range []struct {
+		jq   string
+		exit int
+	}{
+		{`"` + s + `" | error`, commandspec.ExitUsage},
+		{`.customer.name | keys`, commandspec.ExitUsage},
+		{`{(.customer.name): 1} | .` + s + `.a | keys`, commandspec.ExitOutputFailed},
+		{`.customer.name | tonumber`, commandspec.ExitOutputFailed},
+		{`if .customer.name then "` + s + `" | error else 1 end`, commandspec.ExitOutputFailed},
 	} {
-		r := e.run("", args...)
-		if r.code != commandspec.ExitOutputFailed || strings.Contains(r.stdout+r.stderr, s) {
-			t.Errorf("%v: exit %d, want %d, the value not repeated: %s", args, r.code, commandspec.ExitOutputFailed, r.stderr)
+		r := e.run("", "order", "get", "o_1", "--jq", tc.jq)
+		if r.code != tc.exit || strings.Contains(r.stdout+r.stderr, s) {
+			t.Errorf("--jq %s: exit %d, want %d, the value not repeated: %s", tc.jq, r.code, tc.exit, r.stderr)
 		}
 	}
 }

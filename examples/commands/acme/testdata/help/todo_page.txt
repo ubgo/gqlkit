@@ -10,7 +10,7 @@ Flags:
       --has-tag string           
   -h, --help                     help for page
       --jq string                jq expression over the answer
-      --json                     compact JSON (same as -o json)
+      --json                     compact JSON (-o json on one line)
       --limit int                (default 10)
       --min-priority int         
       --no-headers               tables without a header row

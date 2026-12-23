@@ -209,7 +209,7 @@ func TestYAMLNumbersReadBack(t *testing.T) {
 			t.Fatal(err)
 		}
 		texts[i] = b.String()
-		if written := strings.TrimPrefix(strings.SplitN(texts[i], "\n", 2)[0], "- "); !sameValue(written, n) {
+		if written := strings.TrimPrefix(strings.SplitN(texts[i], "\n", 2)[0], "- "); !sameNumber(written, n) {
 			t.Errorf("%s is written %s", n, written)
 		}
 	}
@@ -228,4 +228,10 @@ func TestYAMLNumbersReadBack(t *testing.T) {
 			t.Errorf("PyYAML reads %q as %v, want the number %s", texts[i], v[0][0], numbers[i])
 		}
 	}
+}
+
+// sameNumber reports whether two number texts are the same number.
+func sameNumber(a, b string) bool {
+	x, y := ratOf(a), ratOf(b)
+	return x != nil && y != nil && x.Cmp(y) == 0
 }

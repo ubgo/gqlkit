@@ -104,7 +104,7 @@ func List() *commandspec.List {
 				SecretPaths:   []string{".[].value"},
 				SecretWhen:    map[string]string{".[].value": "secret"},
 				SelectSecrets: []string{"Variable.value"},
-				Answer:        &commandspec.AnswerTypes{Lists: []string{"environments[]"}},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"environments[]"}, Scalars: map[string]string{"secret": "Boolean"}},
 			},
 			{
 				Name:              "variable get",
@@ -139,7 +139,7 @@ func List() *commandspec.List {
 				SecretPaths:   []string{".value"},
 				SecretWhen:    map[string]string{".value": "secret"},
 				SelectSecrets: []string{"Variable.value"},
-				Answer:        &commandspec.AnswerTypes{Lists: []string{"environments[]"}},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"environments[]"}, Scalars: map[string]string{"secret": "Boolean"}},
 			},
 			{
 				Name:              "variable list",
@@ -167,7 +167,7 @@ func List() *commandspec.List {
 				SecretPaths:   []string{".[].value"},
 				SecretWhen:    map[string]string{".[].value": "secret"},
 				SelectSecrets: []string{"Variable.value"},
-				Answer:        &commandspec.AnswerTypes{Lists: []string{"environments[]"}},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"environments[]"}, Scalars: map[string]string{"secret": "Boolean"}},
 			},
 			{
 				Name:     "variable value",

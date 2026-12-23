@@ -65,7 +65,7 @@ type stage struct {
 type format struct {
 	name    string
 	def     commandspec.Format
-	compact bool // --json or a pipe: one-line JSON
+	compact bool // --json, beside -o json too, or Output.Pretty: one-line JSON
 	// byDefault is a format no flag named: the command's or the app's
 	// default. A default table whose rows have no plain field prints JSON.
 	byDefault bool
@@ -95,7 +95,7 @@ func (inv *invocation) stageFor(c *commandspec.Command, list bool) (*stage, erro
 // table prints JSON: the jq results have their own shape, which the
 // command's columns do not fit (one value per line, as in a pipe).
 func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, error) {
-	name, compact, jqJSON, byDefault := "", false, false, false
+	name, jqJSON, byDefault := "", false, false
 	if c != nil {
 		if f, ok := commandspec.CommandFormatFlag(inv.list, c); ok {
 			name = inv.flags.String(f.Name)
@@ -109,7 +109,7 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 	case inv.g.output != "":
 		name = inv.g.output
 	case inv.g.json:
-		name, compact = commandspec.FormatJSON, true
+		name = commandspec.FormatJSON
 	default:
 		byDefault = true
 		tty := inv.app.tty(stdout)
@@ -122,7 +122,7 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 		return format{}, usage("%s: the format given is not one of %s", specText(c.Name), joined(c.Output.Formats, ", "))
 	}
 	if f, ok := commandspec.FormatDef(inv.list, c, name); ok {
-		return format{name: name, def: f, compact: compact || !inv.pretty(), byDefault: byDefault}, nil
+		return format{name: name, def: f, compact: inv.g.json || !inv.pretty(), byDefault: byDefault}, nil
 	}
 	return format{}, usage("unknown output format; use one of %s", joined(commandspec.FormatNames(inv.list, c), ", "))
 }

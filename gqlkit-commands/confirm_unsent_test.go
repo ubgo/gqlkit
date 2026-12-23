@@ -98,7 +98,7 @@ func TestAFormatIsRefusedBeforeALookup(t *testing.T) {
 	t.Parallel()
 	const sdl = `type Me { id: ID! } type Cell { row: Me } type Query { me: Me grid(ws: ID!): [Cell!] } type Mutation { put(ws: ID!, key: String!): Boolean }`
 	for _, fails := range []bool{false, true} {
-		for _, tc := range [][]string{{"grid", "-o", "table"}, {"grid", "-o", "names"}, {"put", "--key-stdin"}} {
+		for _, tc := range [][]string{{"grid", "-o", "table"}, {"grid", "-o", "names"}, {"put", "--key-stdin"}, {"grid", "--jq", "length | keys"}} {
 			e := newEnv(t, genListWith(t, sdl, commandgen.Config{}, hook(func(m *commandgen.Model) error {
 				m.App.Name = "acme"
 				m.Values = map[string]*commandspec.Value{"ws": {Flag: commandspec.Ptr("ws"), Fallback: &commandspec.Fallback{Query: "{ me { id } }", Pick: ".me.id"}}}

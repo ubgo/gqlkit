@@ -105,7 +105,7 @@ var fitShapes = []fitShape{
 	{name: "list", cmds: []string{"items", "setitems"}, full: fitItems, empty: []string{"[]", "null"}, fits: fitRows},
 	{name: "page", cmds: []string{"rows"}, full: `{"rows":` + fitItems + `,"totalPages":1}`, empty: []string{`{"rows":[],"totalPages":0}`, `{"rows":null,"totalPages":null}`, "null"}, fits: fitRows},
 	{name: "nested page", cmds: []string{"deeprows"}, full: `{"data":{"rows":` + fitItems + `,"totalPages":1}}`, empty: []string{`{"data":{"rows":[],"totalPages":0}}`, `{"data":null}`}, fits: fitRows},
-	{name: "page of words", cmds: []string{"wordrows"}, full: `{"rows":["a","b"],"totalPages":1}`, empty: []string{`{"rows":[],"totalPages":0}`}, late: true, fits: []string{"tablefrom"}},
+	{name: "page of words", cmds: []string{"wordrows"}, full: `{"rows":["a","b"],"totalPages":1}`, empty: []string{`{"rows":[],"totalPages":0}`}, fits: []string{"tablefrom"}},
 	{name: "rows with no plain field", cmds: []string{"bare"}, full: `[{"owner":{"name":"o"}}]`, empty: []string{"[]"}, noTable: true},
 	{name: "box", cmds: []string{"box", "setbox"}, full: `{"data":{"items":` + fitItems + `}}`, empty: []string{`{"data":{"items":[]}}`, `{"data":{"items":null}}`, `{"data":null}`}, fits: []string{"kvfrom", "colsfrom", "tablefrom"}, noTable: true},
 	{name: "list of lists", cmds: []string{"grid", "setgrid"}, full: `[` + fitItems + `]`, empty: []string{"[]"}, noTable: true},
@@ -338,14 +338,15 @@ func TestFormatFitCases(t *testing.T) {
 // TestPrettyAlwaysIndentsEveryRun (class guard, F68 of blind test 5): each
 // Output.Pretty × a terminal or a pipe × how JSON is named × a scalar's,
 // an object's and a list's command: always indents unless --json asks for
-// one line, never does not, and the default follows the terminal.
+// one line, beside -o json too (I54 of blind test 7: only --json alone was
+// tried), never does not, and the default follows the terminal.
 func TestPrettyAlwaysIndentsEveryRun(t *testing.T) {
 	t.Parallel()
 	for _, pretty := range []string{commandspec.PrettyTTY, commandspec.PrettyAlways, commandspec.PrettyNever} {
 		l := fitList(t)
 		l.Output.Pretty = pretty
 		for _, tty := range []bool{false, true} {
-			for _, flag := range [][]string{nil, {"-o", "json"}, {"--json"}, {"--jq", "."}} {
+			for _, flag := range [][]string{nil, {"-o", "json"}, {"--json"}, {"--jq", "."}, {"-o", "json", "--json"}, {"--json", "-o", "json"}, {"--json", "--jq", "."}, {"-o", "json", "--json", "--jq", "."}} {
 				for cmd, answer := range map[string]string{"item": fitItem, "setitem": fitItem, "items": fitItems} {
 					if cmd == "items" && tty && flag == nil {
 						continue // a table

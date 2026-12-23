@@ -38,7 +38,9 @@ func (inv *invocation) printResult(running *commandspec.Command, r *Result) erro
 	if r.doc != "" {
 		// A Result printed by a handler: its document was not checked
 		// against this format before it was sent.
-		err = s.beforeSend(r.doc)
+		if err = s.keyMisfit(); err == nil && inv.g.jq == "" {
+			err = s.answerFits(r.doc)
+		}
 	}
 	if err == nil {
 		err = s.printing(func() error { return s.printResult(r) })
@@ -124,7 +126,7 @@ func (inv *invocation) printAppValue(c *commandspec.Command, v any, atPaths bool
 	if isRaw {
 		raw = bytes.Clone(raw) // seen keeps it
 	} else {
-		b, err := json.Marshal(v)
+		b, err := json.Marshal(withLists(v))
 		if err != nil {
 			return inv.outputFailed(err)
 		}

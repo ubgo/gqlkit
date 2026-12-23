@@ -319,6 +319,11 @@ func (a *App) Run(args []string) int {
 	}
 	cmd, err := inv.runRoot(ctx, root, args)
 	closed, failed := a.pipe.stopped()
+	if failed != nil && (err == nil || !isOurs(err) && (!started || errors.Is(err, failed))) {
+		// cobra's help drops the failed write, and so may a command of the
+		// app's; its version ends before any command ran.
+		err = inv.outputFailed(failed)
+	}
 	if err == nil || closed {
 		// A reader of stdout that stopped reading (| head -1) chose to:
 		// the run ends quietly with exit 0, whatever failed after.
@@ -334,9 +339,6 @@ func (a *App) Run(args []string) int {
 		// quotes the argument, which may be a pasted secret, so say what
 		// is wrong without it.
 		err = argsFailure(cmd, err)
-	}
-	if failed != nil && !isOurs(err) && errors.Is(err, failed) {
-		err = inv.outputFailed(err)
 	}
 	if ctx.Err() != nil {
 		err = inv.interrupted()

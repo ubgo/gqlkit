@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/jqshape"
 )
 
 // fit is one row of the table of settings that name something or that fit
@@ -110,7 +111,7 @@ func one(err error) []error {
 
 // jqFits checks one jq setting over the value it reads.
 func jqFits(setting, text string, in *jqValue, either bool) (*jqValue, error) {
-	out, why := jqMisses(text, in, either)
+	out, why := jqshape.Misses(text, in, either)
 	if why != "" {
 		return anyValue, &fitError{setting, text, why}
 	}

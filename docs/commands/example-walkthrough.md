@@ -136,7 +136,7 @@ Flags:
       --has-tag string           
   -h, --help                     help for list
       --jq string                jq expression over the answer
-      --json                     compact JSON (same as -o json)
+      --json                     compact JSON (-o json on one line)
       --limit int                page size and stop: API argument pagination.limit, default 10
       --min-priority int         
       --no-headers               tables without a header row
@@ -360,7 +360,7 @@ Flags:
       --email string    
   -h, --help            help for upsert
       --jq string       jq expression over the answer
-      --json            compact JSON (same as -o json)
+      --json            compact JSON (-o json on one line)
   -n, --name string     (required)
       --no-headers      tables without a header row
   -o, --output string   output format: json, table, yaml

@@ -172,7 +172,7 @@ func TranslationFlags(set map[string]FlagSetting) [][2]string {
 func TranslationFlagList(set map[string]FlagSetting) []TranslationFlag {
 	docs := map[string]string{
 		FlagOutput:      "output format",
-		FlagJSON:        "compact JSON (same as -o json)",
+		FlagJSON:        "compact JSON (-o json on one line)",
 		FlagJQ:          "jq expression over the answer",
 		FlagSelect:      "GraphQL selection that replaces the default (commands whose answer has fields)",
 		FlagAll:         "follow every page (paged commands)",

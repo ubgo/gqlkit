@@ -53,13 +53,15 @@ type answerNode struct {
 type answerTypes struct {
 	lists map[string]int // how many list levels a field has
 	any   map[string]bool
+	// scalars are the types of the number and boolean fields.
+	scalars map[string]string
 }
 
 func answerTypesOf(a *commandspec.AnswerTypes) *answerTypes {
 	if a == nil {
 		return nil
 	}
-	out := &answerTypes{lists: map[string]int{}, any: map[string]bool{}}
+	out := &answerTypes{lists: map[string]int{}, any: map[string]bool{}, scalars: a.Scalars}
 	for _, l := range a.Lists {
 		path := strings.TrimRight(l, "[]")
 		out.lists[path] = strings.Count(l[len(path):], "[]")
@@ -203,11 +205,20 @@ func (n *answerNode) checkObject(o *output.Object) *misshape {
 	}
 	for _, key := range o.Keys {
 		k := n.kid(key)
+		k.mark(o, key)
 		if m := k.check(o.Values[key]); m != nil {
 			return m.under(specText("").field(specText(key)))
 		}
 	}
 	return nil
+}
+
+// mark tells the object that its field key, the node's, is a Float: a Go
+// column function takes a float64 for it whatever the number is.
+func (n *answerNode) mark(o *output.Object, key string) {
+	if n.types != nil && n.types.scalars[n.path] == "Float" {
+		o.MarkFloat(key)
+	}
 }
 
 // eachItem checks every item of a list.

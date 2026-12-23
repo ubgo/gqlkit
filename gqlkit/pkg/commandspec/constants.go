@@ -114,6 +114,12 @@ const (
 // KVStyleValues lists every key-value style.
 var KVStyleValues = []string{KVDotenv, KVPlain, KVJSON, KVYAML, KVShell}
 
+// NamesVariables reports whether a key-value style writes each key as a
+// variable's name ("" is dotenv), which starts with a letter or a "_".
+func NamesVariables(style string) bool {
+	return style == "" || style == KVDotenv || style == KVShell
+}
+
 // Secret display rules (Command.Secrets).
 const (
 	SecretsMask = "mask"

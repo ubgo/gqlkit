@@ -9,7 +9,7 @@
     },
     {
       "flag": "--json",
-      "doc": "compact JSON (same as -o json)"
+      "doc": "compact JSON (-o json on one line)"
     },
     {
       "flag": "--jq",

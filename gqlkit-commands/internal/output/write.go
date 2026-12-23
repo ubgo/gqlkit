@@ -6,10 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
-	"math/big"
 	"regexp"
-	"strconv"
 	"strings"
 	"text/template"
 	"time"
@@ -132,53 +129,6 @@ func Write(w io.Writer, data any, o Options) error {
 	return reason("unknown output format kind %q", o.Format.Kind)
 }
 
-// templateValue gives a template numbers it can both print and compare,
-// in place: a whole number is an int (a *big.Int past int64), a decimal
-// a float64 that prints without an exponent (text/template prints the
-// float64 123456789.5 as 1.234567895e+08), or, when a float64 cannot hold
-// the decimal, the server's text.
-func templateValue(v any) any {
-	switch t := v.(type) {
-	case map[string]any:
-		for k, x := range t {
-			t[k] = templateValue(x)
-		}
-	case []any:
-		for i, x := range t {
-			t[i] = templateValue(x)
-		}
-	case json.Number:
-		if i, ok := new(big.Int).SetString(t.String(), 10); ok {
-			if i.IsInt64() {
-				return int(i.Int64())
-			}
-			return i
-		}
-		if f, err := t.Float64(); err == nil && sameValue(strconv.FormatFloat(f, 'g', -1, 64), t.String()) {
-			return decimal(f)
-		}
-		return t
-	case float64:
-		if t == math.Trunc(t) && math.Abs(t) <= jqx.MaxExact {
-			return int(t)
-		}
-		return decimal(t)
-	}
-	return v
-}
-
-// decimal is a float64 that prints in plain digits.
-type decimal float64
-
-func (d decimal) String() string { return strconv.FormatFloat(float64(d), 'f', -1, 64) }
-
-// sameValue reports whether two number texts are the same number.
-func sameValue(a, b string) bool {
-	x, ok1 := new(big.Rat).SetString(a)
-	y, ok2 := new(big.Rat).SetString(b)
-	return ok1 && ok2 && x.Cmp(y) == 0
-}
-
 // WriteJSONLine writes one compact JSON value and a newline.
 func WriteJSONLine(w io.Writer, v any) error { return writeJSON(w, v, false) }
 
@@ -280,6 +230,10 @@ var templateSafe = []*regexp.Regexp{
 // templateAt is where a template stopped: the action it ran.
 var templateAt = regexp.MustCompile(`executing "[^"]*" at <([^>]*)>: (.*)$`)
 
+// numberTypes are the names of a template's numbers as the reasons show
+// them.
+var numberTypes = strings.NewReplacer("output.whole", "int", "output.decimal", "float64", "output.exact", "float64")
+
 // templateError is a template's run error without a value of the data:
 // the action it stopped at and a reason that holds no value.
 func templateError(err error) error {
@@ -287,6 +241,9 @@ func templateError(err error) error {
 		return nil
 	}
 	m := templateAt.FindStringSubmatch(err.Error())
+	if m != nil {
+		m[2] = numberTypes.Replace(m[2])
+	}
 	if m == nil {
 		return reason("template format: it could not run over the answer (details not shown)")
 	}

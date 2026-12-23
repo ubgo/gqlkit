@@ -31,7 +31,7 @@ const maxFileLines = 600
 
 func TestSourceFilesStaySmall(t *testing.T) {
 	seen := 0
-	for _, dir := range []string{".", "internal/jqx", "internal/output", "../gqlkit/pkg/commandspec", "../gqlkit/pkg/commandgen"} {
+	for _, dir := range []string{".", "internal/jqx", "internal/output", "../gqlkit/pkg/commandspec", "../gqlkit/pkg/jqshape", "../gqlkit/pkg/commandgen"} {
 		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 		if err != nil || len(files) == 0 {
 			t.Fatalf("no Go files in %s (%v)", dir, err)

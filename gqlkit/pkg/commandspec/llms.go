@@ -367,17 +367,14 @@ func (p *llmsPage) output() {
 	jsonFlag, jsonOn := p.flag(FlagJSON)
 	line := "- Piped"
 	if p.pipeIsJSON() {
-		if jsonOn {
-			line += " (or " + jsonFlag + ")"
-		}
-		line += ": compact JSON of the answer"
+		line = p.pipedJSON(jsonFlag, jsonOn)
 	} else {
 		line += ": " + p.pipeFormat()
 		if jsonOn {
 			line += "; " + jsonFlag + ": compact JSON of the answer"
 		}
 	}
-	p.w("%s.\n", line)
+	p.w("%s.\n%s", line, p.rootField())
 	if f, on := p.flag(FlagOutput); on {
 		formats := []string{FormatJSON, FormatTable}
 		if IsTrue(p.l.Output.YAML) {

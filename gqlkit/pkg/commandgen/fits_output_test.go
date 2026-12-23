@@ -52,7 +52,7 @@ var outputPlaces = []outputPlace{
 		return &commandspec.Format{Kind: commandspec.FormatLines, Path: p}
 	})},
 	{"format x: Key", define(func(p string) *commandspec.Format {
-		return &commandspec.Format{Kind: commandspec.FormatKeyValue, Key: p, Value: ".id"}
+		return &commandspec.Format{Kind: commandspec.FormatKeyValue, Key: p, Value: ".id", Style: commandspec.KVPlain}
 	})},
 	{"format x: Value", define(func(p string) *commandspec.Format {
 		return &commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "id", Value: p}

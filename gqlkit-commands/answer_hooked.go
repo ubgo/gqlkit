@@ -78,6 +78,7 @@ func (h hookedCheck) checkHooked(n *answerNode, v any) *misshape {
 				t.MarkAdded(key)
 				continue
 			}
+			k.mark(t, key)
 			if m := h.checkHooked(k, t.Values[key]); m != nil {
 				return m.under(specText("").field(specText(key)))
 			}

@@ -116,8 +116,9 @@ func jqMeaningToken(x any) string {
 // map({id})) and over one item (.[0].id) gives the same values wherever
 // the result is printable. Under --all those are the values of the whole
 // list, worked out from the request alone. A result a format cannot print
-// fails with exit 12 (the request ran), never exit 0 with nothing or exit
-// 2 after sending.
+// fails with exit 12 (the request ran), or with exit 2 and nothing sent
+// where the document shows it, never exit 0 with nothing or exit 2 after
+// sending.
 func TestJQSeesOneValueEverywhere(t *testing.T) {
 	matrix(t)
 	t.Parallel()
@@ -177,8 +178,8 @@ func TestJQSeesOneValueEverywhere(t *testing.T) {
 							}, func(o *Options) { o.Terminal = &Terminal{Out: tty} }, args...)
 							name := fmt.Sprintf("unwrap=%v tty=%v %q", unwrap, tty, args)
 							if r.code != 0 {
-								if r.code != commandspec.ExitOutputFailed {
-									t.Errorf("%s: exit %d, want 0 or 12: %s", name, r.code, r.stderr)
+								if r.code != commandspec.ExitOutputFailed && (r.code != commandspec.ExitUsage || len(s.requests) > 0) {
+									t.Errorf("%s: exit %d, want 0, 12, or 2 with nothing sent: %s", name, r.code, r.stderr)
 								}
 								if f == "json" && !tty {
 									canonCode = r.code
