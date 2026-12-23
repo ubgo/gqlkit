@@ -222,7 +222,9 @@ func unreadAnswer() error {
 
 // await runs a read that Ctrl-C ends. Run turns the signal into a
 // cancelled context, which a read from stdin does not notice: the program
-// would sit there until the person pressed Enter.
+// would sit there until the person pressed Enter. The read may be the app's
+// code (Options.Stdin): a panic in it, or its goroutine's end, is an
+// error, as it is outside execute's reach here.
 func (inv *invocation) await(read func() (string, error)) (string, error) {
 	type answer struct {
 		text string
@@ -233,8 +235,12 @@ func (inv *invocation) await(read func() (string, error)) (string, error) {
 	}
 	got := make(chan answer, 1)
 	go func() {
-		text, err := read()
-		got <- answer{text, err}
+		a := answer{err: panicked()}
+		defer func() {
+			_ = recover()
+			got <- a
+		}()
+		a.text, a.err = read()
 	}()
 	select {
 	case a := <-got:

@@ -483,8 +483,10 @@ func (a *App) writeErrorLine(e *Error, human bool) {
 }
 
 // toStderr writes on the app's stderr, one goroutine at a time and never
-// during a write on stdout: the app may give one writer for both.
+// during a write on stdout: the app may give one writer for both. A writer
+// of the app's that panics is one that fails: nothing is left to say it on.
 func (a *App) toStderr(write func(w io.Writer)) {
+	defer func() { _ = recover() }()
 	a.pipe.between(func() { write(a.errOut) })
 }
 
