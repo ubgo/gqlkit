@@ -74,7 +74,8 @@
           "flag": "limit",
           "arg": "limit",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": "stop after N items"
         },
         {
           "flag": "cursor",
@@ -418,7 +419,8 @@
           "flag": "limit",
           "arg": "limit",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": "stop after N items"
         },
         {
           "flag": "offset",
