@@ -126,6 +126,8 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A word right after a switch that is one of the switch's values (`true`, `false`, or one of the two strings `Arg.Bool` sends) is refused with exit 2, naming the form that says it: `shop tag vip p1 --replace merge` says to give `--replace=false`. It ran with the switch on and sent `merge` as a product id. The rule holds for every switch (an argument's, an inverted one, `--json`, a custom command's, the app's own on the runner's commands), long and short; after `--` the word is a plain word, and any other word stays one (blind test 5, F5).
 - A switch given twice with two values (`--active --active=false`, a custom command's too, the runner's `--all --all=false`) is refused with exit 2, as any one-value flag given twice is; it ran on whichever came last. The same value twice is still taken (blind test 5, F58).
 - With `Flags.Lists.Comma: all`, an item of a list flag that is JSON (an input object, a JSON scalar, an inner list) is no longer cut at its commas: `--sizes '{"w":1,"h":2}'` was refused as bad JSON for every user of such an app (blind test 5, F57).
+- Where `--limit` fills the page-size argument, a page size given in the input object's JSON (`--page-json '{"limit":5}' --all`) or by a handler (`Ctx.CallAll("order list", {"limit": 5})`) is the size of every page; it was ignored for the list's default of 100, which a server with a lower maximum may refuse. `--limit` then only says where to stop (blind test 5, F61).
+- `--limit` past 32 bits is refused with exit 2 where it fills a GraphQL `Int` page size, as the argument's own flag would be; it was sent and the server refused it (blind test 5, F67).
 
 ## [0.1.2] — 2026-12-23
 

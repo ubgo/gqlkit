@@ -167,24 +167,26 @@ func (c *Ctx) prepareCall(what specText, name string, vars map[string]any) (*com
 			return nil, nil, internal(`%s: %s has no argument "%s"`, what, codeName(name), codeName(k))
 		}
 	}
-	var base map[string]any
+	var base *call
 	if r := c.inv.replaced; r != nil && r.c == cmd {
 		// The command this handler replaces: the run's own arguments,
 		// checked before the handler ran, unless vars gives them.
-		base = output.Clone(r.vars).(map[string]any)
+		given := *r.cl
+		given.vars = output.Clone(r.vars).(map[string]any)
+		base = &given
 	}
-	v, secret, err := c.inv.buildVars(nil, cmd, nil, vars, base)
+	cl, err := c.inv.buildVars(nil, cmd, nil, vars, base)
 	if err != nil {
 		return nil, nil, err
 	}
-	doc := cmd.Document
+	cl.doc = cmd.Document
 	if cmd == c.command {
 		// The command this handler replaces: --select is about its answer.
-		if doc, err = c.inv.document(cmd); err != nil {
+		if cl.doc, err = c.inv.document(cmd); err != nil {
 			return nil, nil, err
 		}
 	}
-	return cmd, &call{command: cmd.Name, field: cmd.Field, kind: commandKind(cmd), doc: doc, vars: v, secretVars: secret, sensitive: cmd.Sensitive}, nil
+	return cmd, cl, nil
 }
 
 // DryRun reports whether --dry-run was given; Call and Query then print the

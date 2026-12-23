@@ -252,15 +252,14 @@ func foundNothing(c *commandspec.Command) bool {
 // prepare builds the call of a generated command: the document (with
 // --select applied) and the variables.
 func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args []string) (*call, error) {
-	vars, secret, err := inv.buildVars(cc, c, args, nil, nil)
+	cl, err := inv.buildVars(cc, c, args, nil, nil)
 	if err != nil {
 		return nil, err
 	}
-	doc, err := inv.document(c)
-	if err != nil {
+	if cl.doc, err = inv.document(c); err != nil {
 		return nil, err
 	}
-	return &call{command: c.Name, field: c.Field, kind: commandKind(c), doc: doc, vars: vars, secretVars: secret, sensitive: c.Sensitive}, nil
+	return cl, nil
 }
 
 // document is a command's document with --select applied. A selection that

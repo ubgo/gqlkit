@@ -13,26 +13,27 @@ import (
 // preset (Ctx.Call's vars) wins over everything for the arguments it
 // names; base (the variables of the run of the command a handler
 // replaces) gives the others it holds, as they were checked, so its
-// secrets and lookups are not read or sent again.
-func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args []string, preset, base map[string]any) (map[string]any, map[string]bool, error) {
+// secrets and lookups are not read or sent again. The call it returns
+// lacks only its document.
+func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args []string, preset map[string]any, base *call) (*call, error) {
 	vars := map[string]any{}
 	secret := map[string]bool{}
 	fs := Flags{cc: cc}
 	positional := positionals(c)
 	variadic := len(positional) > 0 && positional[len(positional)-1].Variadic
 	if cc != nil && !variadic && len(args) > len(positional) {
-		return nil, nil, usage("%s takes %s argument(s), got %s", specText(c.Name), figure(len(positional)), figure(len(args)))
+		return nil, usage("%s takes %s argument(s), got %s", specText(c.Name), figure(len(positional)), figure(len(args)))
 	}
 
 	// A secret given in argv is refused before anything else runs
 	// (resolver lookups included), so a refused call sends nothing.
 	if err := inv.admitArgv(fs, c, preset); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	// Two inputs that read stdin are refused before either reads it, so
 	// the error never depends on (or shows) what stdin holds.
 	if err := refuseTwoStdinReaders(fs, c, positional, args, preset); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	// Whole-object flags first, so field flags override their fields.
@@ -46,24 +47,26 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 			secret[a.Name] = true
 		}
 		if err := inv.gather(g, c, a); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 	}
 	inv.seen.secretVars(vars, secret)
 	if err := inv.admitCall(c, vars, g.flagged); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return vars, secret, nil
+	return &call{command: c.Name, field: c.Field, kind: commandKind(c), vars: vars, secretVars: secret, sensitive: c.Sensitive, sized: g.sized}, nil
 }
 
 // gathered is a call's variables as buildVars gathers them, with where
 // they may come from.
 type gathered struct {
-	fs           Flags
-	positional   []*commandspec.Arg
-	args         []string
-	preset, base map[string]any
-	vars         map[string]any
+	fs         Flags
+	positional []*commandspec.Arg
+	args       []string
+	preset     map[string]any
+	base       *call
+	vars       map[string]any
+	sized      bool // call.sized
 	// gave are the input-object variables the person (or a Ctx.Call) gave
 	// whole: what the object holds wins over a field's Source and default.
 	gave map[string]bool
@@ -85,10 +88,12 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 		}
 		setVar(g.vars, a, x)
 		g.gave[a.Var] = g.gave[a.Var] || a.Field == ""
+		g.sized = g.sized || a.Global != ""
 		return nil
 	}
 	if x, ok := baseValue(g.base, g.preset, c, a); ok {
 		setVar(g.vars, a, x)
+		g.sized = g.sized || a.Global != "" && g.base.sized
 		return nil
 	}
 	val, has, err := inv.givenValue(g.fs, a, g.positional, g.args)
@@ -97,6 +102,7 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 	}
 	if !has && err == nil {
 		if a.Field != "" && g.gave[a.Var] && objectSays(g.vars, a) {
+			g.sized = g.sized || a.Global != ""
 			return nil // the object's JSON gave it: no lookup, no prompt, no default
 		}
 		val, has, err = inv.filledValue(a)
@@ -121,7 +127,7 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 
 // baseValue is a's value in base, unless preset gives a's variable (the
 // whole object, or one of its fields).
-func baseValue(base, preset map[string]any, c *commandspec.Command, a *commandspec.Arg) (any, bool) {
+func baseValue(base *call, preset map[string]any, c *commandspec.Command, a *commandspec.Arg) (any, bool) {
 	if base == nil {
 		return nil, false
 	}
@@ -130,7 +136,7 @@ func baseValue(base, preset map[string]any, c *commandspec.Command, a *commandsp
 			return nil, false
 		}
 	}
-	return getVar(base, a)
+	return getVar(base.vars, a)
 }
 
 // positionals are a command's positional arguments in the order taken
@@ -243,7 +249,10 @@ func (inv *invocation) filledValue(a *commandspec.Arg) (any, bool, error) {
 		x, err := inv.resolve(a.Source.Resolve)
 		return x, err == nil, err
 	case a.Global == commandspec.FlagLimit:
-		return inv.g.limit, inv.g.limit > 0, nil
+		if inv.g.limit == 0 {
+			return nil, false, nil
+		}
+		return inv.admitted(a, inValue{way: inData, data: inv.g.limit, label: specText(inv.flagName(commandspec.FlagLimit))})
 	case a.Secret && a.Needed():
 		return inv.askedSecret(a)
 	}

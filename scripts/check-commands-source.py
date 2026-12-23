@@ -90,7 +90,7 @@ WORD_BUDGET = {
     "output.md": 3400,
     "runner.md": 4300,
     "values.md": 2200,
-    "paging.md": 3200,
+    "paging.md": 3230,
     "agents.md": 2100,
     "example-walkthrough.md": 3400,
 }

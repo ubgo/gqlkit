@@ -80,6 +80,10 @@ type call struct {
 	// secretVars are variables shown as [redacted] in --dry-run and hooks.
 	secretVars map[string]bool
 	sensitive  bool
+	// sized says the page size --limit fills (Arg.Global) was given
+	// itself, in the object's JSON or by Ctx.Call: the pages are of that
+	// size.
+	sized bool
 }
 
 // send runs one call through the before hooks, the app's Sender, the after

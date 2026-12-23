@@ -137,6 +137,10 @@ func (p *pager) firstVars() map[string]any { return p.vars(p.pageSize()) }
 // reads from there on, in pages of that size.
 func (p *pager) startAt(vars map[string]any) {
 	n, given := p.inv.pagingInt(vars, p.limitArg)
+	if p.cl.sized && p.limitArg != nil {
+		v, _ := getVar(vars, p.limitArg)
+		n, given = toInt(v)
+	}
 	if !given && p.limited && p.limitArg != nil && p.limitArg.Global == commandspec.FlagLimit {
 		// --limit is this command's page size too: pages of N items.
 		n, given = p.max, true
