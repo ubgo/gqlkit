@@ -209,7 +209,7 @@ func behaviour(m *commandgen.Model) error {
 | `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`): the object must be sent, by it or its field flags, unless a required field flag says so. |
 | `Needs` | the required fields no flag of their own gives | On an input object or list of them: paths at every depth, `[]` per list level (`phones[].number`; `[].sku` in a list argument). Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number`). Not an object a required field flag sends. At most 64 are named. |
 | `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how its innermost value is read. |
-| `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`), read as the flag's text (`7d` at each run); one the flag refuses fails generation. A `Required` argument's is always sent. Help shows both. |
+| `Default`, `SendDefault` | the schema default, not sent | A hook's default is sent without the flag (`SendDefault`), read as its text (`7d` at each run, JSON for a JSON argument); one the flag refuses fails generation. A `Required` argument's is always sent. Help shows both. |
 | `Choices` | enum values | The only values taken, by every way in. Not for a bool, JSON or a file. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |

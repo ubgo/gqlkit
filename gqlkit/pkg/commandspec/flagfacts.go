@@ -173,11 +173,15 @@ func RequiredWhen(l *List, a *Arg) string {
 	if c == nil {
 		return ""
 	}
-	i := slices.IndexFunc(c.Args, func(w *Arg) bool { return w.Var == a.Var && w.Field == "" })
-	if i < 0 {
-		return ""
+	// An object whose own argument a hook took away is sent by its field
+	// flags alone; it is needed always only where one of them is Required.
+	whole := &Arg{Name: a.Var, Var: a.Var}
+	if i := slices.IndexFunc(c.Args, func(w *Arg) bool { return w.Var == a.Var && w.Field == "" }); i >= 0 {
+		whole = c.Args[i]
 	}
-	whole := c.Args[i]
+	if f := l.fieldAt(whole.Type, a.Field); f != nil && !f.Needed() {
+		return "" // the schema has a default for it, which a hook hides
+	}
 	when := sentWhen(c, whole, a.Field)
 	switch when {
 	case "", whole.Name:
@@ -196,17 +200,20 @@ func sentWhen(c *Command, whole *Arg, path string) string {
 			return above
 		}
 	}
-	if whole.Default == nil && strings.HasSuffix(whole.Type, "!") {
+	// Required on the object or on a field of it says it is always sent; a
+	// non-null one without either has a default in the schema, which a hook
+	// may have hidden.
+	if whole.Default == nil && strings.HasSuffix(whole.Type, "!") && (whole.Required || sentByFlag(c, whole, "")) {
 		return ""
 	}
 	return whole.Name
 }
 
 // sentByFlag reports whether a required field flag below the object at
-// path always sends it.
+// path ("" for the argument itself) always sends it.
 func sentByFlag(c *Command, whole *Arg, path string) bool {
 	return c != nil && slices.ContainsFunc(c.Args, func(f *Arg) bool {
-		return f.Var == whole.Var && f.Required && strings.HasPrefix(f.Field, path+".")
+		return f.Var == whole.Var && f.Required && f.Field != "" && (path == "" || strings.HasPrefix(f.Field, path+"."))
 	})
 }
 

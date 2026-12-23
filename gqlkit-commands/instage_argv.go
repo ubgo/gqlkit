@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -78,9 +79,13 @@ func (inv *invocation) switchValue(cc *cobra.Command, f *pflag.Flag, word string
 			}
 		}
 	}
-	if _, ok := matchChoice(yes, word, true); ok {
+	same := func(v string) bool { return strings.EqualFold(v, word) }
+	isYes, isNo := slices.ContainsFunc(yes, same), slices.ContainsFunc(no, same)
+	switch {
+	case slices.Contains(yes, word) || isYes && !isNo:
 		return "true", true
+	case slices.Contains(no, word) || isNo && !isYes:
+		return "false", true
 	}
-	_, ok = matchChoice(no, word, true)
-	return "false", ok
+	return "true or false", isYes // Low, of low and LOW
 }

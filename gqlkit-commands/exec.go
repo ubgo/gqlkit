@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -96,6 +95,7 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 		if err := inv.confirm(c, &call{command: c.Name, secretVars: map[string]bool{}}); err != nil {
 			return err
 		}
+		inv.asked = true
 		return inv.app.handlers[c.Name](ctx)
 	}
 	replaced := c.Custom != nil && c.Custom.Mode == commandspec.ModeReplace
@@ -108,6 +108,7 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 	if err != nil {
 		return err
 	}
+	inv.asked = true
 	if replaced {
 		ctx.Args = p.words
 		inv.replaced = p
@@ -151,7 +152,8 @@ type admitted struct {
 // own Positional words), the variables (the input stage: kinds, one way
 // per argument, required ones), --select, paging, the output format the
 // answer must fill (not for a replaced command, whose handler prints its
-// own value) and the confirmation.
+// own value) and the confirmation. All but the last run before anything is
+// looked up (gatherInTurns).
 func (inv *invocation) admitGenerated(cc *cobra.Command, c *commandspec.Command, words []string, replaced bool) (*admitted, error) {
 	positional := positionals(c)
 	own := 0
@@ -168,23 +170,25 @@ func (inv *invocation) admitGenerated(cc *cobra.Command, c *commandspec.Command,
 	if len(gen) > len(positional) && (len(positional) == 0 || !positional[len(positional)-1].Variadic) {
 		gen = gen[:len(positional)]
 	}
-	cl, err := inv.prepare(cc, c, gen)
+	p := &admitted{c: c, words: inv.positionalWords(cc, c, words)}
+	doc := ""
+	cl, err := inv.buildVars(cc, c, gen, nil, nil, func() (err error) {
+		if doc, err = inv.document(c); err != nil {
+			return err
+		}
+		if p.paged, err = inv.pages(c); err != nil || replaced {
+			return err
+		}
+		if p.out, err = inv.stageFor(c, c.List || p.paged); err != nil {
+			return err
+		}
+		return p.out.beforeSend(doc)
+	})
 	if err != nil {
 		return nil, err
 	}
-	p := &admitted{c: c, cl: cl, vars: output.Clone(cl.vars).(map[string]any), words: inv.positionalWords(cc, c, words)}
-	if p.paged, err = inv.pages(c, cl); err != nil {
-		return nil, err
-	}
-	if !replaced {
-		if p.out, err = inv.stageFor(c, c.List || p.paged); err != nil {
-			return nil, err
-		}
-		if err := p.out.beforeSend(cl.doc); err != nil {
-			return nil, err
-		}
-	}
-	return p, inv.confirm(c, cl)
+	p.cl, p.vars = cl.asks(c, doc), output.Clone(cl.vars).(map[string]any)
+	return p, inv.confirm(c, p.cl)
 }
 
 // sendGenerated sends an admitted run. With --dry-run it prints the
@@ -206,7 +210,7 @@ func (inv *invocation) sendGenerated(p *admitted, mayStream bool) (*Result, erro
 // follows the pages until N items as --all --limit N does (its pages never
 // ask for more than N). --all on a command that is not paged is a usage
 // error.
-func (inv *invocation) pages(c *commandspec.Command, _ *call) (bool, error) {
+func (inv *invocation) pages(c *commandspec.Command) (bool, error) {
 	if inv.g.all {
 		if c.Paging == nil {
 			return false, usage("%s is not paged; %s applies to paged list commands", specText(c.Name), specText(inv.flagName(commandspec.FlagAll)))
@@ -267,20 +271,6 @@ func foundNothing(c *commandspec.Command) bool {
 		c.SelectPlaceholder != "" && !strings.HasSuffix(c.Returns, "!")
 }
 
-// prepare builds the call of a generated command: the document (with
-// --select applied) and the variables.
-func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args []string) (*call, error) {
-	cl, err := inv.buildVars(cc, c, args, nil, nil)
-	if err != nil {
-		return nil, err
-	}
-	doc, err := inv.document(c)
-	if err != nil {
-		return nil, err
-	}
-	return cl.asks(c, doc), nil
-}
-
 // asks gives the call of a generated command its document. The types below
 // the answer's root field go with the command's own document only: a
 // selection a person wrote (--select) has none.
@@ -329,7 +319,7 @@ func (inv *invocation) flagGiven(flag string) bool {
 // confirm asks before a command that has a confirmation; without a
 // terminal and no --yes it stops with exit 10. A confirmation with Match
 // asks for its argument's value typed back (confirmMatch). --dry-run asks
-// nothing; a value given with --confirm is compared all the same, and also
+// nothing and shows the question with each request (printDryRun); a value given with --confirm is compared all the same, and also
 // where the condition does not ask: the caller named what may change.
 func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
 	a := c.MatchArg()
@@ -339,10 +329,11 @@ func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
 			return err
 		}
 	}
-	if inv.g.dryRun {
-		return nil
-	}
 	msg, need, err := inv.confirmMessage(c, cl)
+	if inv.g.dryRun {
+		inv.question = msg
+		return err // the real run fails there too
+	}
 	if err != nil || !need || named {
 		return err
 	}
@@ -361,17 +352,28 @@ func (inv *invocation) confirmNamed(c *commandspec.Command, a *commandspec.Arg, 
 	if v, _ := getVar(cl.vars, a); inv.isPending(v) {
 		return nil
 	}
-	want, err := matchValue(c, a, cl)
-	if err != nil || inv.g.confirm == want {
+	want, err := inv.matchValue(c, a, cl)
+	if err != nil || inv.typedBack(a, inv.g.confirm, want) {
 		return err
 	}
-	return confirmRefused("the %s value does not match %s; nothing was sent", specText(inv.flagName(commandspec.FlagConfirm)), specText(commandspec.MatchLabel(a)))
+	return confirmRefused("the %s value does not match %s; %s", specText(inv.flagName(commandspec.FlagConfirm)), specText(commandspec.MatchLabel(a)), inv.unsent())
 }
 
-// matchValue is a's value, which a confirmation asks to be typed back.
-func matchValue(c *commandspec.Command, a *commandspec.Arg, cl *call) (string, error) {
+// typedBack reports whether the text given is a's value, want: as it is
+// shown, or as a's own flag reads it (prod for PROD, 007 for 7).
+func (inv *invocation) typedBack(a *commandspec.Arg, text, want string) bool {
+	if text == want {
+		return true
+	}
+	v, ok, _ := inv.admitted(a, inValue{way: inText, words: []string{text}})
+	return ok && fmt.Sprint(v) == want
+}
+
+// matchValue is a's value as the server acts on it (asServed: its default
+// where it is left out), which a confirmation asks to be typed back.
+func (inv *invocation) matchValue(c *commandspec.Command, a *commandspec.Arg, cl *call) (string, error) {
 	label := specText(commandspec.MatchLabel(a))
-	v, ok := getVar(cl.vars, a)
+	v, ok := getVar(inv.asServed(c, cl), a)
 	if !ok || v == nil {
 		return "", usage("%s asks for the value of %s typed back to confirm, and it has none", specText(c.Name), label)
 	}
@@ -388,7 +390,7 @@ func matchValue(c *commandspec.Command, a *commandspec.Arg, cl *call) (string, e
 // one it stops with exit 10. Nothing is sent unless the value matches.
 func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, cl *call, msg string) error {
 	label := specText(commandspec.MatchLabel(a))
-	want, err := matchValue(c, a, cl)
+	want, err := inv.matchValue(c, a, cl)
 	if err != nil {
 		return err
 	}
@@ -408,18 +410,31 @@ func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, 
 	typed := strings.TrimSpace(want)
 	if strings.ContainsAny(typed, "\r\n") {
 		if !mounted {
-			return confirmRefused("%s cannot be typed on one line, and the confirm flag is off; nothing was sent", label)
+			return confirmRefused("%s cannot be typed on one line, and the confirm flag is off; %s", label, inv.unsent())
 		}
-		return confirmRefused("%s cannot be typed on one line; pass %s with its value; nothing was sent", label, specText(flag))
+		return confirmRefused("%s cannot be typed on one line; pass %s with its value; %s", label, specText(flag), inv.unsent())
 	}
 	ans, err := inv.promptLine(msg + "\nType " + typed + " to confirm:")
 	if err != nil {
 		return err
 	}
-	if ans != typed {
-		return confirmRefused("not confirmed: what was typed is not the value of %s; nothing was sent", label)
+	if ans != typed && !inv.typedBack(a, ans, want) {
+		return confirmRefused("not confirmed: what was typed is not the value of %s; %s", label, inv.unsent())
 	}
 	return nil
+}
+
+// unsent is what a run that was not confirmed has sent: nothing, or the
+// lookups that filled its arguments; a handler that asks (Ctx.Confirm) may
+// have sent more.
+func (inv *invocation) unsent() specText {
+	switch {
+	case !inv.did.sent.Load():
+		return "nothing was sent"
+	case inv.asked:
+		return "nothing more was sent"
+	}
+	return "only lookups were sent"
 }
 
 // noTerminalYes is the exit-10 error of a confirmation with no terminal
@@ -448,12 +463,12 @@ func (inv *invocation) askYes(msg string, noTTY *Error) error {
 	if a := strings.ToLower(ans); a == "y" || a == "yes" {
 		return nil
 	}
-	return failure(commandspec.CodeConfirmationRequired, commandspec.ExitConfirmationRequired, "not confirmed; nothing was sent")
+	return failure(commandspec.CodeConfirmationRequired, commandspec.ExitConfirmationRequired, "not confirmed; %s", inv.unsent())
 }
 
 // confirmMessage is the filled confirmation text and whether one is needed.
-// The condition (When or If) reads the real variables with the schema's
-// default in place of an argument left out, as the server applies it; the
+// The condition (When or If) reads the real variables as the server acts on
+// them, its defaults in place at every depth (asServed); the
 // text shows a secret as [redacted], since it goes to the terminal and
 // into a dry run, and a placeholder of an argument or value not given and
 // with no default as commandspec.NoValue.
@@ -461,20 +476,9 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 	if c.Confirm == nil {
 		return "", false, nil
 	}
-	vars := withDefaults(c, cl.vars)
-	if c.Confirm.If != nil {
-		if !c.Confirm.If(vars) {
-			return "", false, nil
-		}
-	} else if c.Confirm.When != "" {
-		v, ok, err := jqx.One(c.Confirm.When, vars, nil)
-		if err != nil {
-			// The app's expression failed, not the API: nothing was sent.
-			return "", false, underPrefix(commandspec.CodeInternal, commandspec.ExitAPIError, errPrefix+specText(c.Name)+": Confirm.When: ", err)
-		}
-		if !ok || !jqx.Truthy(v) {
-			return "", false, nil
-		}
+	vars := inv.asServed(c, cl)
+	if asks, err := confirmAsks(c, vars); err != nil || !asks {
+		return "", false, err
 	}
 	msg := c.Confirm.Message
 	if msg == "" {
@@ -501,32 +505,4 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 		}
 	}
 	return fill(msg, all), true, nil
-}
-
-// withDefaults is a copy of a call's variables with each argument left
-// out that has a default (the schema's, or a hook's) set to it: a field of
-// an input object only where the object is sent.
-func withDefaults(c *commandspec.Command, vars map[string]any) map[string]any {
-	out, _ := output.Clone(vars).(map[string]any)
-	if out == nil {
-		out = map[string]any{}
-	}
-	for _, a := range c.Args {
-		if a.Default == nil || a.Source != nil {
-			continue
-		}
-		if _, ok := getVar(out, a); ok {
-			continue
-		}
-		if a.Field != "" {
-			parts := strings.Split(a.Field, ".")
-			parent := &commandspec.Arg{Var: a.Var, Field: strings.Join(parts[:len(parts)-1], ".")}
-			p, _ := getVar(out, parent)
-			if _, isObj := p.(map[string]any); !isObj {
-				continue // the object is not sent: the server applies no field default
-			}
-		}
-		setVar(out, a, output.Clone(a.Default))
-	}
-	return out
 }

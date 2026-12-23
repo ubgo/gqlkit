@@ -207,8 +207,8 @@ func docExits() []docExit {
 	return []docExit{
 		{exit: commandspec.ExitConfirmationRequired, unsent: true, run: shopRun(nil, "order", "cancel", "o1"), claims: []docClaim{
 			{"README.md", "![What an agent sees: "}, {"README.md", "Confirmations (`--yes`, "}, {"agents.md", "without it they "},
-			{"agents.md", "sends nothing and "}, {"example-walkthrough.md", "`todo complete-all` "}, {"getting-started.md", "in a script.** Without a terminal it "},
-			{"hooks.md", "are the arguments' values. Without a terminal it "}, {"hooks.md", "otherwise the command "}, {"llms.txt", "A command marked to confirm sends nothing and "},
+			{"agents.md", "sends nothing (but lookups) and "}, {"example-walkthrough.md", "`todo complete-all` "}, {"getting-started.md", "in a script.** Without a terminal it "},
+			{"hooks.md", "are the arguments' values. Without a terminal it "}, {"hooks.md", "otherwise the command "}, {"llms.txt", "A command marked to confirm is not sent and "},
 		}},
 		{exit: commandspec.ExitConfirmationRequired, unsent: true, run: func(t *testing.T) (int, int) {
 			e := docEnv(t, func(m *commandgen.Model) {

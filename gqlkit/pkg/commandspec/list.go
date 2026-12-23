@@ -93,6 +93,38 @@ func (t *InputType) Field(name string) *InputField {
 	return nil
 }
 
+// fieldAt is the input field at a dotted path of the input object type typ,
+// nil where List.Inputs does not say.
+func (l *List) fieldAt(typ, path string) *InputField {
+	var f *InputField
+	for _, name := range strings.Split(path, ".") {
+		t := l.Inputs[NamedType(typ)]
+		if t == nil {
+			return nil
+		}
+		if f = t.Field(name); f == nil {
+			return nil
+		}
+		typ = f.Type
+	}
+	return f
+}
+
+// unflagged is the input object argument and the path in it that name, a
+// field's path with or without the argument ("spec.ports", "ports"), means
+// for a field the command has no flag for; "" when it means none.
+func (l *List) unflagged(c *Command, name string) (arg, field string) {
+	for _, a := range c.Args {
+		if a.Kind != ArgObject || a.Field != "" {
+			continue
+		}
+		if path := strings.TrimPrefix(name, a.Var+"."); l.fieldAt(a.Type, path) != nil {
+			return a.Var, path
+		}
+	}
+	return "", ""
+}
+
 // NamedType is the type name of a GraphQL type: "ShelfInput" of
 // "[ShelfInput!]!".
 func NamedType(typ string) string { return strings.Trim(typ, "[]!") }
@@ -313,7 +345,9 @@ type Arg struct {
 	// given, read as the flag's text would be: an age ("7d") at each run,
 	// an enum in any case. The generator sets it on every default a hook
 	// changed; a schema default is shown only, since the server applies
-	// it. One the flag would refuse is refused by ValidateList.
+	// it. One the flag would refuse is refused by ValidateList. The
+	// generator has read a hook's texts already: a JSON argument's is the
+	// JSON value it spells, and a text here is that text.
 	SendDefault bool `json:"sendDefault,omitempty"`
 	// Choices are the only values the argument takes: an enum's values, or
 	// what a hook sets on a text, number, time or date argument.
@@ -366,8 +400,12 @@ type Invert struct {
 // request to read, so it takes only Message, asked before its handler.
 type Confirm struct {
 	Message string `json:"message,omitempty"`
-	// When is a jq expression over the request's variables; the question
-	// is asked only when it is truthy.
+	// When is a jq expression over the request's variables: the question is
+	// asked when any of its results is true as jq says it (neither false
+	// nor null), so `.roles[] == "owner"` asks when one role is owner. No
+	// result is no; one that fails refuses the run (exit 1). A variable, an
+	// input field or a field of a list's item left out is there with its
+	// default, as the server acts on it.
 	When string `json:"when,omitempty"`
 	// If is When as a Go function over the request's variables (the
 	// argument names as keys): the question is asked only when it returns
@@ -378,7 +416,9 @@ type Confirm struct {
 	// back to confirm, for a change risky enough that a plain yes is not
 	// enough. --yes does not skip it: without a terminal the run needs
 	// --confirm with the same value (FlagConfirm), else exit 10; another
-	// --confirm value is exit 10 also when the condition does not ask. The
+	// --confirm value is exit 10 also when the condition does not ask. What
+	// is typed is read as the argument's flag is (prod is PROD), and an
+	// argument left out has its default to type back. The
 	// argument is a string, int or enum, not secret, not a list and not
 	// read from a file.
 	Match string `json:"match,omitempty"`

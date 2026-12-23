@@ -301,14 +301,14 @@ func notJSON(label specText, err error) error {
 // readFileArg reads a file argument: a path, "@path", or "-" for stdin.
 func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error) {
 	if s == stdinPath {
-		return inv.readStdin(specText(argLabel(a)))
+		return inv.readStdin(inv.labelOf(a))
 	}
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" {
 		s = strings.TrimPrefix(s, ref)
 	}
 	text, err := inv.readFile(s)
 	if err != nil {
-		return "", usage("%s: cannot read the file", specText(argLabel(a)))
+		return "", usage("%s: cannot read the file", inv.labelOf(a))
 	}
 	inv.seen.text(text)
 	return text, nil
@@ -318,7 +318,7 @@ func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error)
 // file (whole-object flags), or "-" for stdin.
 func (inv *invocation) readRef(a *commandspec.Arg, s string) (string, error) {
 	if s == stdinPath {
-		label := specText(argLabel(a))
+		label := inv.labelOf(a)
 		if err := inv.admitStart(a, label); err != nil {
 			return "", err
 		}
@@ -327,7 +327,7 @@ func (inv *invocation) readRef(a *commandspec.Arg, s string) (string, error) {
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" && strings.HasPrefix(s, ref) {
 		text, err := inv.readFile(strings.TrimPrefix(s, ref))
 		if err != nil {
-			return "", usage("%s: cannot read the file", specText(argLabel(a)))
+			return "", usage("%s: cannot read the file", inv.labelOf(a))
 		}
 		inv.seen.text(text)
 		return text, nil

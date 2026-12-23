@@ -1,0 +1,161 @@
+package commandgen
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math/big"
+	"reflect"
+	"strconv"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
+)
+
+// settleDefault turns a default into plain JSON values. One that is not the
+// schema's was set by a hook and the server does not know it, so the runner
+// sends it, and its text is read here as the argument's flag reads it: help,
+// describe, --dry-run and the request then show one value.
+func (g *generator) settleDefault(a *commandspec.Arg) error {
+	d, err := plainValue(a.Default)
+	if err != nil {
+		return fmt.Errorf("has no JSON form: %w", err)
+	}
+	schema, err := plainValue(g.defaults[a])
+	if err != nil {
+		return err
+	}
+	if d != nil && !reflect.DeepEqual(d, schema) {
+		a.SendDefault = true
+		if d, err = g.asFlagText(a, d); err != nil {
+			return err
+		}
+	}
+	a.Default = d
+	return nil
+}
+
+// asFlagText is a hook's default with its texts read as the argument's
+// flag reads them: a JSON argument's (each item's of a list) is JSON, a
+// list's is split at its commas as the flag's is, and any other is read by
+// its type (typed).
+func (g *generator) asFlagText(a *commandspec.Arg, d any) (any, error) {
+	if a.File {
+		return d, nil // the text the file would hold
+	}
+	if s, isText := d.(string); isText && a.PlainList() {
+		if words := commandspec.ListItems(g.list, a, []string{s}); len(words) != 1 {
+			items := make([]any, len(words))
+			for i, w := range words {
+				items[i] = w
+			}
+			d = items
+		}
+	}
+	if a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject {
+		items, isList := d.([]any)
+		if _, isText := d.(string); isText && a.List {
+			items, isList = []any{d}, true
+		}
+		if !a.List || !isList {
+			items = []any{d}
+		}
+		for i, x := range items {
+			s, isText := x.(string)
+			if !isText {
+				continue
+			}
+			v, err := jsonDefault(s)
+			if err != nil {
+				if !a.Secret {
+					err = fmt.Errorf("%s %w", strconv.Quote(s), err)
+				}
+				return nil, err
+			}
+			items[i] = v
+		}
+		if d = any(items); !a.List || !isList {
+			d = items[0]
+		}
+	}
+	return g.typed(parseType(a.Type), a.Kind, d), nil
+}
+
+// jsonDefault reads the text of a JSON argument's default.
+func jsonDefault(s string) (any, error) {
+	if !json.Valid([]byte(s)) {
+		return nil, errors.New(`is not JSON: a JSON argument's default is read as its flag's text; write text as "\"draft\"", or give a Go value (a map, a slice)`)
+	}
+	v, err := plainValue(json.RawMessage(s))
+	if err == nil && v == nil {
+		err = errors.New("is null, which is no default: leave it out")
+	}
+	return v, err
+}
+
+// typed is a default with the texts in it that stand for a value of
+// another kind (a whole number, true, an enum's value in another case) as
+// that value, at every depth of an input object. What cannot be read stays:
+// commandspec.ValidateList says what is wrong with it. A time keeps its
+// text, which is read at each run (7d).
+func (g *generator) typed(t *ast.Type, kind string, v any) any {
+	if t == nil {
+		return v
+	}
+	switch x := v.(type) {
+	case []any:
+		if t.Elem == nil {
+			return v
+		}
+		for i := range x {
+			x[i] = g.typed(t.Elem, kind, x[i])
+		}
+		return x
+	case map[string]any:
+		def := g.schema.Types[t.Name()]
+		if t.Elem != nil || def == nil || def.Kind != ast.InputObject {
+			return v
+		}
+		for k := range x {
+			if f := def.Fields.ForName(k); f != nil {
+				x[k] = g.typed(f.Type, g.typeKind(f.Type.Name()), x[k])
+			}
+		}
+		return x
+	case string:
+		return g.typedText(t.Name(), kind, x)
+	}
+	return v
+}
+
+// typedText is one text of typed.
+func (g *generator) typedText(name, kind, s string) any {
+	switch kind {
+	case commandspec.ArgEnum:
+		if v, ok := commandspec.MatchChoice(enumValues(g.schema.Types[name]), s, commandspec.IsTrue(g.list.Flags.Enums.CaseInsensitive)); ok {
+			return v
+		}
+	case commandspec.ArgInt, commandspec.ArgFloat, commandspec.ArgBool:
+		v, ok := commandspec.ReadWord(kind, s)
+		if !ok {
+			return s
+		}
+		p, err := plainValue(v)
+		if n, isNumber := v.(json.Number); err != nil || isNumber && !sameNumber(n, p) {
+			return s // digits a float64 does not hold: the runner sends them as written
+		}
+		return p
+	}
+	return s
+}
+
+// sameNumber reports whether a plain value holds a number exactly.
+func sameNumber(n json.Number, p any) bool {
+	f, isFloat := p.(float64)
+	if !isFloat {
+		return true // an int64, or the digits
+	}
+	want, ok := new(big.Rat).SetString(n.String())
+	got, _ := new(big.Rat).SetString(strconv.FormatFloat(f, 'g', -1, 64))
+	return ok && got != nil && want.Cmp(got) == 0
+}

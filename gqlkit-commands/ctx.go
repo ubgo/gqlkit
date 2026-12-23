@@ -132,7 +132,7 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	if cmd == c.command {
 		// The command this handler replaces: its --all and --limit are
 		// about this call, as on the generated command.
-		if paged, err = c.inv.pages(cmd, cl); err != nil {
+		if paged, err = c.inv.pages(cmd); err != nil {
 			return nil, err
 		}
 	}
@@ -189,16 +189,16 @@ func (c *Ctx) prepareCall(what specText, name string, vars map[string]any) (*com
 		given.vars = output.Clone(r.vars).(map[string]any)
 		base = &given
 	}
-	cl, err := c.inv.buildVars(nil, cmd, nil, vars, base)
+	doc := cmd.Document
+	cl, err := c.inv.buildVars(nil, cmd, nil, vars, base, func() (err error) {
+		if cmd == c.command {
+			// The command this handler replaces: --select is about its answer.
+			doc, err = c.inv.document(cmd)
+		}
+		return err
+	})
 	if err != nil {
 		return nil, nil, err
-	}
-	doc := cmd.Document
-	if cmd == c.command {
-		// The command this handler replaces: --select is about its answer.
-		if doc, err = c.inv.document(cmd); err != nil {
-			return nil, nil, err
-		}
 	}
 	return cmd, cl.asks(cmd, doc), nil
 }

@@ -14,8 +14,9 @@ import (
 // names; base (the variables of the run of the command a handler
 // replaces) gives the others it holds, as they were checked, so its
 // secrets and lookups are not read or sent again. The call it returns
-// lacks only its document.
-func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args []string, preset map[string]any, base *call) (*call, error) {
+// lacks only its document. ready holds the caller's own checks of the run
+// (--select, the output format): they run before anything is looked up.
+func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args []string, preset map[string]any, base *call, ready func() error) (*call, error) {
 	defer inv.now.hold(inv.app.now)()
 	vars := map[string]any{}
 	secret := map[string]bool{}
@@ -47,12 +48,8 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 		if a.Secret {
 			secret[a.Name] = true
 		}
-		if err := inv.gather(g, c, a); err != nil {
-			return nil, err
-		}
 	}
-	inv.seen.secretVars(vars, secret)
-	if err := inv.admitCall(c, vars, g.flagged); err != nil {
+	if err := inv.gatherInTurns(g, c, ordered, secret, ready); err != nil {
 		return nil, err
 	}
 	return &call{command: c.Name, field: c.Field, kind: commandspec.CommandKind(c), vars: vars, secretVars: secret, sensitive: c.Sensitive, sized: g.sized}, nil
@@ -73,6 +70,10 @@ type gathered struct {
 	gave map[string]bool
 	// flagged are the field arguments whose own flag gave their value.
 	flagged map[*commandspec.Arg]bool
+	// turn is what may be asked now, and later the arguments left for a
+	// later turn (gatherInTurns).
+	turn  turn
+	later []*commandspec.Arg
 }
 
 // gather puts argument a's value into the call's variables, from the first
@@ -92,6 +93,10 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 			g.sized = g.sized || a.Global != ""
 			return nil // the object's JSON gave it: no lookup, no prompt, no default
 		}
+		if t, err := inv.turnOf(a, g.turn); err != nil || t > g.turn {
+			g.later = append(g.later, a)
+			return err
+		}
 		val, has, err = inv.filledValue(a)
 		if has && a.Field == "" && a.Secret && a.Source == nil {
 			g.gave[a.Var] = true // typed at the prompt
@@ -103,18 +108,23 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 	if has && a.Field != "" && a.Flag != "" && g.fs.Changed(a.Flag) {
 		g.flagged[a] = true
 	}
-	if !has && a.SendDefault {
-		// The app's literal is read as the flag's text would be, at each
-		// run: an age ends today, not on the day of the generation.
-		val, has, err = inv.admitted(a, inValue{way: inData, data: a.Default, label: "the default of " + specText(argLabel(a))})
-		if err != nil {
+	if !has {
+		if val, has, err = inv.defaultValue(a); err != nil || !has {
 			return err
 		}
 	}
-	if has {
-		setVar(g.vars, a, val)
-	}
+	setVar(g.vars, a, val)
 	return nil
+}
+
+// defaultValue is the default the app sends for argument a, if any. It is
+// read as the flag's text would be, at each run: an age ends today, not on
+// the day of the generation.
+func (inv *invocation) defaultValue(a *commandspec.Arg) (any, bool, error) {
+	if !a.SendDefault {
+		return nil, false, nil
+	}
+	return inv.admitted(a, inValue{way: inData, data: a.Default, label: "the default of " + specText(argLabel(a))})
 }
 
 // gatherCalled puts in the value a Ctx.Call variable, or the run it stands
@@ -262,7 +272,7 @@ func (inv *invocation) filledValue(a *commandspec.Arg) (any, bool, error) {
 		}
 		// A list's items follow the rules of its own flag; a list of JSON
 		// is given whole.
-		return inv.admitted(a, inValue{way: inText, words: words, items: a.PlainList()})
+		return inv.admitted(a, inValue{way: inText, words: words, items: a.PlainList(), label: inv.labelOf(a)})
 	case a.Source != nil && a.Source.Resolve != "":
 		if !a.Required && !inv.canResolve(a.Source.Resolve) {
 			return nil, false, nil

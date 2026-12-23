@@ -26,7 +26,7 @@ The examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acm
 
 - Sign in the way the app says (`acme --help`); acme reads its token from `ACME_TOKEN`.
 - Pipe a secret argument to its `--<flag>-stdin` switch. `--<flag> VALUE` is refused.
-- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. One whose confirmation has a `match` takes `--confirm <value>` instead; one that asks only `sometimes` may run at once: `--dry-run` first. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) all accept `-y`.
+- Pass `--yes` to commands that ask; without it they exit 10, unsent. One whose confirmation has a `match` takes `--confirm <value>` instead; one that asks only `sometimes` may run at once: `--dry-run` first. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) all accept `-y`.
 - Read stdout as JSON (piped `--all`: NDJSON), stderr's last line as the JSON error.
 - Branch on the [exit code](#exit-codes).
 - `describe --json` lists every command.
@@ -41,7 +41,7 @@ $ acme echo < /dev/null
 {"code":"usage","message":"no terminal to ask for the message; pass it with --message-stdin","exit":2}
 ```
 
-A command that asks sends nothing and exits 10 without `--yes`:
+A command that asks sends nothing (but lookups) and exits 10 without `--yes`:
 
 ```console
 $ acme todo delete 1 < /dev/null
@@ -156,7 +156,7 @@ A skill is a `SKILL.md`: front matter (`name`, `description`), then instructions
 
 ## Preview with --dry-run
 
-`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the question a command would ask; no URL or headers.
+`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the question the run would ask; no URL or headers.
 
 Each lookup a real run sends is under `lookups`, with its `document`; the variable it fills carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 

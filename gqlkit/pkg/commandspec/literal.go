@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // How a text is read as a kind. The runner reads what a person gives with
@@ -261,17 +263,39 @@ func (ck *checker) word(a *Arg, s string) string {
 // wholeText is a whole number of any length.
 var wholeText = regexp.MustCompile(`^[+-]?\d+$`)
 
+// MatchChoice is the choice s names: the one written exactly so, else, with
+// fold, the one it is in another case. A word that could be two of them
+// (Low, of low and LOW) names none.
+func MatchChoice(choices []string, s string, fold bool) (string, bool) {
+	if slices.Contains(choices, s) {
+		return s, true
+	}
+	found := ""
+	for _, ch := range choices {
+		if !fold || ch == found || !strings.EqualFold(ch, s) {
+			continue
+		}
+		if found != "" {
+			return "", false
+		}
+		found = ch
+	}
+	return found, found != ""
+}
+
 // TakesChoice reports whether s, a text of argument a's kind, is one of its
 // Choices (any text is where it has none): the same value however it is
 // written (05 and 5, an age and the time it means at now), an enum's in any
 // case where the list says so.
 func TakesChoice(l *List, a *Arg, s string, now time.Time) bool {
+	if len(a.Choices) > 0 && a.Kind == ArgEnum {
+		_, ok := MatchChoice(a.Choices, s, IsTrue(l.Flags.Enums.CaseInsensitive))
+		return ok
+	}
 	return len(a.Choices) == 0 || slices.ContainsFunc(a.Choices, func(ch string) bool {
 		switch {
 		case ch == s:
 			return true
-		case a.Kind == ArgEnum:
-			return IsTrue(l.Flags.Enums.CaseInsensitive) && strings.EqualFold(ch, s)
 		case a.Kind == ArgTime || a.Kind == ArgDate:
 			relative := IsTrue(l.Flags.Time.Relative)
 			t, okT := ReadTime(ch, a.Kind, relative, now)
@@ -405,4 +429,34 @@ func SplitItems(comma string, words []string, choices bool) []string {
 		}
 	}
 	return out
+}
+
+// PlainValue is a value written in a schema or a document (a default) as a
+// plain JSON value: an empty list is an empty list, never nil (no value),
+// and a whole number past int64 keeps its digits (json.Number).
+func PlainValue(v *ast.Value) any {
+	if v == nil {
+		return nil
+	}
+	switch v.Kind {
+	case ast.ListValue:
+		out := make([]any, len(v.Children))
+		for i, x := range v.Children {
+			out[i] = PlainValue(x.Value)
+		}
+		return out
+	case ast.ObjectValue:
+		out := make(map[string]any, len(v.Children))
+		for _, x := range v.Children {
+			out[x.Name] = PlainValue(x.Value)
+		}
+		return out
+	}
+	if x, err := v.Value(nil); err == nil {
+		return x
+	}
+	if v.Kind == ast.IntValue {
+		return json.Number(v.Raw)
+	}
+	return v.Raw // a number no float64 holds
 }

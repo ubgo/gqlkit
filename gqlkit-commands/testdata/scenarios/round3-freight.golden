@@ -26,7 +26,7 @@
   | built ⏎(no newline)
 
 ## probe D14: an unknown placeholder fails generation
-  | error: commandgen: command purge-warehouse: Confirm.Message: {idd} names no argument, input field or value of the command; it would print as typed ⏎(no newline)
+  | error: commandgen: command purge-warehouse: Confirm.Message: {idd} names no argument, input field with a flag, or value of the command; it would print as typed ⏎(no newline)
 
 ## probe D19: template file names with a folder
   | error: commandgen: template "../escape.txt": a file name with a folder; every file is written into Config.Output itself, so name it without one ⏎(no newline)

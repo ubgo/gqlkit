@@ -21,11 +21,7 @@ func (g *generator) fillInputs() {
 		for _, fl := range def.Fields {
 			named := fl.Type.Name()
 			f := &commandspec.InputField{Name: fl.Name, Type: fl.Type.String(), Kind: g.typeKind(named), HasDefault: fl.DefaultValue != nil}
-			if fl.DefaultValue != nil {
-				if v, err := fl.DefaultValue.Value(nil); err == nil {
-					f.Default, _ = plainValue(v) // a value the parser made is plain
-				}
-			}
+			f.Default, _ = plainValue(commandspec.PlainValue(fl.DefaultValue)) // plain JSON always reads back
 			f.Choices = enumValues(g.schema.Types[named])
 			if fd := g.schema.Types[named]; fd != nil && fd.Kind == ast.InputObject {
 				f.Kind = commandspec.ArgObject
@@ -35,6 +31,13 @@ func (g *generator) fillInputs() {
 		}
 	}
 	for _, c := range g.list.Commands {
+		// The document's variables too: a hook may have taken away the
+		// argument that is the whole object and kept its fields'.
+		if op := g.operationOf(c.Document); op != nil {
+			for _, v := range op.VariableDefinitions {
+				add(v.Type.Name())
+			}
+		}
 		for _, a := range c.Args {
 			if a.Field == "" {
 				add(commandspec.NamedType(a.Type))

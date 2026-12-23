@@ -45,8 +45,12 @@ func (inv *invocation) standIn(what string) string {
 	return s
 }
 
-// isPending reports whether v is a stand-in this dry run made.
+// isPending reports whether v is a stand-in this dry run made, or stands
+// for a value still to be asked for (withAwaited).
 func (inv *invocation) isPending(v any) bool {
+	if _, waits := v.(awaited); waits {
+		return true
+	}
 	s, ok := v.(string)
 	if !ok || !strings.HasPrefix(s, pendingPrefix) {
 		return false
@@ -74,6 +78,9 @@ type resolvedValue struct {
 	// pending marks a dry run's stand-in ("$fallback") for a value a real run
 	// looks up. It is printed as it is, never read as the argument's kind.
 	pending bool
+	// asked marks a value that is not set and that the app was asked for: it
+	// is asked once.
+	asked bool
 }
 
 // value resolves a named value: its flag, the app's Value, its default,
@@ -128,8 +135,11 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 	}
 	if inv.app.opts.Value != nil {
 		tried = append(tried, "the app's settings")
-		if rv, err := inv.appValue(name); err != nil || rv.set {
-			return rv, tried, err
+		if rv, _ := kept(inv.cache, inv.cache.values, name); !rv.asked {
+			if rv, err := inv.appValue(name); err != nil || rv.set {
+				return rv, tried, err
+			}
+			inv.cache.keepValue(name, resolvedValue{asked: true})
 		}
 	}
 	if v.Default != nil {
@@ -151,7 +161,7 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 			return set(s, ValueFromFallback)
 		}
 	}
-	inv.cache.keepValue(name, resolvedValue{})
+	inv.cache.keepValue(name, resolvedValue{asked: inv.app.opts.Value != nil})
 	return resolvedValue{}, tried, nil
 }
 

@@ -108,9 +108,8 @@ func (g *generator) scalarArg(name, varName, field string, t *ast.Type, def *ast
 		arg.Choices = enumValues(g.schema.Types[named])
 	}
 	if def != nil {
-		if v, err := def.Value(nil); err == nil {
-			arg.Default, g.defaults[arg] = v, v
-		}
+		v := commandspec.PlainValue(def)
+		arg.Default, g.defaults[arg] = v, v
 	}
 	flagBase := name
 	if field != "" && g.cfg.InputObjects.Prefix {
@@ -181,7 +180,7 @@ func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition)
 	}
 	var out []*commandspec.Arg
 	if g.inputLevels() > 0 {
-		out = g.inputFields(a.Name, a.Name, "", def, 1, a.Type.NonNull)
+		out = g.inputFields(a.Name, a.Name, "", def, 1, a.Type.NonNull && a.DefaultValue == nil)
 	}
 	// The object must be sent: a required field flag already says so,
 	// else the whole flag is marked (this flag or its field flags).
@@ -311,6 +310,9 @@ func (g *generator) neededFields(def *ast.Definition, prefix string, level, flag
 	return out
 }
 
+// inputFields are the flags of an input object's fields, down to the levels
+// that become flags. parentRequired says the object is always sent by the
+// person: it is non-null and has no default, as every object above it.
 func (g *generator) inputFields(varName, prefix, fieldPrefix string, def *ast.Definition, level int, parentRequired bool) []*commandspec.Arg {
 	var out []*commandspec.Arg
 	for _, fl := range def.Fields {
@@ -322,7 +324,7 @@ func (g *generator) inputFields(varName, prefix, fieldPrefix string, def *ast.De
 		fd := g.schema.Types[fl.Type.Name()]
 		if fd != nil && fd.Kind == ast.InputObject {
 			if fl.Type.Elem == nil && level < g.inputLevels() {
-				out = append(out, g.inputFields(varName, name, field, fd, level+1, parentRequired && fl.Type.NonNull)...)
+				out = append(out, g.inputFields(varName, name, field, fd, level+1, parentRequired && fl.Type.NonNull && fl.DefaultValue == nil)...)
 			}
 			continue // deeper objects and lists of objects: only through the whole flag
 		}

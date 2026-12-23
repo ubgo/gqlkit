@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"slices"
+
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -51,7 +53,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 		}
 		uses[u] = rv.v
 	}
-	vars, err := inv.docVars(r.Query, uses)
+	vars, err := inv.docVars(r.Query, r.Uses)
 	if err != nil {
 		return nil, err
 	}
@@ -82,8 +84,8 @@ func (inv *invocation) resolve(key string) (any, error) {
 }
 
 // docVars returns the variables a document declares, filled from the
-// given map, else from resolved values of the same name.
-func (inv *invocation) docVars(doc string, from map[string]any) (map[string]any, error) {
+// resolved values of the same name; uses are values that must be set.
+func (inv *invocation) docVars(doc string, uses []string) (map[string]any, error) {
 	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil {
 		return nil, internal("a lookup's document does not parse")
@@ -91,17 +93,16 @@ func (inv *invocation) docVars(doc string, from map[string]any) (map[string]any,
 	vars := map[string]any{}
 	for _, op := range q.Operations {
 		for _, vd := range op.VariableDefinitions {
-			if x, ok := from[vd.Variable]; ok {
-				vars[vd.Variable] = x
+			if _, isValue := inv.list.Values[vd.Variable]; !isValue {
 				continue
 			}
-			if _, isValue := inv.list.Values[vd.Variable]; isValue {
-				rv, err := inv.value(vd.Variable, vd.Type.NonNull)
-				if err != nil {
+			rv, err := inv.value(vd.Variable, needed(vd) || slices.Contains(uses, vd.Variable))
+			if err != nil {
+				return nil, err
+			}
+			if rv.set {
+				if vars[vd.Variable], err = inv.admitLookupVar(vd, rv); err != nil {
 					return nil, err
-				}
-				if rv.set {
-					vars[vd.Variable] = rv.v
 				}
 			}
 		}

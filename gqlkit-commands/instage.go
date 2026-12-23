@@ -32,6 +32,8 @@ import (
 //     every depth (admitInputs), every input-object field as its flag
 //     would be, required arguments and fields at every depth, null where
 //     the type takes none, and a page size below 1.
+//     It runs before anything is looked up, and again on what a lookup
+//     adds (gatherInTurns, turns.go).
 //   - admitTyped (instage_walk.go) is the one walk of a value over its
 //     GraphQL type, for an argument, an input object's field and an api
 //     graphql variable alike: list levels, input objects, null, required
@@ -47,6 +49,8 @@ import (
 //     declares a built-in scalar or an input object of List.Inputs is
 //     admitted as a field of that type, admitVarTypes); admitSelect
 //     checks --select is the contents of one selection set.
+//   - asServed (instage_served.go) is the call as the server acts on it,
+//     its defaults in place at every depth, for a confirmation to judge.
 //   - A replaced or wrapped command's words and variables go through the
 //     same checks as the generated command's, before its Go code runs
 //     (runEntry, admitGenerated).
@@ -175,7 +179,7 @@ func admitSecret(a *commandspec.Arg, s string, way inWay, label specText) (any, 
 	if err != nil {
 		return nil, secretNotJSON(label)
 	}
-	if err := objectOnly(a, v); err != nil {
+	if err := objectOnly(a, v, label); err != nil {
 		return nil, err
 	}
 	return v, nil
@@ -287,7 +291,7 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		}
 		return v, cmp.Or(intRange(a, v, label), inv.amongChoices(a, s, label))
 	case commandspec.ArgEnum:
-		if ch, ok := matchChoice(a.Choices, s, commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)); ok {
+		if ch, ok := commandspec.MatchChoice(a.Choices, s, commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)); ok {
 			return ch, nil
 		}
 		return nil, notAChoice(label, a.Choices)
@@ -306,7 +310,7 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		if err != nil {
 			return nil, notJSON(label, err)
 		}
-		if err := objectOnly(a, v); err != nil {
+		if err := objectOnly(a, v, label); err != nil {
 			return nil, err
 		}
 		return v, nil
@@ -341,16 +345,6 @@ func decodeInput(raw []byte) (any, error) {
 	return output.Exact(v), nil
 }
 
-// matchChoice is the choice s names: exactly, or in any case with fold.
-func matchChoice(choices []string, s string, fold bool) (string, bool) {
-	for _, ch := range choices {
-		if ch == s || fold && strings.EqualFold(ch, s) {
-			return ch, true
-		}
-	}
-	return "", false
-}
-
 // notAChoice refuses a value outside an argument's or a flag's choices.
 func notAChoice(label specText, choices []string) error {
 	choices, more := commandspec.ShownChoices(choices)
@@ -363,11 +357,11 @@ func notAChoice(label specText, choices []string) error {
 
 // objectOnly refuses an input object's JSON that is not an object (null
 // is the object left out).
-func objectOnly(a *commandspec.Arg, v any) error {
+func objectOnly(a *commandspec.Arg, v any, label specText) error {
 	if _, ok := v.(map[string]any); ok || v == nil || a.Kind != commandspec.ArgObject {
 		return nil
 	}
-	return usage("%s takes a JSON object", specText(argLabel(a)))
+	return usage("%s takes a JSON object", label)
 }
 
 // clock is a call's one "now" (buildVars reads it): an age means the same

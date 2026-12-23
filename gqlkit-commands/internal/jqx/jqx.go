@@ -115,14 +115,27 @@ func compile(expr string, names []string) (*gojq.Code, error) {
 // One evaluates expr and returns its single result; ok is false when it
 // yields nothing, more than one value, or null.
 func One(expr string, v any, vars map[string]any) (any, bool, error) {
+	x, results, err := Only(expr, v, vars)
+	return x, x != nil && results == 1, err
+}
+
+// Only is One for a caller that must tell several results from none: x is
+// the single result (nil for null), or nil with how many there were.
+func Only(expr string, v any, vars map[string]any) (x any, results int, err error) {
 	out, err := Run(expr, v, vars)
-	if err != nil {
-		return nil, false, err
+	if len(out) != 1 {
+		return nil, len(out), err
 	}
-	if len(out) != 1 || out[0] == nil {
-		return nil, false, nil
-	}
-	return out[0], true, nil
+	return out[0], 1, err
+}
+
+// Any reads expr as a condition: true when any of its results is true as
+// jq says it (Truthy), false when none is or it yields nothing. One that
+// fails is an error, also after a result: a guard that cannot be worked out
+// is neither yes nor no.
+func Any(expr string, v any, vars map[string]any) (bool, error) {
+	out, err := Run(expr, v, vars)
+	return err == nil && slices.ContainsFunc(out, Truthy), err
 }
 
 // Truthy is jq truthiness: everything but false and null.

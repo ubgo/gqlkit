@@ -388,10 +388,13 @@ var emptyCut = pageEnd{cut: cutEmpty}
 // readPath reads a paging path of a page. A path that fails would read
 // as "no more pages" and cut the list short without a word: a path of field
 // names fails only on an answer of the wrong shape (exit 1, api_error), any
-// other jq may be the app's mistake.
+// other jq may be the app's mistake. More than one result says neither yes
+// nor no, so it is refused too.
 func (p *pager) readPath(plain any, name, path string) (any, error) {
-	v, _, err := jqx.One(path, plain, nil)
+	v, results, err := jqx.Only(path, plain, nil)
 	switch {
+	case err == nil && results > 1:
+		return nil, internal("Paging.%s %s gives %s results; paging reads one", specText(name), specText(path), figure(results))
 	case err == nil:
 		return v, nil
 	case simplePath.MatchString(path):
