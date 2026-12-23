@@ -3,7 +3,6 @@ package commandgen
 import (
 	"errors"
 	"fmt"
-	"reflect"
 	"slices"
 	"sort"
 	"strings"
@@ -119,7 +118,7 @@ func (g *generator) finish() error {
 		for _, a := range c.Args {
 			flagFromMapping(a)
 			if err := g.settleDefault(a); err != nil {
-				return fmt.Errorf("command %s: argument %s: Default: %w", c.Name, a.Name, err)
+				return fmt.Errorf("command %s: argument %s: Default %w", c.Name, a.Name, err)
 			}
 		}
 		g.limitColumns(c)
@@ -168,25 +167,6 @@ func flagFromMapping(a *commandspec.Arg) {
 	case a.Bool != nil && a.Bool.Flag != "":
 		a.Flag = a.Bool.Flag
 	}
-}
-
-// settleDefault turns a default into plain JSON values. One that is not the
-// schema's was set by a hook and the server does not know it, so the runner
-// sends it: help shows it as the default.
-func (g *generator) settleDefault(a *commandspec.Arg) error {
-	d, err := plainValue(a.Default)
-	if err != nil {
-		return err
-	}
-	schema, err := plainValue(g.defaults[a])
-	if err != nil {
-		return err
-	}
-	a.Default = d
-	if d != nil && !reflect.DeepEqual(d, schema) {
-		a.SendDefault = true
-	}
-	return nil
 }
 
 // limitColumns makes a command's default columns again when a hook changed

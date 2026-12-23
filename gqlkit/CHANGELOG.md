@@ -103,6 +103,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - Generation (and `Mount`) refuses two of `Bool`, `Invert` and `File` on one argument: each says how its flag is read, and one of them did nothing without a word.
 - Generation refuses `Choices` on an argument they cannot limit (a bool, JSON, an input object, a file), a choice that is no value of the argument's kind, and one the enum does not have (blind test 6, H3).
 - A field with a schema default is no longer called required. `cols: [C!]! = []` had "required when oc is given" in help, `describe` and `llms.txt` (an empty list read as no default, as did a number past int64), so a caller passed a flag it did not need. A non-null argument or object that has a default itself (`in: In! = {must: 1}`) no longer makes `--in-must` required: the runner refused a call the server takes. A field flag whose object lost its whole flag in a hook says when it is required, as the runner checks it (blind test 7, I1).
+- A hook's `Default` that is text on a JSON or input-object argument is the JSON it spells, as the flag reads it: `Default = "{\"by\":\"cli\"}"` was sent as a string, so the API stored text where the author meant an object. Text that is not JSON (`draft`) fails generation, saying to write `"\"draft\""`; a Go value (a map, a slice) stays as it is. Text for a number, a bool or an enum in another case is stored as the value too, so help, `describe`, `--dry-run` and the request show one value (blind test 7, I7).
 
 ## [0.14.4] — 2026-12-23
 

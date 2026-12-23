@@ -323,7 +323,9 @@ type Arg struct {
 	// given, read as the flag's text would be: an age ("7d") at each run,
 	// an enum in any case. The generator sets it on every default a hook
 	// changed; a schema default is shown only, since the server applies
-	// it. One the flag would refuse is refused by ValidateList.
+	// it. One the flag would refuse is refused by ValidateList. The
+	// generator has read a hook's texts already: a JSON argument's is the
+	// JSON value it spells, and a text here is that text.
 	SendDefault bool `json:"sendDefault,omitempty"`
 	// Choices are the only values the argument takes: an enum's values, or
 	// what a hook sets on a text, number, time or date argument.
