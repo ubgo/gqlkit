@@ -252,13 +252,63 @@ func isNameChar(b byte) bool {
 }
 
 // confirm asks before a command that has a confirmation; without a
-// terminal and no --yes it stops with exit 10.
+// terminal and no --yes it stops with exit 10. A confirmation with Match
+// asks for its argument's value typed back (confirmMatch).
 func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
 	msg, need, err := inv.confirmMessage(c, cl)
-	if err != nil || !need || inv.g.yes {
+	if err != nil || !need {
 		return err
 	}
+	if a := c.MatchArg(); a != nil {
+		return inv.confirmMatch(c, a, cl, msg)
+	}
+	if inv.g.yes {
+		return nil
+	}
 	return inv.askYes(msg, inv.noTerminalYes(c.Name))
+}
+
+// confirmMatch is a confirmation --yes does not skip: --confirm with the
+// argument's value runs the command; else a terminal asks for the value
+// typed back; without one it stops with exit 10. Nothing is sent unless
+// the value matches.
+func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, cl *call, msg string) error {
+	label := commandspec.MatchLabel(a)
+	v, ok := getVar(cl.vars, a)
+	if !ok || v == nil {
+		return usage("%s asks for the value of %s typed back to confirm, and it has none", c.Name, label)
+	}
+	want := fmt.Sprint(v)
+	refused := func(m string) error {
+		return &Error{Code: commandspec.CodeConfirmationRequired, Message: m, Exit: commandspec.ExitConfirmationRequired}
+	}
+	flag, mounted := inv.flagText(commandspec.FlagConfirm)
+	if f := inv.cmd.Flags().Lookup(strings.TrimPrefix(flag, "--")); mounted && f != nil && f.Changed {
+		if inv.g.confirm == want {
+			return nil
+		}
+		return refused("the " + flag + " value does not match " + label + "; nothing was sent")
+	}
+	if inv.noInput() {
+		m := c.Name + " asks for the value of " + label + " typed back; "
+		if mounted {
+			m += "pass " + flag + " with that value to run it without a terminal."
+		} else {
+			m += "run it on a terminal."
+		}
+		if inv.g.yes {
+			m = inv.flagName(commandspec.FlagYes) + " does not skip this confirmation: " + m
+		}
+		return refused(m)
+	}
+	ans, err := inv.promptLine(msg + "\nType " + want + " to confirm:")
+	if err != nil {
+		return err
+	}
+	if ans != want {
+		return refused("not confirmed: what was typed is not the value of " + label + "; nothing was sent")
+	}
+	return nil
 }
 
 // noTerminalYes is the exit-10 message of a confirmation with no terminal

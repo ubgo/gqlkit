@@ -246,7 +246,7 @@ func List() *commandspec.List {
 						Doc:     "Delete it even when orders still name it.",
 					},
 				},
-				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete},
+				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 				Secrets: "mask",
 			},
 			{

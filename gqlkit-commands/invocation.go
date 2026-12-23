@@ -17,6 +17,7 @@ type globals struct {
 	all         bool
 	limit       int
 	yes         bool
+	confirm     string
 	dryRun      bool
 	showSecrets bool
 	noHeaders   bool

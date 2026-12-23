@@ -106,6 +106,7 @@ func FlagFor(set map[string]FlagSetting, flag string) (name, short string, on bo
 
 // RunnerAdds reports whether the runner adds a translation flag to a
 // command: --all and --limit on paged commands, --yes where it confirms,
+// --confirm where a confirmation asks for a value typed back (Match),
 // --show-secrets where the answer has secret fields or --select can ask for
 // one, --select where the answer has fields, --no-headers where a table is
 // possible (tableable); a new custom command (api graphql too) gets all
@@ -132,6 +133,8 @@ func RunnerAddsWith(l *List, c *Command, flag string, set map[string]FlagSetting
 		return c.Paging != nil
 	case FlagYes:
 		return c.Confirm != nil || custom
+	case FlagConfirm:
+		return c.MatchArg() != nil
 	case FlagShowSecrets:
 		return len(c.SecretPaths) > 0 || custom && HasSecretFields(l) || (len(c.SelectSecrets) > 0 && RunnerAddsWith(l, c, FlagSelect, set))
 	case FlagSelect:
@@ -142,18 +145,26 @@ func RunnerAddsWith(l *List, c *Command, flag string, set map[string]FlagSetting
 	return true
 }
 
+// HasMatch reports whether a command of the list has a confirmation that
+// asks for a value typed back (Confirm.Match). Without one no command
+// takes --confirm.
+func HasMatch(l *List) bool {
+	return l != nil && slices.ContainsFunc(l.Commands, func(c *Command) bool { return c.MatchArg() != nil })
+}
+
 // HasSecretFields reports whether the list declares secret answer fields
 // (List.Secrets.Fields). Without one nothing is ever masked: no command
 // gets --show-secrets, and llms.txt and describe say nothing of masking.
 func HasSecretFields(l *List) bool { return l != nil && len(l.Secrets.Fields) > 0 }
 
 // ListTranslationFlags is TranslationFlagList for one list: the flags some
-// command of it can take, so --show-secrets only when HasSecretFields.
-// llms.txt and describe list the app's flags by it.
+// command of it can take, so --show-secrets only when HasSecretFields and
+// --confirm only when a confirmation asks for a value typed back
+// (HasMatch). llms.txt and describe list the app's flags by it.
 func ListTranslationFlags(l *List, set map[string]FlagSetting) []TranslationFlag {
 	var out []TranslationFlag
 	for _, f := range TranslationFlagList(set) {
-		if f.Key == FlagShowSecrets && !HasSecretFields(l) {
+		if f.Key == FlagShowSecrets && !HasSecretFields(l) || f.Key == FlagConfirm && !HasMatch(l) {
 			continue
 		}
 		out = append(out, f)
@@ -208,6 +219,7 @@ func TranslationFlagList(set map[string]FlagSetting) []TranslationFlag {
 		FlagAll:         "follow every page (paged commands)",
 		FlagLimit:       "stop after N items (paged commands)",
 		FlagYes:         "answer yes to confirmations (commands that confirm)",
+		FlagConfirm:     "the value a confirmation asks to be typed back (commands that ask for one)",
 		FlagDryRun:      "print the request, send nothing",
 		FlagShowSecrets: "print secret fields unmasked (commands with secret fields)",
 		FlagNoHeaders:   "tables without a header row (commands with tables)",

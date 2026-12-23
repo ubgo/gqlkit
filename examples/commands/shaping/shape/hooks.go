@@ -56,12 +56,13 @@ func Positions(m *commandgen.Model) error {
 }
 
 // Safety asks before the two mutations that lose data, and only when they
-// would: a forced delete, and an archive of every widget.
+// would: a forced delete, which also asks for the widget's id typed back
+// (--yes does not skip it), and an archive of every widget.
 // ds:def id=shaping-safety-stpyuqf6
 func Safety(m *commandgen.Model) error {
 	return errors.Join(
 		m.Edit("deleteWidget", func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: ForcedDelete}
+			c.Confirm = &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: ForcedDelete, Match: "id"}
 			return nil
 		}),
 		m.Edit("archiveWidgets", func(c *commandspec.Command) error {

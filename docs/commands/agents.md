@@ -26,7 +26,7 @@ The examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acm
 
 - Sign in the way the app says (`acme --help`); acme reads its token from `ACME_TOKEN`.
 - Pass a secret argument through its `--<flag>-stdin` flag. `--<flag> VALUE` is refused.
-- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) every command accepts `-y`; `describe --json` lists any that takes it otherwise under the flag's `except`.
+- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. One whose confirmation has a `match` takes `--confirm <value>` instead. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) every command accepts `-y`; `describe --json` lists any that takes it otherwise under the flag's `except`.
 - Read stdout as JSON (NDJSON with `--all`), and stderr's last line as the JSON error.
 - Branch on the [exit code](#exit-codes), not the message.
 - Run `describe --json` once to learn every command and flag.
@@ -52,7 +52,7 @@ There is no colour and no spinner in a pipe.
 
 ## Output is stable JSON
 
-When stdout is not a terminal, a generated command prints compact JSON of the answer (unless `List.Output.Default.Pipe` or the command's own default names another format, such as `.env` lines; `llms.txt` and `describe --json` say which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation that answers `null` prints `null`; a query for one object answered `null` is exit 5.
+When stdout is not a terminal, a generated command prints compact JSON of the answer (unless the list or the command names another pipe format, such as `.env` lines; `llms.txt` and `describe --json` say which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation that answers `null` prints `null`; a query for one object answered `null` is exit 5.
 
 With `--all`, a [paged](paging.md) list prints one JSON object per line (NDJSON); `--limit N` stops after N items:
 
@@ -72,7 +72,7 @@ $ acme fail --code todo.NOT_FOUND --message "no such todo"
 {"code":"todo.NOT_FOUND","message":"no such todo","exit":5,"path":["fail"]}
 ```
 
-On a terminal a short human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat an argument's value (a format name, command name or file path may be named back):
+On a terminal a human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat an argument's value (but a format, command or file name):
 
 ```console
 $ acme --bogus-flag secretvalue ping
@@ -83,7 +83,7 @@ $ acme help nope
 {"code":"usage","message":"no help topic of that name; run `acme --help` to list the commands","exit":2}
 ```
 
-A proxy's non-GraphQL error body keeps its code and message with `commands.HTTPSender`. A custom command that runs another program may end with that program's exit code and no JSON line.
+With `commands.HTTPSender` a proxy's non-GraphQL error keeps its code and message. A custom command running another program may end with its exit code and no JSON line.
 
 ## Exit codes
 
@@ -92,7 +92,7 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
 | 0 | `ok` | Success. | Read stdout. |
-| 1 | `api_error` | The API refused the request and no mapping is more specific, or the answer is not GraphQL. Also code `hook_failed` (an app hook failed), `paging_loop` (`--all` met a next cursor it had already followed) and `internal` (the app's Go code is wrong). | Read `message`. |
+| 1 | `api_error` | The API refused the request (no mapping is more specific), or the answer is not GraphQL. Also code `hook_failed` (an app hook failed), `paging_loop` (`--all` met a next cursor it had already followed) and `internal` (the app's Go code is wrong). | Read `message`. |
 | 2 | `usage` | A bad command line, a missing value, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
 | 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |
@@ -101,13 +101,13 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 | 7 | `rate_limited` | HTTP 429 or a mapped code. | Wait, then retry. |
 | 8 | `unavailable` | Server unreachable, timeout, HTTP 5xx. | Retry later. |
 | 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
-| 10 | `confirmation_required` | No `--yes` without a terminal, or the answer was no. | Re-run with `--yes` if intended. |
+| 10 | `confirmation_required` | No `--yes` (or right `--confirm`) without a terminal, or the answer was no. | Re-run with the flag the message names, if intended. |
 | 11 | `partial` | Data and errors came back; the data is printed. | Use the data, report the errors. |
 | 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
 | 130 | `interrupted` | Ctrl-C, also at a prompt ([output](example-walkthrough.md#errors-and-exit-codes)). | |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
-The runner itself does not retry; retries belong to the app's sender.
+The runner never retries; the app's sender may.
 
 ## Discover commands with describe
 

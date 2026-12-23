@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=6 repo=gqlkit commit=9f68791 scanned_at=2026-12-23T05:40:46Z
+# docsync refs format=2 extract=6 repo=gqlkit commit=2efbd4e scanned_at=2026-12-23T05:53:59Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 header-686qr8zv	gqlkit	docs/commands/example-walkthrough.md	69	block	block		d5bcb6b85d41e9c82fd7e6ec536c35046cef6c93dcd641e60000708fada73b74			id=header-686qr8zv
 inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	294	block	block	9afe552f9da12ffac64d0d03069c93d14da6bb5ce88be5063c9990ab2cb17adb	8c5d973bfd165f9bf0200ea820aee1054ff1982a907bc3dfaad7d565bdd8c397			id=inputs-5a9zjvkd
@@ -17,15 +17,15 @@ shaping-names-vhuznjwr	gqlkit	docs/commands/hooks.md	123	block	block		15c933f85c
 shaping-positions-meudztve	gqlkit	docs/commands/hooks.md	180	block	block		743d564e4682fc62a2ab9759f3c27b0bce9fab2841a98dc6c5af5ef00fb24f84			id=shaping-positions-meudztve
 shaping-safety-stpyuqf6	gqlkit	docs/commands/hooks.md	206	block	block		0e5493da6faaca40277a81f25353316192547cbf76affea2d52c6bea4a3a271a			id=shaping-safety-stpyuqf6
 shaping-forceddelete-6pf4kxcy	gqlkit	docs/commands/hooks.md	225	block	block		e166910b150ad20ac389b9af16ef238494cb51bec2406c43e4a1f5eb39463663			id=shaping-forceddelete-6pf4kxcy
-shaping-trim-s8f9bu74	gqlkit	docs/commands/hooks.md	255	block	block		05bc8b05c12508e95100a3c72724b0c312cd1615ff5da1800ca9c7db09a4aa21			id=shaping-trim-s8f9bu74
-shaping-documents-bvbfazk9	gqlkit	docs/commands/hooks.md	302	block	block		f47f00f37a82f55fe9a6f6dee4ee33e25f89ef42756c79fbd58db35945d48c1f			id=shaping-documents-bvbfazk9
-shaping-commandsmarkdown-gbaagf3b	gqlkit	docs/commands/hooks.md	326	block	block		2b79ac8bd1a8a6948847dc088f81b3049ea7fad4cce8f2ef9cf77c153a08fe4f			id=shaping-commandsmarkdown-gbaagf3b
-shaping-options-y7es6nwr	gqlkit	docs/commands/hooks.md	360	block	block		1610b6815b77163ef472d2a980b69f786372a3dab572dc58f36c1b926fd2718c			id=shaping-options-y7es6nwr
-shaping-newapp-p4esbppe	gqlkit	docs/commands/hooks.md	383	block	block		3a088634d351d2ef1ca2cc78508bd467cf897ec2c353010f84901f3010f491b7			id=shaping-newapp-p4esbppe
-shaping-dropdeleteid-vpevbhrj	gqlkit	docs/commands/hooks.md	421	block	block		0627d2c688d1d51a928e2b07d440d48c53e6773fd69313e8c1b0001e9215ee8b			id=shaping-dropdeleteid-vpevbhrj
-shaping-nameclash-y9yhsaus	gqlkit	docs/commands/hooks.md	438	block	block		a5d2846840176edd1df8169f9f440f95cabdd27a52d8843b9ba7c9b49af2f4a8			id=shaping-nameclash-y9yhsaus
-shaping-importwithouthelp-76zytfjp	gqlkit	docs/commands/hooks.md	456	block	block		6bd3afbf54dc87c682fa4528acc2c8ce0bf342251fa4f3fea602299e6cee18bb			id=shaping-importwithouthelp-76zytfjp
-shaping-badnoflag-h8en58bp	gqlkit	docs/commands/hooks.md	480	block	block		d9ac51745debc61709a6da736db999a3e26d51f1632a2c5f540af6b2c81a503a			id=shaping-badnoflag-h8en58bp
+shaping-trim-s8f9bu74	gqlkit	docs/commands/hooks.md	259	block	block		05bc8b05c12508e95100a3c72724b0c312cd1615ff5da1800ca9c7db09a4aa21			id=shaping-trim-s8f9bu74
+shaping-documents-bvbfazk9	gqlkit	docs/commands/hooks.md	306	block	block		f47f00f37a82f55fe9a6f6dee4ee33e25f89ef42756c79fbd58db35945d48c1f			id=shaping-documents-bvbfazk9
+shaping-commandsmarkdown-gbaagf3b	gqlkit	docs/commands/hooks.md	330	block	block		2b79ac8bd1a8a6948847dc088f81b3049ea7fad4cce8f2ef9cf77c153a08fe4f			id=shaping-commandsmarkdown-gbaagf3b
+shaping-options-y7es6nwr	gqlkit	docs/commands/hooks.md	364	block	block		1610b6815b77163ef472d2a980b69f786372a3dab572dc58f36c1b926fd2718c			id=shaping-options-y7es6nwr
+shaping-newapp-p4esbppe	gqlkit	docs/commands/hooks.md	387	block	block		3a088634d351d2ef1ca2cc78508bd467cf897ec2c353010f84901f3010f491b7			id=shaping-newapp-p4esbppe
+shaping-dropdeleteid-vpevbhrj	gqlkit	docs/commands/hooks.md	425	block	block		0627d2c688d1d51a928e2b07d440d48c53e6773fd69313e8c1b0001e9215ee8b			id=shaping-dropdeleteid-vpevbhrj
+shaping-nameclash-y9yhsaus	gqlkit	docs/commands/hooks.md	442	block	block		a5d2846840176edd1df8169f9f440f95cabdd27a52d8843b9ba7c9b49af2f4a8			id=shaping-nameclash-y9yhsaus
+shaping-importwithouthelp-76zytfjp	gqlkit	docs/commands/hooks.md	460	block	block		6bd3afbf54dc87c682fa4528acc2c8ce0bf342251fa4f3fea602299e6cee18bb			id=shaping-importwithouthelp-76zytfjp
+shaping-badnoflag-h8en58bp	gqlkit	docs/commands/hooks.md	484	block	block		d9ac51745debc61709a6da736db999a3e26d51f1632a2c5f540af6b2c81a503a			id=shaping-badnoflag-h8en58bp
 jsonlook-v7v4j4ud	gqlkit	docs/commands/output.md	72	block	block		20b2d00303dde0fa1ac30a8938688ca8d8eeef77ba42ad7c6bca869824d6f91b			id=jsonlook-v7v4j4ud
 variabletable-7rmspu3p	gqlkit	docs/commands/output.md	118	block	block		1ec2c8ea5e08b89b3b79a94254ca45917244233811fc482542595ee3bf5d654f			id=variabletable-7rmspu3p
 environments-762ckzv6	gqlkit	docs/commands/output.md	134	block	block		00ced0a850363a6e109ce0eac25db83c8516154b972316f5a2d406ebbff58c49			id=environments-762ckzv6
@@ -68,7 +68,7 @@ custom-rotatekey-389qb98a	gqlkit	docs/commands/runner.md	445	block	block		02544b
 custom-out-rotate-key-fh8yfd97	gqlkit	docs/commands/runner.md	474	block	block		55a02c2513077a919976a2b2eefebbbfc4834370888ba1d87018e1c2825c5a8a			id=custom-out-rotate-key-fh8yfd97 title=output
 custom-out-rotate-key-no-yes-qm8uzarv	gqlkit	docs/commands/runner.md	483	block	block		4fd4b1d48c464902a6bfc8be79adc588730ef49fc842ad08a7559e420588936a			id=custom-out-rotate-key-no-yes-qm8uzarv title=output
 custom-out-exec-missing-9wrmqp9y	gqlkit	docs/commands/runner.md	526	block	block		bf7ab6c2914827e7f60b1a8d80580026e0636c1da8dd83b1ed2b8292f24f8211			id=custom-out-exec-missing-9wrmqp9y title=output
-custom-out-export-help-csbu7dnk	gqlkit	docs/commands/runner.md	558	block	block	4d6e39f8e7cd682bcea698f9ea9286a6a493a7a1c9650ef8b04625059fc4742c	3e2543718cbb8ec12d7b066490574fe3c8550b6ac1f3346a994ace0a2366bb55			id=custom-out-export-help-csbu7dnk title=output
+custom-out-export-help-csbu7dnk	gqlkit	docs/commands/runner.md	558	block	block	c94794ea6686714e5a6add9025d78b14fcca922b1daf2c35cf02f481901e93fc	3e2543718cbb8ec12d7b066490574fe3c8550b6ac1f3346a994ace0a2366bb55			id=custom-out-export-help-csbu7dnk title=output
 custom-out-export-hag4uxsw	gqlkit	docs/commands/runner.md	580	block	block		75400e202d6051d565d8651b2e07b62351961bfbc0000656793ce3c7c5e3faa6			id=custom-out-export-hag4uxsw title=output
 custom-out-clash-value-ca7jh2vh	gqlkit	docs/commands/runner.md	593	block	block		3fb1b6c0f8fc926e601ce657011064c3fa33aea3499854329ad7bd8fd65298b2			id=custom-out-clash-value-ca7jh2vh title=output
 custom-out-clash-translation-wzf62nee	gqlkit	docs/commands/runner.md	603	block	block		12a48b5bb0b59ff988cd9d57d7bbc68478df0090c0ec6c51ca1673a251f10931			id=custom-out-clash-translation-wzf62nee title=output

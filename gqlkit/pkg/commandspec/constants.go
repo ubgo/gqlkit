@@ -35,6 +35,10 @@ const (
 // ArgKindValues lists every argument kind.
 var ArgKindValues = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgEnum, ArgTime, ArgDate, ArgJSON, ArgObject}
 
+// MatchKinds are the argument kinds Confirm.Match may name: a name or
+// an id a person can type back.
+var MatchKinds = []string{ArgString, ArgInt, ArgEnum}
+
 // ScalarKinds are the kinds a custom scalar may map to (commandgen.Config.Scalars).
 var ScalarKinds = []string{ArgString, ArgInt, ArgFloat, ArgBool, ArgTime, ArgDate, ArgJSON}
 
@@ -239,13 +243,16 @@ var ExitNames = map[int]string{
 // (commands.Options.Flags); every other flag (host, profile, token) is the
 // app's own.
 const (
-	FlagOutput      = "output"
-	FlagJSON        = "json"
-	FlagJQ          = "jq"
-	FlagSelect      = "select"
-	FlagAll         = "all"
-	FlagLimit       = "limit"
-	FlagYes         = "yes"
+	FlagOutput = "output"
+	FlagJSON   = "json"
+	FlagJQ     = "jq"
+	FlagSelect = "select"
+	FlagAll    = "all"
+	FlagLimit  = "limit"
+	FlagYes    = "yes"
+	// FlagConfirm takes the value a confirmation with Confirm.Match asks
+	// to be typed back, for a run without a terminal.
+	FlagConfirm     = "confirm"
 	FlagDryRun      = "dry-run"
 	FlagShowSecrets = "show-secrets"
 	FlagNoHeaders   = "no-headers"
@@ -254,7 +261,7 @@ const (
 
 // GlobalFlagValues lists every translation flag (help excluded), the names
 // a generated argument's flag may not take.
-var GlobalFlagValues = []string{FlagOutput, FlagJSON, FlagJQ, FlagSelect, FlagAll, FlagLimit, FlagYes, FlagDryRun, FlagShowSecrets, FlagNoHeaders}
+var GlobalFlagValues = []string{FlagOutput, FlagJSON, FlagJQ, FlagSelect, FlagAll, FlagLimit, FlagYes, FlagConfirm, FlagDryRun, FlagShowSecrets, FlagNoHeaders}
 
 // LlmsFile is the llms.txt page commandgen writes beside the code
 // (Agents.LlmsTxt; "" turns it off).

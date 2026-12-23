@@ -39,7 +39,7 @@ func sharedState() map[string]any {
 		"FormatKindValues": commandspec.FormatKindValues, "GlobalFlagValues": commandspec.GlobalFlagValues, "EverywhereFlags": commandspec.EverywhereFlags, "HintConfirmVerbs": commandspec.HintConfirmVerbs,
 		"HintSecretWords": commandspec.HintSecretWords, "KVStyleValues": commandspec.KVStyleValues, "KindValues": commandspec.KindValues,
 		"ModeValues": commandspec.ModeValues, "PagingStyleValues": commandspec.PagingStyleValues, "PagingValues": commandspec.PagingValues,
-		"PrettyValues": commandspec.PrettyValues, "ScalarKinds": commandspec.ScalarKinds,
+		"MatchKinds": commandspec.MatchKinds, "PrettyValues": commandspec.PrettyValues, "ScalarKinds": commandspec.ScalarKinds,
 		"SecretsValues": commandspec.SecretsValues, "TimeValues": commandspec.TimeValues,
 	}
 }

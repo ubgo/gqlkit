@@ -23,7 +23,8 @@ The runner adds these to generated commands (and to a bare group that runs its l
 | `--dry-run` | every generated command | Print the request; send nothing ([details](agents.md#preview-with---dry-run)). |
 | `--all` | paged commands | Follow every page. |
 | `--limit N` | paged commands | Stop after N items. |
-| `-y, --yes` | commands that confirm, custom commands; every command with `Everywhere` | Answer yes to confirmations. |
+| `-y, --yes` | commands that confirm, custom commands; every command with `Everywhere` | Answer yes to confirmations, but not to a value typed back. |
+| `--confirm VALUE` | commands whose confirmation asks for a value typed back (`Confirm.Match`) | That value, without a terminal; another is exit 10. |
 | `--show-secrets` | answers that have, or `--select` can ask for, secret fields; custom commands and `api graphql` when the list declares `Secrets.Fields`. With none declared, no command, and `llms.txt` and `describe` say nothing of masking | Print secret fields unmasked. |
 | `--no-headers` | commands that can print a table, custom commands | Tables without a header row. |
 
@@ -48,7 +49,7 @@ app := commands.MustMount(root, cmdlist.List(), commands.Options{
 
 `Everywhere` on `FlagYes` puts `-y, --yes` on every command, the app's own and `describe` too (a no-op where nothing asks); a command's own flag of that name or short form wins, `Run` repeats it for commands added after `Mount`, and `describe` names the exceptions.
 
-`Mount` fails on a clash with a flag of the app's root, a `Name` that is not a plain flag name (`"--q"`; give it without the dashes), a `Short` that is not one ASCII letter or digit, two translation flags with one name or short form once the defaults are counted (`FlagJSON: {Name: "dry-run"}` while `--dry-run` keeps its name, `FlagLimit: {Short: "o"}` while `--output` keeps `-o`), and `--help` or `-h`, which are cobra's. The generator refuses the same `Config.Flags`. `describe` shows the names the app chose; so does the generated `llms.txt` when `gen/main.go` gets the same settings.
+`Mount` fails on a clash with a flag of the app's root, a `Name` that is not a plain flag name (`"--q"`), a `Short` that is not one ASCII letter or digit, two translation flags with one name or short form once the defaults are counted (`FlagLimit: {Short: "o"}` while `--output` keeps `-o`), and cobra's `--help` or `-h`. The generator refuses the same `Config.Flags`. `describe` shows the names the app chose; so does the generated `llms.txt` when `gen/main.go` gets the same settings.
 
 ## Share the flag settings with Mount
 

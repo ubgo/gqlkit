@@ -16,6 +16,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `--show-secrets` is mounted on custom commands and `api graphql` only when the app declares secret fields.
 
 ### Added
+- A confirmation can ask for an argument's value typed back (`Confirm.Match`), for a change a plain yes should not cover: at a terminal the person types the value, anything else cancels with exit 10; `--yes` does not skip it; without a terminal only `--confirm <value>` with the same value runs the command, so a script or an agent must name exactly what it changes. `--confirm` is a translation flag (`FlagConfirm`) on those commands only, renamed, turned off or moved aside by a clash as the others. Help, `describe --json` (the confirmation's `match`) and `llms.txt` say so.
 - A positional argument keeps its flag as a second way in: `run-job abc` and `run-job --id abc` send the same, and giving both is exit 2 naming the argument; a variadic list keeps its list flag. Help, `describe --json` (the flag with `positional`) and `llms.txt` show both. Before, `m.Positional` dropped the flag, so a script that passed `--id` was refused.
 - `describe --json` lists each command's `runnerFlags` and the groups; `describe --json COMMAND` describes any mounted command (a group, a built-in, the app's own).
 - A group shows its `List.GroupSummaries` line in help.

@@ -258,6 +258,41 @@ type Confirm struct {
 	// true. It wins over When. It must be a top-level function of an
 	// importable package: the generator writes a reference to it.
 	If ConfirmFunc `json:"-"`
+	// Match names an argument (Arg.Name) whose value the person types
+	// back to confirm, for a change risky enough that a plain yes is not
+	// enough. --yes does not skip it: without a terminal the run needs
+	// --confirm with the same value (FlagConfirm), else exit 10. The
+	// argument is a string, int or enum, not secret and not a list.
+	Match string `json:"match,omitempty"`
+}
+
+// MatchLabel is how a confirmation with Match names its argument to the
+// person: "ID (or --id)" for a positional with a flag, "ID" for a
+// positional, "--id" for a flag, else its name.
+func MatchLabel(a *Arg) string {
+	switch {
+	case a.Positional > 0 && a.Flag != "":
+		return EnvName(a.Name) + " (or --" + a.Flag + ")"
+	case a.Positional > 0:
+		return EnvName(a.Name)
+	case a.Flag != "":
+		return "--" + a.Flag
+	}
+	return a.Name
+}
+
+// MatchArg is the argument a confirmation with Match asks to be typed
+// back, or nil.
+func (c *Command) MatchArg() *Arg {
+	if c.Confirm == nil || c.Confirm.Match == "" {
+		return nil
+	}
+	for _, a := range c.Args {
+		if a.Name == c.Confirm.Match {
+			return a
+		}
+	}
+	return nil
 }
 
 // ConfirmFunc decides from a command's variables whether to ask.

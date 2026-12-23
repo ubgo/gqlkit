@@ -161,7 +161,7 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 	})
 	add(commandspec.FlagJSON, func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (same as -o json)") })
 	add(commandspec.FlagJQ, func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") })
-	inv.fittingFlags(fs, c, add)
+	inv.fittingFlags(cc, c, add)
 	if len(errs) > 0 {
 		return errors.New(strings.Join(errs, "; "))
 	}
@@ -171,8 +171,9 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 // fittingFlags adds the translation flags that go only where they fit.
 // Where each goes is commandspec.RunnerAddsWith, which llms.txt and
 // describe read too (a flag the app set Everywhere goes on every command).
-func (inv *invocation) fittingFlags(fs *pflag.FlagSet, c *commandspec.Command, add func(flag string, define func(name, short string))) {
+func (inv *invocation) fittingFlags(cc *cobra.Command, c *commandspec.Command, add func(flag string, define func(name, short string))) {
 	g := &inv.g
+	fs := cc.Flags()
 	fits := func(flag string) bool { return commandspec.RunnerAddsWith(inv.list, c, flag, inv.app.opts.Flags) }
 	if fits(commandspec.FlagSelect) {
 		add(commandspec.FlagSelect, func(n, s string) {
@@ -187,6 +188,13 @@ func (inv *invocation) fittingFlags(fs *pflag.FlagSet, c *commandspec.Command, a
 	}
 	if fits(commandspec.FlagYes) {
 		add(commandspec.FlagYes, func(n, s string) { fs.BoolVarP(&g.yes, n, s, false, "answer yes to confirmations") })
+	}
+	if a := c.MatchArg(); a != nil && fits(commandspec.FlagConfirm) {
+		help := "the value of " + commandspec.MatchLabel(a) + ", typed back to confirm"
+		if yes, ok := inv.mounted[cc][commandspec.FlagYes]; ok {
+			help += " (--" + yes + " does not skip it)"
+		}
+		add(commandspec.FlagConfirm, func(n, s string) { fs.StringVarP(&g.confirm, n, s, "", help) })
 	}
 	add(commandspec.FlagDryRun, func(n, s string) { fs.BoolVarP(&g.dryRun, n, s, false, "print the request and send nothing") })
 	if fits(commandspec.FlagShowSecrets) {

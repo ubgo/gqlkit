@@ -15,6 +15,7 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 - `--all`: follow every page (paged commands)
 - `--limit`: stop after N items (paged commands)
 - `-y, --yes`: answer yes to confirmations (commands that confirm)
+- `--confirm`: the value a confirmation asks to be typed back (commands that ask for one)
 - `--dry-run`: print the request, send nothing
 - `--no-headers`: tables without a header row (commands with tables)
 
@@ -70,7 +71,7 @@ Delete a widget.
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag: The widget's id.
 - `--force` bool: Delete it even when orders still name it.
 
-Asks before running; pass --yes without a terminal (else exit 10).
+Asks before running: type the value of ID (or --id) back to confirm; without a terminal pass --confirm with that value (else exit 10). --yes does not skip it.
 
 ### `shop widget get ID`
 

@@ -73,7 +73,7 @@ type Options struct {
 	Value ValueFunc
 	// Flags renames, shortens or turns off translation flags, keyed by
 	// their default names (commandspec.FlagOutput, FlagJSON, FlagJQ,
-	// FlagSelect, FlagDryRun, FlagAll, FlagLimit, FlagYes,
+	// FlagSelect, FlagDryRun, FlagAll, FlagLimit, FlagYes, FlagConfirm,
 	// FlagShowSecrets, FlagNoHeaders). Everywhere on FlagYes mounts --yes
 	// (and -y) on every command, so scripts can always pass it: the
 	// generated ones, the root, groups, describe, api, cobra's help and

@@ -252,7 +252,18 @@ func (p *llmsPage) runnerFlags(c *Command) {
 	if len(renamed) > 0 {
 		p.w("%s.\n\n", strings.Join(renamed, "; "))
 	}
-	if c.Confirm != nil {
+	if a := c.MatchArg(); a != nil {
+		line := "Asks before running: type the value of " + MatchLabel(a) + " back to confirm; without a terminal "
+		if cf := here(FlagConfirm); cf != "" {
+			line += "pass " + cf + " with that value (else exit 10)."
+		} else {
+			line += "it ends with exit 10."
+		}
+		if yes := here(FlagYes); yes != "" {
+			line += " " + yes + " does not skip it."
+		}
+		p.w("%s\n\n", line)
+	} else if c.Confirm != nil {
 		if yes := here(FlagYes); yes != "" {
 			p.w("Asks before running; pass %s without a terminal (else exit 10).\n\n", yes)
 		} else {

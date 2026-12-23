@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -60,7 +61,7 @@ type Query {
   found("a name" name: String!): [Found!]!
   old("which" id: ID!): Thing @deprecated(reason: "use thing")
   user("one spelling" user_id: ID, "another" userId: ID): Thing
-  reserved("a" output: String!, "b" json: Boolean, "c" jq: String, "d" select: String, "e" dry_run: Boolean, "f" yes: Boolean, "g" all: Boolean, "h" limit: Int, "i" help: String, "j" show_secrets: Boolean, "k" no_headers: Boolean): Thing!
+  reserved("a" output: String!, "b" json: Boolean, "c" jq: String, "d" select: String, "e" dry_run: Boolean, "f" yes: Boolean, "g" all: Boolean, "h" limit: Int, "i" help: String, "j" show_secrets: Boolean, "k" no_headers: Boolean, "l" confirm: Boolean): Thing!
   token("which" id: ID!): String!
   undocumented(x: Int): String
 }
@@ -130,7 +131,7 @@ var matrixOps = []matrixOp{
 	{field: "user", target: "userId", leaves: []matrixLeaf{leaf("user_id", "1", "1"), leaf("userId", "2", "2")}, sel: thingSel, get: true},
 	{field: "reserved", target: "output", leaves: []matrixLeaf{
 		need(leaf("output", "o", "o")), leaf("json", "true", true), leaf("jq", "q", "q"), leaf("select", "s", "s"), leaf("dry_run", "true", true), leaf("yes", "false", false),
-		leaf("all", "true", true), leaf("limit", "1500", 1500.0), leaf("help", "h", "h"), leaf("show_secrets", "true", true), leaf("no_headers", "true", true),
+		leaf("all", "true", true), leaf("limit", "1500", 1500.0), leaf("help", "h", "h"), leaf("show_secrets", "true", true), leaf("no_headers", "true", true), leaf("confirm", "true", true),
 	}, sel: thingSel},
 	{field: "token", target: "id", leaves: []matrixLeaf{need(leaf("id", "7", "7"))}},
 	{field: "undocumented", leaves: []matrixLeaf{leaf("x", "4", 4.0)}, undocumented: true},
@@ -161,7 +162,7 @@ var matrixDims = []struct {
 	{"prefix", []string{"off", "on"}},
 	{"scalars", []string{"typed", "none"}},
 	{"arg", []string{"plain", "positional", "positional-flag", "secret", "filled", "resolved", "resolved-hidden", "default", "file", "short", "flag", "hidden"}},
-	{"confirm", []string{"none", "always", "when-true", "when-false", "if-false"}},
+	{"confirm", []string{"none", "always", "when-true", "when-false", "if-false", "match", "match-wrong", "match-none"}},
 	{"hidden", []string{"no", "yes"}},
 	{"output", []string{"none", "columns", "func", "format-flag", "default-yaml", "define"}},
 	{"secrets", []string{"none", "mask", "show"}},
@@ -219,9 +220,9 @@ var matrixFlags = map[string]map[string]FlagName{
 	"renamed": {
 		commandspec.FlagOutput: {Name: "fmt", Short: "F"}, commandspec.FlagJSON: {Name: "compact"}, commandspec.FlagJQ: {Name: "query"},
 		commandspec.FlagSelect: {Name: "pick"}, commandspec.FlagDryRun: {Name: "preview"}, commandspec.FlagYes: {Name: "force", Short: "f"},
-		commandspec.FlagShowSecrets: {Name: "reveal"}, commandspec.FlagNoHeaders: {Name: "bare"},
+		commandspec.FlagShowSecrets: {Name: "reveal"}, commandspec.FlagNoHeaders: {Name: "bare"}, commandspec.FlagConfirm: {Name: "really"},
 	},
-	"some-off": {commandspec.FlagJSON: {Off: true}, commandspec.FlagJQ: {Off: true}, commandspec.FlagSelect: {Off: true}},
+	"some-off": {commandspec.FlagJSON: {Off: true}, commandspec.FlagJQ: {Off: true}, commandspec.FlagSelect: {Off: true}, commandspec.FlagConfirm: {Off: true}},
 	// --yes on every command: a row that passes it where nothing asks
 	// must run as without it.
 	"yes-everywhere": {commandspec.FlagYes: {Everywhere: true}},
@@ -341,6 +342,10 @@ func (c matrixCase) hook(m *commandgen.Model) error {
 			cmd.Confirm = &commandspec.Confirm{When: "true"}
 		case "when-false":
 			cmd.Confirm = &commandspec.Confirm{When: ".nothing"}
+		case "match", "match-wrong", "match-none":
+			// The argument the row changes, typed back (G53); a row with
+			// none names one that is not there, which generation refuses.
+			cmd.Confirm = &commandspec.Confirm{Message: "Sure?", Match: cmp.Or(c.op.target, "nothing")}
 		}
 		if c.is("custom", "wrap") {
 			cmd.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap}
@@ -522,10 +527,16 @@ type matrixRun struct {
 	show, yes    bool
 	compact      bool // --json was given
 	args         []string
+	// A confirmation with Match: whether its argument has a value, what
+	// the person types at the prompt ("" when nothing), and whether the
+	// right value was given (typed or --confirm).
+	matchHas bool
+	typed    string
+	matchOK  bool
 }
 
 // runner adds the translation flags of the row that the command has.
-func (c matrixCase) runner(l *commandspec.List) matrixRun {
+func (c matrixCase) runner(l *commandspec.List, vars map[string]any, stdin string) matrixRun {
 	cmd := l.Commands[0]
 	own := commandspec.OwnFlags(l, cmd)
 	var r matrixRun
@@ -577,6 +588,23 @@ func (c matrixCase) runner(l *commandspec.List) matrixRun {
 	r.show = c.is("show-secrets", "yes") && give(commandspec.FlagShowSecrets)
 	// A secret is read from stdin, so the question needs --yes.
 	r.yes = (c.is("yes", "yes") || c.arg("secret")) && give(commandspec.FlagYes)
+	if a := cmd.MatchArg(); a != nil {
+		v, ok := getVar(vars, a)
+		r.matchHas = ok && v != nil
+		answer := fmt.Sprint(v)
+		if c.is("confirm", "match-wrong") {
+			answer += "-not"
+		}
+		switch {
+		case c.is("confirm", "match-none"):
+			r.typed = "y"
+		case c.is("terminal", "yes") && stdin == "":
+			// Typed at the prompt; stdin read by an input leaves none.
+			r.typed, r.matchOK = answer, c.is("confirm", "match")
+		default:
+			r.matchOK = give(commandspec.FlagConfirm, answer) && c.is("confirm", "match")
+		}
+	}
 	return r
 }
 
@@ -597,8 +625,17 @@ func (c matrixCase) unmasked(r matrixRun) bool {
 // asks reports whether the command asks before it sends. A handler that
 // replaces a command decides that itself.
 func (c matrixCase) asks() bool {
-	return c.is("confirm", "always", "when-true") && !c.is("custom", "replace")
+	return (c.is("confirm", "always", "when-true") || c.matching()) && !c.is("custom", "replace")
 }
+
+// matching reports whether the row's confirmation asks for its argument
+// typed back (Confirm.Match).
+func (c matrixCase) matching() bool { return c.is("confirm", "match", "match-wrong", "match-none") }
+
+// matchRefused reports whether generation must refuse the row's Match: the
+// command has no such argument (none to change, or only in the whole-object
+// flag), or it is secret.
+func (c matrixCase) matchRefused() bool { return c.matching() && (!c.changed() || c.arg("secret")) }
 
 var errMatrix = errors.New("no route to the server")
 
@@ -621,7 +658,15 @@ func (c matrixCase) exit(r matrixRun) int {
 			return exits[fail] // hooks run around the lookup too
 		}
 	}
-	if c.asks() && !r.yes && c.is("terminal", "no") {
+	if c.asks() && c.matching() {
+		// --yes does not skip it (G53).
+		switch {
+		case !r.matchHas:
+			return commandspec.ExitUsage
+		case !r.matchOK:
+			return commandspec.ExitConfirmationRequired
+		}
+	} else if c.asks() && !r.yes && c.is("terminal", "no") {
 		return commandspec.ExitConfirmationRequired
 	}
 	if fail == "null" {
@@ -757,6 +802,12 @@ func (c matrixCase) run(t *testing.T, schema *ast.Schema, sdl string) (*commandg
 	cfg := c.config()
 	cfg.Schema, cfg.Output, cfg.Package = []string{sdl}, filepath.Join(filepath.Dir(sdl), "cmdlist"), "cmdlist"
 	res, err := commandgen.Build(cfg, c.options()...)
+	if c.matchRefused() {
+		if err == nil || !strings.Contains(err.Error(), "Confirm.Match") {
+			return nil, fmt.Errorf("a Match on no argument or a secret one was not refused: %w", err)
+		}
+		return nil, nil
+	}
 	if c.op.undocumented && c.is("help", "required") && !c.is("hidden", "yes") && c.dropped() == "" {
 		if err == nil || !strings.Contains(err.Error(), "--x has no help") {
 			return nil, fmt.Errorf("RequireHelp: %w", err)
@@ -786,8 +837,11 @@ func (c matrixCase) run(t *testing.T, schema *ast.Schema, sdl string) (*commandg
 	}
 	l := fresh()
 	args, stdin, vars := c.line(l)
-	r := c.runner(l)
-	if c.is("terminal", "yes") && stdin == "" {
+	r := c.runner(l, vars, stdin)
+	switch {
+	case c.is("terminal", "yes") && stdin == "" && r.typed != "":
+		stdin = r.typed + "\n"
+	case c.is("terminal", "yes") && stdin == "":
 		stdin = "y\n"
 	}
 	var hookSaw []string
@@ -895,7 +949,7 @@ func (c matrixCase) check(t *testing.T, s *modelServer, r matrixRun, got result,
 			sent = &s.requests[i]
 		}
 	}
-	if got.code == commandspec.ExitConfirmationRequired || c.is("fail", "before", "before-exit") || c.is("fail", "lookup", "after") && c.arg("resolved") {
+	if got.code == commandspec.ExitConfirmationRequired || got.code == commandspec.ExitUsage && c.matching() || c.is("fail", "before", "before-exit") || c.is("fail", "lookup", "after") && c.arg("resolved") {
 		if sent != nil || got.stdout != "" {
 			return errors.New("sent or printed something after a refusal")
 		}

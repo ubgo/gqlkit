@@ -256,6 +256,7 @@ func (ck *checker) command(c *Command) {
 		ck.bad("%s: Document does not contain the text %q, so --select would send the document unchanged; build the selection from SelectPlaceholder (\"{ \" + c.SelectPlaceholder + \" }\") or use Model.Select", key, c.SelectionText())
 	}
 	ck.positionals(key, c)
+	ck.confirmMatch(key, c)
 	ck.commandFlags(key, c)
 	if o := c.Output; o != nil {
 		ck.short(key+": Output.FormatShort", o.FormatShort)
@@ -296,6 +297,30 @@ func (ck *checker) commandFlags(key string, c *Command) {
 
 // positionals checks that positions count from 1 with no gap, and that
 // only the last takes the rest.
+// confirmMatch checks Confirm.Match: an argument of the command that a
+// person can type back (a string, int or enum; not secret, not a list), on
+// a command the runner confirms itself (an added command confirms in its
+// handler).
+func (ck *checker) confirmMatch(key string, c *Command) {
+	if c.Confirm == nil || c.Confirm.Match == "" {
+		return
+	}
+	key += ": Confirm.Match"
+	a := c.MatchArg()
+	switch {
+	case c.Custom != nil && c.Custom.Mode == ModeAdd:
+		ck.bad("%s: an added command confirms in its handler (Ctx.Confirm), so Match would ask nothing", key)
+	case a == nil:
+		ck.bad("%s: the command has no argument named %q", key, c.Confirm.Match)
+	case a.Secret:
+		ck.bad("%s: argument %s is secret; typing it back would show it", key, a.Name)
+	case a.List:
+		ck.bad("%s: argument %s is a list; name one value to type back", key, a.Name)
+	case !slices.Contains(MatchKinds, a.Kind):
+		ck.bad("%s: argument %s is %s; only a string, int or enum (a name or an id) can be typed back", key, a.Name, a.Kind)
+	}
+}
+
 func (ck *checker) positionals(key string, c *Command) {
 	at := map[int]*Arg{}
 	for _, a := range c.Args {

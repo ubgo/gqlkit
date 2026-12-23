@@ -204,13 +204,13 @@ $ go run . widget tag sale w1 w2 --jq 'map({id, tags})'
 `Command.Confirm` asks a question before the request is sent. An unconditional question on every delete trains people to type `--yes`, so both questions here ask only when the call loses data: `When` is a jq expression over the variables, `If` the same test as a Go function (it wins over `When`):
 
 <!-- ds:block id=shaping-safety-stpyuqf6 -->
-**Safety** · [`examples/commands/shaping/shape/hooks.go:61-72`](../../examples/commands/shaping/shape/hooks.go#L61-L72)
+**Safety** · [`examples/commands/shaping/shape/hooks.go:62-73`](../../examples/commands/shaping/shape/hooks.go#L62-L73)
 
 ```go
 func Safety(m *commandgen.Model) error {
 	return errors.Join(
 		m.Edit("deleteWidget", func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: ForcedDelete}
+			c.Confirm = &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: ForcedDelete, Match: "id"}
 			return nil
 		}),
 		m.Edit("archiveWidgets", func(c *commandspec.Command) error {
@@ -220,10 +220,10 @@ func Safety(m *commandgen.Model) error {
 	)
 }
 ```
-<!-- /ds:block hash=0e5493 -->
+<!-- /ds:block hash=1576e1 -->
 
 <!-- ds:block id=shaping-forceddelete-6pf4kxcy -->
-**ForcedDelete** · [`examples/commands/shaping/shape/hooks.go:77-80`](../../examples/commands/shaping/shape/hooks.go#L77-L80)
+**ForcedDelete** · [`examples/commands/shaping/shape/hooks.go:78-81`](../../examples/commands/shaping/shape/hooks.go#L78-L81)
 
 ```go
 func ForcedDelete(vars map[string]any) bool {
@@ -233,13 +233,17 @@ func ForcedDelete(vars map[string]any) bool {
 ```
 <!-- /ds:block hash=e16691 -->
 
-The generator writes a reference to `ForcedDelete` into the generated code, which is why it is an exported top-level function of an importable package. `{id}` and `{color}` in the message are the arguments' values. Without a terminal the runner never waits: it exits 10 unless `--yes` is given, and `--dry-run` shows the question it would ask:
+The generated code calls `ForcedDelete`, so it is an exported top-level function of an importable package. `{id}` and `{color}` are the arguments' values. Without a terminal it exits 10 unless `--yes` is given; `--dry-run` shows the question.
+
+`Match: "id"` asks for the id typed back, which `--yes` does not skip; without a terminal [`--confirm`](flags.md) gives it:
 
 ```
 $ go run . widget delete w2
 true
 $ go run . widget delete w2 --force
-{"code":"confirmation_required","message":"widget delete changes data; pass --yes to run it without a terminal.","exit":10}
+{"code":"confirmation_required","message":"widget delete asks for the value of ID (or --id) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
+$ go run . widget delete w2 --force --confirm w2
+true
 $ go run . widget delete w2 --force --dry-run
 {"operation":"deleteWidget","kind":"mutation","document":"mutation($id: ID!, $force: Boolean = false) { deleteWidget(id: $id, force: $force) }","variables":{"force":true,"id":"w2"},"confirm":"Delete widget w2 and the orders that name it?"}
 $ go run . widget archive --color BLUE
@@ -253,7 +257,7 @@ $ go run . widget archive --color BLUE --older_than_days 0 --dry-run
 Some commands should not be in help, some should not exist, and some flags make no sense on one command:
 
 <!-- ds:block id=shaping-trim-s8f9bu74 -->
-**Trim** · [`examples/commands/shaping/shape/hooks.go:87-107`](../../examples/commands/shaping/shape/hooks.go#L87-L107)
+**Trim** · [`examples/commands/shaping/shape/hooks.go:88-108`](../../examples/commands/shaping/shape/hooks.go#L88-L108)
 
 ```go
 func Trim(m *commandgen.Model) error {
@@ -300,7 +304,7 @@ $ go run . report sales --period 7d --jq .
 `Command.Document` is the GraphQL document the command sends. A hook may write its own; the generator checks it against the schema. Here the get gets an operation name, so the server's logs show `WidgetGet`:
 
 <!-- ds:block id=shaping-documents-bvbfazk9 -->
-**Documents** · [`examples/commands/shaping/shape/hooks.go:113-118`](../../examples/commands/shaping/shape/hooks.go#L113-L118)
+**Documents** · [`examples/commands/shaping/shape/hooks.go:114-119`](../../examples/commands/shaping/shape/hooks.go#L114-L119)
 
 ```go
 func Documents(m *commandgen.Model) error {
@@ -324,7 +328,7 @@ $ go run . widget get w1 --select 'id name' --dry-run
 `Templates(texts...)` adds Go templates after the built-in ones. A `{{define}}` named like a file is rendered with the model and written beside the code; this one writes a command table for the repository:
 
 <!-- ds:block id=shaping-commandsmarkdown-gbaagf3b -->
-**CommandsMarkdown** · [`examples/commands/shaping/shape/hooks.go:123-130`](../../examples/commands/shaping/shape/hooks.go#L123-L130)
+**CommandsMarkdown** · [`examples/commands/shaping/shape/hooks.go:124-131`](../../examples/commands/shaping/shape/hooks.go#L124-L131)
 
 ```go
 const CommandsMarkdown = `{{define "COMMANDS.md"}}# {{.App.Name}} commands
@@ -474,7 +478,7 @@ A misspelt translation flag in `NoFlags`, caught by the checks after the hooks:
 
 ```
 $ go run ./gen -mistake bad-noflag
-gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, json, jq, select, all, limit, yes, dry-run, show-secrets, no-headers
+gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, json, jq, select, all, limit, yes, confirm, dry-run, show-secrets, no-headers
 ```
 
 <!-- ds:block id=shaping-badnoflag-h8en58bp -->
