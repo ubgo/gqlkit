@@ -533,7 +533,7 @@ func waitsForItself(circle []waitKey) *Error {
 		name := k.name
 		switch k.kind {
 		case waitResolver:
-			name = resolveCommand + name
+			name = commandspec.ResolveCommand + name
 		case waitDocument, waitPrint:
 			continue // on the way, but no name of the list's
 		}

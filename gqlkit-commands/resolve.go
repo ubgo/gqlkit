@@ -63,7 +63,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 		keep(inv.cache, inv.cache.resolved, key, any(x))
 		return x, nil
 	}
-	ans, err := inv.send(inv.admitRaw(resolveCommand+key, commandspec.KindQuery, r.Query, vars))
+	ans, err := inv.send(inv.admitRaw(commandspec.ResolveCommand+key, commandspec.KindQuery, r.Query, vars))
 	if err != nil {
 		return nil, err
 	}

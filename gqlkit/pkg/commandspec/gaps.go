@@ -20,6 +20,11 @@ const (
 	APIFlagVarStdin  = "var-stdin"
 	// BuiltinAPIGraphQL is the full name of the raw API command.
 	BuiltinAPIGraphQL = BuiltinAPI + " graphql"
+	// LookupCommand and ResolveCommand (with the argument's key after it)
+	// are the names a lookup's request goes by, for hooks and Send: a
+	// value's fallback or a Query lookup, and an argument's Resolve.
+	LookupCommand  = "lookup"
+	ResolveCommand = "resolve "
 )
 
 // clashPrefixPattern keeps a clash name a plain long flag.
