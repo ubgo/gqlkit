@@ -46,11 +46,11 @@ A number is sent with every digit typed. Forms JSON lacks are sent as the number
 
 ## Text
 
-Text is sent byte for byte, a NUL and a byte order mark in it included; a secret read from stdin loses one last newline, a file argument none. Text that is not UTF-8 is refused from every source, since JSON cannot carry it; convert it first (`iconv -f latin1 -t utf-8`). A byte order mark before JSON is skipped. JSON from stdin whose first character starts none is refused there, the rest unread.
+Text is sent byte for byte, a NUL and a byte order mark in it included; a secret read from stdin loses one last newline, a file argument none. Text that is not UTF-8 is refused from every source, since JSON cannot carry it; convert it first (`iconv -f latin1 -t utf-8`). A byte order mark before JSON is skipped. JSON from stdin whose first character starts none is refused there, the rest unread, also while the stream stays open.
 
 An enum value or a choice is taken in any case (`--role admin` is `ADMIN`), unless the app turned that off. Written exactly it is always that value; `Low`, where the enum has both `low` and `LOW`, is refused.
 
-Reading stops at a limit, so `/dev/zero` cannot fill the memory: 4 MB (4194304 bytes) for a secret that is no JSON and for a typed answer, 256 MB (268435456 bytes) for other input and files. Longer input is exit 2, nothing sent.
+Reading stops at a limit, so `/dev/zero` cannot fill the memory: 4 MB (4194304 bytes) for a secret that is no JSON and a typed answer, 256 MB (268435456 bytes) for the rest. Longer input is exit 2.
 
 ## What the JSON of an input object holds
 

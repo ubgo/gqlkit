@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -210,46 +209,24 @@ func secretNotJSON(label specText) error {
 	return usage("%s takes JSON; what it read is not JSON (not shown: it is secret)", label)
 }
 
-// jsonHead is how much of a JSON input is looked at before the rest is
-// read.
-const jsonHead = 512
-
 // admitStart looks at the start of stdin before a's JSON is read from it,
 // and refuses one whose first character cannot begin a JSON value: no more
-// is read (a stream may be big, or never end). Any other start is let
-// through: it may be JSON, or another message says better what is wrong.
+// is read (a stream may be big, never end, or be a terminal's).
 func (inv *invocation) admitStart(a *commandspec.Arg, label specText) error {
 	if !takesJSON(a) {
 		return nil
 	}
-	inv.prompting.Lock()
-	if inv.stdinTaken != nil {
-		inv.prompting.Unlock()
-		return nil
-	}
-	head, err := inv.await(func() (string, error) {
-		// What stops it (the end, a read error) is met again by readStdin.
-		b, _ := inv.reader().Peek(jsonHead)
-		return string(b), nil
-	})
-	inv.prompting.Unlock()
-	if err != nil {
+	head, starts, err := inv.jsonStart()
+	if err != nil || starts {
 		return err
 	}
-	start := strings.TrimLeft(strings.TrimPrefix(head, byteOrderMark), " \t\r\n")
-	for i, r := range start {
-		if r == utf8.RuneError && (len(head) < jsonHead || len(start)-i >= utf8.UTFMax) {
-			return nil // not UTF-8, unless the look cut a character
-		}
-	}
-	if start == "" || strings.IndexByte("{[\"-0123456789tfn", start[0]) >= 0 {
-		return nil
-	}
 	if a.Secret {
-		return secretNotJSON(label)
+		return cmp.Or(utf8Text(specText("--"+a.Flag+"-stdin"), head), secretNotJSON(label))
 	}
-	_, size := utf8.DecodeRuneInString(start)
-	_, err = decodeInput([]byte(head[:len(head)-len(start)+size]))
+	if err := utf8Text(label, head); err != nil {
+		return err
+	}
+	_, err = decodeInput([]byte(head))
 	return notJSON(label, err)
 }
 

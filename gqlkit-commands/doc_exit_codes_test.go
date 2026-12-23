@@ -323,10 +323,10 @@ func docExits() []docExit {
 			{"output.md", "`-o table` is refused with "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--jq", ".["), claims: []docClaim{
-			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list), is "},
+			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list, `test(\"(\")`), is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "--jq", ".name"), claims: []docClaim{
-			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list), is "},
+			{"output.md", "or a `--jq` that does not parse or fails over every possible answer (`.name` of a list, `test(\"(\")`), is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "items", "-o", "names"), claims: []docClaim{
 			{"output.md", "a range over one object) is refused with "},

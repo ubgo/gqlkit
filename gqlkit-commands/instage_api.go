@@ -21,8 +21,8 @@ var graphQLName = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
 // admitVars reads api graphql's variables: each --var NAME=VALUE and the
 // one --var-stdin NAME reads from stdin. NAME is a GraphQL variable name,
 // given once. A value is text where the document declares its variable a
-// String, an ID or a scalar the app says is text (so "1234" stays the text it is), else the JSON value it
-// parses as, else text; admitVarTypes checks it against the type. A
+// String, an ID or a scalar of kind string (so "1234" stays the text it
+// is), else the JSON value it parses as, else text; admitVarTypes checks it against the type. A
 // variable the document passes to a secret argument of the list (or to an
 // input object whose secret field its JSON holds) is refused on --var:
 // argv is visible to other users and shell history; --var-stdin takes it.
@@ -62,9 +62,21 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	if _, twice := vars[stdinVar]; twice {
 		return nil, usage("--%s and --%s both give the variable%s; give it once", specText(commandspec.APIFlagVar), specText(commandspec.APIFlagVarStdin), userWord(stdinVar))
 	}
-	text, err := inv.readStdin(specText("--"+commandspec.APIFlagVarStdin), inv.app.limits.input)
-	if err != nil {
-		return nil, err
+	text, starts := "", true
+	var err error
+	if inv.isInputVar(q, stdinVar) {
+		// One that is no JSON is refused for its start, as it would be whole.
+		if text, starts, err = inv.jsonStart(); err != nil {
+			return nil, err
+		}
+		if err := utf8Text(specText("--"+commandspec.APIFlagVarStdin), text); err != nil {
+			return nil, err
+		}
+	}
+	if starts {
+		if text, err = inv.readStdin(specText("--"+commandspec.APIFlagVarStdin), inv.app.limits.input); err != nil {
+			return nil, err
+		}
 	}
 	text = trimNewline(text)
 	stdinVars := map[string]any{stdinVar: varValue(list, q, stdinVar, text)}
@@ -85,6 +97,15 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	}
 	vars[stdinVar] = stdinVars[stdinVar]
 	return vars, nil
+}
+
+// isInputVar reports whether the document declares variable name an input
+// object the list knows, or a list of them: nothing but JSON gives one.
+func (inv *invocation) isInputVar(q *ast.QueryDocument, name string) bool {
+	return q != nil && slices.ContainsFunc(q.Operations, func(op *ast.OperationDefinition) bool {
+		vd := op.VariableDefinitions.ForName(name)
+		return vd != nil && inv.list.Inputs[vd.Type.Name()] != nil
+	})
 }
 
 // varKinds are the kinds of GraphQL's built-in scalars, as a variable of
