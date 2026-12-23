@@ -14,7 +14,7 @@ import (
 
 // inputInv is a run whose stdin is in, on a terminal.
 func inputInv(ctx context.Context, in io.Reader) *invocation {
-	return newInvocation(&App{list: &commandspec.List{}, in: in, errOut: io.Discard, opts: Options{Terminal: &Terminal{In: true}}}, ctx)
+	return newInvocation(&App{list: &commandspec.List{}, in: in, errOut: io.Discard, pipe: &closedOut{w: io.Discard}, opts: Options{Terminal: &Terminal{In: true}}}, ctx)
 }
 
 // TestCtrlCEndsARead (regression): Ctrl-C cancels the run's context, which

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf16"
 	"unicode/utf8"
 
@@ -26,13 +27,16 @@ import (
 // the run knows as secret, and the answers (variables sent, data got back
 // or printed). The answers are walked only when an error needs it.
 type seen struct {
+	// mu guards every field: the goroutines of a handler write them, and
+	// an error or an after hook reads them.
+	mu      sync.Mutex
 	words   []string
 	texts   []string
 	secrets []string
 	answers []any
 	// docs are the documents sent, whose field names an error's path
 	// repeats.
-	docs []string
+	docs docSet
 	// path is the commands the argv words named, root first (Run sets it
 	// before the error line): those words are names, not values.
 	path []*cobra.Command
@@ -42,6 +46,8 @@ type seen struct {
 
 // ran sets the path of the command the argv words named.
 func (s *seen) ran(cmd *cobra.Command) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for c := cmd; c != nil; c = c.Parent() {
 		s.path = append([]*cobra.Command{c}, s.path...)
 	}
@@ -49,7 +55,35 @@ func (s *seen) ran(cmd *cobra.Command) {
 
 // secret records a value the run knows as secret (a secret argument read
 // from stdin or a prompt, a secret field of the variables).
-func (s *seen) secret(v string) { s.secrets = append(s.secrets, v) }
+func (s *seen) secret(v string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !slices.Contains(s.secrets, v) {
+		s.secrets = append(s.secrets, v)
+	}
+}
+
+// text records what stdin, a file or a prompt gave.
+func (s *seen) text(v string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.texts = append(s.texts, v)
+}
+
+// answer records a value sent, got back or printed. It is read later, and
+// by another goroutine: what the app may still change is given as a copy.
+func (s *seen) answer(v any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.answers = append(s.answers, v)
+}
+
+// allSecrets are the values the run knows as secret.
+func (s *seen) allSecrets() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.secrets)
+}
 
 // secretVars records the values of a call's secret variables (names as
 // redactVars takes them: "value", "input.creds.token"), at any depth and
@@ -113,6 +147,8 @@ type known struct {
 // shell) names a format of the list, not a person's data, so the list's
 // own text that names it stays whole.
 func (s *seen) known(secretKeys, names map[string]bool) known {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	k := known{counts: map[string]int{}, elsewhere: map[string]bool{}}
 	// secret and the pieces of one, typed (argv) and rest (stdin, files,
 	// prompts, answers).

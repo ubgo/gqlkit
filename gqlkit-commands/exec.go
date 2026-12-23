@@ -312,7 +312,7 @@ func (inv *invocation) document(c *commandspec.Command) (string, error) {
 		return "", internal("%s: its document does not contain the selection text; %s cannot apply", specText(c.Name), specText(inv.flagName(commandspec.FlagSelect)))
 	}
 	doc := strings.Replace(c.Document, c.SelectionText(), "{ "+inv.g.selectSet+" }", 1)
-	inv.written = append(inv.written, doc)
+	inv.written.add(doc)
 	return doc, nil
 }
 

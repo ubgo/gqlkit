@@ -48,7 +48,7 @@ func (inv *invocation) hideAnswer(c *call, data json.RawMessage) hiddenAnswer {
 		return mark
 	}
 	secrets := map[string]bool{}
-	for _, s := range inv.seen.secrets {
+	for _, s := range inv.seen.allSecrets() {
 		secretTexts(s, func(x string) { secrets[strings.TrimSpace(x)] = true })
 	}
 	secret := func(x any) any {

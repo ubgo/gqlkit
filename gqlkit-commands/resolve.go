@@ -33,7 +33,10 @@ func (inv *invocation) resolve(key string) (any, error) {
 		return nil, internal(`the list has no resolver "%s"`, specText(key))
 	}
 	r := b.Resolve
-	if x, ok := inv.resolved[key]; ok && r.Cache != commandspec.CacheNone {
+	if r.Cache != commandspec.CacheNone || inv.g.dryRun {
+		defer inv.cache.asking.lock("resolver " + key)()
+	}
+	if x, ok := kept(inv.cache, inv.cache.resolved, key); ok && r.Cache != commandspec.CacheNone {
 		return x, nil
 	}
 	uses := map[string]any{}
@@ -51,9 +54,10 @@ func (inv *invocation) resolve(key string) (any, error) {
 	if inv.g.dryRun {
 		// Listed once per lookup the real run sends: the placeholder is
 		// cached as a real value is (a replaced command's Call reuses it).
-		inv.lookups = append(inv.lookups, dryLookup{Resolve: key, Document: inv.shownDocument(r.Query), Variables: inv.shownRaw(r.Query, vars)})
-		inv.resolved[key] = inv.standIn("resolved:" + key)
-		return inv.resolved[key], nil
+		inv.cache.list(dryLookup{Resolve: key, Document: inv.shownDocument(r.Query), Variables: inv.shownRaw(r.Query, vars)})
+		x := inv.standIn("resolved:" + key)
+		keep(inv.cache, inv.cache.resolved, key, any(x))
+		return x, nil
 	}
 	ans, err := inv.send(inv.admitRaw(resolveCommand+key, commandspec.KindQuery, r.Query, vars))
 	if err != nil {
@@ -69,13 +73,13 @@ func (inv *invocation) resolve(key string) (any, error) {
 		}
 		return nil, notFound(r.NotFound, uses)
 	}
-	inv.resolved[key] = res[0]
+	keep(inv.cache, inv.cache.resolved, key, res[0])
 	return res[0], nil
 }
 
 // docVars returns the variables a document declares, filled from the
 // given map, else from resolved values of the same name.
-func (inv *invocation) docVars(doc string, from map[string]any) (map[string]any, error) {
+func (inv *invocation) docVars(doc string, from map[string]any, under ...string) (map[string]any, error) {
 	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil {
 		return nil, internal("a lookup's document does not parse")
@@ -88,7 +92,7 @@ func (inv *invocation) docVars(doc string, from map[string]any) (map[string]any,
 				continue
 			}
 			if _, isValue := inv.list.Values[vd.Variable]; isValue {
-				rv, err := inv.value(vd.Variable, vd.Type.NonNull)
+				rv, err := inv.value(vd.Variable, vd.Type.NonNull, under...)
 				if err != nil {
 					return nil, err
 				}

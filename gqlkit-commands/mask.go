@@ -53,7 +53,7 @@ func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 		keys, when := inv.secretKeys(c.SelectSecrets)
 		output.MaskKeysWhen(data, keys, when, text)
 	}
-	if inv.hooked {
+	if inv.did.hooked.Load() {
 		// What an after hook added is at no path: by name, that of a secret
 		// field or the key the command's own document gives one.
 		keys, when := inv.secretKeys(inv.list.Secrets.Fields)
@@ -111,7 +111,7 @@ type alias struct{ alias, name string }
 // has none: the server refuses it.
 func (inv *invocation) aliases() []alias {
 	var out []alias
-	for _, doc := range inv.written {
+	for _, doc := range inv.written.all() {
 		out = append(out, docAliases(doc)...)
 	}
 	return out

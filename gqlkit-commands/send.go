@@ -12,6 +12,7 @@ import (
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -116,11 +117,11 @@ func (inv *invocation) send(c *call) (*answer, error) {
 		return nil, err
 	}
 	req := Request{Command: c.command, Operation: c.field, Kind: c.kind, Document: c.doc, Variables: nonNil(vars), Sensitive: c.sensitive}
-	inv.seen.answers = append(inv.seen.answers, req.Variables)
-	inv.seen.docs = append(inv.seen.docs, req.Document)
+	inv.seen.answer(output.Clone(req.Variables))
+	inv.seen.docs.add(req.Document)
 	inv.seen.secretVars(c.vars, c.secretVars)
 	inv.seen.secretVars(req.Variables, c.secretVars)
-	inv.sent = true
+	inv.did.sent.Store(true)
 	resp, err := inv.app.opts.Send(inv.ctx, inv.cmd, req)
 	if err != nil {
 		return nil, inv.sendError(err)
@@ -128,7 +129,11 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	if resp == nil {
 		return nil, failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "the sender returned no answer")
 	}
-	inv.seen.answers = append(inv.seen.answers, resp.Data)
+	got := resp.Data
+	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
+		got = bytes.Clone(got) // a hook may write into it
+	}
+	inv.seen.answer(got)
 	// The after hooks see the variables that were sent.
 	sent := *c
 	sent.vars = vars

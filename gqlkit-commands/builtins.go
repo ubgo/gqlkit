@@ -75,7 +75,7 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file, stdinVar string, r
 	if err != nil {
 		return err
 	}
-	inv.written = append(inv.written, doc)
+	inv.written.add(doc)
 	cl := inv.admitRaw(apiGraphQL, commandspec.DocumentKind(doc), doc, vars)
 	if cc.Flags().Changed(commandspec.APIFlagVarStdin) {
 		// The way in for a secret: what stdin gave is never shown.

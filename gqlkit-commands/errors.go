@@ -3,6 +3,7 @@ package commands
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"os/exec"
 	"regexp"
@@ -401,7 +402,7 @@ var runnerCodes = []string{commandspec.CodeHook, commandspec.CodeInternal, comma
 // objects.
 func (inv *invocation) pathNames() map[string]bool {
 	names := map[string]bool{}
-	for _, doc := range inv.seen.docs {
+	for _, doc := range inv.seen.docs.all() {
 		docNames(doc, names)
 	}
 	if inv.list == nil {
@@ -472,16 +473,26 @@ func runnerText(err error) (said text, inner error) {
 // writeErrorLine writes the error line: a short human line first when
 // stderr is a terminal, then always one JSON line.
 func (a *App) writeErrorLine(e *Error, human bool) {
-	if human {
-		_, _ = fmt.Fprintf(a.errOut, "%s: %s\n", a.root.Name(), output.Printable(e.Message))
-	}
-	_ = output.WriteJSONLine(a.errOut, e)
+	a.toStderr(func(w io.Writer) {
+		if human {
+			_, _ = fmt.Fprintf(w, "%s: %s\n", a.root.Name(), output.Printable(e.Message))
+		}
+		_ = output.WriteJSONLine(w, e)
+	})
+}
+
+// toStderr writes on the app's stderr, one goroutine at a time and never
+// during a write on stdout: the app may give one writer for both.
+func (a *App) toStderr(write func(w io.Writer)) {
+	a.pipe.mu.Lock()
+	defer a.pipe.mu.Unlock()
+	write(a.errOut)
 }
 
 // note writes a note of the runner (not an error) on stderr, built as a
 // runner message is.
 func (inv *invocation) note(format string, parts ...part) {
-	_, _ = fmt.Fprintln(inv.app.errOut, compose(format, parts))
+	inv.app.toStderr(func(w io.Writer) { _, _ = fmt.Fprintln(w, compose(format, parts)) })
 }
 
 // completionFailed answers a completion request whose words are refused,
@@ -492,7 +503,7 @@ func (inv *invocation) completionFailed(cmd *cobra.Command, err error) {
 	inv.seen.ran(cmd)
 	e, _ := inv.errorLine(err)
 	_, _ = fmt.Fprintf(inv.app.out, ":%d\n", cobra.ShellCompDirectiveDefault)
-	_, _ = fmt.Fprintf(inv.app.errOut, "[Debug] [Error] %s\n", output.Printable(e.Message))
+	inv.app.toStderr(func(w io.Writer) { _, _ = fmt.Fprintf(w, "[Debug] [Error] %s\n", output.Printable(e.Message)) })
 }
 
 // panicked is the error of a run the app's code panicked in: an app bug,

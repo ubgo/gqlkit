@@ -233,7 +233,7 @@ func TestTypedNilErrorOfTheApp(t *testing.T) {
 	t.Parallel()
 	list := genListWith(t, resultSDL, commandgen.Config{}, hook(func(m *commandgen.Model) error {
 		m.App.Name = "acme"
-		m.Add(&commandspec.Command{Name: "run", Kind: commandspec.KindCustom, Summary: "Run a case", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
+		m.Add(runCommand(nil))
 		return nil
 	}))
 	for at, p := range nilPlaces() {

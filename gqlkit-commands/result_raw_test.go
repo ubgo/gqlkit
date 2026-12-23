@@ -25,7 +25,7 @@ func resultEnv(t *testing.T, unwrap bool, wrap Wrapper, handle Handler) *env {
 		m.App.Name = "acme"
 		m.Output.Unwrap = commandspec.Ptr(unwrap)
 		m.Secrets.Fields = []string{"Key.token", "Query.code"}
-		m.Add(&commandspec.Command{Name: "run", Kind: commandspec.KindCustom, Summary: "Run a case", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
+		m.Add(runCommand(nil))
 		return m.Page(m.Field("page"), commandspec.PagingSpec{Style: commandspec.PagingCursor, Cursor: "cursor", Next: ".next", Items: ".items"})
 	})))
 	e.fake.on("key", `{"id":"old","token":"old-secret"}`)

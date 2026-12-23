@@ -71,7 +71,9 @@ func (inv *invocation) stageFor(c *commandspec.Command, list bool) (*stage, erro
 			return nil, inv.jqError(err)
 		}
 	}
-	inv.jsonNamed = inv.jsonNamed || !f.byDefault && f.def.Kind == commandspec.FormatJSON
+	if !f.byDefault && f.def.Kind == commandspec.FormatJSON {
+		inv.did.jsonNamed.Store(true)
+	}
 	return &stage{inv: inv, c: c, f: f}, nil
 }
 
@@ -263,9 +265,9 @@ func (inv *invocation) printChanged(running *commandspec.Command, r *Result) err
 		field = c.Field
 	}
 	// The keys the document gave secret fields count by name.
-	inv.written = append(inv.written, r.doc)
+	inv.written.add(r.doc)
 	if c != nil {
-		inv.written = append(inv.written, c.Document)
+		inv.written.add(c.Document)
 	}
 	if err := inv.printAppValue(c, r.Raw, c != nil, field); err != nil || r.partial == nil {
 		return err
@@ -304,15 +306,17 @@ func (inv *invocation) printValue(c *commandspec.Command, v any) error {
 // printAppValue is printValue under a field (print says where it shows);
 // atPaths: masked at the command's secret paths too.
 func (inv *invocation) printAppValue(c *commandspec.Command, v any, atPaths bool, field string) error {
-	inv.seen.answers = append(inv.seen.answers, v)
 	raw, ok := v.(json.RawMessage)
-	if !ok {
+	if ok {
+		raw = bytes.Clone(raw) // seen keeps it
+	} else {
 		b, err := json.Marshal(v)
 		if err != nil {
 			return inv.outputFailed(err)
 		}
 		raw = b
 	}
+	inv.seen.answer(raw)
 	data, err := output.Decode(raw)
 	if err != nil {
 		return inv.outputFailed(err)
@@ -328,13 +332,20 @@ func (inv *invocation) printAppValue(c *commandspec.Command, v any, atPaths bool
 	return inv.outputFailed(s.print(s.masked(data, true), field, false))
 }
 
-// print writes one masked value through the stage's format, cut to
+// print is draw, whole: another goroutine's print waits.
+func (s *stage) print(data any, field string, records bool) error {
+	s.inv.printing.Lock()
+	defer s.inv.printing.Unlock()
+	return s.draw(data, field, records)
+}
+
+// draw writes one masked value through the stage's format, cut to
 // --limit. A page's items are taken for every format but JSON and YAML.
 // A field (List.Output.Unwrap off) puts the value back under its root
 // field in JSON and YAML when no --jq is given; the other formats, and
 // --jq in every format, read the value itself. records: a document
 // selected the value's objects field by field (output.Options.Records).
-func (s *stage) print(data any, field string, records bool) error {
+func (s *stage) draw(data any, field string, records bool) error {
 	inv, c, f := s.inv, s.c, s.f
 	if _, items := data.([]any); c != nil && c.Paging != nil && !items && f.def.Kind != commandspec.FormatJSON && f.def.Kind != commandspec.FormatYAML && inv.g.jq == "" {
 		// A page run without --all: every format but JSON and YAML prints
@@ -458,7 +469,7 @@ func (inv *invocation) outputFailed(err error) error {
 		return err // exit 11 (partial), an exit 12 already made, and the app's own codes stay
 	}
 	why := specText("the output could not be printed (no request was sent): ")
-	if inv.sent {
+	if inv.did.sent.Load() {
 		why = "the request was answered, but printing it failed: "
 	}
 	return underPrefix(commandspec.CodeOutputFailed, commandspec.ExitOutputFailed, why, err)
@@ -545,8 +556,8 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 		return err
 	}
 	out := newObject()
-	if len(inv.lookups) > 0 {
-		out.Set("lookups", inv.lookups)
+	if lookups := inv.cache.listed(); len(lookups) > 0 {
+		out.Set("lookups", lookups)
 	}
 	out.Set("operation", c.Field)
 	out.Set("kind", cl.kind)

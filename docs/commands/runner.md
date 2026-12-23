@@ -492,7 +492,7 @@ exit 10
 ```
 <!-- /ds:block hash=4fd4b1 -->
 
-What a handler (`func(c *commands.Ctx) error`) gets:
+What a handler gets:
 
 | Member | Meaning |
 |---|---|
@@ -513,6 +513,8 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Confirm(msg) error` | `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming that flag. |
 | `c.MaskSecrets() bool`, `c.Mask() string` | Whether [mask mode](agents.md#secrets) is on, and the text a masked value prints. |
 | `c.Now()` | The app's clock (`Options.Now` in tests). |
+
+A `Ctx` may be used from several goroutines: lookups are shared, prints stay whole. Your `Send`, hooks and `Value` then run at once too.
 
 `*commands.Result`, from `c.Call` or `c.CallAll`, has `Raw` (the unwrapped answer as JSON, real values), `Decode(&v) error` and `Partial() error` (an answer's exit-11 error: errors, cut pages).
 
@@ -538,7 +540,7 @@ exit 2
 
 ## Mount options
 
-`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root, on its own copy (one list may be mounted many times at once); `commands.MustMount` panics instead (a failure is a build error a test catches).
+`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root, on its own copy (one list may be mounted many times at once); `commands.MustMount` panics instead (a test catches it).
 
 | Option | Meaning |
 |---|---|
@@ -664,7 +666,7 @@ ok  	examples/commands/custom/gen	0.205s
 ?   	examples/commands/custom/names	[no test files]
 ```
 
-`go test -update` rewrites the `tryit/` files after a change, and `ds refresh` copies them into these pages.
+`go test -update` rewrites the `tryit/` files; `ds refresh` copies them here.
 
 ## Pitfalls
 
@@ -679,7 +681,7 @@ ok  	examples/commands/custom/gen	0.205s
 
 - [Values and lookups](values.md): values, list lookups and their order.
 - [Which extension point?](../choosing/commands-extension-point.md): add, replace, wrap, hook, `Value` or `Format`.
-- [Generator reference](generator.md): custom commands, hooks and translation flags on the generator side.
+- [Generator reference](generator.md): custom commands, hooks and translation flags.
 - [Output and secrets](output.md): formats, masking and `go` renderers.
 - [Agents and scripts](agents.md#exit-codes): the exit codes.
 

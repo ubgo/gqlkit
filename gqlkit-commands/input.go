@@ -22,7 +22,7 @@ import (
 // A confirmation is then exit 10 and a secret exit 2 naming its
 // --<flag>-stdin, as with no terminal.
 func (inv *invocation) noInput() bool {
-	return !inv.app.tty(stdin) || inv.jsonNamed || inv.g.json || inv.g.output == commandspec.FormatJSON || inv.forceMask()
+	return !inv.app.tty(stdin) || inv.did.jsonNamed.Load() || inv.g.json || inv.g.output == commandspec.FormatJSON || inv.forceMask()
 }
 
 // reader is the one buffered reader over stdin: a second one would miss
@@ -38,6 +38,8 @@ func (inv *invocation) reader() *bufio.Reader {
 // ("--text", "FILE"). Only one may read stdin per run; asking again for the
 // same one gives the same text.
 func (inv *invocation) readStdin(input part) (string, error) {
+	inv.prompting.Lock()
+	defer inv.prompting.Unlock()
 	switch inv.stdinTaken {
 	case input:
 		return inv.stdinText, nil
@@ -59,7 +61,7 @@ func (inv *invocation) readStdin(input part) (string, error) {
 		return "", err
 	}
 	inv.stdinTaken, inv.stdinText = input, text
-	inv.seen.texts = append(inv.seen.texts, text)
+	inv.seen.text(text)
 	return text, nil
 }
 
@@ -90,6 +92,8 @@ func (inv *invocation) askSecret(what part, prompt string, stdinFlag part) (stri
 	if inv.noInput() {
 		return "", usage("no terminal to ask for the %s; pass it with --%s", what, stdinFlag)
 	}
+	inv.prompting.Lock()
+	defer inv.prompting.Unlock()
 	inv.ask(prompt)
 	f, ok := inv.app.in.(*os.File)
 	if !ok || !term.IsTerminal(int(f.Fd())) {
@@ -107,7 +111,7 @@ func (inv *invocation) askSecret(what part, prompt string, stdinFlag part) (stri
 		// readHidden still waits in raw mode, and the program ends.
 		_ = term.Restore(fd, before)
 	}
-	_, _ = fmt.Fprintln(inv.app.errOut)
+	inv.app.toStderr(func(w io.Writer) { _, _ = fmt.Fprintln(w) })
 	inv.seen.secret(s)
 	return s, err
 }
@@ -169,9 +173,11 @@ func readHidden(fd int, r io.Reader) (string, error) {
 
 // promptLine asks a question on stderr and reads one line.
 func (inv *invocation) promptLine(prompt string) (string, error) {
+	inv.prompting.Lock()
+	defer inv.prompting.Unlock()
 	inv.ask(prompt)
 	line, err := inv.answer()
-	inv.seen.texts = append(inv.seen.texts, line)
+	inv.seen.text(line)
 	return strings.TrimSpace(line), err
 }
 
@@ -181,12 +187,14 @@ func (inv *invocation) promptLine(prompt string) (string, error) {
 func (inv *invocation) answer() (string, error) {
 	line, err := inv.await(inv.readLine)
 	if err != nil {
-		_, _ = fmt.Fprintln(inv.app.errOut)
+		inv.app.toStderr(func(w io.Writer) { _, _ = fmt.Fprintln(w) })
 	}
 	return line, err
 }
 
-func (inv *invocation) ask(prompt string) { _, _ = fmt.Fprint(inv.app.errOut, prompt+" ") }
+func (inv *invocation) ask(prompt string) {
+	inv.app.toStderr(func(w io.Writer) { _, _ = fmt.Fprint(w, prompt+" ") })
+}
 
 // readLine reads a line without its end; the end of input ends one too.
 func (inv *invocation) readLine() (string, error) {
@@ -210,6 +218,9 @@ func (inv *invocation) await(read func() (string, error)) (string, error) {
 	type answer struct {
 		text string
 		err  error
+	}
+	if err := inv.ctx.Err(); err != nil {
+		return "", err // the read Ctrl-C ended may still hold stdin
 	}
 	got := make(chan answer, 1)
 	go func() {
@@ -281,7 +292,7 @@ func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error)
 	if err != nil {
 		return "", usage("%s: cannot read the file", specText(argLabel(a)))
 	}
-	inv.seen.texts = append(inv.seen.texts, string(b))
+	inv.seen.text(string(b))
 	return string(b), nil
 }
 
@@ -296,13 +307,13 @@ func (inv *invocation) readRef(a *commandspec.Arg, s string) (string, error) {
 		if err != nil {
 			return "", usage("%s: cannot read the file", specText(argLabel(a)))
 		}
-		inv.seen.texts = append(inv.seen.texts, string(b))
+		inv.seen.text(string(b))
 		return string(b), nil
 	}
 	t := strings.TrimSpace(s)
 	if a.Kind == commandspec.ArgObject && t != "" && !strings.HasPrefix(t, "{") {
 		if b, err := os.ReadFile(s); err == nil {
-			inv.seen.texts = append(inv.seen.texts, string(b))
+			inv.seen.text(string(b))
 			return string(b), nil
 		}
 	}

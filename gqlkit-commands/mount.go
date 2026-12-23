@@ -311,32 +311,8 @@ func (a *App) Run(args []string) int {
 	}
 	inv.argv = args
 	inv.seen.words = append(inv.seen.words, args...)
-	root := a.root
-	// The streams first: cobra's completion command keeps the output it
-	// finds when it is made.
-	root.SetIn(a.in)
-	root.SetOut(a.out)
-	root.SetErr(a.errOut)
-	if a.everywhere() {
-		// Commands the app added after Mount, and cobra's help and
-		// completion commands (cobra adds them when it runs, and keeps
-		// them if they are there), take the Everywhere flags too.
-		root.InitDefaultHelpCmd()
-		root.InitDefaultCompletionCmd(args...)
-		inv.mountEverywhere(root)
-	}
-	completing := completionRequest(args)
-	if completing {
-		inv.prepareCompletion(root)
-	}
-	refuseUnknownHelp(root)
-	// cobra adds its completion command when it runs; added here, it and
-	// any group the app added after Mount refuse an unknown word too.
-	root.InitDefaultCompletionCmd(args...)
-	groupsRefuseArgs(root)
-	root.SilenceErrors, root.SilenceUsage = true, true
-	root.SetArgs(args)
-	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error { return flagFailure(c, err) })
+	root, completing := a.root, completionRequest(args)
+	a.prepareRoot(args, completing)
 	soundCommands(root)
 	started := false
 	markStarted(root, &started)
@@ -345,7 +321,8 @@ func (a *App) Run(args []string) int {
 		return commandspec.ExitOK
 	}
 	cmd, err := inv.runRoot(ctx, root, args)
-	if err == nil || a.pipe.closed {
+	closed, failed := a.pipe.stopped()
+	if err == nil || closed {
 		// A reader of stdout that stopped reading (| head -1) chose to:
 		// the run ends quietly with exit 0, whatever failed after.
 		return commandspec.ExitOK
@@ -361,7 +338,7 @@ func (a *App) Run(args []string) int {
 		// is wrong without it.
 		err = argsFailure(cmd, err)
 	}
-	if a.pipe.failed != nil && !isOurs(err) && errors.Is(err, a.pipe.failed) {
+	if failed != nil && !isOurs(err) && errors.Is(err, failed) {
 		err = inv.outputFailed(err)
 	}
 	if ctx.Err() != nil {
@@ -372,6 +349,37 @@ func (a *App) Run(args []string) int {
 		a.writeErrorLine(e, a.tty(stderr))
 	}
 	return code
+}
+
+// prepareRoot gives the app's root command what a run needs: the streams,
+// cobra's own commands with the runner's flags, and the runner's checks of
+// the command line.
+func (a *App) prepareRoot(args []string, completing bool) {
+	inv, root := a.inv, a.root
+	// The streams first: cobra's completion command keeps the output it
+	// finds when it is made.
+	root.SetIn(a.in)
+	root.SetOut(a.out)
+	root.SetErr(a.errOut)
+	if a.everywhere() {
+		// Commands the app added after Mount, and cobra's help and
+		// completion commands (cobra adds them when it runs, and keeps
+		// them if they are there), take the Everywhere flags too.
+		root.InitDefaultHelpCmd()
+		root.InitDefaultCompletionCmd(args...)
+		inv.mountEverywhere(root)
+	}
+	if completing {
+		inv.prepareCompletion(root)
+	}
+	refuseUnknownHelp(root)
+	// cobra adds its completion command when it runs; added here, it and
+	// any group the app added after Mount refuse an unknown word too.
+	root.InitDefaultCompletionCmd(args...)
+	groupsRefuseArgs(root)
+	root.SilenceErrors, root.SilenceUsage = true, true
+	root.SetArgs(args)
+	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error { return flagFailure(c, err) })
 }
 
 // execute runs the command line. A panic in the app's code (a handler, a

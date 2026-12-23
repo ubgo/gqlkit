@@ -3,6 +3,7 @@ package commands
 import (
 	"bufio"
 	"context"
+	"sync"
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -34,23 +35,25 @@ type invocation struct {
 	// written are the documents written by hand (part of them): api
 	// graphql, --select, a custom command's c.Query. Masking follows
 	// their aliases.
-	written []string
-	// hooked: an after hook changed an answer, so masks look for the keys
-	// it added too (output.MaskAdded).
-	hooked     bool
+	written docSet
+	// did is what the run did so far, cache what it looked up; both are
+	// shared by the goroutines of a handler (shared.go).
+	did   runFlags
+	cache *runCache
+	// printing keeps a print whole: held for one Print, while a Go format
+	// or a column's Func of the app's draws it.
+	printing sync.Mutex
+	// prompting keeps a question and its answer together, and guards the
+	// three fields under it.
+	prompting  sync.Mutex
 	stdin      *bufio.Reader // over the app's stdin, made on first use (reader)
 	stdinTaken part          // the input that read all of stdin, so a second one is refused
 	stdinText  string        // what it read
-	// jsonNamed is set when a flag named a JSON format (-o json, --json,
-	// the command's format flag): the output is for a program, so the run
-	// asks nothing (noInput).
-	jsonNamed bool
 	// seen is every value the run took in or got back, which no error
 	// line repeats (errors.go).
 	seen seen
-	// sent says a request was handed to the app's Send.
-	sent bool
-	// printed says a value was printed: the next one is another document.
+	// printed says a value was printed: the next one is another document
+	// (printing guards it).
 	printed bool
 
 	argv  []string // the command line, as given
@@ -62,14 +65,6 @@ type invocation struct {
 	// Ctx.Call of that command starts from its variables.
 	replaced *admitted
 
-	values   map[string]resolvedValue
-	resolved map[string]any
-	lookups  []dryLookup // dry-run: requests a real run would make first
-	// standIns are the stand-ins a dry run gave for what it did not look up.
-	standIns map[string]bool
-	// answers caches lookup answers by document and variables, so values
-	// whose fallbacks share one query send it once per run.
-	answers map[string]any
 	// ours are the group commands the runner made (an app's own command
 	// of the same name is a clash).
 	ours map[*cobra.Command]bool
@@ -116,7 +111,7 @@ func registerCompletion(cmd *cobra.Command, flag string, fn cobra.CompletionFunc
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
-	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, standIns: map[string]bool{}, ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}, flagMounts: map[*cobra.Command]commandspec.FlagMount{}}
+	return &invocation{app: a, ctx: ctx, list: a.list, cache: newRunCache(), ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}, flagMounts: map[*cobra.Command]commandspec.FlagMount{}}
 }
 
 // flagText is a translation flag as the running command mounted it

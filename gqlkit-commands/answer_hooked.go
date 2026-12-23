@@ -36,7 +36,7 @@ func (inv *invocation) hookedAnswer(c *call, n *answerNode, resp *Response) (any
 	if _, ok := data.(*output.Object); !ok {
 		return nil, failure(commandspec.CodeHook, commandspec.ExitAPIError, "%s: an after hook left %s as the data, which must be an object or null", name, valueKind(data))
 	}
-	inv.hooked = true
+	inv.did.hooked.Store(true)
 	if n == nil {
 		markAdded(data)
 		return data, nil
