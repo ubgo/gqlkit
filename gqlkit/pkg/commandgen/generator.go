@@ -121,6 +121,13 @@ func (g *generator) finish() error {
 			if err := g.settleDefault(a); err != nil {
 				return fmt.Errorf("command %s: argument %s: Default: %w", c.Name, a.Name, err)
 			}
+			if a.Kind == commandspec.ArgEnum {
+				for _, ch := range a.Choices {
+					if d := g.schema.Types[commandspec.NamedType(a.Type)]; d != nil && !slices.Contains(enumValues(d), ch) {
+						return fmt.Errorf("command %s: argument %s: Choices: the enum %s has no value %q", c.Name, a.Name, d.Name, ch)
+					}
+				}
+			}
 		}
 		g.limitColumns(c)
 		if err := g.checkFlags(c); err != nil {

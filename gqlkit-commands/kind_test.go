@@ -63,13 +63,13 @@ func TestEveryKindIsParsed(t *testing.T) {
 func TestAgesAreFinite(t *testing.T) {
 	t.Parallel()
 	for _, s := range []string{"NaNd", "Infw", "-Infd", "1e300d", "nand"} {
-		if d, ok := parseAge(s); ok {
-			t.Errorf("parseAge(%q) = %v, want refused", s, d)
+		if d, ok := commandspec.ReadAge(s); ok {
+			t.Errorf("commandspec.ReadAge(%q) = %v, want refused", s, d)
 		}
 	}
-	for s, want := range map[string]time.Duration{"7d": 7 * day, "2w": 2 * week, "1.5d": 36 * time.Hour, "90m": 90 * time.Minute} {
-		if d, ok := parseAge(s); !ok || d != want {
-			t.Errorf("parseAge(%q) = %v, %v; want %v", s, d, ok, want)
+	for s, want := range map[string]time.Duration{"7d": 7 * 24 * time.Hour, "2w": 14 * 24 * time.Hour, "1.5d": 36 * time.Hour, "90m": 90 * time.Minute} {
+		if d, ok := commandspec.ReadAge(s); !ok || d != want {
+			t.Errorf("commandspec.ReadAge(%q) = %v, %v; want %v", s, d, ok, want)
 		}
 	}
 }

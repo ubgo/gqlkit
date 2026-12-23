@@ -1,11 +1,14 @@
 package commands
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -91,6 +94,32 @@ func TestAfterHookSeesNoSecret(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// A word of a secret phrase, quoted alone in an error's message, path or
+// extensions, is hidden from such a hook too.
+func TestAfterHookSeesNoPieceOfASecret(t *testing.T) {
+	t.Parallel()
+	list := decodeList(t, genListWith(t, `type Query { a: Int } type Mutation { signIn(pw: String!): Boolean }`, commandgen.Config{}, hook(func(m *commandgen.Model) error {
+		m.Field("signIn").Arg("pw").Secret = true
+		m.Hooks.After = []commandspec.HookRef{{Hook: "spy", Commands: []string{"*"}}}
+		return nil
+	})))
+	saw := ""
+	a, err := Mount(appRoot(), list, Options{
+		Send: func(context.Context, *cobra.Command, Request) (*Response, error) {
+			return &Response{Errors: []GraphQLError{{Message: "no horse here", Path: []any{"horse"}, Extensions: map[string]any{"near": "a horse"}}}}, nil
+		},
+		Stdin: strings.NewReader("correct horse battery"), Stdout: io.Discard, Stderr: io.Discard, Terminal: &Terminal{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Hook("spy", func(h *HookCtx) error { saw = fmt.Sprint(h.Errors); return nil })
+	a.Run([]string{"sign-in", "--pw-stdin"})
+	if saw == "" || strings.Contains(saw, "horse") {
+		t.Errorf("the hook saw %q", saw)
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"sync"
+	"sync/atomic"
 	"syscall"
 )
 
@@ -20,22 +21,35 @@ type closedOut struct {
 	// mu keeps each write whole: goroutines of a handler share the writer.
 	mu     sync.Mutex
 	w      io.Writer
-	closed bool
-	failed error
+	closed atomic.Bool
+	failed atomic.Pointer[error]
+	// stuck: a write Ctrl-C left behind may never end (nobody reads a full
+	// pipe), so nothing waits for mu any more.
+	stuck atomic.Bool
 }
 
 // stopped is whether the reader is gone, and the write that failed for
-// another reason.
+// another reason. It waits for no write.
 func (o *closedOut) stopped() (closed bool, failed error) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	return o.closed, o.failed
+	if err := o.failed.Load(); err != nil {
+		failed = *err
+	}
+	return o.closed.Load(), failed
+}
+
+// between runs fn while nothing is written.
+func (o *closedOut) between(fn func()) {
+	if !o.stuck.Load() {
+		o.mu.Lock()
+		defer o.mu.Unlock()
+	}
+	fn()
 }
 
 func (o *closedOut) Write(p []byte) (int, error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if o.closed {
+	if o.closed.Load() {
 		return 0, io.ErrClosedPipe
 	}
 	n, err := o.w.Write(p)
@@ -43,9 +57,9 @@ func (o *closedOut) Write(p []byte) (int, error) {
 	switch {
 	case err == nil:
 	case readerGone(err):
-		o.closed = true
+		o.closed.Store(true)
 	default:
-		o.failed = err
+		o.failed.Store(&err)
 	}
 	return n, err
 }

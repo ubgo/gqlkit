@@ -35,8 +35,8 @@ func (inv *invocation) admitSwitchWords(cc *cobra.Command) error {
 
 // sameSwitch reports whether two texts give a switch the same value.
 func sameSwitch(x, y string) bool {
-	a, aOK := wordAs(commandspec.ArgBool, x)
-	b, bOK := wordAs(commandspec.ArgBool, y)
+	a, aOK := commandspec.ReadWord(commandspec.ArgBool, x)
+	b, bOK := commandspec.ReadWord(commandspec.ArgBool, y)
 	return aOK && bOK && a == b
 }
 

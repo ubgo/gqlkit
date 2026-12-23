@@ -24,7 +24,7 @@ The runner adds these to the list's commands and `api graphql` (and a bare group
 | `--all` | paged commands | Follow every page. |
 | `--limit N` | paged commands | The first N items. |
 | `-y, --yes` | commands that confirm, custom commands; every command with `Everywhere` | Answer yes to confirmations, not to a value typed back. |
-| `--confirm VALUE` | commands whose confirmation asks for a value typed back (`Confirm.Match`) | That value, without a terminal; another is exit 10. |
+| `--confirm VALUE` | commands whose confirmation asks for a value typed back (`Confirm.Match`) | That value, without a terminal; another is exit 10, even where nothing asks or with `--dry-run`. |
 | `--show-secrets` | answers that have, or `--select` can ask for, secret fields; custom commands and `api graphql` when the list declares `Secrets.Fields`. With none declared, no command, and `llms.txt` and `describe` say nothing of masking | Print secret fields unmasked. |
 | `--no-headers` | commands that can print a table, custom commands | Tables without a header row. |
 
@@ -34,7 +34,7 @@ An argument that takes one of these names (`searchProducts(limit: Int)` as a pri
 
 ## Rename, shorten or turn them off
 
-The app renames, shortens or turns off any of them with `Options.Flags`, keyed by the default name:
+With `Options.Flags`, keyed by the default name:
 
 ```go
 app := commands.MustMount(root, cmdlist.List(), commands.Options{

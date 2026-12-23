@@ -240,7 +240,7 @@ func ForcedDelete(vars map[string]any) bool {
 ```
 <!-- /ds:block hash=e16691 -->
 
-`Match: "id"` asks for the id typed back, which `--yes` does not skip; without a terminal [`--confirm`](flags.md) gives it:
+`Match: "id"` asks for the id typed back, which `--yes` does not skip; without a terminal [`--confirm`](flags.md) gives it, and another value is always exit 10:
 
 ```console
 $ ./shop widget delete w2

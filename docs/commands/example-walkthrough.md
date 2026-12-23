@@ -1,10 +1,10 @@
 # Example walkthrough: examples/commands/acme
 
-[`examples/commands/acme/`](../../examples/commands/acme/README.md) is `acme`, a command line for the mock API in [`mockapi/`](../../mockapi/README.md). Beyond the [getting started](getting-started.md) app it has a `--host` flag, its own `Send` and `version` command, a secret argument, arguments shaped into friendlier flags, error mapping with an exit code of its own, a custom command and a hook. Read it when your app needs more than the getting-started program: each section shows one piece, its code and what it prints. It is also the module's end-to-end test.
+[`examples/commands/acme/`](../../examples/commands/acme/README.md) is `acme`, a command line for the mock API in [`mockapi/`](../../mockapi/README.md). Beyond the [getting started](getting-started.md) app it has a `--host` flag, its own `Send` and `version` command, a secret argument, arguments shaped into friendlier flags, error mapping with an exit code of its own, a custom command and a hook. Each section shows one piece, its code and what it prints. It is also the module's end-to-end test.
 
 ## Before you start
 
-Read [getting started](getting-started.md) first. Every output below is real, with stdout piped and `ACME_TOKEN=tok_demo` set; the example's tests run each command on this page against mockapi and compare the output with the page:
+Read [getting started](getting-started.md) first. Every output below is real, with stdout piped and `ACME_TOKEN=tok_demo` set; the example's tests compare each with this page:
 
 ```sh
 task mockapi:run                      # in another terminal
@@ -464,7 +464,7 @@ $ acme ping
 
 `describe --json` lists `"70":"wrong_endpoint"` beside the base codes, so an agent can branch on it.
 
-Ctrl-C ends a run in order: the request is cancelled, and the run exits 130 with its error line. A second Ctrl-C kills the program. The test sends the signal while the server has not answered:
+Ctrl-C ends a run at any time: the request is cancelled, and the run exits 130 with its error line, which says so when a change ran or may have. `commands.End` ends the program by the signal, so a bash loop stops too. A second Ctrl-C kills it. Here the server has not answered:
 
 <!-- tryit: interrupted -->
 
@@ -529,7 +529,7 @@ $ acme api graphql --query '{ ping }'
 - `TestDescribeGolden` pins `describe --json`, the contract agents read.
 - `TestEveryCommandEveryOutput` runs every command as JSON, as a table and with `--dry-run`.
 - `TestTables` pins table shapes; `TestExitCodes` produces each documented exit.
-- `TestAgentsPageTranscripts` and `TestWalkthroughTranscripts` run every command of [Agents and scripts](agents.md) and of this page, in page order, and compare the output with the page; `TestWrongEndpoint` and `TestInterrupted` run the blocks that need a gateway or a signal, and `gen/variants_test.go` the blocks of the two test-only hooks.
+- `TestAgentsPageTranscripts` and `TestWalkthroughTranscripts` compare every command of [Agents and scripts](agents.md) and of this page with its output, in page order; `TestWrongEndpoint` and `TestInterrupted` run the blocks that need a gateway or a signal, and `gen/variants_test.go` the blocks of the two test-only hooks.
 - `TestGeneratedCodeIsFresh` (in `gen/`) and `TestRegistrations` are the pattern every app should copy: [the start-up check and the freshness test](runner.md#the-start-up-check-and-the-freshness-test).
 
 After changing `gen/main.go`: `task examples:commands:acme:generate`, then `go test ./... -run Golden -update` in `examples/commands/acme/` to accept the new help and describe output (read the diff), then fix the pages the transcript tests name.

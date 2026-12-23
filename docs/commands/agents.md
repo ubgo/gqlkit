@@ -87,7 +87,7 @@ $ acme todo creat --text hello
 
 ## Exit codes
 
-The codes are the same in every app, which maps its errors to them with [`Errors`](generator.md#errors); `describe --json` and `llms.txt` list them:
+Every app has the same codes and maps its errors to them with [`Errors`](generator.md#errors); `describe --json` and `llms.txt` list them:
 
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
@@ -105,7 +105,7 @@ The codes are the same in every app, which maps its errors to them with [`Errors
 | 11 | `partial` | Data and errors came back; the data is printed. `code` is the server's, if any. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data, report the errors. |
 | 12 | `output_failed` | The request ran, but printing its answer failed (a key the style cannot write, a full disk). `message` says when no request was sent (`describe`, a dry run). | Do not retry a change; read it with `-o json`. |
 | 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
-| 130 | `interrupted` | Ctrl-C, also at a prompt ([output](example-walkthrough.md#errors-and-exit-codes)). | |
+| 130 | `interrupted` | Ctrl-C, at any time ([output](example-walkthrough.md#errors-and-exit-codes)); outside a shell, SIGINT. | If `message` names a change, check it. |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
 The runner never retries.

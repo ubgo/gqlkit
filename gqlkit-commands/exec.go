@@ -84,13 +84,16 @@ func (r *Result) changed() bool { return r.sum != rawSum(r.Raw) }
 // sees a run the generated command would refuse.
 func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args []string) error {
 	inv.flags = inv.flagsOf(cc, c)
-	inv.cmd = cc
+	inv.cmd, inv.handled = cc, c.Custom != nil
 	if _, err := inv.stageFor(c, c.List); err != nil {
 		return err
 	}
 	ctx := inv.newCtx(cc, c, args)
 	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
 		if err := inv.admitCustom(cc, c, ctx); err != nil {
+			return err
+		}
+		if err := inv.confirm(c, &call{command: c.Name, secretVars: map[string]bool{}}); err != nil {
 			return err
 		}
 		return inv.app.handlers[c.Name](ctx)
@@ -148,7 +151,7 @@ type admitted struct {
 // own Positional words), the variables (the input stage: kinds, one way
 // per argument, required ones), --select, paging, the output format the
 // answer must fill (not for a replaced command, whose handler prints its
-// own value) and, unless --dry-run, the confirmation.
+// own value) and the confirmation.
 func (inv *invocation) admitGenerated(cc *cobra.Command, c *commandspec.Command, words []string, replaced bool) (*admitted, error) {
 	positional := positionals(c)
 	own := 0
@@ -181,12 +184,7 @@ func (inv *invocation) admitGenerated(cc *cobra.Command, c *commandspec.Command,
 			return nil, err
 		}
 	}
-	if !inv.g.dryRun {
-		if err := inv.confirm(c, cl); err != nil {
-			return nil, err
-		}
-	}
-	return p, nil
+	return p, inv.confirm(c, cl)
 }
 
 // sendGenerated sends an admitted run. With --dry-run it prints the
@@ -330,13 +328,25 @@ func (inv *invocation) flagGiven(flag string) bool {
 
 // confirm asks before a command that has a confirmation; without a
 // terminal and no --yes it stops with exit 10. A confirmation with Match
-// asks for its argument's value typed back (confirmMatch).
+// asks for its argument's value typed back (confirmMatch). --dry-run asks
+// nothing; a value given with --confirm is compared all the same, and also
+// where the condition does not ask: the caller named what may change.
 func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
+	a := c.MatchArg()
+	named := a != nil && inv.flagGiven(commandspec.FlagConfirm)
+	if named {
+		if err := inv.confirmNamed(c, a, cl); err != nil {
+			return err
+		}
+	}
+	if inv.g.dryRun {
+		return nil
+	}
 	msg, need, err := inv.confirmMessage(c, cl)
-	if err != nil || !need {
+	if err != nil || !need || named {
 		return err
 	}
-	if a := c.MatchArg(); a != nil {
+	if a != nil {
 		return inv.confirmMatch(c, a, cl, msg)
 	}
 	if inv.g.yes {
@@ -345,28 +355,44 @@ func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
 	return inv.askYes(msg, inv.noTerminalYes(specText(c.Name)))
 }
 
-// confirmMatch is a confirmation --yes does not skip: --confirm with the
-// argument's value runs the command; else a terminal asks for the value
-// typed back; without one it stops with exit 10. Nothing is sent unless
-// the value matches.
-func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, cl *call, msg string) error {
+// confirmNamed compares the value given with --confirm with a's; one a dry
+// run did not look up cannot be compared.
+func (inv *invocation) confirmNamed(c *commandspec.Command, a *commandspec.Arg, cl *call) error {
+	if v, _ := getVar(cl.vars, a); inv.isPending(v) {
+		return nil
+	}
+	want, err := matchValue(c, a, cl)
+	if err != nil || inv.g.confirm == want {
+		return err
+	}
+	return confirmRefused("the %s value does not match %s; nothing was sent", specText(inv.flagName(commandspec.FlagConfirm)), specText(commandspec.MatchLabel(a)))
+}
+
+// matchValue is a's value, which a confirmation asks to be typed back.
+func matchValue(c *commandspec.Command, a *commandspec.Arg, cl *call) (string, error) {
 	label := specText(commandspec.MatchLabel(a))
 	v, ok := getVar(cl.vars, a)
 	if !ok || v == nil {
-		return usage("%s asks for the value of %s typed back to confirm, and it has none", specText(c.Name), label)
+		return "", usage("%s asks for the value of %s typed back to confirm, and it has none", specText(c.Name), label)
 	}
 	want := fmt.Sprint(v)
 	if strings.TrimSpace(want) == "" {
 		// An empty value would match an empty answer: nothing confirmed.
-		return usage("%s asks for the value of %s typed back to confirm, and it is empty", specText(c.Name), label)
+		return "", usage("%s asks for the value of %s typed back to confirm, and it is empty", specText(c.Name), label)
+	}
+	return want, nil
+}
+
+// confirmMatch is a confirmation --yes does not skip, and which no
+// --confirm answered: a terminal asks for the value typed back; without
+// one it stops with exit 10. Nothing is sent unless the value matches.
+func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, cl *call, msg string) error {
+	label := specText(commandspec.MatchLabel(a))
+	want, err := matchValue(c, a, cl)
+	if err != nil {
+		return err
 	}
 	flag, mounted := inv.flagText(commandspec.FlagConfirm)
-	if inv.flagGiven(commandspec.FlagConfirm) {
-		if inv.g.confirm == want {
-			return nil
-		}
-		return confirmRefused("the %s value does not match %s; nothing was sent", specText(flag), label)
-	}
 	if inv.noInput() {
 		yes := specText("")
 		if inv.g.yes {

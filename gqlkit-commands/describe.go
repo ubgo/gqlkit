@@ -183,7 +183,11 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 	var values []any
 	for _, v := range c.Values {
 		if inv.list.Values[v] != nil {
-			values = append(values, inv.describeValue(v))
+			d := inv.describeValue(v)
+			if c.ValueRepeats(v) {
+				d.Set("list", true)
+			}
+			values = append(values, d)
 		}
 	}
 	if values != nil {

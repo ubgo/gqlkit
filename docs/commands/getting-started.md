@@ -170,7 +170,7 @@ import (
 var endpoint = "http://localhost:8081/query"
 
 func main() {
-	os.Exit(run(os.Args[1:], commands.Options{}))
+	commands.End(run(os.Args[1:], commands.Options{}))
 }
 
 // run builds the app and runs one command line. main passes no options;

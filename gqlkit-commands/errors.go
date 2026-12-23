@@ -90,6 +90,20 @@ type text struct {
 // String is the message as it is, nothing cleaned.
 func (t text) String() string { return compose(t.format, t.parts) }
 
+// notOwn is what t says in words not the runner's own, or a person typed.
+func (t text) notOwn() string {
+	var out []string
+	for _, p := range t.parts {
+		switch p := p.(type) {
+		case foreignPart:
+			out = append(out, p.partText())
+		case typedName:
+			out = append(out, p.typedWords()...)
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
 // then is t with more after it.
 func (t text) then(more text) text {
 	return text{format: t.format + more.format, parts: append(slices.Clone(t.parts), more.parts...)}
@@ -360,11 +374,18 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 		e = foreign(commandspec.CodeAPIError, commandspec.ExitAPIError, err)
 	}
 	line := *e
-	k := inv.seen.known(inv.secretAnswerKeys(), inv.formatNames())
 	said := line.said
 	if said.String() != line.Message {
 		said = theirs(line.Message)
 	}
+	text := said.notOwn() + "\n" + line.RequestID
+	if !inv.codeNames()[line.Code] {
+		text += "\n" + line.Code
+	}
+	for _, p := range line.Path {
+		text += "\n" + pathText(p)
+	}
+	k := inv.seen.known(text, inv.secretAnswerKeys(), inv.formatNames())
 	line.Message = k.say(said)
 	line.Code = k.code(line.Code, inv.codeNames())
 	line.Path = k.path(line.Path, inv.pathNames())
@@ -484,9 +505,7 @@ func (a *App) writeErrorLine(e *Error, human bool) {
 // toStderr writes on the app's stderr, one goroutine at a time and never
 // during a write on stdout: the app may give one writer for both.
 func (a *App) toStderr(write func(w io.Writer)) {
-	a.pipe.mu.Lock()
-	defer a.pipe.mu.Unlock()
-	write(a.errOut)
+	a.pipe.between(func() { write(a.errOut) })
 }
 
 // note writes a note of the runner (not an error) on stderr, built as a
@@ -512,10 +531,20 @@ func panicked() *Error {
 	return internal("the app's code panicked (a bug in the app; the panic's value and stack are not shown)")
 }
 
-// interrupted is the error of a run Ctrl-C ended (exit 130).
-func interrupted() *Error {
+// interrupted is the error of a run Ctrl-C ended (exit 130). It never
+// reads as if nothing happened when a change ran or may have.
+func (inv *invocation) interrupted() *Error {
+	switch inv.did.change() {
+	case changeSent:
+		return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted; the change was sent and may have run")
+	case changeRan:
+		return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted after the change had run")
+	}
 	return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted")
 }
+
+// errCtrlC is Ctrl-C read as a key: the terminal, raw, sent no signal.
+var errCtrlC = errors.New("interrupted")
 
 // underPrefix is err under a code and exit of the runner's, with the
 // runner's prefix before its message.

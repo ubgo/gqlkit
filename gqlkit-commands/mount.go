@@ -7,7 +7,6 @@ import (
 	"io"
 	"maps"
 	"os"
-	"os/signal"
 	"slices"
 	"time"
 
@@ -293,16 +292,13 @@ func (a *App) drifted() (int, bool) {
 // returns the exit code. Any failure, from the app's own commands too, is
 // written as one JSON line on stderr ({"code","message","exit"}), and a
 // refused command line never echoes its arguments (a pasted secret stays
-// out of logs). Run once per Mount.
+// out of logs). Run once per Mount. End ends the program with the code.
 func (a *App) Run(args []string) int {
 	if code, drifted := a.drifted(); drifted {
 		return code
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer stop()
-	// The first Ctrl-C ends the run in order (exit 130). A second one kills
-	// the program, should a hook or a --jq loop not stop.
-	defer context.AfterFunc(ctx, stop)()
+	ctx, done := interruptible()
+	defer done()
 	inv := a.inv
 	ctx = context.WithValue(ctx, runKey{}, &inv.seen.carried)
 	inv.ctx = ctx
@@ -342,7 +338,7 @@ func (a *App) Run(args []string) int {
 		err = inv.outputFailed(err)
 	}
 	if ctx.Err() != nil {
-		err = interrupted()
+		err = inv.interrupted()
 	}
 	e, code := inv.errorLine(err)
 	if e != nil {

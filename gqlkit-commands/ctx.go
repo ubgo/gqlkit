@@ -289,7 +289,8 @@ func trimNewline(s string) string {
 	return s
 }
 
-// Confirm asks [y/N] on a terminal; --yes skips it; without a terminal and
+// Confirm asks a question of the handler's own (the list's Confirm is
+// asked before the handler runs) [y/N] on a terminal; --yes skips it; without a terminal and
 // no --yes it returns the exit-10 error, which names --yes as the app
 // mounted it (Options.Flags).
 func (c *Ctx) Confirm(msg string) error {

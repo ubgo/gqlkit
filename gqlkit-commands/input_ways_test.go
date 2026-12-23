@@ -223,6 +223,42 @@ type wayCase struct {
 	want  string
 }
 
+// waysCases are good and bad values of every kind.
+var waysCases = []wayCase{
+	{"s", []string{"abc"}, "abc", `"abc"`},
+	{"i", []string{"5"}, 5, `5`},
+	{"i", []string{"5"}, "5", `5`},
+	{"i", []string{"-3"}, -3.0, `-3`},
+	{"i", []string{"5.5"}, 5.5, ""},
+	{"i", []string{"abc"}, "abc", ""},
+	{"i", []string{"true"}, true, ""},
+	{"f", []string{"1.5"}, 1.5, `1.5`},
+	{"f", []string{"2"}, "2", `2`},
+	{"f", []string{"x"}, "x", ""},
+	{"b", []string{"true"}, true, `true`},
+	{"b", []string{"false"}, "false", `false`},
+	{"b", []string{"maybe"}, "maybe", ""},
+	{"b", []string{" true"}, " true", `true`},
+	{"e", []string{"fiction"}, "fiction", `"FICTION"`},
+	{"e", []string{"HISTORY"}, "HISTORY", `"HISTORY"`},
+	{"e", []string{"nope"}, "nope", ""},
+	{"e", []string{"1"}, 1, ""},
+	{"l", []string{"fiction", "HISTORY"}, []string{"fiction", "HISTORY"}, `["FICTION","HISTORY"]`},
+	{"l", []string{"fiction", "HISTORY"}, []any{"fiction", "HISTORY"}, `["FICTION","HISTORY"]`},
+	{"l", []string{"nope"}, []any{"nope"}, ""},
+	{"l", nil, []any{nil}, ""},
+	{"l", nil, []any{"fiction", nil}, ""},
+	{"t", []string{"2026-12-01"}, "2026-12-01", `"2026-12-01T00:00:00Z"`},
+	{"t", []string{"7d"}, "7d", `"2026-12-12T12:00:00Z"`},
+	{"t", []string{"2026-12-01T10:00:00+02:00"}, time.Date(2026, 12, 1, 10, 0, 0, 0, time.FixedZone("", 2*3600)), `"2026-12-01T10:00:00+02:00"`},
+	{"t", []string{"bad"}, "bad", ""},
+	{"t", nil, 5, ""},
+	{"d", []string{"2026-12-01T10:00:00Z"}, "2026-12-01T10:00:00Z", `"2026-12-01"`},
+	{"d", []string{"2026-12-01"}, "2026-12-01", `"2026-12-01"`},
+	{"d", []string{"bad"}, "bad", ""},
+	{"j", []string{`{"a":1}`}, map[string]any{"a": 1}, `{"a":1}`},
+}
+
 // C9, C10, C11, C14: one value was accepted or refused, or sent, otherwise
 // depending on the way it came in: Ctx.Call vars skipped the flag rules
 // (case-insensitive enums, choices), an input object's JSON was not
@@ -243,40 +279,6 @@ func TestEveryWayInChecksAlike(t *testing.T) {
 	t.Parallel()
 	list := waysList(t)
 	file := filepath.Join(t.TempDir(), "input.json")
-	cases := []wayCase{
-		{"s", []string{"abc"}, "abc", `"abc"`},
-		{"i", []string{"5"}, 5, `5`},
-		{"i", []string{"5"}, "5", `5`},
-		{"i", []string{"-3"}, -3.0, `-3`},
-		{"i", []string{"5.5"}, 5.5, ""},
-		{"i", []string{"abc"}, "abc", ""},
-		{"i", []string{"true"}, true, ""},
-		{"f", []string{"1.5"}, 1.5, `1.5`},
-		{"f", []string{"2"}, "2", `2`},
-		{"f", []string{"x"}, "x", ""},
-		{"b", []string{"true"}, true, `true`},
-		{"b", []string{"false"}, "false", `false`},
-		{"b", []string{"maybe"}, "maybe", ""},
-		{"b", []string{" true"}, " true", `true`},
-		{"e", []string{"fiction"}, "fiction", `"FICTION"`},
-		{"e", []string{"HISTORY"}, "HISTORY", `"HISTORY"`},
-		{"e", []string{"nope"}, "nope", ""},
-		{"e", []string{"1"}, 1, ""},
-		{"l", []string{"fiction", "HISTORY"}, []string{"fiction", "HISTORY"}, `["FICTION","HISTORY"]`},
-		{"l", []string{"fiction", "HISTORY"}, []any{"fiction", "HISTORY"}, `["FICTION","HISTORY"]`},
-		{"l", []string{"nope"}, []any{"nope"}, ""},
-		{"l", nil, []any{nil}, ""},
-		{"l", nil, []any{"fiction", nil}, ""},
-		{"t", []string{"2026-12-01"}, "2026-12-01", `"2026-12-01T00:00:00Z"`},
-		{"t", []string{"7d"}, "7d", `"2026-12-12T12:00:00Z"`},
-		{"t", []string{"2026-12-01T10:00:00+02:00"}, time.Date(2026, 12, 1, 10, 0, 0, 0, time.FixedZone("", 2*3600)), `"2026-12-01T10:00:00+02:00"`},
-		{"t", []string{"bad"}, "bad", ""},
-		{"t", nil, 5, ""},
-		{"d", []string{"2026-12-01T10:00:00Z"}, "2026-12-01T10:00:00Z", `"2026-12-01"`},
-		{"d", []string{"2026-12-01"}, "2026-12-01", `"2026-12-01"`},
-		{"d", []string{"bad"}, "bad", ""},
-		{"j", []string{`{"a":1}`}, map[string]any{"a": 1}, `{"a":1}`},
-	}
 	// The input object's field of each kind is named as the kind, but
 	// the string's (name).
 	field := func(kind string) string {
@@ -286,7 +288,7 @@ func TestEveryWayInChecksAlike(t *testing.T) {
 		return kind
 	}
 	commands := map[string]string{"s": "probe-s", "i": "probe-i", "f": "probe-f", "b": "probe-b", "e": "probe-e", "l": "probe-l", "t": "probe-t", "d": "probe-d", "j": "probe-j"}
-	for _, tc := range cases {
+	for _, tc := range waysCases {
 		cmd := commands[tc.kind]
 		var ways []struct {
 			name, stdin string

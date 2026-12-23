@@ -259,7 +259,7 @@ func (inv *invocation) admitCustom(cc *cobra.Command, c *commandspec.Command, ct
 				return err
 			}
 		case d.Type == commandspec.CustomFlagDuration:
-			if _, ok := parseAge(fl.Value.String()); !ok {
+			if _, ok := commandspec.ReadAge(fl.Value.String()); !ok {
 				return usage("%s takes a length of time (90m, 1h30m, 7d, 2w)", label)
 			}
 		case len(d.Choices) > 0:
@@ -303,7 +303,7 @@ func (f Flags) Bool(name string) bool {
 		return false
 	}
 	if _, ok := flagValueOf(fl).(*typedText); ok {
-		b, _ := wordAs(commandspec.ArgBool, fl.Value.String())
+		b, _ := commandspec.ReadWord(commandspec.ArgBool, fl.Value.String())
 		v, _ := b.(bool)
 		return v
 	}
@@ -319,7 +319,7 @@ func (f Flags) Int(name string) int {
 	if fl == nil {
 		return 0
 	}
-	n, _ := wordAs(commandspec.ArgInt, fl.Value.String())
+	n, _ := commandspec.ReadWord(commandspec.ArgInt, fl.Value.String())
 	v, _ := n.(int64)
 	return int(v)
 }
@@ -342,12 +342,12 @@ func (f Flags) Strings(name string) []string {
 	if d == nil {
 		return items
 	}
-	return commaItems(f.comma, items, len(d.Choices) > 0)
+	return commandspec.SplitItems(f.comma, items, len(d.Choices) > 0)
 }
 
 // Duration is a duration flag's value (CustomFlagDuration): a Go duration
 // or days and weeks ("7d", "2w"); 0 when not given.
 func (f Flags) Duration(name string) time.Duration {
-	d, _ := parseAge(f.String(name))
+	d, _ := commandspec.ReadAge(f.String(name))
 	return d
 }

@@ -2,7 +2,9 @@ package commands
 
 import (
 	"cmp"
+	"context"
 	"errors"
+	"io"
 	"slices"
 	"strings"
 
@@ -32,6 +34,8 @@ import (
 //     (outputFailed): the request ran. A partial answer's exit 11 follows.
 //   - streams and streamPage: --all in a pipe writes JSON items as pages
 //     come (never with --jq: it sees the whole list).
+//   - every print runs in printing (interrupt.go), which Ctrl-C ends at
+//     once whatever the format does.
 //
 // Only this file (with stage_fit.go, the format's fit) writes answers, runs --jq over them, masks them, takes a
 // page's items and decides exit 12 (TestOutputStageIsTheOnlyPrinter).
@@ -52,6 +56,9 @@ type stage struct {
 	atPaths bool
 	// toJSON: the default table cannot print this answer, so JSON does.
 	toJSON bool
+	// ctx ends a print and out is where it writes (printing).
+	ctx context.Context
+	out io.Writer
 }
 
 // format is a resolved output format.
@@ -186,16 +193,18 @@ func (s *stage) streams() bool {
 
 // streamPage writes the first n items of a page as JSON lines, masked.
 func (s *stage) streamPage(page any, n int) error {
-	items, err := s.maskedItems(keptPage{data: page, n: n})
-	if err != nil {
-		return s.inv.outputFailed(err)
-	}
-	for _, it := range items {
-		if err := output.WriteJSONLine(s.inv.app.out, it); err != nil {
+	return s.printing(func() error {
+		items, err := s.maskedItems(keptPage{data: page, n: n})
+		if err != nil {
 			return s.inv.outputFailed(err)
 		}
-	}
-	return nil
+		for _, it := range items {
+			if err := output.WriteJSONLine(s.out, it); err != nil {
+				return s.inv.outputFailed(err)
+			}
+		}
+		return nil
+	})
 }
 
 // maskedItems is the kept items of a page, masked as the page is: the

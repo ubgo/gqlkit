@@ -4,6 +4,7 @@ package jqx
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +20,11 @@ import (
 // Run evaluates expr over v with the given $variables and returns every
 // result.
 func Run(expr string, v any, vars map[string]any) ([]any, error) {
+	return RunContext(context.Background(), expr, v, vars)
+}
+
+// RunContext is Run until ctx ends: an expression may never end itself.
+func RunContext(ctx context.Context, expr string, v any, vars map[string]any) ([]any, error) {
 	names := slices.Sorted(maps.Keys(vars))
 	values := make([]any, len(names))
 	for i, n := range names {
@@ -28,7 +34,7 @@ func Run(expr string, v any, vars map[string]any) ([]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	iter := code.Run(Normalize(v), values...)
+	iter := code.RunWithContext(ctx, Normalize(v), values...)
 	var out []any
 	for {
 		r, ok := iter.Next()

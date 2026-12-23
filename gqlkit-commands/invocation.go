@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"sync"
+	"sync/atomic"
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -40,6 +41,7 @@ type invocation struct {
 	// shared by the goroutines of a handler (shared.go).
 	did   runFlags
 	cache *runCache
+	now   callTime // the time of the calls being gathered (clock)
 	// printing keeps a print whole: held for one Print, while a Go format
 	// or a column's Func of the app's draws it.
 	printing sync.Mutex
@@ -56,8 +58,11 @@ type invocation struct {
 	// them (maskHeld).
 	answers heldAnswers
 	// printed says a value was printed: the next one is another document
-	// (printing guards it).
-	printed bool
+	// (printing guards it, but for a print Ctrl-C left behind).
+	printed atomic.Bool
+
+	// handled: the app's Go code runs the command (a handler, a wrapper).
+	handled bool
 
 	argv  []string // the command line, as given
 	flags Flags    // the running command's flags

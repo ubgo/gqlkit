@@ -303,7 +303,8 @@ var stageOnly = map[string][]string{
 	"output.WriteJSONLine": {"describe.go", "errors.go"},
 	// --jq over an answer; a resolver's pick reads a lookup's answer, which
 	// is never printed.
-	"jqx.Run": {"resolve.go"},
+	"jqx.Run":        {"resolve.go"},
+	"jqx.RunContext": nil,
 	// The page-to-items extraction and the table's own fit.
 	// (stage_fit.go is the stage's check of the format).
 	"output.Items":       {"stage_fit.go"},

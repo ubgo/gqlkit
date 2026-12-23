@@ -4,6 +4,7 @@ import (
 	"slices"
 	"sync"
 	"sync/atomic"
+	"time"
 )
 
 // What the goroutines of one handler share. A Ctx may be used from several
@@ -24,6 +25,39 @@ type runFlags struct {
 	jsonNamed atomic.Bool
 	// sent says a request was handed to the app's Send.
 	sent atomic.Bool
+	// open are the changes sent and not answered as done, changed says one
+	// was (change).
+	open    atomic.Int32
+	changed atomic.Bool
+}
+
+// callTime is the one "now" of the calls being gathered: goroutines that
+// gather at once share the first one's, so it never moves under a call.
+type callTime struct {
+	mu    sync.Mutex
+	calls int
+	at    time.Time
+}
+
+// hold reads the clock for one call; done ends it.
+func (c *callTime) hold(now func() time.Time) (done func()) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.calls++; c.calls == 1 {
+		c.at = now()
+	}
+	return func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.calls--
+	}
+}
+
+// held is the calls' time; ok is false when no call is being gathered.
+func (c *callTime) held() (at time.Time, ok bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.at, c.calls > 0
 }
 
 // docSet is a list of documents, each once.

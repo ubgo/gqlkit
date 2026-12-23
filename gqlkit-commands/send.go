@@ -124,7 +124,14 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	inv.seen.docs.add(req.Document)
 	inv.seen.secretVars(c.vars, c.secretVars)
 	inv.seen.secretVars(req.Variables, c.secretVars)
+	if inv.stops().Err() != nil {
+		return nil, inv.interrupted() // before a Send that may not look at the context
+	}
+	mutation := c.kind == commandspec.KindMutation
 	inv.did.sent.Store(true)
+	if mutation {
+		inv.did.open.Add(1)
+	}
 	resp, err := inv.app.opts.Send(inv.ctx, inv.cmd, req)
 	if err != nil {
 		return nil, inv.sendError(err)
@@ -143,6 +150,10 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	ans, err := inv.finish(&sent, resp)
 	if ans != nil {
 		inv.answers.add(heldAnswer{call: &sent, data: bytes.Clone(ans.Data)})
+	}
+	if err == nil && mutation {
+		inv.did.changed.Store(true)
+		inv.did.open.Add(-1)
 	}
 	return ans, err
 }
@@ -212,7 +223,7 @@ func (inv *invocation) sendError(err error) error {
 		return e
 	}
 	if inv.ctx.Err() != nil {
-		return interrupted()
+		return inv.interrupted()
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return failure(commandspec.CodeUnavailable, commandspec.ExitUnavailable, "the request timed out")

@@ -276,6 +276,9 @@ func runOnPty(t *testing.T, list, url string, s ptySetting, args []string, keys 
 	var ee *exec.ExitError
 	if errors.As(err, &ee) {
 		r.code = ee.ExitCode()
+		if ws, ok := ee.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+			r.code = signalExitBase + int(ws.Signal()) // as a shell shows it
+		}
 	} else if err != nil {
 		t.Fatal(err)
 	}

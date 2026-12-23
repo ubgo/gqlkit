@@ -2,6 +2,10 @@ package commands
 
 import (
 	"context"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -76,5 +80,34 @@ func TestRegistrationDriftIsOneInternalLine(t *testing.T) {
 		if err := a.Check(); err == nil || !strings.Contains(err.Error(), d.want) {
 			t.Errorf("%s: Check gives %v", name, err)
 		}
+	}
+}
+
+// Blind test 6, H60 and H24: two pages still said such a run panics. No
+// page, go doc comment or example says that of app.Run.
+func TestNoPageSaysADriftedAppPanics(t *testing.T) {
+	t.Parallel()
+	pages := 0
+	for _, root := range []string{"../docs", "../examples/commands", ".", "../gqlkit/pkg"} {
+		err := filepath.WalkDir(root, func(path string, _ fs.DirEntry, err error) error {
+			name := filepath.Base(path)
+			if err != nil || strings.HasSuffix(name, "_test.go") || name == "CHANGELOG.md" || name == "REGRESSIONS.md" || !slices.Contains([]string{".md", ".go", ".txt"}, filepath.Ext(name)) {
+				return err
+			}
+			b, err := os.ReadFile(path)
+			pages++
+			for i, line := range strings.Split(string(b), "\n") {
+				if low := strings.ToLower(line); strings.Contains(low, "start-up panic") || strings.Contains(low, "panics at") {
+					t.Errorf("%s:%d says an app panics; a run ends with one error line, exit 1: %s", path, i+1, strings.TrimSpace(line))
+				}
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if pages < 100 {
+		t.Fatalf("read %d files only", pages)
 	}
 }

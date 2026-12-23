@@ -163,8 +163,8 @@ func ownFlagClashes(root *cobra.Command, fs *pflag.FlagSet, command string) []st
 }
 
 // valueFlags mounts the flags of the values a command uses.
-func (inv *invocation) valueFlags(fs *pflag.FlagSet, values []string) {
-	for _, name := range values {
+func (inv *invocation) valueFlags(fs *pflag.FlagSet, c *commandspec.Command) {
+	for _, name := range c.Values {
 		v := inv.list.Values[name]
 		if v == nil || commandspec.OrDefault(v.Flag, "") == "" || fs.Lookup(*v.Flag) != nil {
 			continue
@@ -172,6 +172,10 @@ func (inv *invocation) valueFlags(fs *pflag.FlagSet, values []string) {
 		doc := v.Doc
 		if doc == "" {
 			doc = name
+		}
+		if c.ValueRepeats(name) {
+			fs.StringArrayP(*v.Flag, v.Short, nil, doc)
+			continue
 		}
 		fs.StringP(*v.Flag, v.Short, "", doc)
 	}

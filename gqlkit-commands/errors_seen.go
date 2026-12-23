@@ -3,9 +3,9 @@ package commands
 import (
 	"encoding/json"
 	"fmt"
+	"iter"
 	"maps"
 	"net/url"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,7 +15,6 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // The error stage's record of a run's values (see errors.go for its
@@ -33,7 +32,9 @@ type seen struct {
 	words   []string
 	texts   []string
 	secrets []string
-	answers []any
+	// isSecret has each of secrets: an input may hold very many.
+	isSecret map[string]bool
+	answers  []any
 	// docs are the documents sent, whose field names an error's path
 	// repeats.
 	docs docSet
@@ -58,9 +59,14 @@ func (s *seen) ran(cmd *cobra.Command) {
 func (s *seen) secret(v string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !slices.Contains(s.secrets, v) {
-		s.secrets = append(s.secrets, v)
+	if s.isSecret[v] {
+		return
 	}
+	if s.isSecret == nil {
+		s.isSecret = map[string]bool{}
+	}
+	s.isSecret[v] = true
+	s.secrets = append(s.secrets, v)
 }
 
 // text records what stdin, a file or a prompt gave.
@@ -120,10 +126,17 @@ const minPiece = 3
 // a longer word too; a shorter one is replaced where it stands as a word.
 const minSecretRun = 4
 
-// pieceSplit splits a word or a text into the pieces a message may quote
-// alone: a flag's value after =, the words of a quoted phrase, the items
-// of a list, the strings of a JSON text.
-var pieceSplit = regexp.MustCompile(`[\s=,;:"'{}\[\]()<>/@?&#]+`)
+// pieces are the pieces of a word or a text a message may quote alone: a
+// flag's value after =, the words of a quoted phrase, the items of a list,
+// the strings of a JSON text. They are cut from v one at a time, since a
+// text may be a whole file.
+func pieces(v string) iter.Seq[string] {
+	return strings.FieldsFuncSeq(v, func(r rune) bool { return strings.ContainsRune(" \t\n\f\r=,;:\"'{}[]()<>/@?&#", r) })
+}
+
+// bigText is the length from which a secret text is kept once, without the
+// spaces around it, not as it came too.
+const bigText = 1 << 16
 
 // known is what an error line may not repeat: the secrets, found in every
 // encoding and cut short (hider), and every other value of the run, found
@@ -141,69 +154,102 @@ type known struct {
 	values map[string]bool
 }
 
-// known collects the run's values. secretKeys are the answer keys that
-// hold secret fields: every value under one is a secret. names are the
-// output format names the list defines: an argv value that is one (-o
+// runValues are the values of a run that a text may hold (may), by where
+// they came from: secret and the pieces of one, typed (argv) and rest
+// (stdin, files, prompts, answers). The input and the answers may be big, a
+// message seldom is.
+type runValues struct {
+	may                        func(v string) bool
+	secret, parts, typed, rest map[string]bool
+}
+
+func (r *runValues) keep(set map[string]bool, v string) {
+	if r.may(v) {
+		set[v] = true
+	}
+}
+
+func (r *runValues) pieces(set map[string]bool, v string) {
+	for p := range pieces(v) {
+		if len(p) >= minPiece {
+			r.keep(set, p)
+		}
+	}
+}
+
+// add keeps v and its pieces in set.
+func (r *runValues) add(set map[string]bool, v string) {
+	if trimmed := strings.TrimSpace(v); trimmed != "" {
+		r.keep(set, v)
+		r.keep(set, trimmed)
+		r.pieces(set, v)
+	}
+}
+
+// addSecret keeps a secret whatever the text holds: a cut or an encoding
+// of one is one too.
+func (r *runValues) addSecret(v string) {
+	trimmed := strings.TrimSpace(v)
+	if trimmed == "" {
+		return
+	}
+	if len(v) < bigText {
+		r.secret[v] = true
+	}
+	r.secret[trimmed] = true
+	r.pieces(r.parts, v)
+}
+
+// known collects the values of the run that text, what the error line says
+// in words not the runner's own, may hold. secretKeys are the answer keys
+// that hold secret fields: every value under one is a secret. names are
+// the output format names the list defines: an argv value that is one (-o
 // shell) names a format of the list, not a person's data, so the list's
 // own text that names it stays whole.
-func (s *seen) known(secretKeys, names map[string]bool) known {
+func (s *seen) known(text string, secretKeys, names map[string]bool) known {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k := known{counts: map[string]int{}, elsewhere: map[string]bool{}}
-	// secret and the pieces of one, typed (argv) and rest (stdin, files,
-	// prompts, answers).
-	secret, pieces, typed, rest := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
-	add := func(set, parts map[string]bool, v string) {
-		if strings.TrimSpace(v) == "" {
-			return
-		}
-		set[v] = true
-		set[strings.TrimSpace(v)] = true
-		for _, p := range pieceSplit.Split(v, -1) {
-			if len(p) >= minPiece {
-				parts[p] = true
-			}
-		}
-	}
+	r := &runValues{may: quotable(text), secret: map[string]bool{}, parts: map[string]bool{}, typed: map[string]bool{}, rest: map[string]bool{}}
 	for _, v := range s.secrets {
 		if strings.TrimSpace(v) == "" {
 			continue
 		}
-		pieces[strings.TrimSpace(v)] = true // a JSON text whole, too
-		secretTexts(v, func(x string) { add(secret, pieces, x) })
+		r.keep(r.parts, strings.TrimSpace(v)) // a JSON text whole, too
+		secretTexts(v, r.addSecret)
 	}
 	for _, v := range s.carried.all() {
-		secret[v] = true // a part of a URL or a header is no secret alone
+		r.secret[v] = true // a part of a URL or a header is no secret alone
 	}
 	for _, v := range s.argvValues() {
 		if names[v] {
 			continue
 		}
-		counted := map[string]bool{}
-		for _, p := range append([]string{v}, pieceSplit.Split(v, -1)...) {
-			if !counted[p] {
-				counted[p] = true
-				k.counts[p]++
-			}
+		counted := map[string]bool{v: true}
+		for p := range pieces(v) {
+			counted[p] = true
 		}
-		add(typed, typed, v)
+		for p := range counted {
+			k.counts[p]++
+		}
+		r.add(r.typed, v)
 	}
 	for _, t := range s.texts {
-		add(rest, rest, t)
+		r.add(r.rest, t)
 	}
 	for _, a := range s.answers {
 		v := plainAnswer(a)
-		walkLeaves(v, func(x string) { add(rest, rest, x) })
-		secretLeaves(v, secretKeys, false, func(x string) { add(secret, pieces, x) })
+		walkLeaves(v, func(x string) { r.add(r.rest, x) })
+		secretLeaves(v, secretKeys, false, r.addSecret)
 	}
-	for _, set := range []map[string]bool{secret, pieces, rest} {
+	for _, set := range []map[string]bool{r.secret, r.parts, r.rest} {
 		maps.Copy(k.elsewhere, set)
 	}
 	k.values = maps.Clone(k.elsewhere)
-	maps.Copy(k.values, typed)
-	k.secrets = newHider(secret, pieces)
+	maps.Copy(k.values, r.typed)
+	k.secrets = newHider(r.secret, r.parts)
 	for v := range k.values {
-		if v != "" && !secret[v] && !pieces[v] {
+		if v != "" && !r.secret[v] && !r.parts[v] {
 			k.other = append(k.other, v)
 		}
 	}
@@ -374,170 +420,4 @@ func walkLeaves(v any, fn func(string)) {
 	case int:
 		fn(strconv.Itoa(x))
 	}
-}
-
-// notShown stands for a value an error line leaves out.
-const notShown = "(not shown)"
-
-// say is a message with every foreign part cleaned and each typed name
-// that may not be named back replaced by its withheld form; the runner's
-// own words and names are as they are.
-func (k known) say(t text) string {
-	parts := slices.Clone(t.parts)
-	for i, p := range parts {
-		switch p := p.(type) {
-		case foreignPart:
-			parts[i] = specText(p.cleaned(k))
-		case typedName:
-			if slices.ContainsFunc(p.typedWords(), func(w string) bool { return !k.mayEcho(w, p.asValue()) }) {
-				parts[i] = p.withheld()
-			}
-		}
-	}
-	return compose(t.format, parts)
-}
-
-// scrub is foreign text without a value of the run: every secret is
-// replaced wherever it stands (hider), then every other value where it
-// stands as a word of its own: a value inside a longer run of letters and
-// digits is left, so a short value never cuts a word of the message. What
-// a replacement wrote is never searched again.
-func (k known) scrub(msg string) string {
-	parts := strings.Split(k.hideSecrets(msg), notShown)
-	for i, p := range parts {
-		parts[i] = cutSpans(p, exactSpans(p, k.other, false))
-	}
-	return strings.Join(parts, notShown)
-}
-
-// hideSecrets is msg without a secret of the run.
-func (k known) hideSecrets(msg string) string {
-	return k.secrets.hide(msg)
-}
-
-// tokenShape is a text that is one token: a code, a field name, an id, a
-// host name.
-var tokenShape = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]*$`)
-
-// token is foreign text that is one token, or should be. It is judged
-// whole: a value that is only a part of it ("order" in "order.locked",
-// "1" in "127.0.0.1") leaves it readable, one that is all of it hides it.
-// Anything of another shape is scrubbed as a message is.
-func (k known) token(s string) string {
-	if !tokenShape.MatchString(s) {
-		return k.scrub(s)
-	}
-	if k.values[s] {
-		return notShown
-	}
-	return k.hideSecrets(s)
-}
-
-// code is an error's code: a name (codeNames) as it is, any other text of
-// a code's shape without a secret (a script branches on it, so a word a
-// person also typed, as in --code LOCKED, stays), and one of another
-// shape scrubbed as a message is.
-func (k known) code(code string, names map[string]bool) string {
-	switch {
-	case names[code]:
-		return code
-	case tokenShape.MatchString(code):
-		return k.hideSecrets(code)
-	}
-	return k.scrub(code)
-}
-
-// path is an error's path: field names and list indexes as they are, any
-// other text as a token, and anything a path should not hold (an object)
-// as its JSON, scrubbed.
-func (k known) path(path []any, names map[string]bool) []any {
-	if path == nil {
-		return nil
-	}
-	out := make([]any, len(path))
-	for i, p := range path {
-		switch v := p.(type) {
-		case nil, bool:
-			out[i] = v
-		case string:
-			if out[i] = v; !names[v] {
-				out[i] = k.token(v)
-			}
-		case float64, json.Number, int:
-			if out[i] = v; !k.index(textOf(v)) {
-				out[i] = notShown
-			}
-		default:
-			b, _ := json.Marshal(v)
-			out[i] = k.scrub(string(b))
-		}
-	}
-	return out
-}
-
-// index reports whether a number of a path may show: a list index, or any
-// number that is no value of the run; a secret one never.
-func (k known) index(n string) bool {
-	if k.hideSecrets(n) != n && len(n) >= minSecretRun {
-		return false
-	}
-	return listIndex.MatchString(n) || !k.values[n]
-}
-
-// listIndex is a list index as JSON writes it.
-var listIndex = regexp.MustCompile(`^[0-9]{1,9}$`)
-
-// wordByte reports whether s[i] is a letter, a digit, an underscore or
-// part of a non-ASCII letter; out of range is not.
-func wordByte(s string, i int) bool {
-	if i < 0 || i >= len(s) {
-		return false
-	}
-	c := s[i]
-	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= 0x80
-}
-
-// typedName is a part that names back what a person typed where a name
-// goes: its words, and what the message says when one may not be shown.
-type typedName interface {
-	part
-	typedWords() []string
-	// asValue is how often the word itself stands among the argv values
-	// (1 where an argument would stand, 0 for a flag's name).
-	asValue() int
-	withheld() part
-}
-
-// formatNames are the output format names the list defines, the built-in
-// ones and every command's own.
-func (inv *invocation) formatNames() map[string]bool {
-	if inv.list == nil {
-		return nil
-	}
-	names := map[string]bool{}
-	for _, n := range commandspec.FormatNames(inv.list, nil) {
-		names[n] = true
-	}
-	for _, c := range inv.list.Commands {
-		if c.Output == nil {
-			continue
-		}
-		for _, n := range c.Output.Formats {
-			names[n] = true
-		}
-		for n := range c.Output.Define {
-			names[n] = true
-		}
-	}
-	return names
-}
-
-// secretAnswerKeys are the answer keys whose values are secret: every
-// field of List.Secrets by name, aliases followed, whatever its condition.
-func (inv *invocation) secretAnswerKeys() map[string]bool {
-	if inv.list == nil {
-		return nil
-	}
-	keys, _ := inv.secretKeys(inv.list.Secrets.Fields)
-	return keys
 }

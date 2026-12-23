@@ -1,7 +1,7 @@
 // Package names holds the names the generator (gen/main.go) declares and
 // the app (main.go) registers: values, the list lookup, hooks, the
 // commands written in Go and the runner's flag settings. Both sides use these constants, so a typo is a
-// compile error instead of a start-up panic.
+// compile error instead of a failure of every run.
 package names
 
 import "github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"

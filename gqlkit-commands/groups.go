@@ -311,7 +311,7 @@ func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Co
 // format flag and its custom flags, with completion of their choices.
 func (inv *invocation) ownCommandFlags(cmd *cobra.Command, c *commandspec.Command, group bool) {
 	fs := cmd.Flags()
-	inv.valueFlags(fs, c.Values)
+	inv.valueFlags(fs, c)
 	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
 		inv.customFlags(fs, c.Custom)
 	} else {

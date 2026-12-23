@@ -36,7 +36,7 @@ const (
 const defaultHost = "http://127.0.0.1:8099"
 
 func main() {
-	os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))
+	commands.End(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))
 }
 
 // newApp builds the app; getenv and opts let tests set the environment,

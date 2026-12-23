@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"cmp"
 	"encoding/json"
 	"math"
 	"math/big"
@@ -28,10 +29,10 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 	switch a.Kind {
 	case commandspec.ArgInt:
 		if n, ok := wholeNumber(v); ok {
-			return n, intRange(a, n, label)
+			return n, cmp.Or(intRange(a, n, label), inv.amongChoices(a, strconv.FormatInt(n, 10), label))
 		}
 		if n, ok := bigWhole(v); ok {
-			return n, intRange(a, n, label)
+			return n, cmp.Or(intRange(a, n, label), inv.amongChoices(a, n.String(), label))
 		}
 		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 	case commandspec.ArgFloat:
@@ -39,7 +40,7 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 			return inv.admitWord(a, n.String(), label) // exact, as given
 		}
 		if f, ok := anyNumber(v); ok {
-			return f, nil
+			return f, inv.amongChoices(a, strconv.FormatFloat(f, 'g', -1, 64), label)
 		}
 		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 	case commandspec.ArgBool:
@@ -54,7 +55,7 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 		if t, ok := v.(time.Time); ok {
 			text = t.Format(time.RFC3339Nano)
 		}
-		return inv.admitWhen(label, text, a.Kind)
+		return inv.admitWord(a, text, label)
 	}
 	if len(a.Choices) > 0 {
 		return nil, notAChoice(label, a.Choices)

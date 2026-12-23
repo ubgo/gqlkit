@@ -23,7 +23,7 @@ const (
 )
 
 func main() {
-	os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))
+	commands.End(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))
 }
 
 // newApp builds the app. getenv and opts are for tests (streams, terminal).

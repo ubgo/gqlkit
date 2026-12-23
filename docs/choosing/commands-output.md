@@ -58,7 +58,7 @@ Formats for every command go in `List.Output.Formats`; formats for one command (
 - **YAML reads back as the answer** with a parser of YAML 1.1 (PyYAML) or 1.2: a text that one of them takes for a number, a date or a word such as `yes` is quoted, `1e21` prints as `1.0e+21`, and several values (`--jq '.[]'`, two `c.Print` calls) are separate documents (`---` between them), so read them with a loader of all documents (`yaml.safe_load_all`).
 - **Masking happens before `--jq`,** so a filter cannot read a masked value back; `--dry-run` ignores `--jq`.
 - **An unknown `-o` or a `--jq` that does not parse is exit 2 before sending,** so nothing runs; a misspelt format name in a hook fails generation.
-- **Only `json`, `yaml` and `table` are built in.** A Go format with no renderer registered fails `App.Check` and panics at `app.Run`.
+- **Only `json`, `yaml` and `table` are built in.** A Go format with no renderer registered fails `App.Check` and ends every run with exit 1 (`internal`).
 
 ## Related
 

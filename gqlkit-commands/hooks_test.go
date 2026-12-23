@@ -28,16 +28,22 @@ func genResult(t testing.TB, sdl string, opts ...commandgen.Option) *commandgen.
 // Output are filled here).
 func genListWith(t testing.TB, sdl string, cfg commandgen.Config, opts ...commandgen.Option) []byte {
 	t.Helper()
+	res, err := buildWith(t, sdl, cfg, opts...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return listJSON(t, res.Model.List)
+}
+
+// buildWith is a generation that may be refused.
+func buildWith(t testing.TB, sdl string, cfg commandgen.Config, opts ...commandgen.Option) (*commandgen.Result, error) {
+	t.Helper()
 	dir := t.TempDir()
 	cfg.Schema, cfg.Output, cfg.Package = []string{filepath.Join(dir, "schema.graphql")}, filepath.Join(dir, "cmdlist"), "cmdlist"
 	if err := os.WriteFile(cfg.Schema[0], []byte(sdl), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	res, err := commandgen.Build(cfg, opts...)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return listJSON(t, res.Model.List)
+	return commandgen.Build(cfg, opts...)
 }
 
 // genFrom runs the generator on schema files.
