@@ -97,10 +97,10 @@ func showsPiece(out, said string, n int) string {
 	return ""
 }
 
-// hides is the hider of one secret, as a run that read it has it.
-func hides(secret string) known {
+// hides is the hider of one secret for msg, as a run that read it has it.
+func hides(secret, msg string) known {
 	s := &seen{secrets: []string{secret}}
-	return s.known(nil, nil)
+	return s.known(msg, nil, nil)
 }
 
 // F8: a secret the server encoded again or cut short was shown. Every form
@@ -112,14 +112,13 @@ func TestSecretHiddenInEveryEncoding(t *testing.T) {
 		leakSecret, `a"b'c<d>&Secret1`, "tok-APPAUTH-77", "Zz9/+=kQ_-7", "correct horse  battery\tstaple", "p%41ss%2Fw0rd%", `C:\new\table\x41b`,
 		"-----BEGIN KEY-----\nMIIBOgIBAAJBAK\nq9ZzQ==\n-----END KEY-----\n", "пароль-Ünïcödé-密码", "\U0001F511 key-\U0001F600-55", "acme-key-Zq9HqLyjWDarjtT1zdp7dcx", "&lt;q9zz&amp;", "12345678", `"quoted-pass"`, "MiXeDcAsE",
 	} {
-		k := hides(secret)
 		for form, write := range leakForms {
 			said := write(secret)
 			if cut := strings.Trim(plainWords(said), ".…*"); plainWords(secret) != cut && strings.Contains(plainWords(secret), cut) && len(cut) < cutLength(len(plainWords(secret))) {
 				continue // under the limit the guide states
 			}
 			msg := "could not sign in with [" + said + "] today"
-			got := k.hideSecrets(msg)
+			got := hides(secret, msg).hideSecrets(msg)
 			left := ""
 			for _, level := range levelWords(got) {
 				left += showsPiece(level, plainWords(secret), cutLength(len(plainWords(secret))))
@@ -190,7 +189,7 @@ func TestHideLeavesWordsAlone(t *testing.T) {
 		{`{"name":"alice","token":"tok-APPAUTH-77"}`, "the name and the token TOK-APPAUTH-77 of alice", "the name and the token (not shown) of (not shown)"},
 		{"the connection was refused", "the connection was refused", "(not shown)"},
 	} {
-		if got := hides(tc.secret).hideSecrets(tc.msg); got != tc.want {
+		if got := hides(tc.secret, tc.msg).hideSecrets(tc.msg); got != tc.want {
 			t.Errorf("secret %q in %q: %q, want %q", tc.secret, tc.msg, got, tc.want)
 		}
 	}
@@ -200,7 +199,7 @@ func TestHideLeavesWordsAlone(t *testing.T) {
 func TestUnknownCommandHoldingASecret(t *testing.T) {
 	t.Parallel()
 	s := &seen{secrets: []string{"hunter-two-77"}, words: []string{"my-hunter-two-77"}}
-	if s.known(nil, nil).mayEcho("my-hunter-two-77", 1) {
+	if s.known("my-hunter-two-77", nil, nil).mayEcho("my-hunter-two-77", 1) {
 		t.Error("a word with a secret in it is named back")
 	}
 }
@@ -222,7 +221,7 @@ func TestHideIsFast(t *testing.T) {
 	}
 	s.answers = []any{map[string]any{"x": many}}
 	start := time.Now()
-	got := s.known(nil, nil).scrub(msg)
+	got := s.known(msg, nil, nil).scrub(msg)
 	if took := time.Since(start); took > time.Minute {
 		t.Errorf("took %s", took)
 	}
@@ -251,7 +250,7 @@ func BenchmarkHide(b *testing.B) {
 		b.Run(name, func(b *testing.B) {
 			secret, msg := noise(1, tc.secret), noise(2, tc.msg)
 			for range b.N {
-				hides(secret).scrub(msg)
+				hides(secret, msg).scrub(msg)
 			}
 		})
 	}

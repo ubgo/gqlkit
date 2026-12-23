@@ -46,7 +46,8 @@ const (
 )
 
 // plain is a text without what an encoding adds: at[i] is where byte i of
-// text came from.
+// text came from. A secret, which may be a whole file, is only looked for,
+// so its plain has no at (nil).
 type plain struct {
 	text []byte
 	at   []span
@@ -55,7 +56,22 @@ type plain struct {
 // span is a piece of a message, from its first byte to past its last.
 type span struct{ from, to int }
 
-func (p *plain) add(b byte, at span) { p.text, p.at = append(p.text, b), append(p.at, at) }
+// add adds a byte that came from the n bytes of from at i.
+func (p *plain) add(b byte, from *plain, i, n int) {
+	p.text = append(p.text, b)
+	if from.at != nil {
+		p.at = append(p.at, span{from.at[i].from, from.at[i+n-1].to})
+	}
+}
+
+// like is an empty plain for what p is read as.
+func (p *plain) like() *plain {
+	out := &plain{text: make([]byte, 0, len(p.text))}
+	if p.at != nil {
+		out.at = make([]span, 0, len(p.at))
+	}
+	return out
+}
 
 // maxLevels is how many encodings in one another are undone (HTML in JSON
 // in a URL is three).
@@ -64,10 +80,14 @@ const maxLevels = 4
 // levels are s and what it reads as when its escapes are resolved, once,
 // twice and so on, until none is left.
 func levels(s string) []*plain {
-	p := &plain{text: []byte(s), at: make([]span, len(s))}
-	for i := range p.at {
-		p.at[i] = span{i, i + 1}
+	at := make([]span, len(s))
+	for i := range at {
+		at[i] = span{i, i + 1}
 	}
+	return (&plain{text: []byte(s), at: at}).levels()
+}
+
+func (p *plain) levels() []*plain {
 	out := []*plain{p}
 	for range maxLevels {
 		if p = p.decoded(); p == nil {
@@ -84,17 +104,17 @@ func (p *plain) decoded() *plain {
 	if !slices.ContainsFunc(p.text, func(c byte) bool { return c == '\\' || c == '%' || c == '&' }) {
 		return nil
 	}
-	out, found := &plain{text: make([]byte, 0, len(p.text)), at: make([]span, 0, len(p.at))}, false
+	out, found := p.like(), false
 	for i := 0; i < len(p.text); {
 		is, n := escape(p.text[i:])
 		if n == 0 {
-			out.add(p.text[i], p.at[i])
+			out.add(p.text[i], p, i, 1)
 			i++
 			continue
 		}
 		found = true
 		for _, c := range is {
-			out.add(c, span{p.at[i].from, p.at[i+n-1].to})
+			out.add(c, p, i, n)
 		}
 		i += n
 	}
@@ -211,62 +231,63 @@ func entity(t []byte) ([]byte, int) {
 // is where a text is looked for. letters keeps its case, and + and / for
 // the - and _ of base64's URL form; it is where base64 is looked for.
 func plainForms(d *plain) (words, letters *plain) {
-	n := len(d.text)
-	words = &plain{text: make([]byte, 0, n), at: make([]span, 0, n)}
-	letters = &plain{text: make([]byte, 0, n), at: make([]span, 0, n)}
-	for i := 0; i < n; {
+	words, letters = d.like(), d.like()
+	for i := 0; i < len(d.text); {
 		if c := d.text[i]; c < utf8.RuneSelf {
 			switch {
 			case c <= ' ' || c == 0x7F || strings.IndexByte("\"'`\\", c) >= 0:
 			case c == '-':
-				letters.add('+', d.at[i])
-				words.add(c, d.at[i])
+				letters.add('+', d, i, 1)
+				words.add(c, d, i, 1)
 			case c == '_':
-				letters.add('/', d.at[i])
-				words.add(c, d.at[i])
+				letters.add('/', d, i, 1)
+				words.add(c, d, i, 1)
 			case c == '+':
-				letters.add(c, d.at[i])
+				letters.add(c, d, i, 1)
 			default:
-				letters.add(c, d.at[i])
+				letters.add(c, d, i, 1)
 				if c >= 'A' && c <= 'Z' {
 					c += 'a' - 'A'
 				}
-				words.add(c, d.at[i])
+				words.add(c, d, i, 1)
 			}
 			i++
 			continue
 		}
 		r, size := utf8.DecodeRune(d.text[i:])
-		at := span{d.at[i].from, d.at[i+size-1].to}
 		switch {
 		case r == utf8.RuneError:
-			words.add(d.text[i], at) // no text; compared as it is
+			words.add(d.text[i], d, i, size) // no text; compared as it is
 		case unicode.IsSpace(r) || unicode.IsControl(r):
 		default:
 			for _, b := range utf8.AppendRune(nil, unicode.ToLower(unicode.ToUpper(r))) {
-				words.add(b, at)
+				words.add(b, d, i, size)
 			}
 		}
 		if r != utf8.RuneError || size > 1 {
-			letters.add('.', at) // in no base64 text
+			letters.add('.', d, i, size) // in no base64 text
 		}
 		i += size
 	}
 	return words, letters
 }
 
-// needle is a text to look for in one of the plain forms: any window of it
-// of the given length is a hit.
-type needle struct {
-	text   []byte
-	window int
+// needles are texts to look for in one of the plain forms, by the length
+// of the window of them that is a hit. They are grouped once, as they are
+// made: a secret JSON file may hold many thousand values.
+type needles map[int][][]byte
+
+func (n needles) add(text []byte, window int) {
+	if window > 0 {
+		n[window] = append(n[window], text)
+	}
 }
 
 // hider finds the secrets of a run in a text, in every encoding and cut
 // short. exact are looked for as they are (valueForms): what the plain
 // form cannot tell apart or would leave a quote of.
 type hider struct {
-	words, letters []needle
+	words, letters needles
 	// exact are found anywhere from minSecretRun characters on.
 	exact []string
 }
@@ -274,13 +295,13 @@ type hider struct {
 // newHider takes the secrets and, whole, the pieces of one a message may
 // quote alone.
 func newHider(secrets, pieces map[string]bool) *hider {
-	h := &hider{}
+	h := &hider{words: needles{}, letters: needles{}}
 	exact := map[string]bool{}
 	for v := range pieces {
 		exact[v] = true
 	}
 	for v := range secrets {
-		read := levels(v)
+		read := (&plain{text: []byte(v)}).levels()
 		words, _ := plainForms(read[0])
 		n := len(words.text)
 		if n < minCut || dropped(v[0]) || dropped(v[len(v)-1]) {
@@ -289,22 +310,22 @@ func newHider(secrets, pieces map[string]bool) *hider {
 		if n < minSecretRun {
 			continue
 		}
-		h.words = append(h.words, needle{words.text, cutLength(n)})
+		h.words.add(words.text, cutLength(n))
 		for _, level := range read[1:] {
 			// A secret with an escape in it (a password p%41ss) is in the
 			// levels of a message too.
 			if words, _ = plainForms(level); len(words.text) >= minSecretRun {
-				h.words = append(h.words, needle{words.text, cutLength(len(words.text))})
+				h.words.add(words.text, cutLength(len(words.text)))
 			}
 		}
 		raw := cutLength(len(v))
 		if len(v) < minCut {
 			raw = len(v)
 		}
-		h.words = append(h.words, needle{[]byte(hex.EncodeToString([]byte(v))), raw * hexChars})
+		h.words.add(hex.AppendEncode(nil, []byte(v)), raw*hexChars)
 		for shift := range base64Bytes {
 			text := base64Inside(v, shift)
-			h.letters = append(h.letters, needle{text, min(len(text), raw*base64Chars/base64Bytes)})
+			h.letters.add(text, min(len(text), raw*base64Chars/base64Bytes))
 		}
 	}
 	for v := range exact {
@@ -322,10 +343,10 @@ func dropped(c byte) bool {
 // stands shift bytes into an encoded text ("user:" before a password).
 func base64Inside(v string, shift int) []byte {
 	const bits, perChar = 8, 6
-	text := base64.StdEncoding.EncodeToString([]byte(strings.Repeat("\x00", shift) + v))
+	text := base64.StdEncoding.AppendEncode(nil, []byte(strings.Repeat("\x00", shift)+v))
 	from := (shift*bits + perChar - 1) / perChar
 	to := (shift + len(v)) * bits / perChar
-	return []byte(text[from:to])
+	return text[from:to]
 }
 
 // minCased is the shortest secret found in another case or encoding inside
@@ -413,22 +434,19 @@ type hit struct {
 const rollBase = 0x9E3779B97F4A7C15
 
 // windows are the places in p of every window of the needles.
-func windows(p *plain, needles []needle) []hit {
-	byLength := map[int][]needle{}
-	for _, n := range needles {
-		if n.window <= len(p.text) && n.window > 0 {
-			byLength[n.window] = append(byLength[n.window], n)
-		}
-	}
+func windows(p *plain, wants needles) []hit {
 	var out []hit
-	for length, group := range byLength {
+	for length, group := range wants {
+		if length > len(p.text) {
+			continue
+		}
 		// Of a long secret only the few windows that may be in the
 		// message are kept.
 		in := newMarks(len(p.text))
 		roll(p.text, length, func(_ int, sum uint64) { in.set(sum) })
 		wanted := map[uint64]bool{}
-		for _, n := range group {
-			roll(n.text, length, func(_ int, sum uint64) {
+		for _, text := range group {
+			roll(text, length, func(_ int, sum uint64) {
 				if in.has(sum) {
 					wanted[sum] = true
 				}
@@ -497,16 +515,20 @@ func standsAlone(msg string, s span) bool {
 }
 
 // quotable tells of a value, before its forms are made, whether msg can
-// hold it at all: no form changes a run of plain letters and digits, so
-// msg holds the start of the value's longest one. An answer of many
-// thousand values costs little this way.
+// hold it at all: no form is shorter than the value or changes a run of
+// plain letters and digits, so msg holds the start of its longest one. A
+// file or an answer of many thousand values costs little this way.
 func quotable(msg string) func(v string) bool {
 	const short, long = 4, 8
 	starts := map[int]*marks{short: newMarks(len(msg)), long: newMarks(len(msg))}
 	for length, m := range starts {
 		roll([]byte(msg), length, func(_ int, sum uint64) { m.set(sum) })
 	}
+	escaped := strings.ContainsAny(msg, `\%+`)
 	return func(v string) bool {
+		if len(v) > len(msg) {
+			return false
+		}
 		best, run := "", 0
 		for i := 0; i <= len(v); i++ {
 			if i < len(v) && v[i] != '_' && v[i] < utf8.RuneSelf && wordByte(v, i) {
@@ -518,12 +540,15 @@ func quotable(msg string) func(v string) bool {
 			}
 			run = 0
 		}
+		switch {
+		case best == "":
+			return escaped || strings.Contains(msg, v)
+		case len(best) < short:
+			return strings.Contains(msg, best)
+		}
 		length := long
 		if len(best) < long {
 			length = short
-		}
-		if len(best) < length {
-			return true
 		}
 		may := false
 		roll([]byte(best[:length]), length, func(_ int, sum uint64) { may = starts[length].has(sum) })

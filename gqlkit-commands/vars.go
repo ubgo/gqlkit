@@ -314,6 +314,9 @@ func (inv *invocation) pipedSecret(fs Flags, a *commandspec.Arg) (any, bool, err
 	if a.Flag == "" || !fs.Bool(a.Flag+"-stdin") {
 		return nil, false, nil
 	}
+	if err := inv.admitStart(a, specText(argLabel(a))); err != nil {
+		return nil, false, err
+	}
 	text, err := inv.readStdin(specText("--" + a.Flag + "-stdin"))
 	inv.seen.secret(text)
 	if err != nil {

@@ -32,7 +32,7 @@ func (inv *invocation) hideAnswer(c *call, data json.RawMessage) hiddenAnswer {
 	h := hiddenAnswer{shown: data, given: data, values: map[string]any{}}
 	v, err := output.Decode(data)
 	if err != nil {
-		h.shown = json.RawMessage(redactText(inv.seen.known(inv.secretAnswerKeys(), nil), string(data)))
+		h.shown = json.RawMessage(redactText(inv.seen.known("", inv.secretAnswerKeys(), nil), string(data)))
 		return h
 	}
 	start := 1
@@ -148,7 +148,7 @@ func (inv *invocation) hideErrors(errs []GraphQLError) []GraphQLError {
 	if len(errs) == 0 {
 		return nil
 	}
-	k := inv.seen.known(inv.secretAnswerKeys(), nil)
+	k := inv.seen.known("", inv.secretAnswerKeys(), nil)
 	clean := func(x any, text string) any {
 		if got := redactText(k, text); got != text {
 			return got

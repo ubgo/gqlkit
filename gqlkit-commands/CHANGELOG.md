@@ -163,6 +163,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - One Ctrl-C ends a run in every phase, also once the answer has arrived: a `--jq` with no end, a big answer in any format, a Go renderer, a read from a named pipe. It was ignored there: the run went on, or printed to its end and exited 0. The error line says "interrupted after the change had run" or "interrupted; the change was sent and may have run" when a mutation was sent, so nobody repeats it by mistake. A handler of the app that ends itself after Ctrl-C can still print and gives its own exit (blind test 6, H56).
 - A background job of a script (`cmd &`), which a shell starts with the interrupt ignored, no longer dies of the Ctrl-C at the terminal (blind test 6, H62).
 - Two guides said an app whose Go registrations differ from its list panics; every run ends with one error line, exit 1 (blind test 6, H60).
+- A big input costs a small multiple of its size when the run ends in an error. Who hit it: anyone who piped the wrong file, or a stream (`yes`), to an argument that takes JSON: 40 MB of text took 2.6 GB of memory and 10 seconds before `is not JSON`. Stdin whose first character cannot begin a JSON value is now refused without reading the rest, in the same words, and the search of an error line for values it may not repeat no longer keeps a piece of every word of the input or the answer (blind test 6, H64).
 
 ## [0.1.2] — 2026-12-23
 

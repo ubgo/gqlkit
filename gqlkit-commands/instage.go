@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -196,17 +197,64 @@ func admitSecret(a *commandspec.Arg, s string, way inWay, label specText) (any, 
 	if err := emptySecret(a, s, way, label); err != nil {
 		return nil, err
 	}
-	if a.Kind != commandspec.ArgJSON && a.Kind != commandspec.ArgObject {
+	if !takesJSON(a) {
 		return s, nil
 	}
 	v, err := decodeInput([]byte(s))
 	if err != nil {
-		return nil, usage("%s takes JSON; what it read is not JSON (not shown: it is secret)", label)
+		return nil, secretNotJSON(label)
 	}
 	if err := objectOnly(a, v); err != nil {
 		return nil, err
 	}
 	return v, nil
+}
+
+// takesJSON reports whether an argument's text is JSON.
+func takesJSON(a *commandspec.Arg) bool {
+	return a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject
+}
+
+// secretNotJSON refuses a secret that is not the JSON its argument takes.
+func secretNotJSON(label specText) error {
+	return usage("%s takes JSON; what it read is not JSON (not shown: it is secret)", label)
+}
+
+// jsonHead is how much of a JSON input is looked at before the rest is
+// read.
+const jsonHead = 512
+
+// admitStart looks at the start of stdin before a's JSON is read from it,
+// and refuses one whose first character cannot begin a JSON value: no more
+// is read (a stream may be big, or never end). Any other start is let
+// through: it may be JSON, or another message says better what is wrong.
+func (inv *invocation) admitStart(a *commandspec.Arg, label specText) error {
+	if !takesJSON(a) || inv.stdinTaken != nil {
+		return nil
+	}
+	head, err := inv.await(func() (string, error) {
+		// What stops it (the end, a read error) is met again by readStdin.
+		b, _ := inv.reader().Peek(jsonHead)
+		return string(b), nil
+	})
+	if err != nil {
+		return err
+	}
+	start := strings.TrimLeft(strings.TrimPrefix(head, byteOrderMark), " \t\r\n")
+	for i, r := range start {
+		if r == utf8.RuneError && (len(head) < jsonHead || len(start)-i >= utf8.UTFMax) {
+			return nil // not UTF-8, unless the look cut a character
+		}
+	}
+	if start == "" || strings.IndexByte("{[\"-0123456789tfn", start[0]) >= 0 {
+		return nil
+	}
+	if a.Secret {
+		return secretNotJSON(label)
+	}
+	_, size := utf8.DecodeRuneInString(start)
+	_, err = decodeInput([]byte(head[:len(head)-len(start)+size]))
+	return notJSON(label, err)
 }
 
 // emptySecret refuses a required secret that came empty or only spaces,
@@ -244,7 +292,7 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		}
 		return text, utf8Text(label, text)
 	}
-	if a.Kind != commandspec.ArgJSON && a.Kind != commandspec.ArgObject { // which may name a file
+	if !takesJSON(a) { // which may name a file
 		if err := utf8Text(label, s); err != nil {
 			return nil, err
 		}
@@ -340,11 +388,15 @@ func decimal(s string) (json.Number, bool) {
 	return json.Number(sign + whole + part + exp), true
 }
 
+// byteOrderMark is U+FEFF at the start of a text.
+const byteOrderMark = "\ufeff"
+
 // decodeInput reads a JSON value given as input with every number exact
-// (a json.Number), so a long decimal or a big id goes out as typed. A byte
-// order mark before it, which some editors and shells write, is skipped.
+// (a json.Number), so a long decimal or a big id goes out as typed. A
+// byteOrderMark before it, which some editors and shells write, is
+// skipped.
 func decodeInput(raw []byte) (any, error) {
-	v, err := output.Decode(bytes.TrimPrefix(raw, []byte("\ufeff")))
+	v, err := output.Decode(bytes.TrimPrefix(raw, []byte(byteOrderMark)))
 	if err != nil {
 		return nil, err
 	}

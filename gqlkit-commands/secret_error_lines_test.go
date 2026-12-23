@@ -49,7 +49,7 @@ func secretShapes() []string {
 func secretForms(s string) []string {
 	once := jsonText(s, false)
 	out := []string{s, once, asciiJSON(once, "%04x")}
-	for _, p := range pieceSplit.Split(s, -1) {
+	for p := range pieces(s) {
 		if len(p) >= minSecretRun {
 			out = append(out, p)
 		}

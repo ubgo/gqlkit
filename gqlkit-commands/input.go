@@ -296,7 +296,11 @@ func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error)
 // file (whole-object flags), or "-" for stdin.
 func (inv *invocation) readRef(a *commandspec.Arg, s string) (string, error) {
 	if s == stdinPath {
-		return inv.readStdin(specText(argLabel(a)))
+		label := specText(argLabel(a))
+		if err := inv.admitStart(a, label); err != nil {
+			return "", err
+		}
+		return inv.readStdin(label)
 	}
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" && strings.HasPrefix(s, ref) {
 		text, err := inv.readFile(strings.TrimPrefix(s, ref))

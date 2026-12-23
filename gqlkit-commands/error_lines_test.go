@@ -200,7 +200,9 @@ func TestScrubReplacesSeenValues(t *testing.T) {
 		answers: []any{map[string]any{"name": "Zq9Sentinel_x", "n": 73195731, "short": "ab", "apiKey": "trk-secret-one"}},
 		path:    []*cobra.Command{root, group, get},
 	}
-	k := sn.known(map[string]bool{"apiKey": true}, map[string]bool{"shell": true})
+	known := func(text string) known {
+		return sn.known(text, map[string]bool{"apiKey": true}, map[string]bool{"shell": true})
+	}
 	for msg, want := range map[string]string{
 		"order o_1 not found":                 "order (not shown) not found",
 		`got "Hunter_2" for note`:             `got "(not shown)" for note`,
@@ -218,14 +220,14 @@ func TestScrubReplacesSeenValues(t *testing.T) {
 		"bad trk-secret-one here":             "bad (not shown) here",
 		"the shell style cannot":              "the shell style cannot",
 	} {
-		if got := k.scrub(msg); got != want {
+		if got := known(msg).scrub(msg); got != want {
 			t.Errorf("scrub(%q) = %q, want %q", msg, got, want)
 		}
 	}
 	// The runner's own words and names stay, a foreign part between them
 	// is cleaned.
 	said := own("order get ").then(text{format: "%s says ", parts: []part{specText("paid-late")}}).then(theirs("sk-live-abc and o_1"))
-	if got := k.say(said); got != "order get paid-late says (not shown) and (not shown)" {
+	if got := known(said.notOwn()).say(said); got != "order get paid-late says (not shown) and (not shown)" {
 		t.Errorf("a message in parts: %q", got)
 	}
 }

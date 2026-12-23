@@ -3,6 +3,7 @@ package commands
 import (
 	"encoding/json"
 	"fmt"
+	"iter"
 	"maps"
 	"net/url"
 	"regexp"
@@ -86,10 +87,17 @@ const minPiece = 3
 // a longer word too; a shorter one is replaced where it stands as a word.
 const minSecretRun = 4
 
-// pieceSplit splits a word or a text into the pieces a message may quote
-// alone: a flag's value after =, the words of a quoted phrase, the items
-// of a list, the strings of a JSON text.
-var pieceSplit = regexp.MustCompile(`[\s=,;:"'{}\[\]()<>/@?&#]+`)
+// pieces are the pieces of a word or a text a message may quote alone: a
+// flag's value after =, the words of a quoted phrase, the items of a list,
+// the strings of a JSON text. They are cut from v one at a time, since a
+// text may be a whole file.
+func pieces(v string) iter.Seq[string] {
+	return strings.FieldsFuncSeq(v, func(r rune) bool { return strings.ContainsRune(" \t\n\f\r=,;:\"'{}[]()<>/@?&#", r) })
+}
+
+// bigText is the length from which a secret text is kept once, without the
+// spaces around it, not as it came too.
+const bigText = 1 << 16
 
 // known is what an error line may not repeat: the secrets, found in every
 // encoding and cut short (hider), and every other value of the run, found
@@ -107,34 +115,58 @@ type known struct {
 	values map[string]bool
 }
 
-// known collects the run's values. secretKeys are the answer keys that
+// known collects the values of the run that text, what the error line says
+// in words not the runner's own, may hold (quotable): the input and the
+// answers may be big, a message seldom is. Only the secrets are kept
+// whatever text holds, so with no text they are all there is. secretKeys are the answer keys that
 // hold secret fields: every value under one is a secret. names are the
 // output format names the list defines: an argv value that is one (-o
 // shell) names a format of the list, not a person's data, so the list's
 // own text that names it stays whole.
-func (s *seen) known(secretKeys, names map[string]bool) known {
+func (s *seen) known(text string, secretKeys, names map[string]bool) known {
+	may := quotable(text)
 	k := known{counts: map[string]int{}, elsewhere: map[string]bool{}}
 	// secret and the pieces of one, typed (argv) and rest (stdin, files,
 	// prompts, answers).
-	secret, pieces, typed, rest := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
-	add := func(set, parts map[string]bool, v string) {
-		if strings.TrimSpace(v) == "" {
-			return
+	secret, parts, typed, rest := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
+	keep := func(set map[string]bool, v string) {
+		if may(v) {
+			set[v] = true
 		}
-		set[v] = true
-		set[strings.TrimSpace(v)] = true
-		for _, p := range pieceSplit.Split(v, -1) {
+	}
+	addPieces := func(set map[string]bool, v string) {
+		for p := range pieces(v) {
 			if len(p) >= minPiece {
-				parts[p] = true
+				keep(set, p)
 			}
 		}
+	}
+	add := func(set map[string]bool, v string) {
+		if trimmed := strings.TrimSpace(v); trimmed != "" {
+			keep(set, v)
+			keep(set, trimmed)
+			addPieces(set, v)
+		}
+	}
+	// A piece of a secret is one too, so a secret is kept whatever text
+	// holds.
+	addSecret := func(v string) {
+		trimmed := strings.TrimSpace(v)
+		if trimmed == "" {
+			return
+		}
+		if len(v) < bigText {
+			secret[v] = true
+		}
+		secret[trimmed] = true
+		addPieces(parts, v)
 	}
 	for _, v := range s.secrets {
 		if strings.TrimSpace(v) == "" {
 			continue
 		}
-		pieces[strings.TrimSpace(v)] = true // a JSON text whole, too
-		secretTexts(v, func(x string) { add(secret, pieces, x) })
+		keep(parts, strings.TrimSpace(v)) // a JSON text whole, too
+		secretTexts(v, addSecret)
 	}
 	for _, v := range s.carried.all() {
 		secret[v] = true // a part of a URL or a header is no secret alone
@@ -144,30 +176,34 @@ func (s *seen) known(secretKeys, names map[string]bool) known {
 			continue
 		}
 		counted := map[string]bool{}
-		for _, p := range append([]string{v}, pieceSplit.Split(v, -1)...) {
+		count := func(p string) {
 			if !counted[p] {
 				counted[p] = true
 				k.counts[p]++
 			}
 		}
-		add(typed, typed, v)
+		count(v)
+		for p := range pieces(v) {
+			count(p)
+		}
+		add(typed, v)
 	}
 	for _, t := range s.texts {
-		add(rest, rest, t)
+		add(rest, t)
 	}
 	for _, a := range s.answers {
 		v := plainAnswer(a)
-		walkLeaves(v, func(x string) { add(rest, rest, x) })
-		secretLeaves(v, secretKeys, false, func(x string) { add(secret, pieces, x) })
+		walkLeaves(v, func(x string) { add(rest, x) })
+		secretLeaves(v, secretKeys, false, addSecret)
 	}
-	for _, set := range []map[string]bool{secret, pieces, rest} {
+	for _, set := range []map[string]bool{secret, parts, rest} {
 		maps.Copy(k.elsewhere, set)
 	}
 	k.values = maps.Clone(k.elsewhere)
 	maps.Copy(k.values, typed)
-	k.secrets = newHider(secret, pieces)
+	k.secrets = newHider(secret, parts)
 	for v := range k.values {
-		if v != "" && !secret[v] && !pieces[v] {
+		if v != "" && !secret[v] && !parts[v] {
 			k.other = append(k.other, v)
 		}
 	}
@@ -432,11 +468,22 @@ func (k known) path(path []any, names map[string]bool) []any {
 				out[i] = notShown
 			}
 		default:
-			b, _ := json.Marshal(v)
-			out[i] = k.scrub(string(b))
+			out[i] = k.scrub(pathText(v))
 		}
 	}
 	return out
+}
+
+// pathText is one step of an error's path as text.
+func pathText(p any) string {
+	switch p.(type) {
+	case nil, bool:
+		return ""
+	case string, float64, json.Number, int:
+		return textOf(p)
+	}
+	b, _ := json.Marshal(p)
+	return string(b)
 }
 
 // index reports whether a number of a path may show: a list index, or any

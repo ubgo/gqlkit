@@ -89,6 +89,20 @@ type text struct {
 // String is the message as it is, nothing cleaned.
 func (t text) String() string { return compose(t.format, t.parts) }
 
+// notOwn is what t says in words not the runner's own, or a person typed.
+func (t text) notOwn() string {
+	var out []string
+	for _, p := range t.parts {
+		switch p := p.(type) {
+		case foreignPart:
+			out = append(out, p.partText())
+		case typedName:
+			out = append(out, p.typedWords()...)
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
 // then is t with more after it.
 func (t text) then(more text) text {
 	return text{format: t.format + more.format, parts: append(slices.Clone(t.parts), more.parts...)}
@@ -354,11 +368,18 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 		e = foreign(commandspec.CodeAPIError, commandspec.ExitAPIError, err)
 	}
 	line := *e
-	k := inv.seen.known(inv.secretAnswerKeys(), inv.formatNames())
 	said := line.said
 	if said.String() != line.Message {
 		said = theirs(line.Message)
 	}
+	text := said.notOwn() + "\n" + line.RequestID
+	if !inv.codeNames()[line.Code] {
+		text += "\n" + line.Code
+	}
+	for _, p := range line.Path {
+		text += "\n" + pathText(p)
+	}
+	k := inv.seen.known(text, inv.secretAnswerKeys(), inv.formatNames())
 	line.Message = k.say(said)
 	line.Code = k.code(line.Code, inv.codeNames())
 	line.Path = k.path(line.Path, inv.pathNames())
