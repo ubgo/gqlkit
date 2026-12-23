@@ -36,6 +36,8 @@ type seen struct {
 	// path is the commands the argv words named, root first (Run sets it
 	// before the error line): those words are names, not values.
 	path []*cobra.Command
+	// carried are the credentials of the requests sent.
+	carried carried
 }
 
 // secret records a value the run knows as secret (a secret argument read
@@ -121,6 +123,9 @@ func (s *seen) known(secretKeys, names map[string]bool) known {
 	}
 	for _, v := range s.secrets {
 		add(secret, v)
+	}
+	for _, v := range s.carried.all() {
+		secret[v] = true // whole: a part of a URL or a header is no secret
 	}
 	for _, v := range s.argvValues() {
 		if names[v] {

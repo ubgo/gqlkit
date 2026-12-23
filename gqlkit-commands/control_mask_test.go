@@ -22,7 +22,7 @@ func TestControlCharactersMaskedWhole(t *testing.T) {
 			"JSON":  string(j[1 : len(j)-1]),
 			"Go":    strings.Trim(strconv.Quote(v), `"`),
 		}
-		for from, s := range map[string]seen{
+		for from, s := range map[string]*seen{
 			"argv":   {words: []string{v}},
 			"stdin":  {texts: []string{v}},
 			"answer": {answers: []any{json.RawMessage(`{"x":` + string(j) + `}`)}},

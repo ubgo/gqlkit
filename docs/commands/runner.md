@@ -67,7 +67,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 
 `main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` returns the exit code; every failure is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile, as are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
 
-`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (or `HTTPSenderWith`, with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for mapping. Transport errors show the host only. Retries, timeouts, logging and app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your own `Sender`:
+`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (or `HTTPSenderWith`, with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for mapping. Transport errors show the host only; none quotes its credentials ([`commands.MarkSecret`](../choosing/commands-secrets.md#what-an-error-line-hides) for your own). Retries, timeouts, logging and app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your own `Sender`:
 
 | Type | Fields |
 |---|---|
@@ -417,7 +417,7 @@ $ widgets widget list
 ```
 <!-- /ds:block hash=e54450 -->
 
-Decoding into `any` and encoding again sorts the keys, as the output shows (`color` first).
+Decoding into `any` and encoding again sorts the keys (`color` first); decode into a struct to keep their order.
 
 What a hook sees (`*commands.HookCtx`):
 
@@ -430,7 +430,7 @@ What a hook sees (`*commands.HookCtx`):
 | `Data` | After: the answer's `data`; replace it to change what is printed. |
 | `Errors` | After: the answer's GraphQL errors (`Message`, `Path`, `Extensions`). |
 
-A hook sees no headers or token: they are the sender's. A before hook runs for every page and every lookup, and not in a dry run, so it does not check a `--dry-run`.
+A hook sees no headers or token: they are the sender's. A before hook runs for every page and every lookup, and not in a dry run.
 
 ## Format: a Go renderer
 
@@ -669,7 +669,6 @@ ok  	examples/commands/custom/gen	0.205s
 - **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` turns it into its own message with `errors.As`.
 - **A dry run fills nothing** (`c.Query`, `c.Call`, `c.CallAll`): check `c.DryRun()` first, as `whereami` and `widget exists` do.
 - **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` without it would measure the 10 characters of `[redacted]` and refuse every key.
-- **An after hook that decodes into a map sorts the keys.** Decode into a struct instead.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); fewer are the handler's to check (`len(c.Args)`).
 - **`*Ctx` is a `context.Context`, but its `Value(name)` resolves a list value.** Pass `c.Context` to code that reads context values.
 

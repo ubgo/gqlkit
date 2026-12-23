@@ -10,7 +10,7 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 
 | The secret | Use | What it guarantees | Guide | Example |
 | --- | --- | --- | --- | --- |
-| The API token or other credentials | The app's own code: `prepare` of `commands.HTTPSender`, or its `Send`, reads it from an env var, a keychain or a saved login | The runner never reads, stores or prints it; with no token flag it never lands in shell history or `ps` | [Getting started, Step 6](../commands/getting-started.md#step-6--send-a-token), [Send or HTTPSender](commands-sender.md) | `sender` in [`examples/commands/acme/main.go`](../../examples/commands/acme/main.go) |
+| The API token or other credentials | The app's own code: `prepare` of `commands.HTTPSender`, or its `Send`, reads it from an env var, a keychain or a saved login | The runner never stores or prints it, and an error of the server or a library that quotes it shows `(not shown)` ([how](#what-an-error-line-hides)); with no token flag it never lands in shell history or `ps` | [Getting started, Step 6](../commands/getting-started.md#step-6--send-a-token), [Send or HTTPSender](commands-sender.md) | `sender` in [`examples/commands/acme/main.go`](../../examples/commands/acme/main.go) |
 | An argument of a generated command (a password, a key, a JSON of credentials) | `a.Secret = true` in a hook; a whole input object `c.Whole("input").Secret = true` | No `--<flag> VALUE`: only `--<flag>-stdin` or a no-echo prompt on a terminal; a value on the command line is refused without echoing it; `[redacted]` in `--dry-run`, hooks and the confirmation question. A secret field of an input object (`input.password`) also keeps the object's JSON off the command line: `--input-json -` or a file instead | [Example walkthrough: a secret argument](../commands/example-walkthrough.md#a-secret-argument) | `behaviour` (`echo`) in [`examples/commands/acme/gen/main.go`](../../examples/commands/acme/gen/main.go) |
 | A secret a custom command asks for | A bool `--<name>-stdin` flag in its `CustomSpec` and `c.ReadSecret(prompt, flag)` | stdin with the flag, a no-echo prompt on a terminal, else exit 2; never argv | [The runner in Go, Step 9](../commands/runner.md#step-9--prompt-confirm-and-print-from-a-handler) | `rotateKey` in [`examples/commands/custom/handlers.go`](../../examples/commands/custom/handlers.go) |
 | A field of the answer (`Variable.value`, `Token.token`) | `m.Secrets.Fields`, per row with `m.Secrets.When` | The mask (`••••••`) in every format, under any alias or `--select`, also in `api graphql` and a custom command's `c.Print`; the real value only with `--show-secrets` | [Output and secrets, Step 7](../commands/output.md#step-7--mark-secret-answer-fields) | `secrets` in [`examples/commands/output/gen/main.go`](../../examples/commands/output/gen/main.go) |
@@ -28,6 +28,20 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 - **If a field is secret only on some rows,** use `Secrets.When` with the Boolean field beside it, so an export masks the secret values and prints the plain ones.
 - **If an agent needs to use a secret,** give it a command that runs the program needing it (`run -- <program>`), not one that prints it, and turn on the mask mode for its sessions.
 - **If a custom command prints a value it writes itself** (from `c.Call` or `c.Query`), check `c.MaskSecrets()` and print `c.Mask()`: `c.Call` and `c.Query` return real values. `c.Print` masks on its own: a `*Result` at its command's secret fields, any other value by field name. A custom command that exists to print secrets sets `Secrets: commandspec.SecretsShow`.
+
+## What an error line hides
+
+An error line often quotes somebody else: the server ("token Bearer ... is expired"), a proxy, a library. The runner replaces a secret it knows with `(not shown)` in every field of the line. It knows:
+
+- each secret argument, however it was given, and what `c.ReadSecret` read;
+- each secret field of the answers;
+- what the request carries, when `commands.HTTPSender` or `HTTPSenderWith` sends it: the value of every header the app, its client's transport or its cookie jar sets (the token without its scheme word, so `Bearer (not shown)`; both halves of a `Basic` one; each cookie), and the URL's user, password, query values, fragment and the parts of its path that are not plain words (`/v2/graphql` stays readable). Headers that only describe the request (`User-Agent`, `Accept`, `Content-Type`, a request id) are no secrets, nor is a value under 4 characters.
+
+A `Sender` of your own that does not go through `HTTPSender` tells the runner itself, with the `ctx` it got; so does code that signs in inside a handler (`c.Context`):
+
+```go
+commands.MarkSecret(ctx, token) // the token alone, without "Bearer "
+```
 
 ## Pitfalls
 

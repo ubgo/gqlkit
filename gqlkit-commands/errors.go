@@ -61,7 +61,9 @@ import (
 //     value of the run, so a run whose id is "the" reads as any other.
 
 // Error is a failure with its exit code, written as one JSON line on
-// stderr. Message never holds a secret: no variables, headers or bodies.
+// stderr. The line never holds a secret the run knows: a secret argument or
+// answer field, a header or URL credential HTTPSender sent, a value given
+// to MarkSecret.
 type Error struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`

@@ -21,7 +21,9 @@ import (
 // deadline; an app that wants retries or other transports writes its own
 // Sender. A non-GraphQL error body ({"error":{"code",
 // "message"}}, {"error":"..."}, {"code","message"}, {"message"}) keeps its
-// code and message for the error mapping.
+// code and message for the error mapping. The credentials the request
+// carries, in a header or the URL, are secrets of the run (MarkSecret): no
+// error line quotes one.
 func HTTPSender(url string, prepare func(*http.Request) error) Sender {
 	return HTTPSenderWith(http.DefaultClient, url, prepare)
 }
@@ -37,9 +39,10 @@ func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request)
 			if prepare != nil {
 				refused = prepare(r)
 			}
+			markRequest(r)
 			return refused
 		})}
-		res, err := graphqlclient.NewClient(url, opts...).Do(ctx, req.Document, req.Variables)
+		res, err := graphqlclient.NewClient(url, opts...).Do(markWritten(ctx), req.Document, req.Variables)
 		switch {
 		case refused != nil:
 			return nil, refused

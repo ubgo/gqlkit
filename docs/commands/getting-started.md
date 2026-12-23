@@ -269,7 +269,7 @@ The default selection is every scalar field plus object fields two levels deep, 
 
 ## Step 6 — Send a token
 
-The token comes from `ACME_TOKEN`, which `main.go` reads; the runner never sees it. `request-header` shows what arrived:
+The token comes from `ACME_TOKEN`, which `main.go` reads; the runner never prints it. `request-header` shows what arrived:
 
 ```console
 $ ./acme request-header Authorization

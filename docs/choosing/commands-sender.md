@@ -37,7 +37,7 @@ When you need more, wrap it rather than rewrite it: build the `HTTPSender` insid
 
 ## If X, then Y
 
-- **If a token is involved,** keep it off the command line: read it in `prepare` from an env var, a keychain or a saved login, and offer no token flag. The runner never sees it.
+- **If a token is involved,** keep it off the command line: read it in `prepare` from an env var, a keychain or a saved login, and offer no token flag. An error that quotes it back shows `(not shown)`: `HTTPSender` tells the runner what its request carries. A sender that does not go through `HTTPSender` calls `commands.MarkSecret(ctx, token)` ([what an error line hides](commands-secrets.md#what-an-error-line-hides)).
 - **If the sender reads the app's flags,** check `cmd` for `nil` first: a lookup made outside a running command gets no command.
 - **If you retry,** retry only `req.Kind == "query"` and stop when `ctx` is done; a retried mutation can run twice.
 - **If the server is slow,** give a client with `Timeout` to `HTTPSenderWith`, or a deadline on the context you pass down. Either ends as exit 8 (`unavailable`); a context deadline says "the request timed out".

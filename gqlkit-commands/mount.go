@@ -46,6 +46,8 @@ const (
 // so the sender can read the app's own flags (--host, --profile). A
 // returned *Error keeps its exit code; any other error is exit 8
 // (unavailable). A GraphQL error belongs in Response.Errors, not in err.
+// A sender that does not send through HTTPSender calls MarkSecret with its
+// token, so an error that quotes it does not show it.
 type Sender func(ctx context.Context, cmd *cobra.Command, req Request) (*Response, error)
 
 // ValueFunc gives a named value (List.Values: a workspace id, a project
@@ -294,6 +296,7 @@ func (a *App) Run(args []string) int {
 	// the program, should a hook or a --jq loop not stop.
 	defer context.AfterFunc(ctx, stop)()
 	inv := a.inv
+	ctx = context.WithValue(ctx, runKey{}, &inv.seen.carried)
 	inv.ctx = ctx
 	for _, o := range inv.onces {
 		o.given = false
