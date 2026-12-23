@@ -16,8 +16,13 @@ type answerField struct {
 	typ   string // its GraphQL type, "" when the list does not say
 	field string // the type and field of the schema
 	form  string // what a script reads there (formOf)
-	lists int    // how many lists it is in
+	lists int    // how many lists it is in, unsaidLists when the list does not say
 }
+
+// unsaidLists is the depth of a field of an older list, which holds
+// neither its type nor which fields are lists (List.Outputs,
+// Command.Answer).
+const unsaidLists = -1
 
 // The forms of a value a script reads; a custom scalar's is its name.
 const (
@@ -97,7 +102,7 @@ func typeChange(was, now answerField) string {
 	switch {
 	case was.form != "" && now.form != "" && was.form != now.form:
 		return bareType(now.typ) + ", was " + bareType(was.typ)
-	case was.lists != now.lists:
+	case was.lists != now.lists && was.lists != unsaidLists && now.lists != unsaidLists:
 		return depthText(now.lists) + ", was " + depthText(was.lists)
 	}
 	return ""
@@ -181,12 +186,21 @@ func answerFields(l *commandspec.List, c *commandspec.Command) []answerField {
 	if err != nil || len(q.Operations) == 0 {
 		return nil
 	}
-	lists := map[string]int{}
+	depths := map[string]int{}
 	if c.Answer != nil {
 		for _, p := range c.Answer.Lists {
 			field := strings.TrimRight(p, "[]")
-			lists[field] = strings.Count(p[len(field):], "[")
+			depths[field] = strings.Count(p[len(field):], "[")
 		}
+	}
+	lists := func(f answerField) int {
+		switch {
+		case f.typ != "":
+			return strings.Count(f.typ, "[")
+		case c.Answer == nil && l.Outputs == nil:
+			return unsaidLists
+		}
+		return depths[f.path]
 	}
 	var out []answerField
 	seen := map[string]bool{}
@@ -196,7 +210,7 @@ func answerFields(l *commandspec.List, c *commandspec.Command) []answerField {
 			switch s := s.(type) {
 			case *ast.Field:
 				f := answerField{path: prefix + s.Alias, typ: l.Outputs[typ][s.Name], field: typ + "." + s.Name}
-				f.lists = lists[f.path]
+				f.lists = lists(f)
 				f.form = formOf(l, f.typ)
 				if len(s.SelectionSet) > 0 {
 					f.form = formObject

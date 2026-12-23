@@ -12,6 +12,9 @@ import (
 // flagFacts is what one flag, word or field of an input object takes.
 type flagFacts struct {
 	arg    string // the argument's name, "" for a flag of the list's own
+	of     string // the argument of the API it belongs to
+	field  string // its path in that argument, an input object
+	word   string // the word or the value it also gives (surface.given)
 	needed need
 	sent   bool // a whole object every run sends, by its own flag or its fields'
 	fields bool // a whole object whose fields have flags too

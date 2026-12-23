@@ -62,7 +62,7 @@ func options() []commandgen.Option {
 ```
 <!-- /ds:block hash=904e66 -->
 
-`Generate(cfg, options...) (*Summary, error)` builds one command per Query and Mutation field, runs the options, checks the result and writes the files to `cfg.Output`. `Build(cfg, options...) (*Result, error)` does the same without writing (`Result.Model`, `Result.Files`, `Result.Summary`).
+`Generate(cfg, options...) (*Summary, error)` builds one command per Query and Mutation field, runs the options, checks the result and writes the files. `Build(cfg, options...) (*Result, error)` writes none (`Result.Model`, `Result.Files`, `Result.Summary`).
 
 Nothing is switched on from names: a `delete` mutation is not confirmed, a `password` argument not secret, a connection not paged, until a hook says so. What the generator recognises (`HintConfirmVerbs`, `commandspec.SecretName`) is a [hint](#the-summary).
 
@@ -70,7 +70,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (the shaping example: `shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in its test). A glob that matches nothing fails. |
+| `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (`shape.Config("..")` in the shaping example's test). A glob that matches nothing fails. |
 | `Output` | `string` | required | Folder of the generated files. |
 | `Package` | `string` | base name of `Output` | Go package name of the generated code; needed when `Output` is no such name (`cmd-list`). |
 | `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDate`, `ArgJSON`). `ArgInt` takes any whole number, `ArgTime` RFC 3339, `ArgDate` a day: `{"Date": commandspec.ArgDate}` ([time or date](../choosing/commands-time-arguments.md)). Any other is a string flag; a name the schema lacks fails. |
@@ -92,7 +92,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 
 `commandgen.GroupVerb(verbs...)` is a ready `Naming.Command` that names commands "noun verb": a verb at the start or end of the field is the verb and the rest, made singular, the group (`createTodo` is `todo create`, `todosConnection` is `todo list`; an odd plural is read as the word the schema has). A verbless query is `noun list` or `noun get`; a verbless mutation keeps its kebab-case name. Default verbs: `commandspec.DefaultVerbs`.
 
-A name `Naming` gives that is taken (by another command, a group or a built-in) becomes the field in kebab case, then with its kind, then a number, with a note. A hook's name never changes: a clash fails.
+A taken name (another command, a group or a built-in has it) becomes the field in kebab case, then with its kind, then a number, with a note. A hook's never changes: a clash fails.
 
 ## Filters
 
@@ -270,7 +270,7 @@ Values (`m.Values`, filled with `m.Fill` and `m.FillAll`, from a flag, a `Defaul
 
 ## Secrets
 
-Secret arguments: [argument fields](#argument-fields) (`Secret`). The summary hints at input objects whose fields look secret (`password`, `apiKey`, a `value` of a type so named, or a plain field, not an id, whose own or type's description calls it a secret) and that only the JSON flag would carry. Secret answer fields and the mask are in [Output and secrets](output.md#step-7--mark-secret-answer-fields); what agents rely on, in [Agents and scripts](agents.md#secrets).
+Secret arguments: [argument fields](#argument-fields) (`Secret`). The summary hints at input fields that look secret (`password`, `apiKey`, a `value` of a type so named, or a plain field, not an id, described as a secret) and have no flag. Secret answer fields and the mask are in [Output and secrets](output.md#step-7--mark-secret-answer-fields); what agents rely on, in [Agents and scripts](agents.md#secrets).
 
 ## Paging
 
@@ -347,7 +347,7 @@ A failing template, any other block no template calls, text outside a block and 
 | `Unpaged` | List-like queries left unpaged. |
 | `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go generates as is, or it says why none would. |
 | `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with nothing to select but `__typename`, skipped subscriptions, files no longer generated (kept). |
-| `Changes` | From `Generate`: what changed since the list in `Output`, once per command: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped or nullable), then additions and wider types. |
+| `Changes` | From `Generate`: what changed since the list in `Output`, once per command: first what may break a script (`Breaks`: names gone, runner flags renamed or off, inputs now required, other types, values, defaults, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped or nullable), then additions, a second way to give an argument and wider types. Facts an older list lacks are not compared. |
 
 ## Checks after the hooks
 

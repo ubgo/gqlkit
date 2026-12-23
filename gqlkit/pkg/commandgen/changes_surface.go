@@ -19,16 +19,27 @@ type surface struct {
 	shorts map[string]string // short form -> the flag it stands for
 	// runner are the runner's own flags, by their default names.
 	runner map[string]string
-	// alone are the positional words with no flag beside them, and the
-	// values with none ("the value region").
-	alone  map[string]flagFacts
+	// given are the positional words and the values by name ("ID", "the
+	// value region"), and alone those with no flag beside them.
+	given  map[string]flagFacts
+	alone  map[string]bool
+	wholes map[string]wholeWay // the input object arguments, by name
+	shown  map[string]bool     // the objects some field of which has a flag
+	list   *commandspec.List
 	paging string
+}
+
+// wholeWay is how an input object is given: whole, as JSON, by a flag or a
+// word of its own, and by flags of its fields.
+type wholeWay struct {
+	flagFacts
+	whole bool
 }
 
 // factsOf reads an argument's flagFacts.
 func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) flagFacts {
 	f := flagFacts{
-		arg: a.Name, typ: a.Type, enum: a.Kind == commandspec.ArgEnum, values: a.Choices,
+		arg: a.Name, of: a.Var, field: a.Field, typ: a.Type, enum: a.Kind == commandspec.ArgEnum, values: a.Choices,
 		object: a.Kind == commandspec.ArgObject || l.Inputs[commandspec.NamedType(a.Type)] != nil,
 		splits: a.PlainList() && l.Flags.Lists.Comma == commandspec.CommaAll,
 	}
@@ -44,8 +55,8 @@ func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) fl
 		f.sent = strings.HasSuffix(a.Type, "!") && a.Default == nil && a.Source == nil
 		f.fields = commandspec.HasFieldFlags(c, a)
 	}
-	if l.Inputs == nil && a.Kind == commandspec.ArgJSON && a.Items == nil {
-		f.typ = "" // an older list does not say whether it is an object
+	if a.Kind == commandspec.ArgJSON && a.Items == nil && (l.Inputs == nil || strings.HasPrefix(a.Type, "[[") && l.Inputs[commandspec.NamedType(a.Type)] == nil) {
+		f.typ = "" // an older list does not say what it holds: objects, an enum's values
 	}
 	if a.Items != nil {
 		f.values, f.enum = a.Items.Choices, a.Items.Kind == commandspec.ArgEnum
@@ -81,7 +92,7 @@ func jsonOf(v any) string {
 // --<flag>-stdin), its values' flags, its own and the runner's; a
 // positional word with a flag is in flags, else in alone.
 func commandSurface(l *commandspec.List, c *commandspec.Command, mount commandspec.MountInput) surface {
-	s := surface{flags: map[string]flagFacts{}, shorts: map[string]string{}, runner: map[string]string{}, alone: map[string]flagFacts{}}
+	s := surface{flags: map[string]flagFacts{}, shorts: map[string]string{}, runner: map[string]string{}, given: map[string]flagFacts{}, alone: map[string]bool{}, wholes: map[string]wholeWay{}, shown: map[string]bool{}, list: l}
 	flag := func(name, short string, f flagFacts) {
 		s.flags["--"+name] = f
 		if short != "" {
@@ -96,23 +107,38 @@ func commandSurface(l *commandspec.List, c *commandspec.Command, mount commandsp
 		s.words = append(s.words, w)
 	}
 	for _, name := range c.Values {
-		switch v := l.Values[name]; {
-		case v == nil:
-		case commandspec.OrDefault(v.Flag, "") != "":
-			flag(*v.Flag, v.Short, valueFacts(l, c, name))
-		default:
-			s.alone["the value "+name] = valueFacts(l, c, name)
+		v := l.Values[name]
+		if v == nil {
+			continue
+		}
+		f := valueFacts(l, c, name)
+		f.word = "the value " + name
+		s.given[f.word] = f
+		if commandspec.OrDefault(v.Flag, "") != "" {
+			flag(*v.Flag, v.Short, f)
+		} else {
+			s.alone[f.word] = true
 		}
 	}
 	for _, a := range c.Args {
+		f := factsOf(l, c, a)
+		if a.Positional > 0 {
+			f.word = commandspec.EnvName(a.Name)
+			s.given[f.word] = f
+			s.alone[f.word] = a.Flag == ""
+		}
+		if a.Field != "" && a.Flag != "" {
+			s.shown[objectOf(a.Name)] = true
+		}
+		if a.Kind == commandspec.ArgObject && a.Field == "" {
+			s.wholes[a.Name] = wholeWay{flagFacts: f, whole: a.Flag != "" || a.Positional > 0}
+		}
 		switch {
-		case a.Flag == "" && a.Positional > 0:
-			s.alone[commandspec.EnvName(a.Name)] = factsOf(l, c, a)
 		case a.Flag == "":
 		case a.Secret:
-			flag(a.Flag+"-stdin", a.Short, factsOf(l, c, a))
+			flag(a.Flag+"-stdin", a.Short, f)
 		default:
-			flag(a.Flag, a.Short, factsOf(l, c, a))
+			flag(a.Flag, a.Short, f)
 		}
 	}
 	if f, ok := commandspec.CommandFormatFlag(l, c); ok {
@@ -185,20 +211,68 @@ func surfaceChanges(was, now surface, fields map[string]string, told []string, s
 		}
 		f := now.flags[flag]
 		d := factDiff{kind: ChangeFlagAdded, what: "added", text: "added"}
-		if f.needed != "" {
+		if f.needed != "" && !secondWay(was, now, f) {
 			d.what, d.text, d.breaks = "required", "added, required"+f.needed.when(), true
 		}
 		set.addAt(at(flag, f.arg), d)
 	}
-	for _, word := range sortedKeys(now.alone) {
-		if prev, ok := was.alone[word]; ok {
-			for _, d := range factDiffs(prev, now.alone[word]) {
-				set.addAt(at(word, now.alone[word].arg), d)
-			}
+	for _, word := range sortedKeys(now.given) {
+		prev, ok := was.given[word]
+		if !ok || !was.alone[word] && !now.alone[word] {
+			continue // new, or its flag's line tells
+		}
+		for _, d := range factDiffs(prev, now.given[word]) {
+			set.addAt(at(word, now.given[word].arg), d)
 		}
 	}
 	shortChanges(was, now, set)
 	runnerChanges(was, now, told, set)
+}
+
+// secondWay reports whether a new flag a run needs gives only what a
+// script gave another way that is still there: the word or the value it
+// stands beside, an object's JSON that had to hold the field, or the field
+// flags of an object. Such a script runs as it did; what changed of that
+// other way is told where it is.
+func secondWay(was, now surface, f flagFacts) bool {
+	if was.alone[f.word] {
+		_, still := now.given[f.word]
+		return still
+	}
+	before, after := was.wholes[f.of], now.wholes[f.of]
+	switch {
+	case f.of == "":
+		return false
+	case f.field == "": // the object itself, or no object
+		return before.fields && after.fields && (before.sent || before.needed != "")
+	case !before.whole || !after.whole:
+		return false
+	case was.list.Inputs == nil:
+		// An older list names an object's fields by their flags alone. With
+		// none it does not say which of them the JSON had to hold.
+		return !was.shown[objectOf(f.arg)]
+	}
+	field := inputFieldAt(was.list, before.typ, f.field)
+	return field != nil && field.Needed()
+}
+
+// objectOf is the object that holds the field of an argument's name:
+// "boat.crew" of "boat.crew.chief".
+func objectOf(name string) string { return name[:strings.LastIndex(name, ".")] }
+
+// inputFieldAt is the field at a dotted path of an input object type, nil
+// where the list does not have it.
+func inputFieldAt(l *commandspec.List, typ, path string) *commandspec.InputField {
+	name, rest, deeper := strings.Cut(path, ".")
+	t := l.Inputs[commandspec.NamedType(typ)]
+	if t == nil {
+		return nil
+	}
+	f := t.Field(name)
+	if f == nil || !deeper {
+		return f
+	}
+	return inputFieldAt(l, f.Type, rest)
 }
 
 // wordChanges reports other positional words. More words after the ones a
@@ -216,7 +290,7 @@ func wordChanges(was, now surface, set *changeSet) {
 	}
 	if same {
 		for _, w := range now.words[len(was.words):] {
-			same = same && now.alone[strings.TrimSuffix(w, "...")].needed == ""
+			same = same && (!now.alone[strings.TrimSuffix(w, "...")] || now.given[strings.TrimSuffix(w, "...")].needed == "")
 		}
 		same = same && (len(was.words) == 0 || !strings.HasSuffix(was.words[len(was.words)-1], "..."))
 	}
