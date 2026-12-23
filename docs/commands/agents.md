@@ -120,7 +120,7 @@ $ acme describe --json todo stats
 
 A secret argument shows as its `--<flag>-stdin` flag with `"secret": true`. Positional arguments are under `positional`. Hidden commands and `HiddenFlag` arguments are only here, with `"hidden": true`: help and `llms.txt` leave them out.
 
-COMMAND can be any command under the app's root: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show name, summary, their own flags with type, default and help, `runnerFlags`, and `commands` under a group. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
+COMMAND can be any command under the app's root: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show name, summary, their own flags (a bare group: its list command's), `runnerFlags`, and `commands` under a group. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
 
 ## llms.txt
 

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -167,5 +168,49 @@ func TestBuiltinsRefuseFlagsThatExcludeEachOther(t *testing.T) {
 	r := e.run("", "describe", "--help")
 	if !strings.Contains(r.stdout, "JSON by default") {
 		t.Errorf("describe --help does not say JSON is the default:\n%s", r.stdout)
+	}
+}
+
+// B17: describe of a bare group (which runs its list command) built its
+// flags from cobra's flag set: an enum or time flag was "type": "string",
+// with no arg, kind, choices or forms, so an agent reading the group saw
+// other flags than the command it runs. The group's flags are the same
+// objects as the command's own describe, from the one builder; a group
+// takes no words, so none is marked positional there.
+func TestGroupDescribesTheListCommandsFlags(t *testing.T) {
+	t.Parallel()
+	const sdl = `scalar Time
+enum Role { ADMIN MEMBER }
+type User { id: ID! name: String! }
+type Query { users(role: Role, createdAfter: Time, tags: [String!], limit: Int, output: String): [User!]! user(id: ID!): User }`
+	list := genListWith(t, sdl, commandgen.Config{Scalars: map[string]string{"Time": commandspec.ArgTime}, Naming: commandgen.Naming{Command: commandgen.GroupVerb()}}, hook(func(m *commandgen.Model) error {
+		m.Field("users").Arg("createdAfter").Flag = "since"
+		m.Field("users").Arg("role").Positional = 1
+		return nil
+	}))
+	e := newEnv(t, list)
+	describe := func(path ...string) []map[string]any {
+		r := e.run("", append([]string{"describe", "--json"}, path...)...)
+		var d struct {
+			Command describedCommand `json:"command"`
+		}
+		if r.code != 0 || json.Unmarshal([]byte(r.stdout), &d) != nil {
+			t.Fatalf("describe %v: exit %d %s %s", path, r.code, r.stdout, r.stderr)
+		}
+		return d.Command.Flags
+	}
+	cmd, group := describe("user", "list"), describe("user")
+	for _, f := range cmd {
+		delete(f, "positional")
+	}
+	want, _ := json.Marshal(cmd)
+	got, _ := json.Marshal(group)
+	if string(got) != string(want) {
+		t.Errorf("group flags differ from the command's:\n got %s\nwant %s", got, want)
+	}
+	for _, f := range group {
+		if f["flag"] == "since" && (f["kind"] != commandspec.ArgTime || f["forms"] == nil) {
+			t.Errorf("since: %v", f)
+		}
 	}
 }

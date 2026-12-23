@@ -194,7 +194,7 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 	if len(c.Examples) > 0 {
 		o.Set("examples", c.Examples)
 	}
-	positional, flags := inv.describeInput(c)
+	positional, flags := inv.describeInput(c, inv.mountedCommand(c.Name))
 	if positional != nil {
 		o.Set("positional", positional)
 	}
@@ -225,15 +225,18 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 }
 
 // describeInput is a command's positional arguments (nil when it has none)
-// and its flags.
-func (inv *invocation) describeInput(c *commandspec.Command) (positional, flags []any) {
+// and its flags, as mounted on cc: the command, or a bare group that runs
+// it (which takes its flags but no words). One builder for both, so a
+// group describes its flags with the same objects as the command.
+func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) (positional, flags []any) {
 	flags = []any{}
+	words := !inv.ours[cc]
 	for _, a := range c.Args {
-		if a.Positional > 0 {
+		if a.Positional > 0 && words {
 			positional = append(positional, a.Name)
 		}
 		if f := inv.describeArg(a); f != nil {
-			if a.Positional > 0 {
+			if a.Positional > 0 && words {
 				// The flag is the second way in: the word at that position.
 				f.Set("positional", a.Positional)
 			}
@@ -244,7 +247,7 @@ func (inv *invocation) describeInput(c *commandspec.Command) (positional, flags 
 		for _, p := range c.Custom.Positional {
 			positional = append(positional, p)
 		}
-		if c.Custom.MoreArgs {
+		if c.Custom.MoreArgs && words {
 			positional = append(positional, "...")
 		}
 		for _, n := range sortedKeys(c.Custom.Flags) {
@@ -267,7 +270,7 @@ func (inv *invocation) describeInput(c *commandspec.Command) (positional, flags 
 			flags = append(flags, f)
 		}
 	}
-	return positional, append(flags, inv.clashFlags(c)...)
+	return positional, append(flags, inv.clashFlags(cc)...)
 }
 
 // describeArg is the flag of an argument; nil when no flag gives it.
@@ -440,6 +443,19 @@ func (inv *invocation) describeTree(cc *cobra.Command) *output.Object {
 			}
 		}
 	}
+	o.Set("flags", inv.treeFlags(cc))
+	o.Set("runnerFlags", inv.runnerFlags(cc))
+	return o
+}
+
+// treeFlags are the flags describeTree lists: a bare group's are the
+// flag objects of the list command it runs; any other command's are read
+// from its cobra flags (the runner's are under runnerFlags).
+func (inv *invocation) treeFlags(cc *cobra.Command) []any {
+	if c := inv.groupList[cc]; c != nil {
+		_, flags := inv.describeInput(c, cc)
+		return flags
+	}
 	runner := map[string]bool{}
 	for _, n := range inv.mounted[cc] {
 		runner[n] = true
@@ -466,9 +482,7 @@ func (inv *invocation) describeTree(cc *cobra.Command) *output.Object {
 		}
 		flags = append(flags, f)
 	})
-	o.Set("flags", flags)
-	o.Set("runnerFlags", inv.runnerFlags(cc))
-	return o
+	return flags
 }
 
 // treeKind is the kind describe gives a command the list does not have.
@@ -484,12 +498,12 @@ func (inv *invocation) treeKind(cc *cobra.Command) string {
 	return describeKindApp
 }
 
-// clashFlags are the translation flags this command takes under the clash
-// name (--cli-output where an API argument owns --output), read from the
-// mounted command: each with the runner flag it stands for.
-func (inv *invocation) clashFlags(c *commandspec.Command) []any {
-	cc, rest, err := inv.app.root.Find(strings.Fields(c.Name))
-	if err != nil || cc == nil || len(rest) > 0 || cc == inv.app.root {
+// clashFlags are the translation flags cc (a command, or the bare group
+// that runs it) takes under the clash name (--cli-output where an API
+// argument owns --output), read from what is mounted: each with the runner
+// flag it stands for.
+func (inv *invocation) clashFlags(cc *cobra.Command) []any {
+	if cc == nil {
 		return nil
 	}
 	var out []any

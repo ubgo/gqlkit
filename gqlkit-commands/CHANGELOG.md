@@ -33,6 +33,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - An unknown word under any command with subcommands, cobra's `completion` and a group the app adds after `Mount` included, is exit 2 with the JSON error line, not help with exit 0.
 - `describe --help` says it prints JSON by default (indented on a terminal, one line with `--json`). Flags that exclude each other are exit 2 before anything is sent instead of one being dropped: `describe --json --llms`, `api graphql --query` with `--file`, and `--json` with another `-o` format (or a command's format flag with a different `-o`).
 - Usage errors never repeat a value: a `--jq` error says what failed (a parse error with its place in the expression) without the expression or the answer's value, a flag's wrong value is no longer quoted through its reason (`--secret=x`), and `describe` repeats only a command path. An unknown command, help topic or describe path is named back when it is shaped like a command name (`unknown command "lst" for acme todo`); any other word is not.
+- `describe --json` of a bare group lists the same flag objects as the list command it runs (`arg`, `type`, `kind`, `choices`, `forms`, clash flags), not cobra's flag types.
 
 ## [0.1.2] — 2026-12-23
 
