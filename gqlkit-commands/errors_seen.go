@@ -239,7 +239,7 @@ func secretLeaves(v any, keys map[string]bool, under bool, fn func(string)) {
 
 // valueForms are the values of set but those of except, each in every
 // form a message may quote it: as given, JSON-escaped (once and twice,
-// with and without HTML escapes), URL-encoded; longest first, so a value
+// with and without HTML escapes), URL-encoded, Go-quoted; longest first, so a value
 // that holds another is replaced whole.
 func valueForms(set, except map[string]bool) []string {
 	out := map[string]bool{}
@@ -248,7 +248,7 @@ func valueForms(set, except map[string]bool) []string {
 			continue
 		}
 		once := jsonText(v, false)
-		for _, f := range []string{v, once, jsonText(v, true), jsonText(once, false), asciiJSON(once, "%04x"), asciiJSON(once, "%04X"), url.QueryEscape(v), url.PathEscape(v)} {
+		for _, f := range []string{v, once, jsonText(v, true), jsonText(once, false), asciiJSON(once, "%04x"), asciiJSON(once, "%04X"), url.QueryEscape(v), url.PathEscape(v), goQuoted(v)} {
 			out[f] = true
 		}
 	}
@@ -257,6 +257,10 @@ func valueForms(set, except map[string]bool) []string {
 	slices.SortFunc(list, func(a, b string) int { return cmp.Or(len(b)-len(a), strings.Compare(a, b)) })
 	return list
 }
+
+// goQuoted is v as strconv.Quote writes it, without the quotes: control
+// and non-printing characters escaped (a\x1b[31m).
+func goQuoted(v string) string { q := strconv.Quote(v); return q[1 : len(q)-1] }
 
 // jsonText is v as it stands inside a JSON string.
 func jsonText(v string, html bool) string {

@@ -72,7 +72,7 @@ $ acme fail --code todo.NOT_FOUND
 {"code":"todo.NOT_FOUND","message":"fail called","exit":5,"path":["fail"]}
 ```
 
-A terminal gets a human line first (`acme: fail called`). An error never holds variables, the request body, an answer's value or a secret, whatever its shape: each shows as `(not shown)`. Command-line mistakes are exit 2 and name the flag or command, an unknown one only when no value of the run is that word:
+A terminal first gets `acme: fail called`. No error holds a variable, request body, answer value or secret, whatever its shape: it shows as `(not shown)`. Command-line mistakes are exit 2 and name the flag or command, an unknown one only when no value of the run is that word:
 
 ```console
 $ acme ping "--bogus-flag secretvalue"
@@ -142,7 +142,7 @@ The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/comman
 
 ### Which llms.txt to publish
 
-Publish the generated `cmdlist/llms.txt` with the binary; an agent with the binary can read `describe --llms`. The two agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and a run's mask mode.
+Publish the generated `cmdlist/llms.txt` with the binary; an agent with the binary can read `describe --llms`. They agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and a run's mask mode.
 
 ## Preview with --dry-run
 
@@ -161,7 +161,7 @@ Hooks do not run on a dry run; `--dry-run` ignores `--jq`.
 
 Whatever the hooks set:
 
-- **No secret argument in argv.** A secret argument, JSON or input object has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused, unechoed. An empty required secret is exit 2. Inline JSON may not hold a secret field (give it through `--input-json -`, a file or `--<field>-stdin`):
+- **No secret argument in argv.** A secret argument, JSON or input object has only `--<flag>-stdin` (or a terminal's hidden prompt); `--<flag> VALUE` is refused, unechoed. An empty or blank required secret or ID is exit 2. Inline JSON may not hold a secret field (give it through `--input-json -`, a file or `--<field>-stdin`):
 
   ```
   $ acme echo --message "in argv"
@@ -170,9 +170,9 @@ Whatever the hooks set:
 - **One reader of stdin.** Two stdin readers (`--<flag>-stdin`, `-`) are exit 2 before either reads.
 - **No secret in errors.** Errors never quote a secret or any other value.
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's printed answer too, unless `--show-secrets` is given ([settings](output.md#step-7--mark-secret-answer-fields)).
-- **A mask mode for agents.** A `SecretsShow` command (an export) prints real values on purpose. An app can offer a mode an agent switches on (an `ACME_AGENT=1` variable) through `Options.MaskSecrets`: then every secret field prints as the mask, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
+- **A mask mode for agents.** A `SecretsShow` command (an export) prints real values. An app can offer a mode an agent switches on (an `ACME_AGENT=1` variable) through `Options.MaskSecrets`: then every secret field prints as the mask, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
 - **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
-- **Tokens are the app's.** The runner never reads, stores or prints one; an app should offer no token flag.
+- **Tokens are the app's.** The runner never reads, stores or prints one; offer no token flag.
 
 ## Calls the commands do not cover
 
@@ -183,7 +183,7 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` repeats (each name once; JSON when it parses, else text); `--file` reads the document from a file or `-`. It asks nothing: a mutation runs unconfirmed.
+`--var NAME=VALUE` repeats (each name once; text for a `String` or `ID` variable, else JSON if it parses); a secret argument's takes `--var-stdin NAME`. `--file` reads it from a file or `-`. It asks nothing: a mutation runs unconfirmed.
 
 An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 

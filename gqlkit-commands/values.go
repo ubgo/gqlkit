@@ -139,8 +139,14 @@ func scalarString(x any) string {
 // textOf is a value as text in messages and values: a number in full,
 // where fmt writes the float64 123456789 as 1.23456789e+08.
 func textOf(x any) string {
-	if f, ok := x.(float64); ok {
-		return strconv.FormatFloat(f, 'f', -1, 64)
+	switch v := x.(type) {
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64)
+	case map[string]any, []any, *output.Object:
+		// An input object or a list reads as its JSON, not Go's map syntax.
+		if b, err := json.Marshal(v); err == nil {
+			return string(b)
+		}
 	}
 	return fmt.Sprint(x)
 }

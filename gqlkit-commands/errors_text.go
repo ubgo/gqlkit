@@ -49,6 +49,9 @@ func flagFailure(c *cobra.Command, err error) *Error {
 	if f.Shorthand != "" && f.ShorthandDeprecated == "" {
 		name = "-" + specText(f.Shorthand) + ", " + name
 	}
+	if errors.As(bad, new(givenTwice)) {
+		return usage(`"%s" flag is given twice; give it once`, name)
+	}
 	noun := flagKindNoun(f.Value.Type())
 	var takes takesError
 	if errors.As(bad, &takes) {

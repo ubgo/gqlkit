@@ -24,7 +24,8 @@ import (
 //     words, a value's text) is read as the argument's kind; data (a Call
 //     variable, a JSON field) follows the same rules, so one value is
 //     accepted or refused, and sends the same variable, whichever way it
-//     comes in. An empty required secret is refused, by every way.
+//     comes in. An empty or blank required secret or required ID is
+//     refused, by every way.
 //   - admitCall checks a call's variables once they are gathered: every
 //     input-object field as its flag would be, required arguments and
 //     fields at every depth, null items where a list takes none, and a
@@ -33,9 +34,14 @@ import (
 //     is read; itemCount is --limit (1 or more); admitCustom checks a
 //     custom command's declared flags, its int and bool ones read here
 //     as an argument's are (Flags.Int and Flags.Bool read them the same
-//     way); admitVars reads api graphql's --var NAME=VALUE (raw JSON or
-//     text, by the documented rule: the raw document has no argument
-//     list to check a value against).
+//     way); admitVars reads api graphql's --var NAME=VALUE and
+//     --var-stdin NAME (text where the document declares the variable a
+//     String or ID, else JSON when it parses, else text; a variable passed
+//     to a secret argument of the list only from stdin); admitSelect
+//     checks --select is the contents of one selection set.
+//   - A replaced or wrapped command's words and variables go through the
+//     same checks as the generated command's, before its Go code runs
+//     (runEntry, admitGenerated).
 //
 // Nothing outside the stage's files parses an argument's text (strconv,
 // time), matches an enum or a choice, or walks Needs and NonNullItems:
@@ -109,6 +115,9 @@ func (inv *invocation) admit(a *commandspec.Arg, in inValue) (any, error) {
 		}
 		return out, nil
 	}
+	if err := emptySecret(a, in.words[0], in.way, label); err != nil {
+		return nil, err
+	}
 	return inv.admitWord(a, in.words[0], label)
 }
 
@@ -157,20 +166,31 @@ func admitSecret(a *commandspec.Arg, s string, way inWay, label specText) (any, 
 	return v, nil
 }
 
-// emptySecret refuses a required secret that came empty, in the words of
-// the way it came in.
+// emptySecret refuses a required secret that came empty or only spaces,
+// in the words of the way it came in, and a required ID that did: an
+// unset variable piped in, Enter at the prompt or `--id=` is a mistake,
+// not a value to send.
 func emptySecret(a *commandspec.Arg, s string, way inWay, label specText) error {
-	if s != "" || !a.Secret || !a.Required {
+	if strings.TrimSpace(s) != "" || !a.Required {
 		return nil
+	}
+	if !a.Secret {
+		if strings.TrimSuffix(a.Type, "!") != idType {
+			return nil
+		}
+		return usage("%s is empty; it is a required ID", label)
 	}
 	switch way {
 	case inStdin:
-		return usage("--%s-stdin read nothing; %s is required", specText(a.Flag), specText(secretLabel(a)))
+		return usage("--%s-stdin read nothing (or only spaces); %s is required", specText(a.Flag), specText(secretLabel(a)))
 	case inPrompt:
-		return usage("nothing typed for the %s; it is required", specText(secretLabel(a)))
+		return usage("nothing typed for the %s (or only spaces); it is required", specText(secretLabel(a)))
 	}
-	return usage("%s is empty; it is a required secret", label)
+	return usage("%s is empty (or only spaces); it is a required secret", label)
 }
+
+// idType is GraphQL's ID scalar.
+const idType = "ID"
 
 // admitWord converts one text to the argument's kind.
 func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (any, error) {

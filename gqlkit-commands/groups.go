@@ -66,6 +66,7 @@ func (inv *invocation) mount(root *cobra.Command) error {
 	inv.hideEmptyGroups(root)
 	// A flag the app set Everywhere goes on the rest of the tree too.
 	inv.mountEverywhere(root)
+	inv.takeOnce(root)
 	if len(errs) > 0 {
 		return fmt.Errorf(errPrefix+"%s", strings.Join(errs, "; "))
 	}

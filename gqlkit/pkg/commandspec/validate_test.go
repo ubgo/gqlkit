@@ -77,6 +77,7 @@ func TestValidate(t *testing.T) {
 		{"command: formats without a default", cmd(Command{Output: &CommandOutput{Formats: []string{FormatYAML}}}), "Output.Default is needed: json"},
 		{"command: custom flag", cmd(Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeAdd, Flags: map[string]*CustomFlag{"n": {Type: "float"}}}}), "Custom.Flags.n.Type"},
 		{"command: custom short", cmd(Command{Kind: KindCustom, Custom: &CustomSpec{Mode: ModeAdd, Flags: map[string]*CustomFlag{"n": {Type: CustomFlagBool, Short: "nn"}}}}), `Custom.Flags.n.Short "nn" must be one letter`},
+		{"command: confirm placeholder", cmd(Command{Args: []*Arg{{Name: "id", Var: "id", Kind: ArgString}}, Confirm: &Confirm{Message: "Drop {idd}?"}}), "Confirm.Message: {idd} names no argument"},
 		{"command: wrap positional", cmd(Command{Document: "{x}", Custom: &CustomSpec{Mode: ModeWrap, Positional: []string{"A"}}}), "a wrapped command takes the arguments of the generated one"},
 		{"command: flag name", arg(Arg{Flag: "a b"}), `argument v: "a b" is not a flag name`},
 		{"command: flag taken", cmd(Command{Args: []*Arg{{Name: "a", Kind: ArgString, Flag: "f"}}, Output: &CommandOutput{FormatFlag: "f"}}), "Output.FormatFlag: the flag --f is taken by argument a"},

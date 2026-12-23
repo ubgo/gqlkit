@@ -257,6 +257,7 @@ func (ck *checker) command(c *Command) {
 	}
 	ck.positionals(key, c)
 	ck.confirmMatch(key, c)
+	ck.confirmMessage(key, c)
 	ck.commandFlags(key, c)
 	if o := c.Output; o != nil {
 		ck.short(key+": Output.FormatShort", o.FormatShort)
@@ -295,8 +296,20 @@ func (ck *checker) commandFlags(key string, c *Command) {
 	}
 }
 
-// positionals checks that positions count from 1 with no gap, and that
-// only the last takes the rest.
+// confirmMessage checks that every {placeholder} of Confirm.Message names
+// something the question can show (ConfirmNames): a typo would print raw.
+func (ck *checker) confirmMessage(key string, c *Command) {
+	if c.Confirm == nil {
+		return
+	}
+	names := ConfirmNames(ck.list, c)
+	for _, m := range Placeholder.FindAllString(c.Confirm.Message, -1) {
+		if name := m[1 : len(m)-1]; !names[name] {
+			ck.bad("%s: Confirm.Message: {%s} names no argument, input field or value of the command; it would print as typed", key, name)
+		}
+	}
+}
+
 // confirmMatch checks Confirm.Match: an argument of the command that a
 // person can type back (a string, int or enum; not secret, not a list), on
 // a command the runner confirms itself (an added command confirms in its

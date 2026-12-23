@@ -43,6 +43,12 @@ type invocation struct {
 	seen seen
 
 	flags Flags // the running command's flags
+	// onces are the runner's single-value flags, which refuse a second
+	// value in one run (takeOnce).
+	onces []*onceValue
+	// replaced is the admitted run of the command a handler replaces:
+	// Ctx.Call of that command starts from its variables.
+	replaced *admitted
 
 	values   map[string]resolvedValue
 	resolved map[string]any

@@ -15,6 +15,9 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A plain value's table has no header row.
 - `--show-secrets` is mounted on custom commands and `api graphql` only when the app declares secret fields.
 - `api graphql` no longer takes `--yes` (unless `Everywhere`): it asks nothing, so the flag only suggested a confirmation that never came; a script that passed it gets exit 2. The agents guide says a mutation sent through it runs unconfirmed. The other built-ins (`describe`, `api`, `completion`, `help`) take no translation flag but an `Everywhere` one.
+- A replaced (`ModeReplace`) or wrapped (`ModeWrap`) command checks its arguments as the generated command does (count, one way each, kinds, required ones) and asks its confirmation before the handler or the wrapper runs (blind test 3, D2, D15). A replaced command ran its handler with no word (`c.Args[0]` panicked), with a word and its flag (the flag was dropped) and with extra words, and a wrapper ran (and printed "deleting") before a run the generated command then refused. A handler that filled a required argument itself now needs it given.
+- A flag that takes one value (an argument's, a custom command's, `-o`, `--jq`, `--select`, `--limit`, `--confirm`, a format flag, `api graphql`'s `--query`, `--file`, `--var-stdin`) given twice is exit 2, nothing sent; pflag kept the last one silently, so `--confirm w2 --confirm w1` confirmed `w1` (D25). List flags repeat as before; the app's own flags are left alone.
+- An empty or blank (only spaces) required ID, and a blank required secret, are exit 2 by every way they come in (`--id=`, a word, `--<flag>-stdin`, the prompt, an input object's JSON, `Ctx.Call` vars); a blank secret was sent as `"   "` and `--id=` sent `""` (D23, D25). A typed-back confirmation of an empty value is exit 2: an empty answer matched it.
 
 ### Added
 - A confirmation can ask for an argument's value typed back (`Confirm.Match`), for a change a plain yes should not cover: at a terminal the person types the value, anything else cancels with exit 10; `--yes` does not skip it; without a terminal only `--confirm <value>` with the same value runs the command, so a script or an agent must name exactly what it changes. `--confirm` is a translation flag (`FlagConfirm`) on those commands only, renamed, turned off or moved aside by a clash as the others. Help, `describe --json` (the confirmation's `match`) and `llms.txt` say so.
@@ -25,6 +28,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - Shell completion of enum values, custom `Choices` and `-o` formats, registered by `App.Run` only when the shell asks (cobra keeps registered functions for the whole process).
 - Exit 12 `output_failed`: the request was answered (a mutation ran), but its answer could not be printed (a key the style cannot write, a renderer's error, a `--jq` result the table cannot show). It was exit 1 or 2 before, which read as "nothing happened".
 - `Ctx.CallAll(name, vars)`: a handler gets every item of a paged generated command through the command's own paging (offset, cursor, page number), as `--all` does, without paging code of its own; the acme example's `todo stats` uses it. `Ctx.Call` sends one request and its docs now say a paged command answers with one page: a handler that counted with it saw only the first page (20 of 25 users) without a hint.
+- `api graphql --var-stdin NAME` reads one variable's value from stdin, the way in for a secret argument (D24).
 
 ### Changed
 - A paged command without `--all` gives every format (lines, templates, key-value, Go renderers) its items, as `-o table` does; only JSON and YAML print the page object.
@@ -40,6 +44,11 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `api graphql --var NAME=VALUE` refuses a `NAME` that is not a GraphQL variable name and a name given twice (exit 2); before, it was sent as given and the last value won. The value is still JSON when it parses, else text.
 - `App.Check` runs the generator's list checks (`commandspec.CheckExpressions`, `CheckGlobs`): a hook glob or `ListVerb` that names no command is now reported beside jq paths and templates that do not parse.
 - A `Confirm.When` that fails when it runs (`error(...)`, a type error) is exit 1 with code `internal` (the app's mistake, nothing sent), and `--dry-run` fails the same way instead of leaving the question out; it was `api_error`.
+- `Ctx.Call` (and `CallAll`) of the command a handler replaces starts from the run's own checked arguments; `vars` given win. `Ctx.Args` of a replaced or wrapped command holds each positional argument at its place, given as the word or as its flag. `--` words count against a generated command's arguments (they reached it silently).
+- `Confirm.When` and `Confirm.If` see an argument left out (and a field of a sent input object) as its default, as the server applies it; `.olderThanDays < 7` saw null where the server used 30 (D16). A placeholder of an argument or value not given shows its default or `(none)`, an input object or list shows as JSON (D14).
+- `--select` must be the contents of one selection set: text that closes the item's braces (`id } mutation { ... `), adds an operation or a fragment, spreads a named fragment or holds a comment is exit 2, nothing sent; `--select=` (empty) is exit 2 too (D22).
+- `api graphql --var` refuses a variable the document passes to a secret argument of the list (as the argument, inside an input-object literal, or a whole input object whose JSON holds a secret field); and a variable the document declares `String` or `ID` is sent as text (`--var pin=1234` sent the number 1234) (D24).
+- A custom flag's `Choices` match in any case where enums do (`List.Flags.Enums.CaseInsensitive`), and the handler reads the choice as the list spells it (D25).
 
 ### Fixed
 - A format the answer cannot fill is refused with exit 2 before the request is sent, so a mutation never runs when its answer cannot print: a lines `Path`, key-value `Key`/`Value` or template field the rows lack, a template range over one object or a plain value, a table of rows with no plain field. The check reads the request document (with `--select`, fragments and `api graphql` documents) and is skipped under `--jq`.
@@ -81,6 +90,9 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A command's own format flag (`Output.FormatFlag`, `FormatShort`) is in `describe --json` `flags` with its short form and formats (and as `formatShort` under `output`), in `llms.txt`, and completion offers its formats; its help names them instead of `same as -o`, which a renamed `-o` made wrong.
 - Docs: getting started works when followed literally: the app folder goes beside the clone with `GOWORK=off` (a `go.work` above broke `go run ./gen`), `replace` lines take both modules from the clone, `go mod tidy` runs before generating and building, and the page says it needs the next release. A test runs the page's own lines in a folder laid out like a reader's, with no network.
 - Docs: generator.md's output-format precedence said `FormatFlag`, then `-o`, then `--json`; two of them naming different formats are refused (exit 2), as the runner does.
+- A null item in a list given by its field's own flag (`--grid '[1,null]'`) was blamed on `--input-json`; the error names the flag that gave it (D17).
+- A value of the wrong shape where an input object goes (`{"parcels":"x"}`, a number in a list of objects) skipped the required-field checks and was sent; it is exit 2, naming the place (D18).
+- A value with a control character was half masked in an error line that quoted it as JSON (`a\u001b[(not shown)`); its JSON and Go-quoted forms are masked whole (D23).
 
 ## [0.1.2] — 2026-12-23
 

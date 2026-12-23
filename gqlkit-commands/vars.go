@@ -10,14 +10,14 @@ import (
 )
 
 // buildVars turns flags, positionals, values and resolvers into variables.
-// given (from Ctx.Call) wins over everything for the arguments it names.
-func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args []string, given ...map[string]any) (map[string]any, map[string]bool, error) {
+// preset (Ctx.Call's vars) wins over everything for the arguments it
+// names; base (the variables of the run of the command a handler
+// replaces) gives the others it holds, as they were checked, so its
+// secrets and lookups are not read or sent again.
+func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args []string, preset, base map[string]any) (map[string]any, map[string]bool, error) {
 	vars := map[string]any{}
 	secret := map[string]bool{}
-	var preset map[string]any
-	if len(given) > 0 {
-		preset = given[0]
-	}
+	flagged := map[*commandspec.Arg]bool{}
 	fs := Flags{cc: cc}
 	positional := positionals(c)
 	variadic := len(positional) > 0 && positional[len(positional)-1].Variadic
@@ -55,12 +55,19 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 			setVar(vars, a, x)
 			continue
 		}
+		if x, ok := baseValue(base, preset, c, a); ok {
+			setVar(vars, a, x)
+			continue
+		}
 		if _, given := getVar(vars, a); given && a.Secret && a.Field != "" && !fs.Bool(a.Flag+"-stdin") {
 			continue // a secret field the object's JSON (stdin or a file) gave
 		}
 		val, has, err := inv.argValue(fs, a, positional, args)
 		if err != nil {
 			return nil, nil, err
+		}
+		if has && a.Field != "" && a.Flag != "" && fs.Changed(a.Flag) {
+			flagged[a] = true
 		}
 		if !has && a.SendDefault {
 			val, has = a.Default, true
@@ -70,16 +77,63 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 		}
 	}
 	inv.seen.secretVars(vars, secret)
-	if err := inv.admitCall(c, vars); err != nil {
+	if err := inv.admitCall(c, vars, flagged); err != nil {
 		return nil, nil, err
 	}
 	return vars, secret, nil
+}
+
+// baseValue is a's value in base, unless preset gives a's variable (the
+// whole object, or one of its fields).
+func baseValue(base, preset map[string]any, c *commandspec.Command, a *commandspec.Arg) (any, bool) {
+	if base == nil {
+		return nil, false
+	}
+	for _, o := range c.Args {
+		if _, ok := preset[o.Name]; ok && o.Var == a.Var {
+			return nil, false
+		}
+	}
+	return getVar(base, a)
 }
 
 // positionals are a command's positional arguments in the order taken
 // (commandspec.PositionalArgs, which help and describe read too).
 func positionals(c *commandspec.Command) []*commandspec.Arg {
 	return commandspec.PositionalArgs(c)
+}
+
+// positionalWords are a replaced or wrapped command's words as its Go
+// code reads them (Ctx.Args): each positional argument at its place, from
+// its word or, when it came as its flag, from the flag's text (a list
+// flag's items for a variadic one); an optional one left out before a
+// given one is "". A replaced command's own words follow.
+func (inv *invocation) positionalWords(cc *cobra.Command, c *commandspec.Command, words []string) []string {
+	positional := positionals(c)
+	fs := Flags{cc: cc}
+	var out []string
+	given := 0
+	for i, a := range positional {
+		switch {
+		case i < len(words) && a.Variadic:
+			return append(out, words[i:]...)
+		case i < len(words):
+			out = append(out, words[i])
+		case a.Flag != "" && fs.Changed(a.Flag) && a.List:
+			out = append(out, fs.Strings(a.Flag)...)
+		case a.Flag != "" && fs.Changed(a.Flag):
+			out = append(out, fs.String(a.Flag))
+		default:
+			out = append(out, "")
+			continue
+		}
+		given = len(out)
+	}
+	out = out[:given]
+	if len(words) > len(positional) {
+		out = append(out, words[len(positional):]...)
+	}
+	return out
 }
 
 func boolInt(b bool) int {

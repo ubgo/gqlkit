@@ -5,6 +5,9 @@ import (
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/lexer"
+	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // The input stage's way in for api graphql (see instage.go for the
@@ -13,12 +16,17 @@ import (
 // graphQLName is a GraphQL variable's name.
 var graphQLName = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
 
-// admitVars reads api graphql's --var NAME=VALUE pairs by the documented
-// rule: NAME is a GraphQL variable name, given once; a VALUE that is JSON
-// is sent as that JSON value, any other as text. The raw document has no
-// argument list, so a value is not checked against a kind: the server
-// checks it against the document's variable types.
-func admitVars(raw []string) (map[string]any, error) {
+// admitVars reads api graphql's variables: each --var NAME=VALUE and the
+// one --var-stdin NAME reads from stdin. NAME is a GraphQL variable name,
+// given once. A value is text where the document declares its variable a
+// String or an ID (so "1234" stays the text it is), else the JSON value it
+// parses as, else text; the server checks it against the type. A
+// variable the document passes to a secret argument of the list (or to an
+// input object whose secret field its JSON holds) is refused on --var:
+// argv is visible to other users and shell history; --var-stdin takes it.
+func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []string, stdinVar string, fromStdin bool) (map[string]any, error) {
+	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
+	secrets := secretVariables(list, q)
 	vars := map[string]any{}
 	for _, kv := range raw {
 		k, v, ok := strings.Cut(kv, "=")
@@ -31,11 +39,196 @@ func admitVars(raw []string) (map[string]any, error) {
 		if _, twice := vars[k]; twice {
 			return nil, usage("--%s gives a variable twice; give each once", specText(commandspec.APIFlagVar))
 		}
-		if x, err := decodeJSON([]byte(v)); err == nil {
-			vars[k] = x
-		} else {
-			vars[k] = v
+		x := varValue(q, k, v)
+		if a := secrets.of(k, x); a != nil {
+			return nil, usage("--%s gives the secret %s of %s on the command line; pass that variable with --%s NAME and its value on stdin", specText(commandspec.APIFlagVar), specText(a.arg.Name), specText(a.cmd.Field), specText(commandspec.APIFlagVarStdin))
+		}
+		vars[k] = x
+	}
+	if !fromStdin {
+		return vars, nil
+	}
+	if !graphQLName.MatchString(stdinVar) {
+		return nil, usage("--%s takes NAME, a GraphQL variable name (letters, digits and _, not starting with a digit)", specText(commandspec.APIFlagVarStdin))
+	}
+	if _, twice := vars[stdinVar]; twice {
+		return nil, usage("--%s and --%s both give the variable%s; give it once", specText(commandspec.APIFlagVar), specText(commandspec.APIFlagVarStdin), userWord(stdinVar))
+	}
+	text, err := inv.readStdin(specText("--" + commandspec.APIFlagVarStdin))
+	if err != nil {
+		return nil, err
+	}
+	text = trimNewline(text)
+	if strings.TrimSpace(text) == "" {
+		return nil, usage("--%s read nothing (or only spaces); give the variable's value on stdin", specText(commandspec.APIFlagVarStdin))
+	}
+	vars[stdinVar] = varValue(q, stdinVar, text)
+	return vars, nil
+}
+
+// varValue is api graphql's value of variable name from its text: text
+// where q declares the variable a String or an ID, else JSON when it
+// parses, else text.
+func varValue(q *ast.QueryDocument, name, text string) any {
+	if q != nil {
+		for _, op := range q.Operations {
+			if vd := op.VariableDefinitions.ForName(name); vd != nil && vd.Type.Elem == nil && (vd.Type.NamedType == "String" || vd.Type.NamedType == idType) {
+				return text
+			}
 		}
 	}
-	return vars, nil
+	if x, err := decodeJSON([]byte(text)); err == nil {
+		return x
+	}
+	return text
+}
+
+// secretUse is a secret argument of the list a document's variable is
+// passed to: the argument (a whole object holding secret fields
+// included) and the command of the root field it belongs to.
+type secretUse struct {
+	arg *commandspec.Arg
+	cmd *commandspec.Command
+	// fields are the secret fields of a whole input object, which its
+	// JSON must not hold.
+	fields []*commandspec.Arg
+}
+
+// secretVars are a document's variables passed to secret arguments, by
+// variable name.
+type secretVars map[string][]secretUse
+
+// of is the secret use variable k with value x makes, or nil: k is
+// passed to a secret argument or field, or to an input object whose JSON
+// x holds a secret field of.
+func (s secretVars) of(k string, x any) *secretUse {
+	for i, u := range s[k] {
+		if u.arg != nil && u.arg.Secret {
+			return &s[k][i]
+		}
+		obj, _ := x.(map[string]any)
+		for _, f := range u.fields {
+			if obj != nil && holdsPath(obj, f.Field) {
+				return &secretUse{arg: f, cmd: u.cmd}
+			}
+		}
+	}
+	return nil
+}
+
+// secretVariables finds, in each operation of q, the variables passed to
+// a root field's argument that the list's command for that field marks
+// secret: as the argument, as a field of an input-object literal, or as
+// a whole input object with secret fields.
+func secretVariables(list *commandspec.List, q *ast.QueryDocument) secretVars {
+	out := secretVars{}
+	if q == nil {
+		return out
+	}
+	for _, op := range q.Operations {
+		for _, sel := range op.SelectionSet {
+			f, ok := sel.(*ast.Field)
+			if !ok {
+				continue
+			}
+			for _, c := range list.Commands {
+				if c.Field != f.Name || c.Document == "" || commandKind(c) != string(op.Operation) {
+					continue
+				}
+				for _, a := range f.Arguments {
+					walkVariables(a.Value, a.Name, func(path, variable string) {
+						u := secretUse{cmd: c}
+						for _, arg := range c.Args {
+							switch {
+							case arg.Name == path:
+								u.arg = arg
+							case arg.Secret && strings.HasPrefix(arg.Name, path+"."):
+								u.fields = append(u.fields, &commandspec.Arg{Name: arg.Name, Field: strings.TrimPrefix(arg.Name, path+"."), Secret: true})
+							}
+						}
+						if u.arg != nil && u.arg.Secret || len(u.fields) > 0 {
+							out[variable] = append(out[variable], u)
+						}
+					})
+				}
+			}
+		}
+	}
+	return out
+}
+
+// walkVariables calls fn with each variable in an argument's value and
+// its path from the argument (input.token for {token: $t}).
+func walkVariables(v *ast.Value, path string, fn func(path, variable string)) {
+	if v == nil {
+		return
+	}
+	switch v.Kind {
+	case ast.Variable:
+		fn(path, v.Raw)
+	case ast.ObjectValue:
+		for _, ch := range v.Children {
+			walkVariables(ch.Value, path+"."+ch.Name, fn)
+		}
+	}
+}
+
+// admitSelect checks --select (label is the flag as mounted): exactly one
+// selection set's contents, which the document's own braces close. Its
+// braces must balance without ever closing more than it opened (`id }
+// mutation { ... ` would close the item's braces and add an operation),
+// it holds no comment (one would hide the document's closing braces), it
+// parses as the one selection set of a shorthand query, and it names no
+// fragment (the document defines none). Nothing is sent when it fails.
+func admitSelect(label specText, sel string) error {
+	bad := usage("%s is not a GraphQL selection (text not shown)", label)
+	lx := lexer.New(&ast.Source{Input: sel})
+	depth := 0
+	for {
+		tok, err := lx.ReadToken()
+		if err != nil {
+			return bad
+		}
+		switch tok.Kind {
+		case lexer.Comment:
+			return bad
+		case lexer.BraceL:
+			depth++
+		case lexer.BraceR:
+			if depth--; depth < 0 {
+				return bad
+			}
+		}
+		if tok.Kind == lexer.EOF {
+			break
+		}
+	}
+	if depth != 0 {
+		return bad
+	}
+	doc, err := parser.ParseQuery(&ast.Source{Input: "{ " + sel + " }"})
+	if err != nil || len(doc.Operations) != 1 || len(doc.Fragments) != 0 || namesFragment(doc.Operations[0].SelectionSet) {
+		return bad
+	}
+	return nil
+}
+
+// namesFragment reports whether a selection set spreads a named fragment,
+// at any depth.
+func namesFragment(set ast.SelectionSet) bool {
+	for _, s := range set {
+		switch s := s.(type) {
+		case *ast.FragmentSpread:
+			return true
+		case *ast.Field:
+			if namesFragment(s.SelectionSet) {
+				return true
+			}
+		case *ast.InlineFragment:
+			if namesFragment(s.SelectionSet) {
+				return true
+			}
+		}
+	}
+	return false
 }

@@ -207,7 +207,7 @@ $ go run . widget tag sale w1 w2 --jq 'map({id, tags})'
 
 ## Step 5 — Ask before data is lost
 
-`Command.Confirm` asks a question before the request is sent. Both questions here ask only when the call loses data: `When` is a jq expression over the variables, `If` the same test as a Go function (it wins over `When`):
+`Command.Confirm` asks a question before the request is sent. Both questions here ask only when the call loses data: `When` is a jq expression over the variables, `If` the same test as a Go function (it wins over `When`). Both see an argument left out as its default (`olderThanDays` 30). A `{name}` in `Message` (an argument, input field or value, else generation fails) shows its value, default or `(none)`:
 
 <!-- ds:block id=shaping-safety-stpyuqf6 -->
 **Safety** · [`examples/commands/shaping/shape/hooks.go:62-73`](../../examples/commands/shaping/shape/hooks.go#L62-L73)
@@ -238,8 +238,6 @@ func ForcedDelete(vars map[string]any) bool {
 }
 ```
 <!-- /ds:block hash=e16691 -->
-
-The generated code calls `ForcedDelete`, so it is an exported top-level function of an importable package. `{id}` and `{color}` are the arguments' values. Without a terminal it exits 10 unless `--yes` is given; `--dry-run` shows the question.
 
 `Match: "id"` asks for the id typed back, which `--yes` does not skip; without a terminal [`--confirm`](flags.md) gives it:
 

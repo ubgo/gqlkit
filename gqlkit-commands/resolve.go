@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"regexp"
-
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -103,12 +101,9 @@ func (inv *invocation) docVars(doc string, from map[string]any) (map[string]any,
 	return vars, nil
 }
 
-// placeholder matches {name} in messages.
-var placeholder = regexp.MustCompile(`\{[A-Za-z0-9_:.-]+\}`)
-
 // fill replaces {name} placeholders from vars.
 func fill(msg string, vars map[string]any) string {
-	return placeholder.ReplaceAllStringFunc(msg, func(m string) string {
+	return commandspec.Placeholder.ReplaceAllStringFunc(msg, func(m string) string {
 		if x, ok := vars[m[1:len(m)-1]]; ok {
 			return textOf(x)
 		}

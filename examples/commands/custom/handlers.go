@@ -72,10 +72,12 @@ type shown struct {
 }
 
 // showWidget replaces the generated `widget show`: it runs the original
-// operation (calling the replaced name does that) and adds the address.
+// operation (calling the replaced name with nil vars sends the run's own
+// arguments, checked before the handler ran) and adds the address. ID is
+// required, so c.Args[0] is there, given as the word or as --id.
 // ds:def id=custom-showwidget-wubjchvn
 func showWidget(c *commands.Ctx) error {
-	res, err := c.Call(names.CommandShow, map[string]any{"id": c.Args[0]})
+	res, err := c.Call(names.CommandShow, nil)
 	var e *commands.Error
 	if errors.As(err, &e) && e.Code == commandspec.CodeNotFound { // a null answer: exit 5
 		return commands.Exit(commandspec.ExitNotFound, commandspec.CodeNotFound, "no widget "+c.Args[0])
@@ -169,8 +171,9 @@ func execProgram(c *commands.Ctx) error {
 	return commands.PassExit(cmd.Run())
 }
 
-// deleteWidget wraps the generated `widget delete`, which still parses
-// its flags, asks nothing and sends the request in next.
+// deleteWidget wraps the generated `widget delete`: the runner has
+// checked its arguments and asked its confirmation before the wrapper
+// runs, and next sends the request.
 // ds:def id=custom-deletewidget-nq7jstpu
 func deleteWidget(c *commands.Ctx, next func() (*commands.Result, error)) (*commands.Result, error) {
 	if c.DryRun() {

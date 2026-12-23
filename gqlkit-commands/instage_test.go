@@ -13,7 +13,7 @@ import (
 )
 
 // stageEntries are the input stage's functions code outside it may call.
-var stageEntries = []string{"admit", "admitCall", "admitArgv", "admitCustom", "admitVars"}
+var stageEntries = []string{"admit", "admitCall", "admitArgv", "admitCustom", "admitVars", "admitSelect"}
 
 // stageReaders are receivers whose methods the stage's files declare for
 // everyone: the Flags readers a handler calls, and --limit's pflag.Value.
@@ -193,7 +193,7 @@ func (inv *invocation) x(a *commandspec.Arg, s string) {
 	for range a.Choices {}
 	_, _ = parseAge(s)
 	_ = inv.admitWord(a, s, "")
-	_ = checkRequired(nil, nil)
+	_ = checkRequired(nil, nil, nil)
 	_ = fs.IntP("count", "", 0, "")
 	_ = fs.BoolP("force", "", false, "")
 }

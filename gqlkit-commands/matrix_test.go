@@ -337,7 +337,14 @@ func (c matrixCase) hook(m *commandgen.Model) error {
 		}
 		switch c.at["confirm"] {
 		case "always", "if-false":
-			cmd.Confirm = &commandspec.Confirm{Message: "Sure about {" + c.op.target[strings.LastIndex(c.op.target, ".")+1:] + "}?"}
+			// The target's own placeholder where it has an argument (a
+			// flattened field), else its object's: one that names nothing
+			// fails generation (D14).
+			ph := c.op.target[strings.LastIndex(c.op.target, ".")+1:]
+			if !commandspec.ConfirmNames(m.List, cmd)[ph] {
+				ph, _, _ = strings.Cut(c.op.target, ".")
+			}
+			cmd.Confirm = &commandspec.Confirm{Message: "Sure about {" + ph + "}?"}
 		case "when-true":
 			cmd.Confirm = &commandspec.Confirm{When: "true"}
 		case "when-false":
@@ -615,10 +622,10 @@ func (c matrixCase) unmasked(r matrixRun) bool {
 	return c.is("secrets", "show") && r.kind != commandspec.FormatTable
 }
 
-// asks reports whether the command asks before it sends. A handler that
-// replaces a command decides that itself.
+// asks reports whether the command asks before it sends: a replaced
+// command too, before its handler runs (D2, D15).
 func (c matrixCase) asks() bool {
-	return (c.is("confirm", "always", "when-true") || c.matching()) && !c.is("custom", "replace")
+	return c.is("confirm", "always", "when-true") || c.matching()
 }
 
 // matching reports whether the row's confirmation asks for its argument
@@ -993,7 +1000,7 @@ func (c matrixCase) checkDryRun(t *testing.T, s *modelServer, stdout string, var
 	if c.arg("resolved") != (len(dry.Lookups) == 1) {
 		return fmt.Errorf("lookups %v", dry.Lookups)
 	}
-	if asks := c.asks(); asks != (dry.Confirm != nil) && !c.is("custom", "replace") {
+	if asks := c.asks(); asks != (dry.Confirm != nil) {
 		return fmt.Errorf("asks %v, the dry run says %v", asks, dry.Confirm)
 	}
 	if resp := s.answer(Request{Document: dry.Document, Variables: dry.Variables}); len(resp.Errors) > 0 {
