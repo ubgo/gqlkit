@@ -72,10 +72,12 @@ $ acme fail --code todo.NOT_FOUND --message "no such todo"
 {"code":"todo.NOT_FOUND","message":"no such todo","exit":5,"path":["fail"]}
 ```
 
-On a terminal a human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat a value, a `--jq` expression's included (a format, file or mistyped command name may come back):
+On a terminal a human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat a value, a `--jq` expression's included; an unknown flag is cut at its first space or `=`, and an unknown short flag is named only when it stands alone (`-xVALUE` is not repeated) (a format, file or mistyped command name may come back):
 
 ```console
 $ acme --bogus-flag secretvalue ping
+{"code":"usage","message":"unknown flag: --bogus-flag","exit":2}
+$ acme ping "--bogus-flag secretvalue"
 {"code":"usage","message":"unknown flag: --bogus-flag","exit":2}
 $ acme todo get 1 2 extra
 {"code":"usage","message":"todo get takes 1 argument(s), got 3","exit":2}

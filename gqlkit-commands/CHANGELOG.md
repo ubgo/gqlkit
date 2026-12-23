@@ -50,6 +50,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A required field inside list items of an input object (`phones[].number`) or under an optional object it is given is checked before sending (exit 2), naming the item (`input.phones[1].number`) and the flags that give it; it was sent and the server refused it.
 - Help, `describe` and `llms.txt` name every form a time or date flag takes: a bare day on a time flag is UTC midnight, a date flag takes a full time (its day), and ages use s, m, h, d or w; the docs add that an age is the past (`+7d` for an expiry).
 - Where `--limit` fills a paged command's page-size argument, help and `describe` say it is the page size and the stop, with the API argument's name, default and own text (`page size and stop: API argument limit, default 20: Most users per page.`), so a plain run stopping at the API's default page is explained; they said only "stop after N items".
+- A flag error never repeats a word of the command line: an unknown flag passed with its value as one word (`"--password hunter2"`, a script's `cmd "$OPT"`) is cut at its first space or `=`, a flag that is no flag name's shape is not named, an unknown short flag is named only when it stands alone (`-xVALUE` is not repeated), and bad flag syntax or a missing value says so without the word. A known flag glued to its value says to pass them as two words.
 
 ## [0.1.2] — 2026-12-23
 
