@@ -79,7 +79,8 @@ func checkKey(style, key, from string) error {
 	return nil
 }
 
-func writeKeyValue(w io.Writer, data any, f commandspec.Format) error {
+func writeKeyValue(w io.Writer, data any, o Options) error {
+	f := o.Format
 	rows, err := Items(data, f.From)
 	if err != nil {
 		return err
@@ -118,14 +119,11 @@ func writeKeyValue(w io.Writer, data any, f commandspec.Format) error {
 			b.WriteString(p.k + "=" + p.v + "\n")
 		}
 	case commandspec.KVYAML:
+		if o.Next {
+			b.WriteString(yamlDocument)
+		}
 		for _, p := range pairs {
-			q, _ := marshal(p.v)
-			k := p.k
-			if !dotenvKey.MatchString(k) {
-				quoted, _ := marshal(k)
-				k = string(quoted)
-			}
-			b.WriteString(k + ": " + string(q) + "\n")
+			b.WriteString(yamlKey(p.k, 0) + " " + yamlQuoted(p.v) + "\n")
 		}
 	case commandspec.KVShell:
 		for _, p := range pairs {

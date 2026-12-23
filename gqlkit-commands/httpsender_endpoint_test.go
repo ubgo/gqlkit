@@ -42,15 +42,7 @@ func TestHTTPSenderNeverShowsTheEndpointSecrets(t *testing.T) {
 		return srv
 	}
 	host := func(srv *httptest.Server) string { return strings.TrimPrefix(srv.URL, "http://") }
-	refused := func() string {
-		l, err := net.Listen("tcp", "127.0.0.1:0")
-		if err != nil {
-			t.Fatal(err)
-		}
-		addr := l.Addr().String()
-		_ = l.Close()
-		return addr
-	}()
+	const refused = "127.0.0.1:1" // a port no other test can be given
 	hang := make(chan struct{})
 	slow := serve(func(http.ResponseWriter, *http.Request) { <-hang })
 	t.Cleanup(func() { close(hang) }) // before slow.Close (cleanups run last first)

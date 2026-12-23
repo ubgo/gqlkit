@@ -45,6 +45,8 @@ type invocation struct {
 	// seen is every value the run took in or got back, which no error
 	// line repeats (errors.go).
 	seen seen
+	// printed says a value was printed: the next one is another document.
+	printed bool
 
 	flags Flags // the running command's flags
 	// onces are the runner's single-value flags, which refuse a second
