@@ -46,6 +46,7 @@ var specIdents = map[string][]string{
 	"readPath":      {"name", "path"}, // the Paging setting and its path
 	"wrongShape":    {"path", "kind"}, // a Paging path; the kind is the pager's constant word
 	"resolve":       {"key"},          // the list's Arguments key of a resolver
+	"filledValue":   {"key"},          // as resolve
 	"jsonHint":      {"n"},            // the mounted name of the output flag
 	"withShort":     {"flag"},         // inv.flagName or a command's Output.FormatFlag: a flag as mounted
 	"bracketed":     {"names"},        // declared and registered names: the list's custom commands, hooks and formats

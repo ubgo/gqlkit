@@ -259,7 +259,7 @@ func TestALookupCanAnswer(t *testing.T) {
 		{"resolver", resolve(commandspec.Resolve{Uses: uses, Query: org, Pick: ".org.id", NotFound: "no org {slug}"}), "", ""},
 		{"resolver, a value it does not name", resolve(commandspec.Resolve{Query: org, Pick: ".org.id"}), "", ""},
 		{"resolver, a field not selected", resolve(commandspec.Resolve{Uses: uses, Query: org, Pick: ".org.mode"}), `Arguments["wid"].Resolve.Pick .org.mode: the document does not select "mode"; it has id, name, owner (W has it`, ""},
-		{"resolver, an object", resolve(commandspec.Resolve{Uses: uses, Query: org, Pick: ".org"}), ".org is an object (W), not one plain value", ""},
+		{"resolver, an object", resolve(commandspec.Resolve{Uses: uses, Query: org, Pick: ".org"}), ".org is an object (W), and argument id of drop is ID!", ""},
 		{"resolver, true or false for an ID", resolve(commandspec.Resolve{Uses: uses, Query: "query($slug: String!) { ws(tag: $slug) { more } }", Pick: ".ws.more"}), "Resolve.Pick .ws.more: .ws.more is a boolean (Boolean), and argument id of drop is ID!", ""},
 		{"resolver, a misspelt variable", resolve(commandspec.Resolve{Uses: uses, Query: "query($slugg: String!) { org(slug: $slugg) { id } }", Pick: ".org.id"}), "Resolve.Query: it needs $slugg, which no value gives", ""},
 		{"resolver, a misspelt placeholder", resolve(commandspec.Resolve{Uses: uses, Query: org, Pick: ".org.id", NotFound: "no {slugg}"}), "Resolve.NotFound: {slugg} is not in Uses (slug); it would print as typed", ""},

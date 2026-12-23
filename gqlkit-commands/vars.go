@@ -270,15 +270,23 @@ func (inv *invocation) filledValue(a *commandspec.Arg) (any, bool, error) {
 		if words == nil {
 			words = []string{rv.v}
 		}
+		way := inValueText
+		if rv.source == ValueFromFlag {
+			way = inText
+		}
 		// A list's items follow the rules of its own flag; a list of JSON
 		// is given whole.
-		return inv.admitted(a, inValue{way: inText, words: words, items: a.PlainList(), label: inv.labelOf(a)})
+		return inv.admitted(a, inValue{way: way, words: words, items: a.PlainList(), label: inv.labelOf(a)})
 	case a.Source != nil && a.Source.Resolve != "":
 		if !a.Required && !inv.canResolve(a.Source.Resolve) {
 			return nil, false, nil
 		}
-		x, err := inv.resolve(a.Source.Resolve)
-		return x, err == nil, err
+		key := a.Source.Resolve
+		x, err := inv.resolve(key)
+		if err != nil || inv.isPending(x) {
+			return x, err == nil, err
+		}
+		return inv.admitted(a, inValue{way: inPicked, data: x, label: specText(a.Name) + " (from the lookup " + specText(key) + ")"})
 	case a.Global == commandspec.FlagLimit:
 		if inv.g.limit == 0 {
 			return nil, false, nil

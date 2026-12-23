@@ -60,7 +60,8 @@ type Sender func(ctx context.Context, cmd *cobra.Command, req Request) (*Respons
 // slug, an id looked up from them) from the app: its own flags, config
 // file, env vars, a project file, or a lookup it makes with Query. ok is
 // false when the app has none. It is asked after the value's flag and
-// before its default and fallback. A returned error stops the command (a
+// before its default and fallback. The text is the value itself, never a
+// file to read ("@path") or stdin ("-"). A returned error stops the command (a
 // *Error keeps its exit code); return Query's ErrDryRun as it is, so a dry
 // run lists the lookup instead of sending it.
 type ValueFunc func(ctx context.Context, cmd *cobra.Command, name string) (value string, ok bool, err error)

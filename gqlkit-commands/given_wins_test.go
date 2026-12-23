@@ -25,7 +25,7 @@ scalar JSON
 enum Color { RED BLUE }
 input Creds { user: String token: String }
 input Conn { name: String size: Int secret: String creds: Creds }
-type Query { master: String }
+type Query { master: JSON }
 type Mutation {
   str(v: String): String
   id(v: ID): String
@@ -61,15 +61,15 @@ func givenCases(dir string) []givenCase {
 		}
 		return p
 	}
-	mine, theirs := f("mine.txt", "MINE"), f("theirs.txt", "THEIRS")
+	mine := f("mine.txt", "MINE")
 	out := []givenCase{
 		{name: "string", field: "str", arg: "v", args: []string{"--v", "MINE"}, filled: "THEIRS", path: "v", want: `"MINE"`},
 		{name: "string word", field: "str", arg: "v", args: []string{"MINE"}, filled: "THEIRS", path: "v", want: `"MINE"`},
 		{name: "id", field: "id", arg: "v", args: []string{"--v", "7"}, filled: "9", path: "v", want: `"7"`},
 		{name: "int", field: "num", arg: "v", args: []string{"--v", "7"}, filled: "9", path: "v", want: `7`},
 		{name: "enum", field: "enumOf", arg: "v", args: []string{"--v", "red"}, filled: "BLUE", path: "v", want: `"RED"`},
-		{name: "file", field: "text", arg: "v", args: []string{"--v", mine}, filled: theirs, path: "v", want: `"MINE"`},
-		{name: "file stdin", field: "text", arg: "v", args: []string{"--v", "-"}, stdin: "MINE", filled: theirs, path: "v", want: `"MINE"`},
+		{name: "file", field: "text", arg: "v", args: []string{"--v", mine}, filled: "THEIRS", path: "v", want: `"MINE"`},
+		{name: "file stdin", field: "text", arg: "v", args: []string{"--v", "-"}, stdin: "MINE", filled: "THEIRS", path: "v", want: `"MINE"`},
 		{name: "json", field: "json", arg: "v", args: []string{"--v", `{"m":1}`}, filled: `{"t":1}`, path: "v", want: `{"m":1}`},
 		{name: "list", field: "many", arg: "v", args: []string{"--v", "a", "--v", "b"}, filled: "THEIRS", path: "v", want: `["a","b"]`},
 		{name: "secret", field: "pass", arg: "v", args: []string{"--v-stdin"}, stdin: "MINE\n", filled: "THEIRS", path: "v", want: `"MINE"`},

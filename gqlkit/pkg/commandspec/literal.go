@@ -359,18 +359,26 @@ func data(a *Arg, v any) string {
 	return ""
 }
 
-// valueText says why a value's Default can not fill a: the text is read as
-// the argument's flag would be, a file reference left to the run.
+// TextFits reports whether argument a takes the text of a named value that
+// no person typed, as a run reads it.
+func TextFits(l *List, a *Arg, text string) bool { return (&checker{list: l}).valueText(a, text) == "" }
+
+// valueText says why the text of a named value that no person typed (its
+// Default) can not fill a ("" when it can): it is read as the argument's
+// flag would be, but is the value itself, never a file's name or "-".
 func (ck *checker) valueText(a *Arg, s string) string {
 	switch {
 	case a.Bool != nil || a.Invert != nil:
 		return ck.word(&Arg{Kind: ArgBool}, s)
 	case a.Kind == ArgJSON || a.Kind == ArgObject:
-		ref := OrDefault(ck.list.Flags.FileRef, "")
-		if s == "-" || ref != "" && strings.HasPrefix(s, ref) || a.Kind == ArgObject && !strings.HasPrefix(strings.TrimSpace(s), "{") || json.Valid([]byte(s)) {
-			return ""
+		var v any
+		if json.Unmarshal([]byte(s), &v) != nil {
+			return strconv.Quote(s) + " is not JSON (a value's text is the value itself, never a file or stdin to read)"
 		}
-		return strconv.Quote(s) + " is not JSON"
+		if _, ok := v.(map[string]any); !ok && v != nil && a.Kind == ArgObject {
+			return strconv.Quote(s) + " is not a JSON object"
+		}
+		return ""
 	}
 	one := *a
 	one.Type, one.Required = NamedType(a.Type), a.Required && !a.List

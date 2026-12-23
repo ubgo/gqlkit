@@ -21,8 +21,9 @@ import (
 // graphql's --var. Its contract:
 //
 //   - admit checks and normalises one value of one argument. Text (argv
-//     words, a value's text) is read as the argument's kind; data (a Call
-//     variable, a JSON field) follows the same rules, so one value is
+//     words, a value's text) is read as the argument's kind, and names a
+//     file or stdin only where a person typed it (typedText); data (a Call
+//     variable, a JSON field, what a lookup found) follows the same rules, so one value is
 //     accepted or refused, and sends the same variable, whichever way it
 //     comes in. An empty or blank required secret or required ID is
 //     refused, by every way.
@@ -64,9 +65,14 @@ import (
 type inWay int
 
 const (
-	// inText is text from argv or a named value: a flag's text, a
+	// inText is text a person typed: a flag's (a named value's too), a
 	// positional word, the items of a list flag or a variadic positional.
+	// Only it may name a file or stdin (typedText).
 	inText inWay = iota
+	// inValueText is a named value's text no person typed: the app's
+	// setting, a default, what a lookup found. It is the value itself: an
+	// answer that could name a file would have it read and sent.
+	inValueText
 	// inStdin is a secret's text read by --<flag>-stdin.
 	inStdin
 	// inPrompt is a secret's text typed at the no-echo prompt.
@@ -75,16 +81,19 @@ const (
 	// field of an input object's JSON, a default. Go code may have made it
 	// (goValue).
 	inData
+	// inPicked is the data a list lookup found for the argument: as inData,
+	// and a number for a String is its text (pickedText).
+	inPicked
 )
 
 // inValue is one value coming in for an argument.
 type inValue struct {
 	way inWay
-	// words is the text (inText, inStdin, inPrompt): one word, or a list's
+	// words is the text (every way but inData and inPicked): one word, or a list's
 	// items when items is set.
 	words []string
 	items bool
-	// data is the value of inData.
+	// data is the value of inData and inPicked.
 	data any
 	// label names the value in an error; "" is the argument's flag.
 	label specText
@@ -100,9 +109,12 @@ func (inv *invocation) admit(a *commandspec.Arg, in inValue) (any, error) {
 	var v any
 	var err error
 	switch in.way {
-	case inData:
+	case inData, inPicked:
 		if v, err = goValue(a.Name, in.data, 0); err != nil {
 			return nil, err
+		}
+		if in.way == inPicked {
+			v = pickedText(a, v)
 		}
 		return inv.admitData(a, v, label)
 	case inStdin, inPrompt:
@@ -134,18 +146,37 @@ func (inv *invocation) admitText(a *commandspec.Arg, in inValue, label specText)
 		}
 		return b, nil
 	case in.items:
-		return inv.admitItems(a, in.words, label)
+		return inv.admitItems(a, in, label)
 	}
-	if err := emptySecret(a, in.words[0], in.way, label); err != nil {
+	s := in.words[0]
+	if err := emptySecret(a, s, in.way, label); err != nil {
 		return nil, err
 	}
-	return inv.admitWord(a, in.words[0], label)
+	s, err := inv.typedText(a, in.way, s)
+	if err != nil {
+		return nil, err
+	}
+	return inv.admitWord(a, s, label)
+}
+
+// typedText is the text a word stands for: what its file or stdin holds,
+// where a person typed the name of one for an argument that takes it.
+func (inv *invocation) typedText(a *commandspec.Arg, way inWay, s string) (string, error) {
+	switch {
+	case way != inText:
+		return s, nil
+	case a.File:
+		return inv.readFileArg(a, s)
+	case takesJSON(a):
+		return inv.readRef(a, s)
+	}
+	return s, nil
 }
 
 // admitItems reads a list's items, one text each: an inner list of a list
 // of lists is walked as its type (an input object's items once the call is
 // gathered: admitInputs), and an empty required ID is refused.
-func (inv *invocation) admitItems(a *commandspec.Arg, words []string, label specText) (any, error) {
+func (inv *invocation) admitItems(a *commandspec.Arg, in inValue, label specText) (any, error) {
 	out := []any{} // no items is an empty list, never null
 	item := itemType(listType(a))
 	at := place{at: label}
@@ -153,8 +184,12 @@ func (inv *invocation) admitItems(a *commandspec.Arg, words []string, label spec
 		at.at = specText(commandspec.EnvName(a.Name)) // IDS[1], not "IDS (or --ids)[1]"
 	}
 	w := &typeWalk{}
-	for i, s := range commandspec.ListItems(inv.list, a, words) {
+	for i, s := range commandspec.ListItems(inv.list, a, in.words) {
 		if err := emptySecret(&commandspec.Arg{Type: item, Required: strings.HasSuffix(item, "!")}, s, inText, at.nth(i).at); err != nil {
+			return nil, err
+		}
+		s, err := inv.typedText(a, in.way, s)
+		if err != nil {
 			return nil, err
 		}
 		v, err := inv.admitWord(a, s, label)
@@ -271,17 +306,11 @@ const idType = "ID"
 
 // admitWord converts one text to the argument's kind.
 func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (any, error) {
-	if a.File {
-		text, err := inv.readFileArg(a, s)
-		if err != nil {
-			return nil, err
-		}
-		return text, utf8Text(label, text)
+	if err := utf8Text(label, s); err != nil {
+		return nil, err
 	}
-	if !takesJSON(a) { // which may name a file
-		if err := utf8Text(label, s); err != nil {
-			return nil, err
-		}
+	if a.File {
+		return s, nil
 	}
 	switch a.Kind {
 	case commandspec.ArgInt, commandspec.ArgFloat, commandspec.ArgBool:
@@ -304,14 +333,7 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		v, err := inv.admitWhen(label, s, a.Kind)
 		return v, cmp.Or(err, inv.amongChoices(a, s, label))
 	case commandspec.ArgJSON, commandspec.ArgObject:
-		text, err := inv.readRef(a, s)
-		if err != nil {
-			return nil, err
-		}
-		if err := utf8Text(label, text); err != nil {
-			return nil, err
-		}
-		v, err := decodeInput([]byte(text))
+		v, err := decodeInput([]byte(s))
 		if err != nil {
 			return nil, notJSON(label, err)
 		}
