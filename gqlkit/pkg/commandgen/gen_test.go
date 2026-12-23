@@ -114,7 +114,7 @@ func TestGenerateErrors(t *testing.T) {
 			t.Parallel()
 			cfg := Config{Naming: Naming{Command: GroupVerb()}}
 			if tc.name == "bad scalar kind" {
-				cfg.Scalars = map[string]string{"Time": "date"}
+				cfg.Scalars = map[string]string{"Time": "datetime"}
 			}
 			_, err := genWith(t, sdl, cfg, append([]Option{Hook(named)}, tc.opts...)...)
 			if err == nil || !strings.Contains(err.Error(), tc.want) {

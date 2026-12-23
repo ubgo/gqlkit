@@ -132,7 +132,7 @@ Widgets in Relay pages.
 - `--name` string
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
 - `--tags` list of string
-- `--filter-after` time: Created after this time.
+- `--filter-after` time, RFC 3339 or YYYY-MM-DD, or an age: 7d ago, +7d ahead: Created after this time.
 - `--filter-json` JSON, @file or -: The whole WidgetFilter; field flags override its fields
 
 ### `shapes widget page`
