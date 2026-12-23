@@ -1,0 +1,30 @@
+scalar DateTime
+scalar BigInt
+enum Mode { FAST SLOW }
+input Range { from: Int! to: Int = 9 step: Int }
+input Filter { limit: Int json: String all: Boolean mode: Mode = FAST range: Range q: String! = "z" User_Name: String userId: ID ID: String select: String }
+type T { id: ID! name: String n: Int big: BigInt f: Float at: DateTime parts: [Part!] tags: [String!] owner: T }
+type Part { sku: String! qty: Int }
+type Wrap { data: Inner page: Pg }
+type Inner { items: [T!] }
+type Pg { next: String more: Boolean total: Int last: Int }
+type IntPage { ints: [Int!] next: Int }
+type Query {
+  clash(output: String, json: String, jq: String, select: String, limit: Int, all: Boolean, yes: Boolean, dryRun: Boolean, noHeaders: String, o: String, y: Int): T
+  clashList(limit: Int, all: Boolean, after: String, first: Int): Wrap
+  nested(size: Int!, token: String, q: String!): Wrap
+  intCursor(limit: Int, after: Int): IntPage
+  pageOnly(page: Int!): Wrap
+  curBefore(limit: Int, before: String): Wrap
+  defObj(f: Filter = {limit: 3, q: "d"}, ms: [Mode!] = [FAST, SLOW], n: [Int!] = [1, 2]): T
+  filt(filter: Filter): [T!]
+  search(term: String!, filter: Filter, ids: [ID!]): [T!]
+  t(id: ID!): T
+  ts: [T!]
+  kvs: Wrap
+  wrap2: Wrap
+  idList: [ID!]
+  mapped(replace: String!, apply: Boolean, mode: String): Boolean
+  CamelCase_field(Some_Arg: Int, URL: String, x1y2: Int, _u: Int): Int
+}
+type Mutation { setT(id: ID!, name: String): T bulk(ids: [ID!]!, name: String!): [T!] }

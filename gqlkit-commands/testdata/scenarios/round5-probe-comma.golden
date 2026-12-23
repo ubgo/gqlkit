@@ -1,0 +1,79 @@
+# Scenario round5-probe-comma: rewritten by go test -run TestScenarios/round5-probe-comma -update; review every change.
+
+## generator summary
+  | paged:
+  |   cur (cur): cursor
+  |   num (num): page
+  |   num-more (numMore): page
+  |   num-short (numShort): page
+  |   num-str (numStr): page
+  |   off (off): offset
+  |   off-in (offIn): offset
+  |   off-obj (offObj): offset
+  |   relay (relay): relay
+  |   relay-edges (relayEdges): relay
+  | not paged (fetched once, as the server answers):
+  |   colors (colors)
+  |   hits (hits)
+  |   item-grid (itemGrid)
+  |   items (items)
+  |   matrix (matrix)
+  |   nodes (nodes)
+  |   strs (strs)
+  |   times (times)
+  | hints (nothing changed; a hook can switch these on):
+  |   scalar Slug: arguments take it as a string; set Config.Scalars["Slug"] (one of string, int, float, bool, time, date, json) to parse it
+  | notes:
+  |   find: filter.size.w is required when filter.size is given and only --filter-json gives it
+  |   find: filter.sizes[].w is required when filter.sizes is given and only --filter-json gives it
+  |   put: input.size.w is required when input.size is given and only --input-json gives it
+  |   put: input.sizes[].w is required when input.sizes is given and only --input-json gives it
+  |   put-req: input.size, input.size.w are required and only --input-json gives them
+
+## F57: inline JSON is not cut at its commas
+$ probe put-many --inputs '{"w":1,"h":2}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--inputs takes JSON; what it got is not JSON (broken at byte 6, text not shown)","exit":2}
+
+## F57: a list of JSON values
+$ probe opt --jj '{"a":1,"b":2}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--jj takes JSON; what it got is not JSON (broken at byte 6, text not shown)","exit":2}
+
+## F57: a list of lists
+$ probe opt --grid '[1,2]'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--grid takes JSON; what it got is not JSON (broken at byte 2, text not shown)","exit":2}
+
+## F57: a comma in a text of it
+$ probe opt --sgrid '["a,b"]'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--sgrid takes JSON; what it got is not JSON (text not shown)","exit":2}
+
+## ok: from a file
+$ probe put-many --inputs @«tmp»/sz.json
+exit: 0
+stdout:
+  | true
+request 1: mutation($inputs: [Size!]!) { putMany(inputs: $inputs) }
+  variables: {"inputs":[{"h":2,"w":1}]}
+
+## ok: other lists are cut
+$ probe opt
++ --ss a,b
+  exit 0
+  | true
+  request 1 variables: {"ss":["a","b"]}
++ --ii 1,2
+  exit 0
+  | true
+  request 1 variables: {"ii":[1,2]}
++ --ee red,blue
+  exit 0
+  | true
+  request 1 variables: {"ee":["RED","BLUE"]}
+

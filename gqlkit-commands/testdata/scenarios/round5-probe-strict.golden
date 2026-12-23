@@ -1,0 +1,88 @@
+# Scenario round5-probe-strict: rewritten by go test -run TestScenarios/round5-probe-strict -update; review every change.
+
+## generator summary
+  | paged:
+  |   cur (cur): cursor
+  |   num (num): page
+  |   num-more (numMore): page
+  |   num-short (numShort): page
+  |   num-str (numStr): page
+  |   off (off): offset
+  |   off-in (offIn): offset
+  |   off-obj (offObj): offset
+  |   relay (relay): relay
+  |   relay-edges (relayEdges): relay
+  | not paged (fetched once, as the server answers):
+  |   colors (colors)
+  |   hits (hits)
+  |   item-grid (itemGrid)
+  |   items (items)
+  |   matrix (matrix)
+  |   nodes (nodes)
+  |   strs (strs)
+  |   times (times)
+  | hints (nothing changed; a hook can switch these on):
+  |   scalar Slug: arguments take it as a string; set Config.Scalars["Slug"] (one of string, int, float, bool, time, date, json) to parse it
+  | notes:
+  |   find: filter.size.w is required when filter.size is given and only --filter-json gives it
+  |   find: filter.sizes[].w is required when filter.sizes is given and only --filter-json gives it
+  |   put: input.size.w is required when input.size is given and only --input-json gives it
+  |   put: input.sizes[].w is required when input.sizes is given and only --input-json gives it
+  |   put-req: input.size, input.size.w are required and only --input-json gives them
+
+## F68: PrettyAlways indents a piped run
+$ probe item 1
+server answers: {"data":{"item":{"id":"1","name":"n"}}}
+exit: 0
+stdout:
+  | {"item":{"id":"1","name":"n"}}
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## F68: and with -o json
+$ probe item 1 -o json
+server answers: {"data":{"item":{"id":"1","name":"n"}}}
+exit: 0
+stdout:
+  | {
+  |   "item": {
+  |     "id": "1",
+  |     "name": "n"
+  |   }
+  | }
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+
+## ok: lists are not cut, enums keep their case, no relative times
+$ probe opt
++ --ss a,b
+  exit 0
+  | {"opt":true}
+  request 1 variables: {"ss":["a,b"]}
++ --e red
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--e must be one of RED, GREEN, BLUE, deep_blue","exit":2}
++ --e RED
+  exit 0
+  | {"opt":true}
+  request 1 variables: {"e":"RED"}
++ --t 7d
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--t takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight))","exit":2}
++ --t 2026-01-01
+  exit 0
+  | {"opt":true}
+  request 1 variables: {"t":"2026-01-01T00:00:00Z"}
+
+## ok: exact times in a table
+$ probe items -o table
+server answers: {"data":{"items":[{"id":"1","name":"a","at":"2026-12-20T10:00:00Z"}]}}
+exit: 0
+stdout:
+  | ID  NAME  PRICE  BIG  AT                    DAY  ACTIVE  META
+  | 1   a                 2026-12-20T10:00:00Z
+request 1: query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: null
+

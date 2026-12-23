@@ -1,0 +1,992 @@
+# Scenario round5-probe-paging: rewritten by go test -run TestScenarios/round5-probe-paging -update; review every change.
+
+## generator summary
+  | paged:
+  |   cur (cur): cursor
+  |   num (num): page
+  |   num-more (numMore): page
+  |   num-short (numShort): page
+  |   num-str (numStr): page
+  |   off (off): offset
+  |   off-in (offIn): offset
+  |   off-obj (offObj): offset
+  |   relay (relay): relay
+  |   relay-edges (relayEdges): relay
+  | not paged (fetched once, as the server answers):
+  |   colors (colors)
+  |   hits (hits)
+  |   item-grid (itemGrid)
+  |   items (items)
+  |   matrix (matrix)
+  |   nodes (nodes)
+  |   strs (strs)
+  |   times (times)
+  | hints (nothing changed; a hook can switch these on):
+  |   scalar Slug: arguments take it as a string; set Config.Scalars["Slug"] (one of string, int, float, bool, time, date, json) to parse it
+  | notes:
+  |   find: filter.size.w is required when filter.size is given and only --filter-json gives it
+  |   find: filter.sizes[].w is required when filter.sizes is given and only --filter-json gives it
+  |   put: input.size.w is required when input.size is given and only --input-json gives it
+  |   put: input.sizes[].w is required when input.sizes is given and only --input-json gives it
+  |   put-req: input.size, input.size.w are required and only --input-json gives them
+
+## ok: every page, and the first N
+$ probe relay --jq length
++ --all
+  exit 0
+  | 23
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
+  request 3 variables: {"after":"c20","first":10}
++ --limit 3
+  exit 0
+  | 3
+  request 1 variables: {"first":3}
++ --limit 12
+  exit 0
+  | 12
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":2}
++ --limit 23
+  exit 0
+  | 23
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
+  request 3 variables: {"after":"c20","first":3}
++ --limit 24
+  exit 0
+  | 23
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
+  request 3 variables: {"after":"c20","first":4}
++ --all --limit 7
+  exit 0
+  | 7
+  request 1 variables: {"first":7}
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --limit=-1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: every page, and the first N
+$ probe relay-edges --jq length
++ --all
+  exit 0
+  | 23
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
+  request 3 variables: {"after":"c20","first":10}
++ --limit 3
+  exit 0
+  | 3
+  request 1 variables: {"first":3}
++ --limit 12
+  exit 0
+  | 12
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":2}
++ --limit 23
+  exit 0
+  | 23
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
+  request 3 variables: {"after":"c20","first":3}
++ --limit 24
+  exit 0
+  | 23
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
+  request 3 variables: {"after":"c20","first":4}
++ --all --limit 7
+  exit 0
+  | 7
+  request 1 variables: {"first":7}
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --limit=-1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: every page, and the first N
+$ probe cur --jq length
++ --all
+  exit 0
+  | 23
+  request 1 variables: {"limit":10}
+  request 2 variables: {"after":"c10","limit":10}
+  request 3 variables: {"after":"c20","limit":10}
++ --limit 3
+  exit 0
+  | 3
+  request 1 variables: {"limit":3}
++ --limit 12
+  exit 0
+  | 12
+  request 1 variables: {"limit":12}
++ --limit 23
+  exit 0
+  | 23
+  request 1 variables: {"limit":23}
++ --limit 24
+  exit 0
+  | 23
+  request 1 variables: {"limit":24}
++ --all --limit 7
+  exit 0
+  | 7
+  request 1 variables: {"limit":7}
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --limit=-1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: every page, and the first N
+$ probe off --jq length
++ --all
+  exit 0
+  | 23
+  request 1 variables: {"limit":10,"offset":0}
+  request 2 variables: {"limit":10,"offset":10}
+  request 3 variables: {"limit":10,"offset":20}
++ --limit 3
+  exit 0
+  | 3
+  request 1 variables: {"limit":3,"offset":0}
++ --limit 12
+  exit 0
+  | 12
+  request 1 variables: {"limit":12,"offset":0}
++ --limit 23
+  exit 0
+  | 23
+  request 1 variables: {"limit":23,"offset":0}
++ --limit 24
+  exit 0
+  | 23
+  request 1 variables: {"limit":24,"offset":0}
++ --all --limit 7
+  exit 0
+  | 7
+  request 1 variables: {"limit":7,"offset":0}
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --limit=-1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: every page, and the first N
+$ probe off-obj --jq length
++ --all
+  exit 0
+  | 23
+  request 1 variables: {"limit":10,"offset":0}
+  request 2 variables: {"limit":10,"offset":10}
+  request 3 variables: {"limit":10,"offset":20}
++ --limit 3
+  exit 0
+  | 3
+  request 1 variables: {"limit":3,"offset":0}
++ --limit 12
+  exit 0
+  | 12
+  request 1 variables: {"limit":12,"offset":0}
++ --limit 23
+  exit 0
+  | 23
+  request 1 variables: {"limit":23,"offset":0}
++ --limit 24
+  exit 0
+  | 23
+  request 1 variables: {"limit":24,"offset":0}
++ --all --limit 7
+  exit 0
+  | 7
+  request 1 variables: {"limit":7,"offset":0}
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --limit=-1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: every page, and the first N
+$ probe off-in --jq length
++ --all
+  exit 0
+  | 23
+  request 1 variables: {"page":{"limit":10,"offset":0}}
+  request 2 variables: {"page":{"limit":10,"offset":10}}
+  request 3 variables: {"page":{"limit":10,"offset":20}}
++ --limit 3
+  exit 0
+  | 3
+  request 1 variables: {"page":{"limit":3,"offset":0}}
++ --limit 12
+  exit 0
+  | 12
+  request 1 variables: {"page":{"limit":12,"offset":0}}
++ --limit 23
+  exit 0
+  | 23
+  request 1 variables: {"page":{"limit":23,"offset":0}}
++ --limit 24
+  exit 0
+  | 23
+  request 1 variables: {"page":{"limit":24,"offset":0}}
++ --all --limit 7
+  exit 0
+  | 7
+  request 1 variables: {"page":{"limit":7,"offset":0}}
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --limit=-1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: every page, and the first N
+$ probe num --jq length
++ --all
+  exit 0
+  | 23
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
+  request 3 variables: {"page":3,"perPage":10}
++ --limit 3
+  exit 0
+  | 3
+  request 1 variables: {"page":1,"perPage":3}
++ --limit 12
+  exit 0
+  | 12
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
++ --limit 23
+  exit 0
+  | 23
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
+  request 3 variables: {"page":3,"perPage":10}
++ --limit 24
+  exit 0
+  | 23
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
+  request 3 variables: {"page":3,"perPage":10}
++ --all --limit 7
+  exit 0
+  | 7
+  request 1 variables: {"page":1,"perPage":7}
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --limit=-1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: every page, and the first N
+$ probe num-more --jq length
++ --all
+  exit 0
+  | 23
+  request 1 variables: {"page":0,"perPage":10}
+  request 2 variables: {"page":1,"perPage":10}
+  request 3 variables: {"page":2,"perPage":10}
++ --limit 3
+  exit 0
+  | 3
+  request 1 variables: {"page":0,"perPage":3}
++ --limit 12
+  exit 0
+  | 12
+  request 1 variables: {"page":0,"perPage":10}
+  request 2 variables: {"page":1,"perPage":10}
++ --limit 23
+  exit 0
+  | 23
+  request 1 variables: {"page":0,"perPage":10}
+  request 2 variables: {"page":1,"perPage":10}
+  request 3 variables: {"page":2,"perPage":10}
++ --limit 24
+  exit 0
+  | 23
+  request 1 variables: {"page":0,"perPage":10}
+  request 2 variables: {"page":1,"perPage":10}
+  request 3 variables: {"page":2,"perPage":10}
++ --all --limit 7
+  exit 0
+  | 7
+  request 1 variables: {"page":0,"perPage":7}
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --limit=-1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: every page, and the first N
+$ probe num-short --jq length
++ --all
+  exit 0
+  | 23
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
+  request 3 variables: {"page":3,"perPage":10}
++ --limit 3
+  exit 0
+  | 3
+  request 1 variables: {"page":1,"perPage":3}
++ --limit 12
+  exit 0
+  | 12
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
++ --limit 23
+  exit 0
+  | 23
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
+  request 3 variables: {"page":3,"perPage":10}
++ --limit 24
+  exit 0
+  | 23
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
+  request 3 variables: {"page":3,"perPage":10}
++ --all --limit 7
+  exit 0
+  | 7
+  request 1 variables: {"page":1,"perPage":7}
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --limit=-1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: every page, and the first N
+$ probe num-str --jq length
++ --all
+  exit 0
+  | 23
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
+  request 3 variables: {"page":3,"perPage":10}
++ --limit 3
+  exit 0
+  | 3
+  request 1 variables: {"page":1,"perPage":3}
++ --limit 12
+  exit 0
+  | 12
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
++ --limit 23
+  exit 0
+  | 23
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
+  request 3 variables: {"page":3,"perPage":10}
++ --limit 24
+  exit 0
+  | 23
+  request 1 variables: {"page":1,"perPage":10}
+  request 2 variables: {"page":2,"perPage":10}
+  request 3 variables: {"page":3,"perPage":10}
++ --all --limit 7
+  exit 0
+  | 7
+  request 1 variables: {"page":1,"perPage":7}
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
++ --limit=-1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: start positions and page sizes
+$ probe relay --all --jq length
++ --after c20
+  exit 0
+  | 3
+  request 1 variables: {"after":"c20","first":10}
++ --first 4
+  exit 0
+  | 23
+  request 1 variables: {"first":4}
+  request 2 variables: {"after":"c4","first":4}
+  request 3 variables: {"after":"c8","first":4}
+  request 4 variables: {"after":"c12","first":4}
+  request 5 variables: {"after":"c16","first":4}
+  request 6 variables: {"after":"c20","first":4}
+
+## ok: start positions
+$ probe off --all --jq length
++ --offset 20
+  exit 0
+  | 3
+  request 1 variables: {"limit":10,"offset":20}
++ --offset 99
+  exit 0
+  | 0
+  request 1 variables: {"limit":10,"offset":99}
+
+## ok: numbered pages keep one size
+$ probe num --page 3 --limit 12 --per-page 5 --jq length
+exit: 0
+stdout:
+  | 12
+request 1: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":3,"perPage":5}
+request 2: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":4,"perPage":5}
+request 3: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":5,"perPage":5}
+
+## ok: Max caps a page
+$ probe relay-edges --first 25 --all --jq length
+exit: 0
+stdout:
+  | 23
+request 1: query($first: Int, $after: String) { relayEdges(first: $first, after: $after) { edges { node { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":20}
+request 2: query($first: Int, $after: String) { relayEdges(first: $first, after: $after) { edges { node { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } cursor } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"c20","first":20}
+
+## ok: the dry run is the first request
+$ probe 
++ relay --all
+  exit 0
+  | {"id":"i1","name":"Item 1","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i2","name":"Item 2","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i3","name":"Item 3","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i4","name":"Item 4","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i5","name":"Item 5","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i6","name":"Item 6","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i7","name":"Item 7","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i8","name":"Item 8","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i9","name":"Item 9","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i10","name":"Item 10","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i11","name":"Item 11","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i12","name":"Item 12","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i13","name":"Item 13","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i14","name":"Item 14","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i15","name":"Item 15","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i16","name":"Item 16","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i17","name":"Item 17","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i18","name":"Item 18","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i19","name":"Item 19","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i20","name":"Item 20","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i21","name":"Item 21","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i22","name":"Item 22","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i23","name":"Item 23","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
+  request 3 variables: {"after":"c20","first":10}
++ relay --limit 3
+  exit 0
+  | {"id":"i1","name":"Item 1","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i2","name":"Item 2","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i3","name":"Item 3","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"first":3}
++ cur --limit 7
+  exit 0
+  | {"id":"i1","name":"Item 1","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i2","name":"Item 2","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i3","name":"Item 3","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i4","name":"Item 4","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i5","name":"Item 5","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i6","name":"Item 6","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i7","name":"Item 7","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"limit":7}
++ off --all --offset 3
+  exit 0
+  | {"id":"i4","name":"Item 4","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i5","name":"Item 5","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i6","name":"Item 6","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i7","name":"Item 7","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i8","name":"Item 8","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i9","name":"Item 9","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i10","name":"Item 10","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i11","name":"Item 11","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i12","name":"Item 12","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i13","name":"Item 13","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i14","name":"Item 14","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i15","name":"Item 15","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i16","name":"Item 16","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i17","name":"Item 17","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i18","name":"Item 18","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i19","name":"Item 19","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i20","name":"Item 20","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i21","name":"Item 21","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i22","name":"Item 22","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i23","name":"Item 23","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"limit":10,"offset":3}
+  request 2 variables: {"limit":10,"offset":13}
+  request 3 variables: {"limit":10,"offset":23}
++ off-in --all
+  exit 0
+  | {"id":"i1","name":"Item 1","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i2","name":"Item 2","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i3","name":"Item 3","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i4","name":"Item 4","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i5","name":"Item 5","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i6","name":"Item 6","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i7","name":"Item 7","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i8","name":"Item 8","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i9","name":"Item 9","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i10","name":"Item 10","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i11","name":"Item 11","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i12","name":"Item 12","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i13","name":"Item 13","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i14","name":"Item 14","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i15","name":"Item 15","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i16","name":"Item 16","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i17","name":"Item 17","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i18","name":"Item 18","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i19","name":"Item 19","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i20","name":"Item 20","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i21","name":"Item 21","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i22","name":"Item 22","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i23","name":"Item 23","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"page":{"limit":10,"offset":0}}
+  request 2 variables: {"page":{"limit":10,"offset":10}}
+  request 3 variables: {"page":{"limit":10,"offset":20}}
++ num --all --page 2
+  exit 0
+  | {"id":"i11","name":"Item 11","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i12","name":"Item 12","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i13","name":"Item 13","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i14","name":"Item 14","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i15","name":"Item 15","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i16","name":"Item 16","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i17","name":"Item 17","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i18","name":"Item 18","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i19","name":"Item 19","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i20","name":"Item 20","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i21","name":"Item 21","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i22","name":"Item 22","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i23","name":"Item 23","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"page":2,"perPage":10}
+  request 2 variables: {"page":3,"perPage":10}
++ num-more --limit 3
+  exit 0
+  | {"id":"i1","name":"Item 1","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i2","name":"Item 2","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i3","name":"Item 3","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"page":0,"perPage":3}
++ relay-edges --limit 40
+  exit 0
+  | {"id":"i1","name":"Item 1","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i2","name":"Item 2","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i3","name":"Item 3","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i4","name":"Item 4","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i5","name":"Item 5","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i6","name":"Item 6","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i7","name":"Item 7","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i8","name":"Item 8","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i9","name":"Item 9","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i10","name":"Item 10","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i11","name":"Item 11","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i12","name":"Item 12","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i13","name":"Item 13","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i14","name":"Item 14","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i15","name":"Item 15","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i16","name":"Item 16","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i17","name":"Item 17","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i18","name":"Item 18","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i19","name":"Item 19","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i20","name":"Item 20","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i21","name":"Item 21","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i22","name":"Item 22","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i23","name":"Item 23","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
+  request 3 variables: {"after":"c20","first":10}
+
+## ok: a repeated cursor
+$ probe relay --all
+server answers: {"data":{"relay":{"nodes":[{"id":"1","name":"n1"}],"pageInfo":{"hasNextPage":true,"endCursor":"a"}}}}
+server answers: {"data":{"relay":{"nodes":[{"id":"2","name":"n2"}],"pageInfo":{"hasNextPage":true,"endCursor":"b"}}}}
+server answers: {"data":{"relay":{"nodes":[{"id":"3","name":"n3"}],"pageInfo":{"hasNextPage":true,"endCursor":"a"}}}}
+exit: 11
+stdout:
+  | {"id":"1","name":"n1"}
+  | {"id":"2","name":"n2"}
+  | {"id":"3","name":"n3"}
+stderr:
+  | {"code":"paging_loop","message":"relay: page 3 gave a next cursor the server already gave; stopped after 3 items instead of reading the same pages again","exit":11}
+request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":10}
+request 2: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"a","first":10}
+request 3: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"b","first":10}
+
+## ok: no cursor
+$ probe relay --all
+server answers: {"data":{"relay":{"nodes":[{"id":"1","name":"n1"}],"pageInfo":{"hasNextPage":true,"endCursor":null}}}}
+exit: 11
+stdout:
+  | {"id":"1","name":"n1"}
+stderr:
+  | {"code":"paging_cut","message":"relay: page 1 gave no next cursor (.pageInfo.endCursor) though .pageInfo.hasNextPage said more pages follow; stopped after 1 items","exit":11}
+request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":10}
+
+## ok: an empty page
+$ probe relay --all
+server answers: {"data":{"relay":{"nodes":[{"id":"1","name":"n1"}],"pageInfo":{"hasNextPage":true,"endCursor":"a"}}}}
+server answers: {"data":{"relay":{"nodes":[],"pageInfo":{"hasNextPage":true,"endCursor":"b"}}}}
+exit: 11
+stdout:
+  | {"id":"1","name":"n1"}
+stderr:
+  | {"code":"paging_cut","message":"relay: page 2 was empty though the server said more pages follow; stopped after 1 items","exit":11}
+request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":10}
+request 2: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"a","first":10}
+
+## ok: fewer pages than before
+$ probe num --all
+server answers: {"data":{"num":{"rows":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"},{"id":"4","name":"n4"},{"id":"5","name":"n5"},{"id":"6","name":"n6"},{"id":"7","name":"n7"},{"id":"8","name":"n8"},{"id":"9","name":"n9"},{"id":"10","name":"n10"}],"totalPages":3}}}
+server answers: {"data":{"num":{"rows":[{"id":"11","name":"n11"},{"id":"12","name":"n12"},{"id":"13","name":"n13"},{"id":"14","name":"n14"},{"id":"15","name":"n15"},{"id":"16","name":"n16"},{"id":"17","name":"n17"},{"id":"18","name":"n18"},{"id":"19","name":"n19"},{"id":"20","name":"n20"}],"totalPages":1}}}
+exit: 11
+stdout:
+  | {"id":"1","name":"n1"}
+  | {"id":"2","name":"n2"}
+  | {"id":"3","name":"n3"}
+  | {"id":"4","name":"n4"}
+  | {"id":"5","name":"n5"}
+  | {"id":"6","name":"n6"}
+  | {"id":"7","name":"n7"}
+  | {"id":"8","name":"n8"}
+  | {"id":"9","name":"n9"}
+  | {"id":"10","name":"n10"}
+  | {"id":"11","name":"n11"}
+  | {"id":"12","name":"n12"}
+  | {"id":"13","name":"n13"}
+  | {"id":"14","name":"n14"}
+  | {"id":"15","name":"n15"}
+  | {"id":"16","name":"n16"}
+  | {"id":"17","name":"n17"}
+  | {"id":"18","name":"n18"}
+  | {"id":"19","name":"n19"}
+  | {"id":"20","name":"n20"}
+stderr:
+  | {"code":"paging_cut","message":"num: page 2 says 1 pages where an earlier page said 3; stopped after 20 items","exit":11}
+request 1: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":1,"perPage":10}
+request 2: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":2,"perPage":10}
+
+## ok: a null page where 3 were said
+$ probe num --all
+server answers: {"data":{"num":{"rows":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"},{"id":"4","name":"n4"},{"id":"5","name":"n5"},{"id":"6","name":"n6"},{"id":"7","name":"n7"},{"id":"8","name":"n8"},{"id":"9","name":"n9"},{"id":"10","name":"n10"}],"totalPages":3}}}
+server answers: {"data":{"num":null}}
+exit: 11
+stdout:
+  | {"id":"1","name":"n1"}
+  | {"id":"2","name":"n2"}
+  | {"id":"3","name":"n3"}
+  | {"id":"4","name":"n4"}
+  | {"id":"5","name":"n5"}
+  | {"id":"6","name":"n6"}
+  | {"id":"7","name":"n7"}
+  | {"id":"8","name":"n8"}
+  | {"id":"9","name":"n9"}
+  | {"id":"10","name":"n10"}
+stderr:
+  | {"code":"paging_cut","message":"num: page 2 says 0 pages where an earlier page said 3; stopped after 10 items","exit":11}
+request 1: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":1,"perPage":10}
+request 2: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":2,"perPage":10}
+
+## ok: the cap
+$ probe off --all --jq length
+server answers: {"data":{"off":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"},{"id":"4","name":"n4"},{"id":"5","name":"n5"},{"id":"6","name":"n6"},{"id":"7","name":"n7"},{"id":"8","name":"n8"},{"id":"9","name":"n9"},{"id":"10","name":"n10"}]}}
+exit: 11
+stdout:
+  | 50
+stderr:
+  | {"code":"paging_capped","message":"off: stopped at 50 items, the most one run collects, and more items follow; pass --limit N to read up to N items","exit":11}
+request 1: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":0}
+request 2: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":10}
+request 3: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":20}
+request 4: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":30}
+request 5: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":40}
+
+## ok: --limit above the cap
+$ probe off --limit 60 --jq length
+server answers: {"data":{"off":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"},{"id":"4","name":"n4"},{"id":"5","name":"n5"},{"id":"6","name":"n6"},{"id":"7","name":"n7"},{"id":"8","name":"n8"},{"id":"9","name":"n9"},{"id":"10","name":"n10"},{"id":"11","name":"n11"},{"id":"12","name":"n12"},{"id":"13","name":"n13"},{"id":"14","name":"n14"},{"id":"15","name":"n15"},{"id":"16","name":"n16"},{"id":"17","name":"n17"},{"id":"18","name":"n18"},{"id":"19","name":"n19"},{"id":"20","name":"n20"},{"id":"21","name":"n21"},{"id":"22","name":"n22"},{"id":"23","name":"n23"},{"id":"24","name":"n24"},{"id":"25","name":"n25"},{"id":"26","name":"n26"},{"id":"27","name":"n27"},{"id":"28","name":"n28"},{"id":"29","name":"n29"},{"id":"30","name":"n30"},{"id":"31","name":"n31"},{"id":"32","name":"n32"},{"id":"33","name":"n33"},{"id":"34","name":"n34"},{"id":"35","name":"n35"},{"id":"36","name":"n36"},{"id":"37","name":"n37"},{"id":"38","name":"n38"},{"id":"39","name":"n39"},{"id":"40","name":"n40"},{"id":"41","name":"n41"},{"id":"42","name":"n42"},{"id":"43","name":"n43"},{"id":"44","name":"n44"},{"id":"45","name":"n45"},{"id":"46","name":"n46"},{"id":"47","name":"n47"},{"id":"48","name":"n48"},{"id":"49","name":"n49"},{"id":"50","name":"n50"},{"id":"51","name":"n51"},{"id":"52","name":"n52"},{"id":"53","name":"n53"},{"id":"54","name":"n54"},{"id":"55","name":"n55"},{"id":"56","name":"n56"},{"id":"57","name":"n57"},{"id":"58","name":"n58"},{"id":"59","name":"n59"},{"id":"60","name":"n60"}]}}
+exit: 0
+stdout:
+  | 60
+request 1: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":60,"offset":0}
+
+## ok: a partial page goes on
+$ probe relay --all
+server answers: {"data":{"relay":{"nodes":[{"id":"1","name":"n1"}],"pageInfo":{"hasNextPage":true,"endCursor":"a"}}}}
+server answers: {"data":{"relay":{"nodes":[{"id":"2","name":"n2"}],"pageInfo":{"hasNextPage":true,"endCursor":"b"}}},"errors":[{"message":"part"}]}
+server answers: {"data":{"relay":{"nodes":[{"id":"3","name":"n3"}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}
+exit: 11
+stdout:
+  | {"id":"1","name":"n1"}
+  | {"id":"2","name":"n2"}
+  | {"id":"3","name":"n3"}
+stderr:
+  | {"code":"partial","message":"part","exit":11}
+request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":10}
+request 2: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"a","first":10}
+request 3: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"b","first":10}
+
+## ok: items that are no list
+$ probe relay --all
+server answers: {"data":{"relay":{"nodes":{"a":1},"pageInfo":{"hasNextPage":false,"endCursor":null}}}}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"relay: page 1's items (.nodes) are not a list","exit":1}
+request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":10}
+
+## ok: hasNextPage a text
+$ probe relay --all
+server answers: {"data":{"relay":{"nodes":[{"id":"1","name":"n1"}],"pageInfo":{"hasNextPage":"true","endCursor":"x"}}}}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"relay: page 1's .pageInfo.hasNextPage is not true or false","exit":1}
+request 1: query($first: Int, $after: String, $last: Int, $before: String) { relay(first: $first, after: $after, last: $last, before: $before) { nodes { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":10}
+
+## ok: a failing second page: NDJSON printed stays, collected formats print nothing
+$ probe relay --all
+server mode: err2
++ 
+  exit 1
+  | {"id":"i1","name":"Item 1","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i2","name":"Item 2","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i3","name":"Item 3","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i4","name":"Item 4","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i5","name":"Item 5","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i6","name":"Item 6","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i7","name":"Item 7","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i8","name":"Item 8","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i9","name":"Item 9","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i10","name":"Item 10","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  stderr:
+  | {"code":"BROKEN","message":"boom","exit":1}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
++ --jq length
+  exit 1
+  stderr:
+  | {"code":"BROKEN","message":"boom","exit":1}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
++ -o table
+  exit 1
+  stderr:
+  | {"code":"BROKEN","message":"boom","exit":1}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
++ -o yaml
+  exit 1
+  stderr:
+  | {"code":"BROKEN","message":"boom","exit":1}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
++ -o ids
+  exit 1
+  stderr:
+  | {"code":"BROKEN","message":"boom","exit":1}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
+
+## ok: a failing second page: NDJSON printed stays, collected formats print nothing
+$ probe relay --all
+server mode: http2
++ 
+  exit 8
+  | {"id":"i1","name":"Item 1","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i2","name":"Item 2","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i3","name":"Item 3","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i4","name":"Item 4","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i5","name":"Item 5","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i6","name":"Item 6","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i7","name":"Item 7","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i8","name":"Item 8","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i9","name":"Item 9","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i10","name":"Item 10","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
++ --jq length
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
++ -o table
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
++ -o yaml
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
++ -o ids
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: {"first":10}
+  request 2 variables: {"after":"c10","first":10}
+
+## ok: a reader that goes away
+$ probe off --all
+stdout closes after 20 bytes
+exit: 0
+stdout:
+  | {"id":"i1","name":"I ⏎(no newline)
+request 1: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":0}
+
+## ok: a reader that goes away
+$ probe off --all -o table
+stdout closes after 20 bytes
+exit: 0
+stdout:
+  | ID   NAME     PRICE  ⏎(no newline)
+request 1: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":0}
+request 2: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":10}
+request 3: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":20}
+
+## ok: a reader that goes away
+$ probe off --all -o yaml
+stdout closes after 20 bytes
+exit: 0
+stdout:
+  | - id: i1
+  |   name: Ite ⏎(no newline)
+request 1: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":0}
+request 2: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":10}
+request 3: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":20}
+
+## ok: a reader that goes away
+$ probe off --all -o tpl
+stdout closes after 20 bytes
+exit: 0
+stdout:
+  | i1=Item 1
+  | i2=Item 2
+request 1: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":0}
+request 2: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":10}
+request 3: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":20}
+
+## ok: a reader that goes away
+$ probe off --all --jq '.[]'
+stdout closes after 20 bytes
+exit: 0
+stdout:
+  | {"active":null,"at": ⏎(no newline)
+request 1: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":0}
+request 2: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":10}
+request 3: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":20}
+
+## ok: a reader that goes away
+$ probe off --all -o gofmt
+stdout closes after 20 bytes
+exit: 0
+stdout:
+  | GO [{"id":"i1","name ⏎(no newline)
+request 1: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":0}
+request 2: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":10}
+request 3: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":20}
+
+## ok: and a streaming run stops asking
+$ probe off --all
+stdout closes after 1 bytes
+exit: 0
+stdout:
+  | { ⏎(no newline)
+request 1: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":0}
+
+## ok: a full disk
+$ probe off --all
+stdout is full after 20 bytes
+exit: 12
+stdout:
+  | {"id":"i1","name":"I ⏎(no newline)
+stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: write /dev/stdout: no space left on device","exit":12}
+request 1: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":10,"offset":0}
+
+## ok: a full disk
+$ probe item 1
+stdout is full after 1 bytes
+exit: 12
+stdout:
+  | { ⏎(no newline)
+stderr:
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: write /dev/stdout: no space left on device","exit":12}
+request 1: query($id: ID!) { item(id: $id) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"id":"1"}
+

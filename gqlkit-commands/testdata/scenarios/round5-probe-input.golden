@@ -1,0 +1,638 @@
+# Scenario round5-probe-input: rewritten by go test -run TestScenarios/round5-probe-input -update; review every change.
+
+## generator summary
+  | paged:
+  |   cur (cur): cursor
+  |   num (num): page
+  |   num-more (numMore): page
+  |   num-short (numShort): page
+  |   num-str (numStr): page
+  |   off (off): offset
+  |   off-in (offIn): offset
+  |   off-obj (offObj): offset
+  |   relay (relay): relay
+  |   relay-edges (relayEdges): relay
+  | not paged (fetched once, as the server answers):
+  |   colors (colors)
+  |   hits (hits)
+  |   item-grid (itemGrid)
+  |   items (items)
+  |   matrix (matrix)
+  |   nodes (nodes)
+  |   strs (strs)
+  |   times (times)
+  | hints (nothing changed; a hook can switch these on):
+  |   scalar Slug: arguments take it as a string; set Config.Scalars["Slug"] (one of string, int, float, bool, time, date, json) to parse it
+  | notes:
+  |   find: filter.size.w is required when filter.size is given and only --filter-json gives it
+  |   find: filter.sizes[].w is required when filter.sizes is given and only --filter-json gives it
+  |   put: input.size.w is required when input.size is given and only --input-json gives it
+  |   put: input.sizes[].w is required when input.sizes is given and only --input-json gives it
+  |   put-req: input.size, input.size.w are required and only --input-json gives them
+
+## ok: one value of each kind
+$ probe opt
++ --i 2147483648
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--i takes a whole number from -2147483648 to 2147483647 (a GraphQL Int)","exit":2}
++ --i ' 5 '
+  exit 0
+  | true
+  request 1 variables: {"i":5}
++ --i 1.0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--i takes a whole number","exit":2}
++ --i 007
+  exit 0
+  | true
+  request 1 variables: {"i":7}
++ --i -2147483648
+  exit 0
+  | true
+  request 1 variables: {"i":-2147483648}
++ --i 1e3
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--i takes a whole number","exit":2}
++ --i ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--i takes a whole number","exit":2}
++ --big 99999999999999999999999
+  exit 0
+  | true
+  request 1 variables: {"big":99999999999999999999999}
++ --dec 1.2345678901234567890123
+  exit 0
+  | true
+  request 1 variables: {"dec":1.2345678901234567890123}
++ --e red
+  exit 0
+  | true
+  request 1 variables: {"e":"RED"}
++ --e DEEP_BLUE
+  exit 0
+  | true
+  request 1 variables: {"e":"deep_blue"}
++ --e PURPLE
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--e must be one of RED, GREEN, BLUE, deep_blue","exit":2}
++ --e ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--e must be one of RED, GREEN, BLUE, deep_blue","exit":2}
++ --t 1h
+  exit 0
+  | true
+  request 1 variables: {"t":"2026-12-23T11:00:00Z"}
++ --t=-1h
+  exit 0
+  | true
+  request 1 variables: {"t":"2026-12-23T11:00:00Z"}
++ --t +1h30m
+  exit 0
+  | true
+  request 1 variables: {"t":"2026-12-23T13:30:00Z"}
++ --t 7D
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--t takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
++ --t 1y
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--t takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
++ --t null
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--t takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
++ --s= --i=0 --b=false --j null
+  exit 0
+  | true
+  request 1 variables: {"b":false,"i":0,"j":null,"s":""}
++ --s '<&>'
+  exit 0
+  | true
+  request 1 variables: {"s":"\u003c\u0026\u003e"}
++ --s 'é漢🚚'
+  exit 0
+  | true
+  request 1 variables: {"s":"é漢🚚"}
++ --s @x
+  exit 0
+  | true
+  request 1 variables: {"s":"@x"}
++ --s null
+  exit 0
+  | true
+  request 1 variables: {"s":"null"}
++ --ss a --ss b,c
+  exit 0
+  | true
+  request 1 variables: {"ss":["a","b,c"]}
++ --ee 'red,blue'
+  exit 0
+  | true
+  request 1 variables: {"ee":["RED","BLUE"]}
++ --ee red,PURPLE
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--ee must be one of RED, GREEN, BLUE, deep_blue","exit":2}
++ --ii 1 --ii 2
+  exit 0
+  | true
+  request 1 variables: {"ii":[1,2]}
++ --ii x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--ii takes a whole number","exit":2}
++ --grid '[1]' --grid '[2,3]'
+  exit 0
+  | true
+  request 1 variables: {"grid":[[1],[2,3]]}
++ --jj '{"a":1.10}'
+  exit 0
+  | true
+  request 1 variables: {"jj":[{"a":1.10}]}
++ --s a --s b
+  exit 2
+  stderr:
+  | {"code":"usage","message":"\"--s\" flag is given twice; give it once","exit":2}
++ --i 1 --i 1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"\"--i\" flag is given twice; give it once","exit":2}
++ --j '{"a":1.10,"b":98765432109876543210}'
+  exit 0
+  | true
+  request 1 variables: {"j":{"a":1.10,"b":98765432109876543210}}
++ --j tru
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--j takes JSON; what it got is not JSON (text not shown)","exit":2}
++ --b yes
+  exit 2
+  stderr:
+  | {"code":"usage","message":"opt takes 0 argument(s), got 1","exit":2}
++ 
+  exit 0
+  | true
+  request 1 variables: null
+
+## ok: a schema default is not sent
+$ probe def
+exit: 0
+stdout:
+  | true
+request 1: query($s: String = "x", $ident: ID = "7", $i: Int = 3, $f: Float = 1.5, $b: Boolean = true, $e: Color = RED, $ss: [String!] = ["a","b"], $t: DateTime = "2026-01-01T00:00:00Z") { def(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, ss: $ss, t: $t) }
+  variables: null
+
+## ok: a hook's default is
+$ probe hdef
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $i: Int, $b: Boolean, $ss: [String!], $t: DateTime, $e: Color, $f: Float, $j: JSON) { hdef(s: $s, i: $i, b: $b, ss: $ss, t: $t, e: $e, f: $f, j: $j) }
+  variables: {"b":true,"e":"BLUE","f":2.5,"i":42,"j":{"k":1},"s":"hook","ss":["p","q"],"t":"2026-02-02T00:00:00Z"}
+
+## ok: and gives way
+$ probe hdef --s= --i=0 --b=false --ss z --f=0 --j null
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $i: Int, $b: Boolean, $ss: [String!], $t: DateTime, $e: Color, $f: Float, $j: JSON) { hdef(s: $s, i: $i, b: $b, ss: $ss, t: $t, e: $e, f: $f, j: $j) }
+  variables: {"b":false,"e":"BLUE","f":0,"i":0,"j":null,"s":"","ss":["z"],"t":"2026-02-02T00:00:00Z"}
+
+## ok: every field of --input-json is checked at every depth
+$ probe put --input-json
++ '{"s":1}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.s takes text","exit":2}
++ '{"i":"x"}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.i takes a whole number","exit":2}
++ '{"i":2147483648}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.i takes a whole number from -2147483648 to 2147483647 (a GraphQL Int)","exit":2}
++ '{"e":1}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.e must be one of RED, GREEN, BLUE, deep_blue","exit":2}
++ '{"e":"x"}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.e must be one of RED, GREEN, BLUE, deep_blue","exit":2}
++ '{"ss":["a",null]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.ss[1] is null, and the list takes no null items","exit":2}
++ '{"ii":[1,"x"]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.ii[1] takes a whole number","exit":2}
++ '{"grid":[[null]]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"put: input.grid[0][0] is null, and its list takes no null items: give it in --input-json","exit":2}
++ '{"grid":[null]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"put: input.grid[0] is null, and its list takes no null items: give it in --input-json","exit":2}
++ '{"grid":[[2147483648]]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.grid[0][0] takes a whole number from -2147483648 to 2147483647 (a GraphQL Int)","exit":2}
++ '{"egrid":[["x"]]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.egrid[0][0] must be one of RED, GREEN, BLUE, deep_blue","exit":2}
++ '{"size":{}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"put: needs input.size.w: give it in --input-json","exit":2}
++ '{"size":{"w":"x"}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.size.w takes a whole number","exit":2}
++ '{"sizes":[{"w":1},{}]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"put: needs input.sizes[1].w: give it in --input-json","exit":2}
++ '{"sizes":[null]}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"put: input.sizes[0] is null, and its list takes no null items: give it in --input-json","exit":2}
++ '{"next":{"next":{"i":"x"}}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.next.next.i takes a whole number","exit":2}
++ '{"next":{"size":{"h":2}}}'
+  exit 9
+  stderr:
+  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"must be defined","exit":9,"path":["variable","input","next","size","w"]}
+  request 1 variables: {"input":{"next":{"size":{"h":2}}}}
++ '{"S":1}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input has no field; Thing takes s, sd, ident, i, f, b, e, t, d, big, dec, j, slug, ss, sn, ii, ff, bb, ee, ids, 10 more","exit":2}
++ '{"i":3} {"i":4}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json takes JSON; what it got is not JSON (text not shown)","exit":2}
++ '{"i":3'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json takes JSON; what it got is not JSON (broken at byte 6, text not shown)","exit":2}
++ '[]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json takes a JSON object","exit":2}
++ '""'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json takes a JSON object","exit":2}
++ '{}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{}}
++ '{"b":"true"}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"b":true}}
++ '{"slug":{}}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"slug":{}}}
++ '{"s":null}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"s":null}}
++ '{"ee":["red","BLUE"]}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"ee":["RED","BLUE"]}}
++ '{"egrid":[["red"]]}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"egrid":[["RED"]]}}
++ '{"next":{"next":{"e":"red","size":{"w":2}}}}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"next":{"next":{"e":"RED","size":{"w":2}}}}}
++ '{"big":99999999999999999999}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"big":99999999999999999999}}
++ '{"i":1}' --i 2 --ss x
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"i":2,"ss":["x"]}}
++ - stdin "{\"s\":\"stdin\"}"
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"s":"stdin"}}
+
+## ok: broken JSON names the byte, not the text
+$ probe put --input-json '{"s":"abcdef",x'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json takes JSON; what it got is not JSON (broken at byte 15, text not shown)","exit":2}
+
+## ok: --input-json from a file, a flag over it
+$ probe put --input-json @«tmp»/in.json --i 9
+exit: 0
+stdout:
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"input":{"i":9,"s":"from file"}}
+
+## ok: a file with a byte order mark
+$ probe put --input-json @«tmp»/bom.json
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json takes JSON; what it got is not JSON (broken at byte 3, text not shown)","exit":2}
+
+## ok: a required object
+$ probe put-req --input-json
++ '{"name":"n","ident":"1","n":1,"c":"red","tags":["a"],"size":{"w":1}}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"c":"RED","ident":"1","n":1,"name":"n","size":{"w":1},"tags":["a"]}}
++ '{}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"put-req: --name is required","exit":2}
++ '{"name":"n","ident":"","n":1,"c":"red","tags":["a"],"size":{"w":1}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.ident is empty; it is a required ID","exit":2}
++ '{"name":"n","ident":"  ","n":1,"c":"red","tags":["a"],"size":{"w":1}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"input.ident is empty; it is a required ID","exit":2}
++ '{"name":null,"ident":"1","n":1,"c":"red","tags":["a"],"size":{"w":1}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"put-req: needs input.name: give it in --name or --input-json","exit":2}
++ '{"name":"n","ident":"1","n":1,"c":"red","tags":[],"size":{"w":1}}'
+  exit 0
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  request 1 variables: {"input":{"c":"RED","ident":"1","n":1,"name":"n","size":{"w":1},"tags":[]}}
+
+## ok: a list of objects
+$ probe put-many
++ --inputs '{"w":1}' --inputs '{"w":2}'
+  exit 0
+  | true
+  request 1 variables: {"inputs":[{"w":1},{"w":2}]}
++ --inputs '[{"w":1}]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"inputs[0] must be an input object (Size)","exit":2}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"put-many: --inputs is required","exit":2}
+
+## ok: a file argument
+$ probe text-file --body
++ «tmp»/f.txt
+  exit 0
+  | true
+  request 1 variables: {"body":"file text\n"}
++ @«tmp»/f.txt
+  exit 0
+  | true
+  request 1 variables: {"body":"file text\n"}
++ «tmp»/crlf
+  exit 0
+  | true
+  request 1 variables: {"body":"a\r\n"}
++ «tmp»/empty
+  exit 0
+  | true
+  request 1 variables: {"body":""}
++ «tmp»/none
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--body: cannot read the file","exit":2}
++ «tmp»
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--body: cannot read the file","exit":2}
++ - stdin "in\n"
+  exit 0
+  | true
+  request 1 variables: {"body":"in\n"}
+
+## ok: a secret from stdin
+$ probe login --user u --password-stdin
++  stdin "«password»\n"
+  exit 0
+  | true
+  request 1 variables: {"input":{"password":"«password»","user":"u"}}
++  stdin "«password»\r\n"
+  exit 0
+  | true
+  request 1 variables: {"input":{"password":"«password»","user":"u"}}
++  stdin " «password» \n"
+  exit 0
+  | true
+  request 1 variables: {"input":{"password":" «password» ","user":"u"}}
++  stdin "«password»\n\n"
+  exit 0
+  | true
+  request 1 variables: {"input":{"password":"«password»\n","user":"u"}}
++  stdin "\n"
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--password-stdin read nothing (or only spaces); password is required","exit":2}
++ --pin-stdin stdin "«password»"
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--password-stdin and --pin-stdin both read stdin; pass one of them another way","exit":2}
++ x stdin "«password»"
+  exit 2
+  stderr:
+  | {"code":"usage","message":"login takes 0 argument(s), got 1","exit":2}
++ --dry-run stdin "«password»"
+  exit 0
+  | {"operation":"login","kind":"mutation","document":"mutation($input: Login!, $pin: String) { login(input: $input, pin: $pin) }","variables":{"input":{"password":"[redacted]","user":"u"}}}
+
+## ok: --var
+$ probe api graphql --query
++ 'query($v: Int) { opt(i: $v) }' --var v=007
+  exit 0
+  | {"opt":true}
+  request 1 variables: {"v":7}
++ 'query($v: Int) { opt(i: $v) }' --var v=x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var takes a whole number","exit":2}
++ 'query($v: Int) { opt(i: $v) }' --var v=2147483648
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var takes a whole number from -2147483648 to 2147483647 (a GraphQL Int)","exit":2}
++ 'query($v: String) { opt(s: $v) }' --var v=a=b
+  exit 0
+  | {"opt":true}
+  request 1 variables: {"v":"a=b"}
++ 'query($v: [Color!]) { opt(ee: $v) }' --var 'v=["red"]'
+  exit 0
+  | {"opt":true}
+  request 1 variables: {"v":["red"]}
++ 'query($v: BigInt) { opt(big: $v) }' --var v=99999999999999999999
+  exit 0
+  | {"opt":true}
+  request 1 variables: {"v":99999999999999999999}
++ 'query($a: Int){ opt(i:$a) }' --var a=1 --var a=2
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var gives a variable twice; give each once","exit":2}
++ 'query($v: ID!) { posId(ident: $v) }' --var w=1
+  exit 9
+  stderr:
+  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"must be defined","exit":9,"path":["variable","v"]}
+  request 1 variables: {"w":1}
++ 'query($v: ID!) { posId(ident: $v) }' --var v
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var takes NAME=VALUE (a JSON value, or text)","exit":2}
++ 'query($v: String!) { posStr(s: $v) }' --var-stdin v stdin "line\n"
+  exit 0
+  | {"posStr":true}
+  request 1 variables: {"v":"line"}
+
+## ok: an added command's flags
+$ probe echo-print
++ --num 0x10
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--num takes a whole number","exit":2}
++ --dur 7d
+  exit 0
+  | {"bo":false,"dur":"168h0m0s","num":0,"str":"","strs":[]}
++ --str a --str b
+  exit 2
+  stderr:
+  | {"code":"usage","message":"\"--str\" flag is given twice; give it once","exit":2}
++ --strs a --strs c
+  exit 0
+  | {"bo":false,"dur":"0s","num":0,"str":"","strs":["a","c"]}
++ --dur x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--dur takes a length of time (90m, 1h30m, 7d, 2w)","exit":2}
+
+## ok: Go values in Ctx.Call
+$ probe typed
++ int
+  exit 0
+  | true
+  request 1 variables: {"i":5}
++ int64
+  exit 0
+  | true
+  request 1 variables: {"i":5}
++ float64
+  exit 0
+  | true
+  request 1 variables: {"i":5}
++ float.5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"i takes a whole number","exit":2}
++ strs
+  exit 0
+  | true
+  request 1 variables: {"ss":["a","b"]}
++ ints
+  exit 0
+  | true
+  request 1 variables: {"ii":[1,2]}
++ grid
+  exit 0
+  | true
+  request 1 variables: {"grid":[[1],[2]]}
++ time
+  exit 0
+  | true
+  request 1 variables: {"t":"2026-01-02T03:04:05.000006+05:30"}
++ raw
+  exit 0
+  | true
+  request 1 variables: {"j":{"a":1.10}}
++ map
+  exit 0
+  | true
+  request 1 variables: {"j":{"a":1}}
++ num
+  exit 0
+  | true
+  request 1 variables: {"big":123456789012345678901}
++ bignum
+  exit 0
+  | true
+  request 1 variables: {"big":123456789012345678901}
++ idint
+  exit 0
+  | true
+  request 1 variables: {"ident":"7"}
++ u64big
+  exit 0
+  | true
+  request 1 variables: {"big":5}
++ nil
+  exit 0
+  | true
+  request 1 variables: null
+
+## ok: words
+$ probe pos-list
++ a b
+  exit 0
+  | true
+  request 1 variables: {"first":"a","rest":["b"]}
++ a b c,d
+  exit 0
+  | true
+  request 1 variables: {"first":"a","rest":["b","c,d"]}
++ a
+  exit 2
+  stderr:
+  | {"code":"usage","message":"pos-list: REST (or --rest) is required","exit":2}
++ --first a --rest b --rest c
+  exit 0
+  | true
+  request 1 variables: {"first":"a","rest":["b","c"]}
+
+## ok: a long word
+$ probe opt --s xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx... (120008 bytes)
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"s":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx... (120008 bytes)
+
+## ok: 5 MB on stdin
+$ probe put --input-json -
+stdin: "{\"s\":\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy... (5000014 bytes)
+exit: 0
+stdout:
+  | {"id":"1","name":"n","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+request 1: mutation($input: Thing!) { put(input: $input) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"input":{"s":"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy... (5000018 bytes)
+
+## ok: JSON 200 levels deep
+$ probe opt --j '{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}'
+exit: 0
+stdout:
+  | true
+request 1: query($s: String, $ident: ID, $i: Int, $f: Float, $b: Boolean, $e: Color, $t: DateTime, $d: Date, $big: BigInt, $dec: Decimal, $j: JSON, $slug: Slug, $ss: [String!], $sn: [String], $ii: [Int!], $ff: [Float!], $bb: [Boolean!], $ee: [Color!], $ids: [ID!], $tt: [DateTime!], $dd: [Date!], $bigs: [BigInt!], $jj: [JSON], $grid: [[Int!]!], $sgrid: [[String]], $egrid: [[Color!]!]) { opt(s: $s, ident: $ident, i: $i, f: $f, b: $b, e: $e, t: $t, d: $d, big: $big, dec: $dec, j: $j, slug: $slug, ss: $ss, sn: $sn, ii: $ii, ff: $ff, bb: $bb, ee: $ee, ids: $ids, tt: $tt, dd: $dd, bigs: $bigs, jj: $jj, grid: $grid, sgrid: $sgrid, egrid: $egrid) }
+  variables: {"j":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+

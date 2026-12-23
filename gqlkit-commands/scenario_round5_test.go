@@ -1,5 +1,9 @@
 package commands
 
+import (
+	"slices"
+)
+
 // Blind test 5 (2026-12-23), two testers. Tester A (secrets and agents,
 // findings F1 to F21): orbit, an app with every source of a secret;
 // orbit2, the same schema with arguments filled by values and lookups;
@@ -12,5 +16,5 @@ package commands
 // it (exits, sends, says, never...), so a golden cannot keep a wrong
 // result.
 func round5Scenarios() []*scenario {
-	return nil
+	return slices.Concat(round5ProbeScenarios(), round5TwoScenarios())
 }
