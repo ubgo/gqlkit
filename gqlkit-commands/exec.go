@@ -149,7 +149,11 @@ func (inv *invocation) fetch(c *commandspec.Command, cl *call, paged bool) (*Res
 	if err != nil {
 		return nil, err
 	}
-	p := inv.newPager(c, cl, f, false)
+	return inv.collect(c, inv.newPager(c, cl, f, false))
+}
+
+// collect runs a pager to its stop and makes one list Result of the items.
+func (inv *invocation) collect(c *commandspec.Command, p *pager) (*Result, error) {
 	if err := p.run(); err != nil {
 		return nil, err
 	}

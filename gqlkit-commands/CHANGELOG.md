@@ -23,6 +23,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A group shows its `List.GroupSummaries` line in help.
 - Custom flags: `Required`, `Choices` (completed in the shell), the `duration` type (`Flags.Duration`) and the list's comma rule for strings.
 - Shell completion of enum values, custom `Choices` and `-o` formats, registered by `App.Run` only when the shell asks (cobra keeps registered functions for the whole process).
+- `Ctx.CallAll(name, vars)`: a handler gets every item of a paged generated command through the command's own paging (offset, cursor, page number), as `--all` does, without paging code of its own; the acme example's `todo stats` uses it. `Ctx.Call` sends one request and its docs now say a paged command answers with one page: a handler that counted with it saw only the first page (20 of 25 users) without a hint.
 
 ### Fixed
 - `describe --llms` follows `Options.MaskSecrets` and each command's output settings; describe gives the runner's text for `--limit`.

@@ -64,9 +64,16 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call) error {
 	return nil
 }
 
-// newPager is the pager of a paged run of c, at its first page. With
-// mayStream a piped JSON run prints each item as it comes.
+// newPager is the pager of a paged run of c, at its first page, stopping
+// at the run's --limit. With mayStream a piped JSON run prints each item
+// as it comes.
 func (inv *invocation) newPager(c *commandspec.Command, cl *call, f format, mayStream bool) *pager {
+	return inv.newPagerTo(c, cl, f, mayStream, inv.g.limit)
+}
+
+// newPagerTo is newPager stopping after limit items (0: only the list's
+// MaxItems stop).
+func (inv *invocation) newPagerTo(c *commandspec.Command, cl *call, f format, mayStream bool, limit int) *pager {
 	spec := c.Paging
 	p := &pager{
 		inv: inv, c: c, cl: cl, spec: spec, f: f,
@@ -78,8 +85,8 @@ func (inv *invocation) newPager(c *commandspec.Command, cl *call, f format, mayS
 	if spec.Max > 0 && p.size > spec.Max {
 		p.size = spec.Max
 	}
-	if inv.g.limit > 0 && inv.g.limit < p.max {
-		p.max, p.limited = inv.g.limit, true
+	if limit > 0 && limit < p.max {
+		p.max, p.limited = limit, true
 	}
 	p.startAt(cl.vars)
 	return p

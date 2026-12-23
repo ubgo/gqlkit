@@ -107,28 +107,19 @@ type counts struct {
 	Done int `json:"done"`
 }
 
-// todoStats counts open and done todos, in total or per user. It pages
-// through `todo list` with the same Send, hooks and errors as the
+// todoStats counts open and done todos, in total or per user. It reads
+// every page of `todo list` with the same Send, hooks and errors as the
 // generated commands.
 func todoStats(c *commands.Ctx) error {
-	// Ctx.Call sends one request, as `todo list` without --all, so a handler
-	// that needs every row asks page by page. 50 is only the size of a
-	// request; a page shorter than that is the last one.
-	const pageSize = 50
+	// CallAll follows every page through the command's own paging (Call
+	// would send one request and get only the first page).
+	res, err := c.CallAll("todo list", nil)
+	if err != nil || res == nil { // res is nil on --dry-run
+		return err
+	}
 	var all []item
-	for offset := 0; ; offset += pageSize {
-		res, err := c.Call("todo list", map[string]any{"pagination": map[string]any{"limit": pageSize, "offset": offset}})
-		if err != nil || res == nil { // res is nil on --dry-run
-			return err
-		}
-		var page []item
-		if err := res.Decode(&page); err != nil {
-			return err
-		}
-		all = append(all, page...)
-		if len(page) < pageSize {
-			break
-		}
+	if err := res.Decode(&all); err != nil {
+		return err
 	}
 	if !c.Flags.Bool("by-user") {
 		var total counts
