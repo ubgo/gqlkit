@@ -118,7 +118,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 
 | Method | Does |
 |---|---|
-| `m.Field(field)` | The command generated from a root field, or nil. |
+| `m.Field(field)` | The command generated from a root field, or nil. `m.Query(field)` and `m.Mutation(field)` pick one kind, for a query and a mutation of one name. |
 | `m.Edit(field, func(c) error)` | Changes that command; fails naming the field when it has none, where using a nil `m.Field` would panic. |
 | `m.Rename(field, "todo page")` | Names that command. |
 | `m.Command(name)` | The command with that name (`"var set"`), or nil. |

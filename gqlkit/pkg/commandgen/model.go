@@ -50,6 +50,28 @@ func (m *Model) Field(field string) *commandspec.Command {
 	return nil
 }
 
+// Query is Field for a Query root field only: where the schema has a
+// query and a mutation of one name (ping), Field returns whichever comes
+// first and Query and Mutation pick one.
+func (m *Model) Query(field string) *commandspec.Command {
+	return m.fieldOf(field, commandspec.KindQuery)
+}
+
+// Mutation is Field for a Mutation root field only.
+func (m *Model) Mutation(field string) *commandspec.Command {
+	return m.fieldOf(field, commandspec.KindMutation)
+}
+
+// fieldOf is the generated command of a root field of one kind.
+func (m *Model) fieldOf(field, kind string) *commandspec.Command {
+	for _, c := range m.Commands {
+		if c.Field == field && c.Custom == nil && c.Kind == kind {
+			return c
+		}
+	}
+	return nil
+}
+
 // Edit runs f on the command generated from a root field. A field with no
 // command (renamed in the schema, filtered out) is an error that names it,
 // where changing the nil Field gives would panic.

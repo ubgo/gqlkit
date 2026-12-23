@@ -1,6 +1,7 @@
 package commandgen
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -351,6 +352,33 @@ func TestPageFromZero(t *testing.T) {
 		}
 		if code := string(res.Files["commands_gen.go"]); !strings.Contains(code, name) {
 			t.Errorf("generated code has no %s:\n%s", name, code)
+		}
+	}
+}
+
+// A query and a mutation of one name are told apart with Model.Query and
+// Model.Mutation. Before, Field returned whichever came first, so a hook
+// that wanted the mutation looped over m.Commands itself.
+func TestModelQueryAndMutationOfOneName(t *testing.T) {
+	t.Parallel()
+	sdl := `type Query { ping: String } type Mutation { ping(note: String): String }`
+	out, err := genWith(t, sdl, Config{}, Hook(func(m *Model) error {
+		q, mu := m.Query("ping"), m.Mutation("ping")
+		if q == nil || mu == nil || q == mu || q.Kind != commandspec.KindQuery || mu.Kind != commandspec.KindMutation {
+			return fmt.Errorf("Query %v, Mutation %v", q, mu)
+		}
+		mu.Summary = "Ping with a note"
+		if m.Query("nope") != nil || m.Mutation("nope") != nil {
+			return fmt.Errorf("a field that does not exist gave a command")
+		}
+		return nil
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range out.Model.Commands {
+		if c.Kind == commandspec.KindMutation && c.Summary != "Ping with a note" {
+			t.Errorf("the mutation's summary is %q", c.Summary)
 		}
 	}
 }
