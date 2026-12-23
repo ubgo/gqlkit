@@ -143,6 +143,9 @@ func (g *generator) finish() error {
 	if err := errors.Join(commandspec.CheckExpressions(l), commandspec.CheckGlobs(l)); err != nil {
 		return err
 	}
+	if err := g.checkFits(); err != nil {
+		return err
+	}
 	sort.SliceStable(l.Commands, func(i, j int) bool { return l.Commands[i].Name < l.Commands[j].Name })
 	return nil
 }

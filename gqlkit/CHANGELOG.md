@@ -76,6 +76,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandgen`: a Relay command's default selection keeps the connection's own fields (`totalCount`) beside `pageInfo`, as the other paging styles do (blind test 4, E6).
 - `pkg/commandspec`: `llms.txt` gives an added command's positional words (`CustomSpec.Positional`) and its `MoreArgs` or `Passthrough` tail a line each, as a generated command's arguments have (blind test 4, E15).
 - `pkg/commandspec`: the doc of `Llms` says the page is also the instructions of an agent skill (`SKILL.md`), as the agents guide shows (blind test 4).
+- A schema change could switch a confirmation off without a word: `Confirm.When` reading an argument the schema renamed (`.force`, now `hard`) is false at every run, so a command that asked before ran unasked. Generation now fails on a `Confirm.When` that names a variable, an input field at any depth or an enum value the command does not have, or compares a value with one of another kind, saying what is there; what jq works out only at a run (a key it builds, `..`, a function of its own) is taken as written. Who hits it: anyone regenerating after an API renamed an argument a question depends on (blind test 6, H1).
 
 ## [0.14.4] — 2026-12-23
 
