@@ -163,6 +163,13 @@ func runIn(e *env, stdin string, args ...string) (int, int) {
 	return r.code, len(e.fake.requests())
 }
 
+// oddRun prints settings (odd_values_test.go) in a format.
+func oddRun(rows string, partial bool, format string) func(t *testing.T) (int, int) {
+	return func(t *testing.T) (int, int) {
+		return runOdd(t, oddList(t), "["+rows+"]", partial, false, "settings", "-o", format).code, 1
+	}
+}
+
 func docExits() []docExit {
 	shopRun := func(edit func(e *env), args ...string) func(t *testing.T) (int, int) {
 		return func(t *testing.T) (int, int) {
@@ -332,6 +339,23 @@ func docExits() []docExit {
 		}},
 		{exit: commandspec.ExitOutputFailed, run: docRun(nil, nil, "", "items", "-o", "env"), claims: []docClaim{
 			{"output.md", "is refused before anything is printed, with "},
+		}},
+		{exit: commandspec.ExitOutputFailed, run: oddRun(`{"key":"A","value":"p1\nbed"}`, false, "lines"), claims: []docClaim{
+			{"output.md", "a line break or zero byte in a value is "},
+		}},
+		{exit: commandspec.ExitOutputFailed, run: oddRun(`{"key":"A","value":"x"},{"key":"A","value":"y"}`, false, "kvyaml"), claims: []docClaim{
+			{"output.md", "a key twice is "},
+		}},
+		{exit: commandspec.ExitOutputFailed, run: oddRun(`{"key":"A","value":"x"},null`, false, "kvjson"), claims: []docClaim{
+			{"output.md", "a row that is null or has no key is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: func(t *testing.T) (int, int) {
+			sh := wholeShapes[1]
+			r, sent := runWhole(t, wholeList(t, sh, false), sh, false, sh.cmd, "-o", "kv")
+			return r.code, sent
+		}, claims: []docClaim{{"output.md", "a key-value format whose key may be masked is "}}},
+		{exit: commandspec.ExitPartial, run: oddRun(`{"key":"A","value":"x"},null`, true, "kvdotenv"), claims: []docClaim{
+			{"output.md", "In a partial answer ("},
 		}},
 		{exit: commandspec.ExitPartial, run: pageAll(`{"items":[{"id":"i1","name":"a"}],"next":"same"}`), claims: []docClaim{{"paging.md", "ends the run with `paging_loop`, "}}},
 		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "or a fractional `TotalPages` are "}}},

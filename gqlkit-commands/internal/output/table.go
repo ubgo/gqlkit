@@ -36,7 +36,7 @@ func tableLayout(data any, o Options) (rows []any, cols []commandspec.Column, he
 	if len(o.Format.Columns) > 0 {
 		cols = o.Format.Columns
 	}
-	rows, err = Items(data, from)
+	rows, err = rowsOf(data, from, o)
 	if err != nil {
 		return nil, nil, false, err
 	}
@@ -86,6 +86,12 @@ func writeTable(w io.Writer, data any, o Options) error {
 	}
 	for _, r := range rows {
 		cells := make([]string, len(cols))
+		if isMask(r, o.Mask) {
+			// A secret row: the mask stands for it, whatever the columns.
+			cells[0] = o.Mask
+			lines = append(lines, cells)
+			continue
+		}
 		pr, er := Plain(r), Exact(r)
 		for i, c := range cols {
 			row := er
@@ -155,10 +161,12 @@ func Printable(s string) string {
 // jq path, several results joined with commas.
 func columnCell(c commandspec.Column, row any, o Options) (string, error) {
 	if c.Func != nil {
-		m, _ := row.(map[string]any)
-		return Printable(c.Func(m)), nil
+		return Printable(funcCell(c.Func, row, o.Mask)), nil
 	}
 	res, err := jqx.Run(c.Path, row, nil)
+	if err != nil && HoldsMask(row, o.Mask) {
+		return o.Mask, nil
+	}
 	if err != nil {
 		return "", err
 	}
@@ -167,6 +175,23 @@ func columnCell(c commandspec.Column, row any, o Options) (string, error) {
 		parts = append(parts, cell(x, o))
 	}
 	return Printable(strings.Join(parts, ",")), nil
+}
+
+// funcCell is the cell a Go function computes. One that panics over a row
+// with a mask in it met the mask where it takes an object or a list
+// (row["owner"].(map[string]any)): its cell is the mask, as a path's is,
+// since the request has run by now.
+func funcCell(f commandspec.ColumnFunc, row any, mask string) (text string) {
+	defer func() {
+		if p := recover(); p != nil {
+			if !HoldsMask(row, mask) {
+				panic(p)
+			}
+			text = mask
+		}
+	}()
+	m, _ := row.(map[string]any)
+	return f(m)
 }
 
 // asObject is an ordered object, or a plain one (a --jq result) with its

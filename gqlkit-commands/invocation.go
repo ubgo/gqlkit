@@ -52,6 +52,9 @@ type invocation struct {
 	// seen is every value the run took in or got back, which no error
 	// line repeats (errors.go).
 	seen seen
+	// answers are the answers the run got, for what a handler prints of
+	// them (maskHeld).
+	answers heldAnswers
 	// printed says a value was printed: the next one is another document
 	// (printing guards it).
 	printed bool

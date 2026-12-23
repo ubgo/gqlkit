@@ -19,7 +19,8 @@ type Column struct {
 	Width int        `json:"width,omitempty"`
 }
 
-// ColumnFunc computes one table cell from a row.
+// ColumnFunc computes one table cell from a row. A secret in the row is its
+// mask, a string, also where the answer has an object or a list.
 type ColumnFunc func(row map[string]any) string
 
 // ColumnFromFunc builds a computed column.

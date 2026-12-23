@@ -1,10 +1,10 @@
 # Output and secrets
 
-How a generated command line prints its answers: built-in formats, table columns, the fields it prints, formats of your own (lines, a template, `.env` lines, a Go renderer), and secret answer fields: masked by default, shown on purpose by an export, masked in an agent's mode, kept out of your logs.
+How a generated command line prints its answers: built-in formats, table columns, fields, formats of your own (lines, templates, `.env`, Go), and secret fields: masked, shown on purpose, kept out of logs.
 
-Use this page once your app's commands run ([Getting started](getting-started.md)) to fit their output to its reader.
+Read [Getting started](getting-started.md) first.
 
-Every snippet is a whole function from [`examples/commands/output`](../../examples/commands/output), a small app called `acme-env` that manages a project's variables (some secret) and API tokens against a fake API. Every "Try it" transcript is checked by that example's test.
+Every snippet is a whole function from [`examples/commands/output`](../../examples/commands/output), `acme-env`, a small app for a project's variables (some secret) and API tokens; its test checks every transcript.
 
 ## Contents
 
@@ -35,7 +35,7 @@ cd examples/commands/output
 go build -o acme-env . && export PATH="$PWD:$PATH"
 ```
 
-The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi/schema.graphqls): `variables`, `variable`, `exportVariables` and `tokens` queries, a `createToken` mutation. Every hook below lives in [`gen/main.go`](../../examples/commands/output/gen/main.go); after changing one, run `go run ./gen`. The Go side is [`main.go`](../../examples/commands/output/main.go).
+The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi/schema.graphqls). Every hook lives in [`gen/main.go`](../../examples/commands/output/gen/main.go); after changing one, run `go run ./gen`. The Go side is [`main.go`](../../examples/commands/output/main.go).
 
 ## Step 1 — Know the built-in formats and their defaults
 
@@ -63,11 +63,11 @@ $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' -
 "SIGNING_KEY"
 ```
 
-An unknown format or a `--jq` that does not parse is exit 2 before anything is sent. Under `-o table` a plain `--jq` result (`.[0].id`) prints alone; objects go through the columns, and one with none of their fields is exit 12 (`output_failed`). Numbers keep every digit, sent or printed (templates compare them: `1.10` prints `1.1`).
+An unknown format or a `--jq` that does not parse is exit 2 before anything is sent. Under `-o table` a plain `--jq` result (`.[0].id`, a list of values) prints as the text itself, like `jq -r`: no quotes, no ages, line breaks kept (a terminal gets no other control characters); objects go through the columns, and one with none of their fields is exit 12 (`output_failed`). Numbers keep every digit, sent or printed (templates compare them: `1.10` prints `1.1`).
 
 ## Step 2 — Change how JSON and YAML look
 
-Three list-wide settings change JSON and YAML for every command. `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always, in a pipe too (`PrettyAlways`; not `--json` or streamed items), or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`; several `--jq` results are several documents. `commandspec.Ptr` makes their pointers.
+Three list-wide settings change JSON and YAML. `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always, in a pipe too (`PrettyAlways`; not `--json` or streamed items), or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`; several `--jq` results are several documents. `commandspec.Ptr` makes their pointers.
 
 <!-- ds:block id=jsonlook-v7v4j4ud -->
 **jsonLook** · [`examples/commands/output/gen/main.go:177-182`](../../examples/commands/output/gen/main.go#L177-L182)
@@ -82,7 +82,7 @@ func jsonLook(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=20b2d0 -->
 
-`acme-env` does not use this hook; the example's test adds it to show the difference. With it, `variable get` in a pipe prints:
+`acme-env` leaves this hook out. With it, `variable get` in a pipe prints:
 
 <!-- tryit: json-look -->
 
@@ -109,7 +109,7 @@ $ acme-env variable get API_URL --project widgets -o yaml
 {"code":"usage","message":"unknown output format; use one of json, keys, markdown, report, table","exit":2}
 ```
 
-With `Unwrap` off, masks, `--all`, `--jq` and table columns work on the field's value; only JSON and YAML put the name back.
+With `Unwrap` off, only JSON and YAML put the name back; masks, `--all`, `--jq` and columns work on the value.
 
 ## Step 3 — Choose table columns
 
@@ -150,7 +150,7 @@ func Environments(row map[string]any) string {
 ```
 <!-- /ds:block hash=00ced0 -->
 
-The generated file imports the package by itself (the template's `.Imports`, from `Model.Imports`); only a [replaced `header` template](generator.md#templates) must list `.Imports` again.
+The generated file imports the package; only a [replaced `header` template](generator.md#templates) must list `.Imports` again.
 
 ```console
 $ acme-env variable list --project widgets -o table
@@ -162,7 +162,7 @@ SIGNING_KEY   ••••••                   true    production
 feature.beta  on                       false   staging
 ```
 
-`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes up shows the selection's first three plain fields; columns a hook set are never cut. A single object is one row (a handler's or `--jq` object of objects: a row per key); `--no-headers` drops the title row. A plain value (a scalar, a list of strings) prints alone, one per line, untitled, so such a command has no `--no-headers`. Columns align by terminal width (CJK, emoji). Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
+`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes up shows the selection's first three plain fields; columns a hook set are never cut, and where the request lacks the field a default table gives way to JSON. A single object is one row (a handler's or `--jq` object of objects: a row per key); `--no-headers` drops the title row. A plain value (a scalar, a list of strings) prints alone, one per line, untitled, so such a command has no `--no-headers`. Columns align by terminal width (CJK, emoji). Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
 
 ```console
 $ acme-env variable get DB_PASSWORD --project widgets -o table
@@ -177,7 +177,7 @@ t1  deploy  3d ago
 t2  ci      40d ago
 ```
 
-When the rows are not the answer itself (a connection's `edges[].node`, a report's `rows`), `CommandOutput.From` is the jq path to them, as [`examples/commands/acme`](../../examples/commands/acme/gen/main.go) does for `todo page`.
+`CommandOutput.From` is the jq path to rows below the answer (a report's `rows`, `[.edges[].node]`), as [`examples/commands/acme`](../../examples/commands/acme/gen/main.go) does for `todo page`.
 
 ## Step 4 — Choose the fields a command prints
 
@@ -209,7 +209,7 @@ $ acme-env token list --select 'id t: token' --json
 [{"id":"t1","t":"••••••"},{"id":"t2","t":"••••••"}]
 ```
 
-A field `--select` asks for is masked like any other secret field, under an alias too ([Step 7](#step-7--mark-secret-answer-fields)).
+A field `--select` asks for is masked too, under an alias as well ([Step 7](#step-7--mark-secret-answer-fields)).
 
 ## Step 5 — Add formats every command can use
 
@@ -217,13 +217,13 @@ A field `--select` asks for is masked like any other secret field, under an alia
 
 | `Kind` | Settings | Writes |
 |---|---|---|
-| `FormatLines` | `Path`, jq over each item | One value per line, for `xargs`. |
+| `FormatLines` | `Path`, jq over each item | One value per line, for `xargs`; a null prints none, a line break or zero byte in a value is exit 12. |
 | `FormatTemplate` | `Text`, a Go `text/template` | Anything; the answer is `.`. |
 | `FormatGo` | `Name` (default: the format's name) | Whatever a function registered with `app.Format` writes. |
 | `FormatKeyValue` | `Key`, `Value`, `From`, `Style` | Key-value lines; see [Step 6](#step-6--give-one-command-formats-of-its-own). |
 | `FormatTable` | `Columns`, `From` | A table of its own columns. |
 
-A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value`, `From`, column or template field it lacks, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing; a `--jq` result, `c.Print` value or custom scalar, exit 12, as under an [`AddsFields` hook](runner.md#step-8--rewrite-the-answer-after-it-arrives). Settings of another kind fail generation.
+A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value`, `From`, column or template field it lacks, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing; a `--jq` result, `c.Print` value or custom scalar, exit 12, as under an [`AddsFields` hook](runner.md#step-8--rewrite-the-answer-after-it-arrives). Settings of another kind fail generation. In a partial answer (exit 11) only JSON and YAML show rows that are null.
 
 <!-- ds:block id=formats-je8ht9np -->
 **formats** · [`examples/commands/output/gen/main.go:88-96`](../../examples/commands/output/gen/main.go#L88-L96)
@@ -271,7 +271,7 @@ func markdown(w io.Writer, data any) error {
 ```
 <!-- /ds:block hash=e0ae9a -->
 
-`newApp` registers it with `app.Format(names.FormatMarkdown, markdown)` ([Step 8](#step-8--mask-every-secret-in-an-agents-mode) shows `newApp`). `App.Check`, which the example's test calls, fails when a declared Go format has no renderer.
+`newApp` registers it with `app.Format(names.FormatMarkdown, markdown)` ([Step 8](#step-8--mask-every-secret-in-an-agents-mode) shows `newApp`). `App.Check` fails when a declared Go format has no renderer.
 
 ```console
 $ acme-env variable list --project widgets -o keys
@@ -366,7 +366,7 @@ LOG_LEVEL: "info"
 SIGNING_KEY: "hmac $alt 7"
 ```
 
-The dotenv style single-quotes `hmac $alt 7`, so `docker compose` does not expand `$alt`. A key a style cannot write is refused before anything is printed, with exit 12 (the request ran): under `eval`, `feature.beta` would not be a variable name, and a crafted key could be a command. A format the command lacks is refused too:
+The dotenv style quotes `hmac $alt 7`, so `docker compose` does not expand it. No pair is lost silently: a null value is `null` in `KVJSON` and `KVYAML`, empty text elsewhere, with a note on stderr; a key twice is exit 12 in those two, two lines elsewhere (readers take the last); a row that is null or has no key is exit 12, but left out of a partial answer. A key a style cannot write is refused before anything is printed, with exit 12 (the request ran): under `eval`, `feature.beta` would not be a variable name, and a crafted key could be a command. A format the command lacks is refused too:
 
 ```console
 $ acme-env variable export --project widgets --environment staging -f shell
@@ -377,7 +377,7 @@ $ acme-env variable export --project widgets --environment staging -o table
 
 ## Step 7 — Mark secret answer fields
 
-`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`; the generator checks each against the schema, so a misspelt one fails `go run ./gen`. `Secrets.When` makes one conditional: the field is masked only where the Boolean field named beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default).
+`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`; the generator checks each against the schema, so a misspelt one fails. `Secrets.When` makes one conditional: masked only where the Boolean field named beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default).
 
 <!-- ds:block id=secrets-zwvx2cyk -->
 **secrets** · [`examples/commands/output/gen/main.go:77-81`](../../examples/commands/output/gen/main.go#L77-L81)
@@ -391,7 +391,7 @@ func secrets(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=c1a931 -->
 
-Secret fields are masked in every format, yours too, unless `--show-secrets` is given. A command made to print its secrets says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret field in any case, an alias of the document too; one made to print secrets sets `Secrets: SecretsShow`.
+Secret fields are masked in every format, yours too, unless `--show-secrets` is given. A command made to print its secrets says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret one, any case or alias, and [the secrets of its answers](../choosing/commands-secrets.md#what-a-handler-prints); one made to print secrets sets `Secrets: SecretsShow`.
 
 ```console
 $ acme-env variable list --project widgets --jq '.[] | {key, value}' --json
@@ -409,11 +409,11 @@ ID  NAME  TOKEN
 t3  ci    ••••••
 ```
 
-Masking happens before `--jq`, so a filter cannot read a masked value back.
+Masking happens before `--jq`, so a filter cannot read a masked value back. A field of a masked object or row prints the mask; a key-value format whose key may be masked is exit 2, nothing sent.
 
 ## Step 8 — Mask every secret in an agent's mode
 
-A coding agent keeps everything your command line prints in its transcript. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while it returns true, every secret field prints as the mask in every format, over `--show-secrets` and over `SecretsShow`. The app decides when it is on; `acme-env` reads `ACME_ENV_AGENT`:
+A coding agent keeps all your command line prints in its transcript. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while it returns true, every secret field prints as the mask in every format, over `--show-secrets` and `SecretsShow`. `acme-env` reads `ACME_ENV_AGENT`:
 
 <!-- ds:block id=newapp-y2vzvm6q -->
 **newApp** · [`examples/commands/output/main.go:46-57`](../../examples/commands/output/main.go#L46-L57)
@@ -434,7 +434,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 ```
 <!-- /ds:block hash=c9d2f9 -->
 
-A custom command gets real values from `Ctx.Call`, so it applies the mode itself: `Ctx.MaskSecrets()` says whether it is on and `Ctx.Mask()` is the mask text.
+A custom command gets real values from `Ctx.Call`, so it applies the mode itself: `Ctx.MaskSecrets()` says whether it is on, `Ctx.Mask()` is the text.
 
 <!-- ds:block id=variablevalue-96c7vvj4 -->
 **variableValue** · [`examples/commands/output/main.go:138-155`](../../examples/commands/output/main.go#L138-L155)
@@ -475,7 +475,7 @@ $ acme-env variable value DB_PASSWORD --project widgets
 pg-2f9c1e
 ```
 
-An agent that needs a program to use the values should run that program through a command of the app (a `run -- <command>` that puts the values in the child's environment) rather than print them. Secret arguments and the other guarantees are in [Agents and scripts](agents.md#secrets).
+An agent whose program needs the values should run it through a command of the app (`run -- <command>`, values in the child's environment), not print them. Secret arguments and the other guarantees are in [Agents and scripts](agents.md#secrets).
 
 ## Step 9 — Keep secret answers out of your logs
 
@@ -504,11 +504,11 @@ log: variable export: answer not logged (sensitive)
 {"API_URL":"https://api.example.com","LOG_LEVEL":"info","feature.beta":"on"}
 ```
 
-`Send` sees the raw answer, before any mask: a log of every answer, like this one, would hold `DB_PASSWORD` from `variable list`. Log answers only while debugging, or not at all.
+`Send` sees the raw answer, before any mask: this log would hold `DB_PASSWORD` from `variable list`. Use it only while debugging.
 
 ## Pitfalls
 
-- **`Secrets.Fields` names output fields as `Type.field`.** An input field, a missing field or a `When` that is not a Boolean field of the same type fails generation. A field read through an interface counts for the interface and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret.
+- **`Secrets.Fields` names output fields as `Type.field`.** A wrong name, or a `When` that is no Boolean field of the type, fails generation. A field read through an interface counts for it and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret: one mask per row.
 - **A condition is skipped where it could be faked.** When two types have a secret field of one name, only one has a `When`, and the other also has a field of the condition's name, or an alias in `--select` puts another field under the condition's name, the field is masked on every row.
 - **`--select` drops the command's columns.** A table run with `--select` shows the top-level scalar fields it asked for (`id user { name }` shows ID), so a hook's columns and titles do not apply; set the fields for good with `Model.Select`.
 - **A hook that changes `MaxColumns`** gets the default columns made again after the hooks.
@@ -516,7 +516,7 @@ log: variable export: answer not logged (sensitive)
 
 ## Related
 
-- [Generator reference: output formats](generator.md#output-formats) and [secrets](generator.md#secrets): every field in one table.
+- [Generator reference: output formats](generator.md#output-formats) and [secrets](generator.md#secrets).
 - [The runner in Go](runner.md): `Ctx.Print`, custom commands and [mount options](runner.md#mount-options).
-- [Agents and scripts](agents.md#secrets): what an agent can rely on, the exit codes and `--dry-run`.
-- [`examples/commands/output`](../../examples/commands/output): the program behind every snippet and transcript.
+- [Agents and scripts](agents.md#secrets).
+- [`examples/commands/output`](../../examples/commands/output).

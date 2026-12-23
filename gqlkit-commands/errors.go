@@ -533,6 +533,21 @@ func underPrefix(code string, exit int, prefix specText, err error) *Error {
 	return saying(code, exit, own(string(prefix)).then(said))
 }
 
+// then is e with more of the runner's words after its message.
+func (e *Error) then(format string, parts ...part) *Error {
+	return saying(e.Code, e.Exit, e.said.then(text{format: format, parts: parts}))
+}
+
+// notWholeEither is the error of an answer that is not whole (partial) and
+// that could not be printed: why not, then what the partial error says,
+// with its path and request id.
+func notWholeEither(err error, partial *Error) *Error {
+	e := underPrefix(commandspec.CodeOutputFailed, commandspec.ExitOutputFailed, "", err)
+	e.said = e.said.then(own("; the answer is not whole either: ")).then(underPrefix(partial.Code, partial.Exit, "", partial).said)
+	e.Message, e.Path, e.RequestID = e.said.String(), partial.Path, partial.RequestID
+	return e
+}
+
 // confirmRefused is an exit-10 error: a confirmation was not given.
 func confirmRefused(format string, parts ...part) *Error {
 	return failure(commandspec.CodeConfirmationRequired, commandspec.ExitConfirmationRequired, format, parts...)

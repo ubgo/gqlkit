@@ -391,7 +391,7 @@ $ go run . user list | cat
 
 ## Pitfalls
 
-- **`--jq` with `-o table`.** A plain result (`.[0].id`) prints alone; objects keep the command's columns, so a filter that reshapes them may not fit; leave `-o` out and the results print as JSON.
+- **`--jq` with `-o table`.** A plain result (`.[0].id`) prints as unquoted text; objects keep the command's columns, so a filter that reshapes them may not fit; without `-o` results print as JSON.
 - **A terminal and a pipe print differently.** A single object is indented on a terminal and compact in a pipe; an error adds a line for people (`acme: ...`) before the JSON line on a terminal. A script reads stdout as JSON and the last line of stderr.
 - **Stale generated code.** `cmdlist/` is written only by `go run ./gen`. After the schema changes, regenerate and commit; the example's freshness test (`gen/main_test.go`) fails until you do. Copy the test.
 - **A `go.work` above the app.** `go run ./gen` says the folder is not in the workspace: keep Step 2's `export GOWORK=off` in that shell.

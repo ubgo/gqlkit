@@ -295,7 +295,7 @@ func TestCallResultsHoldRealValues(t *testing.T) {
 	}
 }
 
-// stageOnly names the calls only the output stage (stage.go) may make,
+// stageOnly names the calls only the output stage (stage.go, stage_print.go) may make,
 // and the other files allowed one with why.
 var stageOnly = map[string][]string{
 	// The writers: describe and error lines print documents of their own.
@@ -306,8 +306,10 @@ var stageOnly = map[string][]string{
 	"jqx.Run": {"resolve.go"},
 	// The page-to-items extraction and the table's own fit.
 	// (stage_fit.go is the stage's check of the format).
-	"output.Items":     {"stage_fit.go"},
-	"output.TableFits": {"stage_fit.go"},
+	"output.Items":       {"stage_fit.go"},
+	"output.MaskedItems": {"stage_fit.go"},
+	"output.TableFits":   {"stage_fit.go"},
+	"output.WriteText":   nil,
 	// The masks: mask.go holds the rules, the stage applies them.
 	"output.MaskWhen":     {"mask.go"},
 	"output.MaskKeysWhen": {"mask.go"},
@@ -362,7 +364,7 @@ func TestOutputStageIsTheOnlyPrinter(t *testing.T) {
 				return true
 			}
 			found[name] = true
-			if file != "stage.go" && !slices.Contains(allowed, file) {
+			if file != "stage.go" && file != "stage_print.go" && !slices.Contains(allowed, file) {
 				t.Errorf("%s: %s calls %s; only the output stage (stage.go) may", fset.Position(call.Pos()), file, name)
 			}
 			return true

@@ -1,9 +1,7 @@
 package commands
 
 import (
-	"bytes"
 	"cmp"
-	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -45,6 +43,13 @@ type stage struct {
 	// (beforeSend), so an answer whose rows leave a field out (a type of a
 	// union without it) is not checked for it again.
 	decided bool
+	// partial: the answer is not whole (its error follows it).
+	partial bool
+	// raw: a handler prints JSON text, which may be an answer's own.
+	raw bool
+	// atPaths: a value of the app's stands for the command's answer, so
+	// its secret paths are masked beside the names.
+	atPaths bool
 	// toJSON: the default table cannot print this answer, so JSON does.
 	toJSON bool
 }
@@ -196,264 +201,57 @@ func (s *stage) streamPage(page any, n int) error {
 // maskedItems is the kept items of a page, masked as the page is: the
 // secret paths lead from the page.
 func (s *stage) maskedItems(p keptPage) ([]any, error) {
-	page := s.masked(output.Clone(p.data), false)
-	items, err := pageItems(s.c, page)
+	items, err := s.maskedPage(p.data, false)
 	if err != nil {
 		return nil, err
 	}
 	return items[:min(len(items), p.n)], nil
 }
 
+// maskedPage is every item of a page (real values), masked as the page is.
+// A secret the items are in (the page, an object on the way to them)
+// masks each of them: the list keeps its length.
+func (s *stage) maskedPage(page any, byName bool) ([]any, error) {
+	items, err := pageItems(s.c, page)
+	if err != nil {
+		return nil, err
+	}
+	n, mask := len(items), s.inv.list.Secrets.Mask
+	items, err = output.MaskedItems(s.masked(output.Clone(page), byName), s.c.Paging.Items, mask)
+	if err != nil || len(items) == n {
+		return items, err
+	}
+	return slices.Repeat([]any{mask}, n), nil
+}
+
+// maskedAnswer is an answer (real values) masked, as this format prints
+// it: every format but JSON and YAML prints the items of a page, as --all
+// does. --jq reads the page.
+func (s *stage) maskedAnswer(data any, byName bool) (any, error) {
+	_, items := data.([]any)
+	if s.c == nil || s.c.Paging == nil || items || data == nil || s.f.def.Kind == commandspec.FormatJSON || s.f.def.Kind == commandspec.FormatYAML || s.inv.g.jq != "" {
+		return s.masked(output.Clone(data), byName), nil
+	}
+	return s.maskedPage(data, byName)
+}
+
+// showsSecrets reports whether the command's secrets print in this format.
+func (s *stage) showsSecrets() bool { return s.inv.showSecrets(s.c, s.f.def) }
+
 // masked is a value with its secrets masked, unless they print in this
 // format (showSecrets). byName masks by field name: a value whose shape
 // the command's secret paths do not describe.
 func (s *stage) masked(data any, byName bool) any {
-	if s.inv.showSecrets(s.c, s.f.def) {
+	if s.showsSecrets() {
 		return data
 	}
+	if s.atPaths {
+		data = s.inv.mask(s.c, data, false)
+	}
+	if byName {
+		data = s.inv.maskHeld(data, s.raw)
+	}
 	return s.inv.mask(s.c, data, byName)
-}
-
-// printResult prints a *Result (a generated command's answer, the items a
-// paged run collected, api graphql's data object, a handler's c.Print of
-// a Call), through the stage of its command. running is the command that
-// runs, whose stage prints a Result the app made. One whose Raw the app
-// wrote prints that (printChanged).
-func (inv *invocation) printResult(running *commandspec.Command, r *Result) error {
-	if r == nil {
-		if inv.g.dryRun {
-			return nil // Ctx.Call gave none: the request is printed
-		}
-		return internal("the app printed a nil Result; Ctx.Call gives one only under --dry-run")
-	}
-	if r.changed() {
-		return inv.printChanged(running, r)
-	}
-	c := r.command
-	s, err := inv.stageFor(c, r.items || c != nil && c.List)
-	if err != nil {
-		return inv.outputFailed(err)
-	}
-	if r.doc != "" {
-		// A Result printed by a handler: its document was not checked
-		// against this format before it was sent.
-		if err := s.beforeSend(r.doc); err != nil {
-			return inv.outputFailed(err)
-		}
-	}
-	if err := s.printResult(r); err != nil {
-		return err
-	}
-	if r.partial != nil {
-		return r.partial
-	}
-	return nil
-}
-
-// printChanged prints the Raw an app wrote into a Result: as any value of
-// the app's, masked by field name, and where the command's secret paths
-// still lead to one, there too. A partial answer keeps its exit 11.
-func (inv *invocation) printChanged(running *commandspec.Command, r *Result) error {
-	if len(bytes.TrimSpace(r.Raw)) == 0 {
-		return internal("the app printed a Result with no answer; set its Raw to JSON (null for none)")
-	}
-	c, field := r.command, ""
-	if c == nil {
-		c = running
-	}
-	if c != nil && c.Field != "" && !r.items && !commandspec.IsTrue(inv.list.Output.Unwrap) {
-		field = c.Field
-	}
-	// The keys the document gave secret fields count by name.
-	inv.written.add(r.doc)
-	if c != nil {
-		inv.written.add(c.Document)
-	}
-	if err := inv.printAppValue(c, r.Raw, c != nil, field); err != nil || r.partial == nil {
-		return err
-	}
-	return r.partial
-}
-
-func (s *stage) printResult(r *Result) error {
-	// A document selected the answer's objects field by field, unless the
-	// command answers a scalar (a JSON value).
-	records := s.c == nil || s.c.SelectPlaceholder != ""
-	if r.items {
-		items := []any{}
-		for _, p := range r.pages {
-			kept, err := s.maskedItems(p)
-			if err != nil {
-				return s.inv.outputFailed(err)
-			}
-			items = append(items, kept...)
-		}
-		return s.inv.outputFailed(s.print(items, "", records))
-	}
-	field := ""
-	if s.c != nil && !commandspec.IsTrue(s.inv.list.Output.Unwrap) {
-		field = s.c.Field
-	}
-	return s.inv.outputFailed(s.print(s.masked(output.Clone(r.data), false), field, records))
-}
-
-// printValue prints a custom command's raw value (c.Print of anything but
-// a *Result), masked by field name: no document described its shape.
-func (inv *invocation) printValue(c *commandspec.Command, v any) error {
-	return inv.printAppValue(c, v, false, "")
-}
-
-// printAppValue is printValue under a field (print says where it shows);
-// atPaths: masked at the command's secret paths too.
-func (inv *invocation) printAppValue(c *commandspec.Command, v any, atPaths bool, field string) error {
-	raw, ok := v.(json.RawMessage)
-	if ok {
-		raw = bytes.Clone(raw) // seen keeps it
-	} else {
-		b, err := json.Marshal(v)
-		if err != nil {
-			return inv.outputFailed(err)
-		}
-		raw = b
-	}
-	inv.seen.answer(raw)
-	data, err := output.Decode(raw)
-	if err != nil {
-		return inv.outputFailed(err)
-	}
-	_, list := data.([]any)
-	s, err := inv.stageFor(c, list)
-	if err != nil {
-		return inv.outputFailed(err)
-	}
-	if atPaths {
-		data = s.masked(data, false)
-	}
-	return inv.outputFailed(s.print(s.masked(data, true), field, false))
-}
-
-// print is draw, whole: another goroutine's print waits.
-func (s *stage) print(data any, field string, records bool) error {
-	s.inv.printing.Lock()
-	defer s.inv.printing.Unlock()
-	return s.draw(data, field, records)
-}
-
-// draw writes one masked value through the stage's format, cut to
-// --limit. A page's items are taken for every format but JSON and YAML.
-// A field (List.Output.Unwrap off) puts the value back under its root
-// field in JSON and YAML when no --jq is given; the other formats, and
-// --jq in every format, read the value itself. records: a document
-// selected the value's objects field by field (output.Options.Records).
-func (s *stage) draw(data any, field string, records bool) error {
-	inv, c, f := s.inv, s.c, s.f
-	if _, items := data.([]any); c != nil && c.Paging != nil && !items && f.def.Kind != commandspec.FormatJSON && f.def.Kind != commandspec.FormatYAML && inv.g.jq == "" {
-		// A page run without --all: every format but JSON and YAML prints
-		// the page's items, as --all does, after the masks (whose paths
-		// lead from the page).
-		items, err := pageItems(c, data)
-		if err != nil {
-			return err
-		}
-		data = items
-	}
-	if inv.g.limit > 0 {
-		data = truncate(data, inv.g.limit)
-	}
-	if inv.g.jq != "" {
-		return s.printJQ(data)
-	}
-	if !s.toJSON {
-		if err := s.fit(valueShape(data, records)); err != nil {
-			return err
-		}
-	}
-	if s.toJSON {
-		s.f.name = commandspec.FormatJSON
-		s.f.def, _ = commandspec.FormatDef(inv.list, c, commandspec.FormatJSON)
-	}
-	if field != "" && (s.f.def.Kind == commandspec.FormatJSON || s.f.def.Kind == commandspec.FormatYAML) {
-		o := newObject()
-		o.Set(field, data)
-		data = o
-	}
-	return s.write(data, records)
-}
-
-// printJQ runs --jq once over the value and prints each result. Every
-// result is checked before any is written: a format that reads a field a
-// result lacks fails instead of printing part of the results. In a table
-// a plain result (a scalar, a list of plain values) prints alone; objects
-// go through the table's columns (exit 12 when they cannot read them).
-func (s *stage) printJQ(data any) error {
-	res, err := jqx.Run(s.inv.g.jq, output.Exact(data), nil)
-	if err != nil {
-		return s.inv.jqError(err)
-	}
-	for _, x := range res {
-		if s.f.def.Kind == commandspec.FormatTable && plainResult(x) {
-			continue // printed alone, with no columns
-		}
-		if err := s.misfit(valueShape(x, false)); err != nil {
-			return err
-		}
-	}
-	for _, x := range res {
-		o := s.writeOptions(false)
-		if s.f.def.Kind == commandspec.FormatTable && plainResult(x) {
-			// A plain value prints alone, one per line: no table's columns
-			// or From read a scalar, whoever made them.
-			o.Columns, o.From, o.Format.Columns, o.Format.From = nil, "", nil, ""
-		}
-		err := s.writeWith(x, o)
-		if errors.Is(err, output.ErrColumn) {
-			// The answer came; the --jq result is not rows the table's
-			// columns read. The cell's value stays out of the message.
-			return usage("%s: a result is not a row the %s format's columns can read; print it with %s", specText(s.inv.flagName(commandspec.FlagJQ)), specText(s.f.name), s.inv.jsonHint())
-		}
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// write renders one value.
-func (s *stage) write(data any, records bool) error {
-	return s.writeWith(data, s.writeOptions(records))
-}
-
-// plainResult reports whether a --jq result is a plain value: a scalar,
-// or a list none of whose items is an object.
-func plainResult(x any) bool {
-	switch t := x.(type) {
-	case map[string]any:
-		return false
-	case []any:
-		for _, it := range t {
-			if _, obj := it.(map[string]any); obj {
-				return false
-			}
-		}
-	}
-	return true
-}
-
-// writeWith renders one value with the given settings.
-func (s *stage) writeWith(data any, o output.Options) error {
-	o.Next = s.inv.printed
-	s.inv.printed = true
-	err := output.Write(s.inv.app.out, data, o)
-	if errors.Is(err, output.ErrNoColumns) {
-		if l, ok := data.([]any); ok && len(l) == 0 {
-			return nil // no rows, so no columns to make: nothing to print
-		}
-		return s.inv.noColumns(s.c)
-	}
-	if errors.Is(err, output.ErrUsage) {
-		return foreign(commandspec.CodeUsage, commandspec.ExitUsage, err)
-	}
-	return err
 }
 
 // outputFailed is a printing failure: exit 12. After an answer a caller
@@ -518,6 +316,11 @@ func (s *stage) writeOptions(records bool) output.Options {
 		Now:        inv.app.now,
 		Renderers:  inv.app.renderers,
 		Records:    records,
+		Partial:    s.partial,
+		Mask:       inv.list.Secrets.Mask,
+		NullsAsEmpty: func(n int) {
+			inv.note("the %s format writes a null value as empty text (%s of them here)", specText(f.name), figure(n))
+		},
 	}
 	if c != nil && c.Output != nil {
 		o.Columns, o.From = c.Output.Columns, c.Output.From

@@ -35,6 +35,8 @@ type rowShape struct {
 	held    bool
 	value   any
 	records bool
+	// mask is the text of a masked secret in value.
+	mask string
 }
 
 // simplePath is a path of field names (".a.b"); elementItems one field of
@@ -120,7 +122,7 @@ func (s rowShape) at(path string) (sh rowShape, missing bool) {
 		return rowShape{}, false
 	}
 	if s.held {
-		return heldAt(s.value, path, strings.Split(list[1:], "."), each)
+		return s.heldAt(path, strings.Split(list[1:], "."), each)
 	}
 	set := s.set
 	for _, n := range strings.Split((list + each)[1:], ".") {
@@ -301,9 +303,17 @@ func pipeMisfit(p *parse.PipeNode, d tdot) string {
 // over its rows. An empty list is a list of unknown rows; null, or a list
 // of objects and plain values together, is unknown. records: a document
 // selected the value's objects (the table's layout, output.Options).
-func valueShape(v any, records bool) rowShape {
+// A value that is the mask, or a list of it, has no shape to judge: the
+// secret under it had one.
+func (s *stage) valueShape(v any, records bool) rowShape {
+	mask := s.inv.list.Secrets.Mask
 	sh := heldShape(output.Plain(v))
-	sh.held, sh.value, sh.records = true, v, records
+	rows, list := v.([]any)
+	secret := func(r any) bool { return r == any(mask) }
+	if secret(v) || list && slices.ContainsFunc(rows, secret) {
+		sh = rowShape{}
+	}
+	sh.held, sh.value, sh.records, sh.mask = true, v, records, mask
 	return sh
 }
 

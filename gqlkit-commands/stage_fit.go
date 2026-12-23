@@ -2,7 +2,9 @@ package commands
 
 import (
 	"cmp"
+	"regexp"
 	"slices"
+	"strings"
 	"text/template/parse"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -21,6 +23,9 @@ import (
 // An after hook of the command registered with AddsFields may add the
 // field a format lacks, so then the answer decides, once it came.
 func (s *stage) beforeSend(doc string) error {
+	if err := s.keyMisfit(); err != nil {
+		return err
+	}
 	if s.inv.g.jq != "" {
 		return nil
 	}
@@ -89,11 +94,72 @@ func (s *stage) misfit(sh rowShape) error {
 		if err != nil {
 			return nil // the template's own error comes when it runs
 		}
+		rows, _ := sh.value.([]any)
+		if mask := any(s.inv.list.Secrets.Mask); sh.held && (sh.value == mask || slices.Contains(rows, mask)) {
+			return nil // a masked row reads as whatever the template takes it for
+		}
 		if why := specText(templateMisfit(t["output"].Root, shapeDot(sh))); why != "" {
 			return s.refused(why)
 		}
 	}
 	return nil
+}
+
+// keyMisfit refuses a key-value format whose key is, or may be, masked:
+// one mask for the keys of several rows, or a row without a key. It is
+// known from the document, so no answer decides it after a mutation ran.
+func (s *stage) keyMisfit() error {
+	f := s.f.def
+	if f.Kind != commandspec.FormatKeyValue || s.inv.g.jq != "" || s.showsSecrets() {
+		return nil
+	}
+	rows, plainRows := namesRead(f.From, false)
+	if s.c != nil && s.c.Paging != nil {
+		items, plain := namesRead(s.c.Paging.Items, false)
+		if plainRows {
+			rows = nil // a path of names over a list reads the list
+		}
+		rows, plainRows = slices.Concat(items, rows), plainRows && plain
+	}
+	key, plainKey := namesRead(f.Key, true)
+	to := slices.Concat(rows, key)
+	masks := func(p string) bool {
+		secret := pathNamesOf(p)
+		switch {
+		case plainRows && (plainKey || len(secret) <= len(rows)):
+			return len(secret) <= len(to) && slices.Equal(secret, to[:len(secret)])
+		case len(secret) == 0:
+			return s.c.SelectPlaceholder != "" // other jq finds no rows in a scalar
+		}
+		return slices.Contains(to, secret[len(secret)-1])
+	}
+	byName, _ := s.inv.namedSecrets(s.c)
+	if s.c != nil && slices.ContainsFunc(s.c.SecretPaths, masks) || slices.ContainsFunc(to, func(n string) bool { return byName[output.Fold(n)] }) {
+		return s.refused("a row's key (" + specText(f.Key) + ") is or may be a secret, which is masked")
+	}
+	return nil
+}
+
+// namesRead is the field names a path of the format reads (bare: a bare
+// name is a field), in order; plain is false for other jq than a path of
+// names, whose names say no more than that they are read.
+func namesRead(path string, bare bool) (names []string, plain bool) {
+	if path == "" || path == "." || fieldsPath(path, bare) != "" || elementItems.MatchString(path) {
+		return pathNamesOf(path), true
+	}
+	for _, m := range jqNames.FindAllStringSubmatch(path, -1) {
+		names = append(names, m[1])
+	}
+	return names, false
+}
+
+// jqNames finds the field names a jq path reads: .name, ."name", ["name"].
+var jqNames = regexp.MustCompile(`(?:\.\s*"?|\[\s*")([A-Za-z_][A-Za-z0-9_]*)`)
+
+// pathNamesOf is the field names of a path: ".edges[].node" and
+// "[.edges[].node]" are edges and node, "." and ".[]" none.
+func pathNamesOf(path string) []string {
+	return strings.FieldsFunc(path, func(r rune) bool { return strings.ContainsRune(".[]", r) })
 }
 
 // refused is the usage error of a format that cannot print an answer.
@@ -121,9 +187,8 @@ func unread(rows rowShape, path specText, bare bool) specText {
 
 // tableMisfit refuses a table that would print blank rows: rows with no
 // plain field where the runner makes the columns, or rows the table's own
-// columns cannot read. A format's columns are written for its rows, so a
-// document must select each one's field; a command's, which --select or a
-// hook's document may have left behind, one at least. In a value in hand
+// columns cannot read: a document must select the field of each (--select
+// drops the command's columns for its own). In a value in hand
 // every row must have a field one column reads, unless its document was
 // checked (decided). A row that is null, a jq column that is no field path
 // and a Go column are not checked.
@@ -156,18 +221,13 @@ func (s *stage) tableMisfit(sh rowShape) error {
 	case sh.held:
 		return s.rowsMisfit(sh.value, from, cols)
 	}
-	var first specText
-	read := false
 	for _, col := range cols {
-		why := specText("")
-		if col.Func == nil {
-			why = unread(rows, specText(col.Path), false)
+		if col.Func != nil {
+			continue
 		}
-		read = read || why == ""
-		first = cmp.Or(first, why)
-	}
-	if first != "" && (!read || len(s.f.def.Columns) > 0) {
-		return s.refused(first)
+		if why := unread(rows, specText(col.Path), false); why != "" {
+			return s.refused(why)
+		}
 	}
 	return nil
 }
@@ -175,7 +235,7 @@ func (s *stage) tableMisfit(sh rowShape) error {
 // rowsMisfit refuses a value in hand with a row none of the columns can
 // read.
 func (s *stage) rowsMisfit(v any, from string, cols []commandspec.Column) error {
-	rows, err := output.Items(v, from)
+	rows, err := output.MaskedItems(v, from, s.inv.list.Secrets.Mask)
 	if err != nil {
 		return nil // the writer says why
 	}
@@ -184,7 +244,7 @@ func (s *stage) rowsMisfit(v any, from string, cols []commandspec.Column) error 
 		row += " of the " + specText(s.inv.flagName(commandspec.FlagJQ)) + " result"
 	}
 	for _, r := range rows {
-		if r == nil {
+		if r == nil || r == any(s.inv.list.Secrets.Mask) {
 			continue
 		}
 		one := heldShape([]any{output.Plain(r)})
@@ -209,9 +269,14 @@ func (s *stage) rowsMisfit(v any, from string, cols []commandspec.Column) error 
 // as output.Items reads it, and a key that is not there (or a value that
 // can have none) is missing. each is the path's field of every element of
 // the list at names ("[.edges[].node]"), "" for a path of names alone.
-func heldAt(v any, path string, names []string, each string) (sh rowShape, missing bool) {
+// A masked secret on the way is the rows' own shape: not known.
+func (s rowShape) heldAt(path string, names []string, each string) (sh rowShape, missing bool) {
+	v := s.value
 	at := output.Exact(v)
 	for _, n := range names {
+		if at == any(s.mask) {
+			return rowShape{}, false
+		}
 		if at == nil {
 			break
 		}
@@ -223,7 +288,7 @@ func heldAt(v any, path string, names []string, each string) (sh rowShape, missi
 		at = next
 	}
 	if list, _ := at.([]any); each != "" && len(list) > 0 {
-		row := heldShape(list)
+		row := heldShape(slices.DeleteFunc(slices.Clone(list), func(x any) bool { return x == any(s.mask) }))
 		if row.known && (row.scalar || row.nested || row.lacks(each)) {
 			return rowShape{}, true
 		}

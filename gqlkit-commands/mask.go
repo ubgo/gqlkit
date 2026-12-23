@@ -42,15 +42,18 @@ func (inv *invocation) forceMask() bool {
 // aliases of the documents written by hand followed.
 func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 	text := inv.list.Secrets.Mask
-	if c == nil || byName || c.Kind == commandspec.KindCustom && len(c.SecretPaths) == 0 {
-		keys, when := inv.secretKeys(inv.list.Secrets.Fields)
+	if byName {
+		c = nil
+	}
+	if noPaths(c) {
+		keys, when := inv.namedSecrets(c)
 		output.MaskKeysWhen(data, keys, when, text)
 		return data
 	}
-	data = output.MaskWhen(data, c.SecretPaths, c.SecretWhen, text)
+	data = inv.maskPaths(c, data)
 	if inv.g.selectSet != "" {
 		// The person's own selection: the paths above are the default's.
-		keys, when := inv.secretKeys(c.SelectSecrets)
+		keys, when := inv.namedSecrets(c)
 		output.MaskKeysWhen(data, keys, when, text)
 	}
 	if inv.did.hooked.Load() {
@@ -65,6 +68,29 @@ func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 		output.MaskAdded(data, keys, when, text)
 	}
 	return data
+}
+
+// maskPaths masks an answer of c at its secret paths.
+func (inv *invocation) maskPaths(c *commandspec.Command, data any) any {
+	return output.MaskWhen(data, c.SecretPaths, c.SecretWhen, inv.list.Secrets.Mask)
+}
+
+// noPaths reports whether c has no secret paths to mask an answer at.
+func noPaths(c *commandspec.Command) bool {
+	return c == nil || c.Kind == commandspec.KindCustom && len(c.SecretPaths) == 0
+}
+
+// namedSecrets is the answer keys of c (nil for a document by hand) that
+// mask by name, beside its secret paths: every secret field's where no
+// path is known, those of its type under --select, else none.
+func (inv *invocation) namedSecrets(c *commandspec.Command) (map[string]bool, map[string]string) {
+	switch {
+	case noPaths(c):
+		return inv.secretKeys(inv.list.Secrets.Fields)
+	case inv.g.selectSet != "":
+		return inv.secretKeys(c.SelectSecrets)
+	}
+	return nil, nil
 }
 
 // secretKeys is the answer keys that hold secret fields (List.Secrets

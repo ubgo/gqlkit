@@ -27,7 +27,26 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 - **If an input object holds a secret** (a token inside `--input-json`), mark the field secret when it has a flag of its own (`c.Arg("input.password")`), or the whole object (`c.Whole("input").Secret = true`) when it sits deeper; the generator's summary points out fields that look secret.
 - **If a field is secret only on some rows,** use `Secrets.When` with the Boolean field beside it, so an export masks the secret values and prints the plain ones.
 - **If an agent needs to use a secret,** give it a command that runs the program needing it (`run -- <program>`), not one that prints it, and turn on the mask mode for its sessions.
-- **If a custom command prints a value it writes itself** (from `c.Call` or `c.Query`), check `c.MaskSecrets()` and print `c.Mask()`: `c.Call` and `c.Query` return real values. `c.Print` masks on its own: a `*Result` at its command's secret fields, any other value by field name in any case (a Go struct's `Codes` is the schema's `codes`; a `json` tag that gives the field another name hides it). A custom command that exists to print secrets sets `Secrets: commandspec.SecretsShow`.
+- **If a custom command prints a value it writes itself** (from `c.Call` or `c.Query`), check `c.MaskSecrets()` and print `c.Mask()`: `c.Call` and `c.Query` return real values. `c.Print` masks on its own: a `*Result` at its command's secret fields, any other value by field name in any case (a Go struct's `Codes` is the schema's `codes`) and by the secrets the run got ([what a handler prints](#what-a-handler-prints)). A custom command that exists to print secrets sets `Secrets: commandspec.SecretsShow`.
+
+## What a handler prints
+
+A handler often prints a part of an answer: `c.Print(res.Raw)`, a struct it decoded, one field. When the secret is the whole answer or an object (`Query.key`, `Account.key`), the names in that part (`id`, `token`) are not the secret's, so `c.Print` also compares what it prints with the secrets of the answers `c.Call` and `c.Query` got in this run. It masks:
+
+- the answer's own bytes (`res.Raw`), at the command's secret fields, as `c.Print(res)` does;
+- an object or a list that is one of the secret's, whole, also inside a struct or a list of the app's;
+- a text or a number of a secret under the field name it had there, whatever its length and in any case;
+- under another name, or alone: a secret field's own value and a text from inside a secret object, from 4 characters on, and a number from 6 digits on; a value printed alone (`c.Print(key)`) that is a whole secret field, at any length.
+
+What it cannot tell, and prints as it is:
+
+- a secret the app changed: joined into another text (`"token: " + t`), cut, hashed, encoded, formatted (a time written another way, a number as text);
+- `true`, `false`, `null` and an empty text, but in `res.Raw`, in a whole object or list that also holds a text or a number, or under a secret field's own name;
+- a text under 4 characters or a number under 6 digits under a name of the app's; and one word of up to 15 letters from inside a secret object (`ACTIVE`), which the app may as well print of its own;
+- a value the run also holds in the open: typed on the command line, sent as a plain argument, or in a part of an answer that is not secret;
+- what is written to `c.Stdout` without `c.Print`.
+
+For those, check `c.MaskSecrets()` and print `c.Mask()`, or print the `*Result`. `--show-secrets` and `SecretsShow` print the real values, and the mask mode masks over both.
 
 ## What an error line hides
 

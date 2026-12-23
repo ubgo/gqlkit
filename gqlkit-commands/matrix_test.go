@@ -368,7 +368,9 @@ func (c matrixCase) hook(m *commandgen.Model) error {
 		switch c.at["output"] {
 		case "columns", "func":
 			if c.op.sel != "" {
-				cmd.Output.Columns = commandspec.Columns("id", "OWNER=.owner.id")
+				// Not every selection asks for the owner: a jq that says what
+				// then is no field path, so it is not judged before sending.
+				cmd.Output.Columns = commandspec.Columns("id", "OWNER=.owner.id // null")
 			}
 		case "format-flag":
 			cmd.Output.FormatFlag = "format"

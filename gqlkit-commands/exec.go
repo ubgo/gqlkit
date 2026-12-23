@@ -287,6 +287,7 @@ func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args [
 // the answer's root field go with the command's own document only: a
 // selection a person wrote (--select) has none.
 func (cl *call) asks(c *commandspec.Command, doc string) *call {
+	cl.asked = c
 	cl.doc, cl.returns, cl.leaf = doc, c.Returns, c.SelectPlaceholder == ""
 	if doc == c.Document {
 		cl.types, cl.own, cl.secretPaths, cl.secretWhen = c.Answer, true, c.SecretPaths, c.SecretWhen
