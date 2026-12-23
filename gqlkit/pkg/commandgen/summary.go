@@ -278,10 +278,14 @@ func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen
 		if prefix != "" {
 			p = prefix + "." + f.Name
 		}
-		if looksSecret(f.Name) || saysSecret(f.Description) || f.Name == "value" && (secretWord(def.Name) || saysSecret(def.Description)) {
+		// A description counts on a plain value only: an id or an object
+		// "whose secret is replaced" is not the secret.
+		fd := g.schema.Types[f.Type.Name()]
+		plain := f.Type.Name() != "ID" && (fd == nil || fd.Kind == ast.Scalar || fd.Kind == ast.Enum)
+		if looksSecret(f.Name) || plain && saysSecret(f.Description) || f.Name == "value" && (secretWord(def.Name) || saysSecret(def.Description)) {
 			out = append(out, p)
 		}
-		if fd := g.schema.Types[f.Type.Name()]; fd != nil && fd.Kind == ast.InputObject {
+		if fd != nil && fd.Kind == ast.InputObject {
 			out = append(out, g.secretLookingFields(fd, p, seen, walked)...)
 		}
 	}

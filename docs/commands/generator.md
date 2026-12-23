@@ -271,7 +271,7 @@ Values (`m.Values`, filled with `m.Fill` and `m.FillAll`, from a flag, a `Defaul
 
 ## Secrets
 
-Secret arguments are under [argument fields](#argument-fields) (`Secret`). The summary hints at input objects whose fields look secret (`password`, `secret`, `token`, a `value` of a type so named, or a field or a `value`'s type whose description calls it a secret) and that only the JSON flag would carry. Secret answer fields (`m.Secrets.Fields`, per row with `m.Secrets.When`), the mask, `--show-secrets`, `SecretsShow` and the app's mask mode are in [Output and secrets](output.md#step-7--mark-secret-answer-fields); what agents can rely on is in [Agents and scripts](agents.md#secrets).
+Secret arguments are under [argument fields](#argument-fields) (`Secret`). The summary hints at input objects whose fields look secret (`password`, `secret`, `token`, a `value` of a type so named, or a plain field (not an id) or a `value`'s type whose description calls it a secret) and that only the JSON flag would carry. Secret answer fields (`m.Secrets.Fields`, per row with `m.Secrets.When`), the mask, `--show-secrets`, `SecretsShow` and the app's mask mode are in [Output and secrets](output.md#step-7--mark-secret-answer-fields); what agents can rely on is in [Agents and scripts](agents.md#secrets).
 
 ## Paging
 

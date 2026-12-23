@@ -78,7 +78,12 @@ const describedSecretSDL = `
 """One field's value as a person filled it in. A secret field's value is write-only."""
 input FieldValue { name: String! value: String! }
 input SaveAccess { name: String! values: [FieldValue!]! }
+input Setting { name: String! on: Boolean }
 input Hook {
+  """The hook whose secret is replaced; null adds one."""
+  id: ID
+  """Its settings. A secret one is write-only."""
+  settings: [Setting!]
   url: String!
   """The signing key the platform sends back; a secret, write-only."""
   signing: String!
@@ -115,7 +120,9 @@ func TestSecretHintsFromDescriptions(t *testing.T) {
 			t.Errorf("hints lack %q:\n%s", w, got)
 		}
 	}
-	for _, not := range []string{"fill:", "label:"} {
+	// An id that names what holds a secret, and an object list described
+	// so, are not secrets themselves.
+	for _, not := range []string{"fill:", "label:", "input.id", "input.settings,", "input.settings "} {
 		if strings.Contains(got, not) {
 			t.Errorf("a description that says the value is not secret is hinted (%s):\n%s", not, got)
 		}
