@@ -142,11 +142,6 @@ var errFields = []errField{
 // Its parts are each long enough to be a secret's piece.
 const leakSecret = `Zq9" x'<Sen&tin>el\Çk7-Vault55`
 
-// leakForms are the ways a server repeats a text.
-var leakForms = map[string]func(s string) string{
-	"as it is": func(s string) string { return s },
-}
-
 // leakShows are the pieces of leakSecret that may not show, whatever the
 // encoding wrote around them.
 var leakShows = []string{"Zq9", "Sen", "tin", "Vault55", "ault5"}

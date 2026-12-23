@@ -93,7 +93,7 @@ type step struct {
 	tty string
 	// envs is the app's environment (mask mode, trace, ...).
 	envs map[string]string
-	// fakeMode is sent to the fake server (X-Fake-Mode): an error or shape
+	// fakeMode is what the fake server does in this step: an error or shape
 	// the command line cannot ask for.
 	fakeMode string
 	// hostURL replaces the server's address; ADDR in it is a loopback
@@ -247,6 +247,9 @@ type scenServer struct {
 	mu     sync.Mutex
 	log    []scenLogged
 	counts map[string]int
+	// mode is the step's fakeMode; no header of the request, whose values
+	// are secrets of the run.
+	mode string
 }
 
 func newScenServer(t *testing.T, schema *ast.Schema, resolve func(c *scenCall) any) *scenServer {
@@ -283,7 +286,9 @@ func (s *scenServer) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.log = append(s.log, scenLogged{Auth: r.Header.Get("Authorization"), Document: req.Query, Vars: compactJSON(req.Variables), Body: string(body)})
 	s.mu.Unlock()
-	mode := r.Header.Get("X-Fake-Mode")
+	s.mu.Lock()
+	mode := s.mode
+	s.mu.Unlock()
 	reply := func(v any) {
 		w.Header().Set("Content-Type", "application/json")
 		b, _ := json.Marshal(v)
@@ -717,13 +722,13 @@ func (sc *scenario) runStep(t *testing.T, srv *scenServer, listBytes []byte, st 
 		url = strings.Replace(url, "ADDR", closedAddr(t), 1)
 	}
 	run := &scenRun{env: st.envs, stderr: &errOut}
-	token, mode := sc.token, st.fakeMode
+	token := sc.token
+	srv.mu.Lock()
+	srv.mode = st.fakeMode
+	srv.mu.Unlock()
 	send := HTTPSender(url, func(r *http.Request) error {
 		if token != "" {
 			r.Header.Set("Authorization", "Bearer "+token)
-		}
-		if mode != "" {
-			r.Header.Set("X-Fake-Mode", mode)
 		}
 		return nil
 	})

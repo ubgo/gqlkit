@@ -17,7 +17,7 @@ import (
 )
 
 // The error stage. Every failure of a run leaves through one exit point,
-// errorLine, and its files (errors.go, errors_text.go) are the only ones
+// errorLine, and its files (errors*.go) are the only ones
 // that build an error line or write one (or a note) to stderr. Its
 // contract:
 //
@@ -46,7 +46,8 @@ import (
 //     its shape: each argv value and its pieces (not the command path's
 //     names or flag names), what stdin, a file or a prompt gave, and every
 //     value of the variables sent and the answers got or printed, each
-//     also JSON-escaped and URL-encoded.
+//     also JSON-escaped and URL-encoded. A secret among them is found in
+//     every common encoding, in any case and cut short (errors_hide.go).
 //   - An error of a library with text of the runner's inside (a jq
 //     failure, a format's reason, HTTPSender's transport failure) is split
 //     by errorText: the runner's words stay the runner's, whatever stands

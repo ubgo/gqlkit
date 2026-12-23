@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -84,13 +83,13 @@ const minSecretRun = 4
 // of a list, the strings of a JSON text.
 var pieceSplit = regexp.MustCompile(`[\s=,;:"'{}\[\]()<>/@?&#]+`)
 
-// known is what an error line may not repeat, each in every form a
-// message may hold it (as written, JSON-escaped, URL-encoded), longest
-// first: the secrets, replaced in every line whatever their shape, and
-// every other value of the run, replaced in the app's and the server's
-// text. counts and elsewhere decide which typed name may be named back.
+// known is what an error line may not repeat: the secrets, found in every
+// encoding and cut short (hider), and every other value of the run, found
+// as written, JSON-escaped and URL-encoded. counts and elsewhere decide
+// which typed name may be named back.
 type known struct {
-	secret, other []string
+	secrets *hider
+	other   []string
 	// counts is how often each argv value (and piece) was given.
 	counts map[string]int
 	// elsewhere is every value of stdin, files, prompts, secrets and
@@ -107,9 +106,10 @@ type known struct {
 // own text that names it stays whole.
 func (s *seen) known(secretKeys, names map[string]bool) known {
 	k := known{counts: map[string]int{}, elsewhere: map[string]bool{}}
-	// secret, typed (argv) and rest (stdin, files, prompts, answers).
-	secret, typed, rest := map[string]bool{}, map[string]bool{}, map[string]bool{}
-	add := func(set map[string]bool, v string) {
+	// secret and the pieces of one, typed (argv) and rest (stdin, files,
+	// prompts, answers).
+	secret, pieces, typed, rest := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
+	add := func(set, parts map[string]bool, v string) {
 		if strings.TrimSpace(v) == "" {
 			return
 		}
@@ -117,15 +117,21 @@ func (s *seen) known(secretKeys, names map[string]bool) known {
 		set[strings.TrimSpace(v)] = true
 		for _, p := range pieceSplit.Split(v, -1) {
 			if len(p) >= minPiece {
-				set[p] = true
+				parts[p] = true
 			}
 		}
 	}
 	for _, v := range s.secrets {
-		add(secret, v)
+		if !json.Valid([]byte(v)) || !strings.ContainsAny(v, "{[") {
+			add(secret, pieces, v)
+			continue
+		}
+		// A JSON text: its values are the secrets, its field names not.
+		pieces[strings.TrimSpace(v)] = true
+		walkLeaves(plainAnswer(json.RawMessage(v)), func(x string) { add(secret, pieces, x) })
 	}
 	for _, v := range s.carried.all() {
-		secret[v] = true // whole: a part of a URL or a header is no secret
+		secret[v] = true // a part of a URL or a header is no secret alone
 	}
 	for _, v := range s.argvValues() {
 		if names[v] {
@@ -138,26 +144,27 @@ func (s *seen) known(secretKeys, names map[string]bool) known {
 				k.counts[p]++
 			}
 		}
-		add(typed, v)
+		add(typed, typed, v)
 	}
 	for _, t := range s.texts {
-		add(rest, t)
+		add(rest, rest, t)
 	}
 	for _, a := range s.answers {
 		v := plainAnswer(a)
-		walkLeaves(v, func(x string) { add(rest, x) })
-		secretLeaves(v, secretKeys, false, func(x string) { add(secret, x) })
+		walkLeaves(v, func(x string) { add(rest, rest, x) })
+		secretLeaves(v, secretKeys, false, func(x string) { add(secret, pieces, x) })
 	}
-	for _, set := range []map[string]bool{secret, typed, rest} {
-		delete(set, "")
+	for _, set := range []map[string]bool{secret, pieces, rest} {
+		maps.Copy(k.elsewhere, set)
 	}
-	maps.Copy(k.elsewhere, secret)
-	maps.Copy(k.elsewhere, rest)
-	maps.Copy(typed, rest)
-	k.values = maps.Clone(typed)
-	maps.Copy(k.values, secret)
-	k.secret = valueForms(secret, nil)
-	k.other = valueForms(typed, secret)
+	k.values = maps.Clone(k.elsewhere)
+	maps.Copy(k.values, typed)
+	k.secrets = newHider(secret, pieces)
+	for v := range k.values {
+		if v != "" && !secret[v] && !pieces[v] {
+			k.other = append(k.other, v)
+		}
+	}
 	return k
 }
 
@@ -210,7 +217,7 @@ func namedBy(c *cobra.Command, word string) bool {
 // word that stands where an argument would, 0 for a flag's name), and no
 // input, secret or answer holds it. Its part checks its shape.
 func (k known) mayEcho(word string, own int) bool {
-	return word != "" && k.counts[word] <= own && !k.elsewhere[word]
+	return word != "" && k.counts[word] <= own && !k.elsewhere[word] && k.hideSecrets(word) == word
 }
 
 // plainAnswer is an answer as plain JSON values (a Go value a handler
@@ -249,25 +256,14 @@ func secretLeaves(v any, keys map[string]bool, under bool, fn func(string)) {
 	}
 }
 
-// valueForms are the values of set but those of except, each in every
-// form a message may quote it: as given, JSON-escaped (once and twice,
-// with and without HTML escapes), URL-encoded, Go-quoted; longest first, so a value
-// that holds another is replaced whole.
-func valueForms(set, except map[string]bool) []string {
-	out := map[string]bool{}
-	for v := range set {
-		if except[v] {
-			continue
-		}
-		once := jsonText(v, false)
-		for _, f := range []string{v, once, jsonText(v, true), jsonText(once, false), asciiJSON(once, "%04x"), asciiJSON(once, "%04X"), url.QueryEscape(v), url.PathEscape(v), goQuoted(v)} {
-			out[f] = true
-		}
-	}
-	list := slices.Collect(maps.Keys(out))
-	// Longest first; equal lengths in order, so the result is stable.
-	slices.SortFunc(list, func(a, b string) int { return cmp.Or(len(b)-len(a), strings.Compare(a, b)) })
-	return list
+// valueForms are the forms a message may quote a value in: as given,
+// JSON-escaped (once and twice, with and without HTML escapes),
+// URL-encoded, Go-quoted.
+func valueForms(v string) []string {
+	once := jsonText(v, false)
+	forms := []string{v, once, jsonText(v, true), jsonText(once, false), asciiJSON(once, "%04x"), asciiJSON(once, "%04X"), url.QueryEscape(v), url.PathEscape(v), goQuoted(v)}
+	slices.Sort(forms)
+	return slices.Compact(forms)
 }
 
 // goQuoted is v as strconv.Quote writes it, without the quotes: control
@@ -349,25 +345,21 @@ func (k known) say(t text) string {
 }
 
 // scrub is foreign text without a value of the run: every secret is
-// replaced wherever it stands (one shorter than minSecretRun where it
-// stands as a word), then every other value where it stands as a word of
-// its own: a value inside a longer run of letters and digits is left, so a
-// short value never cuts a word of the message. What a replacement wrote
-// is never searched again.
+// replaced wherever it stands (hider), then every other value where it
+// stands as a word of its own: a value inside a longer run of letters and
+// digits is left, so a short value never cuts a word of the message. What
+// a replacement wrote is never searched again.
 func (k known) scrub(msg string) string {
-	msg = k.hideSecrets(msg)
-	for _, v := range k.other {
-		msg = replaceValue(msg, v, false)
+	parts := strings.Split(k.hideSecrets(msg), notShown)
+	for i, p := range parts {
+		parts[i] = cutSpans(p, exactSpans(p, k.other, false))
 	}
-	return msg
+	return strings.Join(parts, notShown)
 }
 
 // hideSecrets is msg without a secret of the run.
 func (k known) hideSecrets(msg string) string {
-	for _, v := range k.secret {
-		msg = replaceValue(msg, v, len(v) >= minSecretRun)
-	}
-	return msg
+	return k.secrets.hide(msg)
 }
 
 // tokenShape is a text that is one token: a code, a field name, an id, a
@@ -441,37 +433,6 @@ func (k known) index(n string) bool {
 
 // listIndex is a list index as JSON writes it.
 var listIndex = regexp.MustCompile(`^[0-9]{1,9}$`)
-
-// replaceValue replaces v in msg outside the (not shown) already there:
-// anywhere, or only where it stands as a word.
-func replaceValue(msg, v string, anywhere bool) string {
-	if !strings.Contains(msg, v) {
-		return msg
-	}
-	parts := strings.Split(msg, notShown)
-	for n, p := range parts {
-		var b strings.Builder
-		i := 0
-		for {
-			j := strings.Index(p[i:], v)
-			if j < 0 {
-				b.WriteString(p[i:])
-				break
-			}
-			j += i
-			end := j + len(v)
-			if !anywhere && (wordByte(p, j-1) && wordByte(p, j) || wordByte(p, end-1) && wordByte(p, end)) {
-				b.WriteString(p[i:end]) // inside a longer word
-			} else {
-				b.WriteString(p[i:j])
-				b.WriteString(notShown)
-			}
-			i = end
-		}
-		parts[n] = b.String()
-	}
-	return strings.Join(parts, notShown)
-}
 
 // wordByte reports whether s[i] is a letter, a digit, an underscore or
 // part of a non-ASCII letter; out of range is not.

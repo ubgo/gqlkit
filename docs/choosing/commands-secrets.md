@@ -43,6 +43,15 @@ A `Sender` of your own that does not go through `HTTPSender` tells the runner it
 commands.MarkSecret(ctx, token) // the token alone, without "Bearer "
 ```
 
+A known secret is found however it is quoted: in JSON, HTML, a URL, a Go, SQL or shell string, one inside another up to four deep; in upper or lower case; with its white space collapsed; in base64 (also in the middle of a longer text, such as a login) and in hex; and cut short.
+
+The limits, so you know what an error line may still show:
+
+- A piece of a secret is hidden from half the secret's length on, 6 characters at least and 12 at most, quotes and white space not counted. So `tok-AP...` of a 14-character token stays, as does the first or last few characters some APIs show on purpose.
+- A secret of 4 or 5 characters is hidden whole, and in another case only as a word of its own; one under 4 characters only as it is written and as a word. A PIN is too short to tell from the server's own words.
+- A secret that was changed is not found: hashed, encrypted, compressed, reversed, spelled with other letters, or with something put between its characters (`a-b-c`).
+- What the run does not know is not hidden: a secret the server adds that no secret field names, or a token of a `Sender` that did not call `MarkSecret`.
+
 ## Pitfalls
 
 - **Every format masks, `lines`, `template`, `keyvalue` and `go` too,** unless `--show-secrets` is given or the command is `SecretsShow`; an export that hands values over in `.env` lines sets `SecretsShow`. Earlier releases printed real values in those formats with no flag.
