@@ -103,6 +103,11 @@ func writeKeyValue(w io.Writer, data any, o Options) error {
 			return err
 		}
 	}
+	for _, p := range pairs {
+		if (f.Style == commandspec.KVShell || f.Style == commandspec.KVDotenv || f.Style == "") && strings.ContainsRune(p.v, 0) {
+			return &Reason{Kind: ErrUsage, Text: fmt.Sprintf("a row's value (%s) has a zero byte, which no environment variable can hold; use the json style", source(f.Value))}
+		}
+	}
 	var b strings.Builder
 	switch f.Style {
 	case commandspec.KVJSON:
@@ -147,12 +152,15 @@ func safeBare(r rune) bool {
 	return strings.ContainsRune("_-.,:/@+=%^~", r)
 }
 
-// QuoteDotenv writes a value so dotenv readers (docker compose env_file
-// and the common dotenv libraries) read it back exactly and never expand
-// it: bare when it holds only safe characters, in single quotes (literal
-// everywhere, line breaks included) when it has no single quote, else in
-// double quotes with \ " $ and line breaks escaped, so compose does not
-// expand a $.
+// QuoteDotenv writes a value so docker compose (env_file) and the common
+// dotenv libraries read it back exactly and never expand it: bare when it
+// holds only safe characters, in single quotes (literal everywhere, line
+// breaks included) where they can hold it, else in double quotes with \ "
+// $ and line breaks escaped, so compose does not expand a $. Single quotes
+// cannot hold one of their own, a carriage return (compose drops it before
+// a line break) or a backslash at the end (compose reads \' as a quote
+// inside the text and the rest of the file with it), unless it is one of a
+// pair.
 func QuoteDotenv(v string) string {
 	if v == "" {
 		return "''"
@@ -160,9 +168,12 @@ func QuoteDotenv(v string) string {
 	if strings.IndexFunc(v, func(r rune) bool { return !safeBare(r) }) < 0 {
 		return v
 	}
-	if !strings.Contains(v, "'") {
+	if !strings.Contains(v, "'") && !strings.Contains(v, "\r") && endSlashes(v)%2 == 0 {
 		return "'" + v + "'"
 	}
 	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "\r", `\r`, "\n", `\n`)
 	return `"` + r.Replace(v) + `"`
 }
+
+// endSlashes is how many backslashes v ends with.
+func endSlashes(v string) int { return len(v) - len(strings.TrimRight(v, `\`)) }

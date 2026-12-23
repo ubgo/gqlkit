@@ -2,44 +2,54 @@ package output
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// dotenvCases are values that dotenv readers get wrong when quoting is
-// wrong: $ (compose expands it), quotes, backslashes, #, spaces, line
-// breaks, tabs and non-ASCII.
-var dotenvCases = map[string]string{
-	"PLAIN":     "abc123",
-	"DOLLAR":    "pa$$word$HOME${USER}",
-	"SINGLE":    "it's $HOME",
-	"DOUBLE":    `say "hi"`,
-	"BACKSLASH": `C:\path\n\t`,
-	"HASH":      "a b # not a comment",
-	"LINES":     "line1\nline2",
-	"BOTH":      `it's "both" \ $X`,
-	"UNICODE":   "naïve ünïcode",
-	"EQUALS":    "a=b=c",
-	"EMPTY":     "",
+// envTexts are the hard texts and random ones, those an environment can
+// hold: every one without a zero byte.
+func envTexts() []string {
+	var out []string
+	for _, s := range append(append([]string{}, hardTexts...), randomTexts(3000)...) {
+		if !strings.ContainsRune(s, 0) {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
-// TestQuoteDotenvReadByDockerCompose: a file written with QuoteDotenv is
-// read back by the real docker compose (env_file) as exactly the values,
-// nothing expanded. Skipped when docker compose is not installed.
-func TestQuoteDotenvReadByDockerCompose(t *testing.T) {
+// envFile is the texts as rows V0, V1, ... in a key-value style.
+func envFile(t *testing.T, style string, texts []string) string {
+	t.Helper()
+	rows := make([]any, len(texts))
+	for i, s := range texts {
+		rows[i] = map[string]any{"k": fmt.Sprintf("V%d", i), "v": s}
+	}
+	var b strings.Builder
+	if err := Write(&b, rows, Options{Format: commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "k", Value: "v", Style: style}}); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+// F65: C:\data\ in single quotes made the whole env_file unreadable. A
+// file in the dotenv style is read back by the real docker compose
+// (env_file) as exactly the values, nothing expanded: every hard text and
+// random ones. Skipped when docker compose is not installed.
+func TestDotenvReadByDockerCompose(t *testing.T) {
+	t.Parallel()
 	if err := exec.Command("docker", "compose", "version").Run(); err != nil {
 		t.Skip("docker compose is not available:", err)
 	}
+	texts := envTexts()
 	dir := t.TempDir()
-	var b strings.Builder
-	for k, v := range dotenvCases {
-		b.WriteString(k + "=" + QuoteDotenv(v) + "\n")
-	}
-	env := filepath.Join(dir, "app.env")
-	if err := os.WriteFile(env, []byte(b.String()), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "app.env"), []byte(envFile(t, commandspec.KVDotenv, texts)), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "compose.yml"), []byte("services:\n  app:\n    image: busybox\n    env_file: app.env\n"), 0o600); err != nil {
@@ -47,9 +57,11 @@ func TestQuoteDotenvReadByDockerCompose(t *testing.T) {
 	}
 	cmd := exec.Command("docker", "compose", "-p", "dotenv-check", "config", "--format", "json")
 	cmd.Dir = dir
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		t.Fatalf("docker compose config: %v\n%s", err, out)
+		t.Fatalf("docker compose config: %v\n%s", err, stderr.String())
 	}
 	var cfg struct {
 		Services map[string]struct {
@@ -60,15 +72,52 @@ func TestQuoteDotenvReadByDockerCompose(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := cfg.Services["app"].Environment
-	for k, want := range dotenvCases {
-		v := got[k]
+	for i, want := range texts {
+		v := got[fmt.Sprintf("V%d", i)]
 		if v == nil {
-			t.Errorf("%s: missing (file line %s=%s)", k, k, QuoteDotenv(want))
+			t.Errorf("%q is missing", want)
 			continue
 		}
 		// compose config prints a literal $ as $$ (its output can be read again).
 		if s := strings.ReplaceAll(*v, "$$", "$"); s != want {
-			t.Errorf("%s: compose read %q, want %q (file line %s=%s)", k, s, want, k, QuoteDotenv(want))
+			t.Errorf("compose reads %q, want %q", s, want)
+		}
+	}
+}
+
+// The shell style is read back by a shell (eval) as exactly the values.
+func TestShellStyleReadByAShell(t *testing.T) {
+	t.Parallel()
+	texts := envTexts()
+	script := envFile(t, commandspec.KVShell, texts) + "i=0; while [ $i -lt " + fmt.Sprint(len(texts)) + " ]; do eval \"printf '%s\\\\0' \\\"\\$V$i\\\"\"; i=$((i+1)); done"
+	for _, shell := range []string{"sh", "bash"} {
+		cmd := exec.Command(shell)
+		cmd.Stdin = strings.NewReader(script)
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("%s: %v", shell, err)
+		}
+		got := strings.Split(strings.TrimSuffix(string(out), "\x00"), "\x00")
+		if len(got) != len(texts) {
+			t.Fatalf("%s gives %d values, want %d", shell, len(got), len(texts))
+		}
+		for i, want := range texts {
+			if got[i] != want {
+				t.Errorf("%s reads %q, want %q", shell, got[i], want)
+			}
+		}
+	}
+}
+
+// A zero byte fits no environment variable: the two styles for one refuse
+// it instead of dropping it.
+func TestEnvStylesRefuseAZeroByte(t *testing.T) {
+	t.Parallel()
+	for _, style := range []string{commandspec.KVDotenv, commandspec.KVShell, ""} {
+		var b strings.Builder
+		err := Write(&b, []any{map[string]any{"k": "A", "v": "a\x00b"}}, Options{Format: commandspec.Format{Kind: commandspec.FormatKeyValue, Key: "k", Value: "v", Style: style}})
+		if err == nil || b.Len() > 0 || strings.Contains(err.Error(), "a\x00b") {
+			t.Errorf("%q: %v, wrote %q", style, err, b.String())
 		}
 	}
 }

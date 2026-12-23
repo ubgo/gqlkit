@@ -67,7 +67,7 @@ An unknown format or a `--jq` that does not parse is exit 2 before anything is s
 
 ## Step 2 — Change how JSON and YAML look
 
-Three list-wide settings change JSON and YAML for every command. `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always (`PrettyAlways`) or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`; several `--jq` results are several documents. `commandspec.Ptr` makes the optional settings' pointers.
+Three list-wide settings change JSON and YAML for every command. `Output.Pretty` indents JSON only on a terminal (`PrettyTTY`, the default), always (`PrettyAlways`) or never (`PrettyNever`). `Output.Unwrap` (on by default) prints the root field's value; off, the answer keeps the field's name around it. `Output.YAML` (on by default) offers `-o yaml`; several `--jq` results are several documents. `commandspec.Ptr` makes their pointers.
 
 <!-- ds:block id=jsonlook-v7v4j4ud -->
 **jsonLook** · [`examples/commands/output/gen/main.go:177-182`](../../examples/commands/output/gen/main.go#L177-L182)
@@ -305,7 +305,7 @@ SIGNING_KEY
 
 | Style | Writes | For |
 |---|---|---|
-| `KVDotenv` (default) | `KEY=value`, quoted only when needed | `.env` files, `docker compose` `env_file` |
+| `KVDotenv` (default) | `KEY=value`, quoted if needed | `.env` files, `docker compose` `env_file` |
 | `KVShell` | `export KEY='value'` | `eval "$(acme-env ...)"` |
 | `KVPlain` | `KEY=value`, never quoted | tools that read raw lines |
 | `KVJSON` | one JSON object | programs |
