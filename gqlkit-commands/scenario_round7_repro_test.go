@@ -106,7 +106,11 @@ func round7ReproSetup(a *App, r *scenRun) {
 		return c.Print(res)
 	})
 	a.Handle("report", func(c *Ctx) error { return c.Print([]map[string]any{{c.Args[0]: 7, "ok": 2}}) })
+	// audit logs what it sees; with COPY it also gives a login's pin twice.
 	a.Hook("audit", func(h *HookCtx) error {
+		if in, ok := h.Variables["in"].(map[string]any); ok && r.getenv("COPY") == "1" {
+			in["title"] = in["pin"]
+		}
 		b, err := json.Marshal(h.Variables)
 		fmt.Fprintf(r.stderr, "audit: %s\n", b)
 		return err

@@ -107,6 +107,8 @@ func round7ReproSteps() []step {
 		ln("I39: in the mask mode, as YAML", "uses -o yaml").with("AGENT").exits(0).shows("••••••: 3"),
 		ln("I47: a secret in any Go type, in a dry run", "keep-pin").each(dry...),
 		ln("I47: in a hook and in an error that quotes it", "keep-pin").each(sent...),
+		ln("I74: a secret field a hook copies into another", "store --in-pin-stdin").input("«pin»").with("COPY").exits(0).sends(`{"in":{"pin":"«pin»","title":"«pin»"}}`).says("[redacted]"),
+		ln("I74: in what a handler builds", "keep-pin struct").with("COPY").exits(0).sends(`"title":"«pin»"`),
 		ln("I40: a nil slice is an empty list", "late").exits(0).prints("[]\n" + `{"late":[]}` + "\n[]\n"),
 		ln("I49: the app's own flag rules", "sign-in").each(
 			v("").exits(2).says("team", `"usage"`), v("--team t --web --code").exits(2).says(`"usage"`, "web", "code"), v("--team t --web").exits(0)),

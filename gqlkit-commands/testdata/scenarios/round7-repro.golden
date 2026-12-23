@@ -688,6 +688,27 @@ $ repro keep-pin
   | {"code":"REFUSED","message":"refused: {\"creds\":{\"pin\":\"(not shown)\",\"title\":\"(not shown)\"}}","exit":1}
   request 1 variables: {"creds":{"title":"t","pin":"«pin»"}}
 
+## I74: a secret field a hook copies into another
+$ repro store --in-pin-stdin
+stdin: "«pin»"
+env: COPY=1
+exit: 0
+stdout:
+  | 1
+stderr:
+  | audit: {"in":{"pin":"[redacted]","title":"[redacted]"}}
+request 1: mutation($in: Creds, $pin: String, $creds: JSON) { store(in: $in, pin: $pin, creds: $creds) }
+  variables: {"in":{"pin":"«pin»","title":"«pin»"}}
+
+## I74: in what a handler builds
+$ repro keep-pin struct
+env: COPY=1
+exit: 0
+stderr:
+  | audit: {"in":{"pin":"[redacted]","title":"[redacted]"}}
+request 1: mutation($in: Creds) { store(in: $in) }
+  variables: {"in":{"pin":"«pin»","title":"«pin»"}}
+
 ## I40: a nil slice is an empty list
 $ repro late
 exit: 0
