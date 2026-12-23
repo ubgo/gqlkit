@@ -126,7 +126,9 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 		inv.mounted[cc][flag] = name
 	}
 	add(commandspec.FlagOutput, func(n, s string) {
-		fs.StringVarP(&g.output, n, s, "", "output format: "+strings.Join(commandspec.FormatNames(inv.list, c), ", "))
+		formats := commandspec.FormatNames(inv.list, c)
+		fs.StringVarP(&g.output, n, s, "", "output format: "+strings.Join(formats, ", "))
+		_ = cc.RegisterFlagCompletionFunc(n, cobra.FixedCompletions(formats, cobra.ShellCompDirectiveNoFileComp))
 	})
 	add(commandspec.FlagJSON, func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (same as -o json)") })
 	add(commandspec.FlagJQ, func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") })

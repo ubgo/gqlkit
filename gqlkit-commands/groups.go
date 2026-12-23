@@ -190,11 +190,23 @@ func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Co
 			inv.customFlags(fs, c.Custom)
 		}
 	}
+	completeChoices(cmd, c)
 	command := c
 	cmd.RunE = func(cc *cobra.Command, args []string) error {
 		return inv.runEntry(cc, command, args)
 	}
 	return cmd
+}
+
+// completeChoices lets shell completion offer an argument's choices (an
+// enum's values) for its flag.
+func completeChoices(cmd *cobra.Command, c *commandspec.Command) {
+	for _, a := range c.Args {
+		if len(a.Choices) == 0 || a.Flag == "" || a.Positional > 0 || cmd.Flags().Lookup(a.Flag) == nil {
+			continue
+		}
+		_ = cmd.RegisterFlagCompletionFunc(a.Flag, cobra.FixedCompletions(a.Choices, cobra.ShellCompDirectiveNoFileComp))
+	}
 }
 
 func indentExamples(ex []string) string {
