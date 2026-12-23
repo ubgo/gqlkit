@@ -295,11 +295,6 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 			return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 		}
 		return v, cmp.Or(intRange(a, v, label), inv.amongChoices(a, s, label))
-	case commandspec.ArgEnum:
-		if ch, ok := commandspec.MatchChoice(a.Choices, s, commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)); ok {
-			return ch, nil
-		}
-		return nil, notAChoice(label, a.Choices)
 	case commandspec.ArgTime, commandspec.ArgDate:
 		v, err := inv.admitWhen(label, s, a.Kind)
 		return v, cmp.Or(err, inv.amongChoices(a, s, label))
@@ -320,16 +315,24 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		}
 		return v, nil
 	}
-	return s, inv.amongChoices(a, s, label)
+	return inv.choice(a, s, label)
 }
 
-// amongChoices refuses a value of any kind but an enum's that is none of
-// the argument's choices (Arg.Choices); s is the text it was given as.
-func (inv *invocation) amongChoices(a *commandspec.Arg, s string, label specText) error {
-	if commandspec.TakesChoice(inv.list, a, s, inv.clock()) {
-		return nil
+// choice is the choice a text or an enum value names, as the app wrote it
+// (the text itself where the argument has none).
+func (inv *invocation) choice(a *commandspec.Arg, s string, label specText) (any, error) {
+	ch, ok := commandspec.TakesChoice(inv.list, a, s, inv.clock())
+	if !ok || a.Kind == commandspec.ArgEnum && len(a.Choices) == 0 {
+		return nil, notAChoice(label, a.Choices)
 	}
-	return notAChoice(label, a.Choices)
+	return ch, nil
+}
+
+// amongChoices refuses a number or a time that is none of the argument's
+// choices (Arg.Choices); s is the text it was given as.
+func (inv *invocation) amongChoices(a *commandspec.Arg, s string, label specText) error {
+	_, err := inv.choice(a, s, label)
+	return err
 }
 
 // kindNoun is what a whole number, a number and a bool take, in words.

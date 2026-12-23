@@ -205,12 +205,12 @@ func behaviour(m *commandgen.Model) error {
 |---|---|---|
 | `Name` | the argument (`key`), or `input.title` for a field | Used by `c.Arg`, hooks and `--dry-run`. |
 | `Var`, `Field` | the variable and the input field path | Where it goes. |
-| `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | The flag's kind: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
+| `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | Its kind: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
 | `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`): the object must be sent, by it or its field flags, unless a required field flag says so. |
 | `Needs` | the required fields no flag of their own gives | On an input object or list of them: paths at every depth, `[]` per list level (`phones[].number`; `[].sku` in a list argument). Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number`). Not an object a required field flag sends. At most 64 are named. |
-| `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how its innermost value is read. |
+| `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how the innermost value is read. |
 | `Default`, `SendDefault` | the schema default, not sent | A hook's default is sent without the flag (`SendDefault`), read as its text (`7d` at each run, JSON for a JSON argument); one the flag refuses, or not UTF-8, fails generation. A `Required` argument's is always sent. Help shows both. |
-| `Choices` | enum values | The only values taken, by every way in. Not for a bool, JSON or a file. |
+| `Choices` | enum values | The only values taken, by every way in, a text's in any case. Not for a bool, JSON or a file. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
 | `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a non-positional string, JSON, input object or list of them. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
@@ -234,10 +234,10 @@ The rest of `commandspec.List`, defaults set before the hooks.
 | `App.Summary` | `""` | One line for `describe` and `llms.txt`. |
 | `Groups` | none | Group aliases: `map[string][]string{"var": {"vars"}}`. |
 | `GroupSummaries` | "Commands for <word>" | A group's line in help, `describe` and `llms.txt`: `map[string]string{"var": "Read and set variables"}`. |
-| `ListVerb` | `""` (`list`) | The verb a bare group (`acme todo`) runs. |
-| `Inputs` | from the schema | Input object types the arguments reach, with their fields. At every depth, an unknown field, a wrong kind, a required field left out, `null` or an empty ID where the type takes none is exit 2. |
+| `ListVerb` | `""` (`list`) | What a bare group (`acme todo`) runs. |
+| `Inputs` | from the schema | The arguments' input object types, with their fields. At every depth, an unknown field, a wrong kind, a required field left out, `null` or an empty ID where the type takes none is exit 2. |
 | `Flags.Lists.Comma` | `enums` | A list flag repeats (`--tag a --tag b`); which also split at commas: `enums`, `all`, `none`. |
-| `Flags.Enums.CaseInsensitive` | true | `--role admin` is `ADMIN`. |
+| `Flags.Enums.CaseInsensitive` | true | `--role admin` is `ADMIN`; `Choices` too. |
 | `Flags.Time.Relative` | true | Time and date arguments take ages: `7d` ago, `+7d` ahead. |
 | `Flags.FileRef` | `@` | `@path` reads a file in JSON flags and file arguments only; `""` turns it off. |
 | `Output.Default.TTY` | table for lists, json otherwise | Format on a terminal. |
@@ -247,7 +247,7 @@ The rest of `commandspec.List`, defaults set before the hooks.
 | `Output.ListStream` | true | `--all` in a pipe without `--jq`: NDJSON, not one array. |
 | `Output.Table.MaxColumns` | 8 | Most default columns; a hook's columns are not cut. |
 | `Output.Table.Time` | `relative` | Times in tables: `relative`, `local` or `rfc3339`. |
-| `Output.Formats` | none | Named [formats](#output-formats) for every command. |
+| `Output.Formats` | none | [Formats](#output-formats) for every command. |
 | `Output.YAML` | true | Offer `-o yaml`. |
 | `Secrets` | none, mask `••••••` | See [secrets](#secrets). |
 | `Paging` | page size 100, at most 10000 items | See [paging](#paging). |

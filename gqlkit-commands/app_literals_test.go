@@ -93,7 +93,7 @@ func TestChoicesHoldByEveryWayIn(t *testing.T) {
 		good    map[string]string // a value and the JSON it sends
 		bad     string
 	}{
-		"S": {[]string{"red", "blue"}, map[string]string{"red": `"red"`}, "green"},
+		"S": {[]string{"Red", "blue"}, map[string]string{"Red": `"Red"`, "RED": `"Red"`, "Blue": `"blue"`}, "green"},
 		"I": {[]string{"1", "2"}, map[string]string{"1": `1`, "02": `2`, " 2": `2`}, "9"},
 		"F": {[]string{"0.5", "1"}, map[string]string{".5": `0.5`, "1.0": `1.0`}, "0.7"},
 		"E": {[]string{"FICTION"}, map[string]string{"fiction": `"FICTION"`}, "HISTORY"},

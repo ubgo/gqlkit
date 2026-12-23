@@ -498,7 +498,7 @@ What a handler gets:
 |---|---|
 | `c.Args` | Positional arguments (before `--`); a replaced or wrapped command's from words or flags. |
 | `c.Passthrough` | Everything after `--`, with `Passthrough: true`. |
-| `c.Flags.String(name)`, `.Bool(name)`, `.Int(name)`, `.Strings(name)`, `.Duration(name)`, `.Changed(name)` | Its flags; unknown: zero value. `.Duration` reads a `duration` flag (`90m`, `7d`, `2w`). |
+| `c.Flags.String(name)`, `.Bool(name)`, `.Int(name)`, `.Strings(name)`, `.Duration(name)`, `.Changed(name)` | Its flags; unknown: zero value. A `duration` flag takes a Go duration (`90m`, `500ms`, `0`), `7d` or `2w`. |
 | `c.Stdin`, `c.Stdout`, `c.Stderr` | The app's streams. |
 | `c.Context` | The run's `context.Context`; cancelled on Ctrl-C (`c.Print` still prints). |
 | `c.Name()` | The command's name. |

@@ -65,14 +65,35 @@ func readingChanges(old, cur *commandspec.List, set *changeSet) {
 	}) {
 		set.breaks(ChangeValues, "commas split the values of %s, was %s", commaText(now.Lists.Comma), commaText(was.Lists.Comma))
 	}
-	if off(was.Enums.CaseInsensitive, now.Enums.CaseInsensitive) && reads(func(_ *commandspec.List, a *commandspec.Arg) bool { return a.Kind == commandspec.ArgEnum }) {
-		set.breaks(ChangeValues, "enum values are taken only in the schema's case")
+	if off(was.Enums.CaseInsensitive, now.Enums.CaseInsensitive) && (reads(hasWords) || customChoices(old) && customChoices(cur)) {
+		set.breaks(ChangeValues, "enum values and choices are taken only in the case help shows")
 	}
 	if off(was.Time.Relative, now.Time.Relative) && reads(func(_ *commandspec.List, a *commandspec.Arg) bool {
 		return a.Kind == commandspec.ArgTime || a.Kind == commandspec.ArgDate
 	}) {
 		set.breaks(ChangeValues, "times are no longer taken as an age (7d)")
 	}
+}
+
+// hasWords is whether an argument takes one of some words: an enum's
+// values, or a text's Choices.
+func hasWords(_ *commandspec.List, a *commandspec.Arg) bool {
+	return a.Kind == commandspec.ArgEnum || a.Kind == commandspec.ArgString && len(a.Choices) > 0
+}
+
+// customChoices is whether a custom command's flag has Choices.
+func customChoices(l *commandspec.List) bool {
+	return slices.ContainsFunc(l.Commands, func(c *commandspec.Command) bool {
+		if c.Custom == nil {
+			return false
+		}
+		for _, f := range c.Custom.Flags {
+			if len(f.Choices) > 0 {
+				return true
+			}
+		}
+		return false
+	})
 }
 
 // splitsAt is whether a list flag's values are cut at their commas.
