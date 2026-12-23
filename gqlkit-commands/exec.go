@@ -460,7 +460,7 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 	if msg == "" {
 		msg = "Run " + c.Name + "?"
 	}
-	vars = redactVars(vars, cl.secretVars)
+	vars = inv.shown(vars, cl.secretVars)
 	all := map[string]any{}
 	for name := range commandspec.ConfirmNames(inv.list, c) {
 		all[name] = commandspec.NoValue

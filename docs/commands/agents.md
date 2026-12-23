@@ -1,6 +1,6 @@
 # Agents and scripts
 
-What a CI job, a script or an AI agent can rely on from every app's generated commands, by default. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
+What a CI job, a script or an AI agent can rely on from every generated command. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
 
 ## Before you start
 
@@ -34,7 +34,7 @@ The examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acm
 
 ## It never waits for input
 
-When stdin is not a terminal, nothing prompts: a needed prompt is exit 2, naming the flag to pass:
+Nothing prompts without a terminal on stdin, under `--json` or `-o json`, or in mask mode; a needed secret is exit 2, naming its flag:
 
 ```console
 $ acme echo < /dev/null
@@ -91,7 +91,7 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
-| 0 | `ok` | Success. | Read stdout. |
+| 0 | `ok` | Success, or stdout's reader left early. | Read stdout. |
 | 1 | `api_error` | The API refused the request, or the answer is not GraphQL. Also code `hook_failed` (an app hook failed) and `internal` (an app bug). | Read `message`. |
 | 2 | `usage` | A bad command line, a missing value, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
@@ -135,18 +135,18 @@ $ acme describe --llms | head -n 7
 
 Sign-in, the server address and the app's own flags are described by `acme --help`.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 ```
 
 The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` comes from the compiled list and `Mount` options: it matches the binary.
 
 ### Which llms.txt to publish
 
-Publish the generated `cmdlist/llms.txt` with the binary; an agent with the binary can read `describe --llms`. They agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and a run's mask mode.
+Publish the generated `cmdlist/llms.txt` with the binary, which prints it too (`describe --llms`). They agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and the mask mode.
 
 ## Preview with --dry-run
 
-`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`, not even for lookups. Secret variables are redacted; `confirm` holds the question a command would ask. URL and headers are not shown.
+`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`, even for lookups. Secret variables are redacted; `confirm` holds the question a command would ask. URL and headers are not shown.
 
 Each lookup a real run would send (a value's fallback, a `commands.Query` lookup in the app's `Value`, a list lookup) is listed under `lookups` with its `document`; the variable it fills carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 
@@ -155,7 +155,7 @@ $ acme todo complete-all --dry-run
 {"operation":"completeAllTodos","kind":"mutation","document":"mutation { completeAllTodos }","variables":{},"confirm":"Mark every todo done?"}
 ```
 
-Hooks do not run on a dry run; `--dry-run` ignores `--jq`.
+A dry run runs no hooks and ignores `--jq`.
 
 ## Secrets
 
@@ -170,8 +170,8 @@ Whatever the hooks set:
 - **One reader of stdin.** Two stdin readers (`--<flag>-stdin`, `-`) are exit 2 before either reads.
 - **No secret in errors.** Errors never quote a secret or any other value.
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's printed answer too, unless `--show-secrets` is given ([settings](output.md#step-7--mark-secret-answer-fields)).
-- **A mask mode for agents.** A `SecretsShow` command (an export) prints real values. An app can offer a mode an agent switches on (an `ACME_AGENT=1` variable) through `Options.MaskSecrets`: then every secret field prints as the mask, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
-- **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
+- **A mask mode for agents.** A `SecretsShow` command (an export) prints real values. An app can offer a mode an agent switches on (`ACME_AGENT=1`) through `Options.MaskSecrets`: then every secret field prints as the mask, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
+- **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]` (`api graphql`'s too), unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
 - **Tokens are the app's.** The runner never reads, stores or prints one; offer no token flag.
 
 ## Calls the commands do not cover
@@ -200,7 +200,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 
 ## Pitfalls
 
-- **A pseudo-terminal is a terminal.** A harness that runs commands in a pty gets tables, indented JSON and a human error line first. Pass `--json` and read stderr's last line.
+- **A pseudo-terminal is a terminal.** A harness's pty gets tables, indented JSON, prompts and a human error line first; pass `--json` (no prompts then) and read stderr's last line.
 - **`--jq` with `-o table`.** Results print as JSON unless a format is named; under `-o table` a plain result prints alone, objects go through the columns (exit 12 when unreadable).
 - **Exit 11 still prints data.** On `partial`, stdout holds the data and stderr the error.
 

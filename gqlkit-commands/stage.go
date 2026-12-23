@@ -65,6 +65,7 @@ func (inv *invocation) stageFor(c *commandspec.Command, list bool) (*stage, erro
 			return nil, inv.jqError(err)
 		}
 	}
+	inv.jsonNamed = inv.jsonNamed || !f.byDefault && f.def.Kind == commandspec.FormatJSON
 	return &stage{inv: inv, c: c, f: f}, nil
 }
 
@@ -111,13 +112,27 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 // the command's own format flag (named, its value) and -o, or either and
 // --json, which is -o json. One of them would be dropped silently.
 func (inv *invocation) formatFlagsAgree(c *commandspec.Command, named string) error {
+	output := inv.withShort(inv.flagName(commandspec.FlagOutput))
 	if named != "" && inv.g.output != "" && named != inv.g.output {
-		return usage("--%s and %s choose different formats; pass one of them", specText(c.Output.FormatFlag), specText(inv.flagName(commandspec.FlagOutput)))
+		return usage("%s and %s choose different formats; pass one of them", inv.withShort("--"+c.Output.FormatFlag), output)
 	}
 	if picked := cmp.Or(named, inv.g.output); inv.g.json && picked != "" && picked != commandspec.FormatJSON {
-		return usage("%s and the other format flag choose different formats; pass one of them", specText(inv.flagName(commandspec.FlagJSON)))
+		other := output
+		if named != "" {
+			other = inv.withShort("--" + c.Output.FormatFlag)
+		}
+		return usage("%s and %s choose different formats; pass one of them", specText(inv.flagName(commandspec.FlagJSON)), other)
 	}
 	return nil
+}
+
+// withShort is a flag as the running command mounted it ("--output")
+// with its short form when it has one ("--output (-o)").
+func (inv *invocation) withShort(flag string) specText {
+	if f := inv.cmd.Flags().Lookup(strings.TrimPrefix(flag, "--")); f != nil && f.Shorthand != "" {
+		return specText(flag) + " (-" + specText(f.Shorthand) + ")"
+	}
+	return specText(flag)
 }
 
 // jqError is the usage error of a --jq that fails: what went wrong, never
@@ -557,7 +572,7 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 	out.Set("operation", c.Field)
 	out.Set("kind", cl.kind)
 	out.Set("document", cl.doc)
-	out.Set("variables", redactVars(cl.vars, cl.secretVars))
+	out.Set("variables", inv.shown(cl.vars, cl.secretVars))
 	msg, need, err := inv.confirmMessage(c, cl)
 	if err != nil {
 		// The real run fails there too: the dry run says so.

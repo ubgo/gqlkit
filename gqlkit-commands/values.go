@@ -200,7 +200,7 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 	if data, ok := inv.answers[key]; ok {
 		return data, nil
 	}
-	ans, err := inv.send(&call{command: lookupCommand, kind: commandspec.KindQuery, doc: doc, vars: vars})
+	ans, err := inv.send(inv.admitRaw(lookupCommand, commandspec.KindQuery, doc, vars))
 	if err != nil {
 		return nil, err
 	}
@@ -257,7 +257,7 @@ func Query(ctx context.Context, document string, vars map[string]any) (json.RawM
 		return nil, internal("Query needs the context the runner gives Options.Value")
 	}
 	if q.inv.g.dryRun {
-		q.inv.lookups = append(q.inv.lookups, dryLookup{Value: q.value, Document: document, Variables: nonNil(vars)})
+		q.inv.lookups = append(q.inv.lookups, dryLookup{Value: q.value, Document: document, Variables: q.inv.shownRaw(document, nonNil(vars))})
 		return nil, ErrDryRun
 	}
 	data, err := q.inv.lookup(document, nonNil(vars))

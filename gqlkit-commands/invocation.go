@@ -38,6 +38,10 @@ type invocation struct {
 	stdin      *bufio.Reader // over the app's stdin, made on first use (reader)
 	stdinTaken part          // the input that read all of stdin, so a second one is refused
 	stdinText  string        // what it read
+	// jsonNamed is set when a flag named a JSON format (-o json, --json,
+	// the command's format flag): the output is for a program, so the run
+	// asks nothing (noInput).
+	jsonNamed bool
 	// seen is every value the run took in or got back, which no error
 	// line repeats (errors.go).
 	seen seen

@@ -533,7 +533,10 @@ type matrixRun struct {
 	jq, sel, dry bool
 	show, yes    bool
 	compact      bool // --json was given
-	args         []string
+	// ask: the run may prompt (a terminal on stdin, no JSON format named,
+	// the mask mode off); else a confirmation is exit 10 (blind test 4, E3).
+	ask  bool
+	args []string
 	// A confirmation with Match: whether its argument has a value, what
 	// the person types at the prompt ("" when nothing), and whether the
 	// right value was given (typed or --confirm).
@@ -578,6 +581,7 @@ func (c matrixCase) runner(l *commandspec.List, vars map[string]any, stdin strin
 	if c.is("format", "--json") && give(commandspec.FlagJSON) {
 		r.kind, r.compact, named = commandspec.FormatJSON, true, true
 	}
+	r.ask = c.is("terminal", "yes") && (!named || r.kind != commandspec.FormatJSON) && !c.is("mask-mode", "on")
 	r.jq = c.is("jq", "yes") && give(commandspec.FlagJQ, ".")
 	if r.jq && !named && r.kind == commandspec.FormatTable {
 		// --jq results have their own shape: a default table prints JSON.
@@ -598,7 +602,7 @@ func (c matrixCase) runner(l *commandspec.List, vars map[string]any, stdin strin
 		switch {
 		case c.is("confirm", "match-none"):
 			r.typed = "y"
-		case c.is("terminal", "yes") && stdin == "":
+		case r.ask && stdin == "":
 			// Typed at the prompt; stdin read by an input leaves none.
 			r.typed, r.matchOK = answer, c.is("confirm", "match")
 		default:
@@ -668,7 +672,7 @@ func (c matrixCase) exit(r matrixRun) int {
 		case !r.matchOK:
 			return commandspec.ExitConfirmationRequired
 		}
-	} else if c.asks() && !r.yes && c.is("terminal", "no") {
+	} else if c.asks() && !r.yes && !r.ask {
 		return commandspec.ExitConfirmationRequired
 	}
 	if fail == "null" {
@@ -841,9 +845,9 @@ func (c matrixCase) run(t *testing.T, schema *ast.Schema, sdl string) (*commandg
 	args, stdin, vars := c.line(l)
 	r := c.runner(l, vars, stdin)
 	switch {
-	case c.is("terminal", "yes") && stdin == "" && r.typed != "":
+	case r.ask && stdin == "" && r.typed != "":
 		stdin = r.typed + "\n"
-	case c.is("terminal", "yes") && stdin == "":
+	case r.ask && stdin == "":
 		stdin = "y\n"
 	}
 	var hookSaw []string

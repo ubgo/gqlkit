@@ -59,6 +59,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		return nil, err
 	}
 	text = trimNewline(text)
+	inv.seen.secret(text)
 	if strings.TrimSpace(text) == "" {
 		return nil, usage("--%s read nothing (or only spaces); give the variable's value on stdin", specText(commandspec.APIFlagVarStdin))
 	}
@@ -81,6 +82,16 @@ func varValue(q *ast.QueryDocument, name, text string) any {
 		return x
 	}
 	return text
+}
+
+// admitRaw is the way in of a document written by hand: api graphql,
+// Ctx.Query, a resolver's or a value's lookup. Its call's secret
+// variables are the ones the document passes to a secret argument or
+// input field (secretVariables), which --dry-run and hooks show as
+// [redacted].
+func (inv *invocation) admitRaw(command, kind, doc string, vars map[string]any) *call {
+	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
+	return &call{command: command, kind: kind, doc: doc, vars: vars, secretVars: secretVariables(inv.list, q).names()}
 }
 
 // secretUse is a secret argument of the list a document's variable is
@@ -118,23 +129,17 @@ func (s secretVars) of(k string, x any) *secretUse {
 
 // secretVariables finds, in each operation of q, the variables passed to
 // a root field's argument that the list's command for that field marks
-// secret: as the argument, as a field of an input-object literal, or as
-// a whole input object with secret fields.
+// secret: as the argument, as a field of an input-object literal at any
+// depth or an item of a list, or as a whole input object with secret
+// fields. Root fields selected through fragments count.
 func secretVariables(list *commandspec.List, q *ast.QueryDocument) secretVars {
 	out := secretVars{}
 	if q == nil {
 		return out
 	}
 	for _, op := range q.Operations {
-		for _, sel := range op.SelectionSet {
-			f, ok := sel.(*ast.Field)
-			if !ok {
-				continue
-			}
-			for _, c := range list.Commands {
-				if c.Field != f.Name || c.Document == "" || commandKind(c) != string(op.Operation) {
-					continue
-				}
+		for _, f := range rootFields(q, op.SelectionSet, map[string]bool{}) {
+			for _, c := range commandsOfField(list, f.Name, string(op.Operation)) {
 				for _, a := range f.Arguments {
 					walkVariables(a.Value, a.Name, func(path, variable string) {
 						u := secretUse{cmd: c}
@@ -169,6 +174,10 @@ func walkVariables(v *ast.Value, path string, fn func(path, variable string)) {
 	case ast.ObjectValue:
 		for _, ch := range v.Children {
 			walkVariables(ch.Value, path+"."+ch.Name, fn)
+		}
+	case ast.ListValue:
+		for _, ch := range v.Children {
+			walkVariables(ch.Value, path, fn)
 		}
 	}
 }
@@ -231,4 +240,36 @@ func namesFragment(set ast.SelectionSet) bool {
 		}
 	}
 	return false
+}
+
+// rootFields are the root fields an operation selects, through inline
+// fragments and fragment spreads at the root.
+func rootFields(q *ast.QueryDocument, set ast.SelectionSet, seen map[string]bool) []*ast.Field {
+	var out []*ast.Field
+	for _, sel := range set {
+		switch s := sel.(type) {
+		case *ast.Field:
+			out = append(out, s)
+		case *ast.InlineFragment:
+			out = append(out, rootFields(q, s.SelectionSet, seen)...)
+		case *ast.FragmentSpread:
+			if f := q.Fragments.ForName(s.Name); f != nil && !seen[s.Name] {
+				seen[s.Name] = true
+				out = append(out, rootFields(q, f.SelectionSet, seen)...)
+			}
+		}
+	}
+	return out
+}
+
+// commandsOfField are the list's generated commands for a root field of
+// an operation kind.
+func commandsOfField(list *commandspec.List, field, kind string) []*commandspec.Command {
+	var out []*commandspec.Command
+	for _, c := range list.Commands {
+		if c.Field == field && c.Document != "" && commandKind(c) == kind {
+			out = append(out, c)
+		}
+	}
+	return out
 }

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
@@ -248,36 +247,4 @@ func (inv *invocation) unwrap(c *call, resp *Response) (any, error) {
 		return v, nil
 	}
 	return data, nil
-}
-
-// redactVars copies variables with the secret ones replaced. Keys of
-// secret are argument names: "value", or "input.password" inside an input
-// object variable.
-func redactVars(vars map[string]any, secret map[string]bool) map[string]any {
-	out := make(map[string]any, len(vars))
-	for k, v := range vars {
-		out[k] = output.Clone(v)
-	}
-	for name := range secret {
-		if obj, key, ok := varAt(out, name); ok {
-			obj[key] = redacted
-		}
-	}
-	return out
-}
-
-// varAt finds a variable, or a field inside an input-object one, by its
-// argument name: the object that holds it and its key there. ok is false
-// when it was not given.
-func varAt(vars map[string]any, name string) (obj map[string]any, key string, ok bool) {
-	parts := strings.Split(name, ".")
-	obj = vars
-	for _, p := range parts[:len(parts)-1] {
-		if obj, ok = obj[p].(map[string]any); !ok {
-			return nil, "", false
-		}
-	}
-	key = parts[len(parts)-1]
-	_, ok = obj[key]
-	return obj, key, ok
 }

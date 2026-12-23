@@ -3,7 +3,10 @@
 // as JSON so one binary serves every list) on a bare root command and
 // sends every request to TESTAPP_URL. The paging and robustness suites
 // build it and run it as a real binary against a server in the test
-// process.
+// process. TESTAPP_MASK=1 turns the app's mask mode on. A list that
+// declares the added commands "probe secret" (Ctx.ReadSecret, its stdin
+// flag token-stdin) or "probe confirm" (Ctx.Confirm) gets their handlers,
+// for the prompt suites on a pseudo-terminal.
 package main
 
 import (
@@ -32,10 +35,39 @@ func main() {
 		os.Exit(exitSetup)
 	}
 	root := &cobra.Command{Use: l.App.Name, Short: l.App.Summary}
-	app, err := commands.Mount(root, &l, commands.Options{Send: commands.HTTPSender(os.Getenv("TESTAPP_URL"), nil)})
+	opts := commands.Options{Send: commands.HTTPSender(os.Getenv("TESTAPP_URL"), nil)}
+	if os.Getenv("TESTAPP_MASK") == "1" {
+		opts.MaskSecrets = func() bool { return true }
+	}
+	app, err := commands.Mount(root, &l, opts)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "testapp:", err)
 		os.Exit(exitSetup)
 	}
+	probes(app, &l)
 	os.Exit(app.Run(os.Args[1:]))
+}
+
+// probes registers the handlers of the probe commands the list declares.
+func probes(app *commands.App, l *commandspec.List) {
+	handlers := map[string]commands.Handler{
+		"probe secret": func(c *commands.Ctx) error {
+			s, err := c.ReadSecret("Token:", "token-stdin")
+			if err != nil {
+				return err
+			}
+			return c.Print(map[string]any{"length": len(s)})
+		},
+		"probe confirm": func(c *commands.Ctx) error {
+			if err := c.Confirm("Go ahead?"); err != nil {
+				return err
+			}
+			return c.Print(map[string]any{"confirmed": true})
+		},
+	}
+	for _, c := range l.Commands {
+		if h, ok := handlers[c.Name]; ok && c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
+			app.Handle(c.Name, h)
+		}
+	}
 }
