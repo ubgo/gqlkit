@@ -291,6 +291,7 @@ func (a *App) Run(args []string) int {
 			register()
 		}
 		inv.completions = nil
+		inv.noFileCompletion(root)
 	}
 	refuseUnknownHelp(root)
 	// cobra adds its completion command when it runs; added here, it and

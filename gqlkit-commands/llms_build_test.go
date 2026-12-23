@@ -2,7 +2,6 @@ package commands
 
 import (
 	"bytes"
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -58,13 +57,7 @@ func treeHook(m *commandgen.Model) error {
 func llmsMounted(t *testing.T, root *cobra.Command, list []byte, flags map[string]FlagName, prefix string) string {
 	t.Helper()
 	var out bytes.Buffer
-	a, err := Mount(root, decodeList(t, list), Options{
-		Send: func(context.Context, *cobra.Command, Request) (*Response, error) { return &Response{}, nil }, Flags: flags, ClashPrefix: prefix,
-		Stdout: &out, Stderr: &out, Stdin: strings.NewReader(""), Terminal: &Terminal{},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	a := mountQuiet(t, root, list, flags, prefix, &out)
 	for _, name := range []string{"item stats", "catalog sync", "debug dump"} {
 		a.Handle(name, func(*Ctx) error { return nil })
 	}

@@ -19,6 +19,8 @@ func (inv *invocation) describeCommand() *cobra.Command {
 		Short: "Describe every command (or one) for people and AI agents",
 		Long:  "Describe every command, or one: a command of the list, a group, describe, api graphql or one of the app's own: flags, the runner flags each command takes, values, output, paging, exit codes. It prints JSON by default, indented on a terminal; --json prints it on one line. --llms prints the whole llms.txt page instead.",
 		Args:  cobra.ArbitraryArgs,
+		// The shell completes COMMAND word by word.
+		ValidArgsFunction: completeCommandPath,
 		RunE: func(cc *cobra.Command, args []string) error {
 			return inv.describe(strings.Join(args, " "), asJSON || inv.g.json, llms)
 		},

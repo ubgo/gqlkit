@@ -42,6 +42,7 @@ type Mutation {
   renewWidget(id: ID!, until: Date!): Widget
   touchWidget(id: ID!): Widget
   archiveWidget(id: ID!): Widget
+  attachWidget(id: ID!, path: String!): Widget
 }
 `
 
@@ -57,7 +58,7 @@ func mountedHook(m *commandgen.Model) error {
 	for field, name := range map[string]string{
 		"widgets": "widget list", "widget": "widget get", "gadgets": "gadget list", "shelves": "shelf list", "stats": "stats",
 		"createWidget": "widget create", "deleteWidget": "widget delete", "renewWidget": "widget renew",
-		"touchWidget": "widget touch", "archiveWidget": "widget archive",
+		"touchWidget": "widget touch", "archiveWidget": "widget archive", "attachWidget": "widget attach",
 	} {
 		if err := m.Rename(field, name); err != nil {
 			return err
@@ -83,6 +84,7 @@ func mountedHook(m *commandgen.Model) error {
 	m.Field("shelves").NoFlags = []string{commandspec.FlagNoHeaders, commandspec.FlagSelect}
 	m.Field("stats").Hidden = true
 	m.Field("createWidget").Arg("pin").Secret = true
+	m.Field("attachWidget").Arg("path").File = true
 	m.Add(&commandspec.Command{Name: "widget card", Kind: commandspec.KindCustom, Summary: "Print a widget's card", Custom: &commandspec.CustomSpec{
 		Mode: commandspec.ModeAdd, Positional: []string{"id"},
 		Flags: map[string]*commandspec.CustomFlag{
@@ -142,19 +144,28 @@ func mountedBuild(t *testing.T, flags map[string]FlagName, prefix string) (strin
 func mountedApp(t *testing.T, list []byte, flags map[string]FlagName, prefix string, args ...string) (*App, string) {
 	t.Helper()
 	var out bytes.Buffer
-	a, err := Mount(treeRoot(), decodeList(t, list), Options{
-		Send:  func(context.Context, *cobra.Command, Request) (*Response, error) { return &Response{}, nil },
-		Flags: flags, ClashPrefix: prefix,
-		Stdout: &out, Stderr: &out, Stdin: strings.NewReader(""), Terminal: &Terminal{},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	a := mountQuiet(t, treeRoot(), list, flags, prefix, &out)
 	mountedHandlers(a)
 	if code := a.Run(args); code != 0 {
 		t.Fatalf("%v: exit %d: %s", args, code, out.String())
 	}
 	return a, out.String()
+}
+
+// mountQuiet mounts list on root with the flag settings and clash
+// prefix, a Send that answers nothing, no terminal and out for both
+// output streams.
+func mountQuiet(t *testing.T, root *cobra.Command, list []byte, flags map[string]FlagName, prefix string, out *bytes.Buffer) *App {
+	t.Helper()
+	a, err := Mount(root, decodeList(t, list), Options{
+		Send:  func(context.Context, *cobra.Command, Request) (*Response, error) { return &Response{}, nil },
+		Flags: flags, ClashPrefix: prefix,
+		Stdout: out, Stderr: out, Stdin: strings.NewReader(""), Terminal: &Terminal{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
 }
 
 // aliasPaths are every path that reaches cc: each word its name or one of

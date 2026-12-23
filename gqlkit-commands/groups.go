@@ -216,6 +216,9 @@ func (inv *invocation) commandFor(c *commandspec.Command, leaf string) *cobra.Co
 		Args:    cobra.ArbitraryArgs,
 		Example: indentExamples(c.Examples),
 	}
+	if c.Custom == nil || c.Custom.Mode != commandspec.ModeAdd {
+		cmd.ValidArgsFunction = completeWords(c)
+	}
 	inv.ownCommandFlags(cmd, c, false)
 	command := c
 	cmd.RunE = func(cc *cobra.Command, args []string) error {

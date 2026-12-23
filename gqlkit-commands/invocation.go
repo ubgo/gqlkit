@@ -76,8 +76,16 @@ type invocation struct {
 // registers them when the shell asks for completions.
 func (inv *invocation) completeValues(cmd *cobra.Command, flag string, values []string) {
 	inv.completions = append(inv.completions, func() {
-		_ = cmd.RegisterFlagCompletionFunc(flag, cobra.FixedCompletions(values, cobra.ShellCompDirectiveNoFileComp))
+		registerCompletion(cmd, flag, cobra.FixedCompletions(values, cobra.ShellCompDirectiveNoFileComp))
 	})
+}
+
+// registerCompletion gives a flag its completion unless it has one; it is
+// called only for a completion request (completeValues, noFileCompletion).
+func registerCompletion(cmd *cobra.Command, flag string, fn cobra.CompletionFunc) {
+	if _, has := cmd.GetFlagCompletionFunc(flag); !has {
+		_ = cmd.RegisterFlagCompletionFunc(flag, fn)
+	}
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {

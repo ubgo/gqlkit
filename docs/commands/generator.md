@@ -316,7 +316,7 @@ m.Add(&commandspec.Command{
 | `CustomSpec` field | Meaning |
 |---|---|
 | `Mode` | `add` (a new command), `replace` or `wrap` (both set on a generated command; refused on any other). |
-| `Positional` | The words a new command takes, in order, for help and `describe`; more words are refused (exit 2) unless `MoreArgs` or `Passthrough`. Usage lines show them upper-case (`id` as `ID`, `orderId` as `ORDER_ID`), as a generated command's. |
+| `Positional` | The words a new command takes, in order, shown upper-case in help (`ID`); more words are refused (exit 2) unless `MoreArgs` or `Passthrough`. |
 | `MoreArgs` | A new command takes any number of words after its `Positional` ones. |
 | `Flags` | `map[string]*CustomFlag{Type (string, bool, int, strings, duration), Doc, Short, Required, Choices}`. The runner refuses a run without a `Required` flag or with a value outside `Choices` (exit 2) before the handler runs, completes `Choices` in the shell, and splits a `strings` value at commas as `Flags.Lists.Comma` says. |
 | `Passthrough` | Everything after `--` is handed over untouched. |

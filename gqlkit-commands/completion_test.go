@@ -54,8 +54,9 @@ func TestCompletionRegistersOnlyWhenAsked(t *testing.T) {
 	}
 }
 
-// Every flag completion goes through completeValues, so none is registered
-// with cobra at Mount.
+// Every flag completion goes through registerCompletion, which only a
+// completion request calls (completeValues, noFileCompletion), so none is
+// registered with cobra at Mount.
 func TestCompletionOnlyThroughCompleteValues(t *testing.T) {
 	t.Parallel()
 	files, err := filepath.Glob("*.go")
@@ -74,6 +75,6 @@ func TestCompletionOnlyThroughCompleteValues(t *testing.T) {
 		calls += strings.Count(string(src), ".RegisterFlagCompletionFunc(")
 	}
 	if calls != 1 {
-		t.Errorf("RegisterFlagCompletionFunc is called %d times; call it only in completeValues", calls)
+		t.Errorf("RegisterFlagCompletionFunc is called %d times; call it only in registerCompletion", calls)
 	}
 }
