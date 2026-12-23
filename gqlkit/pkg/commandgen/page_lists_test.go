@@ -153,9 +153,20 @@ type Query { list(limit: Int, offset: Int, page: Int, after: String): Page! }`
 		".rows": "", "[.rows[] | select(.live)]": "", ".rows | map(select(.live))": "", "[.rows[] | {id, tag: (.tags | join(\",\"))}]": "",
 		"[.rows[] | select(any(.tags[]; . == \"a\"))]": "", ".rows[:1]": "", ".groups[0].rows": "",
 		"[.rows[], .more[]]":                  "reads .rows and .more",
-		"[.groups[].rows[]]":                  "gives the items of lists inside a list (.groups[].rows)",
-		"[.groups[0].rows[] | select(.live)]": "gives the items of lists inside a list (.groups[].rows)",
-		"[.. | objects | select(.live)]":      "does not say which list",
+		"[.groups[].rows[]]":                  "gives more or fewer items by the length of .groups[].rows too",
+		"[.groups[0].rows[] | select(.live)]": "does not say which list",
+		// Lists joined to the rows, which add items or do not, whatever a test drops.
+		". as $p | [.rows[] | . + {more: $p.more}]":                    "",
+		"[.groups[] | {name, n: (.rows | length)}]":                    "",
+		"[.groups[] | {name, first: first(.rows[]).id}]":               "",
+		"[.groups[] | {day: (.name | fromdate), n: (.rows | length)}]": "",
+		"[.rows[]] + .more": "gives more or fewer items by the length of .more too",
+		"[.groups[] | if .name == \"a\" then . elif .name == \"b\" then .rows[] else . end]": "gives more or fewer items by the length of .groups[].rows too",
+		"[.groups[] | .rows | map(select(.live))[] | {id}]":                                  "gives more or fewer items by the length of .groups[].rows too",
+		"[.groups[] | [.rows[:9][] | {id}]] | flatten":                                       "gives more or fewer items by the length of .groups[].rows too",
+		"[.groups[] | .name as $n | .rows[] | {id, n: ($n | ltrimstr(\"x\") | tonumber)}]":   "gives more or fewer items by the length of .groups[].rows too",
+		".groups[0].rows | unique_by(.id)":                                                   "does not say which list",
+		"[.. | objects | select(.live)]":                                                     "does not say which list",
 	} {
 		for name, spec := range styles {
 			spec.Items = items

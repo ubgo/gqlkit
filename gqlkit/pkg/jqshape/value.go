@@ -42,6 +42,8 @@ type Value struct {
 	Lacks func(name string) string
 	// Fields are the names Field knows, where they are all of them.
 	Fields func() []string
+	// Keys are the names a sample of the object has (CountedBy).
+	Keys func() []string
 	// Enum are the only texts the value can be, of the enum type Type.
 	Enum []string
 	// Scalar is one plain value of a kind only the answer tells: an ID,
