@@ -574,7 +574,7 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 	}
 	out.Set("operation", c.Field)
 	out.Set("kind", cl.kind)
-	out.Set("document", cl.doc)
+	out.Set("document", inv.shownDocument(cl.doc))
 	out.Set("variables", inv.shown(cl.vars, cl.secretVars))
 	msg, need, err := inv.confirmMessage(c, cl)
 	if err != nil {

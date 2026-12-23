@@ -179,7 +179,7 @@ Whatever the hooks set:
 - **No secret in errors.** Errors never quote a secret or any other value.
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's print, unless `--show-secrets` ([settings](output.md#step-7--mark-secret-answer-fields)).
 - **A mask mode for agents.** An app can offer a mode an agent switches on (`ACME_AGENT=1`) through `Options.MaskSecrets`: every secret field then prints masked, over `--show-secrets` and `SecretsShow` (an export's real values) ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
-- **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
+- **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables, and [secrets in a document](input.md#secrets-in-a-document), as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
 - **Tokens are the app's.** The runner never reads, stores or prints one.
 
 ## Calls the commands do not cover
@@ -191,7 +191,7 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` repeats (each name once; text for a `String` or `ID` variable, else JSON if it parses; built-in and input types are checked); a secret argument's takes `--var-stdin NAME`. `--file` reads it from a file or `-`. It asks nothing: a mutation runs unconfirmed.
+`--var NAME=VALUE` repeats (each name once; text for a `String` or `ID` variable, else JSON if it parses; built-in and input types are checked); a secret argument's takes `--var-stdin NAME`, never `--query`. `--file` reads it from a file or `-`. A mutation runs unconfirmed.
 
 An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 

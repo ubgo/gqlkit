@@ -27,7 +27,7 @@ var graphQLName = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
 // argv is visible to other users and shell history; --var-stdin takes it.
 func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []string, stdinVar string, fromStdin bool) (map[string]any, error) {
 	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
-	secrets := secretVariables(list, q)
+	secrets := secretsIn(list, q).vars
 	vars := map[string]any{}
 	for _, kv := range raw {
 		k, v, ok := strings.Cut(kv, "=")
@@ -146,11 +146,15 @@ func varValue(q *ast.QueryDocument, name, text string) any {
 // admitRaw is the way in of a document written by hand: api graphql,
 // Ctx.Query, a resolver's or a value's lookup. Its call's secret
 // variables are the ones the document passes to a secret argument or
-// input field (secretVariables), which --dry-run and hooks show as
-// [redacted].
+// input field (secretsIn), which --dry-run and hooks show as [redacted];
+// a secret written into the document's text is known as secret from here.
 func (inv *invocation) admitRaw(command, kind, doc string, vars map[string]any) *call {
 	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
-	return &call{command: command, kind: kind, doc: doc, vars: vars, secretVars: secretVariables(inv.list, q).names()}
+	secrets := secretsIn(inv.list, q)
+	for _, l := range secrets.literals {
+		inv.seen.secret(l.raw)
+	}
+	return &call{command: command, kind: kind, doc: doc, vars: vars, secretVars: secrets.vars.names()}
 }
 
 // secretUse is a secret argument of the list a document's variable is
@@ -184,61 +188,6 @@ func (s secretVars) of(k string, x any) *secretUse {
 		}
 	}
 	return nil
-}
-
-// secretVariables finds, in each operation of q, the variables passed to
-// a root field's argument that the list's command for that field marks
-// secret: as the argument, as a field of an input-object literal at any
-// depth or an item of a list, or as a whole input object with secret
-// fields. Root fields selected through fragments count.
-func secretVariables(list *commandspec.List, q *ast.QueryDocument) secretVars {
-	out := secretVars{}
-	if q == nil {
-		return out
-	}
-	for _, op := range q.Operations {
-		for _, f := range rootFields(q, op.SelectionSet, map[string]bool{}) {
-			for _, c := range commandsOfField(list, f.Name, string(op.Operation)) {
-				for _, a := range f.Arguments {
-					walkVariables(a.Value, a.Name, func(path, variable string) {
-						u := secretUse{cmd: c}
-						for _, arg := range c.Args {
-							switch {
-							case arg.Name == path:
-								u.arg = arg
-							case arg.Secret && strings.HasPrefix(arg.Name, path+"."):
-								u.fields = append(u.fields, &commandspec.Arg{Name: arg.Name, Field: strings.TrimPrefix(arg.Name, path+"."), Secret: true})
-							}
-						}
-						if u.arg != nil && u.arg.Secret || len(u.fields) > 0 {
-							out[variable] = append(out[variable], u)
-						}
-					})
-				}
-			}
-		}
-	}
-	return out
-}
-
-// walkVariables calls fn with each variable in an argument's value and
-// its path from the argument (input.token for {token: $t}).
-func walkVariables(v *ast.Value, path string, fn func(path, variable string)) {
-	if v == nil {
-		return
-	}
-	switch v.Kind {
-	case ast.Variable:
-		fn(path, v.Raw)
-	case ast.ObjectValue:
-		for _, ch := range v.Children {
-			walkVariables(ch.Value, path+"."+ch.Name, fn)
-		}
-	case ast.ListValue:
-		for _, ch := range v.Children {
-			walkVariables(ch.Value, path, fn)
-		}
-	}
 }
 
 // admitSelect checks --select (label is the flag as mounted): exactly one

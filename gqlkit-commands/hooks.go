@@ -20,7 +20,8 @@ const (
 
 // HookCtx is what a hook sees. A before hook runs ahead of the app's Send: it
 // may change Variables (other than redacted secret ones, which stay
-// as they are unless it was registered with NeedsSecrets). An after hook runs on
+// as they are unless it was registered with NeedsSecrets). Document is for
+// reading, its secrets redacted the same way. An after hook runs on
 // the answer: Data may be replaced and Errors read.
 type HookCtx struct {
 	Phase     Phase
@@ -70,12 +71,14 @@ func globMatch(glob, name string) bool { return commandspec.GlobMatch(glob, name
 // variables and keeps their changes, except to a secret the hook did not
 // see (it got [redacted]): that one keeps its real value, at the top
 // level, inside an input object or in a list's items. A hook without
-// NeedsSecrets sees the variables as --dry-run shows them (shownVars).
+// NeedsSecrets sees the document and the variables as --dry-run shows them
+// (shownDocument, shownVars).
 func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.Before, c.command) {
 		hc := &HookCtx{Phase: PhaseBefore, Command: c.command, Document: c.doc, Variables: redactVars(*vars, nil)}
 		var byValue [][]any
 		if !reg.secrets {
+			hc.Document = inv.shownDocument(c.doc)
 			hc.Variables, byValue = inv.shownVars(*vars, c.secretVars)
 		}
 		if err := reg.fn(hc); err != nil {
@@ -101,9 +104,9 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 // runAfterHooks runs the after hooks on the answer.
 func (inv *invocation) runAfterHooks(c *call, resp *Response) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.After, c.command) {
-		hc := &HookCtx{Phase: PhaseAfter, Command: c.command, Document: c.doc, Variables: inv.shown(c.vars, c.secretVars), Data: resp.Data, Errors: resp.Errors}
+		hc := &HookCtx{Phase: PhaseAfter, Command: c.command, Document: inv.shownDocument(c.doc), Variables: inv.shown(c.vars, c.secretVars), Data: resp.Data, Errors: resp.Errors}
 		if reg.secrets {
-			hc.Variables = redactVars(c.vars, nil)
+			hc.Document, hc.Variables = c.doc, redactVars(c.vars, nil)
 		}
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)

@@ -50,7 +50,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 	if inv.g.dryRun {
 		// Listed once per lookup the real run sends: the placeholder is
 		// cached as a real value is (a replaced command's Call reuses it).
-		inv.lookups = append(inv.lookups, dryLookup{Resolve: key, Document: r.Query, Variables: inv.shownRaw(r.Query, vars)})
+		inv.lookups = append(inv.lookups, dryLookup{Resolve: key, Document: inv.shownDocument(r.Query), Variables: inv.shownRaw(r.Query, vars)})
 		inv.resolved[key] = inv.standIn("resolved:" + key)
 		return inv.resolved[key], nil
 	}

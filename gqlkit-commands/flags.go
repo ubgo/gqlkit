@@ -337,7 +337,7 @@ type onceValue struct {
 func (o *onceValue) Set(s string) error {
 	switch {
 	case !o.given:
-	case o.Value.Type() == boolType && sameSwitch(o.text, s):
+	case o.Type() == boolType && sameSwitch(o.text, s):
 		return nil
 	default:
 		return givenTwice{}

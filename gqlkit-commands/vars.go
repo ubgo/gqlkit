@@ -79,22 +79,8 @@ type gathered struct {
 // the person gave, what the object given whole says, where the list says it
 // comes from, its default.
 func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspec.Arg) error {
-	if x, ok := g.preset[a.Name]; ok {
-		// A Call variable follows the flag rules (case-insensitive enums,
-		// choices, kinds), as the flag would.
-		x, err := inv.admit(a, inValue{way: inData, data: x, label: specText(a.Name)})
-		if err != nil {
-			return err
-		}
-		setVar(g.vars, a, x)
-		g.gave[a.Var] = g.gave[a.Var] || a.Field == ""
-		g.sized = g.sized || a.Global != ""
-		return nil
-	}
-	if x, ok := baseValue(g.base, g.preset, c, a); ok {
-		setVar(g.vars, a, x)
-		g.sized = g.sized || a.Global != "" && g.base.sized
-		return nil
+	if done, err := inv.gatherCalled(g, c, a); done || err != nil {
+		return err
 	}
 	val, has, err := inv.givenValue(g.fs, a, g.positional, g.args)
 	if has && a.Field == "" {
@@ -123,6 +109,29 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 		setVar(g.vars, a, val)
 	}
 	return nil
+}
+
+// gatherCalled puts in the value a Ctx.Call variable, or the run it stands
+// in for (base), gives argument a; done says there was one.
+func (inv *invocation) gatherCalled(g *gathered, c *commandspec.Command, a *commandspec.Arg) (done bool, err error) {
+	if x, ok := g.preset[a.Name]; ok {
+		// A Call variable follows the flag rules (case-insensitive enums,
+		// choices, kinds), as the flag would.
+		x, err := inv.admit(a, inValue{way: inData, data: x, label: specText(a.Name)})
+		if err != nil {
+			return false, err
+		}
+		setVar(g.vars, a, x)
+		g.gave[a.Var] = g.gave[a.Var] || a.Field == ""
+		g.sized = g.sized || a.Global != ""
+		return true, nil
+	}
+	if x, ok := baseValue(g.base, g.preset, c, a); ok {
+		setVar(g.vars, a, x)
+		g.sized = g.sized || a.Global != "" && g.base.sized
+		return true, nil
+	}
+	return false, nil
 }
 
 // baseValue is a's value in base, unless preset gives a's variable (the

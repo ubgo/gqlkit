@@ -105,7 +105,7 @@ stderr:
   | {"code":"usage","message":"api graphql: the rows have no plain fields to show in a table; use -o json","exit":2}
 
 ## B3: a mutation through api graphql -o table
-$ acme api graphql --query 'mutation { setApiKey(id:"u1", key:"not-secret") { id } }' -o table
+$ acme api graphql --query 'mutation { setApiKey(id:"u1", key:null) { id } }' -o table
 exit: 2
 stderr:
   | {"code":"usage","message":"api graphql: the rows have no plain fields to show in a table; use -o json","exit":2}

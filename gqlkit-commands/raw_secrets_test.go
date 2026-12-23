@@ -34,6 +34,8 @@ type rawWay struct {
 	stdin string
 	doc   string
 	vars  map[string]any
+	// before is put before the secret read, in one text ("Bearer ").
+	before string
 }
 
 // Blind test 4, E1: a secret argument's value passed in a document
@@ -61,6 +63,7 @@ func TestRawDocumentsRedactSecretsLikeGeneratedOnes(t *testing.T) {
 		{name: "Ctx.Query whole input", args: []string{"probe", "query"}, doc: `mutation($in: Login!){ signIn(input: $in) }`, vars: map[string]any{"in": map[string]any{"user": "alice", "password": secret}}},
 		{name: "Ctx.Query through a fragment", args: []string{"probe", "query"}, doc: `query($m: String!){ note(text: "x") ...F } fragment F on Query { echo(message: $m) }`, vars: map[string]any{"m": secret}},
 		{name: "Ctx.ReadSecret to a plain argument", args: []string{"probe", "read", "--reason-stdin"}, stdin: secret + "\n", doc: `query($t: String){ note(text: $t) }`},
+		{name: "Ctx.ReadSecret in a longer text", args: []string{"probe", "read", "--reason-stdin"}, stdin: secret + "\n", doc: `query($t: String){ note(text: $t) }`, before: "Bearer "},
 	}
 	list := genList(t, rawSDL, commandgen.Hook(func(m *commandgen.Model) error {
 		m.App.Name = "acme"
@@ -68,10 +71,7 @@ func TestRawDocumentsRedactSecretsLikeGeneratedOnes(t *testing.T) {
 		m.Field("signIn").Arg("input.password").Secret = true
 		m.Hooks.Before = []commandspec.HookRef{{Hook: "spy", Commands: []string{"*"}}, {Hook: "insider", Commands: []string{"*"}}}
 		m.Hooks.After = []commandspec.HookRef{{Hook: "spy", Commands: []string{"*"}}, {Hook: "insider", Commands: []string{"*"}}}
-		m.Add(&commandspec.Command{Name: "probe query", Kind: commandspec.KindCustom, Summary: "Send a document", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
-		m.Add(&commandspec.Command{Name: "probe read", Kind: commandspec.KindCustom, Summary: "Read a secret and send it", Custom: &commandspec.CustomSpec{
-			Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{"reason-stdin": {Type: commandspec.CustomFlagBool}},
-		}})
+		addProbes(m)
 		// Lookups a dry run lists: a resolver whose document passes an app
 		// value to the secret argument, and a value whose function asks
 		// the server (commands.Query) with the secret.
@@ -101,14 +101,7 @@ func TestRawDocumentsRedactSecretsLikeGeneratedOnes(t *testing.T) {
 			}
 			return "", false, nil
 		}
-		e.setup = func(a *App) {
-			for _, h := range []string{"spy", "insider"} {
-				a.Hook(h, func(*HookCtx) error { return nil })
-			}
-			for _, c := range []string{"probe query", "probe read"} {
-				a.Handle(c, func(*Ctx) error { return nil })
-			}
-		}
+		e.setup = quietProbes
 		r := e.run("", append(strings.Fields(cmd), "--dry-run")...)
 		if r.code != 0 || e.sent != 0 || strings.Contains(r.stdout+r.stderr, secret) || !strings.Contains(r.stdout, `"lookups"`) || !strings.Contains(r.stdout, redacted) {
 			t.Errorf("%s --dry-run: exit %d, sent %d, stdout %s stderr %s; want the lookup listed with [redacted]", cmd, r.code, e.sent, r.stdout, r.stderr)
@@ -147,7 +140,7 @@ func TestRawDocumentsRedactSecretsLikeGeneratedOnes(t *testing.T) {
 					if err != nil {
 						return err
 					}
-					return c.Query(w.doc, map[string]any{"t": s}, nil)
+					return c.Query(w.doc, map[string]any{"t": w.before + s}, nil)
 				})
 			}
 			args := append([]string{}, w.args...)
@@ -196,10 +189,30 @@ func TestRawDocumentsRedactSecretsLikeGeneratedOnes(t *testing.T) {
 	}
 }
 
-// isShownRaw reports a call of inv.shownRaw.
-func isShownRaw(fn ast.Expr) bool {
+// addProbes adds the commands "probe query" and "probe read
+// --reason-stdin", whose handlers send a document.
+func addProbes(m *commandgen.Model) {
+	m.Add(&commandspec.Command{Name: "probe query", Kind: commandspec.KindCustom, Summary: "Send a document", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
+	m.Add(&commandspec.Command{Name: "probe read", Kind: commandspec.KindCustom, Summary: "Read a secret and send it", Custom: &commandspec.CustomSpec{
+		Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{"reason-stdin": {Type: commandspec.CustomFlagBool}},
+	}})
+}
+
+// quietProbes registers the hooks spy and insider and the addProbes
+// handlers, all doing nothing.
+func quietProbes(a *App) {
+	for _, h := range []string{"spy", "insider"} {
+		a.Hook(h, func(*HookCtx) error { return nil })
+	}
+	for _, c := range []string{"probe query", "probe read"} {
+		a.Handle(c, func(*Ctx) error { return nil })
+	}
+}
+
+// callsMethod reports a call of the method name (inv.shownRaw).
+func callsMethod(fn ast.Expr, name string) bool {
 	sel, ok := fn.(*ast.SelectorExpr)
-	return ok && sel.Sel.Name == "shownRaw"
+	return ok && sel.Sel.Name == name
 }
 
 // Blind test 4, E1 (structure): every request the runner builds carries
@@ -238,11 +251,16 @@ func TestEveryCallKnowsItsSecrets(t *testing.T) {
 			if id.Name == "dryLookup" {
 				for _, el := range lit.Elts {
 					kv, ok := el.(*ast.KeyValueExpr)
-					if k, isKey := kv.Key.(*ast.Ident); !ok || !isKey || k.Name != "Variables" {
+					k, isKey := kv.Key.(*ast.Ident)
+					if !ok || !isKey {
 						continue
 					}
-					if c, ok := kv.Value.(*ast.CallExpr); !ok || !isShownRaw(c.Fun) {
-						t.Errorf("%s lists a dry-run lookup's variables as given; pass them through shownRaw", fset.Position(lit.Pos()))
+					want := map[string]string{"Document": "shownDocument", "Variables": "shownRaw"}[k.Name]
+					if want == "" {
+						continue
+					}
+					if c, ok := kv.Value.(*ast.CallExpr); !ok || !callsMethod(c.Fun, want) {
+						t.Errorf("%s lists a dry-run lookup's %s as given; pass it through %s", fset.Position(lit.Pos()), k.Name, want)
 					}
 				}
 				return true

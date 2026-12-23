@@ -123,5 +123,11 @@ func (inv *invocation) apiDocument(query, file string) (string, error) {
 	if strings.TrimSpace(doc) == "" {
 		return "", usage("api graphql needs --query or --file")
 	}
-	return doc, utf8Text(input, doc)
+	if err := utf8Text(input, doc); err != nil {
+		return "", err
+	}
+	if query != "" {
+		return doc, inv.admitTypedDocument(doc)
+	}
+	return doc, nil
 }
