@@ -420,7 +420,7 @@ $ sed -n 11,13p invoices.ndjson
 {"id":"inv13","number":"INV-0013"}
 ```
 
-An error with no data on any page fails the run with that error's exit code. The exit codes are listed in [agents: exit codes](agents.md#exit-codes).
+An error with no data on any page fails the run with that error's exit code ([exit codes](agents.md#exit-codes)).
 
 ## The summary
 
@@ -435,7 +435,7 @@ An error with no data on any page fails the run with that error's exit code. The
 | `offset` | one of `Offset.Limit` (`limit`), one of `Offset.Offset` (`offset`, `skip`) | a list, or an object with one | a page shorter than asked |
 | `page` | `Page` (the page number) and optionally `Limit` (the page size), named by the hook | the items, plus `HasNext` or `TotalPages` | `HasNext` false, the last page by `TotalPages`, else a short page |
 
-Argument names may be input-object fields (`pagination.limit`). Each style needs its arguments and its answer. An answer with two lists (`warnings` or texts beside the items, or inside an object) does not say which holds the items: a style alone fails generation, and the hint lists them. Name `Items`. It may filter (`[.rows[] | select(.live)]`): the pages end, and the next offset is counted, by the rows the server sent, so the offset style, and `page` with only `Limit`, need an `Items` that reads one list.
+Argument names may be input-object fields (`pagination.limit`); a paged run fills them, so it never asks for the size, the position or an object that holds nothing else needed. Each style needs its arguments and its answer. An answer with two lists (`warnings` or texts beside the items, or inside an object) does not say which holds the items: a style alone fails generation, and the hint lists them. Name `Items`. It may filter (`[.rows[] | select(.live)]`): the pages end, and the next offset is counted, by the rows the server sent, so the offset style, and `page` with only `Limit`, need an `Items` that reads one list.
 
 ## How the flags combine
 
@@ -443,7 +443,7 @@ Argument names may be input-object fields (`pagination.limit`). Each style needs
 |---|---|
 | none | one, with the server's defaults; the answer printed as sent |
 | `--limit N` | as `--all --limit N`; no page asks for more than N |
-| `--all` | every page, `PageSize` a page (capped by `Max`), until the end, or `MaxItems` with exit 11 if more follow (one more request may ask) |
+| `--all` | every page, `PageSize` a page (capped by `Max`), until the end, or `MaxItems` with exit 11 if more follow |
 | `--all --limit N` | every page until N items, above `MaxItems` too |
 | the API's position (`--after`, `--offset`, `--page-no`), or its default | the run starts there; past the first page number, in the API's own page size |
 | the API's page size (`--first`, `--page-size`) | the run asks for that size (capped by `Max`) |
@@ -463,7 +463,7 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
   ```
 
 - **The page style must know its end.** Name `HasNext`, `TotalPages` or `Limit`, or generation fails: `Page reports: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end`.
-- **An API counting pages from 0 needs `Start: commandspec.Ptr(0)`;** left nil, page 0 is skipped.
+- **Pages from 0 need `Start: commandspec.Ptr(0)`,** or page 0 is skipped.
 - **A server that sends fewer items than asked, without saying so, ends offset paging early** (and page with only `Limit`): one that answers at most 50 when asked for 500 looks finished after one page. Set `Max`.
 - **One `--limit` can be two things.** On `customer list`, `--limit 100` reads one page of 100. A size in an input object's JSON (`--page-json '{"limit":20}'`) or from `Ctx.CallAll` stays the page size; `--limit` is then only the stop.
 - **A failing page in a pipe leaves earlier pages printed.** Check the exit code.

@@ -174,7 +174,7 @@ func (inv *invocation) admitGenerated(cc *cobra.Command, c *commandspec.Command,
 	}
 	p := &admitted{c: c, words: inv.positionalWords(cc, c, words)}
 	doc := ""
-	cl, err := inv.buildVars(cc, c, gen, nil, nil, func() (err error) {
+	cl, err := inv.buildVars(cc, c, gen, nil, nil, inv.pageRun(c), func() (err error) {
 		if doc, err = inv.document(c); err != nil {
 			return err
 		}

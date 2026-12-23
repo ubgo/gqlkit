@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -168,15 +169,23 @@ func (p *pager) startAt(vars map[string]any) {
 	}
 	switch {
 	case p.pageArg == nil || given:
-	case p.page > p.spec.FirstPage():
+	case p.page > p.spec.FirstPage() && !sizeNeeded(p.limitArg):
 		// Where page 3 starts depends on the size: the API's own, as
 		// where the page is asked for alone.
 		p.size = 0
+	case p.page > p.spec.FirstPage():
+		// The API's own is none: the list's.
 	default:
 		// A run of numbered pages has one size from its first page to its
 		// last.
 		p.size = min(p.size, p.max)
 	}
+}
+
+// sizeNeeded reports whether the API has no page size of its own for a field
+// of an input object, which is sent for the run's sake.
+func sizeNeeded(a *commandspec.Arg) bool {
+	return a != nil && a.Field != "" && a.Default == nil && strings.HasSuffix(a.Type, "!")
 }
 
 // position is where the run starts by argument a (an offset, a page number):
@@ -364,8 +373,13 @@ func (p *pager) vars(size int) map[string]any {
 	if p.limitArg != nil && size > 0 {
 		setVar(vars, p.limitArg, size)
 	}
-	if p.cursorArg != nil && p.cursor != nil {
-		setVar(vars, p.cursorArg, p.cursor)
+	if a := p.cursorArg; a != nil {
+		if whole := p.c.Whole(a.Var); a.Field != "" && whole != nil && whole.Needed() && vars[a.Var] == nil {
+			vars[a.Var] = map[string]any{} // the first page has no cursor yet
+		}
+		if p.cursor != nil {
+			setVar(vars, a, p.cursor)
+		}
 	}
 	if p.offsetArg != nil && p.spec.Style == commandspec.PagingOffset {
 		setVar(vars, p.offsetArg, p.offset)

@@ -41,7 +41,7 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 			known = withAwaited(g.vars, g.later)
 		}
 		if g.turn == turnGiven || len(g.later) < len(args) {
-			if err := inv.admitCall(c, known, g.flagged); err != nil {
+			if err := inv.admitGathered(g, c, known); err != nil {
 				return err
 			}
 		}

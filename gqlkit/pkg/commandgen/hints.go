@@ -101,7 +101,7 @@ func (g *generator) refusesPage(op *Operation, c *commandspec.Command, spec comm
 		// The other checks read the new document; the last one stays loaded.
 		q, bad := gqlparser.LoadQueryWithRules(g.schema, x.Document, nil)
 		if len(bad) > 0 {
-			errs = []error{bad}
+			errs = []error{errors.New(bad[0].Message)}
 			return
 		}
 		g.docs[x.Document] = q

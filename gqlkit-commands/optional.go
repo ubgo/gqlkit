@@ -181,7 +181,7 @@ func (inv *invocation) startObjects(g *gathered, c *commandspec.Command, open []
 		for _, a := range args {
 			setVar(vars, a, awaited{})
 		}
-		return vars, inv.admitCall(c, vars, g.flagged)
+		return vars, inv.admitGathered(g, c, vars)
 	}
 	// All of them, since two may need each other; else object by object, the
 	// rest again after each that fits.
@@ -284,8 +284,12 @@ func (inv *invocation) refuseTwice(g *gathered, c *commandspec.Command, pending 
 
 // flagsFor are the flags of the values that argument a's source still lacks
 // ("--ws with --project"), "" when it has none: those nothing else gives,
-// else those whose lookup found nothing.
+// else those whose lookup found nothing. A page size the runner's --limit
+// fills has that one.
 func (inv *invocation) flagsFor(a *commandspec.Arg) specText {
+	if a.Global != "" {
+		return specText(inv.flagName(a.Global))
+	}
 	var open, asked []specText
 	for _, name := range inv.sourceValues(a) {
 		v := inv.list.Values[name]

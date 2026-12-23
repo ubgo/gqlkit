@@ -14,9 +14,10 @@ import (
 // names; base (the variables of the run of the command a handler
 // replaces) gives the others it holds, as they were checked, so its
 // secrets and lookups are not read or sent again. The call it returns
-// lacks only its document. ready holds the caller's own checks of the run
+// lacks only its document. pages is how the caller pages it, nil for one
+// request. ready holds the caller's own checks of the run
 // (--select, the output format): they run before anything is looked up.
-func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args []string, preset map[string]any, base *call, ready func() error) (*call, error) {
+func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args []string, preset map[string]any, base *call, pages *pageRun, ready func() error) (*call, error) {
 	defer inv.now.hold(inv.app.now)()
 	vars := map[string]any{}
 	secret := map[string]bool{}
@@ -43,7 +44,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	slices.SortStableFunc(ordered, func(x, y *commandspec.Arg) int {
 		return boolInt(y.Kind == commandspec.ArgObject) - boolInt(x.Kind == commandspec.ArgObject)
 	})
-	g := &gathered{fs: fs, positional: positional, args: args, preset: preset, base: base, vars: vars, gave: map[string]bool{}, flagged: map[*commandspec.Arg]bool{}, sourced: map[*commandspec.Arg]bool{}, left: map[*commandspec.Arg]bool{}}
+	g := &gathered{pages: pages, secret: secret, fs: fs, positional: positional, args: args, preset: preset, base: base, vars: vars, gave: map[string]bool{}, flagged: map[*commandspec.Arg]bool{}, sourced: map[*commandspec.Arg]bool{}, left: map[*commandspec.Arg]bool{}}
 	for _, a := range ordered {
 		if a.Secret {
 			secret[a.Name] = true
@@ -65,6 +66,8 @@ type gathered struct {
 	base       *call
 	vars       map[string]any
 	sized      bool // call.sized
+	pages      *pageRun
+	secret     map[string]bool // call.secretVars
 	// gave are the input-object variables the person (or a Ctx.Call) gave
 	// whole: what the object holds wins over a field's Source and default.
 	gave map[string]bool
