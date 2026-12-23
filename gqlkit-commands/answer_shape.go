@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -16,10 +17,13 @@ import (
 // checked in answer_hooked.go): masks
 // follow the fields the document selected, so a string where an object was
 // asked for, or a key nobody asked for, would print every secret in it.
+// The first is refused; the second is dropped, as if the server had
+// answered what the document asks for (a fake in an app's tests often
+// answers whole rows).
 // What the document says is checked at every depth: a field with a
-// selection holds an object, a list of them or null, with no key but the
-// ones selected (by any fragment: which one applies to an object is not
-// known); __typename is text. The document does not say which fields are
+// selection holds an object, a list of them or null, and keeps no key but
+// the ones selected (by any fragment: which one applies to an object is
+// not known); __typename is text. The document does not say which fields are
 // lists, or what a leaf holds. For a generated command's own document the
 // list does: Command.Returns for the root field, Command.Answer below it.
 // Elsewhere (--select, a document written by hand) a leaf may hold
@@ -41,6 +45,8 @@ type answerNode struct {
 	// Command.Returns (checkType).
 	types *answerTypes
 	path  string
+	// dropped is set, for the whole tree, when check dropped a key.
+	dropped *bool
 }
 
 // answerTypes is a Command.Answer to look paths up in.
@@ -73,7 +79,7 @@ func (n *answerNode) kid(key string) *answerNode {
 			eachField(set, n.frags, func(f *ast.Field) {
 				k := n.kids[responseKey(f)]
 				if k == nil {
-					k = &answerNode{frags: n.frags, types: n.types, path: strings.TrimPrefix(n.path+"."+responseKey(f), ".")}
+					k = &answerNode{frags: n.frags, dropped: n.dropped, types: n.types, path: strings.TrimPrefix(n.path+"."+responseKey(f), ".")}
 					n.kids[responseKey(f)] = k
 				}
 				k.typename = f.Name == "__typename"
@@ -131,8 +137,6 @@ func responseKey(f *ast.Field) string {
 type misshape struct {
 	path      specText
 	got, want specText
-	// extra is a key of the object there that the document does not ask for.
-	extra *answerKey
 }
 
 // under puts a step before a misshape's path; nil stays nil.
@@ -191,14 +195,14 @@ func (n *answerNode) checkTyped(v any, levels int) *misshape {
 	return &misshape{got: valueKind(v), want: "an object"}
 }
 
-// checkObject checks every key of an object the document asks for.
+// checkObject checks every key of an object the document asks for, and
+// drops the others from it.
 func (n *answerNode) checkObject(o *output.Object) *misshape {
+	if o.Keep(func(key string) bool { return n.kid(key) != nil }) {
+		*n.dropped = true
+	}
 	for _, key := range o.Keys {
 		k := n.kid(key)
-		if k == nil {
-			extra := answerKey(key)
-			return &misshape{extra: &extra}
-		}
 		if m := k.check(o.Values[key]); m != nil {
 			return m.under(specText("").field(specText(key)))
 		}
@@ -266,7 +270,7 @@ func (c *call) docNode() *answerNode {
 	if err != nil {
 		return nil
 	}
-	n := &answerNode{frags: q.Fragments}
+	n := &answerNode{frags: q.Fragments, dropped: new(bool)}
 	for _, op := range q.Operations {
 		n.sets = append(n.sets, op.SelectionSet)
 	}
@@ -278,7 +282,8 @@ func (c *call) docNode() *answerNode {
 
 // admitAnswer decodes an answer's data and checks it against the request's
 // document and type; a wrong shape is exit 1 (api_error) naming the place
-// and the kinds, never a value. No data at all is null. n is the
+// and the kinds, never a value. A field the document does not ask for is
+// dropped, from resp.Data too. No data at all is null. n is the
 // document's node (nil: the server says what is wrong with the document).
 func admitAnswer(c *call, n *answerNode, resp *Response) (any, error) {
 	name := specText(c.command)
@@ -310,15 +315,17 @@ func admitAnswer(c *call, n *answerNode, resp *Response) (any, error) {
 		if m := n.check(data); m != nil {
 			return nil, wrongAnswer(name, m)
 		}
+		if *n.dropped {
+			if resp.Data, err = json.Marshal(data); err != nil {
+				return nil, failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "%s: the answer's data cannot be written as JSON", name)
+			}
+		}
 	}
 	return data, nil
 }
 
 // wrongAnswer is the error of an answer of the wrong shape.
 func wrongAnswer(name specText, m *misshape) error {
-	if m.extra != nil {
-		return failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "%s: the answer has the wrong shape: data%s has a field the request does not ask for%s", name, m.path, *m.extra)
-	}
 	return failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "%s: the answer has the wrong shape: data%s is %s where the request asks for %s", name, m.path, m.got, m.want)
 }
 

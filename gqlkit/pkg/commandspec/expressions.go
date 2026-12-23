@@ -89,13 +89,18 @@ func Expressions(l *List) []Expression {
 			add(at+"Confirm.When", c.Confirm.When)
 		}
 		if p := c.Paging; p != nil {
-			add(at+"Paging.Items", p.Items)
-			add(at+"Paging.Next", p.Next)
-			add(at+"Paging.HasNext", p.HasNext)
-			add(at+"Paging.TotalPages", p.TotalPages)
+			pagingPaths(at, p, add)
 		}
 	}
 	return out
+}
+
+// pagingPaths adds the paths of a command's paging.
+func pagingPaths(at string, p *PagingSpec, add func(where, text string, vars ...string)) {
+	add(at+"Paging.Items", p.Items)
+	add(at+"Paging.Next", p.Next)
+	add(at+"Paging.HasNext", p.HasNext)
+	add(at+"Paging.TotalPages", p.TotalPages)
 }
 
 // CheckExpressions parses every expression of the list (Expressions): a jq

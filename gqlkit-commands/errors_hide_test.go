@@ -206,8 +206,9 @@ func TestUnknownCommandHoldingASecret(t *testing.T) {
 }
 
 // A large message and a large secret, and an answer of many values, take
-// a moment, not minutes: the bound is far above what it takes (see
-// BenchmarkHide) and far below a search of each value in each form.
+// a moment, not minutes: the bound is far above what it takes (under a
+// second, see BenchmarkHide; 13 with -race on a small shared machine) and
+// far below a search of each value in each form.
 func TestHideIsFast(t *testing.T) {
 	t.Parallel()
 	const size, values = 1 << 18, 20000
@@ -222,7 +223,7 @@ func TestHideIsFast(t *testing.T) {
 	s.answers = []any{map[string]any{"x": many}}
 	start := time.Now()
 	got := s.known(nil, nil).scrub(msg)
-	if took := time.Since(start); took > 10*time.Second {
+	if took := time.Since(start); took > time.Minute {
 		t.Errorf("took %s", took)
 	}
 	if strings.Contains(got, secret[1000:1040]) || !strings.Contains(got, notShown) {

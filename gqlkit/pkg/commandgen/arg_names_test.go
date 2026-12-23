@@ -21,6 +21,11 @@ type Query { widget(widgetId: ID!, verbose: Boolean): W widgets(first: Int, afte
 type Mutation { deleteWidget(widgetId: ID!): Boolean! }`
 	const has = "no argument id; the command has widgetId, verbose"
 	const pageHas = "no argument id; the command has first, after"
+	cursorPage := func(limit, cursor string) func(*Model, *commandspec.Command) error {
+		return func(m *Model, c *commandspec.Command) error {
+			return m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: limit, Cursor: cursor, Next: ".next", Items: ".items"})
+		}
+	}
 	for _, tc := range []struct {
 		name string
 		hook func(m *Model) error
@@ -35,12 +40,8 @@ type Mutation { deleteWidget(widgetId: ID!): Boolean! }`
 			}
 			return m.Positional(c, "widgetId")
 		}), "Positional widget get: argument widgetId is filled by the value widget (Fill), so it takes no flag or word"},
-		{"Page Limit", on("widgets", func(m *Model, c *commandspec.Command) error {
-			return m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "id", Cursor: "after", Next: ".next", Items: ".items"})
-		}), "Page widgets: " + pageHas},
-		{"Page Cursor", on("widgets", func(m *Model, c *commandspec.Command) error {
-			return m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: "first", Cursor: "id", Next: ".next", Items: ".items"})
-		}), "Page widgets: " + pageHas},
+		{"Page Limit", on("widgets", cursorPage("id", "after")), "Page widgets: " + pageHas},
+		{"Page Cursor", on("widgets", cursorPage("first", "id")), "Page widgets: " + pageHas},
 		{"Page Offset", on("widgets", func(m *Model, c *commandspec.Command) error {
 			return m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "first", Offset: "id", Items: ".items"})
 		}), "Page widgets: " + pageHas},

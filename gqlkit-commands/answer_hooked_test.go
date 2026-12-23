@@ -173,7 +173,7 @@ func TestAfterHookSeesACheckedAnswer(t *testing.T) {
 		sees, says string
 	}{
 		{"wrong shape", `{"project":"x"}`, false, none, []string{"project"}, 1, "", "data.project is text"},
-		{"unselected field", `{"project":{"id":"1","note":"n"}}`, false, none, []string{"project"}, 1, "", "does not ask for (note)"},
+		{"unselected field", `{"project":{"id":"1","note":"n"}}`, false, none, []string{"project"}, 0, `{"project":{"id":"1"}}`, `{"id":"1"}`},
 		{"errors and a wrong shape", `{"project":"x"}`, true, none, []string{"project"}, 1, "null", "the server said no"},
 		{"errors and data", `{"project":{"id":"1"}}`, true, none, []string{"project"}, 11, `{"project":{"id":"1"}}`, "the server said no"},
 		{"written in place", `{"project":{"id":"1"}}`, false, inPlace, []string{"project"}, 0, `{"project":{"id":"1"}}`, `"id":"7"`},

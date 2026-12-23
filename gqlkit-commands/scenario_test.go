@@ -1297,6 +1297,7 @@ func (sc *scenario) cleaner(srv *scenServer, work string) func(string) string {
 		s = strings.ReplaceAll(s, srv.srv.URL, "«server»")
 		s = strings.ReplaceAll(s, work, "«tmp»")
 		s = closedRe.ReplaceAllString(s, "«closed»")
+		s = brokenAtRe.ReplaceAllString(s, "is not JSON (broken at «byte», text not shown)")
 		for _, m := range []map[string]string{sc.inSecrets, sc.outSecrets} {
 			for _, name := range sortedKeys(m) {
 				s = strings.ReplaceAll(s, m[name], "«"+name+"»")
@@ -1380,6 +1381,10 @@ var userinfoRe = regexp.MustCompile(`USERINFO\(([^,]*),([^)]*)\)`)
 
 // closedRe is the refused loopback address in an error.
 var closedRe = regexp.MustCompile(`127\.0\.0\.1:\d+`)
+
+// brokenAtRe is where broken JSON broke, which encoding/json says one byte
+// apart, or not at all, in different Go versions.
+var brokenAtRe = regexp.MustCompile(`is not JSON \((broken at byte \d+, )?text not shown\)`)
 
 // indent prefixes every line with "  | ", so blank lines and trailing
 // spaces show; a text without a final newline is marked.

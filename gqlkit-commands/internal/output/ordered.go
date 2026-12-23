@@ -46,6 +46,21 @@ func (o *Object) Set(k string, v any) {
 	o.Values[k] = v
 }
 
+// Keep drops every key keep does not report, and reports whether one was.
+func (o *Object) Keep(keep func(key string) bool) (dropped bool) {
+	kept := make([]string, 0, len(o.Keys))
+	for _, k := range o.Keys {
+		if keep(k) {
+			kept = append(kept, k)
+			continue
+		}
+		delete(o.Values, k)
+		dropped = true
+	}
+	o.Keys = kept
+	return dropped
+}
+
 // MarshalJSON writes the keys in order.
 func (o *Object) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer

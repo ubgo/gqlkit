@@ -172,7 +172,7 @@ $ probe opt
 + --j tru
   exit 2
   stderr:
-  | {"code":"usage","message":"--j takes JSON; what it got is not JSON (text not shown)","exit":2}
+  | {"code":"usage","message":"--j takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
 + --b yes
   exit 2
   stderr:
@@ -283,11 +283,11 @@ $ probe put --input-json
 + '{"i":3} {"i":4}'
   exit 2
   stderr:
-  | {"code":"usage","message":"--input-json takes JSON; what it got is not JSON (text not shown)","exit":2}
+  | {"code":"usage","message":"--input-json takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
 + '{"i":3'
   exit 2
   stderr:
-  | {"code":"usage","message":"--input-json takes JSON; what it got is not JSON (broken at byte 6, text not shown)","exit":2}
+  | {"code":"usage","message":"--input-json takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
 + '[]'
   exit 2
   stderr:
@@ -341,7 +341,7 @@ $ probe put --input-json
 $ probe put --input-json '{"s":"abcdef",x'
 exit: 2
 stderr:
-  | {"code":"usage","message":"--input-json takes JSON; what it got is not JSON (broken at byte 15, text not shown)","exit":2}
+  | {"code":"usage","message":"--input-json takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
 
 ## ok: --input-json from a file, a flag over it
 $ probe put --input-json @«tmp»/in.json --i 9

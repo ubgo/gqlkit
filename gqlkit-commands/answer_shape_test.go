@@ -264,38 +264,41 @@ func walkWrongPlace(t *testing.T, l *commandspec.List, formats []string, p wrong
 
 // extraAt are the places a key the request did not ask for may stand: the
 // command, a document that asks the same, the answer with @ where the key
-// goes, and the place as the error names it.
-var extraAt = []struct{ name, cmd, doc, data, at string }{
-	{"data", "project", "{ project { id } }", `{"project":{"id":"1"}@}`, "data has"},
-	{"object", "project", "{ project { id } }", `{"project":{"id":"1"@}}`, "data.project has"},
-	{"mutation", "rotate", "mutation { rotate { id } }", `{"rotate":{"id":"1"@}}`, "data.rotate has"},
-	{"list item", "projects", "{ projects { id } }", `{"projects":[{"id":"1"},{"id":"2"@}]}`, "data.projects[1] has"},
-	{"list of lists", "grid", "{ grid { id } }", `{"grid":[[{"id":"1"@}]]}`, "data.grid[0][0] has"},
-	{"nested object", "project", "{ project { team { id } } }", `{"project":{"team":{"id":"1"@}}}`, "data.project.team has"},
-	{"nested list item", "project", "{ project { team { keys { id } } } }", `{"project":{"team":{"keys":[{"id":"1"@}]}}}`, "data.project.team.keys[0] has"},
-	{"page", "page --all", "{ page { items { id } next } }", `{"page":{"items":[],"next":null@}}`, "data.page has"},
-	{"page item", "page --all", "{ page { items { id } next } }", `{"page":{"items":[{"id":"1"@}],"next":null}}`, "data.page.items[0] has"},
-	{"alias", "project --select mine:team{id}", "{ project { mine: team { id } } }", `{"project":{"mine":{"id":"1"@}}}`, "data.project.mine has"},
-	{"inline fragment", "node --select id,...on~Team{keys{id}}", "{ node { ... on Team { keys { id } } } }", `{"node":{"keys":[{"id":"1"@}]}}`, "data.node.keys[0] has"},
-	{"named fragment", "", "{ node { ...T } } fragment T on Team { ...K id } fragment K on Team { keys { ...I } } fragment I on Key { id }", `{"node":{"id":"1","keys":[{"id":"1"@}]}}`, "data.node.keys[0] has"},
-	{"JSON scalar", "blob", "{ blob }", `{"blob":{"id":"1"@}}`, ""},
-	{"JSON field", "project", "{ project { meta } }", `{"project":{"meta":{"id":"1","in":[{"a":1@}]}}}`, ""},
+// goes. free: it stands in a custom scalar, which may hold anything.
+var extraAt = []struct {
+	name, cmd, doc, data string
+	free                 bool
+}{
+	{"data", "project", "{ project { id } }", `{"project":{"id":"1"}@}`, false},
+	{"object", "project", "{ project { id } }", `{"project":{"id":"1"@}}`, false},
+	{"mutation", "rotate", "mutation { rotate { id } }", `{"rotate":{"id":"1"@}}`, false},
+	{"list item", "projects", "{ projects { id } }", `{"projects":[{"id":"1"},{"id":"2"@}]}`, false},
+	{"list of lists", "grid", "{ grid { id } }", `{"grid":[[{"id":"1"@}]]}`, false},
+	{"nested object", "project", "{ project { team { id } } }", `{"project":{"team":{"id":"1"@}}}`, false},
+	{"nested list item", "project", "{ project { team { keys { id } } } }", `{"project":{"team":{"keys":[{"id":"1"@}]}}}`, false},
+	{"page", "page --all", "{ page { items { id } next } }", `{"page":{"items":[],"next":null@}}`, false},
+	{"page item", "page --all", "{ page { items { id } next } }", `{"page":{"items":[{"id":"1"@}],"next":null}}`, false},
+	{"alias", "project --select mine:team{id}", "{ project { mine: team { id } } }", `{"project":{"mine":{"id":"1"@}}}`, false},
+	{"inline fragment", "node --select id,...on~Team{keys{id}}", "{ node { ... on Team { keys { id } } } }", `{"node":{"keys":[{"id":"1"@}]}}`, false},
+	{"named fragment", "", "{ node { ...T } } fragment T on Team { ...K id } fragment K on Team { keys { ...I } } fragment I on Key { id }", `{"node":{"id":"1","keys":[{"id":"1"@}]}}`, false},
+	{"JSON scalar", "blob", "{ blob }", `{"blob":{"id":"1"@}}`, true},
+	{"JSON field", "project", "{ project { meta } }", `{"project":{"meta":{"id":"1","in":[{"a":1@}]}}}`, true},
 }
 
-// extraKeys are keys no document above asks for, by whether the error
-// names them: a secret field of another type, one in another case, a plain
-// one, and server text that is no field's name.
-var extraKeys = map[string]bool{"secretKey": true, "TOKEN": true, "note": true, "a b\\n" + shapeSentinel: false}
+// extraKeys are keys no document above asks for: a secret field of another
+// type, one in another case, a plain one, and server text that is no
+// field's name.
+var extraKeys = []string{"secretKey", "TOKEN", "note", "a b\\n" + shapeSentinel}
 
-// TestUnselectedFieldIsRefused (class guard): a key the request did not
+// TestUnselectedFieldIsDropped (class guard): a key the request did not
 // ask for × every depth (the data, a root object, a mutation's, list
 // items, nested ones, a page and its items, under an alias and fragments)
 // × a value of every kind × a generated command, c.Call, c.CallAll,
-// c.Query and api graphql × every format × the mask mode, --show-secrets
-// off. It is exit 1, api_error, naming the place, with nothing printed and
-// no value in the line; masks follow what was asked for, so a secret among
-// such keys printed. Keys inside a custom scalar stay free.
-func TestUnselectedFieldIsRefused(t *testing.T) {
+// c.Query and api graphql × every format × the mask mode. The run is the
+// one of an answer without the key, to the byte: masks follow what was
+// asked for, so a secret among such keys would print. The after hook does
+// not see it either. Keys inside a custom scalar stay.
+func TestUnselectedFieldIsDropped(t *testing.T) {
 	t.Parallel()
 	l := wrongShapeList(t)
 	l.Secrets.Fields = append(l.Secrets.Fields, "Project.secretKey")
@@ -313,33 +316,31 @@ func TestUnselectedFieldIsRefused(t *testing.T) {
 					ways["call"] = append([]string{"calls"}, strings.Fields(strings.ReplaceAll(p.cmd, "--", ""))...)
 				}
 			}
+			saw := func(h *HookCtx) error {
+				if s := string(h.Data); !p.free && (strings.Contains(s, "note") || strings.Contains(s, "TOKEN") || strings.Contains(s, "secretKey") || strings.Contains(s, shapeSentinel)) {
+					t.Errorf("the after hook sees a field nobody asked for: %s", s)
+				}
+				return nil
+			}
 			for way, args := range ways {
-				for key, named := range extraKeys {
-					for kind, v := range wrongValues {
-						data := strings.ReplaceAll(p.data, "@", `,"`+key+`":`+v)
-						for _, f := range []string{"", "json", "yaml", "table", "self", "gofmt"} {
-							for _, mode := range []string{"", "tty", "mask"} {
-								run := slices.Clone(args)
-								if f != "" {
-									run = append(run, "-o", f)
-								}
-								r := runShape(t, l, data, nil, mode == "mask", mode == "tty", run...)
-								label := fmt.Sprintf("%s, %s: %q %s %q", way, kind, key, mode, run)
-								switch {
-								case r.code == commandspec.ExitUsage:
-								case p.at == "":
+				for _, f := range []string{"", "json", "yaml", "table", "self", "gofmt"} {
+					for _, mode := range []string{"", "tty", "mask"} {
+						run := slices.Clone(args)
+						if f != "" {
+							run = append(run, "-o", f)
+						}
+						want := runShape(t, l, strings.ReplaceAll(p.data, "@", ""), nil, mode == "mask", mode == "tty", run...)
+						for _, key := range extraKeys {
+							for kind, v := range wrongValues {
+								r := runShape(t, l, strings.ReplaceAll(p.data, "@", `,"`+key+`":`+v), saw, mode == "mask", mode == "tty", run...)
+								if p.free {
 									if strings.Contains(r.stderr, "wrong shape") {
-										t.Errorf("%s: refused inside a custom scalar: %s", label, r.stderr)
+										t.Errorf("%s, %s %s %q: refused inside a custom scalar: %s", way, kind, mode, run, r.stderr)
 									}
-								case r.code != commandspec.ExitAPIError || r.stdout != "":
-									t.Errorf("%s: exit %d %q %s, want exit 1 and nothing printed", label, r.code, r.stdout, r.stderr)
-								case strings.Contains(r.stderr, shapeSentinel) || strings.Contains(r.stderr, "41999"):
-									t.Errorf("%s: the error line holds a value: %s", label, r.stderr)
-								default:
-									e := r.errLine(t)
-									if e.Code != commandspec.CodeAPIError || !strings.Contains(e.Message, p.at) || strings.Contains(e.Message, "("+key+")") != named {
-										t.Errorf("%s: %s, want api_error naming %q (the key: %v)", label, r.stderr, p.at, named)
-									}
+									continue
+								}
+								if r.code != want.code || r.stdout != want.stdout || r.stderr != want.stderr {
+									t.Errorf("%s, %s: %q %s %q: exit %d %q %s, want what the answer without it gives: exit %d %q %s", way, kind, key, mode, run, r.code, r.stdout, r.stderr, want.code, want.stdout, want.stderr)
 								}
 							}
 						}

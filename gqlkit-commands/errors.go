@@ -150,26 +150,6 @@ func (w userWord) typedWords() []string { return []string{string(w)} }
 func (w userWord) withheld() part       { return userWord("") }
 func (w userWord) asValue() int         { return 1 }
 
-// answerKey is a key of an answer that the request did not ask for: the
-// server's text, so it is named (in brackets) only when it looks like a
-// field's name and no value of the run is that word.
-type answerKey string
-
-func (a answerKey) partText() string {
-	if !fieldNameShape.MatchString(string(a)) {
-		return ""
-	}
-	return " (" + string(a) + ")"
-}
-
-func (a answerKey) typedWords() []string { return []string{string(a)} }
-func (a answerKey) withheld() part       { return answerKey("") }
-func (a answerKey) asValue() int         { return 0 }
-
-// fieldNameShape is what a GraphQL field's name looks like, at most 40
-// long.
-var fieldNameShape = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,39}$`)
-
 // commandWordShape is what a command name looks like: lower-case letters,
 // digits and hyphens, starting with a letter, at most 32 long. Such a
 // word may be named back; it is the only kind of typed word that may.
