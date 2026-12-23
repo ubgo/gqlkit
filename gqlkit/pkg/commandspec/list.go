@@ -86,6 +86,23 @@ func (t *InputType) Field(name string) *InputField {
 	return nil
 }
 
+// fieldAt is the input field at a dotted path of the input object type typ,
+// nil where List.Inputs does not say.
+func (l *List) fieldAt(typ, path string) *InputField {
+	var f *InputField
+	for _, name := range strings.Split(path, ".") {
+		t := l.Inputs[NamedType(typ)]
+		if t == nil {
+			return nil
+		}
+		if f = t.Field(name); f == nil {
+			return nil
+		}
+		typ = f.Type
+	}
+	return f
+}
+
 // NamedType is the type name of a GraphQL type: "ShelfInput" of
 // "[ShelfInput!]!".
 func NamedType(typ string) string { return strings.Trim(typ, "[]!") }

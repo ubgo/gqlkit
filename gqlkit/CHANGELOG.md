@@ -102,6 +102,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - Generation (and `Mount`) refuses a `Default` a hook sets, or a value's `Default` that fills an argument, when the argument's flag would refuse it: a text that is no time, a value the enum does not have, `ten` for a whole number, null in a list that takes none. It names the setting. Who hit it: every plain run of every person failed at the API, also after the schema dropped an enum value the default named (blind test 6, H2).
 - Generation (and `Mount`) refuses two of `Bool`, `Invert` and `File` on one argument: each says how its flag is read, and one of them did nothing without a word.
 - Generation refuses `Choices` on an argument they cannot limit (a bool, JSON, an input object, a file), a choice that is no value of the argument's kind, and one the enum does not have (blind test 6, H3).
+- A field with a schema default is no longer called required. `cols: [C!]! = []` had "required when oc is given" in help, `describe` and `llms.txt` (an empty list read as no default, as did a number past int64), so a caller passed a flag it did not need. A non-null argument or object that has a default itself (`in: In! = {must: 1}`) no longer makes `--in-must` required: the runner refused a call the server takes. A field flag whose object lost its whole flag in a hook says when it is required, as the runner checks it (blind test 7, I1).
 
 ## [0.14.4] — 2026-12-23
 
