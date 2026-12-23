@@ -44,8 +44,15 @@ type List struct {
 	// field left out and null where the type takes none are exit 2.
 	// The generator fills it after the hooks, from the schema; a type it
 	// does not hold is checked only at the fields that have flags.
-	Inputs   map[string]*InputType `json:"inputs,omitempty"`
-	Commands []*Command            `json:"commands"`
+	Inputs map[string]*InputType `json:"inputs,omitempty"`
+	// Outputs are the GraphQL types of the fields the commands' documents
+	// ask for, by object type and field ("Boat": {"label": "String!"}); an
+	// enum they answer has no fields.
+	// The generator fills it after the hooks and reads it at the next
+	// generation, to say in Summary.Changes which answers changed their
+	// type; the runner does not read it.
+	Outputs  map[string]map[string]string `json:"outputs,omitempty"`
+	Commands []*Command                   `json:"commands"`
 }
 
 // InputType is one input object type of List.Inputs: its fields in the
@@ -64,8 +71,12 @@ type InputField struct {
 	Type    string   `json:"type"`
 	Kind    string   `json:"kind"`
 	Choices []string `json:"choices,omitempty"`
-	// HasDefault says the schema gives the field a default.
+	// HasDefault says the schema gives the field a default, and Default is
+	// it, a plain JSON value (nil for null): the server applies it wherever
+	// the object is sent without the field, and a confirmation's condition
+	// reads it there.
 	HasDefault bool `json:"hasDefault,omitempty"`
+	Default    any  `json:"default,omitempty"`
 }
 
 // Needed reports whether an input object must hold the field: its type is

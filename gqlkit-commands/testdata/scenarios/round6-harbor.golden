@@ -24,7 +24,7 @@
   |   setting delete: deleteSetting looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
   |   setting delete: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
   |   setting get: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
-  |   setting set: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
+  |   setting set: argument key may be secret; a hook cannot mark it so as it is: a secret cannot be positional (a secret never comes from argv)
   |   voyage list: voyages looks like offset paging; page it in a hook: m.Page(m.Field("voyages"), commandspec.PagingSpec{Style: "offset"})
   | notes:
   |   command assign-captain: mutation assignCaptain has no known verb (rename it in a hook to choose)

@@ -23,7 +23,7 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 
 - **If your app has a token,** offer a `login` command of its own and no token flag; read the token in `prepare`.
 - **If a mutation takes a password,** mark the argument secret; scripts pipe it: `printf '%s' "$PW" | app user create --password-stdin`. A required secret that comes empty (an unset `PW`, nothing typed at the prompt, `""` in `c.Call` vars or the object's JSON) is exit 2 (`--password-stdin read nothing`), never sent as `""`.
-- **If the argument is positional or a list,** it cannot be secret: a secret is a single, non-positional string, JSON or input-object argument. Take it in a custom command with `c.ReadSecret` instead.
+- **If the argument is positional or a list of plain values,** it cannot be secret: a secret is a non-positional string, JSON value, input object or list of input objects (`c.Arg("logins").Secret = true`: the whole list comes as JSON from `--logins-stdin`). Take it in a custom command with `c.ReadSecret` instead.
 - **If an input object holds a secret** (a token inside `--input-json`), mark the field secret when it has a flag of its own (`c.Arg("input.password")`), or the whole object (`c.Whole("input").Secret = true`) when it sits deeper; the generator's summary points out fields that look secret.
 - **If a field is secret only on some rows,** use `Secrets.When` with the Boolean field beside it, so an export masks the secret values and prints the plain ones.
 - **If an agent needs to use a secret,** give it a command that runs the program needing it (`run -- <program>`), not one that prints it, and turn on the mask mode for its sessions.

@@ -18,6 +18,7 @@ func List() *commandspec.List {
 		Errors:    commandspec.Errors{CodePath: ".extensions.code", HTTP: map[string]int{"401": 3, "403": 4, "404": 5, "409": 6, "429": 7, "5xx": 8}},
 		Hooks:     commandspec.Hooks{Before: []commandspec.HookRef{commandspec.HookRef{Hook: "audit", Commands: []string{"*"}}, commandspec.HookRef{Hook: "checkkey", Commands: []string{"widget set-key"}}}, After: []commandspec.HookRef{commandspec.HookRef{Hook: "spelling", Commands: []string{"widget *"}}}},
 		Agents:    commandspec.Agents{Describe: commandspec.Ptr(true), LlmsTxt: commandspec.Ptr("llms.txt"), RawAPI: commandspec.Ptr(true)},
+		Outputs:   map[string]map[string]string{"Widget": map[string]string{"color": "String!", "id": "ID!", "name": "String!", "paintedBy": "ID"}},
 
 		Commands: []*commandspec.Command{
 			{

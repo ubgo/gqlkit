@@ -86,10 +86,16 @@ func (s Summary) Text() string {
 			fmt.Fprintf(&b, "  %s\n", n)
 		}
 	}
-	if len(s.Changes) > 0 {
-		b.WriteString(changesHeading + "\n")
+	for _, part := range []struct {
+		heading string
+		breaks  bool
+	}{{changesHeading, true}, {keepsHeading, false}} {
+		heading := part.heading + "\n"
 		for _, c := range s.Changes {
-			fmt.Fprintf(&b, "  %s\n", c.Text)
+			if c.Breaks == part.breaks {
+				fmt.Fprintf(&b, "%s  %s\n", heading, c.Text)
+				heading = ""
+			}
 		}
 	}
 	return b.String()
@@ -136,7 +142,7 @@ func (g *generator) finishSummary() {
 		if op.Kind == commandspec.KindMutation && c.Confirm == nil && commandspec.DestructiveVerb(fieldWords(op.Name)) != "" {
 			hint(c, HintConfirm, fmt.Sprintf("%s looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}", op.Name))
 		}
-		hintSecrets(c, hint)
+		g.hintSecrets(c, hint)
 		g.hintSecretInputs(c, hint)
 		if g.inputLevels() > 0 {
 			s.Notes = append(s.Notes, neededNotes(g.list, c)...)
@@ -151,185 +157,6 @@ func (g *generator) finishSummary() {
 		s.Notes = []string{}
 	}
 	g.summary = s
-}
-
-// hintFunc adds one hint of a kind about a command.
-type hintFunc func(c *commandspec.Command, kind, text string)
-
-// hintShape hints at an answer that looks paged, or at a connection whose
-// items a table could show.
-func (g *generator) hintShape(op *Operation, c *commandspec.Command, sh shape, hint hintFunc) {
-	switch {
-	case c.Paging == nil && op.Paging != "":
-		hint(c, HintPaging, fmt.Sprintf("%s looks like %s paging; page it in a hook: m.Page(m.Field(%q), commandspec.PagingSpec{Style: %q})", op.Name, op.Paging, op.Name, op.Paging))
-	case c.Paging == nil && sh.itemType != nil && g.isConnection(sh.itemType) && (c.Output == nil || c.Output.From == ""):
-		from, _ := g.connectionItems(sh.itemType)
-		hint(c, HintTable, fmt.Sprintf("%s returns a connection; table its items in a hook: set Output.From to %q", op.Name, from))
-	}
-}
-
-// hintRows hints at a command whose rows have no plain field to show in a
-// table (every field it selects is an object or a list) and that no hook
-// gave columns or a row path: the runner prints JSON on a terminal instead
-// and refuses -o table. A single object whose every field is an object is
-// not one: the runner tables it by key, a row per field. Nor are a union's
-// or an interface's rows, nor a command a paging or connection hint is
-// about.
-func (g *generator) hintRows(op *Operation, c *commandspec.Command, hint hintFunc) {
-	sh, ok := g.shapes[c]
-	// A union's or an interface's rows have each type's fields; a paging
-	// or connection hint already names what gives the rows.
-	if !ok || sh.itemType == nil || sh.itemType.Kind != ast.Object || c.SelectPlaceholder == "" {
-		return
-	}
-	if c.Paging == nil && (op.Paging != "" || g.isConnection(sh.itemType)) {
-		return
-	}
-	if c.Paging != nil && sh.otherRows {
-		return // the rows' type is not known here
-	}
-	if o := c.Output; o != nil && (len(o.Columns) > 0 || o.From != "") {
-		return
-	}
-	table := false
-	for _, name := range commandspec.FormatNames(g.list, c) {
-		if f, ok := commandspec.FormatDef(g.list, c, name); ok && f.Kind == commandspec.FormatTable {
-			table = true
-		}
-	}
-	if !table || len(g.defaultColumns(sh, g.selects[c])) > 0 {
-		return
-	}
-	rows := sh.list || c.Paging != nil
-	if !rows {
-		for _, f := range g.selectable(sh.itemType) {
-			if f.Type.Elem != nil {
-				rows = true
-			}
-		}
-	}
-	if rows {
-		hint(c, HintTable, op.Name+" answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns in a hook: Output.Columns (a jq path each), or Output.From for the rows")
-	}
-}
-
-// hintSecrets hints at arguments named like a secret. A paging token
-// (nextToken, pageToken) is not one, and an argument with no flag or word
-// (a field of an object that is secret itself) is on no command line.
-func hintSecrets(c *commandspec.Command, hint hintFunc) {
-	for _, a := range c.Args {
-		if a.Secret || a.Source != nil || a.Kind != commandspec.ArgString || a.List || a.Flag == "" && a.Positional == 0 {
-			continue
-		}
-		if looksSecret(a.Name) {
-			hint(c, HintSecret, fmt.Sprintf("argument %s may be secret; read it only from stdin or a prompt in a hook: c.Arg(%q).Secret = true", a.Name, a.Name))
-		}
-	}
-}
-
-// looksSecret reports whether a name reads like a secret
-// (commandspec.SecretName: apiKey, adminPassword, pin) and is not a
-// paging token.
-func looksSecret(name string) bool {
-	words := commandspec.CamelWords(name)
-	pageToken := len(words) > 1 && slices.Contains([]string{"next", "page", "continuation", "cursor"}, words[len(words)-2])
-	return !pageToken && commandspec.SecretName(words)
-}
-
-// hintSecretInputs hints at a whole-object or JSON input argument whose
-// fields look secret (named like HintSecretWords, or a value of a type so
-// named) and have no flag of their own: its JSON flag would carry them on
-// the command line. A field with its own flag has its own hint, and a
-// secret one already keeps the object's JSON off the command line.
-func (g *generator) hintSecretInputs(c *commandspec.Command, hint hintFunc) {
-	for _, a := range c.Args {
-		if a.Secret || a.Field != "" || a.Flag == "" || a.Kind != commandspec.ArgObject && a.Kind != commandspec.ArgJSON {
-			continue
-		}
-		def := g.schema.Types[strings.Trim(a.Type, "[]!")]
-		if def == nil || def.Kind != ast.InputObject {
-			continue
-		}
-		var paths []string
-		for _, p := range g.secretLookingFields(def, "", map[string]bool{}, new(int)) {
-			i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p && f.Flag != "" })
-			switch {
-			case i < 0:
-				paths = append(paths, a.Name+"."+p)
-			case !c.Args[i].Secret && !looksSecret(c.Args[i].Name):
-				// A value of a secret-named type: hintSecrets reads names only.
-				f := c.Args[i]
-				hint(c, HintSecret, fmt.Sprintf("argument %s may be secret; read it only from stdin or a prompt in a hook: c.Arg(%q).Secret = true", f.Name, f.Name))
-			}
-		}
-		if len(paths) == 0 {
-			continue
-		}
-		how := fmt.Sprintf("mark it secret in a hook: c.Arg(%q).Secret = true", a.Name)
-		if a.Kind == commandspec.ArgObject {
-			how = fmt.Sprintf("mark the whole object secret in a hook: c.Whole(%q).Secret = true", a.Name)
-		}
-		hint(c, HintSecret, fmt.Sprintf("--%s can carry %s, which may be secret; %s", a.Flag, strings.Join(paths, ", "), how))
-	}
-}
-
-// secretLookingFields are the fields of an input object, at any depth
-// (dotted), named or described like a secret, or "value" in a type named
-// or described like one.
-// walked counts the objects entered, at most maxInputPaths.
-func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen map[string]bool, walked *int) []string {
-	if seen[def.Name] || *walked >= maxInputPaths {
-		return nil
-	}
-	*walked++
-	seen[def.Name] = true
-	defer delete(seen, def.Name)
-	// A type is named like a secret where a run of its words is one
-	// (ApiKeyInput, SecretValue).
-	secretWord := func(name string) bool {
-		words := commandspec.CamelWords(name)
-		for i := range words {
-			if commandspec.SecretName(words[:i+1]) {
-				return true
-			}
-		}
-		return false
-	}
-	var out []string
-	for _, f := range def.Fields {
-		p := f.Name
-		if prefix != "" {
-			p = prefix + "." + f.Name
-		}
-		// A description counts on a plain value only: an id or an object
-		// "whose secret is replaced" is not the secret.
-		fd := g.schema.Types[f.Type.Name()]
-		plain := f.Type.Name() != "ID" && (fd == nil || fd.Kind == ast.Scalar || fd.Kind == ast.Enum)
-		if looksSecret(f.Name) || plain && saysSecret(f.Description) || f.Name == "value" && (secretWord(def.Name) || saysSecret(def.Description)) {
-			out = append(out, p)
-		}
-		if fd != nil && fd.Kind == ast.InputObject {
-			out = append(out, g.secretLookingFields(fd, p, seen, walked)...)
-		}
-	}
-	return out
-}
-
-// saysSecret reports whether a description has a sentence that names one
-// of HintSecretWords (or its plural) and does not deny it ("not secret",
-// "never a token", "no password").
-func saysSecret(desc string) bool {
-	for _, sentence := range strings.FieldsFunc(strings.ToLower(desc), func(r rune) bool { return r == '.' || r == '\n' }) {
-		words := strings.FieldsFunc(sentence, func(r rune) bool { return r < 'a' || r > 'z' })
-		denied := slices.ContainsFunc(words, func(w string) bool { return w == "not" || w == "never" || w == "no" })
-		named := slices.ContainsFunc(words, func(w string) bool {
-			return slices.Contains(commandspec.HintSecretWords, strings.TrimSuffix(w, "s"))
-		})
-		if named && !denied {
-			return true
-		}
-	}
-	return false
 }
 
 // neededNotes name, per whole-object flag, the required fields only its

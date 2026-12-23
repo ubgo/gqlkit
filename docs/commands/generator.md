@@ -64,7 +64,7 @@ func options() []commandgen.Option {
 
 `Generate(cfg, options...) (*Summary, error)` builds one command per Query and Mutation field, runs the options, checks the result and writes the files to `cfg.Output`. `Build(cfg, options...) (*Result, error)` does the same without writing (`Result.Model`, `Result.Files`, `Result.Summary`).
 
-Nothing is switched on from names: a `delete` mutation is not confirmed, a `password` argument not secret, a connection not paged, until a hook says so. What the generator recognises (`HintConfirmVerbs`, `commandspec.SecretName`) shows as a hint in the [summary](#the-summary).
+Nothing is switched on from names: a `delete` mutation is not confirmed, a `password` argument not secret, a connection not paged, until a hook says so. What the generator recognises (`HintConfirmVerbs`, `commandspec.SecretName`) is a [hint](#the-summary).
 
 ## Config
 
@@ -92,7 +92,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 
 `commandgen.GroupVerb(verbs...)` is a ready `Naming.Command` that names commands "noun verb": a verb at the start or end of the field is the verb and the rest, made singular, the group (`createTodo` is `todo create`, `todosConnection` is `todo list`). A verbless query is `noun list` or `noun get`; a verbless mutation keeps its kebab-case name. Default verbs: `commandspec.DefaultVerbs`.
 
-A name `Naming` gives that is taken (by another command, a group or a built-in) becomes the field in kebab case, then with its kind, then a number, with a note. A name a hook sets never changes: a clash fails.
+A name `Naming` gives that is taken (by another command, a group or a built-in) becomes the field in kebab case, then with its kind, then a number, with a note. A hook's name never changes: a clash fails.
 
 ## Filters
 
@@ -117,7 +117,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 | Method | Does |
 |---|---|
 | `m.Field(field)` | The command generated from a root field, or nil. `m.Query(field)` and `m.Mutation(field)` pick one kind, for a query and a mutation of one name. |
-| `m.Edit(field, func(c) error)` | Changes that command; fails naming the field when it has none, where using a nil `m.Field` would panic. |
+| `m.Edit(field, func(c) error)` | Changes that command; fails naming a field without one, where a nil `m.Field` would panic. |
 | `m.Rename(field, "todo page")` | Names that command. |
 | `m.Command(name)` | The command with that name (`"var set"`), or nil. |
 | `m.Operation(c)` | The `*Operation` a command came from (nil for one a hook added). |
@@ -213,7 +213,7 @@ func behaviour(m *commandgen.Model) error {
 | `Choices` | enum values | The only values taken, by every way in. Not for a bool, JSON or a file. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
-| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; one non-positional string, JSON or input-object argument. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
+| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a non-positional string, JSON, input object or list of them. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
 | `File` | false | Takes a path (`-`: stdin), sends the file's text. |
 | `Bool` | nil | A bool flag mapped to two strings: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
 | `Invert` | nil | A bool flag (without `Bool`, `File`) sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
@@ -345,13 +345,13 @@ A failing template, any other block no template calls, text outside a block and 
 |---|---|
 | `Paged` | Paged commands and their style. |
 | `Unpaged` | List-like queries left unpaged. |
-| `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`); a hint disappears once acted on. |
+| `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go generates as is, or it says why none would. |
 | `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, skipped subscriptions. |
-| `Changes` | From `Generate`: what scripts may trip on since the list in `Output`: commands, aliases, flags and short forms gone or added; flags and `--input-json` fields now required; types, values, defaults, positions, confirmations, formats, paging; answer fields gone. |
+| `Changes` | From `Generate`: what changed since the list in `Output`, once per command: first what may break a script (`Breaks`: names gone, inputs now required, other types, values, defaults, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped or nullable), then the rest (additions, wider types). |
 
 ## Checks after the hooks
 
-After the last hook the generator checks the list; a problem fails `Generate`, naming the command:
+The generator then checks the list; a problem fails `Generate`, naming the command:
 
 - names: two commands, aliases or built-ins on one path; a command that is also a group; an alias in another group; a word a shell reads for itself;
 - flags: one a hook named that the command has (two the generator chose are renamed, with a note), a short form used twice, flagless or not one letter, `help` or `-h` taken;
@@ -395,7 +395,7 @@ For values and arguments, see [Values and lookups](values.md#precedence). The ou
 
 ## Try it
 
-The shaping example, whose tests check every output quoted here and in [the guide](hooks.md):
+The shaping example (its tests check every output quoted here and in [the guide](hooks.md)):
 
 ```console
 $ cd examples/commands/shaping
@@ -406,18 +406,18 @@ not paged (fetched once, as the server answers):
 hints (nothing changed; a hook can switch these on):
   reset-demo: resetDemo looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
 $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
-81:				NoFlags: []string{"jq", "json"},
-90:				Hidden:   true,
-126:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-252:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
+82:				NoFlags: []string{"jq", "json"},
+91:				Hidden:   true,
+127:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
+253:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
 A hook's setting is a plain field there, a Go function (`shape.ForcedDelete`) an import. `go run ./gen -bare` summarises the config before any hook.
 
 ## Pitfalls
 
-- **`llms.txt` with other flag settings than `Mount`'s** describes another app: pass the variable `Mount` gets, not a copy ([why](flags.md#share-the-flag-settings-with-mount)).
-- **`Generate` writes, `Build` does not.** Only the freshness test notices a `cmdlist/` that no longer matches the hooks, so keep it in every app's tests.
+- **`llms.txt` with other flag settings than `Mount`'s** describes another app: pass `Mount`'s variable, not a copy ([why](flags.md#share-the-flag-settings-with-mount)).
+- **`Generate` writes, `Build` does not.** Only the freshness test notices a stale `cmdlist/`: keep it in every app's tests.
 
 ## Related
 

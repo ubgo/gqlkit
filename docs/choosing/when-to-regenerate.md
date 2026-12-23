@@ -17,7 +17,7 @@ Have the regeneration as one command (a script or a Taskfile task) so it is run 
 | You upgraded the `gqlkit` binary | Yes | Templates change between versions; check the [gqlkit changelog](../../gqlkit/CHANGELOG.md). |
 | You upgraded `gqlkit-ts` | Usually not | The TS SDK imports the runtime; regenerate if its changelog says so ([gqlkit-ts changelog](../../gqlkit-ts/CHANGELOG.md)). |
 | You moved the Go SDK to another directory or module | Yes | The import path is written into every Go file. |
-| The schema of a command line (`commandgen`) changed | Yes, `go run ./gen` | Its summary lists what changed since the committed list (commands and flags removed, flags now required), which scripts that call the app may trip on ([the summary](../commands/generator.md#the-summary)). |
+| The schema of a command line (`commandgen`) changed | Yes, `go run ./gen` | Its summary lists what changed since the committed list: first what may break a script that calls the app (a flag gone or now required, an answer of another type), then what does not ([the summary](../commands/generator.md#the-summary)). |
 
 ## Step 1: Generate with --prune
 

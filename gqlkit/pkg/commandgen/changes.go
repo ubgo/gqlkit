@@ -17,13 +17,16 @@ import (
 )
 
 // SummaryChange is one change of the command surface since the list the
-// generator wrote last time: what a script that calls the app may trip
-// on after a regeneration.
+// generator wrote last time. Command is "" for a change of every command.
 type SummaryChange struct {
 	// Kind is one of the Change constants.
 	Kind    string `json:"kind"`
 	Command string `json:"command"`
 	Text    string `json:"text"`
+	// Breaks says that a script that calls the app may fail or read
+	// something else; without it every script runs as it did (a command
+	// or an optional flag added).
+	Breaks bool `json:"breaks"`
 }
 
 // Change kinds. A renamed command is one removed and one added (only added
@@ -44,13 +47,17 @@ const (
 	ChangePositional     = "positional"
 	ChangePaged          = "paged"
 	ChangeUnpaged        = "unpaged"
+	ChangeExit           = "exit"
 )
 
 // changeKinds are the kinds in the order a command's changes are listed.
-var changeKinds = []string{ChangeCommandRemoved, ChangeCommandAdded, ChangePositional, ChangeFlagRemoved, ChangeFlagAdded, ChangeRequired, ChangeType, ChangeValues, ChangeDefault, ChangeConfirm, ChangeAnswer, ChangeFormat, ChangePaged, ChangeUnpaged}
+var changeKinds = []string{ChangeCommandRemoved, ChangeCommandAdded, ChangePositional, ChangeFlagRemoved, ChangeFlagAdded, ChangeRequired, ChangeType, ChangeValues, ChangeDefault, ChangeConfirm, ChangeAnswer, ChangeFormat, ChangePaged, ChangeUnpaged, ChangeExit}
 
-// changesHeading starts the summary's part on the changes.
-const changesHeading = "changed since the previous list (scripts that call these may break):"
+// The headings of the summary's two parts on the changes.
+const (
+	changesHeading = "changed since the previous list (scripts that call these may break):"
+	keepsHeading   = "changed since the previous list (scripts keep working):"
+)
 
 // compareWithPrevious reads the list the generator wrote into dir last
 // time, from the Go file of files that holds it, and lists the changes of

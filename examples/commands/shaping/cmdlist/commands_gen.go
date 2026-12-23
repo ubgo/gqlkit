@@ -26,6 +26,7 @@ func List() *commandspec.List {
 		GroupSummaries: map[string]string{"report": "Reports on the shop", "widget": "List, read and change widgets"},
 		ListVerb:       "ls",
 		Inputs:         map[string]*commandspec.InputType{"SizeInput": &commandspec.InputType{Fields: []*commandspec.InputField{&commandspec.InputField{Name: "width", Type: "Int!", Kind: "int"}, &commandspec.InputField{Name: "height", Type: "Int!", Kind: "int"}}}, "WidgetInput": &commandspec.InputType{Fields: []*commandspec.InputField{&commandspec.InputField{Name: "name", Type: "String!", Kind: "string"}, &commandspec.InputField{Name: "color", Type: "Color", Kind: "enum", Choices: []string{"RED", "GREEN", "BLUE"}}, &commandspec.InputField{Name: "tags", Type: "[String!]", Kind: "string"}, &commandspec.InputField{Name: "priceCents", Type: "Int!", Kind: "int"}, &commandspec.InputField{Name: "size", Type: "SizeInput", Kind: "object"}}}},
+		Outputs:        map[string]map[string]string{"Color": map[string]string{}, "Size": map[string]string{"height": "Int!", "width": "Int!"}, "Widget": map[string]string{"archived": "Boolean!", "color": "Color!", "id": "ID!", "name": "String!", "priceCents": "Int!", "size": "Size", "tags": "[String!]!"}},
 
 		Commands: []*commandspec.Command{
 			{

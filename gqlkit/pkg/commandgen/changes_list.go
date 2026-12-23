@@ -2,62 +2,63 @@ package commandgen
 
 import (
 	"cmp"
-	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// addChange records one change of a kind (the Change constants).
-type addChange func(kind, format string, args ...any)
-
 // listChanges lists what changed from old to cur, command by command (by
 // name), each command's changes in changeKinds order. A command found
 // under its old name by an alias is compared with what runs there now.
 func listChanges(old, cur *commandspec.List, mount commandspec.MountInput) []SummaryChange {
 	var out []SummaryChange
-	on := func(cmd string) addChange {
-		return func(kind, format string, args ...any) {
-			out = append(out, SummaryChange{Kind: kind, Command: cmd, Text: cmd + ": " + fmt.Sprintf(format, args...)})
-		}
+	on := func(cmd string, tell func(set *changeSet)) {
+		set := &changeSet{command: cmd}
+		tell(set)
+		out = append(out, set.summary()...)
 	}
+	on("", func(set *changeSet) { appChanges(old, cur, set) })
 	was, now := runsAt(old), runsAt(cur)
+	inputs := newInputDiffs(old, cur)
 	keeps := map[*commandspec.Command]string{} // a command that runs under an old command's name
 	for _, prev := range old.Commands {
 		c := now[prev.Name]
 		if c == nil {
-			on(prev.Name)(ChangeCommandRemoved, "removed")
+			on(prev.Name, func(set *changeSet) { set.breaks(ChangeCommandRemoved, "removed") })
 			continue
 		}
 		if c.Name != prev.Name {
 			keeps[c] = prev.Name
 		}
-		add := on(c.Name)
-		commandChanges(old, cur, prev, c, mount, add)
-		for _, path := range namePaths(prev)[1:] {
-			if now[path] == nil {
-				add(ChangeCommandRemoved, "alias %q removed", path)
-			} else if now[path] != c {
-				add(ChangeCommandRemoved, "alias %q now runs %q", path, now[path].Name)
+		on(c.Name, func(set *changeSet) {
+			commandChanges(inputs, prev, c, mount, set)
+			for _, path := range namePaths(prev)[1:] {
+				if now[path] == nil {
+					set.breaks(ChangeCommandRemoved, "alias %q removed", path)
+				} else if now[path] != c {
+					set.breaks(ChangeCommandRemoved, "alias %q now runs %q", path, now[path].Name)
+				}
 			}
-		}
+		})
 	}
 	for _, c := range cur.Commands {
-		switch prev := was[c.Name]; {
-		case prev == nil && keeps[c] != "":
-			on(c.Name)(ChangeCommandAdded, "added; %q still runs it", keeps[c])
-		case prev == nil:
-			on(c.Name)(ChangeCommandAdded, "added")
-		case prev.Name != c.Name && now[prev.Name] != c:
-			on(c.Name)(ChangeCommandAdded, "added; it was an alias of %q", prev.Name)
-		}
+		on(c.Name, func(set *changeSet) {
+			switch prev := was[c.Name]; {
+			case prev == nil && keeps[c] != "":
+				set.keeps(ChangeCommandAdded, "added; %q still runs it", keeps[c])
+			case prev == nil:
+				set.keeps(ChangeCommandAdded, "added")
+			case prev.Name != c.Name && now[prev.Name] != c:
+				set.breaks(ChangeCommandAdded, "added; it was an alias of %q", prev.Name)
+			}
+		})
 	}
 	groups := cur.GroupPaths()
 	for _, group := range old.GroupPaths() {
 		for _, a := range old.Groups[group] {
 			if slices.Contains(groups, group) && !slices.Contains(cur.Groups[group], a) {
-				on(group)(ChangeCommandRemoved, "alias %q removed", a)
+				on(group, func(set *changeSet) { set.breaks(ChangeCommandRemoved, "alias %q removed", a) })
 			}
 		}
 	}
@@ -104,23 +105,33 @@ func groupNames(l *commandspec.List, path string) []string {
 }
 
 // commandChanges lists how one command changed from prev to c.
-func commandChanges(old, cur *commandspec.List, prev, c *commandspec.Command, mount commandspec.MountInput, add addChange) {
+func commandChanges(inputs *inputDiffs, prev, c *commandspec.Command, mount commandspec.MountInput, set *changeSet) {
+	old, cur := inputs.old, inputs.cur
 	was, now := commandSurface(old, prev, mount), commandSurface(cur, c, mount)
-	surfaceChanges(was, now, add)
-	for _, a := range c.Args {
-		if before := argOf(prev, a); before != nil && a.Flag != "" {
-			(&nested{old: old.Inputs, cur: cur.Inputs, prev: prev, now: c, whole: a.Name, add: add, at: "--" + a.Flag}).
-				compare("", before.Type, a.Type, nil)
+	fields := findInputs(inputs, prev, c)
+	// The runner's flags that come and go with a page, a question or an
+	// answer are named by its line.
+	var told []string
+	gone := func(when bool, keys ...string) string {
+		if !when {
+			return ""
 		}
+		told = append(told, keys...)
+		return goneText(was, now, keys...)
 	}
-	confirmChanges(prev, c, add)
-	answerChanged(prev, c, add)
-	formatChanges(old, cur, prev, c, add)
+	unpaged := gone(was.paging != "" && now.paging == "", commandspec.FlagAll, commandspec.FlagLimit)
+	unasked := gone(prev.Confirm != nil && (c.Confirm == nil || confirmFlag(prev) != confirmFlag(c)), commandspec.FlagYes, commandspec.FlagConfirm)
+	unread := gone(prev.SelectPlaceholder != "" && c.SelectPlaceholder == "" && prev.Returns != "" && c.Returns != "", commandspec.FlagSelect, commandspec.FlagNoHeaders, commandspec.FlagShowSecrets)
+	surfaceChanges(was, now, fields.field, told, set)
+	fields.report(set)
+	confirmChanges(prev, c, unasked, set)
+	answerChanged(old, cur, prev, c, unread, set)
+	formatChanges(old, cur, prev, c, set)
 	switch {
 	case was.paging == "" && now.paging != "":
-		add(ChangePaged, "now paged (%s); without --all a run sends one request, --all follows every page", now.paging)
+		set.breaks(ChangePaged, "now paged (%s); without --all a run sends one request, --all follows every page", now.paging)
 	case was.paging != "" && now.paging == "":
-		add(ChangeUnpaged, "no longer paged; a run sends one request, --all is gone")
+		set.breaks(ChangeUnpaged, "no longer paged; a run sends one request%s", unpaged)
 	}
 }
 
@@ -134,23 +145,30 @@ func argOf(prev *commandspec.Command, a *commandspec.Arg) *commandspec.Arg {
 }
 
 // confirmChanges reports a question a run asks now, asks no longer, or
-// asks on another condition or with another value typed back.
-func confirmChanges(prev, c *commandspec.Command, add addChange) {
+// asks on another condition or with another value typed back; gone names
+// the flags that went with it.
+func confirmChanges(prev, c *commandspec.Command, gone string, set *changeSet) {
+	may := func(breaks bool) func(kind, format string, args ...any) {
+		if breaks {
+			return set.breaks
+		}
+		return set.keeps
+	}
 	switch {
 	case prev.Confirm == nil && c.Confirm == nil:
 		return
 	case prev.Confirm == nil:
-		add(ChangeConfirm, "now asks to confirm%s; without a terminal it needs %s", whenText(c.Confirm), confirmFlag(c))
+		set.breaks(ChangeConfirm, "now asks to confirm%s; without a terminal it needs %s", whenText(c.Confirm), confirmFlag(c))
 		return
 	case c.Confirm == nil:
-		add(ChangeConfirm, "no longer asks to confirm")
+		may(gone != "")(ChangeConfirm, "no longer asks to confirm%s", gone)
 		return
 	}
 	if was, now := whenText(prev.Confirm), whenText(c.Confirm); was != now {
-		add(ChangeConfirm, "asks to confirm%s, was%s", cmp.Or(now, " always"), cmp.Or(was, " always"))
+		may(was != "")(ChangeConfirm, "asks to confirm%s, was%s", cmp.Or(now, " always"), cmp.Or(was, " always"))
 	}
 	if was, now := confirmFlag(prev), confirmFlag(c); was != now {
-		add(ChangeConfirm, "without a terminal its confirmation needs %s, was %s", now, was)
+		set.breaks(ChangeConfirm, "without a terminal its confirmation needs %s, was %s%s", now, was, gone)
 	}
 }
 
@@ -176,7 +194,7 @@ func confirmFlag(c *commandspec.Command) string {
 
 // formatChanges reports formats -o no longer takes, and another format in
 // a pipe when none is named.
-func formatChanges(old, cur *commandspec.List, prev, c *commandspec.Command, add addChange) {
+func formatChanges(old, cur *commandspec.List, prev, c *commandspec.Command, set *changeSet) {
 	names := commandspec.FormatNames(cur, c)
 	var gone []string
 	for _, n := range commandspec.FormatNames(old, prev) {
@@ -185,10 +203,10 @@ func formatChanges(old, cur *commandspec.List, prev, c *commandspec.Command, add
 		}
 	}
 	if len(gone) > 0 {
-		add(ChangeFormat, "no longer prints %s", someNames(gone))
+		set.breaks(ChangeFormat, "no longer prints %s", someNames(gone))
 	}
 	was, now := commandspec.DefaultFormat(old, prev, prev.List, false), commandspec.DefaultFormat(cur, c, c.List, false)
 	if was != "" && now != "" && was != now {
-		add(ChangeFormat, "prints %s in a pipe, was %s", now, was)
+		set.breaks(ChangeFormat, "prints %s in a pipe, was %s", now, was)
 	}
 }

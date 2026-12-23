@@ -1,169 +1,212 @@
 package commandgen
 
 import (
+	"reflect"
 	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
-	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/parser"
 )
 
-// nested compares the fields of the input object one flag takes as JSON,
-// at every depth (List.Inputs). A list written before Inputs has none, and
-// nothing is said.
-type nested struct {
-	old, cur  map[string]*commandspec.InputType
-	prev, now *commandspec.Command
-	whole     string // the argument's name
-	at        string // its flag
-	add       addChange
+// inputPlaces are the fields the input objects of one command's arguments
+// hold, at every depth (List.Inputs), and what changed of each. A change
+// belongs to the field of a type, so it is one line however many paths of
+// the JSON lead there: a filter that holds itself has no end of them. A
+// list written before Inputs has none, and nothing is said.
+type inputPlaces struct {
+	diffs *inputDiffs
+	prev  *commandspec.Command
+	now   *commandspec.Command
+	pairs []typePair               // in the order they are met
+	paths map[typePair][]inputPath // the first ways to each
+	more  map[typePair]bool        // there are more ways than paths
+	field map[string]string        // an argument's name -> its field
 }
 
-// compare walks two types of the same place, whose path from the argument
-// is path ("contact.", "phones[]."); seen are the types above it.
-func (n *nested) compare(path, was, now string, seen []string) {
-	before, after := n.old[commandspec.NamedType(was)], n.cur[commandspec.NamedType(now)]
-	pair := was + " " + now
-	if before == nil || after == nil || slices.Contains(seen, pair) {
-		return
+// typePair is an input object type of the old list and the one that is in
+// its place now.
+type typePair struct{ was, now string }
+
+// inputPath is a way to an input object: the argument, and the path from
+// it ("phones[]", "" for the argument itself).
+type inputPath struct {
+	whole *commandspec.Arg
+	path  string
+}
+
+// field is the path of a field of the object.
+func (p inputPath) field(name string) string {
+	if p.path == "" {
+		return name
 	}
-	seen = append(slices.Clip(seen), pair)
-	if path == "" {
-		path = strings.Repeat("[]", strings.Count(now, "["))
+	return p.path + "." + name
+}
+
+// inputDiffs compares the types of two lists, each pair once for all
+// commands.
+type inputDiffs struct {
+	old, cur *commandspec.List
+	same     bool
+	known    map[typePair][]fieldDiff
+}
+
+// fieldDiff is a change of one field of an input object type.
+type fieldDiff struct {
+	name string
+	factDiff
+}
+
+func newInputDiffs(old, cur *commandspec.List) *inputDiffs {
+	return &inputDiffs{old: old, cur: cur, same: reflect.DeepEqual(old.Inputs, cur.Inputs), known: map[typePair][]fieldDiff{}}
+}
+
+// maxWays is how many ways to one type are followed: enough to name the
+// first and maxAlso more, and to know that there are others.
+const maxWays = maxAlso + 2
+
+// findInputs walks the input objects of the arguments prev and now share.
+// The ways to a type are met shortest first, and each type is entered
+// maxWays times at most, so a type that holds itself ends.
+func findInputs(d *inputDiffs, prev, now *commandspec.Command) *inputPlaces {
+	n := &inputPlaces{diffs: d, prev: prev, now: now, paths: map[typePair][]inputPath{}, more: map[typePair]bool{}, field: map[string]string{}}
+	if d.same {
+		return n
 	}
-	if path != "" && !strings.HasSuffix(path, ".") {
-		path += "."
+	type step struct {
+		pair typePair
+		at   inputPath
 	}
-	for _, f := range before.Fields {
-		if after.Field(f.Name) == nil && !hasFlag(n.prev, n.whole, path+f.Name) {
-			n.add(ChangeFlagRemoved, "%s: %s removed", n.at, path+f.Name)
+	var todo []step
+	enter := func(was, now string, at inputPath) {
+		p := typePair{commandspec.NamedType(was), commandspec.NamedType(now)}
+		if d.old.Inputs[p.was] == nil || d.cur.Inputs[p.now] == nil {
+			return
+		}
+		at.path += strings.Repeat("[]", strings.Count(now, "["))
+		todo = append(todo, step{p, at})
+	}
+	for _, a := range now.Args {
+		if before := argOf(prev, a); before != nil && a.Field == "" {
+			enter(before.Type, a.Type, inputPath{whole: a})
 		}
 	}
-	for _, f := range after.Fields {
-		p := path + f.Name
-		prev := before.Field(f.Name)
-		switch was := inputFacts(prev); {
-		case prev == nil && f.Needed():
-			n.required(p, "added, required")
-		case prev == nil:
-		case !hasFlag(n.prev, n.whole, p) || !hasFlag(n.now, n.whole, p):
-			factChanges(n.at+": "+p, was, inputFacts(f), n.add)
-		case f.Needed() && !was.needed:
-			n.required(p, "is now required")
+	for len(todo) > 0 {
+		s := todo[0]
+		todo = todo[1:]
+		if len(n.paths[s.pair]) == maxWays {
+			n.more[s.pair] = true
+			continue
 		}
-		if prev != nil {
-			n.compare(p+strings.Repeat("[]", strings.Count(f.Type, "[")), prev.Type, f.Type, seen)
+		if n.paths[s.pair] == nil {
+			n.pairs = append(n.pairs, s.pair)
+		}
+		n.paths[s.pair] = append(n.paths[s.pair], s.at)
+		before, after := d.old.Inputs[s.pair.was], d.cur.Inputs[s.pair.now]
+		for _, f := range before.Fields {
+			n.field[s.at.whole.Name+"."+s.at.field(f.Name)] = s.pair.field(f.Name)
+		}
+		for _, f := range after.Fields {
+			n.field[s.at.whole.Name+"."+s.at.field(f.Name)] = s.pair.field(f.Name)
+			if prev := before.Field(f.Name); prev != nil {
+				enter(prev.Type, f.Type, inputPath{whole: s.at.whole, path: s.at.field(f.Name)})
+			}
+		}
+	}
+	return n
+}
+
+// field names a field of the pair in the schema.
+func (p typePair) field(name string) string { return p.was + ">" + p.now + "." + name }
+
+// report adds what changed of the fields to set, at the places no flag of
+// its own tells of it.
+func (n *inputPlaces) report(set *changeSet) {
+	for _, pair := range n.pairs {
+		for _, d := range n.diffs.of(pair) {
+			p := place{field: pair.field(d.name), more: n.more[pair]}
+			for _, at := range n.paths[pair] {
+				if in := wholeText(at.whole); in != "" && !n.told(at.whole.Name, at.field(d.name), d.factDiff) {
+					p.names = append(p.names, spot{in: in, name: at.field(d.name)})
+				}
+			}
+			set.addAt(p, d.factDiff)
 		}
 	}
 }
 
-// required reports a field each object must hold now, unless its own flag
-// is one every run needs, whose line says so.
-func (n *nested) required(path, how string) {
-	if a := n.now.Arg(n.whole + "." + path); a == nil || a.Flag == "" || !a.Needed() {
-		n.add(ChangeRequired, "%s: %s %s", n.at, path, how)
+// wholeText is how a person gives an argument whole, "" when no flag or
+// word does.
+func wholeText(a *commandspec.Arg) string {
+	switch {
+	case a.Flag == "" && a.Positional > 0:
+		return commandspec.EnvName(a.Name)
+	case a.Flag == "":
+		return ""
+	case a.Secret:
+		return "--" + a.Flag + "-stdin"
 	}
+	return "--" + a.Flag
 }
 
-// hasFlag is whether a field of a whole argument has a flag of its own,
-// whose line says how it changed.
+// told reports whether a flag's own line tells of a change of the field at
+// path: the field's flag, or, for an object every run must hold now, the
+// flag of a required field in it.
+func (n *inputPlaces) told(whole, path string, d factDiff) bool {
+	had, has := hasFlag(n.prev, whole, path), hasFlag(n.now, whole, path)
+	switch d.what {
+	case "removed":
+		return had
+	case "required":
+		return has || slices.ContainsFunc(n.now.Args, func(a *commandspec.Arg) bool {
+			return a.Flag != "" && a.Needed() && strings.HasPrefix(a.Name, whole+"."+path+".")
+		})
+	}
+	return had && has
+}
+
+// hasFlag is whether a field of a whole argument has a flag of its own.
 func hasFlag(c *commandspec.Command, whole, path string) bool {
 	a := c.Arg(whole + "." + path)
 	return a != nil && a.Flag != ""
 }
 
-// inputFacts reads a field's flagFacts; none for no field.
-func inputFacts(f *commandspec.InputField) flagFacts {
-	if f == nil {
-		return flagFacts{}
+// of are the changes of a pair of types.
+func (d *inputDiffs) of(p typePair) []fieldDiff {
+	if out, ok := d.known[p]; ok {
+		return out
 	}
-	return flagFacts{needed: f.Needed(), typ: f.Type, enum: f.Kind == commandspec.ArgEnum, values: f.Choices}
-}
-
-// answerChanged reports what a script reads of the answer and no longer
-// finds: another type at the root, fields its default selection no longer
-// asks for, and fields that became lists or stopped being ones.
-func answerChanged(prev, c *commandspec.Command, add addChange) {
-	was, now := strings.ReplaceAll(prev.Returns, "!", ""), strings.ReplaceAll(c.Returns, "!", "")
-	if was != "" && now != "" && strings.Count(was, "[") != strings.Count(now, "[") {
-		add(ChangeAnswer, "answers %s, was %s", now, was)
-	}
-	before, after := answerPaths(prev.Document), answerPaths(c.Document)
-	if len(before) == 0 || len(after) == 0 {
-		return
-	}
-	var gone []string
-	for _, p := range before {
-		if !slices.Contains(after, p) && !slices.ContainsFunc(gone, func(g string) bool { return strings.HasPrefix(p, g+".") }) {
-			gone = append(gone, p)
+	var out []fieldDiff
+	before, after := d.old.Inputs[p.was], d.cur.Inputs[p.now]
+	for _, f := range before.Fields {
+		if after.Field(f.Name) == nil {
+			out = append(out, fieldDiff{f.Name, factDiff{kind: ChangeFlagRemoved, what: "removed", text: "removed", breaks: true}})
 		}
 	}
-	if len(gone) > 0 {
-		add(ChangeAnswer, "the answer no longer holds %s", someNames(gone))
-	}
-	if prev.Answer == nil || c.Answer == nil {
-		return
-	}
-	lists, listed := listFields(prev.Answer), listFields(c.Answer)
-	for _, p := range before {
-		if slices.Contains(after, p) && lists[p] != listed[p] {
-			add(ChangeAnswer, "%s in the answer is %s, was %s", p, depthText(listed[p]), depthText(lists[p]))
+	for _, f := range after.Fields {
+		switch prev := before.Field(f.Name); {
+		case prev != nil:
+			for _, diff := range factDiffs(inputFacts(d.old, prev), inputFacts(d.cur, f)) {
+				out = append(out, fieldDiff{f.Name, diff})
+			}
+		case f.Needed():
+			out = append(out, fieldDiff{f.Name, factDiff{kind: ChangeRequired, what: "required", text: "added, required", breaks: true}})
 		}
 	}
-}
-
-// listFields is how many lists each list field of an answer is in.
-func listFields(a *commandspec.AnswerTypes) map[string]int {
-	out := map[string]int{}
-	for _, l := range a.Lists {
-		field := strings.TrimRight(l, "[]")
-		out[strings.ReplaceAll(field, "[]", "")] = strings.Count(l[len(field):], "[")
-	}
+	d.known[p] = out
 	return out
 }
 
-func depthText(depth int) string {
-	switch depth {
-	case 0:
-		return "one value"
-	case 1:
-		return "a list"
+// inputFacts reads a field's flagFacts.
+func inputFacts(l *commandspec.List, f *commandspec.InputField) flagFacts {
+	out := flagFacts{typ: f.Type, enum: f.Kind == commandspec.ArgEnum, object: l.Inputs[commandspec.NamedType(f.Type)] != nil, values: f.Choices}
+	if f.Needed() {
+		out.needed = always
 	}
-	return "a list of lists"
-}
-
-// answerPaths are the response keys a document's answer holds below its
-// root field, each parent before its fields; none when it does not parse.
-func answerPaths(doc string) []string {
-	q, err := parser.ParseQuery(&ast.Source{Input: doc})
-	if err != nil || len(q.Operations) == 0 {
-		return nil
-	}
-	var out []string
-	var walk func(prefix string, set ast.SelectionSet, spreads []string)
-	walk = func(prefix string, set ast.SelectionSet, spreads []string) {
-		for _, s := range set {
-			switch s := s.(type) {
-			case *ast.Field:
-				p := prefix + s.Alias
-				if !slices.Contains(out, p) {
-					out = append(out, p)
-				}
-				walk(p+".", s.SelectionSet, spreads)
-			case *ast.InlineFragment:
-				walk(prefix, s.SelectionSet, spreads)
-			case *ast.FragmentSpread:
-				if f := q.Fragments.ForName(s.Name); f != nil && !slices.Contains(spreads, s.Name) {
-					walk(prefix, f.SelectionSet, append(slices.Clip(spreads), s.Name))
-				}
-			}
-		}
-	}
-	for _, s := range q.Operations[0].SelectionSet {
-		if root, ok := s.(*ast.Field); ok {
-			walk("", root.SelectionSet, nil)
-		}
+	switch {
+	case f.Default != nil:
+		out.def = jsonOf(f.Default)
+	case f.HasDefault && l.Outputs == nil:
+		out.unsaid = true // an older list says only that there is one
 	}
 	return out
 }

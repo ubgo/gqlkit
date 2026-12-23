@@ -26,6 +26,7 @@ func (g *generator) validateDocuments() error {
 		g.docs[doc] = q
 		return q
 	}
+	outputs := map[string]map[string]string{}
 	for _, c := range g.list.Commands {
 		c.SecretPaths, c.SecretWhen, c.SelectSecrets, c.Answer = nil, nil, nil, nil
 		if c.Document == "" {
@@ -34,8 +35,10 @@ func (g *generator) validateDocuments() error {
 		if q := check("command "+c.Name, c.Document); q != nil && len(q.Operations) > 0 {
 			g.findSecrets(c, q.Operations[0])
 			c.Answer = answerTypes(g.schema, q.Operations[0])
+			outputTypes(g.schema, q.Operations[0], outputs)
 		}
 	}
+	g.list.Outputs = outputs
 	for _, key := range slices.Sorted(maps.Keys(g.list.Arguments)) {
 		if r := g.list.Arguments[key].Resolve; r != nil {
 			check("resolver "+key, r.Query)

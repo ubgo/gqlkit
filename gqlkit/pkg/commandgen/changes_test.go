@@ -97,28 +97,29 @@ func TestSummaryReportsChangesSinceThePreviousList(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "cmdlist")
 
 	first := generateInto(t, out, upgradeV1, upgradeHook(false))
-	if len(first.Changes) != 0 || strings.Contains(first.Text(), changesHeading) {
+	if len(first.Changes) != 0 || strings.Contains(first.Text(), "since the previous list") {
 		t.Errorf("no previous list, yet a changes section: %v\n%s", first.Changes, first.Text())
 	}
 
 	sum := generateInto(t, out, upgradeV2, upgradeHook(true))
 	want := []SummaryChange{
 		{Kind: ChangeCommandAdded, Command: "gadget list", Text: "gadget list: added"},
-		{Kind: ChangeCommandRemoved, Command: "gadget-count get", Text: "gadget-count get: removed"},
-		{Kind: ChangePositional, Command: "pair get", Text: "pair get: takes `B A` by position, was `A B`"},
-		{Kind: ChangeUnpaged, Command: "thing list", Text: "thing list: no longer paged; a run sends one request, --all is gone"},
-		{Kind: ChangeFlagAdded, Command: "widget create", Text: "widget create: --owner-id added, required"},
-		{Kind: ChangeFlagRemoved, Command: "widget get", Text: "widget get: --id removed"},
-		{Kind: ChangeFlagAdded, Command: "widget get", Text: "widget get: --widget-id added, required"},
-		{Kind: ChangePaged, Command: "widget list", Text: "widget list: now paged (relay); without --all a run sends one request, --all follows every page"},
-		{Kind: ChangeRequired, Command: "widget update", Text: "widget update: --name is now required"},
+		{Kind: ChangeCommandRemoved, Command: "gadget-count get", Text: "gadget-count get: removed", Breaks: true},
+		{Kind: ChangePositional, Command: "pair get", Text: "pair get: takes `B A` by position, was `A B`", Breaks: true},
+		{Kind: ChangeUnpaged, Command: "thing list", Text: "thing list: no longer paged; a run sends one request; --all and --limit are gone", Breaks: true},
+		{Kind: ChangeFlagAdded, Command: "widget create", Text: "widget create: --owner-id added, required", Breaks: true},
+		{Kind: ChangeFlagRemoved, Command: "widget get", Text: "widget get: --id removed", Breaks: true},
+		{Kind: ChangeFlagAdded, Command: "widget get", Text: "widget get: --widget-id added, required", Breaks: true},
+		{Kind: ChangePaged, Command: "widget list", Text: "widget list: now paged (relay); without --all a run sends one request, --all follows every page", Breaks: true},
+		{Kind: ChangeRequired, Command: "widget update", Text: "widget update: --name is now required", Breaks: true},
 	}
 	if !reflect.DeepEqual(sum.Changes, want) {
 		t.Errorf("changes:\n%s\nwant:\n%s", changeLines(sum.Changes), changeLines(want))
 	}
 	text := sum.Text()
-	if !strings.Contains(text, changesHeading+"\n") {
-		t.Errorf("no changes section in the text:\n%s", text)
+	breaks, keeps, ok := strings.Cut(text, keepsHeading+"\n")
+	if !strings.Contains(breaks, changesHeading+"\n") || !ok || keeps != "  gadget list: added\n" {
+		t.Errorf("the text does not keep what may break apart from the rest:\n%s", text)
 	}
 	for _, c := range want {
 		if !strings.Contains(text, "  "+c.Text+"\n") {
@@ -127,7 +128,7 @@ func TestSummaryReportsChangesSinceThePreviousList(t *testing.T) {
 	}
 
 	again := generateInto(t, out, upgradeV2, upgradeHook(true))
-	if len(again.Changes) != 0 || strings.Contains(again.Text(), changesHeading) {
+	if len(again.Changes) != 0 || strings.Contains(again.Text(), "since the previous list") {
 		t.Errorf("nothing changed, yet a changes section:\n%s", again.Text())
 	}
 }

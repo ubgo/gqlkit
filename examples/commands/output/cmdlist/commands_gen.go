@@ -23,6 +23,7 @@ func List() *commandspec.List {
 		Errors:  commandspec.Errors{CodePath: ".extensions.code", HTTP: map[string]int{"401": 3, "403": 4, "404": 5, "409": 6, "429": 7, "5xx": 8}},
 		Hooks:   commandspec.Hooks{Before: []commandspec.HookRef{}, After: []commandspec.HookRef{}},
 		Agents:  commandspec.Agents{Describe: commandspec.Ptr(true), LlmsTxt: commandspec.Ptr("llms.txt"), RawAPI: commandspec.Ptr(true)},
+		Outputs: map[string]map[string]string{"Environment": map[string]string{"id": "ID!", "name": "String!"}, "Token": map[string]string{"createdAt": "DateTime!", "id": "ID!", "name": "String!", "token": "String!"}, "Variable": map[string]string{"environments": "[Environment!]!", "key": "String!", "secret": "Boolean!", "value": "String!"}},
 
 		Commands: []*commandspec.Command{
 			{

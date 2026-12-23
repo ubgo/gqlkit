@@ -102,7 +102,7 @@ func TestValidate(t *testing.T) {
 		{"argument: needs of an unknown type", arg(Arg{Type: "[Size!]!", Kind: ArgJSON, List: true, Needs: []string{"[].w"}}), "its type Size is not in Inputs"},
 		{"argument: items on a string", arg(Arg{Items: &InputField{Kind: ArgInt}}), "Items is for a list of lists"},
 		{"argument: secret positional", arg(Arg{Secret: true, Positional: 1}), "cannot be positional"},
-		{"argument: secret int", arg(Arg{Kind: ArgInt, Secret: true}), "only a single string, JSON or input-object argument"},
+		{"argument: secret int", arg(Arg{Kind: ArgInt, Secret: true}), "only a single string, a JSON value, an input object or a list of input objects"},
 		{"argument: two sources", arg(Arg{Source: &ArgSource{Value: "a", Resolve: "b"}}), "are exclusive"},
 		{"argument: unknown value", arg(Arg{Source: &ArgSource{Value: "nope"}}), `no value named "nope"`},
 		{"argument: unknown resolver", arg(Arg{Source: &ArgSource{Resolve: "nope"}}), `"nope" is not in Arguments`},

@@ -12,7 +12,7 @@
   |   setting list (settings)
   | hints (nothing changed; a hook can switch these on):
   |   scalar Decimal: arguments take it as a string; set Config.Scalars["Decimal"] (one of string, int, float, bool, time, date, json) to parse it
-  |   setting set: argument key may be secret; read it only from stdin or a prompt in a hook: c.Arg("key").Secret = true
+  |   setting set: argument key may be secret; a hook cannot mark it so as it is: a secret cannot be positional (a secret never comes from argv)
 
 ## H51: a sign-in page with status 202
 $ sprout plant delete p1 --yes

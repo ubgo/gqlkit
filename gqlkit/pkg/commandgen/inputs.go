@@ -21,6 +21,11 @@ func (g *generator) fillInputs() {
 		for _, fl := range def.Fields {
 			named := fl.Type.Name()
 			f := &commandspec.InputField{Name: fl.Name, Type: fl.Type.String(), Kind: g.typeKind(named), HasDefault: fl.DefaultValue != nil}
+			if fl.DefaultValue != nil {
+				if v, err := fl.DefaultValue.Value(nil); err == nil {
+					f.Default, _ = plainValue(v) // a value the parser made is plain
+				}
+			}
 			f.Choices = enumValues(g.schema.Types[named])
 			if fd := g.schema.Types[named]; fd != nil && fd.Kind == ast.InputObject {
 				f.Kind = commandspec.ArgObject

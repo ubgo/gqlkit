@@ -97,9 +97,8 @@
   | values: vessel create: vessel create: --state no longer takes AT_SEA
   | values: vessel list: vessel list: --state no longer takes AT_SEA
   | values: vessel update: vessel update: --state no longer takes AT_SEA
-  | values: voyage list: voyage list: --filter-json: and[].state no longer takes AT_SEA
-  | values: voyage list: voyage list: --state no longer takes AT_SEA
-  | 5 changes
+  | values: voyage list: voyage list: --state no longer takes AT_SEA (also --filter-json: and[].state, and[].and[].state, and[].and[].and[].state and more places)
+  | 4 changes
 
 ## probe H10: a default
   | default: notice list: notice list: --limit is 5 when left out, was 50
@@ -129,8 +128,7 @@
 
 ## probe ok: an optional argument is required
   | required: vessel list: vessel list: --sort is now required
-  | default: vessel list: vessel list: --sort is not sent when left out, was "ASC"
-  | 2 changes
+  | 1 changes
 
 ## probe ok: a command is gone, a new one there
   | command-added: release get: release get: added
@@ -186,10 +184,11 @@
   | error: commandgen: command func get: argument range: the short flag -h is taken by cobra's help ⏎(no newline)
 
 ## probe ok: refused: a secret number
-  | error: commandgen: command func get: argument range: only a single string, JSON or input-object argument can be secret ⏎(no newline)
+  | error: commandgen: command func get: argument range: only a single string, a JSON value, an input object or a list of input objects can be secret ⏎(no newline)
 
 ## probe ok: refused: a switch that is a map and inverted
-  | error: commandgen: command setting set: argument mode: Bool.Flag "replace" differs from Flag "merge" (the generator copies it into Flag; a list made by hand sets both) ⏎(no newline)
+  | error: commandgen: command setting set: argument mode: Bool and Invert: each says how the flag is read; keep one
+  | command setting set: argument mode: Bool.Flag "replace" differs from Flag "merge" (the generator copies it into Flag; a list made by hand sets both) ⏎(no newline)
 
 ## probe ok: refused: Match of no argument
   | error: commandgen: command vessel delete: Confirm.Match: no argument zork; the command has id, force ⏎(no newline)
