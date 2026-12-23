@@ -92,7 +92,7 @@ func (s *seen) secretsAfter(n int) []string {
 }
 
 // secretVars records the values of a call's secret variables (names as
-// redactVars takes them: "value", "input.creds.token"), at any depth and
+// hideVars takes them: "value", "input.creds.token"), at any depth and
 // in every item of a list on the way.
 func (s *seen) secretVars(vars map[string]any, names map[string]bool) {
 	if len(names) == 0 {

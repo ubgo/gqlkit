@@ -480,12 +480,12 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 	if msg == "" {
 		msg = "Run " + c.Name + "?"
 	}
-	vars = inv.shown(vars, cl.secretVars)
+	vars = inv.shown(vars, cl.secretVars, nil)
 	all := map[string]any{}
 	for name := range commandspec.ConfirmNames(inv.list, c) {
 		all[name] = commandspec.NoValue
 	}
-	for k, v := range inv.shown(inv.valueVars(), nil) {
+	for k, v := range inv.shown(inv.valueVars(), nil, nil) {
 		all[k] = v
 	}
 	for _, a := range c.Args {

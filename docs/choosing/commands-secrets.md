@@ -58,7 +58,7 @@ A handler may pass a secret on in an argument the schema does not mark: a token 
 - what `commands.MarkSecret` named, and what a request of `HTTPSender` carried under a name that says so (`Authorization`, `X-Api-Key`, a `session` cookie, `?token=`). Another header's value (`X-Area: north-east`) is hidden in error lines only;
 - the secrets of earlier answers of the run, as far as [a handler's print](#what-a-handler-prints) knows them under any name.
 
-A word typed on the command line stays readable, unless it is one of the first two. When a Go struct among the variables holds a secret, the hook sees it as the JSON it is sent as; one it leaves alone is sent as it was.
+A word typed on the command line stays readable, unless it is one of the first two. A before hook may move or copy what it sees: the real value goes wherever the mark stands, also in a longer text (a second secret is `[redacted:2]`). It cannot change a secret argument, and a mark kept from another request is exit 1, `hook_failed`. When a Go struct among the variables holds a secret, the hook sees it as the JSON it is sent as; one it leaves alone is sent as it was.
 
 ## What an error line hides
 

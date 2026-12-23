@@ -428,7 +428,7 @@ A hook sees (`*commands.HookCtx`):
 | `Phase` | `commands.PhaseBefore` or `commands.PhaseAfter`. |
 | `Command` | The command's name (`widget list`), or `lookup` / `resolve <key>`. |
 | `Document` | The document, secrets `[redacted]`. |
-| `Variables` | A copy with [secret ones](../choosing/commands-secrets.md#what-a-hook-and-a-dry-run-hide) as `[redacted]` (real with `NeedsSecrets`); a before hook's changes to the others are sent. |
+| `Variables` | A copy, [secrets](../choosing/commands-secrets.md#what-a-hook-and-a-dry-run-hide) as `[redacted]`, `[redacted:2]`... (real with `NeedsSecrets`). A before hook's changes are sent, real values where marks stand. |
 | `Data` | After: the answer's `data`; replace it to change what is printed. A secret is a string `[redacted:1]`..., the real value again where the hook leaves it. |
 | `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. |
 

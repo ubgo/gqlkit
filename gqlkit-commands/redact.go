@@ -2,7 +2,6 @@ package commands
 
 import (
 	"encoding/json"
-	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -40,10 +39,10 @@ import (
 // shows them: a lookup the dry run lists but does not send.
 func (inv *invocation) shownRaw(doc string, vars map[string]any) map[string]any {
 	cl := inv.admitRaw("", "", doc, vars)
-	return inv.shown(cl.vars, cl.secretVars)
+	return inv.shown(cl.vars, cl.secretVars, nil)
 }
 
-// names are the secret variables as redactVars takes them: a variable
+// names are the secret variables as hideVars takes them: a variable
 // passed to a secret argument or field ("m"), or the secret fields of a
 // variable passed as a whole input object ("in.creds.token").
 func (s secretVars) names() map[string]bool {
@@ -59,62 +58,6 @@ func (s secretVars) names() map[string]bool {
 		}
 	}
 	return out
-}
-
-// hiddenVars is what shownVars hid, which back puts in again.
-type hiddenVars struct {
-	// given are the variables as plain JSON values (plainValue) and names
-	// the secret ones.
-	given map[string]any
-	names map[string]bool
-	// places are those replaced for their value, by their path in given,
-	// and keys the object keys, by the text that stands for each.
-	places [][]any
-	keys   map[string]string
-	// made are the Go values of the app's that hold a secret: the hook got
-	// plain JSON in place of each.
-	made map[string]any
-}
-
-// shownVars is vars as --dry-run and a hook without NeedsSecrets see
-// them: the secret variables by name (redactVars) and every value the run
-// knows is secret replaced, inside a longer text and as an object's key
-// too. hidden is for the hook, whose changes keep them (back).
-func (inv *invocation) shownVars(vars map[string]any, names map[string]bool, work *effort) (map[string]any, *hiddenVars) {
-	h, done := inv.heldSecrets(work)
-	defer done()
-	hidden := &hiddenVars{names: names, given: map[string]any{}, keys: map[string]string{}, made: map[string]any{}}
-	for k, v := range vars {
-		hidden.given[k] = plainValue(v)
-	}
-	shown := redactVars(hidden.given, names)
-	texts := textSet{}
-	eachText(shown, func(text string) { texts[text] = true })
-	found := h.holding(texts.all(), work)
-	isName := inv.fieldNames()
-	for k, v := range shown {
-		before := len(hidden.places) + len(hidden.keys)
-		shown[k] = hidden.hide(v, []any{k}, found, isName)
-		if isPlain(vars[k]) {
-			continue
-		}
-		if len(hidden.places)+len(hidden.keys) == before && !hidesUnder(names, k) {
-			shown[k] = vars[k] // nothing in it is secret
-			continue
-		}
-		hidden.made[k] = vars[k]
-	}
-	return shown, hidden
-}
-
-// hidesUnder reports whether a name of names is the variable or in it.
-func hidesUnder(names map[string]bool, variable string) bool {
-	for name := range names {
-		if top, _, _ := strings.Cut(name, "."); top == variable {
-			return true
-		}
-	}
-	return false
 }
 
 // eachText calls fn with every text, number (as its NumberKey) and object
@@ -148,76 +91,6 @@ func searched(v any) string {
 	}
 	key, _ := output.NumberKey(textOf(v))
 	return key
-}
-
-// hide replaces what found holds in v, which stands at the path at.
-func (h *hiddenVars) hide(v any, at []any, found map[string]bool, isName func(string) bool) any {
-	switch x := v.(type) {
-	case map[string]any:
-		for _, k := range sortedKeys(x) {
-			item := h.hide(x[k], append(slices.Clip(at), k), found, isName)
-			if !found[k] || isName(k) {
-				x[k] = item
-				continue
-			}
-			mark := markText(len(h.keys) + 1)
-			h.keys[mark] = k
-			delete(x, k)
-			x[mark] = item
-		}
-	case []any:
-		for i, item := range x {
-			x[i] = h.hide(item, append(slices.Clip(at), i), found, isName)
-		}
-	default:
-		if text := searched(v); text != "" && found[text] {
-			h.places = append(h.places, at)
-			return redacted
-		}
-	}
-	return v
-}
-
-// back puts the real values in next, the variables a hook left, wherever it
-// kept the place of one it did not see. A Go value it did not change is the
-// app's own again.
-func (h *hiddenVars) back(next map[string]any) {
-	if len(h.keys) > 0 {
-		for k, x := range next {
-			next[k] = h.keysBack(x)
-		}
-	}
-	for name := range h.names {
-		keepHidden(h.given, next, strings.Split(name, "."))
-	}
-	for _, at := range h.places {
-		putBack(h.given, next, at)
-	}
-	for k, made := range h.made {
-		if _, there := next[k]; there && reflect.DeepEqual(next[k], h.given[k]) {
-			next[k] = made
-		}
-	}
-}
-
-// keysBack gives the hidden keys of v their names again.
-func (h *hiddenVars) keysBack(v any) any {
-	switch x := v.(type) {
-	case map[string]any:
-		for _, k := range sortedKeys(x) {
-			item := h.keysBack(x[k])
-			if real, ok := h.keys[k]; ok {
-				delete(x, k)
-				k = real
-			}
-			x[k] = item
-		}
-	case []any:
-		for i, item := range x {
-			x[i] = h.keysBack(item)
-		}
-	}
-	return v
 }
 
 // plainValue is v as plain JSON values: a copy whose objects are maps and
@@ -268,118 +141,6 @@ func isPlain(v any) bool {
 		return !slices.ContainsFunc(x, func(item any) bool { return !isPlain(item) })
 	}
 	return false
-}
-
-// shown is shownVars for the dry run and the confirmation question.
-func (inv *invocation) shown(vars map[string]any, names map[string]bool) map[string]any {
-	out, _ := inv.shownVars(vars, names, nil)
-	return out
-}
-
-// redactVars copies variables with the secret ones replaced. Keys of
-// secret are argument names: "value", or "input.password" inside an input
-// object variable, at any depth and in every item of a list on the way.
-func redactVars(vars map[string]any, secret map[string]bool) map[string]any {
-	out := make(map[string]any, len(vars))
-	for k, v := range vars {
-		out[k] = output.Clone(v)
-	}
-	for name := range secret {
-		hideAt(out, strings.Split(name, "."))
-	}
-	return out
-}
-
-// hideAt replaces the value at path in v, going into every item of a list
-// on the way.
-func hideAt(v any, path []string) {
-	switch x := v.(type) {
-	case []any:
-		for _, item := range x {
-			hideAt(item, path)
-		}
-	case map[string]any:
-		if _, ok := x[path[0]]; !ok {
-			return
-		}
-		if len(path) == 1 {
-			x[path[0]] = redacted
-			return
-		}
-		hideAt(x[path[0]], path[1:])
-	}
-}
-
-// keepHidden gives back, in next (the variables after a before hook), the
-// real value of each place hidden from the hook by name: it saw
-// [redacted], so what it left there is no change. A secret it made up
-// where none was given is dropped.
-func keepHidden(given, next any, path []string) {
-	if items, ok := next.([]any); ok {
-		was, _ := given.([]any)
-		for i, item := range items {
-			var g any
-			if i < len(was) {
-				g = was[i]
-			}
-			keepHidden(g, item, path)
-		}
-		return
-	}
-	n, ok := next.(map[string]any)
-	if !ok {
-		return
-	}
-	g, _ := given.(map[string]any)
-	k := path[0]
-	if len(path) > 1 {
-		keepHidden(g[k], n[k], path[1:])
-		return
-	}
-	v, wasGiven := g[k]
-	_, there := n[k]
-	switch {
-	case wasGiven && there:
-		n[k] = output.Clone(v)
-	case !wasGiven:
-		delete(n, k)
-	}
-}
-
-// putBack gives back the real value at one place hidden for its value
-// (shownVars), where the hook kept that place.
-func putBack(given, next map[string]any, at []any) {
-	var g, n any = given, next
-	for i, step := range at {
-		last := i == len(at)-1
-		switch k := step.(type) {
-		case string:
-			gm, ok1 := g.(map[string]any)
-			nm, ok2 := n.(map[string]any)
-			if !ok1 || !ok2 {
-				return
-			}
-			if _, there := nm[k]; !there {
-				return
-			}
-			if last {
-				nm[k] = output.Clone(gm[k])
-				return
-			}
-			g, n = gm[k], nm[k]
-		case int:
-			gl, ok1 := g.([]any)
-			nl, ok2 := n.([]any)
-			if !ok1 || !ok2 || k >= len(gl) || k >= len(nl) {
-				return
-			}
-			if last {
-				nl[k] = output.Clone(gl[k])
-				return
-			}
-			g, n = gl[k], nl[k]
-		}
-	}
 }
 
 // docToken matches the raw text of the tokens a secret may stand in, one
