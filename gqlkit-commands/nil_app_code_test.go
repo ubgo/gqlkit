@@ -34,6 +34,17 @@ type listError []string
 
 func (e listError) Error() string { return strings.Join(e, "; ") }
 
+// wordyError is an error type whose nil pointer has words, as a careful
+// Error method gives them.
+type wordyError struct{ text string }
+
+func (e *wordyError) Error() string {
+	if e == nil {
+		return "no error"
+	}
+	return e.text
+}
+
 // brokenError has no text to give though it is not nil.
 type brokenError struct{ inner *caseError }
 
@@ -46,6 +57,7 @@ var (
 	nilApp   = func() error { var e *caseError; return e }
 	nilList  = func() error { var e listError; return e }
 	nilNet   = func() error { var e *net.OpError; return e }
+	nilWordy = func() error { var e *wordyError; return e }
 	realGone = func() error { return Exit(commandspec.ExitNotFound, "gone", "the case is gone") }
 )
 
@@ -56,14 +68,15 @@ var asNil = map[string]func() error{
 	"nil *app.Error":      nilApp,
 	"nil list":            nilList,
 	"nil *net.OpError":    nilNet,
-	"join of nil ones":    func() error { return errors.Join(nilOurs(), nilApp()) },
+	"nil *app.Wordy":      nilWordy,
+	"join of nil ones":    func() error { return errors.Join(nilOurs(), nilApp(), nilWordy()) },
 }
 
 // asReal are errors with a real one inside, which decides.
 var asReal = map[string]func() error{
 	"the error":               realGone,
 	"nil ones joined with it": func() error { return errors.Join(nilOurs(), nilApp(), realGone()) },
-	"it joined with nil ones": func() error { return errors.Join(realGone(), nilExec()) },
+	"it joined with nil ones": func() error { return errors.Join(realGone(), nilExec(), nilWordy()) },
 	"wrapped join":            func() error { return fmt.Errorf("case: %w", errors.Join(nilApp(), realGone())) },
 }
 
