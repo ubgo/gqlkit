@@ -122,6 +122,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `llms.txt` says how JSON is laid out as the app set it: with `Output.Pretty` `always`, "indented over several lines" in a pipe and one line with `--json` (it said compact JSON), and with `Output.Unwrap` off, that JSON and YAML keep the answer under its API field, which `--jq` does not see (it said nothing). Who hits it: an agent that reads the output line by line (blind test 7, I24). Regenerate to get the pages.
 - An age one step past what a duration holds (`106751.99116730064d`) is refused; it was read as 292 years the other way (blind test 7, I83).
 - `Generate` over a schema whose inputs hold each other (the filters of a database schema) ends for any number of them. The first run took milliseconds and the second, which compares the lists for `Changes`, tripled for each input type: no answer from some 15 tables on (blind test 7, I44).
+- `m.Positional(c, "ids")` on a list takes every word left, as `"ids..."` does; `app by 1 2` was refused and `app by 1` sent `1` where the flag sends `[1]`. A list before another positional argument still takes one word, now sent as a list of one. Who hits it: a generator hook that leaves out the dots. For a list of JSON or of lists, a word is one item, as `--items` is (`app docs [1,2]` sends `[[1,2]]`; it was read as the whole list): give each item its own word (blind test 7, I42).
 
 ## [0.14.4] — 2026-12-23
 

@@ -182,7 +182,7 @@ $ ./shop widget list --jq length
 
 ## Step 4 — Take arguments by position
 
-`m.Positional(c, names...)` takes arguments by position, in that order, each still a flag too (`widget get w1` or `widget get --id w1`; both at once is exit 2). A name ending in `...` takes every remaining word as a list and must come last; its list flag works too (`--ids w1 --ids w2`):
+`m.Positional(c, names...)` takes arguments by position, in that order, each still a flag too (`widget get w1` or `widget get --id w1`; both at once is exit 2). A list that comes last takes every remaining word (`...` says so); its flag works too (`--ids w1 --ids w2`):
 
 <!-- ds:block id=shaping-positions-meudztve -->
 **Positions** · [`examples/commands/shaping/shape/hooks.go:50-56`](../../examples/commands/shaping/shape/hooks.go#L50-L56)

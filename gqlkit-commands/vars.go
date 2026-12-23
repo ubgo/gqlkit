@@ -309,7 +309,7 @@ func objectSays(vars map[string]any, a *commandspec.Arg) bool {
 }
 
 // positionalValue is the positional argument at index i; a variadic one
-// takes the rest.
+// takes the rest. A list's word is an item, as each use of its flag is.
 func (inv *invocation) positionalValue(a *commandspec.Arg, i int, args []string) (any, bool, error) {
 	if i >= len(args) {
 		return nil, false, nil
@@ -317,7 +317,7 @@ func (inv *invocation) positionalValue(a *commandspec.Arg, i int, args []string)
 	if a.Variadic {
 		return inv.admitted(a, inValue{way: inText, words: args[i:], items: true})
 	}
-	return inv.admitted(a, inValue{way: inText, words: []string{args[i]}})
+	return inv.admitted(a, inValue{way: inText, words: []string{args[i]}, items: a.List})
 }
 
 // secretLabel names a secret argument for a prompt and its errors in
