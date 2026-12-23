@@ -124,7 +124,7 @@ COMMAND can be any command under the app's root: a group (`kind` `group`, with `
 
 ## llms.txt
 
-The generator writes `llms.txt` beside the command list, and `describe --llms` prints it: the translation flags, every visible command with its flags and examples, the output and error rules and the exit codes. The start of the example's page:
+The generator writes `llms.txt` beside the command list, and `describe --llms` prints it: the translation flags, every visible command (and `api graphql`) with its flags, the runner flags it takes and examples, the output and error rules and the exit codes. The start of the example's page:
 
 ```console
 $ acme describe --llms | head -n 7
@@ -134,14 +134,14 @@ $ acme describe --llms | head -n 7
 
 Sign-in, the server address and the app's own flags are described by `acme --help`.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 ```
 
 The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` is built from the compiled list and the `Mount` options, so it matches the installed version.
 
 ### Which llms.txt to publish
 
-Publish the generated `cmdlist/llms.txt` with the binary; an agent with the binary can read `describe --llms`. The two agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)); without them the generated page shows the default flag names. Only the mounted app knows its own commands and a run's mask mode.
+Publish the generated `cmdlist/llms.txt` with the binary; an agent with the binary can read `describe --llms`. The two agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and a run's mask mode.
 
 ## Preview with --dry-run
 

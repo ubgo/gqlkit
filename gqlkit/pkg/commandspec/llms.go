@@ -56,6 +56,9 @@ func LlmsWith(l *List, o LlmsOptions) string {
 			p.command(c)
 		}
 	}
+	if IsTrue(l.Agents.RawAPI) {
+		p.command(APIGraphQL())
+	}
 	p.output()
 	p.errors()
 	return p.b.String()
@@ -92,17 +95,27 @@ func (p *llmsPage) intro() {
 		}
 	}
 	p.w("Every command below prints %s when piped%s; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.\n", p.pipeFormat(), own)
-	pass := ""
-	if yes, on := p.flag(FlagYes); on {
-		pass = yes + " for commands that ask, and "
-		if Everywhere(p.o.Flags, FlagYes) {
-			pass = yes + " (every command takes it but those listed under it below; it does nothing where nothing asks), and "
-			if len(p.o.Gaps[FlagYes]) == 0 {
-				pass = yes + " (every command takes it; it does nothing where nothing asks), and "
-			}
+	var pass []string
+	yes, yesOn := p.flag(FlagYes)
+	if yesOn {
+		switch {
+		case !Everywhere(p.o.Flags, FlagYes):
+			pass = append(pass, yes+" for commands that ask")
+		case len(p.o.Gaps[FlagYes]) > 0:
+			pass = append(pass, yes+" (every command takes it but those listed under it below; it does nothing where nothing asks)")
+		default:
+			pass = append(pass, yes+" (every command takes it; it does nothing where nothing asks)")
 		}
 	}
-	p.w("The commands below never prompt when stdin is not a terminal: pass %ssecrets through their --<flag>-stdin flag.\n\n", pass)
+	if confirm, on := p.flag(FlagConfirm); on && HasMatch(p.l) {
+		typed := confirm + " VALUE for those that ask for a value typed back"
+		if yesOn {
+			typed += " (" + yes + " does not skip that)"
+		}
+		pass = append(pass, typed)
+	}
+	pass = append(pass, "secrets through their --<flag>-stdin switch")
+	p.w("The commands below never prompt when stdin is not a terminal: pass %s.\n\n", joinAnd(pass))
 }
 
 func (p *llmsPage) flags() {
@@ -280,6 +293,26 @@ func (p *llmsPage) runnerFlags(c *Command) {
 	if len(paged) > 0 {
 		p.w("Paged: %s.\n\n", strings.Join(paged, ", "))
 	}
+	p.scopedFlags(c, here)
+}
+
+// scopedFlags lists the runner flags whose scope line cannot say whether
+// this command takes them (here names each as mounted on it, "" when it
+// has none). A flag set Everywhere is on every command (its gaps are
+// listed under it); a confirmation's line already names --yes.
+func (p *llmsPage) scopedFlags(c *Command, here func(flag string) string) {
+	var takes []string
+	for _, f := range []string{FlagSelect, FlagYes, FlagShowSecrets, FlagNoHeaders} {
+		if Everywhere(p.o.Flags, f) || f == FlagYes && c.Confirm != nil {
+			continue
+		}
+		if n := here(f); n != "" {
+			takes = append(takes, "`"+n+"`")
+		}
+	}
+	if len(takes) > 0 {
+		p.w("Runner flags here: %s.\n\n", strings.Join(takes, ", "))
+	}
 }
 
 func (p *llmsPage) output() {
@@ -389,6 +422,14 @@ func (p *llmsPage) errors() {
 	for _, e := range ExitCodes(p.l) {
 		p.w("- %s: %s\n", e[0], e[1])
 	}
+}
+
+// joinAnd joins items as a sentence does: "a, b, and c" ("a and b").
+func joinAnd(items []string) string {
+	if len(items) < 3 {
+		return strings.Join(items, " and ")
+	}
+	return strings.Join(items[:len(items)-1], ", ") + ", and " + items[len(items)-1]
 }
 
 func docSuffix(doc string) string {

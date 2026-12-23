@@ -1,6 +1,9 @@
 package commandspec
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Usage is name with what a command takes by position after it: "show ID",
 // "exec [-- ARGS...]". The help and llms.txt print the same line.
@@ -76,7 +79,32 @@ func ArgNotes(l *List, a *Arg) []string {
 			notes = append(notes, "JSON, or - for stdin")
 		}
 	}
+	if f := SecretFields(l, a); len(f) > 0 {
+		notes = append(notes, "inline JSON may not hold "+strings.Join(f, ", ")+": give it with - or a file")
+	}
 	return notes
+}
+
+// SecretFields are the secret fields of a whole-object argument (paths
+// inside the object: "password", "creds.token") that its inline JSON may
+// not hold; nil for any other argument, and for a whole object that is
+// secret itself (it has no inline form).
+func SecretFields(l *List, whole *Arg) []string {
+	if whole.Kind != ArgObject || whole.Field != "" || whole.Secret {
+		return nil
+	}
+	var out []string
+	for _, c := range l.Commands {
+		if !slices.Contains(c.Args, whole) {
+			continue
+		}
+		for _, a := range c.Args {
+			if a.Var == whole.Var && a.Field != "" && a.Secret {
+				out = append(out, a.Field)
+			}
+		}
+	}
+	return out
 }
 
 // StdinValue names what a secret's --<flag>-stdin reads: "text", "JSON"

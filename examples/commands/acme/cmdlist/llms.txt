@@ -4,7 +4,7 @@
 
 Sign-in, the server address and the app's own flags are described by `acme --help`.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Flags of every generated command
 
@@ -58,6 +58,8 @@ List search results
 
 - `TERM` (position 1, or `--term`) string, required: the word TERM or this flag
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `acme server-info`
 
 Run the server info query
@@ -85,6 +87,8 @@ Create a todo
 - `--tags` list of string
 - `--input-json` JSON, @file or -: The whole NewTodo; field flags override its fields
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `acme todo delete ID`
 
 Delete a todo
@@ -99,6 +103,8 @@ Get a todo
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `acme todo list`
 
 List todos
@@ -112,6 +118,8 @@ List todos
 - `--pagination-json` JSON, @file or -: The whole PaginationInput; field flags override its fields
 
 Paged: --all follows every page, --limit N stops after N items.
+
+Runner flags here: `--select`, `--no-headers`.
 
 ### `acme todo page`
 
@@ -128,6 +136,8 @@ List todos
 
 `--limit` is the API's argument.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `acme todo stats`
 
 Count open and done todos
@@ -135,6 +145,8 @@ Count open and done todos
 Reads every todo (all pages) and prints how many are open and done, per user.
 
 - `--by-user` (bool): count per user
+
+Runner flags here: `--yes`, `--no-headers`.
 
 ```
 acme todo stats
@@ -155,15 +167,21 @@ Update a todo
 - `--tags` list of string
 - `--input-json` required: this flag or its field flags, JSON, @file or -: The whole UpdateTodoInput; field flags override its fields
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `acme user get ID`
 
 Get a user
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `acme user list`
 
 List users
+
+Runner flags here: `--select`, `--no-headers`.
 
 ### `acme user upsert`
 
@@ -172,6 +190,20 @@ Upsert a user
 - `--name` (-n) string, required
 - `--email` string
 - `--role` enum, one of ADMIN|USER|GUEST
+
+Runner flags here: `--select`, `--no-headers`.
+
+### `acme api graphql`
+
+Send a GraphQL document; prints the data object
+
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--file` (string): file holding the document, or - for stdin
+- `--query` (string): GraphQL document
+- `--var` (strings): variable NAME=VALUE, repeatable (JSON when it parses, else text)
+
+Runner flags here: `--no-headers`.
 
 ## Output
 

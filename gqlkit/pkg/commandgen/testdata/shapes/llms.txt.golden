@@ -4,7 +4,7 @@
 
 Sign-in, the server address and the app's own flags are described by `shapes --help`.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Flags of every generated command
 
@@ -38,6 +38,8 @@ List gadgets
 - `--first` int
 - `--after` string
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `shapes gadget pages`
 
 List gadget results
@@ -46,9 +48,13 @@ List gadget results
 
 Paged: --all follows every page, --limit N stops after N items.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `shapes named list`
 
 List named results
+
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 ### `shapes node get ID`
 
@@ -56,9 +62,13 @@ Get a node
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+
 ### `shapes old-widget list`
 
 List old widgets (deprecated: Use widgets)
+
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 ### `shapes owner set-token`
 
@@ -66,6 +76,8 @@ Set an owner token
 
 - `--owner-id` string, required
 - `--new-token` string, required
+
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 ### `shapes ping`
 
@@ -85,9 +97,13 @@ List things
 
 - `TERM` (position 1, or `--term`) string, required: the word TERM or this flag
 
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+
 ### `shapes viewer`
 
 Show the viewer
+
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 ### `shapes widget archive-all`
 
@@ -103,6 +119,8 @@ List clash results
 - `--other-limit` int
 - `--other-name` string
 - `--other-json` JSON, @file or -: The whole LimitFilter; field flags override its fields
+
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 ### `shapes widget count`
 
@@ -121,6 +139,8 @@ Create a widget
 - `--meta` JSON, @file or -
 - `--input-json` JSON, @file or -: The whole WidgetInput; field flags override its fields
 
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+
 ### `shapes widget delete`
 
 Delete a widget
@@ -132,6 +152,8 @@ Delete a widget
 One widget by id; null when there is none.
 
 - `--id` string, required
+
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 ### `shapes widget list`
 
@@ -145,6 +167,8 @@ Widgets in Relay pages.
 - `--filter-after` time, RFC 3339 or YYYY-MM-DD, or an age: 7d ago, +7d ahead: Created after this time.
 - `--filter-json` JSON, @file or -: The whole WidgetFilter; field flags override its fields
 
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+
 ### `shapes widget page`
 
 List widgets by offset
@@ -154,6 +178,8 @@ List widgets by offset
 - `--page-json` JSON, @file or -: The whole PageInput; field flags override its fields
 
 `--limit` is the API's argument.
+
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 ### `shapes widget update`
 
@@ -166,6 +192,20 @@ Update a widget
 - `--tags` list of string
 - `--meta` JSON, @file or -
 - `--input-json` JSON, @file or -: The whole WidgetInput; field flags override its fields
+
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+
+### `shapes api graphql`
+
+Send a GraphQL document; prints the data object
+
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--file` (string): file holding the document, or - for stdin
+- `--query` (string): GraphQL document
+- `--var` (strings): variable NAME=VALUE, repeatable (JSON when it parses, else text)
+
+Runner flags here: `--show-secrets`, `--no-headers`.
 
 ## Output
 

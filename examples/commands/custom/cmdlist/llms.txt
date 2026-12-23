@@ -4,7 +4,7 @@
 
 Sign-in, the server address and the app's own flags are described by `widgets --help`.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt when stdin is not a terminal: pass --yes (every command takes it; it does nothing where nothing asks), and secrets through their --<flag>-stdin flag.
+The commands below never prompt when stdin is not a terminal: pass --yes (every command takes it; it does nothing where nothing asks) and secrets through their --<flag>-stdin switch.
 
 ## Flags of every generated command
 
@@ -40,12 +40,16 @@ Run a program with WIDGETS_WORKSPACE and WIDGETS_PROJECT set
 - `--project` value project
 - `--workspace` value workspaceId
 
+Runner flags here: `--no-headers`.
+
 ### `widgets whereami`
 
 Show the workspace and project, and where each came from
 
 - `--project` value project
 - `--workspace` value workspaceId
+
+Runner flags here: `--no-headers`.
 
 ### `widgets widget delete ID`
 
@@ -59,6 +63,8 @@ Delete a widget.
 Exit 0 when the widget exists, 5 when it does not; print nothing
 
 - `--workspace` value workspaceId
+
+Runner flags here: `--no-headers`.
 
 ### `widgets widget export ID`
 
@@ -77,6 +83,8 @@ Every widget of a project.
 - `--project` value project
 - `--workspace` value workspaceId
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `widgets widget paint ID COLOR`
 
 Paint a widget.
@@ -85,12 +93,16 @@ Paint a widget.
 - `COLOR` (position 2, or `--color`) string, required: the word COLOR or this flag
 - `--workspace` value workspaceId
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `widgets widget rotate-key id`
 
 Set a new signing key on a widget, asking first
 
 - `--key-stdin` (bool): read the new key from stdin
 - `--workspace` value workspaceId
+
+Runner flags here: `--no-headers`.
 
 ### `widgets widget set-key ID`
 
@@ -108,6 +120,20 @@ One widget.
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
 - `--workspace` value workspaceId
+
+Runner flags here: `--select`, `--no-headers`.
+
+### `widgets api graphql`
+
+Send a GraphQL document; prints the data object
+
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--file` (string): file holding the document, or - for stdin
+- `--query` (string): GraphQL document
+- `--var` (strings): variable NAME=VALUE, repeatable (JSON when it parses, else text)
+
+Runner flags here: `--no-headers`.
 
 ## Output
 
