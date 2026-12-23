@@ -137,12 +137,7 @@ The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/comman
 
 ### Which llms.txt to publish
 
-Publish the generated `cmdlist/llms.txt` (a docs site, a repository) and point agents that have the binary at `describe --llms`; the two pages agree when `gen/main.go` gets the app's flag settings. Keep them in one variable and pass it to both, `commandgen.Config.Flags` and `ClashPrefix` in `gen/main.go`, `commands.Options.Flags` and `ClashPrefix` in `Mount` ([the pattern](generator.md#share-the-flag-settings-with-mount)). Both pages then name the flags as the app mounts them, say where each one appears (every command for `--yes` set `Everywhere`), and list the commands that take a flag otherwise (`--cli-yes` beside an API argument named `yes`, `--yes` without `-y` where the command's own flag has `-y`, none where `NoFlags` drops it). Two things only `describe --llms` knows, so the generated page leaves them to it:
-
-- **The app's own commands.** Under a flag set `Everywhere` the generated page says the app's own commands are not known when it is generated and points to `describe --llms` (when the list keeps `describe` on), which names any of them that keeps its own `-y` or `--yes`.
-- **The mask mode of a run.** With `Options.MaskSecrets` on for a run, `describe --llms` says secret fields stay masked even with `--show-secrets`; the generated page describes a run with the mode off.
-
-The test `TestGeneratedLlmsMatchesDescribe` in `gqlkit-commands` checks, for default, renamed, shortened, turned-off and `Everywhere` settings and another clash prefix, that the two pages are equal line for line but that note.
+Publish the generated `cmdlist/llms.txt`; an agent with the binary can read `describe --llms`. The two agree when `gen/main.go` gets the app's flag settings ([one shared variable](generator.md#share-the-flag-settings-with-mount)), but for what only the mounted app knows: the app's own commands (the generated page points to `describe --llms` for them under a flag set `Everywhere`) and a run's mask mode.
 
 ## Preview with --dry-run
 

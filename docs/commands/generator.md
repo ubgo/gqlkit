@@ -411,29 +411,20 @@ A clash with a flag of the app's root fails at `Mount`. `describe` shows the nam
 
 ### Share the flag settings with Mount
 
-The generator writes `llms.txt` before any app mounts the list, so it knows the app's flag settings only when `Config` gives them. Keep them in one variable of a package both programs import, and pass it to both:
+`llms.txt` is written before any app mounts the list, so it names the flags as the app mounts them only when `Config` has the same settings. Keep them in one variable both programs import:
 
 ```go
 // names/names.go, imported by gen/main.go and main.go
-var Flags = map[string]commandspec.FlagSetting{
-	commandspec.FlagYes: {Everywhere: true}, // scripts pass -y to every command
-}
-
-const ClashPrefix = "x-"
+var Flags = map[string]commandspec.FlagSetting{commandspec.FlagYes: {Everywhere: true}}
 
 // gen/main.go
-commandgen.Generate(commandgen.Config{
-	Schema: []string{"schema.graphqls"}, Output: "cmdlist",
-	Flags: names.Flags, ClashPrefix: names.ClashPrefix,
-}, hooks...)
+commandgen.Generate(commandgen.Config{Schema: schema, Output: "cmdlist", Flags: names.Flags}, hooks...)
 
 // main.go
-commands.MustMount(root, cmdlist.List(), commands.Options{
-	Send: send, Flags: names.Flags, ClashPrefix: names.ClashPrefix,
-})
+commands.MustMount(root, cmdlist.List(), commands.Options{Send: send, Flags: names.Flags})
 ```
 
-The generated `llms.txt` is then the page `describe --llms` prints, rendered by the same function (`commandspec.LlmsWith`) from the same scope rule (`commandspec.RunnerAddsWith`) and the commands' gaps (`commandspec.ListFlagGaps`), but for one note under a flag set `Everywhere`: the app's own commands are not known when the page is generated, so it points to `describe --llms`, which reads them from the mounted app. The custom example does this ([`names/names.go`](../../examples/commands/custom/names/names.go)), and its test `TestPublishedLlmsMatchesDescribe` compares the two pages.
+`ClashPrefix` goes to both the same way. The generated page is then what `describe --llms` prints (one renderer, `commandspec.LlmsWith`, one scope rule), but for a note under a flag set `Everywhere`: the app's own commands are known only to `describe --llms`. The custom example does this; `TestPublishedLlmsMatchesDescribe` compares the pages.
 
 ## Precedence
 
