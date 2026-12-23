@@ -112,3 +112,42 @@ func TestClashNoteFollowsFlagSettings(t *testing.T) {
 		t.Errorf("a note on --yes, which the app renamed:\n%s", notes)
 	}
 }
+
+// TestColumnsOnlyForRowsOfTheType (class guard, F62 of blind test 5): the
+// default columns are the item type's fields only where the rows are that
+// type's objects. Rows that are lists ([[Item]]), plain values of a page or
+// items at a path deeper than one field get none, so the runner reads them
+// off the rows; they had the page's own fields (totalPages), which failed
+// on every row.
+func TestColumnsOnlyForRowsOfTheType(t *testing.T) {
+	t.Parallel()
+	const sdl = `
+type Item { id: ID! name: String }
+type Page { rows: [Item!] words: [String!] grid: [[Item!]] totalPages: Int inner: Inner }
+type Inner { rows: [Item!] }
+type Query {
+  list: [Item!]  grid: [[Item!]!]
+  a(page: Int): Page  b(page: Int): Page  c(page: Int): Page  d(page: Int): Page  e(page: Int): Page
+}`
+	page := func(field, items string) Option {
+		return Hook(func(m *Model) error {
+			return m.Page(m.Field(field), commandspec.PagingSpec{Style: commandspec.PagingPage, Page: "page", TotalPages: ".totalPages", Items: items})
+		})
+	}
+	out, err := gen(t, sdl, page("a", ".rows"), page("b", ".words"), page("c", ".grid"), page("d", ".inner.rows"), page("e", "[.rows[].name]"),
+		Hook(func(m *Model) error { m.Output.Table.MaxColumns = 5; return nil }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for field, want := range map[string]string{"list": "ID NAME", "a": "ID NAME", "grid": "", "b": "", "c": "", "d": "", "e": ""} {
+		var got []string
+		if o := out.Model.Field(field).Output; o != nil {
+			for _, c := range o.Columns {
+				got = append(got, c.Title)
+			}
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s: columns %q, want %q", field, strings.Join(got, " "), want)
+		}
+	}
+}

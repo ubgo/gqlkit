@@ -51,6 +51,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `llms.txt` says `--limit N` gives the first N items (pages followed), what a paged command prints with and without `--all` or `--limit`, and names `Paging.MaxItems` with its exit 11, so a count of that many reads as "at least" (blind test 4, E4, E5).
 
 ### Fixed
+- `pkg/commandgen`: a command gets the item type's table columns only where its rows are of that type. A page of strings or a list of lists (`[[Item]]`) got the page object's or the item's columns, so every terminal run failed with exit 12; its columns are now the rows' own (`value`), or none and the command prints JSON. Regenerate to get it (blind test 5, F62).
 - `pkg/commandgen`: with several template file names refused, generation names the first by name on every run; before, the one named depended on map order, so a golden of the failure flickered.
 - `pkg/commandgen`: `Arg.Needs` and the secret-field hints stop at 64 paths, so input objects that reach one type twice, nested deep, no longer run generation out of memory.
 - `pkg/commandgen`: the generated code now writes every field of the list; a test fails when a field of `List`, `Command` or `Arg` is missing from the template.
