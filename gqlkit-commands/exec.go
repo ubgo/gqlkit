@@ -95,6 +95,7 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 		if err := inv.confirm(c, &call{command: c.Name, secretVars: map[string]bool{}}); err != nil {
 			return err
 		}
+		inv.asked = true
 		return inv.app.handlers[c.Name](ctx)
 	}
 	replaced := c.Custom != nil && c.Custom.Mode == commandspec.ModeReplace
@@ -107,6 +108,7 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 	if err != nil {
 		return err
 	}
+	inv.asked = true
 	if replaced {
 		ctx.Args = p.words
 		inv.replaced = p
@@ -353,7 +355,7 @@ func (inv *invocation) confirmNamed(c *commandspec.Command, a *commandspec.Arg, 
 	if err != nil || inv.typedBack(a, inv.g.confirm, want) {
 		return err
 	}
-	return confirmRefused("the %s value does not match %s; nothing was sent", specText(inv.flagName(commandspec.FlagConfirm)), specText(commandspec.MatchLabel(a)))
+	return confirmRefused("the %s value does not match %s; %s", specText(inv.flagName(commandspec.FlagConfirm)), specText(commandspec.MatchLabel(a)), inv.unsent())
 }
 
 // typedBack reports whether the text given is a's value, want: as it is
@@ -407,18 +409,31 @@ func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, 
 	typed := strings.TrimSpace(want)
 	if strings.ContainsAny(typed, "\r\n") {
 		if !mounted {
-			return confirmRefused("%s cannot be typed on one line, and the confirm flag is off; nothing was sent", label)
+			return confirmRefused("%s cannot be typed on one line, and the confirm flag is off; %s", label, inv.unsent())
 		}
-		return confirmRefused("%s cannot be typed on one line; pass %s with its value; nothing was sent", label, specText(flag))
+		return confirmRefused("%s cannot be typed on one line; pass %s with its value; %s", label, specText(flag), inv.unsent())
 	}
 	ans, err := inv.promptLine(msg + "\nType " + typed + " to confirm:")
 	if err != nil {
 		return err
 	}
 	if ans != typed && !inv.typedBack(a, ans, want) {
-		return confirmRefused("not confirmed: what was typed is not the value of %s; nothing was sent", label)
+		return confirmRefused("not confirmed: what was typed is not the value of %s; %s", label, inv.unsent())
 	}
 	return nil
+}
+
+// unsent is what a run that was not confirmed has sent: nothing, or the
+// lookups that filled its arguments; a handler that asks (Ctx.Confirm) may
+// have sent more.
+func (inv *invocation) unsent() specText {
+	switch {
+	case !inv.did.sent.Load():
+		return "nothing was sent"
+	case inv.asked:
+		return "nothing more was sent"
+	}
+	return "only lookups were sent"
 }
 
 // noTerminalYes is the exit-10 error of a confirmation with no terminal
@@ -447,7 +462,7 @@ func (inv *invocation) askYes(msg string, noTTY *Error) error {
 	if a := strings.ToLower(ans); a == "y" || a == "yes" {
 		return nil
 	}
-	return failure(commandspec.CodeConfirmationRequired, commandspec.ExitConfirmationRequired, "not confirmed; nothing was sent")
+	return failure(commandspec.CodeConfirmationRequired, commandspec.ExitConfirmationRequired, "not confirmed; %s", inv.unsent())
 }
 
 // confirmMessage is the filled confirmation text and whether one is needed.

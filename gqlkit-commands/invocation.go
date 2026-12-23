@@ -65,6 +65,8 @@ type invocation struct {
 
 	// handled: the app's Go code runs the command (a handler, a wrapper).
 	handled bool
+	// asked: the list's own question is behind the run (unsent).
+	asked bool
 
 	argv  []string // the command line, as given
 	flags Flags    // the running command's flags

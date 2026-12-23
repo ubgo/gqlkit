@@ -19,7 +19,7 @@ func confirmAsks(c *commandspec.Command, vars map[string]any) (bool, error) {
 	}
 	asks, err := jqx.Any(c.Confirm.When, vars, nil)
 	if err != nil {
-		// The app's expression failed, not the API: nothing was sent.
+		// The app's expression failed, not the API.
 		return false, underPrefix(commandspec.CodeInternal, commandspec.ExitAPIError, errPrefix+specText(c.Name)+": Confirm.When: ", err)
 	}
 	return asks, nil
