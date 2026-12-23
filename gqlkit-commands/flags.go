@@ -87,7 +87,8 @@ func (f Flags) Changed(name string) bool {
 // on paged commands, --yes on commands that confirm (on every command with
 // Options.Flags[FlagYes].Everywhere), --show-secrets where
 // the answer has secret fields, --no-headers where a table is possible
-// (custom commands get every one, as their code decides). The API's own
+// (custom commands get --yes, --show-secrets and --no-headers, as their
+// code decides; --all and --limit only when paged; never --select). The API's own
 // arguments always keep their flag names: a translation flag whose name a
 // command's argument already takes is added as --cli-<name> (no short
 // form) on that command. --select is added only where the answer has a

@@ -52,7 +52,7 @@ There is no colour and no spinner in a pipe.
 
 ## Output is stable JSON
 
-When stdout is not a terminal, every command prints compact JSON of the answer, with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A single nullable object that comes back `null` is exit 5, not an empty answer.
+When stdout is not a terminal, a generated command prints compact JSON of the answer (unless the app sets another pipe format, `List.Output.Default.Pipe`, or the command its own default, such as an export that prints `.env` lines; `llms.txt` and `describe --json` say which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A query for a single nullable object that comes back `null` is exit 5, not an empty answer; a mutation that answers `null` prints `null`.
 
 With `--all`, a [paged](paging.md) list prints one JSON object per line (NDJSON); `--limit N` stops after N items:
 
@@ -72,7 +72,7 @@ $ acme fail --code todo.NOT_FOUND --message "no such todo"
 {"code":"todo.NOT_FOUND","message":"no such todo","exit":5,"path":["fail"]}
 ```
 
-On a terminal a short human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2 and name the flag or command, never the values given:
+On a terminal a short human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2 and name the flag or command; they never repeat an argument's value (a format name, a command name or a file path you typed may be named back, a secret never):
 
 ```console
 $ acme --bogus-flag secretvalue ping
@@ -90,11 +90,11 @@ The same in every app (the app maps its error codes to them with [`Errors`](gene
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
 | 0 | `ok` | Success. | Read stdout. |
-| 1 | `api_error` | The API refused the request and no mapping is more specific, or the answer is not GraphQL. Also code `hook_failed` (an app hook failed) and `internal` (the app's Go code is wrong). | Read `message`. |
+| 1 | `api_error` | The API refused the request and no mapping is more specific, or the answer is not GraphQL. Also code `hook_failed` (an app hook failed), `paging_loop` (`--all` met a next cursor it had already followed) and `internal` (the app's Go code is wrong). | Read `message`. |
 | 2 | `usage` | A bad command line, a missing value, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
 | 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |
-| 5 | `not_found` | A mapped code, a lookup that found nothing, or a single object answered `null`. | Treat as absent. |
+| 5 | `not_found` | A mapped code, a lookup that found nothing, or a query for a single object answered `null`. | Treat as absent. |
 | 6 | `conflict` | Already exists or version mismatch (HTTP 409 or a mapped code). | Re-read, then retry. |
 | 7 | `rate_limited` | HTTP 429 or a mapped code. | Wait, then retry. |
 | 8 | `unavailable` | Server unreachable, timeout, HTTP 5xx. | Retry later. |
@@ -205,7 +205,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 - **`--dry-run` ignores `--jq`.** It always prints the whole request line; filter it with a `jq` of your own.
 - **Exit 11 still prints data.** On `partial`, stdout holds the data and stderr the error; check the exit code before you throw stdout away.
 - **A generated `llms.txt` without the app's flag settings shows the default flag names.** When `gen/main.go` does not pass `Config.Flags` and `ClashPrefix`, an app that renames flags or sets `--yes` `Everywhere` shows its names and scope only in `describe --llms`; share one variable between the two ([which page to publish](#which-llmstxt-to-publish)).
-- **Hidden flags are not listed.** `describe` and `llms.txt` leave out a command's `HiddenFlag` arguments and hidden commands, so an agent never learns them.
+- **Hidden flags are only in `describe --json`.** Help and `llms.txt` leave out a command's `HiddenFlag` arguments and hidden commands; `describe --json` lists them with `"hidden": true`, so an agent that reads only `llms.txt` never learns them.
 - **A custom command can end without a JSON line.** One that runs another program ends with that program's exit code.
 
 ## Related

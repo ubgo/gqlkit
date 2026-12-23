@@ -252,7 +252,7 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `Errors` | code path `.extensions.code`, HTTP statuses mapped | See [errors](#errors). |
 | `Hooks.Before`, `Hooks.After` | none | [Runner hooks](runner.md#hooks) per command. |
 | `Agents.Describe` | true | Mount `describe`. |
-| `Agents.LlmsTxt` | `llms.txt` | The agent page's file name; `""` turns it off. |
+| `Agents.LlmsTxt` | `llms.txt` | The generated agent page's file name; `""` writes no file. `describe --llms` stays (it is part of `describe`; `Agents.Describe` turns that off). |
 | `Agents.RawAPI` | true | Mount `api graphql`. |
 | `Values`, `Arguments` | none | See [values and lookups](#values-and-lookups). |
 
@@ -294,7 +294,7 @@ A hook pages a command with `m.Page`; the styles and `PagingSpec` are in [Paging
 | `Exits` | none | Names of the app's own exit codes, 64 to 113: `{"70": "key_expired"}`. |
 | `Messages` | none | Code to a friendlier message; `{message}` keeps the server's text. |
 
-Matching order: `Exact`, `Segment`, the longest `Prefix`, the HTTP status, then exit 1. With `commands.HTTPSender` a non-GraphQL error body keeps its code, so these maps apply to it too. A mapping to an exit code that is neither a base code nor named in `Exits` fails generation.
+Matching order: `Exact`, `Segment`, the longest `Prefix`, then `GRAPHQL_VALIDATION_FAILED` as exit 9 (`schema_mismatch`), the HTTP status (of any answer whose code no map named, GraphQL errors included), then exit 1. With `commands.HTTPSender` a non-GraphQL error body keeps its code, so these maps apply to it too. A mapping to an exit code that is neither a base code nor named in `Exits` fails generation.
 
 ## Custom commands
 

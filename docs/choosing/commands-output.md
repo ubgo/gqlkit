@@ -42,7 +42,7 @@ Formats for every command go in `List.Output.Formats`; formats for one command (
 
 ## If X, then Y
 
-- **If scripts must never parse a table,** change nothing: in a pipe every command prints JSON. Change `List.Output.Default.Pipe` only for a command line whose scripts all want another format.
+- **If scripts must never parse a table,** change nothing: in a pipe every command prints JSON, but one whose own `Output.Default` names another format (that default holds in a pipe too). Change `List.Output.Default.Pipe` only for a command line whose scripts all want another format.
 - **If one command has one obvious output** (an export), give it `CommandOutput.Default`, its own formats in `Define`, and a short `FormatFlag` such as `-f`.
 - **If a table shows the wrong columns,** set the fields with `Model.Select` (the default columns follow the selection), or set `CommandOutput.Columns` for titles, paths or computed cells.
 - **If a value must leave the tool for another program,** prefer a command that runs that program with the values in its environment (`Passthrough`) over printing them, above all in the agent's mode.

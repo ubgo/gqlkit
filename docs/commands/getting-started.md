@@ -360,7 +360,7 @@ $ ./acme todo get 1 --select 'id text user { name }'
 
 ## Step 9 — Tell "absent" from "empty"
 
-A single nullable object that comes back `null` exits 5, so a script can tell "absent" from "empty":
+A query for a single nullable object that comes back `null` exits 5, so a script can tell "absent" from "empty":
 
 ```console
 $ ./acme todo get 99 | cat

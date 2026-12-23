@@ -14,7 +14,7 @@ import (
 )
 
 // Ctx is what a custom command's handler gets: its input, the app's
-// values, calls with the same auth, retries, hooks and error mapping as
+// values, calls with the same sender (auth), hooks and error mapping as
 // generated commands, and output through the selected format.
 type Ctx struct {
 	context.Context
@@ -79,8 +79,8 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 	return rv.v, nil
 }
 
-// Call runs a generated command by name with the same auth, values,
-// resolvers, retries, hooks and error mapping. vars are keyed by argument
+// Call runs a generated command by name with the same sender (auth),
+// values, resolvers, hooks and error mapping; the runner never retries. vars are keyed by argument
 // name and may leave out bound and resolved arguments. No confirmation is
 // asked: the custom command decides that (Confirm). A query for one
 // object that answers null returns the exit-5 not_found error, as the

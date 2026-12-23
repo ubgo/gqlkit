@@ -153,7 +153,7 @@ Global Flags:
 
 `pagination.limit` is the page size, so `--limit` fills it. On `todo page` (not paged) the same field is the API's own `--limit`.
 
-An enum argument lists its choices in help (`--role string   (one of ADMIN|USER|GUEST)`). `--all` and `--limit` are only on paged commands, `--yes` on commands that confirm, `--show-secrets` where the answer has secret fields, `--no-headers` and `--select` where the answer has fields (`ping` has neither). Every help page is pinned in [`testdata/help/`](../../examples/commands/acme/testdata/help).
+An enum argument lists its choices in help (`--role string   (one of ADMIN|USER|GUEST)`). `--all` and `--limit` are only on paged commands, `--yes` on commands that confirm, `--show-secrets` where the answer has secret fields, `--select` where the answer has fields and `--no-headers` where a table of rows is possible (`ping` has neither). Every help page is pinned in [`testdata/help/`](../../examples/commands/acme/testdata/help).
 
 ## Reading data
 
@@ -346,7 +346,7 @@ $ acme todo list --open --dry-run
 {"operation":"todos","kind":"query","document":"query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }","variables":{"filter":{"done":false}}}
 ```
 
-A default a hook sets is sent when the flag is not given (the generator sets `Arg.SendDefault`); a schema default, like `role`'s `USER`, is left to the server. Help does not print either default; `--dry-run` shows what is sent. A required argument with a default is no longer marked required (`Arg.Needed`). `Arg.Short` gives `-n`, and `Arg.HiddenFlag` keeps `--id` working while help, `describe` and `llms.txt` leave it out:
+A default a hook sets is sent when the flag is not given (the generator sets `Arg.SendDefault`); a schema default, like `role`'s `USER`, is left to the server. Help does not print either default; `--dry-run` shows what is sent. A required argument with a default is no longer marked required (`Arg.Needed`). `Arg.Short` gives `-n`, and `Arg.HiddenFlag` keeps `--id` working while help and `llms.txt` leave it out (`describe --json` lists it as hidden):
 
 ```console
 $ acme user upsert --help
@@ -552,7 +552,7 @@ $ acme user list --jq 'map(.name)'
 - **`@path` is for JSON flags and file arguments.** `--filter-json @filter.json` reads the file; a plain string flag sends `@notes.txt` as text. Make it a file argument (`Arg.File`) to read files.
 - **A file argument keeps the last newline.** `echo` adds one; trim it in a hook or the server, or write the file without one.
 - **`Lists.Comma` `all` splits every list flag.** A tag that holds a comma can then only be sent through `--input-json`.
-- **A hidden flag is hidden from agents too.** `describe` and `llms.txt` leave out a `HiddenFlag`; keep it for overrides people rarely need.
+- **A hidden flag is hidden from most agents too.** Help and `llms.txt` leave out a `HiddenFlag`, and only `describe --json` lists it (as hidden); keep it for overrides people rarely need.
 - **A switch's `False` needs `=false`.** Without the flag, `Arg.Bool` sends the default, not `False`; give the argument a default if no flag should mean `False`.
 - **A default set in a hook is sent.** Moving `role` to `GUEST` changes what the server receives for every caller that leaves the flag out.
 - **An app exit code needs a name.** A mapping to a code that is neither a base code nor named in `Errors.Exits` (64 to 113) fails generation.

@@ -280,7 +280,7 @@ The [test](../../examples/commands/custom/main_test.go) also checks that a plain
 - **`Default` wins over `Fallback`.** A value with both never sends its fallback query; give a value one or the other.
 - **`Fill` takes the argument's flag away.** The value has no flag unless you give it one (`Flag`), so a value only the app answers cannot be set per command.
 - **Dry runs hand out stand-ins.** In a dry run `c.Value` and `c.RequireValue` return `$fallback:<value>` or `$lookup:<value>` for a value a real run looks up; never send or store them (see `exec -n` in [The runner in Go](runner.md#add-a-command)).
-- **`Pick` must give one value.** A list, an object or `null` from a fallback leaves the value unset; from a list lookup it is exit 5 with the `NotFound` message.
+- **`Pick` must give one value.** A list, an object or `null` from a fallback leaves the value unset. A list lookup exits 5 (with the `NotFound` message) when it finds nothing, `null` or several results; one list or object it finds is sent as the argument's value.
 - **A custom command sees only its declared values' flags.** `c.Value` works for any value of the list, but `--workspace` exists on a custom command only when `Command.Values` names the value.
 
 ## Related

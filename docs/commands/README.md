@@ -14,7 +14,7 @@ The screenshots show `acme`, the [example app](example-walkthrough.md) built aga
 
 A GraphQL API usually gets its command line late and by hand: a command per operation, flags per argument, token handling, output formats, paging, error messages. Every schema change means more of that code, and every command line handles tokens, errors and exit codes a little differently, so scripts and AI agents have to guess.
 
-With the generator the schema is the source: every operation you include becomes a command with a flag per argument, and a schema change is one regenerate away. The generated commands of every app behave the same: a secret argument never travels in argv, output is JSON in a pipe, an error is one JSON line on stderr, exit codes are fixed, nothing prompts without a terminal, and `describe --json` lists every command.
+With the generator the schema is the source: every operation you include becomes a command with a flag per argument, and a schema change is one regenerate away. The generated commands of every app behave the same: a secret argument never travels in argv, output is JSON in a pipe (unless the app or the command names another default), an error is one JSON line on stderr, exit codes are fixed, nothing prompts without a terminal, and `describe --json` lists every command.
 
 ## What the app owns
 
