@@ -217,7 +217,7 @@ func List() *commandspec.List {
 					},
 				},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}, Scalars: map[string]string{"archived": "Boolean", "priceCents": "Int", "size.height": "Int", "size.width": "Int"}},
 			},
 			{
 				Name:     "widget delete",
@@ -275,7 +275,7 @@ func List() *commandspec.List {
 					},
 				},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}, Scalars: map[string]string{"archived": "Boolean", "priceCents": "Int", "size.height": "Int", "size.width": "Int"}},
 			},
 			{
 				Name:              "widget ls",
@@ -311,7 +311,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "NAME", Path: ".name"}, commandspec.Column{Title: "COLOR", Path: ".color"}, commandspec.Column{Title: "PRICE CENTS", Path: ".priceCents"}, commandspec.Column{Title: "ARCHIVED", Path: ".archived"}}},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}, Scalars: map[string]string{"archived": "Boolean", "priceCents": "Int", "size.height": "Int", "size.width": "Int"}},
 			},
 			{
 				Name:              "widget tag",
@@ -350,7 +350,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "NAME", Path: ".name"}, commandspec.Column{Title: "COLOR", Path: ".color"}, commandspec.Column{Title: "PRICE CENTS", Path: ".priceCents"}, commandspec.Column{Title: "ARCHIVED", Path: ".archived"}}},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}, Scalars: map[string]string{"archived": "Boolean", "priceCents": "Int", "size.height": "Int", "size.width": "Int"}},
 			},
 		},
 	}

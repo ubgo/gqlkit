@@ -21,6 +21,17 @@ type Object struct {
 	Values map[string]any
 	// added are the keys no document describes (MarkAdded).
 	added map[string]bool
+	// floats are the keys whose schema type is Float (MarkFloat).
+	floats map[string]bool
+}
+
+// MarkFloat marks a key as a Float (or a list of them) by its schema type,
+// so Plain gives a float64 for it whatever number it holds.
+func (o *Object) MarkFloat(k string) {
+	if o.floats == nil {
+		o.floats = map[string]bool{}
+	}
+	o.floats[k] = true
 }
 
 // MarkAdded marks a key as one no document describes (an after hook added
@@ -157,14 +168,33 @@ func decodeValue(dec *json.Decoder) (any, error) {
 	}
 }
 
-// Plain turns an ordered value into plain maps and numbers (jqx.Number),
-// the shape gojq and column functions take.
+// floats is Plain of a Float field's value: each number a float64.
+func floats(v any) any {
+	switch t := v.(type) {
+	case []any:
+		out := make([]any, len(t))
+		for i, x := range t {
+			out[i] = floats(x)
+		}
+		return out
+	case json.Number:
+		f, _ := t.Float64() // an infinity past what a float64 holds
+		return f
+	}
+	return Plain(v)
+}
+
+// Plain turns an ordered value into plain maps and numbers (jqx.Number, a
+// float64 for each number of a Float field), the shape gojq and column
+// functions take.
 func Plain(v any) any {
 	switch t := v.(type) {
 	case *Object:
 		m := make(map[string]any, len(t.Keys))
 		for _, k := range t.Keys {
-			m[k] = Plain(t.Values[k])
+			if m[k] = Plain(t.Values[k]); t.floats[k] {
+				m[k] = floats(t.Values[k])
+			}
 		}
 		return m
 	case []any:
@@ -206,7 +236,7 @@ func Exact(v any) any {
 func Clone(v any) any {
 	switch t := v.(type) {
 	case *Object:
-		o := &Object{Keys: append([]string(nil), t.Keys...), Values: make(map[string]any, len(t.Values)), added: t.added}
+		o := &Object{Keys: append([]string(nil), t.Keys...), Values: make(map[string]any, len(t.Values)), added: t.added, floats: t.floats}
 		for k, x := range t.Values {
 			o.Values[k] = Clone(x)
 		}

@@ -40,9 +40,10 @@ func executeMasked(t *template.Template, w io.Writer, data any, o Options) error
 	}
 	data, found := standIn(data, o.Mask, secret)
 	if !found {
+		t.Funcs(templateFuncs(nil))
 		return t.Execute(w, data)
 	}
-	t.Funcs(maskedFuncs(secret))
+	t.Funcs(templateFuncs(secret))
 	for _, each := range t.Templates() {
 		if each.Tree != nil {
 			rangeOnce(each.Root, each.Tree)
@@ -78,15 +79,34 @@ func standIn(v any, mask string, secret maskedValue) (out any, found bool) {
 // onceFunc is the function rangeOnce adds to a range.
 const onceFunc = "gqlkitMaskOnce"
 
-// maskedFuncs are the template functions that fail on a masked value, each
-// as it is for any other one.
-func maskedFuncs(secret maskedValue) template.FuncMap {
-	funcs := template.FuncMap{onceFunc: func(v any) any {
+// templateFuncs are the template functions that compare numbers of any
+// type (compared) and, where the answer has a mask (secret), those that
+// fail on a masked value, each as it is for any other one.
+func templateFuncs(secret maskedValue) template.FuncMap {
+	funcs, builtin := template.FuncMap{}, builtins{}.call
+	for name := range templateCompare {
+		funcs[name] = func(args ...any) (any, error) {
+			if is, ok := compared(name, args); ok {
+				return is, nil
+			}
+			return builtin(name, args)
+		}
+	}
+	if secret == nil {
+		return funcs
+	}
+	maskedFuncs(funcs, secret, builtin)
+	return funcs
+}
+
+// maskedFuncs puts a function that takes a mask over each that does not.
+func maskedFuncs(funcs template.FuncMap, secret maskedValue, builtin func(string, []any) (any, error)) {
+	funcs[onceFunc] = func(v any) any {
 		if _, masked := v.(maskedValue); masked {
 			return []any{v}
 		}
 		return v
-	}}
+	}
 	for name, of := range map[string]any{"eq": false, "ne": true, "lt": false, "le": false, "gt": false, "ge": false, "index": secret, "slice": secret} {
 		funcs[name] = func(args ...any) (any, error) {
 			for _, a := range args {
@@ -94,31 +114,56 @@ func maskedFuncs(secret maskedValue) template.FuncMap {
 					return of, nil
 				}
 			}
+			if is, ok := compared(name, args); ok {
+				return is, nil
+			}
 			return builtin(name, args)
 		}
 	}
-	return funcs
 }
 
-// builtin calls one of text/template's own functions, which it does not
-// export.
-func builtin(name string, args []any) (got any, err error) {
+// builtins calls text/template's own functions, which it does not export,
+// each through a template of its own, made once for a number of arguments:
+// a template over many rows calls them for each.
+type builtins map[string]*builtinCall
+
+// builtinCall is one such template, the arguments it reads and the value it
+// was given.
+type builtinCall struct {
+	t    *template.Template
+	args []any
+	got  any
+}
+
+func newBuiltin(name string, args int) (*builtinCall, error) {
 	text := "{{got (" + name
 	for i := range args {
 		text += fmt.Sprintf(" (arg %d)", i)
 	}
+	b := &builtinCall{}
 	t, err := template.New(name).Funcs(template.FuncMap{
-		"arg": func(i int) any { return args[i] },
-		"got": func(v any) string { got = v; return "" },
+		"arg": func(i int) any { return b.args[i] },
+		"got": func(v any) string { b.got = v; return "" },
 	}).Parse(text + ")}}")
-	if err != nil {
-		return nil, err
+	b.t = t
+	return b, err
+}
+
+func (c builtins) call(name string, args []any) (got any, err error) {
+	key := fmt.Sprint(name, len(args))
+	b := c[key]
+	if b == nil {
+		if b, err = newBuiltin(name, len(args)); err != nil {
+			return nil, err
+		}
+		c[key] = b
 	}
-	err = t.Execute(io.Discard, nil)
+	b.args, b.got = args, nil
+	err = b.t.Execute(io.Discard, nil)
 	for inner := errors.Unwrap(err); inner != nil; inner = errors.Unwrap(err) {
 		err = inner // what the function itself says
 	}
-	return got, err
+	return b.got, err
 }
 
 // rangeOnce makes every range of a template go over a masked value once,

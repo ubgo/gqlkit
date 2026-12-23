@@ -179,7 +179,15 @@ type AnswerTypes struct {
 	// Any are the fields of a custom scalar, which may hold anything:
 	// "meta", and "metas" (in Lists too) for a list of them.
 	Any []string `json:"any,omitempty"`
+	// Scalars are the number and boolean fields, by their GraphQL type
+	// (Int, Float, Boolean), and ScalarEnum under "" for a root field that
+	// is an enum value. Any other plain field is a text, an ID or an enum
+	// value. A list of them is in Lists too.
+	Scalars map[string]string `json:"scalars,omitempty"`
 }
+
+// ScalarEnum is an enum value in AnswerTypes.Scalars.
+const ScalarEnum = "Enum"
 
 // Arg returns the command's argument with the given name (a GraphQL
 // argument, or a flattened input field such as "input.title"), or nil.

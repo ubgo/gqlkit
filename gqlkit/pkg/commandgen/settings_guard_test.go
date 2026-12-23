@@ -295,6 +295,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"Command.SelectSecrets":     because(computed),
 		"AnswerTypes.Lists":         because(computed),
 		"AnswerTypes.Any":           because(computed),
+		"AnswerTypes.Scalars":       because(computed),
 		"Command.NoFlags":           refused(onCommand("ws", "NoFlags", func(c *commandspec.Command) { c.NoFlags = []string{"nope"} })),
 
 		"CustomSpec.Mode": refused(onCommand("ws", "Mode", func(c *commandspec.Command) { c.Custom = &commandspec.CustomSpec{Mode: "nope"} }), onCommand("ws", "mode add", func(c *commandspec.Command) { c.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeAdd} })),

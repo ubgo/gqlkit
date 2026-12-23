@@ -9,12 +9,18 @@ import (
 )
 
 // answerTypes is Command.Answer: which fields of a validated document's
-// selection are lists, and which hold a custom scalar. nil when the root
-// field has no selection. Two fragments that answer one key agree on its
+// selection are lists, and which hold a custom scalar, a number or a
+// boolean. A root field with no selection has none, but for an enum value. Two fragments that answer one key agree on its
 // lists and its scalar (GraphQL refuses the document otherwise).
 func answerTypes(schema *ast.Schema, op *ast.OperationDefinition) *commandspec.AnswerTypes {
 	root, ok := op.SelectionSet[0].(*ast.Field)
-	if !ok || len(root.SelectionSet) == 0 {
+	if !ok {
+		return nil
+	}
+	if len(root.SelectionSet) == 0 {
+		if def := schema.Types[root.Definition.Type.Name()]; def != nil && def.Kind == ast.Enum {
+			return &commandspec.AnswerTypes{Scalars: map[string]string{"": commandspec.ScalarEnum}}
+		}
 		return nil
 	}
 	out := &commandspec.AnswerTypes{}
@@ -42,6 +48,12 @@ func answerTypes(schema *ast.Schema, op *ast.OperationDefinition) *commandspec.A
 				}
 				if def := schema.Types[v.Definition.Type.Name()]; def != nil && def.Kind == ast.Scalar && !def.BuiltIn {
 					add(&out.Any, path)
+				}
+				if typ := v.Definition.Type.Name(); typ == "Int" || typ == "Float" || typ == "Boolean" {
+					if out.Scalars == nil {
+						out.Scalars = map[string]string{}
+					}
+					out.Scalars[path] = typ
 				}
 				walk(v.SelectionSet, path+".")
 			}

@@ -137,7 +137,7 @@ func List() *commandspec.List {
 				},
 				Confirm: &commandspec.Confirm{Message: "Cancel order {id}?"},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Any: []string{"createdAt"}},
+				Answer:  &commandspec.AnswerTypes{Any: []string{"createdAt"}, Scalars: map[string]string{"total": "Float"}},
 			},
 			{
 				Name:              "order get",
@@ -161,7 +161,7 @@ func List() *commandspec.List {
 					},
 				},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Any: []string{"createdAt"}},
+				Answer:  &commandspec.AnswerTypes{Any: []string{"createdAt"}, Scalars: map[string]string{"total": "Float"}},
 			},
 			{
 				Name:              "order list",
@@ -201,7 +201,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "NUMBER", Path: ".number"}, commandspec.Column{Title: "STATUS", Path: ".status"}, commandspec.Column{Title: "TOTAL", Path: ".total"}, commandspec.Column{Title: "CUSTOMER", Path: ".customer.email"}, commandspec.Column{Title: "CREATED", Path: ".createdAt"}}},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"edges[]"}, Any: []string{"edges.node.createdAt"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"edges[]"}, Any: []string{"edges.node.createdAt"}, Scalars: map[string]string{"edges.node.total": "Float", "pageInfo.hasNextPage": "Boolean"}},
 				Paging:  &commandspec.PagingSpec{Style: "relay", Limit: "first", Cursor: "after", Next: ".pageInfo.endCursor", HasNext: ".pageInfo.hasNextPage", Items: "[.edges[].node]"},
 			},
 			{
@@ -252,7 +252,7 @@ func List() *commandspec.List {
 					},
 				},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}, Scalars: map[string]string{"priceCents": "Int"}},
 			},
 			{
 				Name:     "product delete",
@@ -306,7 +306,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "TITLE", Path: ".title"}, commandspec.Column{Title: "PRICE CENTS", Path: ".priceCents"}}},
 				Secrets: "mask",
-				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}},
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"tags[]"}, Scalars: map[string]string{"priceCents": "Int"}},
 				Paging:  &commandspec.PagingSpec{Style: "offset", Limit: "limit", Offset: "offset", Items: "."},
 			},
 		},
