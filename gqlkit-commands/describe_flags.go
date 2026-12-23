@@ -96,7 +96,7 @@ func (inv *invocation) describeArg(a *commandspec.Arg, m commandspec.FlagMount) 
 	}
 	f.Set("arg", a.Name)
 	f.Set("type", strings.TrimSuffix(a.Type, "!"))
-	describeKind(f, a)
+	inv.describeKind(f, a)
 	inv.describeNeeds(f, a)
 	if len(a.Choices) > 0 && !a.Switch() {
 		f.Set("choices", a.Choices)
@@ -177,11 +177,11 @@ func describeSends(f *output.Object, a *commandspec.Arg) {
 // describeKind sets a flag's kind and whether it is required. A secret's
 // --<flag>-stdin is a switch: the value (valueKind) comes on stdin, and a
 // terminal asks for it when the switch is left out.
-func describeKind(f *output.Object, a *commandspec.Arg) {
+func (inv *invocation) describeKind(f *output.Object, a *commandspec.Arg) {
 	if a.Secret {
 		f.Set("kind", commandspec.ArgBool)
 		f.Set("valueKind", a.Kind)
-		if a.Needed() {
+		if commandspec.AlwaysNeeded(inv.list, a) {
 			f.Set("requiredWithoutTerminal", true)
 		}
 		return
@@ -190,7 +190,7 @@ func describeKind(f *output.Object, a *commandspec.Arg) {
 	if a.List && !a.Switch() {
 		f.Set("list", true)
 	}
-	if a.Needed() {
+	if commandspec.AlwaysNeeded(inv.list, a) {
 		f.Set("required", true)
 	}
 }

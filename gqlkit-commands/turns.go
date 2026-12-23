@@ -68,7 +68,7 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 func (inv *invocation) turnOf(a *commandspec.Arg, now turn) (turn, error) {
 	switch {
 	case a.Source == nil:
-		if a.Secret && a.Needed() {
+		if a.Secret && commandspec.AlwaysNeeded(inv.list, a) {
 			return turnPrompt, nil
 		}
 		return turnGiven, nil

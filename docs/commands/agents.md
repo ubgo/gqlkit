@@ -121,7 +121,7 @@ $ acme describe --json todo stats
 
 A secret shows as its `--<flag>-stdin` switch: `valueKind` (the value's), `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments are only here (`"hidden": true`).
 
-Each flag is described as it is given. A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` says what each value sends (a `BoolMap`, an `Invert`). `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. `needs` are fields its JSON must hold; `needsWhen` and `requiredWhen` count once the optional object they name is given. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
+Each flag is described as it is given. A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` says what each value sends (a `BoolMap`, an `Invert`). `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. `needs` are fields its JSON needs; `needsWhen` and `requiredWhen` count once the object they name is given or filled. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
 
 COMMAND can be any mounted command: a group (`kind` `group`; `runs`: its list command), `describe` and `api graphql` (`builtin`), or one of the app's own and cobra's (`app`). Those show their flags, `runnerFlags` and a group's `commands`. `describe --llms` prints the page: with COMMAND or `--json` it is exit 2.
 

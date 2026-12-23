@@ -284,7 +284,7 @@ func (inv *invocation) filledValue(a *commandspec.Arg) (any, bool, error) {
 			return nil, false, nil
 		}
 		return inv.admitted(a, inValue{way: inData, data: inv.g.limit, label: specText(inv.flagName(commandspec.FlagLimit))})
-	case a.Secret && a.Needed():
+	case a.Secret && commandspec.AlwaysNeeded(inv.list, a):
 		return inv.askedSecret(a)
 	}
 	return nil, false, nil

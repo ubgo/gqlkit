@@ -151,12 +151,13 @@ type Need struct {
 
 // NeedsOf is the Needs of a whole-object or JSON argument with the
 // condition of each. An object above a field is always sent when the
-// object is itself in Needs, or a required field flag below it sends it.
+// object is itself in Needs, or a field below it sends it: a required
+// field flag, or one the app fills on every run (alwaysSends).
 func NeedsOf(l *List, whole *Arg) []Need {
 	var out []Need
 	c := commandOf(l, whole)
 	for _, n := range whole.Needs {
-		out = append(out, Need{Field: n, When: sentWhen(c, whole, n)})
+		out = append(out, Need{Field: n, When: l.whenNeeded(c, whole, n)})
 	}
 	return out
 }
@@ -164,14 +165,34 @@ func NeedsOf(l *List, whole *Arg) []Need {
 // RequiredWhen is the optional object that makes a field's own flag
 // required once it is given, by its argument name ("input.insurance", or
 // "input" for an optional argument); "" for a flag that is required
-// always or never.
+// always (AlwaysNeeded) or never.
 func RequiredWhen(l *List, a *Arg) string {
-	if a.Field == "" || a.Required || a.Default != nil || a.Source != nil || !strings.HasSuffix(a.Type, "!") {
-		return ""
+	when, _ := l.neededWhen(a)
+	return when
+}
+
+// AlwaysNeeded reports whether every run needs the argument from the
+// person: one the schema requires (Needed), or a required field of an
+// optional object that the app sends on every run, since a default, a
+// value or a lookup fills another field of it.
+func AlwaysNeeded(l *List, a *Arg) bool {
+	if a.Field == "" {
+		return a.Needed()
+	}
+	when, needed := l.neededWhen(a)
+	return needed && when == ""
+}
+
+// neededWhen says when a field's own flag is needed: "" on every run, else
+// once the object it names is given (RequiredWhen); needed is false where
+// the run never asks for it.
+func (l *List) neededWhen(a *Arg) (when string, needed bool) {
+	if a.Field == "" || a.Default != nil || a.Source != nil || !a.Required && !strings.HasSuffix(a.Type, "!") {
+		return "", false
 	}
 	c := commandOf(l, a)
 	if c == nil {
-		return ""
+		return "", a.Required
 	}
 	// An object whose own argument a hook took away is sent by its field
 	// flags alone; it is needed always only where one of them is Required.
@@ -179,26 +200,42 @@ func RequiredWhen(l *List, a *Arg) string {
 	if i := slices.IndexFunc(c.Args, func(w *Arg) bool { return w.Var == a.Var && w.Field == "" }); i >= 0 {
 		whole = c.Args[i]
 	}
-	if f := l.fieldAt(whole.Type, a.Field); f != nil && !f.Needed() {
-		return "" // the schema has a default for it, which a hook hides
+	if f := l.fieldAt(whole.Type, a.Field); !a.Required && f != nil && !f.Needed() {
+		return "", false // the schema has a default for it, which a hook hides
 	}
-	when := sentWhen(c, whole, a.Field)
-	switch when {
-	case "", whole.Name:
-		return when
+	if a.Required && at(whole.sentDefault(), a.Field) == nil {
+		return "", true
 	}
-	return whole.Name + "." + when
+	when = l.whenNeeded(c, whole, a.Field)
+	if when != "" && when != whole.Name {
+		when = whole.Name + "." + when
+	}
+	return when, true
+}
+
+// whenNeeded is the object that has to be given for its field at path to be
+// needed: the nearest one not always sent (sentWhen), or the argument where
+// its own default holds the field, since JSON given in its place does not.
+func (l *List) whenNeeded(c *Command, whole *Arg, path string) string {
+	when := l.sentWhen(c, whole, path)
+	if when == "" && at(whole.sentDefault(), path) != nil {
+		return whole.Name
+	}
+	return when
 }
 
 // sentWhen is the nearest object above a field path that is not always
 // sent, "" when every one is (Need.When).
-func sentWhen(c *Command, whole *Arg, path string) string {
+func (l *List) sentWhen(c *Command, whole *Arg, path string) string {
 	parts := strings.Split(path, ".")
 	for i := len(parts) - 1; i > 0; i-- {
 		above := strings.TrimRight(strings.Join(parts[:i], "."), "[]")
-		if !slices.Contains(whole.Needs, above) && !sentByFlag(c, whole, above) {
+		if !slices.Contains(whole.Needs, above) && !sentByFlag(c, whole, above) && !l.alwaysSends(c, whole, above) {
 			return above
 		}
+	}
+	if l.alwaysSends(c, whole, "") {
+		return ""
 	}
 	// Required on the object or on a field of it says it is always sent; a
 	// non-null one without either has a default in the schema, which a hook
@@ -215,6 +252,58 @@ func sentByFlag(c *Command, whole *Arg, path string) bool {
 	return c != nil && slices.ContainsFunc(c.Args, func(f *Arg) bool {
 		return f.Var == whole.Var && f.Required && f.Field != "" && (path == "" || strings.HasPrefix(f.Field, path+"."))
 	})
+}
+
+// alwaysSends reports whether the app itself sends the object at path (""
+// for the argument) on every run: its default holds it, or a field below it
+// is filled whatever the person gives.
+func (l *List) alwaysSends(c *Command, whole *Arg, path string) bool {
+	v := at(whole.sentDefault(), path)
+	if _, isObject := v.(map[string]any); isObject {
+		return true // a list's items hold what they hold
+	}
+	return c != nil && slices.ContainsFunc(c.Args, func(f *Arg) bool {
+		return f.Var == whole.Var && f.Field != "" && (path == "" || strings.HasPrefix(f.Field, path+".")) && l.alwaysFills(f)
+	})
+}
+
+// alwaysFills reports whether the app gives an argument a value on every
+// run: its default is sent, or its value has a default, or its lookup reads
+// only values that have one. A value the app or a lookup may leave unset
+// does not count.
+func (l *List) alwaysFills(a *Arg) bool {
+	hasDefault := func(value string) bool { return l.Values[value] != nil && l.Values[value].Default != nil }
+	switch s := a.Source; {
+	case a.sentDefault() != nil:
+		return true
+	case s == nil:
+		return false
+	case s.Value != "":
+		return hasDefault(s.Value)
+	}
+	b := l.Arguments[a.Source.Resolve]
+	return b != nil && b.Resolve != nil && !slices.ContainsFunc(b.Resolve.Uses, func(u string) bool { return !hasDefault(u) })
+}
+
+// sentDefault is the default the runner sends for an argument, or nil.
+func (a *Arg) sentDefault() any {
+	if !a.SendDefault {
+		return nil
+	}
+	return a.Default
+}
+
+// at is the value at a dotted path inside an input object's JSON, nil where
+// there is none; "" is the object itself.
+func at(v any, path string) any {
+	if path == "" {
+		return v
+	}
+	for _, name := range strings.Split(path, ".") {
+		obj, _ := v.(map[string]any)
+		v = obj[name]
+	}
+	return v
 }
 
 // commandOf is the command an argument belongs to, or nil.
