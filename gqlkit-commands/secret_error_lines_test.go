@@ -33,7 +33,7 @@ func secretShapes() []string {
 		"carrier-key-" + r(3),
 		"cancel",
 		"sk-" + "live-" + r(12),
-		"kunjik_" + r(10),
+		"acmek_" + r(10),
 		"Trk.Secret_" + r(2),
 		"98765" + strings.Map(func(c rune) rune { return '0' + c%10 }, r(3)),
 		"zq" + r(1),

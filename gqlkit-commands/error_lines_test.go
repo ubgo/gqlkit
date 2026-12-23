@@ -196,7 +196,7 @@ func TestScrubReplacesSeenValues(t *testing.T) {
 	sn := seen{
 		words:   []string{"order", "get", "o_1", "--note=Hunter_2", "--title", "a b", "--status", "paid-late", "-o", "shell"},
 		texts:   []string{`{"pw":"Pass_Word9"}`},
-		secrets: []string{"sk-live-abc", "kunjik_ü€"},
+		secrets: []string{"sk-live-abc", "acmek_ü€"},
 		answers: []any{map[string]any{"name": "Zq9Sentinel_x", "n": 73195731, "short": "ab", "apiKey": "trk-secret-one"}},
 		path:    []*cobra.Command{root, group, get},
 	}
@@ -213,8 +213,8 @@ func TestScrubReplacesSeenValues(t *testing.T) {
 		"title a b is taken":                  "title (not shown) is taken",
 		"ab is short, so it stays inside abc": "(not shown) is short, so it stays inside abc",
 		"key xsk-live-abcx glued":             "key x(not shown)x glued",
-		`{"k":"kunjik_\u00fc\u20ac"}`:         `{"k":"(not shown)"}`,
-		"k=kunjik_%C3%BC%E2%82%AC":            "k=(not shown)",
+		`{"k":"acmek_\u00fc\u20ac"}`:          `{"k":"(not shown)"}`,
+		"k=acmek_%C3%BC%E2%82%AC":             "k=(not shown)",
 		"bad trk-secret-one here":             "bad (not shown) here",
 		"the shell style cannot":              "the shell style cannot",
 	} {
