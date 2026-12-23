@@ -210,13 +210,13 @@ func behaviour(m *commandgen.Model) error {
 | `Needs` | the required fields no flag of their own gives | On an input object or list of them: paths at every depth, `[]` per list level (`phones[].number`; `[].sku` in a list argument). Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number`). Not an object a required field flag sends. At most 64 are named. |
 | `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how its innermost value is read. |
 | `Default`, `SendDefault` | the schema default, not sent | A hook's default is sent without the flag (`SendDefault`), read as its text (`7d` at each run, JSON for a JSON argument); one the flag refuses, or not UTF-8, fails generation. A `Required` argument's is always sent. Help shows both. |
-| `Choices` | enum values | The only values taken, by every way in. Not for a bool, JSON or a file. |
+| `Choices` | enum values | The only values taken, by every way in. Not for a bool, JSON, a file or a secret. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
 | `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a non-positional string, JSON, input object or list of them. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
-| `File` | false | Takes a path (`-`: stdin), sends the file's text. |
-| `Bool` | nil | A bool flag mapped to two strings: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
-| `Invert` | nil | A bool flag (without `Bool`, `File`) sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
+| `File` | false | Takes a path (`-`: stdin), sends the file's text. Not with `Secret`: pipe the file (`--key-stdin < server.pem`). |
+| `Bool` | nil | A switch for two strings of its `Choices`: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
+| `Invert` | nil | A bool flag (alone) sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
 | `Source` | nil | A value (`{Value: "workspaceId"}`) or lookup (`{Resolve: "environmentId"}`) that fills it. |
 | `HiddenFlag` | false | The flag is not in help (a lookup's override). |
 | `Global` | set after the hooks | A paged command's page-size argument whose flag would be `--limit` takes the runner's `--limit`. |

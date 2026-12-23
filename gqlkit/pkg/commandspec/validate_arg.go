@@ -51,13 +51,28 @@ func (ck *checker) arg(key string, c *Command, a *Arg) {
 	for _, w := range []struct {
 		name string
 		set  bool
-	}{{"Bool", a.Bool != nil}, {"Invert", a.Invert != nil}, {"File", a.File}} {
+	}{{"Secret", a.Secret}, {"Bool", a.Bool != nil}, {"Invert", a.Invert != nil}, {"File", a.File}, {"Global", a.Global != ""}} {
 		if w.set {
 			ways = append(ways, w.name)
 		}
 	}
-	if len(ways) > 1 {
+	switch {
+	case a.Secret && a.File:
+		ck.bad("%s: Secret and File: a secret's text comes from stdin, a file's too (--%s-stdin < FILE); take File out", key, a.Flag)
+	case len(ways) > 1:
 		ck.bad("%s: %s: each says how the flag is read; keep one", key, strings.Join(ways, " and "))
+	}
+	if a.Secret && len(a.Choices) > 0 && a.Kind != ArgEnum {
+		ck.bad("%s: Secret and Choices: help lists the choices, so the value is no secret; keep one", key)
+	}
+	if a.Bool != nil && a.Variadic {
+		ck.bad("%s: Bool and Variadic: a switch is one word; keep one", key)
+	}
+	if a.Global != "" && (a.Kind != ArgInt || a.List) {
+		ck.bad("%s: Global: --%s gives a whole number, and the argument takes %s", key, a.Global, a.Type)
+	}
+	if a.Global != "" && a.Source != nil {
+		ck.bad("%s: Global and Source: each says what fills the argument; keep one", key)
 	}
 	// The runner mounts and reads the flag named by Flag; a different name
 	// here would be a flag that does not exist.

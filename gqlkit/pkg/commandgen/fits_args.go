@@ -198,6 +198,9 @@ func (g *generator) sendsFit(c *commandspec.Command, a *commandspec.Arg) []error
 			verb := map[string]string{"Bool": "sends", "Choices": "has"}[setting]
 			return one(misfit(setting, "it %s %s, which %s does not have; it has %s", verb, strconv.Quote(s), t.Name(), someNames(named.Enum)))
 		}
+		if len(a.Choices) > 0 && !slices.Contains(a.Choices, s) {
+			return one(misfit(setting, "it sends %s, which is none of the argument's Choices: %s", strconv.Quote(s), someNames(a.Choices)))
+		}
 	}
 	if a.List && t.Elem == nil && named.Kind != kindAny || a.List && t.Elem == nil && slices.Contains(builtinScalars, t.Name()) {
 		return one(misfit("List", "it sends a list, and the type is %s", t.String()))
