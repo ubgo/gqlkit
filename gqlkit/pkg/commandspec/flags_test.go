@@ -127,3 +127,47 @@ func TestRunnerAddsWithEverywhere(t *testing.T) {
 		}
 	}
 }
+
+// A flag setting that cannot be mounted as written is refused, not mounted
+// some other way: a rename onto another translation flag's name made
+// --dry-run the --json flag (so --dry-run sent requests), two flags one
+// short form, a short of two letters (pflag panics at start-up) and a name
+// written with its dashes ("----q" in help). Defaults count: a rename onto
+// a default name or short form clashes with that flag unless it is off.
+func TestCheckFlagSettingsRefusesBrokenNamesAndShorts(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		set  map[string]FlagSetting
+		want string
+	}{
+		{"name onto a default name", map[string]FlagSetting{FlagJSON: {Name: "dry-run"}}, `Options.Flags["json"] and Options.Flags["dry-run"] both take the flag --dry-run`},
+		{"two renames one name", map[string]FlagSetting{FlagJSON: {Name: "fmt"}, FlagOutput: {Name: "fmt"}}, `both take the flag --fmt`},
+		{"short onto a default short", map[string]FlagSetting{FlagLimit: {Short: "o"}}, `Options.Flags["output"] and Options.Flags["limit"] both take the short flag -o`},
+		{"two shorts", map[string]FlagSetting{FlagJQ: {Short: "q"}, FlagSelect: {Short: "q"}}, `both take the short flag -q`},
+		{"long short", map[string]FlagSetting{FlagJQ: {Short: "qq"}}, `Options.Flags["jq"].Short "qq" must be one ASCII letter or digit`},
+		{"non-ASCII short", map[string]FlagSetting{FlagJQ: {Short: "é"}}, `must be one ASCII letter or digit`},
+		{"dash short", map[string]FlagSetting{FlagJQ: {Short: "-"}}, `must be one ASCII letter or digit`},
+		{"name with dashes", map[string]FlagSetting{FlagJQ: {Name: "--q"}}, `Options.Flags["jq"].Name "--q" is not a flag name`},
+		{"name with a blank", map[string]FlagSetting{FlagJQ: {Name: "j q"}}, `is not a flag name`},
+		{"help", map[string]FlagSetting{FlagJQ: {Name: "help"}}, `cobra's help and Options.Flags["jq"] both take the flag --help`},
+		{"short h", map[string]FlagSetting{FlagJQ: {Short: "h"}}, `cobra's help and Options.Flags["jq"] both take the short flag -h`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := CheckFlagSettings(tc.set)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("CheckFlagSettings: %v, want %q", err, tc.want)
+			}
+		})
+	}
+	for _, ok := range []map[string]FlagSetting{
+		nil,
+		{FlagOutput: {Off: true}, FlagLimit: {Short: "o"}},
+		{FlagJSON: {Off: true}, FlagJQ: {Name: "json"}},
+		{FlagOutput: {Name: "format", Short: "f"}, FlagYes: {Short: "Y", Everywhere: true}},
+		{FlagJQ: {Short: "7"}},
+	} {
+		if err := CheckFlagSettings(ok); err != nil {
+			t.Errorf("CheckFlagSettings(%v): %v, want nil", ok, err)
+		}
+	}
+}

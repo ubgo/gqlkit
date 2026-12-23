@@ -178,6 +178,10 @@ func TestGeneratedLlmsRefusesBadSettings(t *testing.T) {
 		{"off and everywhere", map[string]FlagName{commandspec.FlagYes: {Everywhere: true, Off: true}}, "", "both Everywhere and Off"},
 		{"unknown flag", map[string]FlagName{"verbose": {}}, "", "not a translation flag"},
 		{"bad prefix", nil, "--X ", `ClashPrefix "--X " must start with a letter`},
+		{"rename onto dry-run", map[string]FlagName{commandspec.FlagJSON: {Name: "dry-run"}}, "", "both take the flag --dry-run"},
+		{"one short twice", map[string]FlagName{commandspec.FlagLimit: {Short: "o"}}, "", "both take the short flag -o"},
+		{"long short", map[string]FlagName{commandspec.FlagJQ: {Short: "qq"}}, "", "must be one ASCII letter or digit"},
+		{"dashed name", map[string]FlagName{commandspec.FlagJQ: {Name: "--q"}}, "", "is not a flag name"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
