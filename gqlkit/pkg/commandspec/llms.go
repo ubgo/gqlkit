@@ -242,6 +242,16 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 		out = append(out, fmt.Sprintf("`--%s`%s %s", f.Name, shortSuffix(f.Short), f.Doc()))
 	}
 	if c.Custom != nil {
+		// An added command's words, as the usage line names them (Usage).
+		for i, w := range c.Custom.Positional {
+			out = append(out, fmt.Sprintf("`%s` (position %d)", EnvName(w), i+1))
+		}
+		switch {
+		case c.Custom.Passthrough:
+			out = append(out, "`-- ARGS...` (any more words, passed on as given)")
+		case c.Custom.MoreArgs:
+			out = append(out, "`ARGS...` (any more words)")
+		}
 		for _, name := range slices.Sorted(maps.Keys(c.Custom.Flags)) {
 			d := c.Custom.Flags[name]
 			notes := strings.Join(append([]string{d.Type}, CustomFlagNotes(d)...), ", ")
@@ -304,9 +314,9 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 		paged = append(paged, all+" follows every page")
 	}
 	if limit := here(FlagLimit); limit != "" && c.PageSizeArg() != nil {
-		paged = append(paged, limit+" N is the page size and stops after N items")
+		paged = append(paged, limit+" N is the page size and gives the first N items")
 	} else if limit != "" {
-		paged = append(paged, limit+" N stops after N items")
+		paged = append(paged, limit+" N gives the first N items, following the pages")
 	}
 	if len(paged) > 0 {
 		p.w("Paged: %s.\n\n", strings.Join(paged, ", "))
@@ -349,6 +359,9 @@ func (p *llmsPage) output() {
 		}
 	}
 	if f, on := p.flag(FlagAll); on && IsTrue(p.l.Output.ListStream) && (p.pipeIsJSON() || jsonOn) {
+		if limit, on := p.flag(FlagLimit); on {
+			f += " or " + limit
+		}
 		line += "; lists with " + f + " are one JSON object per line"
 		if jq, on := p.flag(FlagJQ); on {
 			line += " (with " + jq + ", one list)"
@@ -367,7 +380,11 @@ func (p *llmsPage) output() {
 	if f, on := p.flag(FlagJQ); on {
 		jq := f + " EXPR runs once over the answer"
 		if all, on := p.flag(FlagAll); on {
-			jq += " (with " + all + ", the list of every item)"
+			with := all
+			if limit, on := p.flag(FlagLimit); on {
+				with += " or " + limit
+			}
+			jq += " (with " + with + ", the list of the items)"
 		}
 		filters = append(filters, jq+", on a terminal and in a pipe alike, before the format prints its results")
 	}
@@ -377,6 +394,7 @@ func (p *llmsPage) output() {
 	if len(filters) > 0 {
 		p.w("- %s.\n", strings.Join(filters, "; "))
 	}
+	p.pagedOutput()
 	if !HasSecretFields(p.l) {
 		p.w("\n")
 		return
@@ -393,6 +411,34 @@ func (p *llmsPage) output() {
 		line += " unless " + f + " is given"
 	}
 	p.w("%s.\n\n", line)
+}
+
+// pagedOutput says what a paged command prints with and without --all and
+// --limit, and names the list's MaxItems stop, so a count of that many
+// items reads as "at least".
+func (p *llmsPage) pagedOutput() {
+	if !slices.ContainsFunc(p.l.Commands, func(c *Command) bool { return c.Paging != nil }) {
+		return
+	}
+	all, allOn := p.flag(FlagAll)
+	limit, limitOn := p.flag(FlagLimit)
+	var with []string
+	if allOn {
+		with = append(with, all)
+	}
+	if limitOn {
+		with = append(with, limit+" N")
+	}
+	line := "- A paged command prints the one page the server sent (in JSON and YAML, the page object)"
+	if len(with) > 0 {
+		line += "; with " + strings.Join(with, " or ") + ", the items"
+	}
+	most := strconv.Itoa(p.l.Paging.MaxItems)
+	line += ". A run reads at most " + most + " items: when more follow, it ends with exit 11 (" + CodePagingCapped + ") after printing them, so " + most + " items mean at least " + most
+	if limitOn {
+		line += "; " + limit + " N above " + most + " reads N"
+	}
+	p.w("%s.\n", line)
 }
 
 // pipeIsJSON reports whether a piped run prints JSON (List.Output.Default.Pipe).
@@ -445,6 +491,11 @@ func (p *llmsPage) errors() {
 	p.w("## Errors and exit codes\n\n")
 	p.w("An error is one JSON line on stderr: {\"code\",\"message\",\"exit\",\"path\",\"requestId\"}.\n\n")
 	for _, e := range ExitCodes(p.l) {
+		n, _ := strconv.Atoi(e[0])
+		if sub := ExitSubCodes[n]; len(sub) > 0 {
+			p.w("- %s: %s (also %s)\n", e[0], e[1], strings.Join(sub, ", "))
+			continue
+		}
 		p.w("- %s: %s\n", e[0], e[1])
 	}
 }

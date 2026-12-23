@@ -3,6 +3,8 @@ package commands
 import (
 	"errors"
 	"fmt"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -15,11 +17,11 @@ const pagingEdgesSDL = `
 type Item { id: ID! }
 type PageInfo { hasNextPage: Boolean! endCursor: String }
 type ItemEdge { node: Item! cursor: String! }
-type RelConn { edges: [ItemEdge!]! pageInfo: PageInfo! }
-type CurPage { items: [Item!]! next: String hasMore: Boolean! }
-type BarePage { items: [Item!]! next: String }
-type PgPage { rows: [Item!]! hasMore: Boolean! }
-type TpPage { rows: [Item!]! totalPages: Int! }
+type RelConn { edges: [ItemEdge!]! pageInfo: PageInfo! totalCount: Int! }
+type CurPage { items: [Item!]! next: String hasMore: Boolean! totalCount: Int! }
+type BarePage { items: [Item!]! next: String totalCount: Int! }
+type PgPage { rows: [Item!]! hasMore: Boolean! totalCount: Int! }
+type TpPage { rows: [Item!]! totalPages: Int! totalCount: Int! }
 type Query {
   rel(first: Int, after: String): RelConn!
   cur(limit: Int, cursor: String): CurPage!
@@ -135,8 +137,14 @@ var pagingEdges = []pagingEdge{
 // item, and a custom command that reads every page with c.CallAll.
 func pagingEdgesList(t *testing.T) []byte {
 	t.Helper()
+	return pagingListSized(t, 1)
+}
+
+// pagingListSized is pagingEdgesList with pages of size items.
+func pagingListSized(t *testing.T, size int) []byte {
+	t.Helper()
 	return genListWith(t, pagingEdgesSDL, commandgen.Config{}, hook(func(m *commandgen.Model) error {
-		m.App.Name, m.Paging.PageSize = "acme", 1
+		m.App.Name, m.Paging.PageSize = "acme", size
 		every := &commandspec.Command{Name: "every", Kind: commandspec.KindCustom, Summary: "Read every page of a command"}
 		every.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Positional: []string{"command"}}
 		m.Add(every)
@@ -225,5 +233,244 @@ func TestEveryPagingEdgeEndsAsDocumented(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// pagingStyles are the commands of pagingEdgesList, one per paging style.
+var pagingStyles = []string{"rel", "cur", "bare", "pg", "tp", "off"}
+
+// pagedServer answers a style's command from a list of total items
+// (x1, x2, ...), honouring the page size and position each request asks
+// for, as a real API does. It records every page size asked for.
+type pagedServer struct {
+	style string
+	total int
+	mu    sync.Mutex
+	sizes []int
+}
+
+// sizeVar and the position variables of each style in pagingEdgesSDL.
+func (s *pagedServer) sizeVar() string {
+	switch s.style {
+	case "rel":
+		return "first"
+	case "pg", "tp":
+		return "perPage"
+	}
+	return "limit"
+}
+
+func (s *pagedServer) handle(r gqlReq) (int, string, map[string]string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	num := func(name string) int {
+		n, ok := r.Variables[name].(float64)
+		if !ok && name == "page" {
+			return commandspec.DefaultPageStart
+		}
+		return int(n)
+	}
+	size := num(s.sizeVar())
+	s.sizes = append(s.sizes, size)
+	from := 0
+	switch s.style {
+	case "rel", "cur", "bare":
+		cursor, _ := r.Variables[map[bool]string{true: "after", false: "cursor"}[s.style == "rel"]].(string)
+		_, _ = fmt.Sscanf(cursor, "c%d", &from)
+	case "pg", "tp":
+		from = (num("page") - commandspec.DefaultPageStart) * size
+	case "off":
+		from = num("offset")
+	}
+	end := min(from+size, s.total)
+	var ids []string
+	for i := from; i < end; i++ {
+		ids = append(ids, fmt.Sprintf("x%d", i+1))
+	}
+	more := end < s.total
+	cursor := "-"
+	if more {
+		cursor = fmt.Sprintf("c%d", end)
+	}
+	pages := (s.total + size - 1) / max(size, 1)
+	return 200, `{"data":{"` + s.style + `":` + edgePage{items: ids, more: more, cursor: cursor, total: pages}.body(s.style) + `}}`, nil
+}
+
+// itemIDs are the x<n> ids a run printed, in order.
+func itemIDs(stdout string) []string {
+	return regexp.MustCompile(`"(x\d+)"`).FindAllString(stdout, -1)
+}
+
+// wantIDs are the quoted ids x1..xn.
+func wantIDs(n int) []string {
+	out := make([]string, n)
+	for i := range out {
+		out[i] = fmt.Sprintf(`"x%d"`, i+1)
+	}
+	return out
+}
+
+// TestLimitAloneGivesNItems (class guard, E4 of blind test 4): --limit N
+// without --all gives N items, exactly as --all --limit N, for every
+// paging style and N below, equal to and above a page: collected on a
+// terminal, streamed in a pipe, and through --jq over the collected list.
+// No page asks for more than N items. --limit 3 alone printed the
+// server's first page object, and --jq 'map(.name)' over it failed with
+// exit 12.
+func TestLimitAloneGivesNItems(t *testing.T) {
+	t.Parallel()
+	const page, total = 3, 7
+	list := pagingListSized(t, page)
+	for _, style := range pagingStyles {
+		for _, n := range []int{page - 1, page, page + 2} {
+			for _, all := range []bool{false, true} {
+				for _, mode := range []string{"collected", "streamed", "jq"} {
+					e := newEnv(t, list)
+					srv := &pagedServer{style: style, total: total}
+					e.fake.handlers[style] = srv.handle
+					e.setup = everyHandler(new(error))
+					args := []string{style, "--limit", fmt.Sprint(n), "-o", "json"}
+					if all {
+						args = append(args, "--all")
+					}
+					e.tty = [3]bool{false, true, false}
+					switch mode {
+					case "streamed":
+						e.tty = [3]bool{false, false, false}
+					case "jq":
+						args = append(args, "--jq", `map(.id) | join(",")`)
+					}
+					r := e.run("", args...)
+					label := fmt.Sprintf("%s --limit %d (all %v, %s)", style, n, all, mode)
+					if r.code != 0 {
+						t.Errorf("%s: exit %d: %q %s", label, r.code, r.stdout, r.stderr)
+						continue
+					}
+					want := wantIDs(n)
+					if mode == "jq" {
+						if got := strings.TrimSpace(r.stdout); got != strings.ReplaceAll(strings.Join(want, ","), `"`, "") && got != `"`+strings.ReplaceAll(strings.Join(want, ","), `"`, "")+`"` {
+							t.Errorf("%s: printed %q, want the %d ids", label, r.stdout, n)
+						}
+					} else if got := itemIDs(r.stdout); !slices.Equal(got, want) {
+						t.Errorf("%s: printed %v, want %v: %q", label, got, want, r.stdout)
+					}
+					if strings.Contains(r.stdout, "pageInfo") || strings.Contains(r.stdout, "totalPages") {
+						t.Errorf("%s: printed the page object, not the items: %q", label, r.stdout)
+					}
+					for _, size := range srv.sizes {
+						if size > n || size < 1 {
+							t.Errorf("%s: a page asked for %d items (sizes %v)", label, size, srv.sizes)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestMaxItemsCapEndsWithExit11 (class guard, E5 of blind test 4): the
+// list's Paging.MaxItems stop ends a run that reached it while more
+// items follow with exit 11 (paging_capped), after the items read print,
+// and Result.Partial reports it; a list that fits exactly ends with exit
+// 0; an explicit --limit above the cap raises it for that run. Every
+// paging style, collected, streamed and through c.CallAll. The cap ended
+// with exit 0 and a note, and --limit 15000 was cut to 10000 without an
+// error.
+func TestMaxItemsCapEndsWithExit11(t *testing.T) {
+	t.Parallel()
+	const page, capped = 3, 5
+	list := pagingListSized(t, page)
+	cases := []struct {
+		name    string
+		total   int
+		args    []string
+		code    string
+		exit    int
+		printed int
+	}{
+		{name: "cap reached, more follow", total: 8, args: []string{"--all"}, code: commandspec.CodePagingCapped, exit: commandspec.ExitPartial, printed: capped},
+		{name: "list fits the cap", total: capped - 1, args: []string{"--all"}, printed: capped - 1},
+		{name: "list ends at the cap", total: capped, args: []string{"--all"}, printed: capped},
+		{name: "--limit below the cap", total: 8, args: []string{"--limit", "4"}, printed: 4},
+		{name: "--limit above the cap", total: 9, args: []string{"--limit", "8"}, printed: 8},
+		{name: "--all --limit above the cap", total: 9, args: []string{"--all", "--limit", "8"}, printed: 8},
+	}
+	for _, tc := range cases {
+		for _, style := range pagingStyles {
+			for _, mode := range []string{"collected", "streamed", "callall"} {
+				if mode == "callall" && len(tc.args) > 1 {
+					continue // CallAll takes no --limit
+				}
+				e := newEnv(t, list)
+				e.edit = func(l *commandspec.List) { l.Paging.MaxItems = capped }
+				srv := &pagedServer{style: style, total: tc.total}
+				e.fake.handlers[style] = srv.handle
+				var partial error
+				e.setup = everyHandler(&partial)
+				args := append([]string{style, "-o", "json"}, tc.args...)
+				e.tty = [3]bool{false, true, false}
+				switch mode {
+				case "streamed":
+					e.tty = [3]bool{false, false, false}
+				case "callall":
+					args = []string{"every", style, "-o", "json"}
+				}
+				r := e.run("", args...)
+				label := fmt.Sprintf("%s, %s, %s", tc.name, style, mode)
+				if r.code != tc.exit {
+					t.Errorf("%s: exit %d, want %d: %q %s", label, r.code, tc.exit, r.stdout, r.stderr)
+					continue
+				}
+				if tc.code != "" && r.errLine(t).Code != tc.code {
+					t.Errorf("%s: code %q, want %q: %s", label, r.errLine(t).Code, tc.code, r.stderr)
+				}
+				if got, want := itemIDs(r.stdout), wantIDs(tc.printed); !slices.Equal(got, want) {
+					t.Errorf("%s: printed %v, want %v", label, got, want)
+				}
+				if mode == "callall" && (partial != nil) != (tc.exit == commandspec.ExitPartial) {
+					t.Errorf("%s: Result.Partial() = %v", label, partial)
+				}
+			}
+		}
+	}
+}
+
+// TestPagedSelectionKeepsConnectionScalars (class guard, E6 of blind
+// test 4): a paged command's default selection keeps the connection's own
+// scalars (totalCount) beside the items, and --select, which replaces
+// only the item selection, keeps them too, for every paging style whose
+// answer is an object (an offset list has none). Relay selected only
+// edges and pageInfo, so totalCount could never be read.
+func TestPagedSelectionKeepsConnectionScalars(t *testing.T) {
+	t.Parallel()
+	list := pagingEdgesList(t)
+	for _, style := range []string{"rel", "cur", "bare", "pg", "tp"} {
+		for _, sel := range [][]string{nil, {"--select", "id"}} {
+			e := newEnv(t, list)
+			e.setup = everyHandler(new(error))
+			r := e.run("", append([]string{style, "--dry-run"}, sel...)...)
+			if r.code != 0 {
+				t.Errorf("%s %v: exit %d: %s", style, sel, r.code, r.stderr)
+				continue
+			}
+			if !strings.Contains(r.stdout, "totalCount") {
+				t.Errorf("%s %v: the document does not select totalCount: %s", style, sel, r.stdout)
+			}
+		}
+	}
+}
+
+// everyHandler registers pagingEdgesList's "every" command: c.CallAll of
+// the command named, its Result.Partial kept in partial.
+func everyHandler(partial *error) func(a *App) {
+	return func(a *App) {
+		a.Handle("every", func(c *Ctx) error {
+			r, err := c.CallAll(c.Args[0], nil)
+			if err != nil {
+				return err
+			}
+			*partial = r.Partial()
+			return c.Print(r)
+		})
 	}
 }

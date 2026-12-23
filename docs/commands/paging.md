@@ -1,6 +1,6 @@
 # Paging
 
-How a generated command reads a long list. Nothing is paged unless a hook pages it with `m.Page`: with no hook, no command gets `--limit` or `--all`, and each sends one request with the arguments given and prints what the server answered. Page a command when people need every item of a list that the API hands out a page at a time: `--all` then follows the pages, `--limit N` stops after N items, and scripts get one JSON item per line as the pages arrive.
+How a generated command reads a long list. Nothing is paged unless a hook pages it with `m.Page`: with no hook, no command gets `--limit` or `--all`; each sends one request and prints the answer. Page a command when people need every item of a list that the API hands out a page at a time: `--all` then follows the pages, `--limit N` gives the first N items, and scripts get one JSON item per line as the pages arrive.
 
 This guide pages every kind of list API, one step at a time, with the [`examples/commands/paging`](../../examples/commands/paging) program: `shop`, a command line for a made-up shop whose API has one query per paging shape. Each step is one hook of its [`gen/main.go`](../../examples/commands/paging/gen/main.go), and its [test](../../examples/commands/paging/e2e_test.go) checks every command shown here, output and requests.
 
@@ -18,7 +18,7 @@ This guide pages every kind of list API, one step at a time, with the [`examples
 
 ## Before you start
 
-You need Go and this repository. The example is its own module; from its folder, start the fake shop server in one terminal (it logs every request as its root field and variables, so you can see each page the app asks for):
+You need Go and this repository. The example is its own module; from its folder, start the fake shop server in one terminal (it logs each request's root field and variables, so you see every page asked for):
 
 ```
 $ cd examples/commands/paging
@@ -168,16 +168,15 @@ A style alone (`{Style: commandspec.PagingRelay}`) finds the parts by that style
 
 ### Try it
 
-Without `--all`, `--limit 3` sends one request and prints the answer as the server sent it, `pageInfo` included, so you can carry on from `endCursor` with `--after`:
+`--limit 3` prints the first three items and asks for no more. Without `--all` or `--limit`, one request prints the answer as sent, `pageInfo` included, so you can carry on from `endCursor` with `--after`:
 
 ```
 $ ./shop product list --limit 3
-{"nodes":[{"id":"p1","priceCents":525,"title":"Widget 1"},{"id":"p2","priceCents":550,"title":"Widget 2"},{"id":"p3","priceCents":575,"title":"Widget 3"}],"pageInfo":{"endCursor":"p3","hasNextPage":true}}
-$ ./shop product list --limit 3 -o table
-ID  TITLE     PRICE CENTS
-p1  Widget 1  525
-p2  Widget 2  550
-p3  Widget 3  575
+{"id":"p1","priceCents":525,"title":"Widget 1"}
+{"id":"p2","priceCents":550,"title":"Widget 2"}
+{"id":"p3","priceCents":575,"title":"Widget 3"}
+$ ./shop product list --first 2
+{"nodes":[{"id":"p1","priceCents":525,"title":"Widget 1"},{"id":"p2","priceCents":550,"title":"Widget 2"}],"pageInfo":{"endCursor":"p2","hasNextPage":true}}
 ```
 
 Above `Max`, `--limit` follows pages up to the limit and never asks for more than 250 at once; the server's terminal shows the two requests:
@@ -241,7 +240,7 @@ customers after=c100 limit=100
 orders limit=500 offset=140
 ```
 
-In a pipe, `--all` prints one JSON item per line (NDJSON) as each page arrives; otherwise (a terminal, `-o table`, `-o yaml`, `--jq`) the items are printed once every page came back, and `--jq` sees the whole list.
+In a pipe, `--all` or `--limit` prints one JSON item per line (NDJSON) as each page arrives; otherwise (a terminal, `-o table`, `-o yaml`, `--jq`) the items are printed once every page came back, and `--jq` sees the whole list.
 
 ## Step 4 — Page numbered pages, from 1 or from 0
 
@@ -339,7 +338,7 @@ reviews pageSize=5 pageToken=rv10
 
 ## Step 6 — Set the page size and the stop of --all
 
-`m.Paging.PageSize` is the page size `--all` asks for when nobody gives one (default 100); a command's `Max` caps it, and the API's own page-size flag replaces it; below 1 is exit 2. `m.Paging.MaxItems` is the most items a run collects (default 10000). The shop asks for 500 a page and stops at 1,000:
+`m.Paging.PageSize` is the page size `--all` asks for when nobody gives one (default 100); a command's `Max` caps it, and the API's own page-size flag replaces it; below 1 is exit 2. `m.Paging.MaxItems` is the most items a run without `--limit` collects (default 10000); a larger `--limit` raises it. The shop asks for 500 a page and stops at 1,000:
 
 <!-- ds:block id=paging-app-jg6ndhha -->
 **app** · [`examples/commands/paging/gen/main.go:57-65`](../../examples/commands/paging/gen/main.go#L57-L65)
@@ -359,12 +358,14 @@ func app(m *commandgen.Model) error {
 
 ### Try it
 
-The shop has 1,200 products; `--all` reads four pages of 250 (500 capped by `Max`) and stops, with a note on stderr and exit 0:
+The shop has 1,200 products; `--all` reads four pages of 250 (500 capped by `Max`) and stops. More follow, so the run ends with `paging_capped`, exit 11, after the items print (1000 means at least 1000); `--limit 1200` reads them all:
 
 ```
 $ ./shop product list --all | wc -l
-stopped at 1000 items, the most one run collects; pass --limit to choose a lower stop
+{"code":"paging_capped","message":"product list: stopped at 1000 items, the most one run collects, and more items follow; pass --limit N to read up to N items","exit":11}
     1000
+$ ./shop product list --limit 1200 | wc -l
+    1200
 ```
 
 ```
@@ -395,7 +396,7 @@ func pageFaulty(m *commandgen.Model) error {
 
 ### Try it
 
-A repeated next cursor ends the run with `paging_loop`, exit 11, after the items read print; a page claiming more pages with no next cursor, an empty page or fewer total pages than before ends it as `paging_cut`:
+A repeated next cursor ends the run with `paging_loop`, exit 11, after the items read print; a page claiming more pages with no next cursor, an empty page or fewer total pages than before ends it as `paging_cut`; reaching `MaxItems` is `paging_capped` ([Step 6](#step-6--set-the-page-size-and-the-stop-of---all)):
 
 ```
 $ ./shop activity list --all | wc -l
@@ -439,9 +440,9 @@ Argument names may be input-object fields (`pagination.limit`). An argument name
 | Flags | Requests |
 |---|---|
 | none | one, with the server's defaults; the answer printed as sent |
-| `--limit N` | one asking for N, printed as sent; above `Max` (or the page size you gave), pages until N items |
-| `--all` | every page, `PageSize` a page (capped by `Max`), until the end or `MaxItems` |
-| `--all --limit N` | every page until N items |
+| `--limit N` | as `--all --limit N`; no page asks for more than N |
+| `--all` | every page, `PageSize` a page (capped by `Max`), until the end, or `MaxItems` with exit 11 |
+| `--all --limit N` | every page until N items, above `MaxItems` too |
 | the API's position (`--after`, `--offset`, `--page-no`) | the run starts there |
 | the API's page size (`--first`, `--page-size`) | the run asks for that size (capped by `Max`) |
 
@@ -451,7 +452,7 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 
 ## Pitfalls
 
-- **Without `--all`, the output is the server's page, not a list of items.** `--limit 3` prints `{"nodes":[...],"pageInfo":{...}}`; a script that wants items passes `--all --limit 3`, or `--jq '.nodes[]'`.
+- **Without `--all` or `--limit`, the output is the server's page, not a list of items:** `{"nodes":[...],"pageInfo":{...}}`. Scripts wanting items pass `--limit N`, `--all` or `--jq '.nodes[]'`.
 - **A style alone needs the whole shape.** Paging an offset list as Relay fails generation, naming what is missing:
 
   ```
@@ -461,8 +462,7 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 - **The page style must know where the pages end.** Name `HasNext`, `TotalPages` or `Limit`, or generation fails: `Page reports: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end`.
 - **`Start` is a pointer.** An API counting pages from 0 needs `Start: commandspec.Ptr(0)`; left nil, the first page is 1 and page 0 is skipped.
 - **A server that sends fewer items than asked, without saying so, ends offset paging early.** Offset (and page with only `Limit`) ends on a short page, so a server that answers at most 50 when asked for 500 looks finished after one page. State its maximum with `Max`.
-- **`--all` stopping at `MaxItems` is exit 0.** The note is on stderr only; a script that must have every item raises `m.Paging.MaxItems` or passes `--limit`.
-- **One `--limit` can be two things.** On `customer list`, `--all --limit 100` asks for pages of 100 and stops at 100, so it reads one page.
+- **One `--limit` can be two things.** On `customer list`, `--limit 100` asks for pages of 100 and stops at 100, so it reads one page.
 - **Hooks run in order.** Names added to `m.Paging` help only the `m.Page` calls that come after; the shop adds them in the same hook, right before paging reviews.
 - **A failing page in a pipe leaves earlier pages printed.** Check the exit code, not the output; collected output (a table, YAML, a terminal) prints only when every page came back.
 

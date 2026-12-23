@@ -15,7 +15,7 @@ Every command under Commands takes each flag below where its note says (no note:
 - `--jq`: jq expression over the answer
 - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
 - `--all`: follow every page (paged commands)
-- `--limit`: stop after N items (paged commands)
+- `--limit`: give the first N items, following the pages (paged commands)
 - `-y, --yes`: answer yes to confirmations (commands that confirm)
 - `--dry-run`: print the request, send nothing
 - `--show-secrets`: print secret fields unmasked (commands with secret fields)
@@ -81,6 +81,7 @@ Print one variable's value, bare
 
 Prints the value alone, for a shell variable. In the agent mode (ACME_ENV_AGENT=1) a secret value prints as the mask.
 
+- `KEY` (position 1)
 - `--project` (string): the project
 
 Scoped runner flags here: `--yes`, `--show-secrets`, `--no-headers`.
@@ -104,9 +105,9 @@ Scoped runner flags here: `--show-secrets`, `--no-headers`.
 
 ## Output
 
-- Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line (with --jq, one list).
+- Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
 - --output FORMAT: json, table, yaml, keys, markdown, report.
-- --jq EXPR runs once over the answer (with --all, the list of every item), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+- --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
 - Secret fields are masked (••••••) unless --show-secrets is given.
 
 ## Errors and exit codes
@@ -124,6 +125,6 @@ An error is one JSON line on stderr: {"code","message","exit","path","requestId"
 - 8: unavailable
 - 9: schema_mismatch
 - 10: confirmation_required
-- 11: partial
+- 11: partial (also paging_loop, paging_cut, paging_capped)
 - 12: output_failed
 - 130: interrupted

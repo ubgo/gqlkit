@@ -291,16 +291,20 @@ func docExits() []docExit {
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `[1]`), claims: []docClaim{
 			{"getting-started.md", "(anything else is "},
 		}},
-		{exit: commandspec.ExitOK, run: func(t *testing.T) (int, int) {
+		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
+			// MaxItems reached while the server says more follow.
 			e := docEnv(t, func(m *commandgen.Model) { m.Paging.MaxItems = 2 }, nil)
-			e.fake.on("page", `{"items":[{"id":"i1","name":"a"},{"id":"i2","name":"b"}],"next":"c2"}`)
+			e.fake.on("page", `{"items":[{"id":"i1","name":"a"},{"id":"i2","name":"b"},{"id":"i3","name":"c"}],"next":"c2"}`)
 			r := e.run("", "page", "--all")
-			if !strings.Contains(r.stderr, "stopped at 2 items") {
-				t.Errorf("--all at MaxItems: no note on stderr: %q", r.stderr)
+			if !strings.Contains(r.stderr, `"code":"paging_capped"`) || strings.Count(r.stdout, `"id"`) != 2 {
+				t.Errorf("--all at MaxItems: stdout %q stderr %q", r.stdout, r.stderr)
 			}
 			return r.code, 0
 		}, claims: []docClaim{
-			{"generator.md", "with a note on stderr and "}, {"paging.md", "with a note on stderr and "}, {"paging.md", "stopping at `MaxItems` is "},
+			{"agents.md", "A run stopped at `MaxItems` (`llms.txt` names it) ends with "},
+			{"generator.md", "Where a run without `--limit` stops: "},
+			{"paging.md", "More follow, so the run ends with `paging_capped`, "},
+			{"paging.md", "until the end, or `MaxItems` with "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "run", "--size", "s", "extra"), claims: []docClaim{
 			{"generator.md", "more words are refused ("},

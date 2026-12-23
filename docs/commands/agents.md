@@ -1,6 +1,6 @@
 # Agents and scripts
 
-What a CI job, a script or an AI agent can rely on from every app's generated commands, by default. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
+What a CI job, a script or an AI agent can rely on from every generated command. Each promise has a named test in the runner module (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
 
 ## Before you start
 
@@ -52,16 +52,16 @@ No colour or spinner in a pipe.
 
 ## Output is stable JSON
 
-When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
+When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
 
-With `--all`, a [paged](paging.md) list prints one JSON object per line (NDJSON); `--limit N` stops after N items:
+With `--all` or `--limit N` (the first N), a [paged](paging.md) list prints one JSON object per line (NDJSON); with neither, the server's page:
 
 ```console
-$ acme todo list --all --limit 1
+$ acme todo list --limit 1
 {"id":"1","text":"Try the ping query","done":false,"priority":null,"tags":["demo","ping"],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2025-01-15T09:30:00Z","metadata":{"priority_label":"low","source":"seed"}}
 ```
 
-Only the schema or `--select` changes the shape. `--jq` runs once over the answer wherever stdout goes; under `--all` over the collected list (`--all --jq length` counts). Data goes to stdout, notes and warnings to stderr.
+Only the schema or `--select` changes the shape. `--jq` runs once over the answer wherever stdout goes; under `--all` or `--limit` over the collected list (`--all --jq length` counts). A run stopped at `MaxItems` (`llms.txt` names it) ends with exit 11: its count means "at least". Data goes to stdout, notes and warnings to stderr.
 
 ## Errors are one JSON line
 
@@ -102,7 +102,7 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 | 8 | `unavailable` | Server unreachable, timeout, HTTP 5xx. | Retry later. |
 | 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
 | 10 | `confirmation_required` | No `--yes` (or right `--confirm`) without a terminal, or the answer was no. | Re-run with the flag the message names, if intended. |
-| 11 | `partial` | Data and errors came back; the data is printed. Also `paging_loop`, `paging_cut`: `--all` cut short. | Use the data, report the errors. |
+| 11 | `partial` | Data and errors came back; the data is printed. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data, report the errors. |
 | 12 | `output_failed` | The request ran, but printing its answer failed (a key the style cannot write). | Do not retry a change; read it with `-o json`. |
 | 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
 | 130 | `interrupted` | Ctrl-C, also at a prompt ([output](example-walkthrough.md#errors-and-exit-codes)). | |
@@ -112,20 +112,20 @@ The runner never retries.
 
 ## Discover commands with describe
 
-`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` indents it on a terminal. A command's `runnerFlags` are the translation flags it has (`key`: the default name, as in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
+`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as named, values, groups and exit codes. Plain `describe` indents it on a terminal. A command's `runnerFlags` are the translation flags it has (`key`: the default name, as in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
 
 ```console
 $ acme describe --json todo stats
-{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"}}
+{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 ```
 
 A secret argument shows as its `--<flag>-stdin` switch: `kind` `bool`, the value's `valueKind`, `"secret": true`, and `requiredWithoutTerminal` (a terminal asks) for `required`. Positional arguments are under `positional`. Hidden commands and `HiddenFlag` arguments are only here, with `"hidden": true`: help and `llms.txt` leave them out.
 
-COMMAND can be any mounted command: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show their own flags (a bare group: its list command's), `runnerFlags` and a group's `commands`. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
+COMMAND can be any mounted command: a group (`kind` `group`; `runs` names what a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show their own flags (a bare group: its list command's), `runnerFlags` and a group's `commands`. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
 
 ## llms.txt
 
-The generator writes `llms.txt` beside the command list, and `describe --llms` prints it: the translation flags (one with no note is on every command listed), every visible command (and `api graphql`) with its flags, its scoped runner flags and examples, the output and error rules and the exit codes. The start of the example's page:
+The generator writes `llms.txt` beside the command list, and `describe --llms` prints it: the translation flags, every visible command (and `api graphql`) with its flags, scoped runner flags and examples, the output and error rules and the exit codes. The start of the example's page:
 
 ```console
 $ acme describe --llms | head -n 7

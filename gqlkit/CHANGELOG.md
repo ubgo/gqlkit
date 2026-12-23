@@ -24,6 +24,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `PositionalArgs` (a command's positionals in the order taken), `CommandFormatFlag` (a command's own format flag as mounted, with its formats), `Expressions`, `CheckExpressions` and `CheckExpression` (every jq path and template of a list), `FieldHint` (the dotted path a bare word meant), `CheckGlobs` and `GlobMatch` (hook globs and `ListVerb` that name no command), `SecretName`, `DestructiveVerb` and `HintSecretKeys` (the hints' words). Why: help, describe, `llms.txt`, the generator and the runner each read these from one place, so they cannot disagree.
 - `pkg/commandspec`: `Placeholder` (a `{name}` in a message), `ConfirmNames` (what `Confirm.Message` may name: arguments, input fields, values) and `NoValue` (`(none)`, shown for a placeholder not given); `APIFlagVarStdin`.
 - `pkg/commandspec`: `CodePagingCut` (`paging_cut`, exit 11): `--all` stopped where the server said more pages follow but gave no way to read them; `CodePagingLoop` is exit 11 too.
+- `pkg/commandspec`: `CodePagingCapped` (`paging_capped`, exit 11) and `ExitSubCodes`, the runner's codes under each base exit code; `llms.txt` lists them beside exit 11.
 
 ### Changed
 - `pkg/commandgen`: `Model.Positional` keeps the argument's flag (a second way in, shown in help, describe and `llms.txt`); a list generated before keeps its old behaviour until regenerated.
@@ -40,6 +41,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandgen`: generation fails, naming the setting, on a jq path that does not parse or uses a `$variable` it cannot see (`Confirm.When`, formats, columns, `Output.From`, `Errors.CodePath`, `Fallback.Pick`, a resolver's `Pick`, the paging paths), a template format that does not parse, a `Hooks` glob that matches no command, a `Hooks` entry with no glob, a `ListVerb` no grouped command ends with, and a template file name or `Agents.LlmsTxt` with a folder, a blank or only dots (these were dropped). A jq setting that is one bare word (`Output.From: "choices"`, a jq function call) fails naming the field path it meant (`.choices`), as does a paging path. Why: each passed and then failed every run, or did nothing, in silence. The module now requires `github.com/itchyny/gojq`, the runner's jq.
 - `pkg/commandgen`: the summary hints at more destructive verbs (`purge`, `archive`, `cancel`, `destroy`, `drop`, `erase`, `wipe`, `truncate`, `terminate`, `reset`), read from the field's first or last word even when it is no naming verb, and at more secret names (`pin`, `passphrase`, `passcode`, `credentials`, `apikey`, `key` alone or after `api`, `access`, `private`, `signing`...). Why: a freight API's `purgeWarehouse` and `apiKey` got no hint.
 - `pkg/commandspec`: `ValidateList` (generation, `Mount`, `app.Check`) refuses a `Confirm.Message` placeholder that names no argument, input field or value of the command; it printed as typed (`Cancel {idd} s1?`) (blind test 3, D14).
+- `pkg/commandspec`: `llms.txt` says `--limit N` gives the first N items (pages followed), what a paged command prints with and without `--all` or `--limit`, and names `Paging.MaxItems` with its exit 11, so a count of that many reads as "at least" (blind test 4, E4, E5).
 
 ### Fixed
 - `pkg/commandgen`: `Arg.Needs` and the secret-field hints stop at 64 paths, so input objects that reach one type twice, nested deep, no longer run generation out of memory.
@@ -53,6 +55,8 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `llms.txt` names a command's own format flag with its short form and formats, and a clash-renamed runner flag's short form (`--cli-output` (-o)).
 - `pkg/commandgen`: `Arg.Needs` leaves out an object a required field flag below it already sends (`input.from` with `--input-from-name` at `Flatten` 2), so help, describe, `llms.txt` and the summary no longer say only `--input-json` gives it.
 - `pkg/commandgen`: the summary's "not paged" part lists queries only; a mutation answering a list was listed.
+- `pkg/commandgen`: a Relay command's default selection keeps the connection's own fields (`totalCount`) beside `pageInfo`, as the other paging styles do (blind test 4, E6).
+- `pkg/commandspec`: `llms.txt` gives an added command's positional words (`CustomSpec.Positional`) and its `MoreArgs` or `Passthrough` tail a line each, as a generated command's arguments have (blind test 4, E15).
 
 ## [0.14.4] — 2026-12-23
 

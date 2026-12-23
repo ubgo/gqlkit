@@ -25,7 +25,7 @@
     },
     {
       "flag": "--limit",
-      "doc": "stop after N items (paged commands)"
+      "doc": "give the first N items, following the pages (paged commands)"
     },
     {
       "flag": "-y, --yes",
@@ -1184,5 +1184,12 @@
     "11": "partial",
     "12": "output_failed",
     "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
   }
 }

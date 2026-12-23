@@ -1,6 +1,6 @@
 # Which paging style for a generated command
 
-A generated command sends one request and prints what the server answered, until a generator hook pages it with `m.Page`. Paging gives the command `--all` (follow every page) and `--limit N` (stop after N items), and streams one JSON item per line in a pipe. This page helps you decide whether to page a command at all, which of the four styles fits its API, and which settings to state with it.
+A generated command sends one request and prints what the server answered, until a generator hook pages it with `m.Page`. Paging gives the command `--all` (follow every page) and `--limit N` (the first N items, pages followed), and streams one JSON item per line in a pipe. This page helps you decide whether to page a command at all, which of the four styles fits its API, and which settings to state with it.
 
 ## Before you start
 
@@ -10,7 +10,7 @@ You have a generator program (`gen/main.go`) as in [Getting started](../commands
 
 | The query | Page it? | Why |
 | --- | --- | --- |
-| Answers a list the server hands out a page at a time, and people need all of it (every order, every log line) | Yes | `--all` follows the pages, `--limit` stops early, NDJSON streams as pages arrive. |
+| Answers a list the server hands out a page at a time, and people need all of it (every order, every log line) | Yes | `--all` follows the pages, `--limit N` gives the first N, NDJSON streams as pages arrive. |
 | Answers a short, fixed list (three featured items, the enum of plans) | No, or turn it off with a zero `PagingSpec{}` | One request is the whole answer; `--all` would only add a flag nobody needs. |
 | Answers one page and the caller always wants just that page (a dashboard's latest 20) | No | The API's own page-size and position flags already work; the answer prints as sent, `pageInfo` included. |
 | Takes a whole-number argument but answers no page shape (`topProducts(first: Int)`) | No | An argument name alone never makes a shape; each style needs its arguments and its answer together. |
@@ -43,8 +43,8 @@ The full table of default names and end conditions is in [Paging: styles](../com
 - **A style alone needs the whole shape.** Paging an offset list as Relay fails generation and names the missing parts; name them in the `PagingSpec` or pick the style the API really has.
 - **The page style is never recognised from a schema.** Every part must be named, and generation fails when nothing says where the pages end.
 - **A server that silently caps its page ends offset paging early.** A short page reads as the last page; state the cap with `Max`.
-- **Stopping at `MaxItems` is exit 0.** Only a note on stderr says so; a script that must have every item raises `MaxItems` or passes `--limit`.
-- **Without `--all` the output is the server's page,** not a list of items; scripts that want items pass `--all --limit N` or `--jq '.nodes[]'`.
+- **Stopping at `MaxItems` with more to come is exit 11 (`paging_capped`).** The items read print; a script that must have every item raises `MaxItems` or passes a `--limit` above it.
+- **Without `--all` or `--limit` the output is the server's page,** not a list of items; scripts that want items pass `--limit N`, `--all` or `--jq '.nodes[]'`.
 - **A failing page in a pipe leaves earlier pages printed,** and a server whose pages cannot be followed (a repeated cursor, more pages claimed with no cursor or an empty page) ends the run with exit 11 after the items read before. Check the exit code, not the output ([Step 7](../commands/paging.md#step-7--see-the-safety-stops)).
 - **Hooks run in order.** Names added to `m.Paging` help only the `m.Page` calls after them.
 

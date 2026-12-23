@@ -22,7 +22,7 @@ The runner adds these to the list's commands and `api graphql` (and a bare group
 | `--select FIELDS` | answers with fields | One selection set, replacing the default. |
 | `--dry-run` | every command | Print the request; send nothing ([details](agents.md#preview-with---dry-run)). |
 | `--all` | paged commands | Follow every page. |
-| `--limit N` | paged commands | Stop after N items. |
+| `--limit N` | paged commands | The first N items. |
 | `-y, --yes` | commands that confirm, custom commands; every command with `Everywhere` | Answer yes to confirmations, not to a value typed back. |
 | `--confirm VALUE` | commands whose confirmation asks for a value typed back (`Confirm.Match`) | That value, without a terminal; another is exit 10. |
 | `--show-secrets` | answers that have, or `--select` can ask for, secret fields; custom commands and `api graphql` when the list declares `Secrets.Fields`. With none declared, no command, and `llms.txt` and `describe` say nothing of masking | Print secret fields unmasked. |

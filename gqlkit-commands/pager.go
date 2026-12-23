@@ -10,8 +10,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// pager follows the pages of one command for --all (and for --limit above
-// the page-size maximum).
+// pager follows the pages of one command for --all and --limit.
 type pager struct {
 	inv  *invocation
 	c    *commandspec.Command
@@ -72,8 +71,10 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, out *stage) er
 }
 
 // newPagerTo is the pager of a paged run of c, at its first page,
-// stopping after limit items (0: only the list's MaxItems stop). With an
-// output stage that streams, each page's items print as they come.
+// stopping after limit items (0: at the list's MaxItems stop, which ends
+// the run with exit 11 when more items follow; a limit above it is the
+// person's stop and raises it). With an output stage that streams, each
+// page's items print as they come.
 func (inv *invocation) newPagerTo(c *commandspec.Command, cl *call, out *stage, limit int) *pager {
 	spec := c.Paging
 	p := &pager{
@@ -86,7 +87,7 @@ func (inv *invocation) newPagerTo(c *commandspec.Command, cl *call, out *stage, 
 	if spec.Max > 0 && p.size > spec.Max {
 		p.size = spec.Max
 	}
-	if limit > 0 && limit < p.max {
+	if limit > 0 {
 		p.max, p.limited = limit, true
 	}
 	p.startAt(cl.vars)
@@ -115,12 +116,18 @@ func (p *pager) run() error {
 }
 
 // pageSize is the size the next request asks for: never more than the
-// items left before the stop (numbered pages keep one size).
+// items left before the person's --limit stop, and one more than those
+// left before the MaxItems stop, so a page that reaches it tells whether
+// more items follow (numbered pages keep one size).
 func (p *pager) pageSize() int {
-	if p.pageArg == nil {
-		return min(p.size, p.max-p.count)
+	if p.pageArg != nil {
+		return p.size
 	}
-	return p.size
+	left := p.max - p.count
+	if !p.limited {
+		left++
+	}
+	return min(p.size, left)
 }
 
 // firstVars are the variables of the first page's request.
@@ -130,6 +137,10 @@ func (p *pager) firstVars() map[string]any { return p.vars(p.pageSize()) }
 // reads from there on, in pages of that size.
 func (p *pager) startAt(vars map[string]any) {
 	n, given := p.inv.pagingInt(vars, p.limitArg)
+	if !given && p.limited && p.limitArg != nil && p.limitArg.Global == commandspec.FlagLimit {
+		// --limit is this command's page size too: pages of N items.
+		n, given = p.max, true
+	}
 	if given && n > 0 {
 		p.size = n
 		if p.spec.Max > 0 {
@@ -167,24 +178,6 @@ func (inv *invocation) pagingInt(vars map[string]any, a *commandspec.Arg) (int, 
 	return n, ok
 }
 
-// needsPager reports whether --limit needs more than one request of the
-// given size: more items than a page may hold (Max, or the size the person
-// gave), an API that takes no page size, or a later page whose place a
-// smaller size would move.
-func (inv *invocation) needsPager(c *commandspec.Command, vars map[string]any) bool {
-	n := inv.g.limit
-	if n == 0 || c.Paging == nil {
-		return false
-	}
-	size := c.Arg(c.Paging.Limit)
-	if size == nil || c.Paging.Max > 0 && n > c.Paging.Max {
-		return true
-	}
-	given, ok := inv.pagingInt(vars, size)
-	_, numbered := inv.pagingInt(vars, c.Arg(c.Paging.Page))
-	return ok && (n > given || numbered)
-}
-
 // next gets one page and reports whether another follows.
 func (p *pager) next() (bool, error) {
 	size := p.pageSize()
@@ -209,16 +202,13 @@ func (p *pager) next() (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	left := len(items) > p.max-p.count
 	if err := p.take(data, items); err != nil {
 		return false, err
 	}
 	if p.count >= p.max {
-		if !p.limited {
-			if flag, ok := p.inv.flagText(commandspec.FlagLimit); ok {
-				p.inv.note("stopped at %s items, the most one run collects; pass %s to choose a lower stop", figure(p.count), specText(flag))
-			} else {
-				p.inv.note("stopped at %s items, the most one run collects", figure(p.count))
-			}
+		if !p.limited && (left || end.more || end.cut != cutNone) {
+			p.stop(p.cappedError())
 		}
 		return false, nil
 	}
@@ -242,6 +232,16 @@ func (p *pager) stop(err *Error) {
 		return
 	}
 	p.partial = err
+}
+
+// cappedError is the exit-11 error of a run that reached the list's
+// MaxItems stop while more items follow: the count printed is "at least".
+func (p *pager) cappedError() *Error {
+	name, kept := specText(p.c.Name), figure(p.count)
+	if _, ok := p.inv.flagText(commandspec.FlagLimit); ok {
+		return failure(commandspec.CodePagingCapped, commandspec.ExitPartial, "%s: stopped at %s items, the most one run collects, and more items follow; pass %s N to read up to N items", name, kept, specText(p.inv.flagName(commandspec.FlagLimit)))
+	}
+	return failure(commandspec.CodePagingCapped, commandspec.ExitPartial, "%s: stopped at %s items, the most one run collects, and more items follow", name, kept)
 }
 
 // cutError is the exit-11 error of a page that says more pages follow

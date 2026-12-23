@@ -344,7 +344,7 @@ func TestCatalogNoConfigPagesNothing(t *testing.T) {
 		{"report", "get"}, {"log", "get"}, {"event", "get"}, {"search-product", "list"}, {"rate-limit", "get"},
 	} {
 		r := runBin(t, list, srv.url, append(cmd, "--help")...)
-		if r.code != 0 || strings.Contains(r.stdout, "follow every page") || strings.Contains(r.stdout, "stop after N items") || strings.Contains(r.stdout, "--all") {
+		if r.code != 0 || strings.Contains(r.stdout, "follow every page") || strings.Contains(r.stdout, "give the first N items") || strings.Contains(r.stdout, "--all") {
 			t.Errorf("%v --help offers paging with no hook:\n%s", cmd, r.stdout)
 		}
 	}
@@ -392,10 +392,9 @@ func TestCatalogConfiguredPaging(t *testing.T) {
 	if got := sent(srv, "products"); r.code != 0 || len(got) != 1 || got[0]["first"] != float64(50) {
 		t.Fatalf("--limit 50: exit %d sent %v\n%s", r.code, got, r.stderr)
 	}
-	// One page is printed as the server answered it (the connection).
-	var page struct{ Nodes []any }
-	if err := json.Unmarshal([]byte(r.stdout), &page); err != nil || len(page.Nodes) != 50 {
-		t.Fatalf("--limit 50 printed %d items: %v", len(page.Nodes), err)
+	// --limit gives the items, as --all --limit does (one per line piped).
+	if n := ndjson(t, r.stdout); n != 50 {
+		t.Fatalf("--limit 50 printed %d items", n)
 	}
 
 	r = runBin(t, list, srv.url, "product", "list", "--all")
@@ -549,8 +548,14 @@ func TestCatalogPagingSafety(t *testing.T) {
 	list := listFrom(t, cfg)
 	srv := newGQLServer(t, catalogHandler)
 	r := runBin(t, list, srv.url, "product", "list", "--all")
-	if r.code != 0 || ndjson(t, r.stdout) != 25 || !strings.Contains(r.stderr, "stopped at 25 items, the most one run collects") {
+	// The MaxItems stop with more items following ends with exit 11
+	// (paging_capped) after the items read print; --limit above it reads
+	// that many.
+	if r.code != commandspec.ExitPartial || ndjson(t, r.stdout) != 25 || !strings.Contains(r.stderr, `"code":"paging_capped"`) || !strings.Contains(r.stderr, "stopped at 25 items, the most one run collects") {
 		t.Fatalf("maxItems: exit %d, %d items\n%s", r.code, ndjson(t, r.stdout), r.stderr)
+	}
+	if r := runBin(t, list, srv.url, "product", "list", "--limit", "40"); r.code != 0 || ndjson(t, r.stdout) != 40 {
+		t.Fatalf("--limit above maxItems: exit %d, %d items\n%s", r.code, ndjson(t, r.stdout), r.stderr)
 	}
 
 	loop := newGQLServer(t, func(field string, vars map[string]any, n int) (any, []map[string]any) {

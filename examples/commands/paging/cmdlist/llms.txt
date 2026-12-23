@@ -15,7 +15,7 @@ Every command under Commands takes each flag below where its note says (no note:
 - `--jq`: jq expression over the answer
 - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
 - `--all`: follow every page (paged commands)
-- `--limit`: stop after N items (paged commands)
+- `--limit`: give the first N items, following the pages (paged commands)
 - `-y, --yes`: answer yes to confirmations (commands that confirm)
 - `--dry-run`: print the request, send nothing
 - `--no-headers`: tables without a header row (commands with tables)
@@ -43,7 +43,7 @@ Activity in cursor pages; this fake server repeats a cursor on page 2.
 - `--limit` int, page size and stop: API argument limit
 - `--after` string
 
-Paged: --all follows every page, --limit N is the page size and stops after N items.
+Paged: --all follows every page, --limit N is the page size and gives the first N items.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -54,7 +54,7 @@ Collections in Relay pages.
 - `--first` int
 - `--after` string
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N gives the first N items, following the pages.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -65,7 +65,7 @@ Customers in cursor pages.
 - `--limit` int, page size and stop: API argument limit
 - `--after` string
 
-Paged: --all follows every page, --limit N is the page size and stops after N items.
+Paged: --all follows every page, --limit N is the page size and gives the first N items.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -76,7 +76,7 @@ Events in token pages.
 - `--max-results` int
 - `--next-token` string
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N gives the first N items, following the pages.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -96,7 +96,7 @@ Invoices in offset pages; this fake server fails one invoice on page 2.
 - `--limit` int, page size and stop: API argument limit
 - `--offset` int
 
-Paged: --all follows every page, --limit N is the page size and stops after N items.
+Paged: --all follows every page, --limit N is the page size and gives the first N items.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -107,7 +107,7 @@ Logs in numbered pages from 0 that say whether more follow.
 - `--page` int
 - `--per-page` int
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N gives the first N items, following the pages.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -118,7 +118,7 @@ Orders in offset pages.
 - `--limit` int, page size and stop: API argument limit
 - `--offset` int
 
-Paged: --all follows every page, --limit N is the page size and stops after N items.
+Paged: --all follows every page, --limit N is the page size and gives the first N items.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -129,7 +129,7 @@ Products in Relay pages (at most 250 a page).
 - `--first` int: Items a page, 250 at most.
 - `--after` string: Read after this cursor.
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N gives the first N items, following the pages.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -140,7 +140,7 @@ Reports in numbered pages from 1, with a page count.
 - `--page-no` int
 - `--page-size` int
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N gives the first N items, following the pages.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -151,7 +151,7 @@ Reviews in cursor pages with their own names.
 - `--page-size` int
 - `--page-token` string
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N gives the first N items, following the pages.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -170,9 +170,10 @@ Scoped runner flags here: `--no-headers`.
 
 ## Output
 
-- Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line (with --jq, one list).
+- Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
 - --output FORMAT: json, table, yaml.
-- --jq EXPR runs once over the answer (with --all, the list of every item), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+- --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+- A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items. A run reads at most 1000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 1000 items mean at least 1000; --limit N above 1000 reads N.
 
 ## Errors and exit codes
 
@@ -189,6 +190,6 @@ An error is one JSON line on stderr: {"code","message","exit","path","requestId"
 - 8: unavailable
 - 9: schema_mismatch
 - 10: confirmation_required
-- 11: partial
+- 11: partial (also paging_loop, paging_cut, paging_capped)
 - 12: output_failed
 - 130: interrupted
