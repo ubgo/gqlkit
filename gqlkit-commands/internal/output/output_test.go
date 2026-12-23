@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -144,11 +145,43 @@ func TestLinesAndTemplate(t *testing.T) {
 	}
 }
 
+// TestRelative (blind test 7, I83): a span is worked out from the two times,
+// never as one time.Duration, which holds 292 years and gave "in a moment"
+// for 9999-12-31, the usual "never". Every step of the units, both ways, and
+// every century from year 1 to 9999.
 func TestRelative(t *testing.T) {
 	t.Parallel()
-	for d, want := range map[time.Duration]string{30 * time.Second: "just now", 5 * time.Minute: "5m ago", 3 * time.Hour: "3h ago", 72 * time.Hour: "3d ago", -2 * time.Hour: "in 2h"} {
-		if got := Relative(d); got != want {
-			t.Errorf("Relative(%v) = %q, want %q", d, got, want)
+	now := time.Date(2026, 12, 19, 12, 0, 0, 5, time.UTC)
+	for d, want := range map[time.Duration]string{
+		0: "just now", 1: "just now", -1: "in a moment", 59 * time.Second: "just now", -59 * time.Second: "in a moment", 60 * time.Second: "1m ago", -60 * time.Second: "in 1m", 60*time.Second - 1: "just now", -60*time.Second + 1: "in a moment",
+		5 * time.Minute: "5m ago", time.Hour - 1: "59m ago", 3 * time.Hour: "3h ago", -2 * time.Hour: "in 2h", 48*time.Hour - 1: "47h ago", 72 * time.Hour: "3d ago", 59 * day: "59d ago", 60 * day: "2mo ago", -729 * day: "in 24mo",
+	} {
+		if got := Relative(now, now.Add(-d)); got != want {
+			t.Errorf("%v before now is %q, want %q", d, got, want)
+		}
+	}
+	for text, want := range map[string]string{
+		"9999-12-31T23:59:59Z": "in 7973y", "0001-01-01T00:00:00Z": "2025y ago", "2319-06-01T00:00:00Z": "in 292y", "1734-01-01T00:00:00Z": "292y ago",
+		"2028-12-19T12:00:01Z": "in 2y", "2028-12-19T11:59:59Z": "in 24mo", "2024-12-19T12:00:00Z": "2y ago", "2024-12-19T12:00:01Z": "24mo ago", "9999-12-31T23:59:59-23:00": "in 7973y",
+	} {
+		at, err := time.Parse(time.RFC3339, text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := Relative(now, at); got != want {
+			t.Errorf("%s is %q, want %q", text, got, want)
+		}
+	}
+	for y := 1; y <= 9999; y++ {
+		at := time.Date(y, 12, 19, 12, 0, 0, 5, time.UTC)
+		want := strconv.Itoa(2026-y) + "y ago"
+		if y > 2026 {
+			want = "in " + strconv.Itoa(y-2026) + "y"
+		}
+		if y < 2025 || y > 2027 {
+			if got := timeCell(at.Format(time.RFC3339Nano), Options{TimeMode: commandspec.TimeRelative, Now: func() time.Time { return now }}); got != want {
+				t.Errorf("the year %d is %q, want %q", y, got, want)
+			}
 		}
 	}
 }

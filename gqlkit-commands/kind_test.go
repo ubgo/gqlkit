@@ -60,9 +60,11 @@ func TestEveryKindIsParsed(t *testing.T) {
 
 // TestAgesAreFinite: an age's number of days or weeks must be a finite
 // time.Duration; "NaNd" or "1e300d" were converted to an arbitrary time.
+// The first number of days past a time.Duration was read as 292 years the
+// other way (blind test 7, I83).
 func TestAgesAreFinite(t *testing.T) {
 	t.Parallel()
-	for _, s := range []string{"NaNd", "Infw", "-Infd", "1e300d", "nand"} {
+	for _, s := range []string{"NaNd", "Infw", "-Infd", "1e300d", "nand", "106751.99116730064d", "-106751.99116730064d", "15250.284452471520w"} {
 		if d, ok := commandspec.ReadAge(s); ok {
 			t.Errorf("commandspec.ReadAge(%q) = %v, want refused", s, d)
 		}

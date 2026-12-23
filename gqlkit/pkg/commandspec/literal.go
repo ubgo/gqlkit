@@ -123,7 +123,7 @@ func ReadAge(s string) (time.Duration, bool) {
 			continue
 		}
 		v, err := strconv.ParseFloat(n, 64)
-		if err != nil || math.IsNaN(v) || math.Abs(v*float64(unit)) > math.MaxInt64 {
+		if err != nil || math.IsNaN(v) || math.Abs(v*float64(unit)) >= math.MaxInt64 {
 			return 0, false
 		}
 		return time.Duration(v * float64(unit)), true

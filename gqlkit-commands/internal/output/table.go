@@ -338,38 +338,44 @@ func timeCell(s string, o Options) string {
 	if o.Now != nil {
 		now = o.Now
 	}
-	return Relative(now().Sub(t))
+	return Relative(now(), t)
 }
 
 // Units of a relative time, rounded as people say them.
 const (
 	day   = 24 * time.Hour
 	month = 30 * day
-	year  = 365 * day
 )
 
-// Relative renders an age: "just now", "5m ago", "3h ago", "2d ago", or
-// "in 3h" for a time ahead.
-func Relative(d time.Duration) string {
-	suffix := " ago"
-	prefix := ""
-	if d < 0 {
-		d, suffix, prefix = -d, "", "in "
+// Relative renders how long before now t is: "just now", "5m ago", "3h
+// ago", "2d ago", or "in 3h" for a time ahead. Years are the calendar's,
+// from the two times: a time.Duration ends at 292 of them.
+func Relative(now, t time.Time) string {
+	prefix, suffix, from, to := "", " ago", t.UTC(), now.UTC()
+	if t.After(now) {
+		prefix, suffix, from, to = "in ", "", to, from
 	}
+	years := to.Year() - from.Year()
+	if from.AddDate(years, 0, 0).After(to) {
+		years--
+	}
+	d := to.Sub(from) // read only below 2 years
+	n, unit := 0, ""
 	switch {
+	case years >= 2:
+		n, unit = years, "y"
+	case d < time.Minute && prefix != "":
+		return "in a moment"
 	case d < time.Minute:
-		if prefix != "" {
-			return "in a moment"
-		}
 		return "just now"
 	case d < time.Hour:
-		return prefix + strconv.Itoa(int(d/time.Minute)) + "m" + suffix
+		n, unit = int(d/time.Minute), "m"
 	case d < 2*day:
-		return prefix + strconv.Itoa(int(d/time.Hour)) + "h" + suffix
+		n, unit = int(d/time.Hour), "h"
 	case d < 2*month:
-		return prefix + strconv.Itoa(int(d/day)) + "d" + suffix
-	case d < 2*year:
-		return prefix + strconv.Itoa(int(d/month)) + "mo" + suffix
+		n, unit = int(d/day), "d"
+	default:
+		n, unit = int(d/month), "mo"
 	}
-	return prefix + strconv.Itoa(int(d/year)) + "y" + suffix
+	return prefix + strconv.Itoa(n) + unit + suffix
 }
