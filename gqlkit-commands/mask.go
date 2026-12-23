@@ -46,15 +46,17 @@ func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 		c = nil
 	}
 	if noPaths(c) {
+		// A handler prints a secret list of an answer it got as the list it
+		// is, item by item, as the Result does.
 		keys, when := inv.namedSecrets(c)
-		output.MaskKeysWhen(data, keys, when, text)
+		output.MaskKeysWhen(data, keys, when, inv.heldLists(), text)
 		return data
 	}
 	data = inv.maskPaths(c, data)
 	if inv.g.selectSet != "" {
 		// The person's own selection: the paths above are the default's.
 		keys, when := inv.namedSecrets(c)
-		output.MaskKeysWhen(data, keys, when, text)
+		output.MaskKeysWhen(data, keys, when, secretLists(c), text)
 	}
 	if inv.did.hooked.Load() {
 		// What an after hook added is at no path: by name, that of a secret
@@ -65,7 +67,7 @@ func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 				keys[key] = true
 			}
 		}
-		output.MaskAdded(data, keys, when, text)
+		output.MaskAdded(data, keys, when, nil, text)
 	}
 	return data
 }
@@ -114,7 +116,7 @@ func (inv *invocation) secretKeys(fields []string) (map[string]bool, map[string]
 		delete(when, output.Fold(name))
 	}
 	aliased := map[string]bool{}
-	for _, a := range inv.aliases() {
+	for _, a := range inv.written.allAliases() {
 		a = alias{output.Fold(a.alias), output.Fold(a.name)}
 		if keys[a.name] {
 			w := when[a.name]
@@ -129,21 +131,12 @@ func (inv *invocation) secretKeys(fields []string) (map[string]bool, map[string]
 	return keys, when
 }
 
-// alias is a field asked for under another key.
+// alias is a field asked for under another key in a document written by
+// hand (api graphql, --select, a custom command's c.Query).
 type alias struct{ alias, name string }
 
-// aliases are the aliases of the documents written by hand (api graphql,
-// --select, a custom command's c.Query). A document that does not parse
-// has none: the server refuses it.
-func (inv *invocation) aliases() []alias {
-	var out []alias
-	for _, doc := range inv.written.all() {
-		out = append(out, docAliases(doc)...)
-	}
-	return out
-}
-
-// docAliases are the aliases of one document; none when it does not parse.
+// docAliases are the aliases of one document; none when it does not parse:
+// the server refuses it.
 func docAliases(doc string) []alias {
 	var out []alias
 	docFields(doc, func(f *ast.Field) {

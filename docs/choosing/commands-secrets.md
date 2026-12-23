@@ -16,7 +16,7 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 | A field of the answer (`Variable.value`, `Token.token`) | `m.Secrets.Fields`, per row with `m.Secrets.When` | The mask (`••••••`) in every format, under any alias or `--select`, also in `api graphql` and a custom command's `c.Print`; the real value only with `--show-secrets` | [Output and secrets, Step 7](../commands/output.md#step-7--mark-secret-answer-fields) | `secrets` in [`examples/commands/output/gen/main.go`](../../examples/commands/output/gen/main.go) |
 | A command whose job is to hand secrets over (an export, a token create) | `Command.Secrets = commandspec.SecretsShow` and `Command.Sensitive = true` | Real values in every format but the table; `Request.Sensitive` tells your sender not to log the answer | [Output and secrets, Steps 7 and 9](../commands/output.md#step-9--keep-secret-answers-out-of-your-logs) | `export`, `tokens` in [`examples/commands/output/gen/main.go`](../../examples/commands/output/gen/main.go) |
 | Everything, while an AI agent runs the tool | `Options.MaskSecrets` returning true (from an env var the agent's setup sets) | Every secret field masked in every format, over `--show-secrets` and `SecretsShow` | [Output and secrets, Step 8](../commands/output.md#step-8--mask-every-secret-in-an-agents-mode) | `newApp` in [`examples/commands/output/main.go`](../../examples/commands/output/main.go) |
-| A secret a Go hook must check (a key's length) | `app.Hook(name, hook, commands.NeedsSecrets)` | Only that hook sees real secrets; every other hook sees `[redacted]`, in the variables, the answer's data and its errors | [The runner in Go, Step 7](../commands/runner.md#step-7--see-real-secrets-when-the-hook-needs-them) | `checkKey` in [`examples/commands/custom/hooks.go`](../../examples/commands/custom/hooks.go) |
+| A secret a Go hook must check (a key's length) | `app.Hook(name, hook, commands.NeedsSecrets)` | Only that hook sees real secrets; every other hook sees `[redacted]`, in the document, the variables, the answer's data and its errors ([what counts](#what-a-hook-and-a-dry-run-hide)) | [The runner in Go, Step 7](../commands/runner.md#step-7--see-real-secrets-when-the-hook-needs-them) | `checkKey` in [`examples/commands/custom/hooks.go`](../../examples/commands/custom/hooks.go) |
 | Values another program needs | A custom command with `Passthrough: true` that puts them in the child's environment | They never print; the child's exit code is the command's | [The runner in Go, Step 3](../commands/runner.md#step-3--write-the-handler) | `execProgram` in [`examples/commands/custom/handlers.go`](../../examples/commands/custom/handlers.go) |
 
 ## If X, then Y
@@ -34,19 +34,31 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 A handler often prints a part of an answer: `c.Print(res.Raw)`, a struct it decoded, one field. When the secret is the whole answer or an object (`Query.key`, `Account.key`), the names in that part (`id`, `token`) are not the secret's, so `c.Print` also compares what it prints with the secrets of the answers `c.Call` and `c.Query` got in this run. It masks:
 
 - the answer's own bytes (`res.Raw`), at the command's secret fields, as `c.Print(res)` does;
-- an object or a list that is one of the secret's, whole, also inside a struct or a list of the app's;
+- an object that is one of the secret's, whole, also inside a struct or a list of the app's; a list of the secret's item by item, so it stays a list, as `c.Print(res)` prints it;
 - a text or a number of a secret under the field name it had there, whatever its length and in any case;
-- under another name, or alone: a secret field's own value and a text from inside a secret object, from 4 characters on, and a number from 6 digits on; a value printed alone (`c.Print(key)`) that is a whole secret field, at any length.
+- under another name, or alone: a secret field's own value and a text from inside a secret object, from 4 characters on, and a number from 6 digits on, in each spelling Go gives one it decoded (a `float64` or `float32`, rounded, with an exponent, quoted); a value printed alone (`c.Print(key)`) that is a whole secret field, at any length;
+- the same text or number as an object's key (`{"<token>": 3}`): the first one prints as `••••••`, the next as `••••••:2`, so no entry is lost. A key that is a field name of the answer stays.
 
 What it cannot tell, and prints as it is:
 
-- a secret the app changed: joined into another text (`"token: " + t`), cut, hashed, encoded, formatted (a time written another way, a number as text);
+- a secret the app changed: joined into another text (`"token: " + t`), cut, hashed, encoded, formatted (a time written another way, a number with separators);
+- a secret no answer gave: what `c.ReadSecret` read, a secret argument, what `commands.MarkSecret` named. The handler holds it on purpose (a new key it shows once);
 - `true`, `false`, `null` and an empty text, but in `res.Raw`, in a whole object or list that also holds a text or a number, or under a secret field's own name;
 - a text under 4 characters or a number under 6 digits under a name of the app's; and one word of up to 15 letters from inside a secret object (`ACTIVE`), which the app may as well print of its own;
 - a value the run also holds in the open: typed on the command line, sent as a plain argument, or in a part of an answer that is not secret;
 - what is written to `c.Stdout` without `c.Print`.
 
 For those, check `c.MaskSecrets()` and print `c.Mask()`, or print the `*Result`. `--show-secrets` and `SecretsShow` print the real values, and the mask mode masks over both.
+
+## What a hook and a dry run hide
+
+A handler may pass a secret on in an argument the schema does not mark: a token it read from one answer goes into the JSON of the next request. `--dry-run`, the confirmation question and a hook without `NeedsSecrets` show `[redacted]` for it all the same, as a value, in a longer text (`Bearer [redacted]`) or as a key (`[redacted:1]`). The server gets the request as it was given. They hide:
+
+- each argument marked secret, and what `c.ReadSecret` read;
+- what `commands.MarkSecret` named, and what a request of `HTTPSender` carried under a name that says so (`Authorization`, `X-Api-Key`, a `session` cookie, `?token=`). Another header's value (`X-Area: north-east`) is hidden in error lines only;
+- the secrets of earlier answers of the run, as far as [a handler's print](#what-a-handler-prints) knows them under any name.
+
+A word typed on the command line stays readable, unless it is one of the first two. A before hook may move or copy what it sees: the real value goes wherever the mark stands, also in a longer text (a second secret is `[redacted:2]`). It may remove a secret; one it writes over, or a mark kept from another request, is exit 1, `hook_failed`, nothing sent. When a Go struct among the variables holds a secret, the hook sees it as the JSON it is sent as; one it leaves alone is sent as it was.
 
 ## What an error line hides
 
@@ -75,11 +87,12 @@ The limits, so you know what an error line may still show:
 
 - **Every format masks, `lines`, `template`, `keyvalue` and `go` too,** unless `--show-secrets` is given or the command is `SecretsShow`; an export that hands values over in `.env` lines sets `SecretsShow`. Earlier releases printed real values in those formats with no flag.
 - **`Send` sees real variables and raw, unmasked answers.** A debug log of every answer holds every secret; skip `req.Sensitive` and log only while debugging.
+- **Go's own log stays quiet about answers.** `net/http` logs what a server sends beyond its `Content-Length`; the runner takes that line out of the standard logger's output and leaves your own lines alone. `GODEBUG=http2debug=1` still prints headers, tokens too.
 - **`Sensitive` is only a hint.** It changes nothing in the runner; your sender must read it.
 - **Masking happens before `--jq`,** so a filter cannot unmask; and `--show-secrets` exists only on commands with secret fields (custom commands and `api graphql` only when the list declares some).
 - **A hook without `NeedsSecrets` sees `[redacted]`,** so a check on a secret's value written without it refuses every value. In an after hook's data each secret (a secret field, or a text that holds one) is a string of its own, `[redacted:1]`: move it or leave it and the real value prints; a hook that changes a secret value, or reads a secret number, needs `NeedsSecrets`.
 - **Two inputs that read stdin in one run are exit 2,** before either reads it, so a command can take one secret from stdin at a time.
-- **The prompt names a secret by its flag in words** (`admin token:` for `--admin-token-stdin`), and its error without a terminal names the `--<flag>-stdin` to pass, never the internal path (`input.adminToken`).
+- **The prompt names a secret by its flag in words** (`admin token:` for `--admin-token-stdin`), and its error without a terminal names the `--<flag>-stdin` to pass, never the internal path (`input.adminToken`). A signal that ends the program at the prompt (`timeout`, a closed terminal) leaves the terminal with its echo on.
 - **`HiddenFlag` on a secret also hides its `--<flag>-stdin`** from help and `llms.txt`; only `describe --json` lists it (`"hidden": true`).
 - **A misspelt `Type.field` in `Secrets.Fields` fails generation;** a field read through an interface counts for every type behind it, and the root field makes the whole answer secret.
 

@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -419,11 +420,19 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 	for _, p := range line.Path {
 		text += "\n" + pathText(p)
 	}
-	k := inv.seen.known(text, inv.secretAnswerKeys(), inv.formatNames())
-	line.Message = k.say(said)
-	line.Code = k.code(line.Code, inv.codeNames())
-	line.Path = k.path(line.Path, inv.pathNames())
-	line.RequestID = k.token(line.RequestID)
+	ctx := inv.ctx
+	if ctx == nil || ctx.Err() != nil {
+		ctx = context.Background() // the line of a run Ctrl-C ended is written
+	}
+	if unlessStopped(ctx, func(work *effort) {
+		k := inv.seen.known(text, inv.secretAnswerKeys(), inv.formatNames(), work)
+		line.Message = k.say(said)
+		line.Code = k.code(line.Code, inv.codeNames())
+		line.Path = k.path(line.Path, inv.pathNames())
+		line.RequestID = k.token(line.RequestID)
+	}) {
+		return inv.errorLine(inv.interrupted())
+	}
 	return &line, line.Exit
 }
 
@@ -515,6 +524,9 @@ func panicked() *Error {
 
 // errCtrlC is Ctrl-C read as a key: the terminal, raw, sent no signal.
 var errCtrlC = errors.New("interrupted")
+
+// errTooLong is a read that met its limit (tooLong says it to a person).
+var errTooLong = errors.New("too long")
 
 // underPrefix is err under a code and exit of the runner's, with the
 // runner's prefix before its message.

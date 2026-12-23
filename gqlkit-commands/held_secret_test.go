@@ -220,6 +220,8 @@ func checkHeld(t *testing.T, label string, p heldPlace, shown bool, r result) {
 		t.Errorf("%s: printed %s: %q", label, found, r.stdout)
 	case strings.Contains(label, "own struct") && strings.Contains(label, `"table"`):
 		// A table has no column for the object the secret is in.
+	case p.name == "nested list" && strings.Contains(label, `"table"`) && (strings.Contains(label, ", raw,") || strings.Contains(label, ", map,")):
+		// Nor one for a list in a row, as when it prints the Result.
 	case !shown && !strings.Contains(r.stdout, "••••••"):
 		t.Errorf("%s: no mask: %q", label, r.stdout)
 	case shown && strings.Contains(r.stdout, "••••••"):

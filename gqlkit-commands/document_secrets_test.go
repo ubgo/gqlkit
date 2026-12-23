@@ -176,7 +176,7 @@ func TestDocumentWithoutSecretsIsShownAsItIs(t *testing.T) {
 		`query($m: String) { echo(message: $m) }`,
 	} {
 		inv := &invocation{list: decodeList(t, list)}
-		if got := inv.shownDocument(doc); got != doc {
+		if got := inv.shownDocument(doc, nil); got != doc {
 			t.Errorf("shown as %s, want %s", got, doc)
 		}
 		if err := inv.admitTypedDocument(doc); err != nil {

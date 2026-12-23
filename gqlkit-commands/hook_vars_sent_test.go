@@ -237,8 +237,8 @@ func TestABeforeHookKeepsSecretsInTheirItems(t *testing.T) {
 		"token set to null":      {func(p []any) []any { p[0].(map[string]any)["token"] = nil; return p }, ""},
 		"token an object":        {func(p []any) []any { p[1].(map[string]any)["token"] = map[string]any{"a": 1}; return p }, ""},
 		"rebuilt":                {rebuild, x + "," + y},
-		"rebuilt, first dropped": {func(p []any) []any { return rebuild(p[1:]) }, ""},
-		"moved to a name":        {func(p []any) []any { m := p[0].(map[string]any); m["name"] = m["token"]; return p }, ""},
+		"rebuilt, first dropped": {func(p []any) []any { return rebuild(p[1:]) }, y},
+		"moved to a name":        {func(p []any) []any { m := p[0].(map[string]any); m["name"] = m["token"]; return p }, `{"name":"x tok-55501","token":"x tok-55501"},` + y},
 	} {
 		e := newEnv(t, list)
 		e.fake.on("drop", `1`)

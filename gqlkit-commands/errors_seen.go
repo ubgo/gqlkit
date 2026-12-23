@@ -84,19 +84,23 @@ func (s *seen) answer(v any) {
 	s.answers = append(s.answers, v)
 }
 
-// allSecrets are the values the run knows as secret.
-func (s *seen) allSecrets() []string {
+// secretsAfter are the values the run knows as secret, from the n-th on.
+func (s *seen) secretsAfter(n int) []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return slices.Clone(s.secrets)
+	return s.secrets[n:len(s.secrets):len(s.secrets)]
 }
 
 // secretVars records the values of a call's secret variables (names as
-// redactVars takes them: "value", "input.creds.token"), at any depth and
+// hideVars takes them: "value", "input.creds.token"), at any depth and
 // in every item of a list on the way.
 func (s *seen) secretVars(vars map[string]any, names map[string]bool) {
+	if len(names) == 0 {
+		return
+	}
+	plain := jsonValue(vars)
 	for name := range names {
-		leavesAt(vars, strings.Split(name, "."), func(v string) { s.secret(v) })
+		leavesAt(plain, strings.Split(name, "."), func(v string) { s.secret(v) })
 	}
 }
 
@@ -161,6 +165,7 @@ type known struct {
 type runValues struct {
 	may                        func(v string) bool
 	secret, parts, typed, rest map[string]bool
+	work                       *effort
 }
 
 func (r *runValues) keep(set map[string]bool, v string) {
@@ -179,6 +184,7 @@ func (r *runValues) pieces(set map[string]bool, v string) {
 
 // add keeps v and its pieces in set.
 func (r *runValues) add(set map[string]bool, v string) {
+	r.work.spend(len(v))
 	if trimmed := strings.TrimSpace(v); trimmed != "" {
 		r.keep(set, v)
 		r.keep(set, trimmed)
@@ -205,12 +211,12 @@ func (r *runValues) addSecret(v string) {
 // that hold secret fields: every value under one is a secret. names are
 // the output format names the list defines: an argv value that is one (-o
 // shell) names a format of the list, not a person's data, so the list's
-// own text that names it stays whole.
-func (s *seen) known(text string, secretKeys, names map[string]bool) known {
+// own text that names it stays whole. work may end it (unlessStopped).
+func (s *seen) known(text string, secretKeys, names map[string]bool, work *effort) known {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k := known{counts: map[string]int{}, elsewhere: map[string]bool{}}
-	r := &runValues{may: quotable(text), secret: map[string]bool{}, parts: map[string]bool{}, typed: map[string]bool{}, rest: map[string]bool{}}
+	r := &runValues{may: quotable(text), work: work, secret: map[string]bool{}, parts: map[string]bool{}, typed: map[string]bool{}, rest: map[string]bool{}}
 	for _, v := range s.secrets {
 		if strings.TrimSpace(v) == "" {
 			continue
@@ -247,7 +253,7 @@ func (s *seen) known(text string, secretKeys, names map[string]bool) known {
 	}
 	k.values = maps.Clone(k.elsewhere)
 	maps.Copy(k.values, r.typed)
-	k.secrets = newHider(r.secret, r.parts)
+	k.secrets = newHider(r.secret, r.parts, work)
 	for v := range k.values {
 		if v != "" && !r.secret[v] && !r.parts[v] {
 			k.other = append(k.other, v)
@@ -359,10 +365,24 @@ func secretLeaves(v any, keys map[string]bool, under bool, fn func(string)) {
 // JSON-escaped (once and twice, with and without HTML escapes),
 // URL-encoded, Go-quoted.
 func valueForms(v string) []string {
+	if plainForm(v) {
+		return []string{v}
+	}
 	once := jsonText(v, false)
 	forms := []string{v, once, jsonText(v, true), jsonText(once, false), asciiJSON(once, "%04x"), asciiJSON(once, "%04X"), url.QueryEscape(v), url.PathEscape(v), goQuoted(v)}
 	slices.Sort(forms)
 	return slices.Compact(forms)
+}
+
+// plainForm reports whether every form of v is v itself: letters, digits
+// and what neither JSON nor a URL escapes.
+func plainForm(v string) bool {
+	for i := range len(v) {
+		if c := v[i]; c >= utf8.RuneSelf || !wordByte(v, i) && c != '-' && c != '.' && c != '~' {
+			return false
+		}
+	}
+	return true
 }
 
 // goQuoted is v as strconv.Quote writes it, without the quotes: control

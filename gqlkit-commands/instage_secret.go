@@ -8,7 +8,7 @@ import "strings"
 // as secret.
 func (inv *invocation) admitReadSecret(prompt, stdinFlag string, fromStdin bool) (string, error) {
 	if fromStdin {
-		s, err := inv.readStdin(codeName("--" + stdinFlag))
+		s, err := inv.readStdin(codeName("--"+stdinFlag), inv.app.limits.text)
 		inv.seen.secret(s)
 		return trimNewline(s), err
 	}
