@@ -4,8 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
+	"net/http"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -113,10 +116,27 @@ func own(s string) text { return text{format: strings.ReplaceAll(s, "%", "%%")} 
 // theirs is text the app, the API or a library wrote.
 func theirs(s string) text { return text{format: "%s", parts: []part{foreignText(s)}} }
 
+// whole is theirs for a whole message, which may be missing.
+func whole(s string) text {
+	if strings.TrimSpace(s) == "" {
+		return own("an error without a message")
+	}
+	return theirs(s)
+}
+
 func (e *Error) Error() string { return e.Message }
 
-// Exit returns an error with an exit code, a code and a message, for a
-// custom command's handler. The message is the app's: the error line
+// message is the error's message in parts: as the runner built it, or in
+// the words of the app that made or changed it.
+func (e *Error) message() text {
+	if e.said.format != "" && e.said.String() == e.Message {
+		return e.said
+	}
+	return whole(e.Message)
+}
+
+// Exit returns an error with an exit code (0 to 255; another is exit 1), a
+// code and a message, for a custom command's handler. The message is the app's: the error line
 // keeps it, with any value of the run's command line, input or answers
 // replaced.
 func Exit(code int, errCode, msg string) error {
@@ -274,9 +294,11 @@ func notFound(message string, uses map[string]any) *Error {
 // inside the list's own message for the code when it has one ({message}
 // stands for the server's text), with the error's path and request id.
 func apiFailure(errs commandspec.Errors, code string, exit, status int, first GraphQLError, requestID string) *Error {
-	said := theirs(first.Message)
-	if first.Message == "" {
-		said = text{format: "the server answered HTTP %s", parts: []part{figure(status)}}
+	said := whole(first.Message)
+	if strings.TrimSpace(first.Message) == "" {
+		if said = own("the server gave ").then(said); status >= http.StatusMultipleChoices {
+			said = text{format: "the server answered HTTP %s", parts: []part{figure(status)}}
+		}
 	}
 	e := saying(code, exit, listed(errs, code, said))
 	e.Path, e.RequestID = first.Path, requestID
@@ -352,7 +374,14 @@ func PassExit(err error) error {
 // that ran a program which already reported on stderr.
 func SilentExit(code int) error { return &exitError{code: code} }
 
-// errorLine is the exit point: it turns a run's error into the error line
+// exitFits reports whether a program may exit with code. A system keeps the
+// low 8 bits of any other, so 256 would read as success; Windows keeps 32.
+func exitFits(code int) bool {
+	return code >= 0 && (code <= math.MaxUint8 || runtime.GOOS == "windows")
+}
+
+// errorLine is the exit point: a code that does not fit is exit 1, and the
+// line says so. It turns a run's error into the error line
 // (nil for a silent child exit) and the exit code. A message the runner
 // built is built again from its parts, each foreign one cleaned and each
 // typed name named back only when known.mayEcho allows it; any other (an
@@ -365,16 +394,23 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 	}
 	var ce *exitError
 	if errors.As(err, &ce) {
-		return nil, ce.code
+		if exitFits(ce.code) {
+			return nil, ce.code
+		}
+		err = internal("the app gave the exit code %s, outside 0 to 255", figure(ce.code))
 	}
 	var e *Error
 	if !errors.As(err, &e) {
 		e = foreign(commandspec.CodeAPIError, commandspec.ExitAPIError, err)
 	}
 	line := *e
-	said := line.said
-	if said.String() != line.Message {
-		said = theirs(line.Message)
+	said := line.message()
+	if line.Code != commandspec.CodeInterrupted || line.Exit != commandspec.ExitInterrupted {
+		said = said.then(inv.did.words()) // interrupted says it itself
+	}
+	if !exitFits(line.Exit) {
+		said = said.then(text{format: " (the app gave the exit code %s, outside 0 to 255)", parts: []part{figure(line.Exit)}})
+		line.Exit = commandspec.ExitAPIError
 	}
 	text := said.notOwn() + "\n" + line.RequestID
 	if !inv.codeNames()[line.Code] {
@@ -447,8 +483,10 @@ func (a *App) writeErrorLine(e *Error, human bool) {
 }
 
 // toStderr writes on the app's stderr, one goroutine at a time and never
-// during a write on stdout: the app may give one writer for both.
+// during a write on stdout: the app may give one writer for both. A writer
+// of the app's that panics is one that fails: nothing is left to say it on.
 func (a *App) toStderr(write func(w io.Writer)) {
+	defer func() { _ = recover() }()
 	a.pipe.between(func() { write(a.errOut) })
 }
 
@@ -475,18 +513,6 @@ func panicked() *Error {
 	return internal("the app's code panicked (a bug in the app; the panic's value and stack are not shown)")
 }
 
-// interrupted is the error of a run Ctrl-C ended (exit 130). It never
-// reads as if nothing happened when a change ran or may have.
-func (inv *invocation) interrupted() *Error {
-	switch inv.did.change() {
-	case changeSent:
-		return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted; the change was sent and may have run")
-	case changeRan:
-		return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted after the change had run")
-	}
-	return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted")
-}
-
 // errCtrlC is Ctrl-C read as a key: the terminal, raw, sent no signal.
 var errCtrlC = errors.New("interrupted")
 
@@ -494,14 +520,10 @@ var errCtrlC = errors.New("interrupted")
 // runner's prefix before its message.
 func underPrefix(code string, exit int, prefix specText, err error) *Error {
 	var said text
-	var e *Error
-	switch {
-	case !errors.As(err, &e):
+	if e := (*Error)(nil); errors.As(err, &e) {
+		said = e.message()
+	} else {
 		said = errorText(err)
-	case e.said.String() == e.Message:
-		said = e.said
-	default:
-		said = theirs(e.Message)
 	}
 	return saying(code, exit, own(string(prefix)).then(said))
 }
@@ -533,7 +555,7 @@ func waitsForItself(circle []waitKey) *Error {
 		name := k.name
 		switch k.kind {
 		case waitResolver:
-			name = resolveCommand + name
+			name = commandspec.ResolveCommand + name
 		case waitDocument, waitPrint:
 			continue // on the way, but no name of the list's
 		}

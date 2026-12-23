@@ -219,7 +219,7 @@ func pageByStyle(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=a3977d -->
 
-Cursor paging ends when the answer has no next cursor; offset paging ends on a page shorter than the one asked for.
+Cursor paging ends when the answer has no next cursor (an empty page with a new one goes on); offset paging ends on a page shorter than asked for. The server's answer decides: a hook that drops rows ends nothing.
 
 ### Try it
 
@@ -242,7 +242,7 @@ customers after=c100 limit=100
 orders limit=500 offset=140
 ```
 
-In a pipe, `--all` or `--limit` prints one JSON item per line (NDJSON) as each page arrives; otherwise (a terminal, `-o table`, `-o yaml`, `--jq`) the items are printed once every page came back, and `--jq` sees the whole list.
+In a pipe, `--all` or `--limit` prints one JSON item per line (NDJSON) as each page arrives (a wrapped or replaced command: at the end); otherwise (a terminal, `-o table`, `-o yaml`, `--jq`) the items print once every page came back, and `--jq` sees the whole list.
 
 ## Step 4 — Page numbered pages, from 1 or from 0
 
@@ -291,7 +291,7 @@ logs page=2 perPage=5
 logs page=3 perPage=5
 ```
 
-`--page-no 2` starts the reports at page 2. A run of numbered pages keeps one page size from first to last, since where page N starts depends on it: `./shop log list --limit 7 --per-page 5` asks for pages 0 and 1 of 5 and prints 7.
+A run of numbered pages keeps one page size, since where page N starts depends on it: `./shop log list --limit 7 --per-page 5` asks for pages 0 and 1 of 5 and prints 7. `--page-no 2` starts at the page 2 it gives alone: without `--page-size`, in the API's own size.
 
 ## Step 5 — Page an API with its own names
 
@@ -316,7 +316,7 @@ func pageOwnNames(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=42573c -->
 
-`Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.meta.totalPages`) is selected in the document for you, and one the document cannot select (a misspelt field, a field a filter dropped) fails generation. Beside the items the document selects the page's scalars and each single object of the page with its scalars (`page { total limit offset }`), so a total is in the answer without `--select`.
+`Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.meta.totalPages`) is selected in the document for you, and one the document cannot select (a misspelt field, a field a filter dropped) fails generation. Beside the items the document selects the page's scalars and its single objects' scalars (`page { total limit offset }`), so a total is in the answer.
 
 ### Try it
 
@@ -377,7 +377,7 @@ products after=p500 first=250
 products after=p750 first=250
 ```
 
-The other lists are shorter than 500, so `--all` reads each in one request unless you pass the API's page-size flag, as Steps 4 and 5 did.
+The other lists are shorter than 500: `--all` reads each in one request unless you pass the API's page-size flag.
 
 ## Step 7 — See the safety stops
 
@@ -398,7 +398,7 @@ func pageFaulty(m *commandgen.Model) error {
 
 ### Try it
 
-A repeated next cursor ends the run with `paging_loop`, exit 11, after the items read print; `paging_cut` ends it when a page claims more but is empty, null or without a next cursor, gives fewer total pages than before, or leaves its end marker null and nothing else (a cursor, a full page) tells; reaching `MaxItems` is `paging_capped` ([Step 6](#step-6--set-the-page-size-and-the-stop-of---all)):
+A repeated next cursor ends the run with `paging_loop`, exit 11, after the items read print; `paging_cut` ends it when a page claims more but is empty, null or without a next cursor, gives fewer total pages than before, or leaves its end marker null and nothing else (a cursor, a full page) tells, or when 100 pages in a row give no item; reaching `MaxItems` is `paging_capped` ([Step 6](#step-6--set-the-page-size-and-the-stop-of---all)):
 
 ```console
 $ ./shop activity list --all | wc -l
@@ -406,9 +406,9 @@ $ ./shop activity list --all | wc -l
       20
 ```
 
-Items not a list, a non-boolean `HasNext` or a fractional `TotalPages` are exit 1. `c.CallAll` reports a cut in `Result.Partial()`.
+Items not a list, a non-boolean `HasNext`, a fractional `TotalPages`: exit 1. `c.CallAll` reports a cut in `Result.Partial()`.
 
-A page with data and errors keeps its items; the run goes on to the last page and ends with exit 11 (the server's code, else `partial`):
+A page with data and errors keeps its items; the run reads on and ends with exit 11 (the server's code, else `partial`):
 
 ```console
 $ ./shop invoice list --all > invoices.ndjson; echo "exit $?"
@@ -435,7 +435,7 @@ An error with no data on any page fails the run with that error's exit code. The
 | `offset` | one of `Offset.Limit` (`limit`), one of `Offset.Offset` (`offset`, `skip`) | a list, or an object with one | a page shorter than asked |
 | `page` | `Page` (the page number) and optionally `Limit` (the page size), named by the hook | the items, plus `HasNext` or `TotalPages` | `HasNext` false, the last page by `TotalPages`, else a short page |
 
-Argument names may be input-object fields (`pagination.limit`). An argument name alone never makes a shape: `topProducts(first: Int)` has none, since each style needs its arguments and its answer together.
+Argument names may be input-object fields (`pagination.limit`). An argument name alone never makes a shape (`topProducts(first: Int)`): each style needs its arguments and its answer.
 
 ## How the flags combine
 
@@ -443,10 +443,11 @@ Argument names may be input-object fields (`pagination.limit`). An argument name
 |---|---|
 | none | one, with the server's defaults; the answer printed as sent |
 | `--limit N` | as `--all --limit N`; no page asks for more than N |
-| `--all` | every page, `PageSize` a page (capped by `Max`), until the end, or `MaxItems` with exit 11 |
+| `--all` | every page, `PageSize` a page (capped by `Max`), until the end, or `MaxItems` with exit 11 if more follow (one more request may ask) |
 | `--all --limit N` | every page until N items, above `MaxItems` too |
-| the API's position (`--after`, `--offset`, `--page-no`) | the run starts there |
+| the API's position (`--after`, `--offset`, `--page-no`) | the run starts there; past the first page number, in the API's own page size |
 | the API's page size (`--first`, `--page-size`) | the run asks for that size (capped by `Max`) |
+| `--select` | the fields of one item; those the paging reads (`.nodes[-1].id`) must stay, else exit 2 |
 
 ## Arguments named like the runner's flags
 
@@ -454,19 +455,19 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 
 ## Pitfalls
 
-- **Without `--all` or `--limit`, the output is the server's page, not a list of items:** `{"nodes":[...],"pageInfo":{...}}`. For items pass `--limit N`, `--all` or `--jq '.nodes[]'`.
-- **A style alone needs the whole shape.** Paging an offset list as Relay fails generation, naming what is missing:
+- **Without `--all` or `--limit`, the output is the server's page** (`{"nodes":[...],"pageInfo":{...}}`), not items: pass `--limit N`, `--all` or `--jq '.nodes[]'`.
+- **A style alone needs the whole shape:** paging an offset list as Relay fails generation:
 
   ```
   commandgen: hook: Edit orders: Page order list: orders does not have the relay shape (arguments first and after, an answer with pageInfo { hasNextPage endCursor } and a list in nodes or edges.node); name its parts (Limit, Cursor, Next, HasNext, Items)
   ```
 
-- **The page style must know where the pages end.** Name `HasNext`, `TotalPages` or `Limit`, or generation fails: `Page reports: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end`.
-- **`Start` is a pointer.** An API counting pages from 0 needs `Start: commandspec.Ptr(0)`; left nil, the first page is 1 and page 0 is skipped.
-- **A server that sends fewer items than asked, without saying so, ends offset paging early.** Offset (and page with only `Limit`) ends on a short page, so a server that answers at most 50 when asked for 500 looks finished after one page. Set `Max`.
+- **The page style must know its end.** Name `HasNext`, `TotalPages` or `Limit`, or generation fails: `Page reports: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end`.
+- **An API counting pages from 0 needs `Start: commandspec.Ptr(0)`;** left nil, page 0 is skipped.
+- **A server that sends fewer items than asked, without saying so, ends offset paging early** (and page with only `Limit`): one that answers at most 50 when asked for 500 looks finished after one page. Set `Max`.
 - **One `--limit` can be two things.** On `customer list`, `--limit 100` reads one page of 100. A size in an input object's JSON (`--page-json '{"limit":20}'`) or from `Ctx.CallAll` stays the page size; `--limit` is then only the stop.
-- **Hooks run in order.** Names added to `m.Paging` help only the `m.Page` calls that come after; the shop adds them in the same hook, right before paging reviews.
-- **A failing page in a pipe leaves earlier pages printed.** Check the exit code; collected output prints only when every page came back.
+- **Hooks run in order:** names added to `m.Paging` help only later `m.Page` calls.
+- **A failing page in a pipe leaves earlier pages printed.** Check the exit code; collected output prints only whole.
 
 ## Where it is tested
 

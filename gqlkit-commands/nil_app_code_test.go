@@ -34,6 +34,17 @@ type listError []string
 
 func (e listError) Error() string { return strings.Join(e, "; ") }
 
+// wordyError is an error type whose nil pointer has words, as a careful
+// Error method gives them.
+type wordyError struct{ text string }
+
+func (e *wordyError) Error() string {
+	if e == nil {
+		return "no error"
+	}
+	return e.text
+}
+
 // brokenError has no text to give though it is not nil.
 type brokenError struct{ inner *caseError }
 
@@ -46,6 +57,7 @@ var (
 	nilApp   = func() error { var e *caseError; return e }
 	nilList  = func() error { var e listError; return e }
 	nilNet   = func() error { var e *net.OpError; return e }
+	nilWordy = func() error { var e *wordyError; return e }
 	realGone = func() error { return Exit(commandspec.ExitNotFound, "gone", "the case is gone") }
 )
 
@@ -56,14 +68,15 @@ var asNil = map[string]func() error{
 	"nil *app.Error":      nilApp,
 	"nil list":            nilList,
 	"nil *net.OpError":    nilNet,
-	"join of nil ones":    func() error { return errors.Join(nilOurs(), nilApp()) },
+	"nil *app.Wordy":      nilWordy,
+	"join of nil ones":    func() error { return errors.Join(nilOurs(), nilApp(), nilWordy()) },
 }
 
 // asReal are errors with a real one inside, which decides.
 var asReal = map[string]func() error{
 	"the error":               realGone,
 	"nil ones joined with it": func() error { return errors.Join(nilOurs(), nilApp(), realGone()) },
-	"it joined with nil ones": func() error { return errors.Join(realGone(), nilExec()) },
+	"it joined with nil ones": func() error { return errors.Join(realGone(), nilExec(), nilWordy()) },
 	"wrapped join":            func() error { return fmt.Errorf("case: %w", errors.Join(nilApp(), realGone())) },
 }
 
@@ -131,6 +144,25 @@ func (p nilPlace) run(t *testing.T, list []byte, give func() error) (r result) {
 	}()
 	code := a.Run(p.args)
 	return result{code: code, stdout: out.String(), stderr: errOut.String()}
+}
+
+// declared is the place in an app whose list declares "run", which every app
+// then registers.
+func (p nilPlace) declared() nilPlace {
+	set := p.set
+	p.set = func(e *env, l *commandspec.List, give func() error) {
+		if set != nil {
+			set(e, l, give)
+		}
+		next := e.setup
+		e.setup = func(a *App) {
+			a.Handle("run", func(*Ctx) error { return nil })
+			if next != nil {
+				next(a)
+			}
+		}
+	}
+	return p
 }
 
 func nilPlaces() map[string]nilPlace {
@@ -237,20 +269,7 @@ func TestTypedNilErrorOfTheApp(t *testing.T) {
 		return nil
 	}))
 	for at, p := range nilPlaces() {
-		// The list declares "run": every app registers it.
-		set := p.set
-		p.set = func(e *env, l *commandspec.List, give func() error) {
-			if set != nil {
-				set(e, l, give)
-			}
-			next := e.setup
-			e.setup = func(a *App) {
-				a.Handle("run", func(*Ctx) error { return nil })
-				if next != nil {
-					next(a)
-				}
-			}
-		}
+		p = p.declared()
 		none, gone := p.run(t, list, func() error { return nil }), p.run(t, list, realGone)
 		if at != "Send without one" && none.code != 0 || gone.code == 0 {
 			t.Errorf("%s: exits %d %q without an error, %d with one", at, none.code, none.stderr, gone.code)

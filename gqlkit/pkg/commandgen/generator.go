@@ -148,6 +148,9 @@ func (g *generator) finish() error {
 	if err := g.checkFits(); err != nil {
 		return err
 	}
+	for _, c := range l.Commands {
+		g.keepForPaging(c)
+	}
 	sort.SliceStable(l.Commands, func(i, j int) bool { return l.Commands[i].Name < l.Commands[j].Name })
 	return nil
 }

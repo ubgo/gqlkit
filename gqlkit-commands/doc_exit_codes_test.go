@@ -361,7 +361,7 @@ func docExits() []docExit {
 			{"output.md", "In a partial answer ("},
 		}},
 		{exit: commandspec.ExitPartial, run: pageAll(`{"items":[{"id":"i1","name":"a"}],"next":"same"}`), claims: []docClaim{{"paging.md", "ends the run with `paging_loop`, "}}},
-		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "or a fractional `TotalPages` are "}}},
+		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "a fractional `TotalPages`: "}}},
 		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
 			e := docEnv(t, nil, func(c *Ctx) error {
 				r, err := c.CallAll("page", nil)
@@ -379,7 +379,7 @@ func docExits() []docExit {
 				return 200, `{"data":{"page":{"items":[{"id":"i1","name":"a"}],"next":null}},"errors":[{"message":"one hidden","path":["page","items",0,"name"]}]}`, nil
 			}
 			return runIn(e, "", "page", "--all")
-		}, claims: []docClaim{{"paging.md", "the run goes on to the last page and ends with "}}},
+		}, claims: []docClaim{{"paging.md", "the run reads on and ends with "}}},
 		{exit: commandspec.ExitAPIError, run: func(t *testing.T) (int, int) {
 			e := docEnv(t, func(m *commandgen.Model) {
 				m.Hooks.Before = []commandspec.HookRef{{Hook: "check", Commands: []string{"*"}}}
@@ -404,10 +404,10 @@ func docExits() []docExit {
 			{"runner.md", "a difference, or a nil function, ends every run with "},
 		}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(*Ctx) error { return errors.New("boom") }, "", "run", "--size", "s"), claims: []docClaim{
-			{"runner.md", "Any other error from a handler is "},
+			{"runner.md", "Any other error from a handler is "}, {"runner.md", "Codes outside 0 to 255 are "},
 		}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(c *Ctx) error { _, err := c.Call("nope", nil); return err }, "", "run", "--size", "s"), claims: []docClaim{
-			{"runner.md", "or argument, a value) is "},
+			{"runner.md", "command, argument or value) is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(func(e *env) { e.appValues = map[string]string{} }, "var", "list"), claims: []docClaim{
 			{"values.md", "(a missing required one is "}, {"values.md", "| `Fallback` query | missing and required: "},
@@ -444,6 +444,9 @@ func docExits() []docExit {
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `{"user":"a","tags":[null]}`), claims: []docClaim{
 			{"generator.md", "where the type takes none is "},
 		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: func(t *testing.T) (int, int) {
+			return runIn(newEnv(t, keepList(t, "conn", commandspec.PagingSpec{Style: commandspec.PagingCursor, Cursor: "after", Next: ".nodes[-1].id", Items: ".nodes"})), "", "conn", "list", "--all", "--select", "name")
+		}, claims: []docClaim{{"paging.md", "must stay, else "}}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "list", "--first", "-2", "--all"), claims: []docClaim{
 			{"paging.md", "below 1 is "},
 		}},

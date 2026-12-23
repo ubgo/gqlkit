@@ -57,6 +57,10 @@ type PagingSpec struct {
 	// DefaultPageStart. A pointer, because an API may count from 0.
 	Start *int   `json:"start,omitempty"`
 	Items string `json:"items"`
+	// Keep are the fields the paths above read below the place --select
+	// replaces ("id", "page.next"): a paged run refuses a --select without
+	// them. Set by the generator after the hooks.
+	Keep []string `json:"keep,omitempty"`
 	// Max is the largest page the server allows (0: no known limit).
 	Max int `json:"max,omitempty"`
 }

@@ -3,6 +3,7 @@ package commands
 import (
 	"cmp"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -218,6 +219,24 @@ func admitSelect(label specText, sel string) error {
 	doc, err := parser.ParseQuery(&ast.Source{Input: "{ " + sel + " }"})
 	if err != nil || len(doc.Operations) != 1 || len(doc.Fragments) != 0 || namesFragment(doc.Operations[0].SelectionSet) {
 		return bad
+	}
+	return nil
+}
+
+// admitSelectPaged refuses a --select that leaves out a field the paging of c
+// reads (Paging.Keep) for a run that follows pages: its rows would be
+// filtered away, or the pages end early, without a word.
+func (inv *invocation) admitSelectPaged(c *commandspec.Command, doc string) error {
+	if doc == c.Document || len(c.Paging.Keep) == 0 {
+		return nil
+	}
+	q, err := parser.ParseQuery(&ast.Source{Input: "{ " + inv.g.selectSet + " }"})
+	if err != nil {
+		return nil // admitSelect said so
+	}
+	given := rowShape{known: true, set: q.Operations[0].SelectionSet}
+	if slices.ContainsFunc(c.Paging.Keep, func(field string) bool { _, missing := given.at("." + field); return missing }) {
+		return usage("%s must ask for %s, which the pages of %s are read by", specText(inv.flagName(commandspec.FlagSelect)), joined(c.Paging.Keep, ", "), specText(c.Name))
 	}
 	return nil
 }

@@ -37,11 +37,20 @@ func (g *generator) selectionOf(def *ast.Definition, level int, onPath map[strin
 		}
 		return strings.Join(parts, " ")
 	}
+	return g.fieldsOf(def, level, onPath, "")
+}
+
+// fieldsOf is selectionOf for an object or an interface, without the field
+// called skip.
+func (g *generator) fieldsOf(def *ast.Definition, level int, onPath map[string]bool, skip string) string {
 	var parts []string
 	if def.Kind == ast.Interface {
 		parts = append(parts, typenameField)
 	}
 	for _, f := range g.selectable(def) {
+		if f.Name == skip {
+			continue
+		}
 		fd := g.schema.Types[f.Type.Name()]
 		if fd == nil || !isComposite(fd) {
 			parts = append(parts, f.Name)

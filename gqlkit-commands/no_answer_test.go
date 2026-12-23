@@ -131,7 +131,7 @@ func runNoAnswer(t *testing.T, list []byte, way noAnswerWay, bad Sender) result 
 			if n++; n > way.good {
 				return bad(ctx, cmd, req)
 			}
-			if req.Command == lookupCommand {
+			if req.Command == commandspec.LookupCommand {
 				return &Response{Data: json.RawMessage(`{"me":{"teamId":"t1"}}`)}, nil
 			}
 			return &Response{Data: json.RawMessage(`{"page":{"items":[{"id":"i1"}],"next":"c2"}}`)}, nil

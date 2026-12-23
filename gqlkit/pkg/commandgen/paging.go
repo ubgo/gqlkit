@@ -257,8 +257,12 @@ func (g *generator) overrideShape(cmd *commandspec.Command, f *ast.FieldDefiniti
 				sh.wrap = func(s string) string {
 					return strings.TrimSpace(field + " { " + s + " } " + g.otherLeaves(def, field) + nested)
 				}
+				return sh, nil
 			}
 		}
+	}
+	if path, item := g.itemsPath(f, spec.Items); path != nil {
+		sh = g.followItems(sh, def, path, item)
 	}
 	return sh, nil
 }

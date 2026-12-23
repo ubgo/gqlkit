@@ -21,8 +21,8 @@ import (
 // a miss and still prints.
 type check struct {
 	misses []string
-	// reads counts the fields that were found.
-	reads int
+	// reads are the names of the fields that were found.
+	reads []string
 	// either lets one side of `a // b` name a field that is not there
 	// while the other side reads one that is (one format over two answers).
 	either bool
@@ -50,6 +50,17 @@ func Reads(text string, in *Value) (out *Value, why *Reason, fails bool) {
 		return out, out.fails, true
 	}
 	return out, out.absent, false
+}
+
+// Fields are the names of the fields of in the expression reads
+// (Value.Name), in the order it reads them.
+func Fields(text string, in *Value) []string {
+	if text == "" {
+		return nil
+	}
+	c := &check{}
+	c.expression(text, in)
+	return c.reads
 }
 
 // NoName is the kind of value the expression gives at every run where that
@@ -104,7 +115,7 @@ func (c *check) field(v *Value, name string) *Value {
 		return v
 	case v.Field != nil:
 		if f := v.Field(name); f != nil {
-			c.reads++
+			c.reads = append(c.reads, f.Name)
 			return f
 		}
 		return &Value{absent: &Reason{Full: c.miss("%s", v.Lacks(name)), Plain: absentPlain, orFails: v.Kind == Unknown}}
@@ -170,7 +181,9 @@ func (c *check) query(q *gojq.Query, in *Value, s scope) *Value {
 func (c *check) forEvery(v *Value, read func(*check, *Value) *Value) *Value {
 	var outs []*Value
 	for _, one := range v.every {
-		outs = append(outs, read(&check{either: c.either, depth: c.depth}, one))
+		sub := &check{either: c.either, depth: c.depth}
+		outs = append(outs, read(sub, one))
+		c.reads = append(c.reads, sub.reads...)
 	}
 	return firstFailed(append(outs, &Value{every: outs})...)
 }
@@ -209,7 +222,10 @@ func (c *check) read(q *gojq.Query, in *Value, s scope) *Value {
 		return c.arithmetic(q.Op, c.query(q.Left, in, s), c.query(q.Right, in, s))
 	}
 	// An assignment: it may make the field it names, but only in an object.
-	return firstFailed((&check{depth: c.depth}).query(q.Left, in, s), Any)
+	left := &check{depth: c.depth}
+	out := left.query(q.Left, in, s)
+	c.reads = append(c.reads, left.reads...)
+	return firstFailed(out, Any)
 }
 
 // firstFailed is the first of the values that fails at every run, or the
@@ -282,7 +298,7 @@ func (v *Value) said() string {
 func (c *check) alternative(q *gojq.Query, in *Value, s scope) *Value {
 	left, right := &check{either: c.either, depth: c.depth}, &check{either: c.either, depth: c.depth}
 	l, r := left.query(q.Left, in, s), right.query(q.Right, in, s)
-	fine := func(x *check) bool { return c.either && len(x.misses) == 0 && x.reads > 0 }
+	fine := func(x *check) bool { return c.either && len(x.misses) == 0 && len(x.reads) > 0 }
 	if !fine(right) {
 		for _, m := range left.misses {
 			c.miss("%s", m)
@@ -293,7 +309,7 @@ func (c *check) alternative(q *gojq.Query, in *Value, s scope) *Value {
 			c.miss("%s", m)
 		}
 	}
-	c.reads += left.reads + right.reads
+	c.reads = append(append(c.reads, left.reads...), right.reads...)
 	if l.fails != nil {
 		// gojq does not go on to the right side after an error, but does
 		// where the left gives no value.

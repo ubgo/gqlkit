@@ -17,26 +17,6 @@ import (
 // (--jq, a format, a Go renderer) knows no context, so the output stage
 // runs it through a gate, which leaves it behind.
 
-// change is what became of the changes (mutations) a run sent.
-type change int
-
-const (
-	changeNone change = iota
-	changeSent        // sent, and not (yet) answered as done
-	changeRan         // every one answered with no error
-)
-
-// change is what a run that ends now says of its changes.
-func (d *runFlags) change() change {
-	switch {
-	case d.open.Load() > 0:
-		return changeSent
-	case d.changed.Load():
-		return changeRan
-	}
-	return changeNone
-}
-
 // stops is the context that ends what the runner does for the running
 // command. The app's Go code (a handler, a wrapper) decides itself what it
 // does after a Ctrl-C (print a summary, undo something), so what it asks

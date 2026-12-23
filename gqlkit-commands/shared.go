@@ -25,10 +25,11 @@ type runFlags struct {
 	jsonNamed atomic.Bool
 	// sent says a request was handed to the app's Send.
 	sent atomic.Bool
-	// open are the changes sent and not answered as done, changed says one
-	// was (change).
+	// open are the changes sent that may have run, changed says one ran
+	// and refused that one after it did not (changes.go).
 	open    atomic.Int32
 	changed atomic.Bool
+	refused atomic.Bool
 }
 
 // callTime is the one "now" of the calls being gathered: goroutines that
@@ -131,10 +132,14 @@ func (c *runCache) list(l dryLookup) {
 	c.lookups = append(c.lookups, l)
 }
 
-func (c *runCache) listed() []dryLookup {
+// newLookups are the lookups listed since it was last asked, so each shows
+// with the first request that needs it: a real run sends it once.
+func (c *runCache) newLookups() []dryLookup {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return slices.Clone(c.lookups)
+	fresh := c.lookups
+	c.lookups = nil
+	return fresh
 }
 
 // known are the values resolved so far.

@@ -59,14 +59,6 @@ func (inv *invocation) isPending(v any) bool {
 	return made
 }
 
-// Command names a lookup request carries (Request.Command, HookCtx.Command
-// and the hook globs): a value's fallback or Query is "lookup", a resolver
-// is "resolve <key>".
-const (
-	lookupCommand  = "lookup"
-	resolveCommand = "resolve "
-)
-
 // resolvedValue is a value with its source; set is false when missing.
 type resolvedValue struct {
 	v string
@@ -282,7 +274,7 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 	if data, ok := kept(inv.cache, inv.cache.answers, key); ok {
 		return data, nil
 	}
-	ans, err := inv.send(inv.admitRaw(lookupCommand, commandspec.KindQuery, doc, vars))
+	ans, err := inv.send(inv.admitRaw(commandspec.LookupCommand, commandspec.KindQuery, doc, vars))
 	if err != nil {
 		return nil, err
 	}

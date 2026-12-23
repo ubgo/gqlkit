@@ -23,7 +23,7 @@ func isErrStageFile(name string) bool {
 // PagingSpec's paths; From: a format's; command and field: a call's command name and root
 // field; Full, Plain: a jqshape.Reason, whose words are its own and the names
 // of the list's path, Plain those of a --jq with none of its names).
-var specFields = []string{"Name", "Flag", "Short", "Shorthand", "FormatFlag", "Formats", "Choices", "Key", "Value", "Path", "Field", "name", "Items", "Next", "HasNext", "TotalPages", "command", "field", "From", "Full", "Plain"}
+var specFields = []string{"Name", "Flag", "Short", "Shorthand", "FormatFlag", "Formats", "Choices", "Key", "Value", "Path", "Field", "name", "Items", "Next", "HasNext", "TotalPages", "Keep", "command", "field", "From", "Full", "Plain"}
 
 // specFuncs are the functions whose result is a name from the list or the
 // code, made from the list's entries: a specText may be made of them.
