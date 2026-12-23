@@ -23,7 +23,7 @@
   |   times (times)
   | hints (nothing changed; a hook can switch these on):
   |   scalar Slug: arguments take it as a string; set Config.Scalars["Slug"] (one of string, int, float, bool, time, date, json) to parse it
-  |   item-grid: itemGrid answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns in a hook: Output.Columns (a jq path each), or Output.From for the rows
+  |   item-grid: itemGrid answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns (Output.Columns, a jq path each) or other rows (Output.From) in a hook
   | notes:
   |   find: filter.size.w is required when filter.size is given and only --filter-json gives it
   |   find: filter.sizes[].w is required when filter.sizes is given and only --filter-json gives it

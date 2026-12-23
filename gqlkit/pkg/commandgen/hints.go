@@ -1,0 +1,317 @@
+package commandgen
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
+)
+
+// hintFunc adds one hint of a kind about a command.
+type hintFunc func(c *commandspec.Command, kind, text string)
+
+// hintShape hints at an answer that looks paged, or at a connection whose
+// items a table could show.
+func (g *generator) hintShape(op *Operation, c *commandspec.Command, sh shape, hint hintFunc) {
+	switch {
+	case c.Paging == nil && op.Paging != "":
+		// A hook may have filled or dropped an argument the style needs.
+		if g.shapeOf(op.Paging, c, op.Field, g.schema.Types[op.Field.Type.Name()]) != nil {
+			hint(c, HintPaging, fmt.Sprintf("%s looks like %s paging; page it in a hook: m.Page(%s, commandspec.PagingSpec{Style: %q})", op.Name, op.Paging, g.hookField(op), op.Paging))
+		}
+	case c.Paging == nil && sh.itemType != nil && g.isConnection(sh.itemType) && (c.Output == nil || c.Output.From == ""):
+		from, _ := g.connectionItems(sh.itemType)
+		text := op.Name + " returns a connection; table its items in a hook: "
+		if line, ok := g.rowsLine(c, from); ok {
+			hint(c, HintTable, text+line)
+		}
+	}
+}
+
+// hookField is how a hook names the command of an operation: m.Field, or
+// m.Query and m.Mutation where both have a field of the name.
+func (g *generator) hookField(op *Operation) string {
+	helper := "Field"
+	if q, m := g.schema.Query, g.schema.Mutation; q != nil && m != nil && q.Fields.ForName(op.Name) != nil && m.Fields.ForName(op.Name) != nil {
+		helper = "Query"
+		if op.Kind == commandspec.KindMutation {
+			helper = "Mutation"
+		}
+	}
+	return fmt.Sprintf("m.%s(%q)", helper, op.Name)
+}
+
+// rowsLine is the line of a hook that makes a table's rows the items at
+// from; ok is false where generation would refuse it.
+func (g *generator) rowsLine(c *commandspec.Command, from string) (line string, ok bool) {
+	line = fmt.Sprintf("c.Output = &commandspec.CommandOutput{From: %q}", from)
+	if c.Output != nil {
+		line = fmt.Sprintf("c.Output.From = %q", from)
+	}
+	return line, g.refuses(c, func(x *commandspec.Command) {
+		if x.Output == nil {
+			x.Output = &commandspec.CommandOutput{}
+		}
+		x.Output.From = from
+	}) == ""
+}
+
+// columnsLine is the line of a hook that gives the rows of a command one
+// column: the first plain field of an object in its selection, or a list of
+// plain values; ok is false where there is none.
+func (g *generator) columnsLine(c *commandspec.Command) (line string, ok bool) {
+	q, err := parser.ParseQuery(&ast.Source{Input: c.SelectionText()})
+	if err != nil || len(q.Operations) == 0 {
+		return "", false
+	}
+	var paths []string
+	var walk func(prefix string, set ast.SelectionSet)
+	walk = func(prefix string, set ast.SelectionSet) {
+		for _, s := range set {
+			if f, isField := s.(*ast.Field); isField {
+				if len(f.SelectionSet) == 0 {
+					paths = append(paths, prefix+"."+f.Alias)
+				}
+				walk(prefix+"."+f.Alias, f.SelectionSet)
+			}
+		}
+	}
+	walk("", q.Operations[0].SelectionSet)
+	for _, path := range paths {
+		columns := fmt.Sprintf("commandspec.Columns(%q)", path)
+		line = "c.Output = &commandspec.CommandOutput{Columns: " + columns + "}"
+		if c.Output != nil {
+			line = "c.Output.Columns = " + columns
+		}
+		if g.refuses(c, func(x *commandspec.Command) {
+			if x.Output == nil {
+				x.Output = &commandspec.CommandOutput{}
+			}
+			x.Output.Columns = commandspec.Columns(path)
+		}) == "" {
+			return line, true
+		}
+	}
+	return "", false
+}
+
+// refuses says why generation would refuse a command a hook set further
+// with set, "" when it would not: a hint names a line only when the line
+// works. The command itself is not changed.
+func (g *generator) refuses(c *commandspec.Command, set func(x *commandspec.Command)) string {
+	pending := g.pending
+	defer func() { g.pending = pending }()
+	try := func(set func(x *commandspec.Command)) []string {
+		l := *g.list
+		l.Commands = commandspec.Clone(&commandspec.List{Commands: []*commandspec.Command{c}}).Commands
+		x := l.Commands[0]
+		set(x)
+		g.secretObjects(x)
+		for _, a := range x.Args {
+			flagFromMapping(a)
+		}
+		var out []string
+		for _, err := range slices.Concat([]error{commandspec.ValidateList(&l)}, g.argsFit(x), g.outputFits(x)) {
+			if err != nil {
+				out = append(out, strings.Split(err.Error(), "\n")...)
+			}
+		}
+		return out
+	}
+	before := try(func(*commandspec.Command) {})
+	for _, why := range try(set) {
+		if !slices.Contains(before, why) {
+			return why
+		}
+	}
+	return ""
+}
+
+// hintRows hints at a command whose rows have no plain field to show in a
+// table (every field it selects is an object or a list) and that no hook
+// gave columns or a row path: the runner prints JSON on a terminal instead
+// and refuses -o table. A single object whose every field is an object is
+// not one: the runner tables it by key, a row per field. Nor are a union's
+// or an interface's rows, nor a command a paging or connection hint is
+// about.
+func (g *generator) hintRows(op *Operation, c *commandspec.Command, hint hintFunc) {
+	sh, ok := g.shapes[c]
+	// A union's or an interface's rows have each type's fields; a paging
+	// or connection hint already names what gives the rows.
+	if !ok || sh.itemType == nil || sh.itemType.Kind != ast.Object || c.SelectPlaceholder == "" {
+		return
+	}
+	if c.Paging == nil && (op.Paging != "" || g.isConnection(sh.itemType)) {
+		return
+	}
+	if c.Paging != nil && sh.otherRows {
+		return // the rows' type is not known here
+	}
+	if o := c.Output; o != nil && (len(o.Columns) > 0 || o.From != "") {
+		return
+	}
+	table := false
+	for _, name := range commandspec.FormatNames(g.list, c) {
+		if f, ok := commandspec.FormatDef(g.list, c, name); ok && f.Kind == commandspec.FormatTable {
+			table = true
+		}
+	}
+	if !table || len(g.defaultColumns(sh, g.selects[c])) > 0 {
+		return
+	}
+	rows := sh.list || c.Paging != nil
+	if !rows {
+		for _, f := range g.selectable(sh.itemType) {
+			if f.Type.Elem != nil {
+				rows = true
+			}
+		}
+	}
+	if rows {
+		how := "give them columns (Output.Columns, a jq path each) or other rows (Output.From) in a hook"
+		if line, ok := g.columnsLine(c); ok {
+			how = "give them columns, a jq path each, in a hook: " + line
+		}
+		hint(c, HintTable, op.Name+" answers rows with no plain field, so a terminal prints JSON and -o table is refused; "+how)
+	}
+}
+
+// hintSecrets hints at arguments named like a secret. A paging token
+// (nextToken, pageToken) is not one, and an argument with no flag or word
+// (a field of an object that is secret itself) is on no command line.
+func (g *generator) hintSecrets(c *commandspec.Command, hint hintFunc) {
+	for _, a := range c.Args {
+		if a.Secret || a.Source != nil || a.Kind != commandspec.ArgString || a.List || a.Flag == "" && a.Positional == 0 {
+			continue
+		}
+		if looksSecret(a.Name) {
+			hint(c, HintSecret, g.secretHint(c, a))
+		}
+	}
+}
+
+// secretHint is the hint at one argument that may be secret.
+func (g *generator) secretHint(c *commandspec.Command, a *commandspec.Arg) string {
+	return fmt.Sprintf("argument %s may be secret; %s", a.Name,
+		g.secretLine(c, a, "read it only from stdin or a prompt in a hook: ", fmt.Sprintf("c.Arg(%q).Secret = true", a.Name)))
+}
+
+// secretLine is the line of a hook that marks argument a secret, after
+// how, or what is in the way of it.
+func (g *generator) secretLine(c *commandspec.Command, a *commandspec.Arg, how, line string) string {
+	at := slices.Index(c.Args, a)
+	why := g.refuses(c, func(x *commandspec.Command) { x.Args[at].Secret = true })
+	if why == "" {
+		return how + line
+	}
+	why = strings.TrimPrefix(why, "command "+c.Name+": ")
+	return "a hook cannot mark it so as it is: " + strings.TrimPrefix(why, "argument "+a.Name+": ")
+}
+
+// looksSecret reports whether a name reads like a secret
+// (commandspec.SecretName: apiKey, adminPassword, pin) and is not a
+// paging token.
+func looksSecret(name string) bool {
+	words := commandspec.CamelWords(name)
+	pageToken := len(words) > 1 && slices.Contains([]string{"next", "page", "continuation", "cursor"}, words[len(words)-2])
+	return !pageToken && commandspec.SecretName(words)
+}
+
+// hintSecretInputs hints at a whole-object or JSON input argument whose
+// fields look secret (named like HintSecretWords, or a value of a type so
+// named) and have no flag of their own: its JSON flag would carry them on
+// the command line. A field with its own flag has its own hint, and a
+// secret one already keeps the object's JSON off the command line.
+func (g *generator) hintSecretInputs(c *commandspec.Command, hint hintFunc) {
+	for _, a := range c.Args {
+		if a.Secret || a.Field != "" || a.Flag == "" || a.Kind != commandspec.ArgObject && a.Kind != commandspec.ArgJSON {
+			continue
+		}
+		def := g.schema.Types[strings.Trim(a.Type, "[]!")]
+		if def == nil || def.Kind != ast.InputObject {
+			continue
+		}
+		var paths []string
+		for _, p := range g.secretLookingFields(def, "", map[string]bool{}, new(int)) {
+			i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p && f.Flag != "" })
+			switch {
+			case i < 0:
+				paths = append(paths, a.Name+"."+p)
+			case !c.Args[i].Secret && !looksSecret(c.Args[i].Name):
+				// A value of a secret-named type: hintSecrets reads names only.
+				f := c.Args[i]
+				hint(c, HintSecret, g.secretHint(c, f))
+			}
+		}
+		if len(paths) == 0 {
+			continue
+		}
+		how, line := "mark it secret in a hook: ", fmt.Sprintf("c.Arg(%q).Secret = true", a.Name)
+		if a.Kind == commandspec.ArgObject {
+			how, line = "mark the whole object secret in a hook: ", fmt.Sprintf("c.Whole(%q).Secret = true", a.Name)
+		}
+		hint(c, HintSecret, fmt.Sprintf("--%s can carry %s, which may be secret; %s", a.Flag, strings.Join(paths, ", "), g.secretLine(c, a, how, line)))
+	}
+}
+
+// secretLookingFields are the fields of an input object, at any depth
+// (dotted), named or described like a secret, or "value" in a type named
+// or described like one.
+// walked counts the objects entered, at most maxInputPaths.
+func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen map[string]bool, walked *int) []string {
+	if seen[def.Name] || *walked >= maxInputPaths {
+		return nil
+	}
+	*walked++
+	seen[def.Name] = true
+	defer delete(seen, def.Name)
+	// A type is named like a secret where a run of its words is one
+	// (ApiKeyInput, SecretValue).
+	secretWord := func(name string) bool {
+		words := commandspec.CamelWords(name)
+		for i := range words {
+			if commandspec.SecretName(words[:i+1]) {
+				return true
+			}
+		}
+		return false
+	}
+	var out []string
+	for _, f := range def.Fields {
+		p := f.Name
+		if prefix != "" {
+			p = prefix + "." + f.Name
+		}
+		// A description counts on a plain value only: an id or an object
+		// "whose secret is replaced" is not the secret.
+		fd := g.schema.Types[f.Type.Name()]
+		plain := f.Type.Name() != "ID" && (fd == nil || fd.Kind == ast.Scalar || fd.Kind == ast.Enum)
+		if looksSecret(f.Name) || plain && saysSecret(f.Description) || f.Name == "value" && (secretWord(def.Name) || saysSecret(def.Description)) {
+			out = append(out, p)
+		}
+		if fd != nil && fd.Kind == ast.InputObject {
+			out = append(out, g.secretLookingFields(fd, p, seen, walked)...)
+		}
+	}
+	return out
+}
+
+// saysSecret reports whether a description has a sentence that names one
+// of HintSecretWords (or its plural) and does not deny it ("not secret",
+// "never a token", "no password").
+func saysSecret(desc string) bool {
+	for _, sentence := range strings.FieldsFunc(strings.ToLower(desc), func(r rune) bool { return r == '.' || r == '\n' }) {
+		words := strings.FieldsFunc(sentence, func(r rune) bool { return r < 'a' || r > 'z' })
+		denied := slices.ContainsFunc(words, func(w string) bool { return w == "not" || w == "never" || w == "no" })
+		named := slices.ContainsFunc(words, func(w string) bool {
+			return slices.Contains(commandspec.HintSecretWords, strings.TrimSuffix(w, "s"))
+		})
+		if named && !denied {
+			return true
+		}
+	}
+	return false
+}

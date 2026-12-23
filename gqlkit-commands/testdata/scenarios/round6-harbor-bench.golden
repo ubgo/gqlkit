@@ -184,7 +184,7 @@
   | error: commandgen: command func get: argument range: the short flag -h is taken by cobra's help ⏎(no newline)
 
 ## probe ok: refused: a secret number
-  | error: commandgen: command func get: argument range: only a single string, JSON or input-object argument can be secret ⏎(no newline)
+  | error: commandgen: command func get: argument range: only a single string, a JSON value, an input object or a list of input objects can be secret ⏎(no newline)
 
 ## probe ok: refused: a switch that is a map and inverted
   | error: commandgen: command setting set: argument mode: Bool and Invert: each says how the flag is read; keep one

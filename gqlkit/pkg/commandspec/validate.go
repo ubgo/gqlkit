@@ -532,6 +532,18 @@ func (ck *checker) argShape(key string, a *Arg) {
 	}
 }
 
+// canBeSecret is whether an argument is one text on stdin: a string, or a
+// JSON value, which a list of input objects is too.
+func (ck *checker) canBeSecret(a *Arg) bool {
+	switch a.Kind {
+	case ArgString, ArgObject:
+		return !a.List
+	case ArgJSON:
+		return !a.List || ck.list.Inputs[NamedType(a.Type)] != nil
+	}
+	return false
+}
+
 func (ck *checker) arg(key string, c *Command, a *Arg) {
 	ck.oneOf(key+": Kind", a.Kind, ArgKindValues)
 	ck.short(key+": Short", a.Short)
@@ -539,8 +551,8 @@ func (ck *checker) arg(key string, c *Command, a *Arg) {
 		ck.bad("%s: a secret cannot be positional (a secret never comes from argv)", key)
 	}
 	ck.argShape(key, a)
-	if a.Secret && (a.Kind != ArgString && a.Kind != ArgJSON && a.Kind != ArgObject || a.List) {
-		ck.bad("%s: only a single string, JSON or input-object argument can be secret", key)
+	if a.Secret && !ck.canBeSecret(a) {
+		ck.bad("%s: only a single string, a JSON value, an input object or a list of input objects can be secret", key)
 	}
 	var ways []string
 	for _, w := range []struct {

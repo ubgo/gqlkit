@@ -143,7 +143,7 @@ func TestShapes(t *testing.T) {
 	if c := command(t, o, "n list"); c.Output != nil {
 		t.Fatalf("unpaged connection tabled with no hook: %+v", c.Output)
 	}
-	if !hasHint(o, HintTable, "n list", `ns returns a connection; table its items in a hook: set Output.From to "[.edges[].node]"`) {
+	if !hasHint(o, HintTable, "n list", `ns returns a connection; table its items in a hook: c.Output = &commandspec.CommandOutput{From: "[.edges[].node]"}`) {
 		t.Fatalf("table hint missing: %+v", o.Summary.Hints)
 	}
 }
@@ -174,9 +174,9 @@ func TestHintRowsWithNoPlainField(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns in a hook: Output.Columns (a jq path each), or Output.From for the rows`
-	for _, name := range []string{"line list", "order get"} {
-		if !hasHint(o, HintTable, name, want) {
+	want := `answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(`
+	for name, column := range map[string]string{"line list": `".price.amount")}`, "order get": `".total.amount")}`} {
+		if !hasHint(o, HintTable, name, want+column) {
 			t.Errorf("%s: no table hint: %+v", name, o.Summary.Hints)
 		}
 	}

@@ -213,7 +213,7 @@ func behaviour(m *commandgen.Model) error {
 | `Choices` | enum values | The only values taken, by every way in. Not for a bool, JSON or a file. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
-| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; one non-positional string, JSON or input-object argument. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
+| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a non-positional string, JSON, input object or list of them. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
 | `File` | false | Takes a path (`-`: stdin), sends the file's text. |
 | `Bool` | nil | A bool flag mapped to two strings: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
 | `Invert` | nil | A bool flag (without `Bool`, `File`) sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
@@ -345,7 +345,7 @@ A failing template, any other block no template calls, text outside a block and 
 |---|---|
 | `Paged` | Paged commands and their style. |
 | `Unpaged` | List-like queries left unpaged. |
-| `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`); a hint disappears once acted on. |
+| `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go generates as is, or it says why none would. |
 | `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, skipped subscriptions. |
 | `Changes` | From `Generate`: what changed since the list in `Output`, once per command: first what may break a script (`Breaks`: names gone, inputs now required, other types, values, defaults, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped or nullable), then the rest (additions, wider types). |
 
