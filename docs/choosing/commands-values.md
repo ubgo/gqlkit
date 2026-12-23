@@ -27,7 +27,7 @@ You have a generator program and an app that mounts its list, as in [Getting sta
 | value | its flag | the app's `Options.Value` | `Default` | `Fallback` query | missing and required: exit 2 |
 | argument | its position or flag (a `HiddenFlag` one included) | a value or a list lookup (`Source`) | a hook's `Default` | the schema's default (not sent) | missing and required: exit 2 |
 
-So a flag always wins, and `Options.Value` beats a value's default and fallback. The full table is in [Values and lookups: precedence](../commands/values.md#precedence).
+So a flag always wins (a value's flag that nothing would read is exit 2), an optional argument is filled as a required one is, and `Options.Value` beats a value's default and fallback. The full table is in [Values and lookups: precedence](../commands/values.md#precedence).
 
 ## If X, then Y
 
@@ -42,7 +42,7 @@ So a flag always wins, and `Options.Value` beats a value's default and fallback.
 
 - **`Default` wins over `Fallback`.** A value with both never sends its fallback query; give it one or the other.
 - **An empty answer is "not set"; an empty flag is a mistake.** `Options.Value` returning `"", true, nil`, as for an environment variable set to nothing, passes to the next source. `--workspace ""` (a shell variable that was not set) is exit 2: the person named a workspace, so no other may stand in for it.
-- **A default on one field of an optional input object sends the object on every run.** So does a value with a default, or a lookup that needs no unset value. The object's required fields are then needed on every run, and help, `describe` and `llms.txt` say `required`. A value that may be unset sends the object only when it is set.
+- **A default on one field of an optional input object sends the object on every run.** So does a value with a default, or a lookup that needs no unset value. The object's required fields are then needed on every run, and help, `describe` and `llms.txt` say `required`. A value that may be unset sends the object only when it is set, and a `Fallback` only when the object then lacks no required field.
 - **`commands.Query` needs the context the runner gave `Options.Value`;** any other context fails with exit 1 (`internal`).
 - **Dry runs hand out stand-ins** (`$fallback:<value>`, `$lookup:<value>`) for values a real run looks up; a custom command must not send or store them.
 - **`Pick` must give exactly one value.** A list, an object or `null` leaves a fallback unset. A list lookup exits 5 when its `Pick` finds nothing, `null` or several results; a single list or object it finds is sent as the argument's value.

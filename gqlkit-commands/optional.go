@@ -1,0 +1,283 @@
+package commands
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
+)
+
+// A named value or a lookup fills an argument alike whether the schema needs
+// it or not. What a nullable one adds is that it may stay unset: where
+// nothing gives a value its source reads, it is left out. That is decided
+// here, before the first lookup, as is what may not be left out without a
+// word: a value's flag the person typed is used, or the run is refused.
+
+// planLookups decides, once the command line and the app have given what
+// they have, which of the arguments still open are looked up; the others are
+// left out (g.left). It refuses a flag the person typed that nothing would
+// read, and checks what the lookups need (lookupReady).
+func (inv *invocation) planLookups(g *gathered, c *commandspec.Command, args []*commandspec.Arg) error {
+	type short struct {
+		a       *commandspec.Arg
+		missing string
+	}
+	var open []*commandspec.Arg
+	var lacking []short
+	for _, a := range args {
+		missing, err := "", error(nil)
+		if !a.Required {
+			if missing, err = inv.sourceLacks(a, false); err != nil {
+				return err
+			}
+		}
+		if missing == "" {
+			open = append(open, a)
+			continue
+		}
+		g.left[a] = true
+		lacking = append(lacking, short{a, missing})
+	}
+	open, err := inv.startObjects(g, c, open)
+	if err != nil {
+		return err
+	}
+	if err := inv.refuseTwice(g, c, open); err != nil {
+		return err
+	}
+	read := inv.valuesRead(g, open)
+	for _, s := range lacking {
+		if inv.typedUnread(s.a, read) != "" {
+			_, err := inv.value(s.missing, true) // says what is not set, and what gives it
+			return err
+		}
+	}
+	for _, a := range open {
+		if err := inv.lookupReady(a); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// lookedUpEmpty reports whether optional argument a stays unset because a
+// fallback its lookup reads found nothing, which only the API's answer tells.
+// With a flag the person typed for that lookup it is an error.
+func (inv *invocation) lookedUpEmpty(g *gathered, a *commandspec.Arg) (bool, error) {
+	if a.Required || a.Source == nil || a.Source.Resolve == "" {
+		return false, nil
+	}
+	missing, err := inv.sourceLacks(a, true)
+	if err != nil || missing == "" {
+		return false, err
+	}
+	if inv.typedUnread(a, inv.valuesRead(g, nil)) != "" {
+		_, err = inv.value(missing, true)
+	}
+	return true, err
+}
+
+// sourceLacks is the first value that a's source cannot do without and that
+// nothing gives, "" when there is none. A fallback counts as giving one
+// until ask runs it.
+func (inv *invocation) sourceLacks(a *commandspec.Arg, ask bool) (string, error) {
+	seen := map[string]bool{}
+	for _, name := range inv.sourceValues(a) {
+		if missing, err := inv.valueLacks(name, ask, seen); err != nil || missing != "" {
+			return missing, err
+		}
+	}
+	return "", nil
+}
+
+// valueLacks is sourceLacks of one value: its own name, or that of a value
+// its fallback's document needs.
+func (inv *invocation) valueLacks(name string, ask bool, seen map[string]bool) (string, error) {
+	if seen[name] {
+		return "", nil // checked, or a circle its lookup reports
+	}
+	seen[name] = true
+	rv, _, err := inv.findValue(name, false)
+	if err != nil || rv.set {
+		return "", err
+	}
+	fb := inv.list.Values[name].Fallback
+	if fb == nil {
+		return name, nil
+	}
+	for _, n := range inv.documentNeeds(fb.Query) {
+		if missing, err := inv.valueLacks(n, ask, seen); err != nil || missing != "" {
+			return missing, err
+		}
+	}
+	if ask {
+		if rv, _, err = inv.findValue(name, true); err != nil || !rv.set {
+			return name, err
+		}
+	}
+	return "", nil
+}
+
+// sourceValues are the values an argument's source reads: the one that fills
+// it, or those its lookup cannot run without.
+func (inv *invocation) sourceValues(a *commandspec.Arg) []string {
+	switch {
+	case a.Source == nil:
+		return nil
+	case a.Source.Value != "":
+		return []string{a.Source.Value}
+	}
+	b := inv.list.Arguments[a.Source.Resolve]
+	if b == nil || b.Resolve == nil {
+		return nil
+	}
+	return append(slices.Clone(b.Resolve.Uses), inv.documentNeeds(b.Resolve.Query)...)
+}
+
+// documentNeeds are the values a lookup's document cannot run without.
+func (inv *invocation) documentNeeds(doc string) []string {
+	q, err := parser.ParseQuery(&ast.Source{Input: doc})
+	if err != nil {
+		return nil // docVars reports it
+	}
+	var names []string
+	for _, op := range q.Operations {
+		for _, vd := range op.VariableDefinitions {
+			if inv.list.Values[vd.Variable] != nil && needed(vd) {
+				names = append(names, vd.Variable)
+			}
+		}
+	}
+	return names
+}
+
+// startObjects leaves out, of the arguments to look up, a field of an
+// optional input object that the run does not send otherwise, where the
+// object would lack a required field: nobody gave that object, and a
+// fallback does not make the run need more. One whose value is at hand
+// starts the object, as a default does, and what is missing is refused.
+func (inv *invocation) startObjects(g *gathered, c *commandspec.Command, open []*commandspec.Arg) ([]*commandspec.Arg, error) {
+	known := withAwaited(g.vars, open)
+	var waiting []*commandspec.Arg // the fields that would start an object
+	for _, a := range open {
+		if a.Required || a.Field == "" || parentSent(known, a) {
+			continue
+		}
+		byAPI, err := inv.waitsForAPI(a)
+		if err != nil {
+			return nil, err
+		}
+		if byAPI {
+			waiting = append(waiting, a)
+		} else {
+			setVar(known, a, awaited{})
+		}
+	}
+	with := func(args []*commandspec.Arg) (map[string]any, error) {
+		vars := output.Clone(known).(map[string]any)
+		for _, a := range args {
+			setVar(vars, a, awaited{})
+		}
+		return vars, inv.admitCall(c, vars, g.flagged)
+	}
+	// All of them, since two may need each other; else object by object, the
+	// rest again after each that fits.
+	for len(waiting) > 0 {
+		if _, err := with(waiting); err == nil {
+			return open, nil
+		}
+		fits := func(a *commandspec.Arg) bool {
+			siblings := slices.DeleteFunc(slices.Clone(waiting), func(o *commandspec.Arg) bool { return objectOf(o) != objectOf(a) })
+			vars, err := with(siblings)
+			if err == nil {
+				known = vars
+			}
+			return err == nil
+		}
+		i := slices.IndexFunc(waiting, fits)
+		if i < 0 {
+			break
+		}
+		at := objectOf(waiting[i])
+		waiting = slices.DeleteFunc(waiting, func(o *commandspec.Arg) bool { return objectOf(o) == at })
+	}
+	if _, err := with(nil); err != nil {
+		return nil, err
+	}
+	for _, a := range waiting {
+		g.left[a] = true
+	}
+	return slices.DeleteFunc(open, func(a *commandspec.Arg) bool { return g.left[a] }), nil
+}
+
+// objectOf is the path of the input object a field argument belongs to.
+func objectOf(a *commandspec.Arg) string {
+	return a.Var + "." + a.Field[:max(strings.LastIndex(a.Field, "."), 0)]
+}
+
+// waitsForAPI reports whether a's source reads a value that only a fallback
+// can give, with no flag of the person's in it.
+func (inv *invocation) waitsForAPI(a *commandspec.Arg) (bool, error) {
+	if inv.typedUnread(a, nil) != "" {
+		return false, nil
+	}
+	for _, name := range inv.sourceValues(a) {
+		if rv, _, err := inv.findValue(name, false); err != nil || !rv.set {
+			return true, err
+		}
+	}
+	return false, nil
+}
+
+// valuesRead are the values that filled an argument or that the lookups of
+// open read.
+func (inv *invocation) valuesRead(g *gathered, open []*commandspec.Arg) map[string]bool {
+	read := map[string]bool{}
+	for a := range g.sourced {
+		if a.Source.Value != "" {
+			read[a.Source.Value] = true
+		}
+	}
+	for _, a := range open {
+		for _, name := range inv.sourceValues(a) {
+			read[name] = true
+		}
+	}
+	return read
+}
+
+// typedUnread is a value of a's source whose flag the person typed and that
+// is not in read, "" when there is none.
+func (inv *invocation) typedUnread(a *commandspec.Arg, read map[string]bool) string {
+	for _, name := range inv.sourceValues(a) {
+		if v := inv.list.Values[name]; !read[name] && v != nil && commandspec.OrDefault(v.Flag, "") != "" && inv.flags.Changed(*v.Flag) {
+			return name
+		}
+	}
+	return ""
+}
+
+// refuseTwice refuses a value's flag typed beside the very argument it would
+// give, when nothing else reads it: one of the two would be dropped without
+// a word. pending are the arguments that may still read it. A command with
+// Go code of its own may read any value, so it is left alone.
+func (inv *invocation) refuseTwice(g *gathered, c *commandspec.Command, pending []*commandspec.Arg) error {
+	if g.fs.cc == nil || c.Custom != nil {
+		return nil
+	}
+	read := inv.valuesRead(g, pending)
+	for _, a := range c.Args {
+		_, given := getVar(g.vars, a)
+		given = given || a.Field != "" && g.gave[a.Var] && objectSays(g.vars, a)
+		if !given || g.sourced[a] {
+			continue
+		}
+		if name := inv.typedUnread(a, read); name != "" {
+			return usage("--%s has nothing to fill: %s is given itself; give one of the two", specText(*inv.list.Values[name].Flag), specText(a.Name))
+		}
+	}
+	return nil
+}

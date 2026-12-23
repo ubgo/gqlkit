@@ -43,7 +43,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	slices.SortStableFunc(ordered, func(x, y *commandspec.Arg) int {
 		return boolInt(y.Kind == commandspec.ArgObject) - boolInt(x.Kind == commandspec.ArgObject)
 	})
-	g := &gathered{fs: fs, positional: positional, args: args, preset: preset, base: base, vars: vars, gave: map[string]bool{}, flagged: map[*commandspec.Arg]bool{}}
+	g := &gathered{fs: fs, positional: positional, args: args, preset: preset, base: base, vars: vars, gave: map[string]bool{}, flagged: map[*commandspec.Arg]bool{}, sourced: map[*commandspec.Arg]bool{}, left: map[*commandspec.Arg]bool{}}
 	for _, a := range ordered {
 		if a.Secret {
 			secret[a.Name] = true
@@ -70,6 +70,9 @@ type gathered struct {
 	gave map[string]bool
 	// flagged are the field arguments whose own flag gave their value.
 	flagged map[*commandspec.Arg]bool
+	// sourced are the arguments their Source filled, and left the optional
+	// ones whose source has nothing to give (planLookups).
+	sourced, left map[*commandspec.Arg]bool
 	// turn is what may be asked now, and later the arguments left for a
 	// later turn (gatherInTurns).
 	turn  turn
@@ -97,7 +100,7 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 			g.later = append(g.later, a)
 			return err
 		}
-		val, has, err = inv.filledValue(a)
+		val, has, err = inv.filledValue(g, a)
 		if has && a.Field == "" && a.Secret && a.Source == nil {
 			g.gave[a.Var] = true // typed at the prompt
 		}
@@ -256,14 +259,23 @@ func (inv *invocation) givenValue(fs Flags, a *commandspec.Arg, positional []*co
 // filledValue is an argument the person did not give, from where the list
 // says it comes from: a named value, a lookup, the runner's --limit, or,
 // for a secret nothing fills, the prompt; false means nothing gave it.
-func (inv *invocation) filledValue(a *commandspec.Arg) (any, bool, error) {
+func (inv *invocation) filledValue(g *gathered, a *commandspec.Arg) (any, bool, error) {
+	if g.left[a] {
+		return nil, false, nil
+	}
+	if empty, err := inv.lookedUpEmpty(g, a); empty || err != nil {
+		return nil, false, err
+	}
 	switch {
 	case a.Source != nil && a.Source.Value != "":
-		rv, err := inv.value(a.Source.Value, a.Required)
+		rv, _, err := inv.findValue(a.Source.Value, true)
+		if a.Required {
+			rv, err = inv.value(a.Source.Value, true) // says what gives it
+		}
 		if err != nil || !rv.set {
 			return nil, false, err
 		}
-		if rv.pending {
+		if g.sourced[a] = true; rv.pending {
 			return rv.v, true, nil
 		}
 		words := rv.words
@@ -274,10 +286,8 @@ func (inv *invocation) filledValue(a *commandspec.Arg) (any, bool, error) {
 		// is given whole.
 		return inv.admitted(a, inValue{way: inText, words: words, items: a.PlainList(), label: inv.labelOf(a)})
 	case a.Source != nil && a.Source.Resolve != "":
-		if !a.Required && !inv.canResolve(a.Source.Resolve) {
-			return nil, false, nil
-		}
 		x, err := inv.resolve(a.Source.Resolve)
+		g.sourced[a] = err == nil
 		return x, err == nil, err
 	case a.Global == commandspec.FlagLimit:
 		if inv.g.limit == 0 {
