@@ -84,7 +84,9 @@ const completionWord = "completion"
 // one (schema order), by a built-in, or because it is a group of another
 // command or the other way round. The new name is the field's name in kebab
 // case at the top level (then with the kind, then a number), with a note. A
-// name a hook sets is never changed: its clash fails in checkNames.
+// name a hook sets is never changed: its clash fails in checkNames, and so
+// does one that is the group of generated commands, which would otherwise
+// all be renamed out of it.
 func (g *generator) resolveNames() {
 	leaves := map[string]bool{}
 	groups := map[string]bool{}
@@ -108,11 +110,13 @@ func (g *generator) resolveNames() {
 		}
 		return false
 	}
+	byHooks := map[string]bool{} // the paths hooks set
 	auto := func(c *commandspec.Command) bool { return c.Custom == nil && g.generated[c] == c.Name }
 	for _, c := range g.list.Commands {
 		if !auto(c) {
 			for _, p := range namePaths(c) {
 				add(p)
+				byHooks[p] = true
 			}
 		}
 	}
@@ -120,7 +124,7 @@ func (g *generator) resolveNames() {
 		if !auto(c) {
 			continue
 		}
-		if !taken(c.Name) {
+		if !taken(c.Name) || under(c.Name, byHooks) {
 			add(c.Name)
 			continue
 		}
@@ -138,6 +142,16 @@ func (g *generator) resolveNames() {
 			}
 		}
 	}
+}
+
+// under is whether a group above the path name is in paths.
+func under(name string, paths map[string]bool) bool {
+	for p := parentPath(name); p != ""; p = parentPath(p) {
+		if paths[p] {
+			return true
+		}
+	}
+	return false
 }
 
 // noteVerbless notes the name Config.Naming gave each field of two or more

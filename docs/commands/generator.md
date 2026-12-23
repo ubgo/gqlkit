@@ -174,7 +174,7 @@ func behaviour(m *commandgen.Model) error {
 | Field | Set by the generator to | Meaning |
 |---|---|---|
 | `Name` | `Naming.Command` | Full command path (`"var set"`). |
-| `Aliases` | `[]` | Other names (`[]string{"ls"}`); a one-word alias stays in its group. |
+| `Aliases` | `[]` | Other names (`[]string{"ls"}`); each one word, in the command's group. |
 | `Kind` | `query` or `mutation` | `custom` for a command written in Go. |
 | `Field` | the root field | Which operation the command sends. |
 | `Summary` | first sentence of the schema description, else built from the name ("Create a todo", "List todos") | One line in help. A deprecated operation says so. |
@@ -316,7 +316,7 @@ m.Add(&commandspec.Command{
 
 | `CustomSpec` field | Meaning |
 |---|---|
-| `Mode` | `add` (a new command), `replace` or `wrap` (both set on a generated command; refused on any other). |
+| `Mode` | `add` (a new command), `replace` or `wrap` (both set on a generated command only). `add` takes `Positional` and `Flags`, not `Args`. |
 | `Positional` | The words a new command takes, in order, shown upper-case in help (`ID`); more words are refused (exit 2) unless `MoreArgs` or `Passthrough`. |
 | `MoreArgs` | A new command takes any number of words after its `Positional` ones. |
 | `Flags` | `map[string]*CustomFlag{Type (string, bool, int, strings, duration), Doc, Short, Required, Choices}`. The runner refuses a run without a `Required` flag or with a value outside `Choices` (exit 2) before the handler runs, completes `Choices` in the shell, and splits a `strings` value at commas as `Flags.Lists.Comma` says. |
@@ -353,20 +353,20 @@ A template that fails, or writes Go that does not parse, fails generation.
 
 ## Checks after the hooks
 
-After the last hook the generator fills defaults and checks the list; every problem fails `Generate`, naming the command:
+After the last hook the generator fills defaults and checks the list; a problem fails `Generate`, naming the command:
 
-- names: two commands, aliases or a built-in on one path; a command that is also a group;
-- flags: a flag a hook named that another flag of the command has (two the generator chose are renamed, with a note), a short form used twice or not one letter, `help` or `-h` taken;
-- positions: a gap, a required one after an optional one, a positional or [flag-filled](values.md#pitfalls) secret;
+- names: two commands, aliases or a built-in on one path; a command that is also a group; an alias in another group; a word a shell reads for itself;
+- flags: a flag a hook named that another flag of the command has (two the generator chose are renamed, with a note), a short form used twice, without its flag or not one letter, `help` or `-h` taken;
+- positions: a gap, a positional or [flag-filled](values.md#pitfalls) secret;
 - documents: every one is valid; a command's answers its `Field`, takes the variable of each argument and needs no other;
 - arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`) fits its type, and a required one can be given (unless the command is `Hidden`);
 - lookups: `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read, each of the right kind, as are the arguments named;
-- what `Confirm.When` reads: a variable, input field or enum value the command lacks, or a comparison with a value of another kind (a key jq builds at a run is not checked);
-- what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document does not select (a note where an after hook or a wrapper may add it; for `Output.Formats`, one no command could answer);
+- what `Confirm.When` reads: a variable, input field or enum value the command lacks, or a comparison with a value of another kind (keys jq builds are not checked);
+- what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document does not select (a note where an after hook or a wrapper may add it; for `Output.Formats`, one no command has);
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
 - custom commands: `replace` and `wrap` only on a generated command, no `Positional` or `Passthrough` on a wrap;
-- jq paths and templates parse (`commandspec.CheckExpressions`; `choices` is hinted `.choices`); `Hooks` globs and `ListVerb` name a command (`CheckGlobs`); file names have no folder.
+- jq paths and templates parse (`choices` is hinted `.choices`); `Hooks` globs and `ListVerb` name a command (`CheckGlobs`); file names have no folder.
 
 A misspelt `NoFlags` name in the shaping example ([`go run ./gen -mistake bad-noflag`](hooks.md#try-it)):
 

@@ -159,6 +159,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A key-value format with a `From` path prints nothing (`{}` in the JSON style) for an empty or null list, exit 0. It failed with exit 12 and "a row is a plain value", so an export of a project with no variables yet broke its script (blind test 5, F72).
 - A command that answers a custom scalar (`JSON`) is no longer refused by lines and key-value formats before sending with "a row is a plain value", which nobody can know: the answer is checked when it comes (exit 12). A root enum or date is checked then too (blind test 5, F70).
 - `Output.Pretty = PrettyAlways` indents a plain piped run too, as `-o json` did (blind test 5, F68).
+- `Mount` refuses an app command that answers, by its name or an alias, to a group of the list, an alias of a group or an alias of a command, naming both. An app command `boat` with the alias `vessel` used to mount and hide every command of the `vessel` group.
 
 ## [0.1.2] — 2026-12-23
 

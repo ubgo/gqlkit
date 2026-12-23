@@ -22,6 +22,7 @@ type fit struct {
 // only when it can never work; TestEverySettingIsCheckedOrExplained says
 // for each setting which check reads it, or why nothing can.
 var fits = []fit{
+	{"Name, Aliases, Custom, Arg.Global, Arg.Short, Output.Define", (*generator).namesFit},
 	{"Confirm.When", (*generator).confirmFits},
 	{"Document, Returns, Field, Arg.Var", (*generator).documentFits},
 	{"Arg.Kind, List, File, Bool, Invert, Choices, Flag, Positional, HiddenFlag, Source", (*generator).argsFit},
@@ -35,6 +36,7 @@ var listFits = []struct {
 	settings string
 	check    func(g *generator) []error
 }{
+	{"Groups, Values, Output.Formats", (*generator).listNamesFit},
 	{"Values.Fallback, Arguments.Resolve", (*generator).lookupFits},
 	{"Output.Formats", (*generator).listFormatFits},
 }
