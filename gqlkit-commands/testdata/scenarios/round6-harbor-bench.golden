@@ -189,7 +189,8 @@
   | error: commandgen: command func get: argument range: only a single string, JSON or input-object argument can be secret ⏎(no newline)
 
 ## probe ok: refused: a switch that is a map and inverted
-  | error: commandgen: command setting set: argument mode: Bool.Flag "replace" differs from Flag "merge" (the generator copies it into Flag; a list made by hand sets both) ⏎(no newline)
+  | error: commandgen: command setting set: argument mode: Bool and Invert: each says how the flag is read; keep one
+  | command setting set: argument mode: Bool.Flag "replace" differs from Flag "merge" (the generator copies it into Flag; a list made by hand sets both) ⏎(no newline)
 
 ## probe ok: refused: Match of no argument
   | error: commandgen: command vessel delete: Confirm.Match: no argument zork; the command has id, force ⏎(no newline)
