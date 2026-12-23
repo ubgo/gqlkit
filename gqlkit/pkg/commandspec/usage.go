@@ -8,14 +8,13 @@ import (
 // Usage is name with what a command takes by position after it: "show ID",
 // "card ORDER_ID [ARGS...]", "exec [-- ARGS...]". A positional is shown
 // by its upper-case name (EnvName), an argument's and a custom command's
-// alike. The help and llms.txt print the same line.
+// alike, in the order the runner takes them (PositionalArgs). The help and
+// llms.txt print the same line.
 func Usage(name string, c *Command) string {
-	for _, a := range c.Args {
-		if a.Positional > 0 {
-			name += " " + EnvName(a.Name)
-			if a.Variadic {
-				name += "..."
-			}
+	for _, a := range PositionalArgs(c) {
+		name += " " + EnvName(a.Name)
+		if a.Variadic {
+			name += "..."
 		}
 	}
 	if c.Custom != nil {
@@ -30,6 +29,47 @@ func Usage(name string, c *Command) string {
 		}
 	}
 	return name
+}
+
+// PositionalArgs are a command's arguments taken by position, in the
+// order the runner takes them (Arg.Positional), which may differ from the
+// schema's order of the arguments. The runner, its completion, the help
+// usage line, describe and llms.txt all read this order.
+func PositionalArgs(c *Command) []*Arg {
+	var out []*Arg
+	for _, a := range c.Args {
+		if a.Positional > 0 {
+			out = append(out, a)
+		}
+	}
+	slices.SortStableFunc(out, func(x, y *Arg) int { return x.Positional - y.Positional })
+	return out
+}
+
+// FormatFlag is a command's own output format flag (Output.FormatFlag) as
+// the runner mounts it: its name, short form and the formats it takes.
+type FormatFlag struct {
+	Name, Short string
+	// Formats are the names it takes, the command's formats
+	// (FormatNames): help, describe and llms.txt list them and shell
+	// completion offers them.
+	Formats []string
+}
+
+// Doc is the flag's help, which describe and llms.txt print too.
+func (f FormatFlag) Doc() string {
+	return "output format: one of " + strings.Join(f.Formats, "|")
+}
+
+// CommandFormatFlag is the command's own format flag; ok is false when it
+// has none (no Output.FormatFlag, or a new custom command, which mounts
+// only its own Custom.Flags). The runner mounts it from this, and help,
+// describe, llms.txt and completion read it.
+func CommandFormatFlag(l *List, c *Command) (FormatFlag, bool) {
+	if c.Output == nil || c.Output.FormatFlag == "" || c.Custom != nil && c.Custom.Mode == ModeAdd {
+		return FormatFlag{}, false
+	}
+	return FormatFlag{Name: c.Output.FormatFlag, Short: c.Output.FormatShort, Formats: FormatNames(l, c)}, true
 }
 
 // ArgNotes is what a person must know to give an argument, beside its

@@ -1,6 +1,6 @@
 # The runner in Go
 
-The runner's Go side, the `commands` package: mount the generated list under your own command, then extend it in Go. A command written in Go gets the same `Send`, values, hooks, error mapping, output formats and exit codes as the generated ones. It is declared in a generator hook too, so it shows in `--help`, `describe` and `llms.txt`, and the app checks at start-up that both sides agree.
+The `commands` package mounts the generated list under your own command, and you extend it in Go. A command written in Go gets the same `Send`, values, hooks, error mapping, output formats and exit codes as the generated ones. It is declared in a generator hook too, so it shows in `--help`, `describe` and `llms.txt`, and the app checks at start-up that both sides agree.
 
 Every snippet is from [`examples/commands/custom`](../../examples/commands/custom), a `widgets` app that uses every extension point; the outputs are its test files in [`tryit/`](../../examples/commands/custom/tryit). [Which extension point?](../choosing/commands-extension-point.md) compares them.
 
@@ -67,7 +67,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 
 `main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root and returns the exit code; every failure is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile; so are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
 
-`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` makes one POST of `{query, variables}` with the run's context; `prepare` adds headers to each `*http.Request` and may refuse it. `commands.HTTPSenderWith(client, url, prepare)` takes an `*http.Client`. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for the error mapping. Transport errors show the endpoint's host and path only. Retries, timeouts, logging and the app's own flags (acme's `--host` in [`main.go`](../../examples/commands/acme/main.go)) belong in a `Sender` of your own:
+`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` makes one POST of `{query, variables}` with the run's context; `prepare` adds headers to each `*http.Request` and may refuse it. `HTTPSenderWith` also takes an `*http.Client`. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for the error mapping. Transport errors show only host and path. Retries, timeouts, logging and app flags (acme's `--host` in [`main.go`](../../examples/commands/acme/main.go)) belong in a `Sender` of your own:
 
 | Type | Fields |
 |---|---|
@@ -320,7 +320,7 @@ A hook runs before each request is handed to `Send`, or after each answer, for t
 ```
 <!-- /ds:block hash=08928c -->
 
-`HookRef.Commands` takes globs: `["*"]` is every command, `["widget *"]` a group, `"!glob"` excludes (`["*", "!widget *"]`); only exclusions means every other command. A lookup matches `lookup` or `resolve <key>`.
+`HookRef.Commands` takes globs: `["*"]` is every command, `["widget *"]` a group, `"!glob"` excludes (`["*", "!widget *"]`); only exclusions means every other command. A glob matching no command fails generation. A lookup matches `lookup` or `resolve <key>`.
 
 ### Step 6 — Look at every request before it is sent
 
@@ -613,7 +613,7 @@ gqlkit-commands: widget list: translation flag --jq clashes with a flag of the a
 
 Two things can drift: the Go registrations against the list, and the committed generated code against the schema and `gen/main.go`.
 
-`app.Run` first compares the custom commands, wrappers, hooks and `go` formats the list declares with what Go registered, and panics on a difference. `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and parses every jq path and template of the list; [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
+`app.Run` first compares the custom commands, wrappers, hooks and `go` formats the list declares with what Go registered, and panics on a difference. `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and runs the generator's list checks (jq paths, templates, globs); [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
 
 For the generated code, [`gen/main_test.go`](../../examples/commands/custom/gen/main_test.go) runs `commandgen.Build` with the same settings: the files must match the committed ones, and the compiled `List()` must equal the model the hooks built (`commandspec.Equal` compares Go functions such as a column's `Func` by identity).
 

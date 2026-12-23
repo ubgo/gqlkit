@@ -51,6 +51,12 @@
     },
     {
       "kind": "confirm",
+      "command": "widget archive-all",
+      "field": "archiveAllWidgets",
+      "text": "widget archive-all: archiveAllWidgets looks destructive; ask before it runs in a hook: c.Confirm = \u0026commandspec.Confirm{}"
+    },
+    {
+      "kind": "confirm",
       "command": "widget delete",
       "field": "deleteWidget",
       "text": "widget delete: deleteWidget looks destructive; ask before it runs in a hook: c.Confirm = \u0026commandspec.Confirm{}"

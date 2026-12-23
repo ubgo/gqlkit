@@ -137,7 +137,7 @@ A document rendered in a format: output is the API's own argument.
 - `--id` string, required
 - `--output` string: Format the server renders: html or text.
 
-`--output` is the API's argument; the runner's is `--cli-output` here.
+`--output` is the API's argument; the runner's is `--cli-output` (-o) here.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 

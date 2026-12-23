@@ -1,6 +1,6 @@
 # Shape the generated commands
 
-The generator gives every Query and Mutation field a command, named and flagged from the schema. That is a start. This guide shapes one small API step by step with the generator's config, filters, hooks and templates, and shows what each step changes in the binary.
+The generator gives every Query and Mutation field a command. This guide shapes one small API step by step with config, filters, hooks and templates, showing what each step changes.
 
 You want it when you have run [Getting started](getting-started.md) and the commands work but read like the schema. Every field and method used here is listed in the [Generator reference](generator.md); paging has [its own guide](paging.md).
 
@@ -30,7 +30,7 @@ The program is [`examples/commands/shaping/`](../../examples/commands/shaping/):
 
 ## Step 1 — Write the config
 
-`commandgen.Config` holds what must be known before any command exists: the schema, where the code goes, and how names become command and flag names. Flags are made before the hooks run, so flag naming and input objects are set here, not in a hook.
+`commandgen.Config` holds what is known before any command exists: the schema, where the code goes, and naming. Flags are made before the hooks, so flag naming and input objects are set here.
 
 <!-- ds:block id=shaping-config-3jqv66x8 -->
 **Config** · [`examples/commands/shaping/shape/shape.go:30-50`](../../examples/commands/shaping/shape/shape.go#L30-L50)
@@ -70,9 +70,10 @@ Before any hook, ask the generator what it decided. `-bare` builds with the conf
 $ go run ./gen -bare
 paged: none (nothing is paged unless a hook says so)
 not paged (fetched once, as the server answers):
-  tag-widgets (tagWidgets)
   widget list (widgets)
 hints (nothing changed; a hook can switch these on):
+  archive-widgets: archiveWidgets looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+  reset-demo: resetDemo looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
   widget delete: deleteWidget looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
 notes:
   command archive-widgets: mutation archiveWidgets has no known verb (rename it in a hook to choose)
@@ -110,7 +111,7 @@ func dropStaffFields(typ *ast.Definition, field *ast.FieldDefinition) bool {
 ```
 <!-- /ds:block hash=991d5f -->
 
-A dropped argument has no flag and is not sent, so the server's default applies. A dropped field leaves the generated selection and the default table columns, but `--select` can still ask for it: a field filter tidies output, it does not protect data (mark secret fields with [secrets](generator.md#secrets) for that).
+A dropped argument has no flag and is not sent, so the server's default applies. A dropped field leaves the selection and default columns, but `--select` can still ask for it: it tidies output, it does not protect data ([secrets](generator.md#secrets) do).
 
 ```
 $ go run . widget get w1
@@ -180,7 +181,7 @@ $ go run . widget list --jq length
 
 ## Step 4 — Take arguments by position
 
-`m.Positional(c, names...)` takes arguments by position, in order. Each keeps its flag as a second way in (`widget get w1` or `widget get --id w1`; both at once is exit 2). A name ending in `...` takes every remaining word as a list and must come last; its list flag works too (`--ids w1 --ids w2`):
+`m.Positional(c, names...)` takes arguments by position, in that order, each keeping its flag as a second way in (`widget get w1` or `widget get --id w1`; both at once is exit 2). A name ending in `...` takes every remaining word as a list and must come last; its list flag works too (`--ids w1 --ids w2`):
 
 <!-- ds:block id=shaping-positions-meudztve -->
 **Positions** · [`examples/commands/shaping/shape/hooks.go:50-56`](../../examples/commands/shaping/shape/hooks.go#L50-L56)
@@ -406,10 +407,11 @@ $ go run ./gen
 paged: none (nothing is paged unless a hook says so)
 not paged (fetched once, as the server answers):
   widget ls (widgets)
-  widget tag (tagWidgets)
+hints (nothing changed; a hook can switch these on):
+  reset-demo: resetDemo looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
 ```
 
-The notes are gone: each was acted on. A [freshness test](runner.md#the-start-up-check-and-the-freshness-test) (`gen/main_test.go`) fails when `cmdlist/` no longer matches the hooks.
+The notes are gone: each was acted on. The hint on `reset-demo` stays: this example lets it run without asking. A [freshness test](runner.md#the-start-up-check-and-the-freshness-test) (`gen/main_test.go`) fails when `cmdlist/` no longer matches the hooks.
 
 ## Try it
 
@@ -501,9 +503,9 @@ func badNoFlag(m *commandgen.Model) error {
 
 ## Pitfalls
 
-- **A hook's own document must keep the selection text.** `--select` replaces `{ <SelectPlaceholder> }` in the document as written. A hook that writes another selection (`{ id name }`) fails generation (`Document does not contain the text "{ id name }"`), and `Mount` refuses a list made by hand with one. Build the selection from `c.SelectPlaceholder` as in [step 7](#step-7--send-your-own-document), or change the selection with `m.Select`.
+- **A hook's own document must keep the selection text.** `--select` replaces `{ <SelectPlaceholder> }` in the document as written. A hook that writes another selection (`{ id name }`) fails generation, and `Mount` refuses such a list. Use `c.SelectPlaceholder` ([step 7](#step-7--send-your-own-document)) or `m.Select`.
 - **`m.Field` returns nil** when the schema renames a field, and a hook that uses the result panics in `go run ./gen`. Use `m.Edit` and `m.Rename`, which fail naming the field.
-- **Names from `Naming` fall back; names from a hook fail.** A generated name that is taken becomes the field's kebab name, then with its kind, then a number, with a note. A hook's name that clashes fails generation, as does a `Groups` entry for a group no command is in.
+- **Names from `Naming` fall back; names from a hook fail.** A taken generated name falls back, with a note. A hook's name that clashes fails generation, as does a `Groups` entry for a group no command is in.
 - **`Naming.Flag` does not touch the runner's flags**, and the default whole-object flag is `<arg>-json` whatever the style: set `WholeFlag` too.
 - **`FilterArgs` cannot drop a required argument with no default**, and **`FilterFields` is not access control**: `--select` still reaches the field.
 - **`Confirm.If` must be an exported top-level function of an importable package**: a closure, a method or a function in `gen`'s `main` package fails generation ("cannot be written into the generated code").

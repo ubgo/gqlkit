@@ -111,6 +111,7 @@ func (g *generator) finish() error {
 		c.Values = slices.Compact(c.Values)
 		g.pagedArgs(c)
 		g.secretObjects(c)
+		dropSentNeeds(c)
 		for _, a := range c.Args {
 			flagFromMapping(a)
 			if err := g.settleDefault(a); err != nil {
@@ -135,6 +136,9 @@ func (g *generator) finish() error {
 		return err
 	}
 	if err := commandspec.ValidateList(l); err != nil {
+		return err
+	}
+	if err := errors.Join(commandspec.CheckExpressions(l), commandspec.CheckGlobs(l)); err != nil {
 		return err
 	}
 	sort.SliceStable(l.Commands, func(i, j int) bool { return l.Commands[i].Name < l.Commands[j].Name })

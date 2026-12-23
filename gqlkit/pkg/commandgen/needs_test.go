@@ -31,7 +31,9 @@ func TestRequiredObjectFieldsNoted(t *testing.T) {
 	}{
 		0: {"input", []string{"extra.name", "name", "owner", "owner.name", "parts", "parts[].sku"}},
 		1: {"input", []string{"extra.name", "owner", "owner.name", "parts", "parts[].sku"}},
-		2: {"input", []string{"extra.name", "owner", "parts", "parts[].sku"}},
+		// owner is not a need at 2: its required --input-owner-name sends
+		// it (blind test 3, D6).
+		2: {"input", []string{"extra.name", "parts", "parts[].sku"}},
 	} {
 		res, err := genWith(t, needsSDL, Config{Naming: Naming{Command: GroupVerb()}, InputObjects: InputObjects{Flatten: &levels}})
 		if err != nil {

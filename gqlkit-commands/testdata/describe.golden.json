@@ -179,7 +179,20 @@
       "kind": "mutation",
       "operation": "exportEnvironment",
       "summary": "Export an environment",
-      "flags": [],
+      "flags": [
+        {
+          "flag": "format",
+          "kind": "string",
+          "choices": [
+            "env",
+            "docker",
+            "json",
+            "yaml",
+            "table"
+          ],
+          "doc": "output format: one of env|docker|json|yaml|table"
+        }
+      ],
       "runnerFlags": [
         {
           "key": "output",

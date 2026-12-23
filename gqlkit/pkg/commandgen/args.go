@@ -198,6 +198,27 @@ func (g *generator) secretObjects(c *commandspec.Command) {
 	}
 }
 
+// dropSentNeeds takes out of a whole object's Needs the objects that a
+// required field flag below them already sends: with Flatten 2,
+// --input-from-name is required, so input.from is always sent and is no
+// field only the JSON gives. It runs after the hooks, which may have
+// dropped or freed a field flag.
+func dropSentNeeds(c *commandspec.Command) {
+	for _, w := range c.Args {
+		if w.Field != "" || len(w.Needs) == 0 {
+			continue
+		}
+		w.Needs = slices.DeleteFunc(w.Needs, func(n string) bool {
+			return slices.ContainsFunc(c.Args, func(f *commandspec.Arg) bool {
+				return f.Var == w.Var && f.Required && f.Flag != "" && strings.HasPrefix(f.Field, n+".")
+			})
+		})
+		if len(w.Needs) == 0 {
+			w.Needs = nil
+		}
+	}
+}
+
 // neededFields are the required fields of an input object that no flag of
 // their own gives (Arg.Needs), as paths under prefix: dotted, with [] for
 // each list level (phones[].number). An object or a list of objects is

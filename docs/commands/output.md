@@ -301,7 +301,7 @@ SIGNING_KEY
 
 ## Step 6 — Give one command formats of its own
 
-`CommandOutput` shapes one command's output: `Define` holds formats only it has (and may redefine a built-in name for it), `Formats` lists the names it allows, `Default` is its format when none is named, and `FormatFlag` with `FormatShort` add a flag of your naming that sets the format beside `-o`. `variable export` prints key-value lines (`FormatKeyValue`): `Key` and `Value` are field names or jq paths over each item, `From` a jq path to the items when they are not the answer itself, and `Style` one of five:
+`CommandOutput` shapes one command's output: `Define` holds formats only it has (may redefine a built-in), `Formats` lists the names it allows, `Default` is its format when none is named, and `FormatFlag` with `FormatShort` add a flag of your naming that sets the format beside `-o` (both naming different formats is exit 2); help, `describe`, `llms.txt` and completion show it. `variable export` prints key-value lines (`FormatKeyValue`): `Key` and `Value` are field names or jq paths over each item, `From` a jq path to the items when they are not the answer itself, and `Style` one of five:
 
 | Style | Writes | For |
 |---|---|---|
@@ -391,7 +391,7 @@ func secrets(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=c1a931 -->
 
-Secret fields are masked in every format, the ones you define (`lines`, `template`, `keyvalue`, `go`) too, unless `--show-secrets` is given. A command made to print its secrets says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret field, under an alias of the document too; a custom command made to print secrets sets `Secrets: SecretsShow` as well.
+Secret fields are masked in every format, yours too, unless `--show-secrets` is given. A command made to print its secrets says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret field, under an alias of the document too; a custom command made to print secrets sets `Secrets: SecretsShow` as well.
 
 ```console
 $ acme-env variable list --project widgets --jq '.[] | {key, value}' --json

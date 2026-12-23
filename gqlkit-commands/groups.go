@@ -214,8 +214,9 @@ func (inv *invocation) ownCommandFlags(cmd *cobra.Command, c *commandspec.Comman
 		inv.customFlags(fs, c.Custom)
 	} else {
 		inv.argFlags(fs, c, group)
-		if c.Output != nil && c.Output.FormatFlag != "" {
-			fs.StringP(c.Output.FormatFlag, c.Output.FormatShort, "", "output format (same as -o)")
+		if f, ok := commandspec.CommandFormatFlag(inv.list, c); ok {
+			fs.StringP(f.Name, f.Short, "", f.Doc())
+			inv.completeValues(cmd, f.Name, f.Formats)
 		}
 		if c.Custom != nil {
 			inv.customFlags(fs, c.Custom)

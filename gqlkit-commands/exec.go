@@ -358,7 +358,8 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 	} else if c.Confirm.When != "" {
 		v, ok, err := jqx.One(c.Confirm.When, vars, nil)
 		if err != nil {
-			return "", false, err
+			// The app's expression failed, not the API: nothing was sent.
+			return "", false, underPrefix(commandspec.CodeInternal, commandspec.ExitAPIError, errPrefix+specText(c.Name)+": Confirm.When: ", err)
 		}
 		if !ok || !jqx.Truthy(v) {
 			return "", false, nil

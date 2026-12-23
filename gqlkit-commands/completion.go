@@ -86,16 +86,10 @@ func fileKind(a *commandspec.Arg) bool {
 // file names only where the word at that place takes a file. A command
 // with no positional argument keeps cobra's default.
 func completeWords(c *commandspec.Command) cobra.CompletionFunc {
-	var positional []*commandspec.Arg
-	for _, a := range c.Args {
-		if a.Positional > 0 {
-			positional = append(positional, a)
-		}
-	}
+	positional := positionals(c)
 	if len(positional) == 0 {
 		return nil
 	}
-	slices.SortFunc(positional, func(x, y *commandspec.Arg) int { return x.Positional - y.Positional })
 	return func(_ *cobra.Command, args []string, _ string) ([]cobra.Completion, cobra.ShellCompDirective) {
 		i := min(len(args), len(positional)-1)
 		if a := positional[i]; (len(args) < len(positional) || a.Variadic) && fileKind(a) {

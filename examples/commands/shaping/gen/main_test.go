@@ -37,9 +37,10 @@ func TestGeneratedCodeIsFresh(t *testing.T) {
 // step 1).
 const bareSummary = `paged: none (nothing is paged unless a hook says so)
 not paged (fetched once, as the server answers):
-  tag-widgets (tagWidgets)
   widget list (widgets)
 hints (nothing changed; a hook can switch these on):
+  archive-widgets: archiveWidgets looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+  reset-demo: resetDemo looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
   widget delete: deleteWidget looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
 notes:
   command archive-widgets: mutation archiveWidgets has no known verb (rename it in a hook to choose)
@@ -55,7 +56,8 @@ notes:
 const shapedSummary = `paged: none (nothing is paged unless a hook says so)
 not paged (fetched once, as the server answers):
   widget ls (widgets)
-  widget tag (tagWidgets)
+hints (nothing changed; a hook can switch these on):
+  reset-demo: resetDemo looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
 `
 
 func TestSummaries(t *testing.T) {

@@ -50,6 +50,7 @@ Export the variables an environment sees, with their real values.
 
 - `--project` string, required
 - `--environment` string, required
+- `--format` (-f) output format: one of dotenv|shell|plain|json|yaml
 
 Scoped runner flags here: `--select`, `--show-secrets`.
 

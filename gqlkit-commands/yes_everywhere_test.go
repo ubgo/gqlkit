@@ -167,7 +167,7 @@ func TestYesEverywhereIsDescribed(t *testing.T) {
 	if code := a.Run([]string{"describe", "--llms"}); code != 0 || !strings.Contains(out.String(), "every command takes it") {
 		t.Errorf("llms.txt does not say --yes is on every command (exit %d)", code)
 	}
-	if !strings.Contains(llmsSection(out.String(), a.list.App.Name, "approve-item"), "`--cli-yes` here") {
+	if !strings.Contains(llmsSection(out.String(), a.list.App.Name, "approve-item"), "`--cli-yes` (-y) here") {
 		t.Errorf("llms.txt does not name --cli-yes on the command whose argument is yes:\n%s", llmsSection(out.String(), a.list.App.Name, "approve-item"))
 	}
 }
