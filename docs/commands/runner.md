@@ -67,7 +67,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 
 `main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` returns the exit code; every failure is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile, as are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
 
-`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (or `HTTPSenderWith`, with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for mapping. Transport errors show host and path only. Retries, timeouts, logging and app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your own `Sender`:
+`Options.Send` sends every request. `commands.HTTPSender(url, prepare)` (or `HTTPSenderWith`, with a client) POSTs `{query, variables}`; `prepare` adds headers or refuses it. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for mapping. Transport errors show the host only. Retries, timeouts, logging and app flags (acme's `--host`, [`main.go`](../../examples/commands/acme/main.go)) go in your own `Sender`:
 
 | Type | Fields |
 |---|---|

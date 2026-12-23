@@ -3,8 +3,10 @@ package commands
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -36,19 +38,21 @@ import (
 //     cobra's command-line errors, gojq's reasons) never reaches a message
 //     as it is: flagFailure, argsFailure and jqReason say what went wrong
 //     from those parts, keeping of gojq's words only command-shaped ones.
-//   - Text the app or the API wrote (an Exit or *Error message, any other
-//     error of a handler, hook, Sender or Value, a GraphQL error's message,
-//     a resolver's NotFound with its values filled in, an output format's
-//     reason) is kept, but errorLine replaces in it every value the run
-//     saw (seen), whatever its shape: each argv value and its pieces (not
-//     the command path's names or flag names), what stdin, a file or a
-//     prompt gave, and every value of the variables sent and the answers
-//     got or printed, each also JSON-escaped and URL-encoded. Its code is
-//     kept as given.
-//   - Every line, the runner's own too, loses every secret the run knows
-//     (a secret argument from stdin or a prompt, a secret field of the
-//     variables at any depth, a value under a secret answer field), first
-//     and wherever it stands.
+//   - Text the app, the API or a library wrote is a part too, a foreign
+//     one: an Exit or *Error message, any other error of a handler, hook,
+//     Sender or Value, a GraphQL error's message, an app name (codeName), a
+//     server's address (hostText). errorLine cleans each foreign part on
+//     its own: every value the run saw (seen) is replaced in it, whatever
+//     its shape: each argv value and its pieces (not the command path's
+//     names or flag names), what stdin, a file or a prompt gave, and every
+//     value of the variables sent and the answers got or printed, each
+//     also JSON-escaped and URL-encoded.
+//   - An error of a library with text of the runner's inside (a jq
+//     failure, a format's reason, HTTPSender's transport failure) is split
+//     by errorText: the runner's words stay the runner's, whatever stands
+//     around them is foreign.
+//   - The runner's own words and names are never touched: they hold no
+//     value of the run, so a run whose id is "the" reads as any other.
 
 // Error is a failure with its exit code, written as one JSON line on
 // stderr. Message never holds a secret: no variables, headers or bodies.
@@ -60,13 +64,31 @@ type Error struct {
 	// names (string) and list indexes (float64 as decoded from JSON).
 	Path      []any  `json:"path,omitempty"`
 	RequestID string `json:"requestId,omitempty"`
-	// own marks a message the runner built from parts (usage, internal,
-	// failure): format and parts, which errorLine builds again, naming a
-	// typed word back only when no value of the run is that word.
-	own    bool
+	// said is the message as the runner built it (usage, internal,
+	// failure, foreign), which errorLine builds again with its foreign
+	// parts cleaned; the zero value for an Error the app made.
+	said text
+}
+
+// text is a message as a constant format and its parts.
+type text struct {
 	format string
 	parts  []part
 }
+
+// String is the message as it is, nothing cleaned.
+func (t text) String() string { return compose(t.format, t.parts) }
+
+// then is t with more after it.
+func (t text) then(more text) text {
+	return text{format: t.format + more.format, parts: append(slices.Clone(t.parts), more.parts...)}
+}
+
+// own is text of the runner or of the command list, as it is.
+func own(s string) text { return text{format: strings.ReplaceAll(s, "%", "%%")} }
+
+// theirs is text the app, the API or a library wrote.
+func theirs(s string) text { return text{format: "%s", parts: []part{foreignText(s)}} }
 
 func (e *Error) Error() string { return e.Message }
 
@@ -135,6 +157,45 @@ func joinedTexts(texts []specText, sep string) specText {
 	return specText(strings.Join(out, sep))
 }
 
+// foreignText is text the runner did not write: errorLine replaces every
+// value of the run in it.
+type foreignText string
+
+func (f foreignText) partText() string       { return string(f) }
+func (f foreignText) cleaned(k known) string { return k.scrub(string(f)) }
+
+// hostText is the address of the app's server (a host, a port with it):
+// shown, unless the host is itself a value of the run.
+type hostText string
+
+func (h hostText) partText() string { return string(h) }
+func (h hostText) cleaned(k known) string {
+	name, port, ok := strings.Cut(string(h), ":")
+	if ok && !strings.Contains(port, ":") {
+		return k.token(name) + ":" + port
+	}
+	return k.token(string(h))
+}
+
+// valueText is a value of the run in a message of the list's: named as a
+// value, never shown.
+type valueText string
+
+func (v valueText) partText() string { return string(v) }
+func (v valueText) cleaned(known) string {
+	if v == "" {
+		return ""
+	}
+	return notShown
+}
+
+// foreignPart is a part that may hold a value of the run: cleaned is its
+// text without one.
+type foreignPart interface {
+	part
+	cleaned(k known) string
+}
+
 // compose fills format's %s verbs with the parts' text.
 func compose(format string, parts []part) string {
 	args := make([]any, len(parts))
@@ -149,17 +210,17 @@ func compose(format string, parts []part) string {
 // list, so a message that holds one is scrubbed as the app's text is.
 type codeName string
 
-func (n codeName) partText() string { return string(n) }
+func (n codeName) partText() string       { return string(n) }
+func (n codeName) cleaned(k known) string { return k.scrub(string(n)) }
 
 // failure is a runner error with its code and exit.
 func failure(code string, exit int, format string, parts ...part) *Error {
-	own := true
-	for _, p := range parts {
-		if _, ok := p.(codeName); ok {
-			own = false
-		}
-	}
-	return &Error{Code: code, Message: compose(format, parts), Exit: exit, own: own, format: format, parts: parts}
+	return saying(code, exit, text{format: format, parts: parts})
+}
+
+// saying is an error with a message built from parts.
+func saying(code string, exit int, said text) *Error {
+	return &Error{Code: code, Message: said.String(), Exit: exit, said: said}
 }
 
 // usage is an exit-2 error.
@@ -173,10 +234,64 @@ func internal(format string, parts ...part) *Error {
 	return failure(commandspec.CodeInternal, commandspec.ExitAPIError, errPrefix+format, parts...)
 }
 
-// foreign is an error whose message the app or the API wrote; errorLine
-// replaces the run's values in it.
-func foreign(code string, exit int, msg string) *Error {
-	return &Error{Code: code, Message: msg, Exit: exit}
+// foreign is the error of a failure whose text the runner did not write
+// (errorText says which of it is the runner's after all).
+func foreign(code string, exit int, err error) *Error { return saying(code, exit, errorText(err)) }
+
+// notFound is a resolver's exit-5 error in the list's words (NotFound),
+// each {name} one of the values it used.
+func notFound(message string, uses map[string]any) *Error {
+	return saying(commandspec.CodeNotFound, commandspec.ExitNotFound, filled(message, func(name string) (part, bool) {
+		x, ok := uses[name]
+		return valueText(textOf(x)), ok
+	}))
+}
+
+// apiFailure is the error of an answer the server refused: what it wrote,
+// inside the list's own message for the code when it has one ({message}
+// stands for the server's text), with the error's path and request id.
+func apiFailure(errs commandspec.Errors, code string, exit, status int, first GraphQLError, requestID string) *Error {
+	said := theirs(first.Message)
+	if first.Message == "" {
+		said = text{format: "the server answered HTTP %s", parts: []part{figure(status)}}
+	}
+	e := saying(code, exit, listed(errs, code, said))
+	e.Path, e.RequestID = first.Path, requestID
+	return e
+}
+
+// listed is said inside the list's message for the code, if it has one.
+func listed(e commandspec.Errors, code string, said text) text {
+	message, ok := e.Messages[code]
+	if !ok {
+		return said
+	}
+	out := text{}
+	for i, piece := range strings.Split(message, messagePlaceholder) {
+		if i > 0 {
+			out = out.then(said)
+		}
+		out = out.then(own(piece))
+	}
+	return out
+}
+
+// messagePlaceholder stands for the server's text in Errors.Messages.
+const messagePlaceholder = "{message}"
+
+// filled is a message of the list with its {name} placeholders as parts;
+// one that part does not know stays as it is written.
+func filled(message string, value func(name string) (part, bool)) text {
+	out, at := text{}, 0
+	for _, m := range commandspec.Placeholder.FindAllStringIndex(message, -1) {
+		v, ok := value(message[m[0]+1 : m[1]-1])
+		if !ok {
+			continue
+		}
+		out = out.then(own(message[at:m[0]])).then(text{format: "%s", parts: []part{v}})
+		at = m[1]
+	}
+	return out.then(own(message[at:]))
 }
 
 // errPrefix starts the messages meant for the app's author.
@@ -216,11 +331,9 @@ func SilentExit(code int) error { return &exitError{code: code} }
 
 // errorLine is the exit point: it turns a run's error into the error line
 // (nil for a silent child exit) and the exit code. A message the runner
-// built from parts is built again with each typed name named back only
-// when known.mayEcho allows it; any other is the app's, the server's or a
-// library's (an error that is no *Error, a jq failure in it said in
-// jqReason's words) and has every value of the run replaced. Every line
-// has every secret replaced, whatever its shape.
+// built is built again from its parts, each foreign one cleaned and each
+// typed name named back only when known.mayEcho allows it; any other (an
+// *Error the app made or changed, any other error) is foreign text.
 func (inv *invocation) errorLine(err error) (*Error, int) {
 	var ce *exitError
 	if errors.As(err, &ce) {
@@ -228,26 +341,70 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 	}
 	var e *Error
 	if !errors.As(err, &e) {
-		e = foreign(commandspec.CodeAPIError, commandspec.ExitAPIError, libraryText(err))
+		e = foreign(commandspec.CodeAPIError, commandspec.ExitAPIError, err)
 	}
 	line := *e
 	k := inv.seen.known(inv.secretAnswerKeys(), inv.formatNames())
-	if line.own && line.format != "" {
-		line.Message = compose(line.format, k.named(line.parts))
+	said := line.said
+	if said.String() != line.Message {
+		said = theirs(line.Message)
 	}
-	line.Message = k.scrub(line.Message, line.own)
+	line.Message = k.say(said)
 	return &line, line.Exit
 }
 
-// libraryText is the message of an error that is no *Error: its text,
-// with a jq failure in it said in jqReason's words (gojq quotes values).
-func libraryText(err error) string {
-	msg := err.Error()
+// ownText is an error whose own text the runner wrote, from parts.
+type ownText interface {
+	error
+	ownText() text
+}
+
+// errorText is an error's text in parts: the runner's own where an error
+// in its chain says so (a jq failure in jqReason's words, a format's
+// reason, a transport failure), foreign around it. So an app's or a
+// library's words wrapped around a runner error stay foreign.
+func errorText(err error) text {
+	inner, said := runnerText(err)
+	if inner == nil {
+		return theirs(err.Error())
+	}
+	before, after, ok := strings.Cut(err.Error(), inner.Error())
+	if !ok {
+		return theirs(err.Error())
+	}
+	if before != "" {
+		said = theirs(before).then(said)
+	}
+	if after != "" {
+		said = said.then(theirs(after))
+	}
+	return said
+}
+
+// runnerText finds the first error of err's chain the runner wrote and
+// its text in parts; nil when there is none.
+func runnerText(err error) (error, text) {
+	var written ownText
+	if errors.As(err, &written) {
+		return written, written.ownText()
+	}
+	var reason *output.Reason
+	if errors.As(err, &reason) {
+		said := own(reason.Text)
+		if reason.Err != nil {
+			said = own(reason.Text + ": ").then(errorText(reason.Err))
+		}
+		return reason, said
+	}
 	var je *jqx.Error
 	if errors.As(err, &je) {
-		msg = strings.Replace(msg, je.Error(), "jq: "+jqReason(je).partText(), 1)
+		return je, text{format: "jq: %s", parts: []part{jqReason(je)}}
 	}
-	return msg
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return ue, netText(ue)
+	}
+	return nil, text{}
 }
 
 // writeErrorLine writes the error line: a short human line first when
@@ -277,19 +434,19 @@ func interrupted() *Error {
 }
 
 // underPrefix is err under a code and exit of the runner's, with the
-// runner's prefix before its message: an *Error keeps whether its message
-// is the runner's own; any other error's text is the app's or a
-// library's (scrubbed, a jq failure said in jqReason's words).
+// runner's prefix before its message.
 func underPrefix(code string, exit int, prefix specText, err error) *Error {
+	said := text{}
 	var e *Error
-	if errors.As(err, &e) {
-		out := &Error{Code: code, Exit: exit, Message: string(prefix) + e.Message, own: e.own, parts: e.parts}
-		if e.format != "" {
-			out.format = strings.ReplaceAll(string(prefix), "%", "%%") + e.format
-		}
-		return out
+	switch {
+	case !errors.As(err, &e):
+		said = errorText(err)
+	case e.said.String() == e.Message:
+		said = e.said
+	default:
+		said = theirs(e.Message)
 	}
-	return foreign(code, exit, string(prefix)+libraryText(err))
+	return saying(code, exit, own(string(prefix)).then(said))
 }
 
 // confirmRefused is an exit-10 error: a confirmation was not given.

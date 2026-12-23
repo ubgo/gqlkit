@@ -3,9 +3,14 @@ package commands
 import (
 	"errors"
 	"fmt"
+	"io"
+	"net"
+	"net/url"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -13,7 +18,7 @@ import (
 )
 
 // The error stage's translators (see errors.go for its contract): what a
-// library says (pflag, cobra, gojq) and what a person typed where a name
+// library says (pflag, cobra, gojq, net/http) and what a person typed where a name
 // goes, said from parts.
 
 // flagFailure is the usage error of pflag's refusal, from parts: pflag
@@ -315,4 +320,67 @@ func jqFailure(err error) specText {
 		return jqReason(je)
 	}
 	return "it failed (details not shown)"
+}
+
+// transportError is HTTPSender's transport failure in parts: the words
+// are the client's and the network's, the addresses the app's. It
+// unwraps to the original error, so a deadline stays a deadline.
+type transportError struct {
+	said text
+	err  error
+}
+
+func (e *transportError) Error() string { return e.said.String() }
+func (e *transportError) Unwrap() error { return e.err }
+func (e *transportError) ownText() text { return e.said }
+
+// transportFailure is the error of a request the client could not send or
+// whose answer it could not read: its own words ("failed to execute
+// request: "), then the cause as netText says it.
+func transportFailure(err error) error {
+	cause := errors.Unwrap(err)
+	if cause == nil {
+		return err
+	}
+	step, ok := strings.CutSuffix(err.Error(), cause.Error())
+	if !ok {
+		return err
+	}
+	return &transportError{said: own(step).then(netText(cause)), err: err}
+}
+
+// netText is what net/http and net say of a failed request, in parts. The
+// endpoint is its host alone: the whole URL Go quotes may hold a secret in
+// its user info, path (some gateways take a key there), query string and
+// fragment. A URL that does not parse is not shown at all. A cause none of
+// the known kinds is foreign.
+func netText(err error) text {
+	var number syscall.Errno
+	switch e := err.(type) {
+	case *url.Error:
+		u, perr := url.Parse(e.URL)
+		if perr != nil || u.Host == "" {
+			// The cause quotes the part that does not parse.
+			return own(e.Op + " the endpoint (not shown): it is not a URL")
+		}
+		where := hostText(u.Host)
+		return text{format: "%s \"%s\": ", parts: []part{specText(e.Op), where}}.then(netText(e.Err))
+	case *net.OpError:
+		out := own(e.Op)
+		if e.Net != "" {
+			out = out.then(own(" " + e.Net))
+		}
+		if e.Addr != nil {
+			out = out.then(text{format: " %s", parts: []part{hostText(e.Addr.String())}})
+		}
+		return out.then(own(": ")).then(netText(e.Err))
+	case *net.DNSError:
+		return text{format: "lookup %s: ", parts: []part{hostText(e.Name)}}.then(own(e.Err))
+	case *os.SyscallError:
+		return own(e.Syscall + ": ").then(netText(e.Err))
+	}
+	if errors.As(err, &number) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return own(err.Error())
+	}
+	return theirs(err.Error())
 }

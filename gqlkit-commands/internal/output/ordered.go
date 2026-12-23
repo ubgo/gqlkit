@@ -80,7 +80,7 @@ func Decode(raw []byte) (any, error) {
 		return nil, err
 	}
 	if _, err := dec.Token(); err != io.EOF {
-		return nil, fmt.Errorf("unexpected data after the JSON value")
+		return nil, reason("unexpected data after the JSON value")
 	}
 	return v, nil
 }

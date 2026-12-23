@@ -218,11 +218,14 @@ func TestScrubReplacesSeenValues(t *testing.T) {
 		"bad trk-secret-one here":             "bad (not shown) here",
 		"the shell style cannot":              "the shell style cannot",
 	} {
-		if got := k.scrub(msg, false); got != want {
+		if got := k.scrub(msg); got != want {
 			t.Errorf("scrub(%q) = %q, want %q", msg, got, want)
 		}
 	}
-	if got := k.scrub("own sk-live-abc and o_1", true); got != "own (not shown) and o_1" {
-		t.Errorf("a runner message keeps its parts but loses the secrets: %q", got)
+	// The runner's own words and names stay, a foreign part between them
+	// is cleaned.
+	said := own("order get ").then(text{format: "%s says ", parts: []part{specText("paid-late")}}).then(theirs("sk-live-abc and o_1"))
+	if got := k.say(said); got != "order get paid-late says (not shown) and (not shown)" {
+		t.Errorf("a message in parts: %q", got)
 	}
 }

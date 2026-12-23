@@ -74,7 +74,7 @@ func checkKey(style, key, from string) error {
 		if key == "" {
 			what = "a row's empty key"
 		}
-		return fmt.Errorf("%w: %s (%s) is not a name the %s style can write; use the json style", ErrUsage, what, source(from), style)
+		return &Reason{Kind: ErrUsage, Text: fmt.Sprintf("%s (%s) is not a name the %s style can write; use the json style", what, source(from), style)}
 	}
 	return nil
 }
@@ -113,7 +113,7 @@ func writeKeyValue(w io.Writer, data any, f commandspec.Format) error {
 	case commandspec.KVPlain:
 		for _, p := range pairs {
 			if strings.ContainsAny(p.v, "\r\n") {
-				return fmt.Errorf("%w: a row's value (%s) has a line break, which the plain style cannot hold; use the dotenv style", ErrUsage, source(f.Value))
+				return &Reason{Kind: ErrUsage, Text: fmt.Sprintf("a row's value (%s) has a line break, which the plain style cannot hold; use the dotenv style", source(f.Value))}
 			}
 			b.WriteString(p.k + "=" + p.v + "\n")
 		}

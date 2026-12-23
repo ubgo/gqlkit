@@ -273,7 +273,7 @@ The first line went to stderr; the server got the value. A server that cannot be
 
 ```console
 $ acme --host http://127.0.0.1:1 ping
-{"code":"unavailable","message":"failed to execute request: Post \"(not shown):1/query\": dial tcp (not shown):1: connect: connection refused","exit":8}
+{"code":"unavailable","message":"failed to execute request: Post \"(not shown):1\": dial tcp (not shown):1: connect: connection refused","exit":8}
 ```
 
 ## A secret argument

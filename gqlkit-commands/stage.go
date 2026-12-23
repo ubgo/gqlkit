@@ -467,9 +467,7 @@ func (s *stage) writeWith(data any, o output.Options) error {
 		return s.inv.noColumns(s.c)
 	}
 	if errors.Is(err, output.ErrUsage) {
-		// The output package's reason names fields and kinds; the error
-		// line replaces any value of the run in it.
-		return foreign(commandspec.CodeUsage, commandspec.ExitUsage, strings.TrimPrefix(err.Error(), output.ErrUsage.Error()+": "))
+		return foreign(commandspec.CodeUsage, commandspec.ExitUsage, err)
 	}
 	return err
 }

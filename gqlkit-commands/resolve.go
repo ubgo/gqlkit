@@ -70,7 +70,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 		if r.NotFound == "" {
 			return nil, failure(commandspec.CodeNotFound, commandspec.ExitNotFound, "nothing found for %s", specText(key))
 		}
-		return nil, foreign(commandspec.CodeNotFound, commandspec.ExitNotFound, fill(r.NotFound, uses))
+		return nil, notFound(r.NotFound, uses)
 	}
 	inv.resolved[key] = res[0]
 	return res[0], nil

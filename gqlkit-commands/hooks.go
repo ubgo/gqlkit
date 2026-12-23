@@ -120,5 +120,5 @@ func hookError(err error) error {
 	if errors.As(err, &e) {
 		return err
 	}
-	return foreign(commandspec.CodeHook, commandspec.ExitAPIError, libraryText(err))
+	return foreign(commandspec.CodeHook, commandspec.ExitAPIError, err)
 }

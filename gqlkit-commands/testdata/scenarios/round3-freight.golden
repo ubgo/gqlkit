@@ -294,7 +294,7 @@ $ freight ping
 host: http://ADDR/x?api_key=«urlkey»&
 exit: 8
 stderr:
-  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»/x\": dial tcp «closed»: connect: connection refused","exit":8}
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": dial tcp «closed»: connect: connection refused","exit":8}
 
 ## D8: nor its user info
 $ freight ping

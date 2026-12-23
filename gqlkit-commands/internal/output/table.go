@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"maps"
 	"slices"
@@ -95,7 +94,7 @@ func writeTable(w io.Writer, data any, o Options) error {
 			}
 			s, err := columnCell(c, row, o)
 			if err != nil {
-				return fmt.Errorf("%w: %w", ErrColumn, err)
+				return &Reason{Text: ErrColumn.Error(), Err: err, Kind: ErrColumn}
 			}
 			if c.Width > 0 && displayWidth.StringWidth(s) > c.Width {
 				s = displayWidth.Truncate(s, c.Width, "…")

@@ -101,6 +101,8 @@ func errorStageBypasses(fset *token.FileSet, files map[string]*ast.File) []strin
 				case *ast.CompositeLit:
 					if id, ok := n.Type.(*ast.Ident); ok && id.Name == "Error" {
 						at("builds an Error from its fields")
+					} else if ok && id.Name == "text" {
+						at("builds a message's text")
 					}
 				case *ast.SelectorExpr:
 					switch n.Sel.Name {
@@ -137,6 +139,10 @@ func errorStageBypasses(fset *token.FileSet, files map[string]*ast.File) []strin
 						}
 					}
 					switch callee {
+					case "own", "theirs", "saying":
+						if _, plain := n.Fun.(*ast.Ident); plain {
+							at(callee + " says what is the runner's text; only the error stage does")
+						}
 					case "specText", "joined":
 						if len(n.Args) > 0 && !specOrigin(n.Args[0], consts, specIdents[fn]) {
 							at(callee + " of something that is not a name from the list or the code")
@@ -278,6 +284,8 @@ func (inv *invocation) x(c *commandspec.Command, s string, err error) error {
 	e := usage("x")
 	e.Message = s
 	_ = specText(c.Name).field(specText(s))
+	_ = saying("usage", 2, own(s))
+	_ = text{format: s}
 	return fmt.Errorf("bad %s", s)
 }
 `
@@ -294,7 +302,7 @@ func (inv *invocation) x(c *commandspec.Command, s string, err error) error {
 	}
 	// specText(s) in field() is found twice: as a conversion and as a
 	// field path.
-	if want := 14; len(found) != want {
+	if want := 17; len(found) != want {
 		t.Errorf("the scan found %d of the %d bypasses:\n%s", len(found), want, strings.Join(found, "\n"))
 	}
 }

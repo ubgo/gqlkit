@@ -431,7 +431,7 @@ $ acme ping
 host: http://ADDR/query
 exit: 8
 stderr:
-  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»/query\": dial tcp «closed»: connect: connection refused","exit":8}
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»\": dial tcp «closed»: connect: connection refused","exit":8}
 
 ## ok: validation is 9
 $ acme api graphql --query '{ nope }'

@@ -9,11 +9,10 @@ import (
 func TestCode(t *testing.T) {
 	t.Parallel()
 	e := commandspec.Errors{
-		Exact:    map[string]int{"record.not_found": 5, "auth.api_key_refused": 4},
-		Prefix:   map[string]int{"auth.": 3, "auth.key.": 6},
-		Segment:  map[string]int{"rate_limited": 7},
-		HTTP:     map[string]int{"401": 3, "403": 4, "5xx": 8},
-		Messages: map[string]string{"x": "friendly: {message}"},
+		Exact:   map[string]int{"record.not_found": 5, "auth.api_key_refused": 4},
+		Prefix:  map[string]int{"auth.": 3, "auth.key.": 6},
+		Segment: map[string]int{"rate_limited": 7},
+		HTTP:    map[string]int{"401": 3, "403": 4, "5xx": 8},
 	}
 	for _, tc := range []struct {
 		name   string
@@ -35,8 +34,5 @@ func TestCode(t *testing.T) {
 		if got := Code(e, tc.code, tc.status); got != tc.want {
 			t.Errorf("%s: Code(%q, %d) = %d, want %d", tc.name, tc.code, tc.status, got, tc.want)
 		}
-	}
-	if got := Message(e, "x", "boom"); got != "friendly: boom" {
-		t.Errorf("Message = %q", got)
 	}
 }

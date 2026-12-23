@@ -91,6 +91,8 @@ type known struct {
 	// elsewhere is every value of stdin, files, prompts, secrets and
 	// answers.
 	elsewhere map[string]bool
+	// values is every value and piece of one, argv's included.
+	values map[string]bool
 }
 
 // known collects the run's values. secretKeys are the answer keys that
@@ -144,6 +146,8 @@ func (s *seen) known(secretKeys, names map[string]bool) known {
 	maps.Copy(k.elsewhere, secret)
 	maps.Copy(k.elsewhere, rest)
 	maps.Copy(typed, rest)
+	k.values = maps.Clone(typed)
+	maps.Copy(k.values, secret)
 	k.secret = valueForms(secret, nil)
 	k.other = valueForms(typed, secret)
 	return k
@@ -318,23 +322,62 @@ func walkLeaves(v any, fn func(string)) {
 // notShown stands for a value an error line leaves out.
 const notShown = "(not shown)"
 
-// scrub replaces in msg every secret wherever it stands (one shorter than
-// minSecretRun where it stands as a word), then, unless own (a message the
-// runner built from parts), every other value where it stands as a word
-// of its own: a value inside a longer run of letters and digits is left,
-// so a short value never cuts a word of the message. What a replacement
-// wrote is never searched again.
-func (k known) scrub(msg string, own bool) string {
-	for _, v := range k.secret {
-		msg = replaceValue(msg, v, len(v) >= minSecretRun)
+// say is a message with every foreign part cleaned and each typed name
+// that may not be named back replaced by its withheld form; the runner's
+// own words and names are as they are.
+func (k known) say(t text) string {
+	parts := slices.Clone(t.parts)
+	for i, p := range parts {
+		switch p := p.(type) {
+		case foreignPart:
+			parts[i] = specText(p.cleaned(k))
+		case typedName:
+			if slices.ContainsFunc(p.typedWords(), func(w string) bool { return !k.mayEcho(w, p.asValue()) }) {
+				parts[i] = p.withheld()
+			}
+		}
 	}
-	if own {
-		return msg
-	}
+	return compose(t.format, parts)
+}
+
+// scrub is foreign text without a value of the run: every secret is
+// replaced wherever it stands (one shorter than minSecretRun where it
+// stands as a word), then every other value where it stands as a word of
+// its own: a value inside a longer run of letters and digits is left, so a
+// short value never cuts a word of the message. What a replacement wrote
+// is never searched again.
+func (k known) scrub(msg string) string {
+	msg = k.hideSecrets(msg)
 	for _, v := range k.other {
 		msg = replaceValue(msg, v, false)
 	}
 	return msg
+}
+
+// hideSecrets is msg without a secret of the run.
+func (k known) hideSecrets(msg string) string {
+	for _, v := range k.secret {
+		msg = replaceValue(msg, v, len(v) >= minSecretRun)
+	}
+	return msg
+}
+
+// tokenShape is a text that is one token: a code, a field name, an id, a
+// host name.
+var tokenShape = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]*$`)
+
+// token is foreign text that is one token, or should be. It is judged
+// whole: a value that is only a part of it ("order" in "order.locked",
+// "1" in "127.0.0.1") leaves it readable, one that is all of it hides it.
+// Anything of another shape is scrubbed as a message is.
+func (k known) token(s string) string {
+	if !tokenShape.MatchString(s) {
+		return k.scrub(s)
+	}
+	if k.values[s] {
+		return notShown
+	}
+	return k.hideSecrets(s)
 }
 
 // replaceValue replaces v in msg outside the (not shown) already there:
@@ -376,20 +419,6 @@ func wordByte(s string, i int) bool {
 	}
 	c := s[i]
 	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= 0x80
-}
-
-// named is parts with each typed name that may not be named back replaced
-// by its withheld form.
-func (k known) named(parts []part) []part {
-	out := slices.Clone(parts)
-	for i, p := range out {
-		if t, ok := p.(typedName); ok && !slices.ContainsFunc(t.typedWords(), func(w string) bool { return !k.mayEcho(w, t.asValue()) }) {
-			continue
-		} else if ok {
-			out[i] = t.withheld()
-		}
-	}
-	return out
 }
 
 // typedName is a part that names back what a person typed where a name

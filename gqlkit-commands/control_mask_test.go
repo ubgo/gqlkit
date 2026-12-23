@@ -29,7 +29,7 @@ func TestControlCharactersMaskedWhole(t *testing.T) {
 		} {
 			for name, form := range forms {
 				msg := `could not handle {"id":"` + form + `"} today`
-				got := s.known(nil, nil).scrub(msg, false)
+				got := s.known(nil, nil).scrub(msg)
 				if got != `could not handle {"id":"(not shown)"} today` {
 					t.Errorf("%q from %s quoted %s: %q", v, from, name, got)
 				}

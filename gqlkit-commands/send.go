@@ -140,7 +140,7 @@ func (inv *invocation) sendError(err error) error {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return failure(commandspec.CodeUnavailable, commandspec.ExitUnavailable, "the request timed out")
 	}
-	return foreign(commandspec.CodeUnavailable, commandspec.ExitUnavailable, err.Error())
+	return foreign(commandspec.CodeUnavailable, commandspec.ExitUnavailable, err)
 }
 
 func nonNil(m map[string]any) map[string]any {
@@ -218,15 +218,7 @@ func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
 	if code == "" {
 		code = inv.list.Errors.Exits[strconv.Itoa(exit)]
 	}
-	msg := first.Message
-	if msg == "" {
-		msg = "the server answered HTTP " + strconv.Itoa(resp.Status)
-	}
-	// The server's message (or the list's for its code): the error line
-	// replaces any value of the run in it.
-	e := foreign(code, exit, errmap.Message(inv.list.Errors, code, msg))
-	e.Path, e.RequestID = first.Path, reqID
-	return e
+	return apiFailure(inv.list.Errors, code, exit, resp.Status, first, reqID)
 }
 
 // unwrap decodes the answer's data (ordered) and returns the root field's

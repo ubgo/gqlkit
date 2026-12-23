@@ -25,6 +25,33 @@ type Renderer func(w io.Writer, data any) error
 // ErrUsage marks an error the person caused (a value a format cannot hold).
 var ErrUsage = errors.New("usage")
 
+// Reason is a failure said in this package's words. Text names what the
+// settings name (a format, a style, a field, a path) and never a value of
+// the data: the runner's error line shows it as it is, and only what Err
+// says is cleaned of the run's values.
+type Reason struct {
+	Text string
+	// Err is what failed underneath, said after Text.
+	Err error
+	// Kind is the package's mark for errors.Is (ErrUsage, ErrColumn), if any.
+	Kind error
+}
+
+func (r *Reason) Error() string {
+	if r.Err == nil {
+		return r.Text
+	}
+	return r.Text + ": " + r.Err.Error()
+}
+
+func (r *Reason) Unwrap() error { return r.Err }
+
+// Is reports whether target is the reason's mark.
+func (r *Reason) Is(target error) bool { return r.Kind != nil && target == r.Kind }
+
+// reason is a Reason with a formatted text.
+func reason(format string, args ...any) error { return &Reason{Text: fmt.Sprintf(format, args...)} }
+
 // Options says how to write one answer.
 type Options struct {
 	// Format is the resolved format definition (kind and its settings).
@@ -75,21 +102,21 @@ func Write(w io.Writer, data any, o Options) error {
 	case commandspec.FormatTemplate:
 		t, err := template.New("output").Parse(o.Format.Text)
 		if err != nil {
-			return fmt.Errorf("template format: %w", err)
+			return &Reason{Text: "template format", Err: err}
 		}
 		return templateError(t.Execute(w, templateValue(Exact(data))))
 	case commandspec.FormatGo:
 		r, ok := o.Renderers[o.Format.Name]
 		if !ok {
-			return fmt.Errorf("output format %q is not registered (app.Format)", o.Format.Name)
+			return reason("output format %q is not registered (app.Format)", o.Format.Name)
 		}
 		if err := r(w, data); err != nil {
 			// The renderer's own text may quote the answer.
-			return fmt.Errorf("the %s format could not write the answer (its error is not shown: it may hold a value)", o.Format.Name)
+			return reason("the %s format could not write the answer (its error is not shown: it may hold a value)", o.Format.Name)
 		}
 		return nil
 	}
-	return fmt.Errorf("unknown output format kind %q", o.Format.Kind)
+	return reason("unknown output format kind %q", o.Format.Kind)
 }
 
 // templateValue gives a template numbers it can both print and compare,
@@ -247,19 +274,19 @@ func templateError(err error) error {
 	}
 	m := templateAt.FindStringSubmatch(err.Error())
 	if m == nil {
-		return errors.New("template format: it could not run over the answer (details not shown)")
+		return reason("template format: it could not run over the answer (details not shown)")
 	}
-	reason := "it could not run over the value there (details not shown)"
+	why := "it could not run over the value there (details not shown)"
 	if strings.HasPrefix(m[2], "range can't iterate over ") {
-		reason = "range can't iterate over the value there (details not shown)"
+		why = "range can't iterate over the value there (details not shown)"
 	}
 	for _, re := range templateSafe {
 		if re.MatchString(m[2]) {
-			reason = m[2]
+			why = m[2]
 		}
 	}
 	if name, _, ok := strings.Cut(m[2], ":"); ok && strings.HasPrefix(name, "error calling ") && !strings.ContainsAny(name, "\"'({[") {
-		reason = name + " (details not shown)"
+		why = name + " (details not shown)"
 	}
-	return fmt.Errorf("template format: at <%s>: %s", m[1], reason)
+	return reason("template format: at <%s>: %s", m[1], why)
 }
