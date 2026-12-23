@@ -401,5 +401,5 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 		// its handler calls asks nothing.
 		out.Set("confirm", inv.question)
 	}
-	return output.WriteJSONLine(inv.app.out, out)
+	return output.WriteShownJSON(inv.app.out, out)
 }

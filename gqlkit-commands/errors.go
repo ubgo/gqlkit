@@ -442,7 +442,7 @@ func (a *App) writeErrorLine(e *Error, human bool) {
 		if human {
 			_, _ = fmt.Fprintf(w, "%s: %s\n", a.root.Name(), output.Printable(e.Message))
 		}
-		_ = output.WriteJSONLine(w, e)
+		_ = output.WriteShownJSON(w, e)
 	})
 }
 

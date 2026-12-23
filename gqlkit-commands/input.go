@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"golang.org/x/term"
 )
@@ -214,7 +215,11 @@ func (inv *invocation) endLine() {
 	inv.app.toStderr(func(w io.Writer) { _, _ = fmt.Fprintln(w) })
 }
 
+// ask writes a question on the terminal. Its text may hold what the person
+// or the API gave (Ctx.Confirm("Delete " + id + "?")), so no character in it
+// acts on the terminal.
 func (inv *invocation) ask(prompt string) {
+	prompt = output.VisibleText(prompt)
 	inv.app.toStderr(func(w io.Writer) { _, _ = fmt.Fprint(w, prompt+" ") })
 }
 

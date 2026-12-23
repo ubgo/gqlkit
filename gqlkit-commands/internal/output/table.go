@@ -157,6 +157,35 @@ func Printable(s string) string {
 	}, s)
 }
 
+// Visible is a value in a question on a terminal, with each character that
+// could act on the terminal, end the line or turn the text around written as
+// its Go escape (\x1b, \r, \u202e): the person must see that it is there, as
+// the question asks about this value and no other.
+func Visible(s string) string { return visible(s, "") }
+
+// VisibleText is Visible of a whole question, whose own line breaks and tabs
+// stay.
+func VisibleText(s string) string { return visible(s, "\n\t") }
+
+func visible(s, keep string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if !strings.ContainsRune(keep, r) && (unicode.IsControl(r) || turns(r)) {
+			q := strconv.QuoteRuneToASCII(r)
+			b.WriteString(q[1 : len(q)-1])
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+// turns reports whether r changes the direction of the text around it, or
+// starts a new line or paragraph.
+func turns(r rune) bool {
+	return r >= '\u202a' && r <= '\u202e' || r >= '\u2066' && r <= '\u2069' || r == '\u2028' || r == '\u2029'
+}
+
 // columnCell is one cell: the column's Go function over the row, else its
 // jq path, several results joined with commas.
 func columnCell(c commandspec.Column, row any, o Options) (string, error) {

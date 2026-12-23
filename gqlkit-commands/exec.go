@@ -410,13 +410,13 @@ func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, 
 		return confirmRefused("%s%s asks for the value of %s typed back; run it on a terminal.", yes, specText(c.Name), label)
 	}
 	// The typed line loses the spaces around it, so the value does too;
-	// a value of two lines cannot be typed on one.
+	// one with a line break or a control character cannot be typed.
 	typed := strings.TrimSpace(want)
-	if strings.ContainsAny(typed, "\r\n") {
+	if output.Visible(typed) != typed {
 		if !mounted {
-			return confirmRefused("%s cannot be typed on one line, and the confirm flag is off; %s", label, inv.unsent())
+			return confirmRefused("%s cannot be typed (it holds a line break or a control character), and the confirm flag is off; %s", label, inv.unsent())
 		}
-		return confirmRefused("%s cannot be typed on one line; pass %s with its value; %s", label, specText(flag), inv.unsent())
+		return confirmRefused("%s cannot be typed (it holds a line break or a control character); pass %s with its value; %s", label, specText(flag), inv.unsent())
 	}
 	ans, err := inv.promptLine(msg + "\nType " + typed + " to confirm:")
 	if err != nil {
