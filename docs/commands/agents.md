@@ -29,7 +29,7 @@ The examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acm
 - Pass `--yes` to commands that ask; without it they exit 10 and send nothing. One whose confirmation has a `match` takes `--confirm <value>` instead. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) every command accepts `-y`.
 - Read stdout as JSON (NDJSON with `--all`), and stderr's last line as the JSON error.
 - Branch on the [exit code](#exit-codes), not the message.
-- Run `describe --json` once to learn every command.
+- Run `describe --json` to learn every command.
 - Use `--dry-run` to see the request before a change.
 
 ## It never waits for input
@@ -41,7 +41,7 @@ $ acme echo < /dev/null
 {"code":"usage","message":"no terminal to ask for the message; pass it with --message-stdin","exit":2}
 ```
 
-A command that asks for confirmation sends nothing and exits 10 without `--yes`:
+A command that asks sends nothing and exits 10 without `--yes`:
 
 ```console
 $ acme todo delete 1 < /dev/null
@@ -52,7 +52,7 @@ No colour or spinner in a pipe.
 
 ## Output is stable JSON
 
-When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the schema's field names and the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
+When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the schema's field names, the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
 
 With `--all`, a [paged](paging.md) list prints one JSON object per line (NDJSON); `--limit N` stops after N items:
 
@@ -72,15 +72,15 @@ $ acme fail --code todo.NOT_FOUND
 {"code":"todo.NOT_FOUND","message":"fail called","exit":5,"path":["fail"]}
 ```
 
-A terminal first gets `acme: fail called`. No error holds a variable, request body, answer value or secret, whatever its shape: it shows as `(not shown)`. Command-line mistakes are exit 2 and name the flag or command, an unknown one only when no value of the run is that word:
+A terminal first gets `acme: fail called`. No error holds a variable, request body, answer value or secret: it shows as `(not shown)`. Command-line mistakes are exit 2 and name the flag or command, an unknown one only when no value of the run is that word:
 
 ```console
 $ acme ping "--bogus-flag secretvalue"
 {"code":"usage","message":"unknown flag: --bogus-flag","exit":2}
 $ acme todo get 1 2 extra
 {"code":"usage","message":"todo get takes 1 argument(s), got 3","exit":2}
-$ acme todo lst
-{"code":"usage","message":"unknown command \"lst\" for acme todo; run `acme todo --help` to list them","exit":2}
+$ acme todo creat --text hello
+{"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
 ```
 
 With `commands.HTTPSender` a proxy's non-GraphQL error keeps its code and message. A panic in the app's code is exit 1, code `internal`, without its stack. A custom command running another program may end with its exit code and no JSON line.
@@ -93,7 +93,7 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 |---|---|---|---|
 | 0 | `ok` | Success. | Read stdout. |
 | 1 | `api_error` | The API refused the request, or the answer is not GraphQL. Also code `hook_failed` (an app hook failed) and `internal` (an app bug). | Read `message`. |
-| 2 | `usage` | A bad command line, a missing value, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
+| 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
 | 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |
 | 5 | `not_found` | A mapped code, a lookup that found nothing, or a query for a single object answered `null`. | Treat as absent. |
@@ -125,7 +125,7 @@ COMMAND can be any mounted command: a group (`kind` `group`, with `runs` naming 
 
 ## llms.txt
 
-The generator writes `llms.txt` beside the command list, and `describe --llms` prints it: the translation flags (one with no note is on every command listed), every visible command (and `api graphql`) with its flags, its scoped runner flags and examples, the output and error rules and the exit codes. The start of the example's page:
+The generator writes `llms.txt` beside the command list, and `describe --llms` prints it: the translation flags (one with no note is on every command listed), every visible command (and `api graphql`) with its flags, scoped runner flags and examples, the output and error rules, the exit codes. The start of the example's page:
 
 ```console
 $ acme describe --llms | head -n 7
@@ -148,7 +148,7 @@ Publish the generated `cmdlist/llms.txt` with the binary; an agent with the bina
 
 `--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`, not even for lookups. Secret variables are redacted; `confirm` holds the question a command would ask. URL and headers are not shown.
 
-Each lookup a real run would send (a value's fallback, a `commands.Query` lookup in the app's `Value`, a list lookup) is listed under `lookups` with its `document`; the variable it fills carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
+Each lookup a real run sends (a value's fallback, a `commands.Query` lookup in `Value`, a list lookup) is under `lookups`, with its `document`; the variable it fills carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 
 ```console
 $ acme todo complete-all --dry-run
@@ -183,7 +183,7 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` repeats (each name once; text for a `String` or `ID` variable, else JSON if it parses); a secret argument's takes `--var-stdin NAME`. `--file` reads it from a file or `-`. It asks nothing: a mutation runs unconfirmed.
+`--var NAME=VALUE` repeats (each name once; text for a `String` or `ID` variable, else JSON if it parses; built-in and input types are checked); a secret argument's takes `--var-stdin NAME`. `--file` reads it from a file or `-`. It asks nothing: a mutation runs unconfirmed.
 
 An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 

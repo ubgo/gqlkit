@@ -45,6 +45,9 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		}
 		vars[k] = x
 	}
+	if err := inv.admitVarTypes(q, vars, specText("--"+commandspec.APIFlagVar)); err != nil {
+		return nil, err
+	}
 	if !fromStdin {
 		return vars, nil
 	}
@@ -62,8 +65,50 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	if strings.TrimSpace(text) == "" {
 		return nil, usage("--%s read nothing (or only spaces); give the variable's value on stdin", specText(commandspec.APIFlagVarStdin))
 	}
-	vars[stdinVar] = varValue(q, stdinVar, text)
+	stdinVars := map[string]any{stdinVar: varValue(q, stdinVar, text)}
+	if err := inv.admitVarTypes(q, stdinVars, specText("--"+commandspec.APIFlagVarStdin)); err != nil {
+		return nil, err
+	}
+	vars[stdinVar] = stdinVars[stdinVar]
 	return vars, nil
+}
+
+// varKinds are the kinds of GraphQL's built-in scalars, as a variable of
+// that type is read.
+var varKinds = map[string]string{"String": commandspec.ArgString, idType: commandspec.ArgString, intType: commandspec.ArgInt, "Float": commandspec.ArgFloat, "Boolean": commandspec.ArgBool}
+
+// admitVarTypes admits each of vars whose type the document declares as
+// a built-in scalar or an input object of List.Inputs (or a list of one)
+// as a field of that type is admitted (admitTyped): an Int past 32 bits,
+// a value of the wrong kind or a field the input type does not have is
+// exit 2 before sending, label naming the flag. A variable of another
+// type (an enum, a custom scalar) is the server's to check.
+func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, label specText) error {
+	if q == nil {
+		return nil
+	}
+	for _, k := range sortedKeys(vars) {
+		for _, op := range q.Operations {
+			vd := op.VariableDefinitions.ForName(k)
+			if vd == nil {
+				continue
+			}
+			name, typ := vd.Type.Name(), vd.Type.String()
+			var f *commandspec.InputField
+			if kind, ok := varKinds[name]; ok {
+				f = &commandspec.InputField{Name: k, Type: typ, Kind: kind}
+			} else if inv.list.Inputs[name] == nil {
+				continue
+			}
+			n, err := inv.admitTyped(f, typ, vars[k], label)
+			if err != nil {
+				return err
+			}
+			vars[k] = n
+			break
+		}
+	}
+	return nil
 }
 
 // varValue is api graphql's value of variable name from its text: text

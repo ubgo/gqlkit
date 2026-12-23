@@ -3,7 +3,6 @@ package commands
 import (
 	"encoding/json"
 	"math"
-	"math/big"
 	"reflect"
 	"strconv"
 	"strings"
@@ -28,7 +27,9 @@ import (
 //     comes in. An empty or blank required secret or required ID is
 //     refused, by every way.
 //   - admitCall checks a call's variables once they are gathered: every
-//     input-object field as its flag would be, required arguments and
+//     input object's JSON against its type in List.Inputs at every depth
+//     (admitInputs: an unknown field is refused, each value admitted as
+//     its field's type), every input-object field as its flag would be, required arguments and
 //     fields at every depth, null items where a list takes none, and a
 //     page size below 1.
 //   - admitArgv refuses a secret given on the command line before anything
@@ -38,7 +39,9 @@ import (
 //     way); admitVars reads api graphql's --var NAME=VALUE and
 //     --var-stdin NAME (text where the document declares the variable a
 //     String or ID, else JSON when it parses, else text; a variable passed
-//     to a secret argument of the list only from stdin); admitSelect
+//     to a secret argument of the list only from stdin; one the document
+//     declares a built-in scalar or an input object of List.Inputs is
+//     admitted as a field of that type, admitVarTypes); admitSelect
 //     checks --select is the contents of one selection set.
 //   - A replaced or wrapped command's words and variables go through the
 //     same checks as the generated command's, before its Go code runs
@@ -209,7 +212,7 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		if !ok {
 			return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 		}
-		return v, nil
+		return v, intRange(a, v, label)
 	case commandspec.ArgEnum:
 		if ch, ok := matchChoice(a.Choices, s, commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)); ok {
 			return ch, nil
@@ -283,6 +286,11 @@ func matchChoice(choices []string, s string, fold bool) (string, bool) {
 
 // notAChoice refuses a value outside an argument's or a flag's choices.
 func notAChoice(label specText, choices []string) error {
+	choices, more := commandspec.ShownChoices(choices)
+	if more > 0 {
+		// The words of commandspec.ChoicesMore, as help says them.
+		return usage("%s must be one of %s, ... (%s more; shell completion or describe --json lists them all)", label, joined(choices, ", "), figure(more))
+	}
 	return usage("%s must be one of %s", label, joined(choices, ", "))
 }
 
@@ -410,125 +418,6 @@ func (inv *invocation) admitData(a *commandspec.Arg, v any, label specText) (any
 		out = append(out, n)
 	}
 	return out, nil
-}
-
-// admitDataItem is admitData of one value of the argument's kind.
-func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) (any, error) {
-	if a.File || a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject {
-		// A file argument's text, given as data, is the text; JSON is
-		// sent as it is (an input object's fields are checked by field).
-		return v, nil
-	}
-	if s, ok := v.(string); ok {
-		return inv.admitWord(a, s, label)
-	}
-	switch a.Kind {
-	case commandspec.ArgInt:
-		if n, ok := wholeNumber(v); ok {
-			return n, nil
-		}
-		if n, ok := bigWhole(v); ok {
-			return n, nil
-		}
-		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
-	case commandspec.ArgFloat:
-		if f, ok := anyNumber(v); ok {
-			if n, isNum := v.(json.Number); isNum {
-				return n, nil // exact, as given
-			}
-			return f, nil
-		}
-		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
-	case commandspec.ArgBool:
-		if b, ok := v.(bool); ok {
-			return b, nil
-		}
-		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
-	case commandspec.ArgEnum:
-		return nil, notAChoice(label, a.Choices)
-	case commandspec.ArgTime, commandspec.ArgDate:
-		text := "" // no time: admitWhen gives its own error
-		if t, ok := v.(time.Time); ok {
-			text = t.Format(time.RFC3339Nano)
-		}
-		return inv.admitWhen(label, text, a.Kind)
-	}
-	if len(a.Choices) > 0 {
-		return nil, notAChoice(label, a.Choices)
-	}
-	return v, nil // an ID or a string given as a number: sent as it is
-}
-
-// wholeNumber is v as an int64 when it is a whole number that fits one.
-func wholeNumber(v any) (int64, bool) {
-	switch n := v.(type) {
-	case json.Number:
-		i, err := n.Int64()
-		return i, err == nil
-	case *big.Int:
-		return n.Int64(), n.IsInt64()
-	case float32, float64:
-		f := reflect.ValueOf(n).Float()
-		if f != math.Trunc(f) || math.IsInf(f, 0) || f < math.MinInt64 || f >= math.MaxInt64 {
-			return 0, false
-		}
-		return int64(f), true
-	}
-	rv := reflect.ValueOf(v)
-	switch rv.Kind() {
-	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		return rv.Int(), true
-	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		if rv.Uint() > math.MaxInt64 {
-			return 0, false
-		}
-		return int64(rv.Uint()), true
-	}
-	return 0, false
-}
-
-// bigWhole is a whole number past int64 (a BigInt scalar mapped to
-// ArgInt) as the exact JSON number to send; the scalar's own range is the
-// server's to check. ok is false for anything but a whole number.
-func bigWhole(v any) (json.Number, bool) {
-	var i *big.Int
-	switch n := v.(type) {
-	case string:
-		i, _ = new(big.Int).SetString(strings.TrimSpace(n), 10)
-	case json.Number:
-		i, _ = new(big.Int).SetString(n.String(), 10)
-	case *big.Int:
-		i = n
-	}
-	if i == nil {
-		return "", false
-	}
-	return json.Number(i.String()), true
-}
-
-// anyNumber is v as a finite float64 when it is a number.
-func anyNumber(v any) (float64, bool) {
-	var f float64
-	switch n := v.(type) {
-	case json.Number:
-		x, err := n.Float64()
-		if err != nil {
-			return 0, false
-		}
-		f = x
-	case *big.Int:
-		f, _ = new(big.Float).SetInt(n).Float64()
-	default:
-		if i, ok := wholeNumber(v); ok {
-			return float64(i), true
-		}
-		rv := reflect.ValueOf(v)
-		if rv.Kind() != reflect.Float32 && rv.Kind() != reflect.Float64 {
-			return 0, false
-		}
-		f = rv.Float()
-	}
-	return f, !math.IsNaN(f) && !math.IsInf(f, 0)
 }
 
 // asList is any Go slice or array as []any ([]string from a handler,

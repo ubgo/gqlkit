@@ -44,6 +44,7 @@ var specIdents = map[string][]string{
 	"wrongShape":    {"path", "kind"}, // a Paging path; the kind is the pager's constant word
 	"resolve":       {"key"},          // the list's Arguments key of a resolver
 	"jsonHint":      {"n"},            // the mounted name of the output flag
+	"admitObject":   {"name"},         // an input object type's name: a List.Inputs key
 }
 
 // partBuilders are the calls whose format is a runner message's: the

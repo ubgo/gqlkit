@@ -88,7 +88,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 
 | `InputObjects` field | Default | Meaning |
 |---|---|---|
-| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects and lists of objects go through the whole-object flag, checked before sending (`Arg.Needs`, `Arg.NonNullItems`); a field with a flag is checked as that flag in the JSON, required wherever its object goes. `commandspec.Ptr(0)` leaves only that flag. |
+| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects and lists of objects go through the whole-object flag, checked before sending (`Arg.Needs`, `Arg.NonNullItems`); every field of the JSON is checked as its type ([`Inputs`](#list-wide-settings)), a required one wherever its object goes. `commandspec.Ptr(0)` leaves only that flag. |
 | `Prefix bool` | false | Put the argument's name before every field's flag (`--input-title`). Without it a field has the prefix only where its flag would clash. |
 | `WholeFlag string` | `<arg>-json` | The flag that takes the whole object as JSON; `<arg>` is the argument's flag name. |
 
@@ -190,7 +190,7 @@ Every field is written into the generated code.
 | `SelectPlaceholder` | the item selection | What `--select` replaces; set with `m.Select`. |
 | `Args` | one per argument | See [argument fields](#argument-fields). |
 | `Values` | values its arguments use | Values the command reads (their flags are added). |
-| `Confirm` | nil | `&commandspec.Confirm{Message: "Delete todo {id}?"}` asks before running (default question `Run <command>?`). `When` (jq over the variables and defaults; failing when run is exit 1, `internal`) or `If` (a Go `func(vars map[string]any) bool`, wins) asks only when true. `{name}`: [placeholders](hooks.md#step-5--ask-before-data-is-lost). `Match: "id"` asks for that argument's value typed back; `--yes` does not skip it, `--confirm <value>` answers it without a terminal (a string, int or enum; not secret, a list or a file). |
+| `Confirm` | nil | `&commandspec.Confirm{Message: "Delete todo {id}?"}` asks before running (default `Run <command>?`). `When` (jq over the variables and defaults; failing when run is exit 1, `internal`) or `If` (a Go `func(vars map[string]any) bool`, wins) asks only when true. `{name}`: [placeholders](hooks.md#step-5--ask-before-data-is-lost). `Match: "id"` asks for that argument's value typed back; `--yes` does not skip it, `--confirm <value>` answers it without a terminal (a string, int or enum; not secret, a list or a file). |
 | `Output` | default columns for a list of objects | `Default` (format), `FormatFlag` and `FormatShort` (an extra flag that sets `-o`), `Formats` (allowed names), `Define` (formats for this command only), `Columns`, `From` (jq to the list a table shows). |
 | `Secrets` | `mask` | `commandspec.SecretsMask` or `SecretsShow` for this command's secret answer fields. |
 | `SecretPaths`, `SecretWhen`, `SelectSecrets` | computed after the hooks | From `m.Secrets`. |
@@ -210,13 +210,13 @@ Every field is written into the generated code.
 | `Var`, `Field` | the variable and the input field path | Where the value goes. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
 | `Required` | non-null with no default | Missing: exit 2. Help says "required" only when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`) it means the object must be sent, by that flag or its field flags ("required: this flag or its field flags"); it is set only when no required field flag already says so. |
-| `Needs` | the required fields no flag of their own gives | On a whole-object or JSON argument: paths with `[]` per list level (`parts`, `owner.name`, `phones[].number`), at every depth, checked wherever the parent is sent. A call lacking one is exit 2 before sending, naming where and the flag (`needs input.phones[1].number: give it in --input-json`); help, `describe --json` (`needs`) and `llms.txt` say "must hold ...". Not an object a required field flag already sends. A type inside itself is checked once; past 64 paths, the server checks. |
+| `Needs` | the required fields no flag of their own gives | On a whole-object or JSON argument: paths with `[]` per list level (`parts`, `owner.name`, `phones[].number`), at every depth, checked wherever the parent is sent. A call lacking one is exit 2 before sending, naming it and the flag (`needs input.phones[1].number: give it in --input-json`); help, `describe --json` and `llms.txt` say "must hold ...". Not an object a required field flag already sends. A type inside itself is checked once; past 64 paths, the server checks. |
 | `NonNullItems` | lists taking no null items | As `Needs` (`shelves[]`); a `null` item: exit 2. |
 | `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`). A default on a `Required` argument is always sent. |
 | `Choices` | enum values | Allowed values. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` means no flag. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
-| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a single, non-positional string, JSON or input-object argument. A whole input object is marked with `c.Whole("input").Secret = true`: its JSON comes only from `--input-json-stdin`, its field flags are dropped (with a note) and its required fields join `Needs`. An input object with a secret field (`c.Arg("input.password").Secret = true`) refuses inline JSON that holds that field: `--input-json -` (stdin) or a file gives it, or the field's own `--password-stdin`. |
+| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a single, non-positional string, JSON or input-object argument. A whole input object is marked with `c.Whole("input").Secret = true`: its JSON comes only from `--input-json-stdin`, its field flags are dropped (with a note) and its required fields join `Needs`. An input object with a secret field (`c.Arg("input.password").Secret = true`) refuses that field in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
 | `File` | false | The flag takes a path (`-` for stdin) and sends the file's text. |
 | `Bool` | nil | A bool flag mapped to two strings: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
 | `Invert` | nil | A bool flag that sends the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
@@ -238,6 +238,7 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `Groups` | none | Group aliases: `map[string][]string{"var": {"vars"}}`. |
 | `GroupSummaries` | "Commands for <word>" | A group's line in help, `describe` and `llms.txt`: `map[string]string{"var": "Read and set variables"}`. |
 | `ListVerb` | `""` (`list`) | The verb a bare group (`acme todo`) runs. |
+| `Inputs` | from the schema | Input object types the arguments reach, with their fields: their JSON is checked at every depth. |
 | `Flags.Lists.Comma` | `enums` | A list flag repeats (`--tag a --tag b`); which also split at commas: `enums`, `all`, `none`. |
 | `Flags.Enums.CaseInsensitive` | true | `--role admin` is `ADMIN`. |
 | `Flags.Time.Relative` | true | Time and date arguments take ages: `7d` ago, `+7d` ahead. |
@@ -272,7 +273,7 @@ Values (`m.Values`, filled with `m.Fill` and `m.FillAll`, from a flag, a `Defaul
 
 ## Secrets
 
-Secret arguments are under [argument fields](#argument-fields) (`Secret`). The summary hints at input objects whose fields look secret (`password`, `apiKey`, a `value` of a type so named, or a plain field (not an id) or a `value`'s type whose description calls it a secret) and that only the JSON flag would carry. Secret answer fields (`m.Secrets.Fields`, per row with `m.Secrets.When`), the mask, `--show-secrets`, `SecretsShow` and the app's mask mode are in [Output and secrets](output.md#step-7--mark-secret-answer-fields); what agents can rely on is in [Agents and scripts](agents.md#secrets).
+Secret arguments: [argument fields](#argument-fields) (`Secret`). The summary hints at input objects whose fields look secret (`password`, `apiKey`, a `value` of a type so named, or a plain field (not an id) or a `value`'s type whose description calls it a secret) and that only the JSON flag would carry. Secret answer fields and the mask are in [Output and secrets](output.md#step-7--mark-secret-answer-fields); what agents rely on, in [Agents and scripts](agents.md#secrets).
 
 ## Paging
 
@@ -337,7 +338,7 @@ A template that fails, or writes Go that does not parse, fails generation.
 
 ## The generated code
 
-`Output/commands_gen.go` holds one function, `List() *commandspec.List`, which builds a new list on each call: every setting with its defaults filled in and one `&commandspec.Command{...}` per command. Beside it is `Output/llms.txt` (when `App.Name` and `Agents.LlmsTxt` are set). [The freshness test](runner.md#the-start-up-check-and-the-freshness-test) keeps both current.
+`Output/commands_gen.go` holds one function, `List() *commandspec.List`, which builds a new list on each call: every setting with its defaults and one `&commandspec.Command{...}` per command. Beside it is `Output/llms.txt` (when `App.Name` and `Agents.LlmsTxt` are set). [The freshness test](runner.md#the-start-up-check-and-the-freshness-test) keeps both current.
 
 ## The summary
 
@@ -402,10 +403,10 @@ not paged (fetched once, as the server answers):
 hints (nothing changed; a hook can switch these on):
   reset-demo: resetDemo looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
 $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
-80:				NoFlags: []string{"jq", "json"},
-89:				Hidden:   true,
-125:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-251:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
+81:				NoFlags: []string{"jq", "json"},
+90:				Hidden:   true,
+126:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
+252:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
 Every setting a hook made is a plain field there; a Go function (`shape.ForcedDelete`) is an import. `go run ./gen -bare` summarises the config before any hook.

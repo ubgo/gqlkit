@@ -80,7 +80,7 @@ type Query { find(filter: JSON, near: Float): Boolean! }
 	const id = "9007199254740993"
 	for _, args := range [][]string{
 		{"find", "--filter", `{"id":` + id + `}`},
-		{"api", "graphql", "--query", "query($id: Int){find(filter: $id)}", "--var", "id=" + id},
+		{"api", "graphql", "--query", "query($id: JSON){find(filter: $id)}", "--var", "id=" + id},
 	} {
 		e := newEnv(t, list)
 		e.fake.on("find", "true")

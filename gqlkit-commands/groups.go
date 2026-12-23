@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -139,6 +140,10 @@ func groupsRefuseArgs(c *cobra.Command) {
 		groupsRefuseArgs(sub)
 	}
 	if c.HasParent() && c.HasSubCommands() && c.RunE == nil && c.Run == nil {
+		if c.Annotations == nil {
+			c.Annotations = map[string]string{}
+		}
+		c.Annotations[refusesWords] = "yes"
 		c.Args = cobra.ArbitraryArgs
 		c.RunE = func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
@@ -147,6 +152,76 @@ func groupsRefuseArgs(c *cobra.Command) {
 			return cmd.Help()
 		}
 	}
+}
+
+// refusesWords is the annotation groupsRefuseArgs puts on a group whose
+// run it set: a word under it is an unknown command.
+const refusesWords = "gqlkit-commands/refuses-words"
+
+// unknownVerb refuses a word that a group does not know (`todo creat
+// --text hello`) before cobra reads any flag: the group's own flags (its
+// list command's, when the bare group runs one) are not the ones the
+// person meant, so "unknown flag --text" would send them to the wrong
+// command. It applies to the list's groups and to every group
+// groupsRefuseArgs gave a run (the runner's api, cobra's completion, the
+// app's own); a group of the app's with a run of its own, and the root
+// (cobra refuses its unknown words first), are left alone. cmd is the
+// group of a refused word.
+func (inv *invocation) unknownVerb(root *cobra.Command, args []string) (*cobra.Command, error) {
+	if len(args) > 0 && (args[0] == cobra.ShellCompRequestCmd || args[0] == cobra.ShellCompNoDescRequestCmd) {
+		return nil, nil
+	}
+	g, rest, err := root.Find(args)
+	if err != nil || g == nil || g == root || !g.HasSubCommands() || !inv.ours[g] && g.Annotations[refusesWords] == "" {
+		return nil, nil
+	}
+	if w := firstWord(g, rest); w != "" {
+		return g, unknownCommand(specText(g.CommandPath()), userWord(w))
+	}
+	return nil, nil
+}
+
+// firstWord is the first word of args that is no flag and no flag's
+// value, read the way cobra finds a command's words: a flag of c that is
+// not a switch takes the next word, and so does a flag c does not have;
+// "--" ends the search.
+func firstWord(c *cobra.Command, args []string) string {
+	c.InitDefaultHelpFlag()
+	takesValue := func(f *pflag.Flag) bool { return f == nil || f.NoOptDefVal == "" }
+	for i := 0; i < len(args); i++ {
+		s := args[i]
+		switch {
+		case s == "--":
+			return ""
+		case strings.HasPrefix(s, "--"):
+			if !strings.Contains(s, "=") && takesValue(lookupFlag(c, s[2:], "")) {
+				i++
+			}
+		case strings.HasPrefix(s, "-"):
+			if len(s) == 2 && takesValue(lookupFlag(c, "", s[1:])) {
+				i++
+			}
+		default:
+			return s
+		}
+	}
+	return ""
+}
+
+// lookupFlag is c's flag of a name or a short form, its own or inherited.
+func lookupFlag(c *cobra.Command, name, short string) *pflag.Flag {
+	for _, fs := range []*pflag.FlagSet{c.Flags(), c.InheritedFlags()} {
+		if name != "" {
+			if f := fs.Lookup(name); f != nil {
+				return f
+			}
+			continue
+		}
+		if f := fs.ShorthandLookup(short); f != nil {
+			return f
+		}
+	}
+	return nil
 }
 
 // hideEmptyGroups hides each group of the list whose every command is

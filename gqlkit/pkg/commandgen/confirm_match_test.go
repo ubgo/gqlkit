@@ -20,7 +20,7 @@ type Mutation {
 func TestConfirmMatchChecked(t *testing.T) {
 	t.Parallel()
 	for match, want := range map[string]string{
-		"nope":  `Confirm.Match: the command has no argument named "nope"`,
+		"nope":  `Confirm.Match: no argument nope; the command has id, name`,
 		"pin":   "argument pin is secret",
 		"ids":   "argument ids is a list",
 		"force": "argument force is bool",

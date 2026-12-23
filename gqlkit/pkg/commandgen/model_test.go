@@ -172,7 +172,7 @@ func TestHookChecks(t *testing.T) {
 		{"long short", on("setVariable", func(_ *Model, c *commandspec.Command) error { c.Arg("key").Short = "kk"; return nil }), "must be one letter"},
 		{"bad document", on("variable", func(_ *Model, c *commandspec.Command) error { c.Document = "query { nope }"; return nil }), "invalid document"},
 		{"unknown runner flag", on("variable", func(_ *Model, c *commandspec.Command) error { c.NoFlags = []string{"verbose"}; return nil }), "NoFlags"},
-		{"fill a missing argument", on("variable", func(m *Model, c *commandspec.Command) error { return m.Fill(c, "nope", "x") }), `no argument "nope"`},
+		{"fill a missing argument", on("variable", func(m *Model, c *commandspec.Command) error { return m.Fill(c, "nope", "x") }), `no argument nope; the command has `},
 		{"secret list", on("setVariable", func(_ *Model, c *commandspec.Command) error {
 			c.Arg("token").Secret, c.Arg("token").List = true, true
 			return nil
@@ -315,7 +315,7 @@ func TestEditNamesAMissingField(t *testing.T) {
 		{"Rename", func(m *Model) error { return m.Rename("thng", "x") }, `no command for the field "thng"`},
 		{"Edit's own error", func(m *Model) error {
 			return m.Edit("thing", func(c *commandspec.Command) error { return m.Positional(c, "nope") })
-		}, `Edit thing: Positional thing get: "nope"`},
+		}, `Edit thing: Positional thing get: no argument nope; the command has id`},
 		{"Page", func(m *Model) error { return m.Page(m.Field("thng"), commandspec.PagingSpec{}) }, "Page: no such command"},
 		{"Positional", func(m *Model) error { return m.Positional(m.Field("thng"), "id") }, "Positional: no such command"},
 		{"Fill", func(m *Model) error { return m.Fill(m.Field("thng"), "id", "id") }, "Fill: no such command"},

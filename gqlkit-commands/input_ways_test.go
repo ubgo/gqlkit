@@ -380,22 +380,31 @@ func TestEveryWayInChecksAlike(t *testing.T) {
 		}
 	}
 	// api graphql --var: NAME=VALUE, NAME a GraphQL name given once; a
-	// JSON value is sent as JSON, any other as text.
-	doc := "mutation($v: Int) { probeI(v: $v) { id } }"
+	// JSON value is sent as JSON, any other as text, where the document
+	// declares a type the list does not check (a custom scalar); one it
+	// declares a built-in scalar is admitted as a flag of that type.
+	jsonDoc := "mutation($v: JSON) { probeJ(v: $v) { id } }"
+	intDoc := "mutation($v: Int) { probeI(v: $v) { id } }"
 	for _, tc := range []struct {
+		doc  string
 		vars []string
 		want string // the variable v sent as JSON; "" refused with exit 2
 	}{
-		{[]string{"v=5"}, `5`},
-		{[]string{"v=abc"}, `"abc"`},
-		{[]string{`v={"a":1}`}, `{"a":1}`},
-		{[]string{"v= true"}, `true`},
-		{[]string{"v"}, ""},
-		{[]string{"1v=2"}, ""},
-		{[]string{"v-x=2"}, ""},
-		{[]string{"v=1", "v=2"}, ""},
+		{jsonDoc, []string{"v=5"}, `5`},
+		{jsonDoc, []string{"v=abc"}, `"abc"`},
+		{jsonDoc, []string{`v={"a":1}`}, `{"a":1}`},
+		{jsonDoc, []string{"v= true"}, `true`},
+		{jsonDoc, []string{"v"}, ""},
+		{jsonDoc, []string{"1v=2"}, ""},
+		{jsonDoc, []string{"v-x=2"}, ""},
+		{jsonDoc, []string{"v=1", "v=2"}, ""},
+		{intDoc, []string{"v=5"}, `5`},
+		{intDoc, []string{"v= 5"}, `5`},
+		{intDoc, []string{"v=abc"}, ""},
+		{intDoc, []string{`v={"a":1}`}, ""},
+		{intDoc, []string{"v=1.5"}, ""},
 	} {
-		args := []string{"api", "graphql", "--query", doc}
+		args := []string{"api", "graphql", "--query", tc.doc}
 		for _, v := range tc.vars {
 			args = append(args, "--var", v)
 		}
