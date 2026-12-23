@@ -20,9 +20,9 @@ import (
 // argument's (the schema's), and at every depth the default of each field
 // left out of an input object that is there (List.Inputs), read as its
 // type takes it. null given stays null, and an object left out gets no
-// fields.
-func (inv *invocation) asServed(c *commandspec.Command, cl *call) map[string]any {
-	vars, _ := output.Clone(cl.vars).(map[string]any)
+// fields. whole is false when there were too many to fill in all.
+func (inv *invocation) asServed(c *commandspec.Command, cl *call) (vars map[string]any, whole bool) {
+	vars, _ = output.Clone(cl.vars).(map[string]any)
 	if vars == nil {
 		vars = map[string]any{}
 	}
@@ -48,10 +48,11 @@ func (inv *invocation) asServed(c *commandspec.Command, cl *call) map[string]any
 		}
 		setVar(vars, a, output.Clone(a.Default))
 	}
+	s := &serving{inv: inv}
 	for _, k := range sortedKeys(vars) {
-		vars[k] = inv.served(types[k], vars[k], nil)
+		vars[k] = s.served(types[k], vars[k], nil)
 	}
-	return vars
+	return vars, s.fillDefaults()
 }
 
 // parentSent reports whether the input object a field argument belongs to
@@ -69,14 +70,33 @@ func parentSent(vars map[string]any, a *commandspec.Arg) bool {
 	return isObj
 }
 
+// maxDefaults is how many fields left out of a call's objects are given
+// their defaults: types that hold each other by default have no end of
+// them that is worth the wait. The nearest come first.
+const maxDefaults = 10000
+
+// serving fills in what the server does, the objects of a call one level
+// after the other.
+type serving struct {
+	inv   *invocation
+	todo  []sentObject
+	added int
+}
+
+// sentObject is an input object of type it. within are the fields whose
+// defaults it stands in, so one that holds itself ends.
+type sentObject struct {
+	obj    map[string]any
+	it     *commandspec.InputType
+	within []*commandspec.InputField
+}
+
 // served is v as the server reads it for the GraphQL type typ: one value
 // where a list goes is a list of it, an ID given as a number is its text,
-// and an input object has the defaults of the fields left out of it.
-// within are the fields whose defaults are being filled in, so one that
-// holds itself ends.
-func (inv *invocation) served(typ string, v any, within []*commandspec.InputField) any {
+// and an input object is put in todo.
+func (s *serving) served(typ string, v any, within []*commandspec.InputField) any {
 	inner := strings.TrimSuffix(typ, "!")
-	if v == nil || inv.isPending(v) {
+	if v == nil || s.inv.isPending(v) {
 		return v
 	}
 	if strings.HasPrefix(inner, "[") {
@@ -85,33 +105,46 @@ func (inv *invocation) served(typ string, v any, within []*commandspec.InputFiel
 			items = []any{v}
 		}
 		for i := range items {
-			items[i] = inv.served(itemType(inner), items[i], within)
+			items[i] = s.served(itemType(inner), items[i], within)
 		}
 		return items
 	}
-	obj, isObj := v.(map[string]any)
-	it := inv.list.Inputs[inner]
-	switch {
-	case inner == idType:
+	if inner == idType {
 		if n, ok := bigWhole(numberOf(v)); ok {
 			return n.String()
 		}
-	case it != nil && isObj:
-		for _, f := range it.Fields {
-			x, given := obj[f.Name]
+	}
+	if obj, isObj := v.(map[string]any); isObj && s.inv.list.Inputs[inner] != nil {
+		s.todo = append(s.todo, sentObject{obj, s.inv.list.Inputs[inner], within})
+	}
+	return v
+}
+
+// fillDefaults gives every object of the call the defaults of the fields left
+// out of it, each read as its type takes it; false when there are more
+// than maxDefaults.
+func (s *serving) fillDefaults() bool {
+	for len(s.todo) > 0 {
+		o := s.todo[0]
+		s.todo = s.todo[1:]
+		for _, f := range o.it.Fields {
+			x, given := o.obj[f.Name]
 			switch {
 			case given:
-				obj[f.Name] = inv.served(f.Type, x, within)
-			case f.HasDefault && !slices.Contains(within, f):
+				o.obj[f.Name] = s.served(f.Type, x, o.within)
+			case f.HasDefault && !slices.Contains(o.within, f):
+				if s.added++; s.added > maxDefaults {
+					return false
+				}
 				d := output.Clone(f.Default)
 				if n, isNumber := bigWhole(d); isNumber && (f.Kind == commandspec.ArgInt || f.Kind == commandspec.ArgFloat) {
 					d = n // past int64, kept as its digits
 				}
-				obj[f.Name] = inv.served(f.Type, d, append(within[:len(within):len(within)], f))
+				o.obj[f.Name] = s.served(f.Type, d, append(o.within[:len(o.within):len(o.within)], f))
 			}
 		}
 	}
-	return v
+	return true
 }
 
 // numberOf is a decoded number as JSON writes it, nil for any other value.

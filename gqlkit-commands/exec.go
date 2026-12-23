@@ -373,7 +373,8 @@ func (inv *invocation) typedBack(a *commandspec.Arg, text, want string) bool {
 // where it is left out), which a confirmation asks to be typed back.
 func (inv *invocation) matchValue(c *commandspec.Command, a *commandspec.Arg, cl *call) (string, error) {
 	label := specText(commandspec.MatchLabel(a))
-	v, ok := getVar(inv.asServed(c, cl), a)
+	vars, _ := inv.asServed(c, cl)
+	v, ok := getVar(vars, a)
 	if !ok || v == nil {
 		return "", usage("%s asks for the value of %s typed back to confirm, and it has none", specText(c.Name), label)
 	}
@@ -468,7 +469,8 @@ func (inv *invocation) askYes(msg string, noTTY *Error) error {
 
 // confirmMessage is the filled confirmation text and whether one is needed.
 // The condition (When or If) reads the real variables as the server acts on
-// them, its defaults in place at every depth (asServed); the
+// them, its defaults in place at every depth (asServed; with too many to
+// fill in, a condition that is not true asks too); the
 // text shows a secret as [redacted], since it goes to the terminal and
 // into a dry run, and a placeholder of an argument or value not given and
 // with no default as commandspec.NoValue.
@@ -476,8 +478,8 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 	if c.Confirm == nil {
 		return "", false, nil
 	}
-	vars := inv.asServed(c, cl)
-	if asks, err := confirmAsks(c, vars); err != nil || !asks {
+	vars, whole := inv.asServed(c, cl)
+	if asks, err := confirmAsks(c, vars); err != nil || !asks && whole {
 		return "", false, err
 	}
 	msg := c.Confirm.Message

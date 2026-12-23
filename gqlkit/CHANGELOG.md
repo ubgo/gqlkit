@@ -121,6 +121,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - A setting that reads a field the document leaves out no longer says "(Node has it: select it to read it)" of a type without it. For an interface or a union it names the types behind it that have the field, and says to select it inside `... on Post`; for a field none has, it gives no hint. Following it failed (blind test 7, I5).
 - `llms.txt` says how JSON is laid out as the app set it: with `Output.Pretty` `always`, "indented over several lines" in a pipe and one line with `--json` (it said compact JSON), and with `Output.Unwrap` off, that JSON and YAML keep the answer under its API field, which `--jq` does not see (it said nothing). Who hits it: an agent that reads the output line by line (blind test 7, I24). Regenerate to get the pages.
 - An age one step past what a duration holds (`106751.99116730064d`) is refused; it was read as 292 years the other way (blind test 7, I83).
+- `Generate` over a schema whose inputs hold each other (the filters of a database schema) ends for any number of them. The first run took milliseconds and the second, which compares the lists for `Changes`, tripled for each input type: no answer from some 15 tables on (blind test 7, I44).
 
 ## [0.14.4] — 2026-12-23
 
