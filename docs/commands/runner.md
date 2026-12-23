@@ -502,8 +502,8 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Name()` | The running command's name. |
 | `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming every source tried. |
 | `c.Call(command, vars) (*Result, error)` | Run a generated command by name, with its `Send`, values, lookups, hooks and errors. `vars` by argument name, filled ones optional; no confirmation. `--dry-run`: the request, `nil, nil`. A query's `null` object is the exit-5 `not_found` error. Vars are checked as flags (`"overdue"` sends `OVERDUE`); a wrong one is exit 2. A paged command gives one page. The command a handler replaces starts from the run's arguments and pages under `--all` and `--limit`. |
-| `c.CallAll(command, vars) (*Result, error)` | `c.Call` following every page through the command's paging, as `--all` does (not `--limit`), up to `Paging.MaxItems` (`Partial()` is `paging_capped` when more follow); one list. `--dry-run`: the first page's request, `nil, nil`. Not paged: exit 1 (`internal`). |
-| `c.Query(doc, vars, &out) error` | Send any document through `Send` and the hooks; decodes `data` into `out` (when not nil). `--dry-run`: prints the request (secrets `[redacted]`, as in hooks), sends nothing. |
+| `c.CallAll(command, vars) (*Result, error)` | `c.Call` following every page, as `--all` does, up to `Paging.MaxItems` (`Partial()` is `paging_capped` when more follow); one list. `--dry-run`: the first page's request, `nil, nil`. Not paged: exit 1 (`internal`). |
+| `c.Query(doc, vars, &out) error` | Send any document through `Send` and the hooks; decodes `data` into `out` (when not nil). `--dry-run`: prints the request (secrets `[redacted]`), sends nothing. |
 | `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name (aliases of `c.Query` documents followed), unless `--show-secrets` or `SecretsShow`; in mask mode always. A partial `*Result` prints, then returns its exit-11 error. A format the value cannot fill is exit 12 naming the field; an empty list prints nothing (JSON: `[]`). |
 | `c.DryRun() bool` | Whether `--dry-run` was given. |
 | `c.IsTerminal() bool` | Whether stdin is a terminal. |
@@ -536,7 +536,7 @@ exit 2
 
 ## Mount options
 
-`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root, on its own copy (one list may be mounted many times, at once); `commands.MustMount` panics instead (a failure is a build error a test catches).
+`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root, on its own copy (one list may be mounted many times at once); `commands.MustMount` panics instead (a failure is a build error a test catches).
 
 | Option | Meaning |
 |---|---|
@@ -646,7 +646,7 @@ func (s *session) run(c call) result {
 ```
 <!-- /ds:block hash=0e580b -->
 
-With every stream a terminal and `stdin` set to `"the-new-key-1234567\ny\n"`, `rotate-key` prompts for the key and the confirmation on stderr and reads both lines (`TestPromptsOnATerminal`); with a fixed `Now`, `rotatedAt` is the same on every run.
+With every stream a terminal and `stdin` set to `"the-new-key-1234567\ny\n"`, `rotate-key` prompts for both on stderr (`TestPromptsOnATerminal`); with a fixed `Now`, `rotatedAt` is the same on every run.
 
 ## Try it
 

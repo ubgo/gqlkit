@@ -1,6 +1,6 @@
 # Agents and scripts
 
-What a CI job, a script or an AI agent can rely on from every app's generated commands, by default. Each promise has a named runner test (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
+What a CI job, a script or an AI agent can rely on from every generated command. Each promise has a named runner test (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
 
 ## Before you start
 
@@ -61,7 +61,7 @@ $ acme todo list --limit 1
 {"id":"1","text":"Try the ping query","done":false,"priority":null,"tags":["demo","ping"],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2025-01-15T09:30:00Z","metadata":{"priority_label":"low","source":"seed"}}
 ```
 
-Only the schema or `--select` changes the shape. `--jq` runs once over the answer wherever stdout goes; under `--all` or `--limit` over the collected list (`--all --jq length` counts). A run stopped at `MaxItems` (`llms.txt` names it) ends with exit 11: its count means "at least". Data goes to stdout, notes and warnings to stderr.
+Only the schema or `--select` changes the shape. `--jq` runs once over the answer wherever stdout goes; under `--all` or `--limit` over the collected list (`--all --jq length` counts). A run stopped at `MaxItems` (in `llms.txt`) is exit 11: its count means "at least". Data goes to stdout, notes and warnings to stderr.
 
 ## Errors are one JSON line
 
@@ -112,7 +112,7 @@ The runner never retries.
 
 ## Discover commands with describe
 
-`describe --json` prints every command (kind, operation, flags, positionals, confirmation, formats, columns, paging), the translation flags as the app named them, values, groups and exit codes. Plain `describe` indents it on a terminal. A command's `runnerFlags` are the translation flags it has (`key`: the default name, as in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
+`describe --json` prints every command (kind, operation, flags, positionals, confirmation, formats, columns, paging), the translation flags as the app named them, values, groups and exit codes. A command's `runnerFlags` are the translation flags it has (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
 
 ```console
 $ acme describe --json todo stats
@@ -142,7 +142,7 @@ The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/comman
 
 ### Which llms.txt to publish
 
-Publish the generated `cmdlist/llms.txt` with the binary, which prints it too (`describe --llms`). They agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and the mask mode.
+Publish `cmdlist/llms.txt` with the binary, which prints it too (`describe --llms`). They agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and the mask mode.
 
 ### Ship it as an agent skill
 
@@ -154,9 +154,9 @@ A skill is a `SKILL.md`: front matter (`name`, `description`), then instructions
 
 ## Preview with --dry-run
 
-`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`, not even for lookups. Secret variables are redacted; `confirm` is the question a command would ask; no URL or headers.
+`--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the question a command would ask; no URL or headers.
 
-Each lookup a real run sends (a value's fallback, a `commands.Query` lookup in `Value`, a list lookup) is under `lookups`, with its `document`; the variable it fills carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
+Each lookup a real run sends (a value's fallback or `commands.Query` lookup, a list lookup) is under `lookups`, with its `document`; the variable it fills carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 
 ```console
 $ acme todo complete-all --dry-run
@@ -178,8 +178,8 @@ Whatever the hooks set:
 - **One reader of stdin.** Two stdin readers (`--<flag>-stdin`, `-`) are exit 2 before either reads.
 - **No secret in errors.** Errors never quote a secret or any other value.
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's print, unless `--show-secrets` ([settings](output.md#step-7--mark-secret-answer-fields)).
-- **A mask mode for agents.** An app can offer a mode an agent switches on (`ACME_AGENT=1`) through `Options.MaskSecrets`: every secret field then prints masked, over `--show-secrets` and a `SecretsShow` command (an export: real values) ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
-- **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]` (`api graphql`'s too), unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
+- **A mask mode for agents.** An app can offer a mode an agent switches on (`ACME_AGENT=1`) through `Options.MaskSecrets`: every secret field then prints masked, over `--show-secrets` and `SecretsShow` (an export's real values) ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
+- **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
 - **Tokens are the app's.** The runner never reads, stores or prints one.
 
 ## Calls the commands do not cover
@@ -208,7 +208,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 
 ## Pitfalls
 
-- **A pseudo-terminal is a terminal.** A harness's pty gets tables, indented JSON, prompts and a human error line first; pass `--json` (no prompts then) and read stderr's last line.
+- **A pseudo-terminal is a terminal.** A harness's pty gets tables, prompts and a human error line first; pass `--json` (no prompts) and read stderr's last line.
 - **`--jq` with `-o table`.** Results print as JSON unless a format is named; under `-o table` a plain result prints alone, objects go through the columns (exit 12 when unreadable).
 - **Exit 11 still prints data.** On `partial`, stdout holds the data and stderr the error.
 

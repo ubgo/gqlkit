@@ -329,10 +329,7 @@ func (a *App) Run(args []string) int {
 	started := false
 	markStarted(root, &started)
 	defer catchSigpipe()()
-	cmd, err := inv.unknownVerb(root, args)
-	if err == nil {
-		cmd, err = execute(ctx, root)
-	}
+	cmd, err := inv.runRoot(ctx, root, args)
 	if err == nil || a.pipe.closed {
 		// A reader of stdout that stopped reading (| head -1) chose to:
 		// the run ends quietly with exit 0, whatever failed after.
@@ -467,4 +464,14 @@ func checkGlobalArgs(list *commandspec.List, set map[string]FlagName, clashPrefi
 		}
 	}
 	return nil
+}
+
+// runRoot runs root with the command line, after the check for a
+// mistyped command word followed by flags (unknownVerb), which cobra would
+// report as an unknown flag of the group's list command.
+func (inv *invocation) runRoot(ctx context.Context, root *cobra.Command, args []string) (*cobra.Command, error) {
+	if cmd, err := inv.unknownVerb(root, args); err != nil {
+		return cmd, err
+	}
+	return execute(ctx, root)
 }

@@ -301,7 +301,7 @@ func docExits() []docExit {
 			}
 			return r.code, 0
 		}, claims: []docClaim{
-			{"agents.md", "A run stopped at `MaxItems` (`llms.txt` names it) ends with "},
+			{"agents.md", "A run stopped at `MaxItems` (in `llms.txt`) is "},
 			{"generator.md", "Where a run without `--limit` stops: "},
 			{"paging.md", "More follow, so the run ends with `paging_capped`, "},
 			{"paging.md", "until the end, or `MaxItems` with "},
