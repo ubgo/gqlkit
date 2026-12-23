@@ -129,10 +129,11 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Co
 	return parent, nil
 }
 
-// groupsRefuseArgs gives every group without a run of its own (a built-in
-// such as api or profile) one that refuses a word it does not know with a
-// usage error (exit 2), instead of printing help and exiting 0, and prints
-// help when given nothing.
+// groupsRefuseArgs gives every group without a run of its own (the
+// runner's api, cobra's completion, a group of the app's such as profile)
+// one that refuses a word it does not know with a usage error (exit 2),
+// instead of printing help and exiting 0, and prints help when given
+// nothing. Mount calls it, and Run again for what was added after Mount.
 func groupsRefuseArgs(c *cobra.Command) {
 	for _, sub := range c.Commands() {
 		groupsRefuseArgs(sub)

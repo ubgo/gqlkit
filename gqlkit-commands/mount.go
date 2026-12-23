@@ -291,6 +291,10 @@ func (a *App) Run(args []string) int {
 		inv.completions = nil
 	}
 	refuseUnknownHelp(root)
+	// cobra adds its completion command when it runs; added here, it and
+	// any group the app added after Mount refuse an unknown word too.
+	root.InitDefaultCompletionCmd(args...)
+	groupsRefuseArgs(root)
 	root.SilenceErrors, root.SilenceUsage = true, true
 	root.SetArgs(args)
 	root.SetIn(a.in)
