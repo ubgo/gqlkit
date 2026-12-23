@@ -6,30 +6,30 @@ import (
 )
 
 // --no-headers goes only where a table can print. The runner checked the
-// formats itself while llms.txt used RunnerAdds alone, so llms.txt could
+// formats itself while llms.txt used the scope rule alone, so llms.txt could
 // name a --cli-no-headers the command did not have.
-func TestRunnerAddsNoHeadersOnlyWithATable(t *testing.T) {
+func TestMountFlagsNoHeadersOnlyWithATable(t *testing.T) {
 	l := &List{}
 	rows := func(formats ...string) *Command {
 		c := &Command{Name: "order list", Kind: KindQuery, Field: "orders", SelectPlaceholder: "...", Output: &CommandOutput{}}
 		c.Output.Formats = formats
 		return c
 	}
-	if !RunnerAdds(l, rows(), FlagNoHeaders) {
+	if !takes(l, rows(), FlagNoHeaders, nil) {
 		t.Error("a command with rows and the default formats gets --no-headers")
 	}
-	if RunnerAdds(l, rows(FormatJSON), FlagNoHeaders) {
+	if takes(l, rows(FormatJSON), FlagNoHeaders, nil) {
 		t.Error("a JSON-only command must not get --no-headers")
 	}
 	scalar := &Command{Name: "ping", Kind: KindQuery, Field: "ping"}
-	if RunnerAdds(l, scalar, FlagNoHeaders) {
+	if takes(l, scalar, FlagNoHeaders, nil) {
 		t.Error("a scalar answer must not get --no-headers")
 	}
 	custom := &Command{Name: "order stats", Kind: KindCustom}
-	if !RunnerAdds(l, custom, FlagNoHeaders) {
+	if !takes(l, custom, FlagNoHeaders, nil) {
 		t.Error("a custom command gets every flag but --select")
 	}
-	if RunnerAdds(l, &Command{Name: "x", Kind: KindCustom, NoFlags: []string{FlagNoHeaders}}, FlagNoHeaders) {
+	if takes(l, &Command{Name: "x", Kind: KindCustom, NoFlags: []string{FlagNoHeaders}}, FlagNoHeaders, nil) {
 		t.Error("NoFlags turns a flag off")
 	}
 }
@@ -85,9 +85,9 @@ func TestUsage(t *testing.T) {
 }
 
 // FlagSetting.Everywhere puts --yes on every command but one whose NoFlags
-// drops it, only for --yes, and the doc says so; RunnerAdds keeps the
-// default.
-func TestRunnerAddsWithEverywhere(t *testing.T) {
+// drops it, only for --yes, and the doc says so; the defaults keep it
+// where it confirms.
+func TestMountFlagsWithEverywhere(t *testing.T) {
 	l := &List{}
 	on := map[string]FlagSetting{FlagYes: {Everywhere: true}}
 	for _, tc := range []struct {
@@ -101,13 +101,13 @@ func TestRunnerAddsWithEverywhere(t *testing.T) {
 		{"custom", &Command{Name: "x", Kind: KindCustom}, true, true},
 		{"NoFlags", &Command{Name: "n", Kind: KindMutation, Confirm: &Confirm{}, NoFlags: []string{FlagYes}}, false, false},
 	} {
-		if got := RunnerAdds(l, tc.c, FlagYes); got != tc.def {
-			t.Errorf("%s: RunnerAdds %v, want %v", tc.name, got, tc.def)
+		if got := takes(l, tc.c, FlagYes, nil); got != tc.def {
+			t.Errorf("%s: default settings %v, want %v", tc.name, got, tc.def)
 		}
-		if got := RunnerAddsWith(l, tc.c, FlagYes, on); got != tc.with {
-			t.Errorf("%s: RunnerAddsWith %v, want %v", tc.name, got, tc.with)
+		if got := takes(l, tc.c, FlagYes, on); got != tc.with {
+			t.Errorf("%s: Everywhere %v, want %v", tc.name, got, tc.with)
 		}
-		if RunnerAddsWith(l, tc.c, FlagAll, map[string]FlagSetting{FlagAll: {Everywhere: true}}) {
+		if takes(l, tc.c, FlagAll, map[string]FlagSetting{FlagAll: {Everywhere: true}}) {
 			t.Errorf("%s: Everywhere put --all on a command that is not paged", tc.name)
 		}
 	}
@@ -220,11 +220,17 @@ func TestShowSecretsNeedsSecretFields(t *testing.T) {
 		return false
 	}
 	none := &List{}
-	if RunnerAdds(none, custom, FlagShowSecrets) || listed(none) {
+	if takes(none, custom, FlagShowSecrets, nil) || listed(none) {
 		t.Error("no secret fields: --show-secrets is mounted or listed")
 	}
 	some := &List{Secrets: Secrets{Fields: []string{"Vault.value"}}}
-	if !RunnerAdds(some, custom, FlagShowSecrets) || !listed(some) {
+	if !takes(some, custom, FlagShowSecrets, nil) || !listed(some) {
 		t.Error("secret fields declared: a custom command lacks --show-secrets")
 	}
+}
+
+// takes reports whether MountFlags mounts flag on c.
+func takes(l *List, c *Command, flag string, set map[string]FlagSetting) bool {
+	_, ok := MountFlags(MountInput{List: l, Command: c, Flags: set}).Get(flag)
+	return ok
 }

@@ -34,20 +34,27 @@ func CheckClashPrefix(prefix string) error {
 }
 
 // ListFlagGaps are the FlagGaps a mounted app has on the commands the list
-// knows: every visible generated or custom command of the list whose
-// flag's scope covers it (FlagInScope; a NoFlags drop is a gap), the bare
-// group that runs a list command, api graphql when the list turns it on,
-// and describe for a flag set Everywhere. It is what the runner's describe
-// finds by reading its mounted command tree, less the commands only the
-// app knows (its own commands, cobra's help and completion, the root).
-// The generator writes llms.txt with it, so the generated page and
-// `describe --llms` agree on every command the list has. Each flag's gaps
-// are sorted by command.
+// knows: every visible list command (and api graphql when the list turns
+// it on) that takes a flag otherwise than the app's flag list shows it
+// although the flag's scope covers it (MountedFlag.Gap: a NoFlags drop, a
+// clash name, a lost short form), the bare group that runs a list command,
+// and describe for a flag set Everywhere. Each comes from MountFlags, the
+// set the runner mounts. The runner's describe lists the same gaps from
+// what it mounted, plus those of the commands only the app knows (its own
+// commands, cobra's help and completion, the root). The generator writes
+// llms.txt with it, so the generated page and `describe --llms` agree on
+// every command the list has. Each flag's gaps are sorted by command.
 func ListFlagGaps(l *List, set map[string]FlagSetting, clashPrefix string) map[string][]FlagGap {
-	if clashPrefix == "" {
-		clashPrefix = ClashPrefix
-	}
 	gaps := map[string][]FlagGap{}
+	add := func(m FlagMount, commands ...string) {
+		for _, f := range m.Flags {
+			if got, ok := f.Gap(); ok {
+				for _, c := range commands {
+					gaps[f.Key] = append(gaps[f.Key], FlagGap{Command: l.App.Name + " " + c, Flag: got})
+				}
+			}
+		}
+	}
 	hidden := map[string]bool{}
 	for _, c := range l.Commands {
 		if c.Hidden {
@@ -66,27 +73,17 @@ func ListFlagGaps(l *List, set map[string]FlagSetting, clashPrefix string) map[s
 		if hiddenName(c.Name, hidden) {
 			continue
 		}
-		mounted := mountedTranslationFlags(l, c, set, clashPrefix, ownFlags(l, c))
+		commands := []string{c.Name}
 		// A bare group runs its list command with that command's flags.
-		group := ""
 		if i := strings.LastIndex(c.Name, " "); i > 0 && c.Name[i+1:] == listVerb && c.Name != BuiltinAPIGraphQL {
-			group = c.Name[:i]
+			commands = append(commands, c.Name[:i])
 		}
-		for _, key := range GlobalFlagValues {
-			name, short, on := FlagFor(set, key)
-			if !on || !FlagInScope(l, c, key, set) {
-				continue
-			}
-			if got := mounted[key]; got != ShowFlag(name, short) {
-				gaps[key] = append(gaps[key], FlagGap{Command: l.App.Name + " " + c.Name, Flag: got})
-				if group != "" {
-					gaps[key] = append(gaps[key], FlagGap{Command: l.App.Name + " " + group, Flag: got})
-				}
-			}
-		}
+		add(MountFlags(MountInput{List: l, Command: c, Flags: set, ClashPrefix: clashPrefix}), commands...)
 	}
-	for _, b := range describeFlagGaps(l, set) {
-		gaps[b.key] = append(gaps[b.key], b.gap)
+	if IsTrue(l.Agents.Describe) {
+		// describe has --json and --llms, no short forms.
+		taken := func(name, _ string) bool { return name == DescribeFlagJSON || name == DescribeFlagLlms }
+		add(MountFlags(MountInput{List: l, Flags: set, Taken: taken}), BuiltinDescribe)
 	}
 	for k := range gaps {
 		SortFlagGaps(gaps[k])
@@ -115,49 +112,9 @@ func hiddenName(name string, hidden map[string]bool) bool {
 	}
 }
 
-// mountedTranslationFlags is how the runner mounts each translation flag
-// on a list command, by key ("-y, --yes", "--cli-yes", "--yes"); a flag it
-// does not mount there is missing. It follows the runner's order and its
-// rules: a name taken by the command's own flag gets the clash prefix (the
-// short form stays where it is free), a short form taken by the command's
-// own flag or an earlier one is dropped, a flag
-// in NoFlags or one that does not fit is not mounted.
-func mountedTranslationFlags(l *List, c *Command, set map[string]FlagSetting, clashPrefix string, own []ownFlag) map[string]string {
-	names, shorts := map[string]bool{}, map[string]bool{}
-	for _, f := range own {
-		names[f.name] = true
-		if f.short != "" {
-			shorts[f.short] = true
-		}
-	}
-	out := map[string]string{}
-	for _, key := range GlobalFlagValues {
-		name, short, on := FlagFor(set, key)
-		if !on || !RunnerAddsWith(l, c, key, set) {
-			continue
-		}
-		if names[name] {
-			name = clashPrefix + name
-			if names[name] {
-				// Mount fails here, naming both.
-				continue
-			}
-		}
-		if short != "" && shorts[short] {
-			short = ""
-		}
-		names[name] = true
-		if short != "" {
-			shorts[short] = true
-		}
-		out[key] = ShowFlag(name, short)
-	}
-	return out
-}
-
 // APIGraphQL is the runner's `api graphql` as a command: a custom command
 // with its own --query, --file and --var. The runner mounts it from this,
-// and RunnerAdds, ListFlagGaps and llms.txt read it, so they agree.
+// and MountFlags, ListFlagGaps and llms.txt read it, so they agree.
 func APIGraphQL() *Command {
 	return &Command{
 		Name:    BuiltinAPIGraphQL,
@@ -170,27 +127,4 @@ func APIGraphQL() *Command {
 			APIFlagVar:   {Type: CustomFlagList, Doc: "variable NAME=VALUE, repeatable (JSON when it parses, else text)"},
 		}},
 	}
-}
-
-// builtinGap is one gap on a runner built-in command.
-type builtinGap struct {
-	key string
-	gap FlagGap
-}
-
-// describeFlagGaps are describe's gaps of a flag set Everywhere: describe
-// gets it only where neither its name nor its short form is taken (api
-// graphql is checked with the list's commands).
-func describeFlagGaps(l *List, set map[string]FlagSetting) []builtinGap {
-	var out []builtinGap
-	for _, key := range EverywhereFlags {
-		if !Everywhere(set, key) {
-			continue
-		}
-		name, _, _ := FlagFor(set, key)
-		if IsTrue(l.Agents.Describe) && (name == DescribeFlagJSON || name == DescribeFlagLlms) {
-			out = append(out, builtinGap{key, FlagGap{Command: l.App.Name + " " + BuiltinDescribe}})
-		}
-	}
-	return out
 }

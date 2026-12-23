@@ -538,21 +538,14 @@ type matrixRun struct {
 // runner adds the translation flags of the row that the command has.
 func (c matrixCase) runner(l *commandspec.List, vars map[string]any, stdin string) matrixRun {
 	cmd := l.Commands[0]
-	own := commandspec.OwnFlags(l, cmd)
+	mounted := commandspec.MountFlags(commandspec.MountInput{List: l, Command: cmd, Flags: matrixFlags[c.at["flags"]], ClashPrefix: matrixPrefix[c.at["clash"]]})
 	var r matrixRun
 	give := func(flag string, value ...string) bool {
-		name, _, on := commandspec.FlagFor(matrixFlags[c.at["flags"]], flag)
-		if !on || !commandspec.RunnerAddsWith(l, cmd, flag, matrixFlags[c.at["flags"]]) {
+		f, on := mounted.Get(flag)
+		if !on {
 			return false
 		}
-		if own[name] {
-			prefix := matrixPrefix[c.at["clash"]]
-			if prefix == "" {
-				prefix = commandspec.ClashPrefix
-			}
-			name = prefix + name
-		}
-		r.args = append(append(r.args, "--"+name), value...)
+		r.args = append(append(r.args, "--"+f.Name), value...)
 		return true
 	}
 	formats := map[string][2]string{ // the dimension's value: the name to ask for and its kind

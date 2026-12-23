@@ -66,7 +66,7 @@ commandgen.Generate(commandgen.Config{Schema: schema, Output: "cmdlist", Flags: 
 commands.MustMount(root, cmdlist.List(), commands.Options{Send: send, Flags: names.Flags})
 ```
 
-`ClashPrefix` goes to both the same way. The generated page is then what `describe --llms` prints (one renderer, `commandspec.LlmsWith`, one scope rule), but for a note under a flag set `Everywhere`: the app's own commands are known only to `describe --llms`. The custom example does this; `TestPublishedLlmsMatchesDescribe` compares the pages.
+`ClashPrefix` goes to both the same way. The generated page is then what `describe --llms` prints (`commandspec.LlmsWith` writes both from `commandspec.MountFlags`, which the mount uses too), but for a note under a flag set `Everywhere`: only `describe --llms` knows the app's commands. The custom example does this; `TestPublishedLlmsMatchesDescribe` compares the pages.
 
 ## Related
 

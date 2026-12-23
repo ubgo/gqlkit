@@ -210,14 +210,15 @@ func (p *llmsPage) command(c *Command) {
 	if c.Doc != "" {
 		p.w("%s\n\n", c.Doc)
 	}
-	flags := p.commandFlags(c)
+	m := MountFlags(MountInput{List: p.l, Command: c, Flags: p.o.Flags, ClashPrefix: p.o.ClashPrefix})
+	flags := p.commandFlags(c, m)
 	for _, f := range flags {
 		p.w("- %s\n", f)
 	}
 	if len(flags) > 0 {
 		p.w("\n")
 	}
-	p.runnerFlags(c)
+	p.runnerFlags(c, m)
 	p.commandOutput(c)
 	for _, ex := range c.Examples {
 		p.w("```\n%s\n```\n\n", ex)
@@ -225,16 +226,16 @@ func (p *llmsPage) command(c *Command) {
 }
 
 // commandFlags describes a command's own input: its arguments, custom
-// flags and values.
-func (p *llmsPage) commandFlags(c *Command) []string {
+// flags and values; m is the command's translation flags.
+func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 	var out []string
 	for _, a := range c.Args {
 		if a.Positional > 0 || a.Flag != "" && !a.HiddenFlag {
 			out = append(out, argDoc(p.l, a))
 		}
-		if name, _, on := FlagFor(p.o.Flags, a.Global); a.Global == FlagLimit && on {
+		if f, on := m.Get(a.Global); a.Global == FlagLimit && on {
 			// The runner's --limit is this argument: described like describe.
-			out = append(out, fmt.Sprintf("`--%s` %s, %s", name, a.Kind, PageSizeHelp(a)))
+			out = append(out, fmt.Sprintf("`--%s` %s, %s", f.Name, a.Kind, PageSizeHelp(a)))
 		}
 	}
 	if c.Custom != nil {
@@ -254,29 +255,23 @@ func (p *llmsPage) commandFlags(c *Command) []string {
 
 // runnerFlags says which translation flags a command has under another name
 // (one of its own flags has the plain name: the runner's clash rule), and
-// how to confirm and page it.
-func (p *llmsPage) runnerFlags(c *Command) {
-	own := OwnFlags(p.l, c)
+// how to confirm and page it; m is the command's translation flags.
+func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 	// here is the flag's name on this command, "" when it has none.
 	here := func(flag string) string {
-		name, _, on := FlagFor(p.o.Flags, flag)
-		switch {
-		case !on || !RunnerAddsWith(p.l, c, flag, p.o.Flags):
-			return ""
-		case own[name]:
-			return "--" + p.o.ClashPrefix + name
+		if f, ok := m.Get(flag); ok {
+			return "--" + f.Name
 		}
-		return "--" + name
+		return ""
 	}
 	var renamed []string
-	for _, f := range GlobalFlagValues {
-		name, _, on := FlagFor(p.o.Flags, f)
-		if !on || !own[name] {
+	for _, f := range m.Flags {
+		if !f.OwnName {
 			continue
 		}
-		line := fmt.Sprintf("`--%s` is the API's argument", name)
-		if n := here(f); n != "" {
-			line += fmt.Sprintf("; the runner's is `%s` here", n)
+		line := fmt.Sprintf("`--%s` is the API's argument", f.AppName)
+		if f.Mounted {
+			line += fmt.Sprintf("; the runner's is `--%s` here", f.Name)
 		}
 		renamed = append(renamed, line)
 	}

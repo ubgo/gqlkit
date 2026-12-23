@@ -111,103 +111,88 @@ func (f Flags) Changed(name string) bool {
 	return fl != nil && fl.Changed
 }
 
-// translationFlags adds the translation flags a command needs, under the
-// names the app chose. Each is added only where it fits: --all and --limit
-// on paged commands, --yes on commands that confirm (on every command with
-// Options.Flags[FlagYes].Everywhere), --show-secrets where
-// the answer has secret fields, --no-headers where a table is possible
-// (custom commands get --yes, --show-secrets and --no-headers, as their
-// code decides; --all and --limit only when paged; never --select). The API's own
-// arguments always keep their flag names: a translation flag whose name a
-// command's argument already takes is added as --cli-<name> on that
-// command, keeping its short form unless the command uses it. --select is added only where the answer has a
-// selection. A flag in the command's NoFlags is never added. A clash with
-// the app's persistent flags fails.
+// translationFlags mounts the translation flags of a list command (or the
+// bare group that runs it, or api graphql) exactly as
+// commandspec.MountFlags gives them: which flags, their names (a clash
+// name next to an API argument of the plain name) and short forms. That
+// one function decides; describe and llms.txt read the same result, so
+// what is mounted and what is described cannot disagree. Here the runner
+// adds only what the list cannot know: a flag that clashes with one of
+// the app's persistent flags fails, as does a flag MountFlags refuses
+// (its name and clash name both taken). A flag MountFlags gives that
+// cobra already has would mean the list's flags and the command's
+// differ; Mount fails then too, rather than describe something else.
 func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.Command) error {
 	g := &inv.g
 	fs := cc.Flags()
-	inApp := func(name, short string) string { return appFlag(root, name, short) }
+	m := commandspec.MountFlags(commandspec.MountInput{List: inv.list, Command: c, Flags: inv.app.opts.Flags, ClashPrefix: inv.app.clashPrefix})
 	errs := ownFlagClashes(root, fs, c.Name)
-	add := func(flag string, define func(name, short string)) {
-		name, short, on := inv.flag(flag)
-		if !on || slices.Contains(c.NoFlags, flag) {
-			return
-		}
-		if t := inApp(name, short); t != "" {
-			errs = append(errs, fmt.Sprintf("%s: translation flag %s clashes with a flag of the app; rename or turn it off with Options.Flags[%q]", c.Name, t, flag))
-			return
-		}
-		if fs.Lookup(name) != nil {
-			// The command's own (API) argument keeps the name; the short
-			// form stays unless the command uses it (below).
-			name = inv.app.clashPrefix + name
-			if fs.Lookup(name) != nil || inApp(name, "") != "" {
-				errs = append(errs, fmt.Sprintf("%s: translation flag --%s and its clash name --%s are both taken; rename it with Options.Flags[%q]", c.Name, strings.TrimPrefix(name, inv.app.clashPrefix), name, flag))
-				return
+	defines := map[string]func(name, short string){
+		commandspec.FlagOutput: func(n, s string) {
+			formats := commandspec.FormatNames(inv.list, c)
+			fs.StringVarP(&g.output, n, s, "", "output format: "+strings.Join(formats, ", "))
+			inv.completeValues(cc, n, formats)
+		},
+		commandspec.FlagJSON: func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (same as -o json)") },
+		commandspec.FlagJQ:   func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") },
+		commandspec.FlagSelect: func(n, s string) {
+			fs.StringVarP(&g.selectSet, n, s, "", "GraphQL selection that replaces the default")
+		},
+		commandspec.FlagAll: func(n, s string) { fs.BoolVarP(&g.all, n, s, false, "follow every page") },
+		commandspec.FlagLimit: func(n, s string) {
+			help := limitHelp
+			if a := c.PageSizeArg(); a != nil {
+				help = commandspec.PageSizeHelp(a)
 			}
-		}
-		if short != "" && fs.ShorthandLookup(short) != nil {
-			short = ""
-		}
-		define(name, short)
-		if inv.mounted[cc] == nil {
-			inv.mounted[cc] = map[string]string{}
-		}
-		inv.mounted[cc][flag] = name
+			fs.VarP((*itemCount)(&g.limit), n, s, help)
+		},
+		commandspec.FlagYes: func(n, s string) { fs.BoolVarP(&g.yes, n, s, false, yesHelp) },
+		commandspec.FlagConfirm: func(n, s string) {
+			help := "the value of " + commandspec.MatchLabel(c.MatchArg()) + ", typed back to confirm"
+			if yes, ok := m.Get(commandspec.FlagYes); ok {
+				help += " (--" + yes.Name + " does not skip it)"
+			}
+			fs.StringVarP(&g.confirm, n, s, "", help)
+		},
+		commandspec.FlagDryRun:      func(n, s string) { fs.BoolVarP(&g.dryRun, n, s, false, "print the request and send nothing") },
+		commandspec.FlagShowSecrets: func(n, s string) { fs.BoolVarP(&g.showSecrets, n, s, false, "print secret fields unmasked") },
+		commandspec.FlagNoHeaders:   func(n, s string) { fs.BoolVarP(&g.noHeaders, n, s, false, "tables without a header row") },
 	}
-	add(commandspec.FlagOutput, func(n, s string) {
-		formats := commandspec.FormatNames(inv.list, c)
-		fs.StringVarP(&g.output, n, s, "", "output format: "+strings.Join(formats, ", "))
-		inv.completeValues(cc, n, formats)
-	})
-	add(commandspec.FlagJSON, func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (same as -o json)") })
-	add(commandspec.FlagJQ, func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") })
-	inv.fittingFlags(cc, c, add)
+	for _, f := range m.Flags {
+		if !f.Mounted && !f.Refused {
+			continue
+		}
+		if t := appFlag(root, f.AppName, f.AppShort); t != "" {
+			errs = append(errs, fmt.Sprintf("%s: translation flag %s clashes with a flag of the app; rename or turn it off with Options.Flags[%q]", c.Name, t, f.Key))
+			continue
+		}
+		if f.Refused || f.OwnName && appFlag(root, f.Name, "") != "" {
+			errs = append(errs, fmt.Sprintf("%s: translation flag --%s and its clash name --%s are both taken; rename it with Options.Flags[%q]", c.Name, f.AppName, f.Name, f.Key))
+			continue
+		}
+		if fs.Lookup(f.Name) != nil || f.Short != "" && fs.ShorthandLookup(f.Short) != nil {
+			errs = append(errs, fmt.Sprintf("%s: translation flag %s is taken by a flag the list does not give the command; the runner and the list disagree", c.Name, commandspec.ShowFlag(f.Name, f.Short)))
+			continue
+		}
+		defines[f.Key](f.Name, f.Short)
+	}
+	inv.recordFlags(cc, m)
 	if len(errs) > 0 {
 		return errors.New(strings.Join(errs, "; "))
 	}
 	return nil
 }
 
-// fittingFlags adds the translation flags that go only where they fit.
-// Where each goes is commandspec.RunnerAddsWith, which llms.txt and
-// describe read too (a flag the app set Everywhere goes on every command).
-func (inv *invocation) fittingFlags(cc *cobra.Command, c *commandspec.Command, add func(flag string, define func(name, short string))) {
-	g := &inv.g
-	fs := cc.Flags()
-	fits := func(flag string) bool { return commandspec.RunnerAddsWith(inv.list, c, flag, inv.app.opts.Flags) }
-	if fits(commandspec.FlagSelect) {
-		add(commandspec.FlagSelect, func(n, s string) {
-			fs.StringVarP(&g.selectSet, n, s, "", "GraphQL selection that replaces the default")
-		})
+// recordFlags keeps the translation flags MountFlags gave cc, as they
+// were mounted: messages name a flag as the person types it, and describe
+// and its flag gaps read them.
+func (inv *invocation) recordFlags(cc *cobra.Command, m commandspec.FlagMount) {
+	inv.flagMounts[cc] = m
+	names := map[string]string{}
+	for _, f := range m.Mounted() {
+		names[f.Key] = f.Name
 	}
-	if fits(commandspec.FlagAll) {
-		add(commandspec.FlagAll, func(n, s string) { fs.BoolVarP(&g.all, n, s, false, "follow every page") })
-	}
-	if fits(commandspec.FlagLimit) {
-		help := limitHelp
-		if a := c.PageSizeArg(); a != nil {
-			help = commandspec.PageSizeHelp(a)
-		}
-		add(commandspec.FlagLimit, func(n, s string) { fs.VarP((*itemCount)(&g.limit), n, s, help) })
-	}
-	if fits(commandspec.FlagYes) {
-		add(commandspec.FlagYes, func(n, s string) { fs.BoolVarP(&g.yes, n, s, false, "answer yes to confirmations") })
-	}
-	if a := c.MatchArg(); a != nil && fits(commandspec.FlagConfirm) {
-		help := "the value of " + commandspec.MatchLabel(a) + ", typed back to confirm"
-		if yes, ok := inv.mounted[cc][commandspec.FlagYes]; ok {
-			help += " (--" + yes + " does not skip it)"
-		}
-		add(commandspec.FlagConfirm, func(n, s string) { fs.StringVarP(&g.confirm, n, s, "", help) })
-	}
-	add(commandspec.FlagDryRun, func(n, s string) { fs.BoolVarP(&g.dryRun, n, s, false, "print the request and send nothing") })
-	if fits(commandspec.FlagShowSecrets) {
-		add(commandspec.FlagShowSecrets, func(n, s string) { fs.BoolVarP(&g.showSecrets, n, s, false, "print secret fields unmasked") })
-	}
-	if fits(commandspec.FlagNoHeaders) {
-		add(commandspec.FlagNoHeaders, func(n, s string) { fs.BoolVarP(&g.noHeaders, n, s, false, "tables without a header row") })
-	}
+	inv.mounted[cc] = names
 }
 
 // appFlag is how one of the app's persistent flags is spelled when name or

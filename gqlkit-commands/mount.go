@@ -80,7 +80,9 @@ type Options struct {
 	// (and -y) on every command, so scripts can always pass it: the
 	// generated ones, the root, groups, describe, api, cobra's help and
 	// completion, and the app's own commands. A command that already has
-	// a flag of that name or short form keeps its own and gets none.
+	// a flag of that name or short form keeps its own and gets none; a
+	// list command whose NoFlags names it, and the bare group that runs
+	// it, get none.
 	// Mount adds it to the commands under the root at that moment, and
 	// Run once more before it runs, so a command the app adds between
 	// Mount and Run gets it too; one added while a command runs does not.
@@ -161,9 +163,6 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	if err := commandspec.CheckFlagSettings(opts.Flags); err != nil {
 		return nil, errors.New(errPrefix + err.Error())
 	}
-	if err := checkGlobalArgs(list, opts.Flags); err != nil {
-		return nil, err
-	}
 	a := &App{
 		list: list, root: root, opts: opts,
 		in: opts.Stdin, out: opts.Stdout, errOut: opts.Stderr, now: opts.Now,
@@ -191,6 +190,9 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	if err := commandspec.CheckClashPrefix(a.clashPrefix); err != nil {
 		return nil, errors.New(errPrefix + "Options." + err.Error())
 	}
+	if err := checkGlobalArgs(list, opts.Flags, a.clashPrefix); err != nil {
+		return nil, err
+	}
 	a.inv = newInvocation(a, context.Background())
 	if err := a.inv.mount(root); err != nil {
 		return nil, err
@@ -208,15 +210,10 @@ func MustMount(root *cobra.Command, list *commandspec.List, opts Options) *App {
 	return a
 }
 
-// everywhere are the translation flags the app set Everywhere.
-func (a *App) everywhere() []string {
-	var out []string
-	for _, key := range commandspec.EverywhereFlags {
-		if commandspec.Everywhere(a.opts.Flags, key) {
-			out = append(out, key)
-		}
-	}
-	return out
+// everywhere reports whether the app set a translation flag Everywhere:
+// one a command outside the list takes (commandspec.MountFlags).
+func (a *App) everywhere() bool {
+	return len(commandspec.MountFlags(commandspec.MountInput{List: a.list, Flags: a.opts.Flags}).Mounted()) > 0
 }
 
 // Root is the app's root command.
@@ -278,7 +275,7 @@ func (a *App) Run(args []string) int {
 	inv := a.inv
 	inv.ctx = ctx
 	root := a.root
-	if len(a.everywhere()) > 0 {
+	if a.everywhere() {
 		// Commands the app added after Mount, and cobra's help and
 		// completion commands (cobra adds them when it runs, and keeps
 		// them if they are there), take the Everywhere flags too.
@@ -442,16 +439,18 @@ func isOurs(err error) bool {
 func sortedKeys[V any](m map[string]V) []string { return slices.Sorted(maps.Keys(m)) }
 
 // checkGlobalArgs refuses an argument the runner's flag fills (a paged
-// command's page size, filled by --limit) where the app turns that flag
-// off or the command drops it: nothing could give the argument. The list
-// was generated without the app's settings (commandgen.Config.Flags).
-func checkGlobalArgs(list *commandspec.List, set map[string]FlagName) error {
+// command's page size, filled by --limit) where the command does not take
+// that flag (commandspec.MountFlags: the app turns it off or the command
+// drops it): nothing could give the argument. The list was generated
+// without the app's settings (commandgen.Config.Flags).
+func checkGlobalArgs(list *commandspec.List, set map[string]FlagName, clashPrefix string) error {
 	for _, c := range list.Commands {
+		m := commandspec.MountFlags(commandspec.MountInput{List: list, Command: c, Flags: set, ClashPrefix: clashPrefix})
 		for _, a := range c.Args {
 			if a.Global == "" {
 				continue
 			}
-			if _, _, on := commandspec.FlagFor(set, a.Global); !on || slices.Contains(c.NoFlags, a.Global) {
+			if _, on := m.Get(a.Global); !on {
 				return fmt.Errorf(errPrefix+"%s: argument %s is given by the runner's --%s, which is off here; regenerate the list with commandgen.Config.Flags set to Options.Flags (the argument then keeps its own flag)", c.Name, a.Name, a.Global)
 			}
 		}

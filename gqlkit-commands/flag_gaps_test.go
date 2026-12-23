@@ -101,7 +101,7 @@ func TestFlagExceptionsMatchTheMountedTree(t *testing.T) {
 				for key, shown := range fromJSON.shown {
 					inScope := commandspec.Everywhere(tc.flags, key)
 					if c != nil && !inScope {
-						inScope = commandspec.FlagInScope(a.list, c, key, tc.flags)
+						inScope = specFlag(a.list, c, key, tc.flags, tc.prefix).Claimed
 					}
 					claimed := ""
 					if inScope {
@@ -121,4 +121,15 @@ func TestFlagExceptionsMatchTheMountedTree(t *testing.T) {
 			}
 		})
 	}
+}
+
+// specFlag is how commandspec.MountFlags, the one function the runner
+// mounts by, gives the translation flag key to the list command c.
+func specFlag(l *commandspec.List, c *commandspec.Command, key string, set map[string]FlagName, prefix string) commandspec.MountedFlag {
+	for _, f := range commandspec.MountFlags(commandspec.MountInput{List: l, Command: c, Flags: set, ClashPrefix: prefix}).Flags {
+		if f.Key == key {
+			return f
+		}
+	}
+	return commandspec.MountedFlag{}
 }

@@ -54,6 +54,10 @@ type invocation struct {
 	// (renamed by Options.Flags, or moved aside by a clash), so messages
 	// name the flag as the person types it.
 	mounted map[*cobra.Command]map[string]string
+	// flagMounts are the translation flags commandspec.MountFlags gave
+	// each command the runner mounted them on (recordFlags writes both
+	// maps), as describe reads them.
+	flagMounts map[*cobra.Command]commandspec.FlagMount
 	// generated are the commands of the list, where translationFlags
 	// decided every translation flag (NoFlags included).
 	generated map[*cobra.Command]bool
@@ -89,13 +93,7 @@ func registerCompletion(cmd *cobra.Command, flag string, fn cobra.CompletionFunc
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
-	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}}
-}
-
-// flag is a translation flag's name and short form; on is false when the
-// app turned it off.
-func (inv *invocation) flag(name string) (string, string, bool) {
-	return commandspec.FlagFor(inv.app.opts.Flags, name)
+	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}, flagMounts: map[*cobra.Command]commandspec.FlagMount{}}
 }
 
 // flagText is a translation flag as the running command mounted it

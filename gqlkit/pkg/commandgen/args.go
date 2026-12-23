@@ -465,11 +465,17 @@ func (g *generator) pagedArgs(cmd *commandspec.Command) {
 	}
 	first := map[string]int{p.Limit: size, p.Offset: 0, p.Page: p.FirstPage()}
 	delete(first, "") // a part the style does not have
-	// The runner's --limit fills the page size only where the app mounts
-	// it (Config.Flags) and the command does not drop it (NoFlags); else
-	// the argument keeps its own flag.
-	_, _, limitOn := commandspec.FlagFor(g.cfg.Flags, commandspec.FlagLimit)
-	limitOn = limitOn && !slices.Contains(cmd.NoFlags, commandspec.FlagLimit)
+	// The runner's --limit fills the page size only where the runner
+	// mounts it on the command (commandspec.MountFlags: Config.Flags keeps
+	// it on and NoFlags does not drop it); else the argument keeps its own
+	// flag. The argument's own --limit is still there: the runner's goes
+	// beside it (Mounted under the clash name, or Refused).
+	limitOn := false
+	for _, f := range commandspec.MountFlags(commandspec.MountInput{List: g.list, Command: cmd, Flags: g.cfg.Flags, ClashPrefix: g.cfg.ClashPrefix}).Flags {
+		if f.Key == commandspec.FlagLimit {
+			limitOn = f.Mounted || f.Refused
+		}
+	}
 	for _, a := range cmd.Args {
 		if limitOn && a.Name == p.Limit && a.Flag == commandspec.FlagLimit && a.Kind == commandspec.ArgInt && !a.List && a.Source == nil && a.Positional == 0 {
 			a.Flag, a.Short, a.Global = "", "", commandspec.FlagLimit

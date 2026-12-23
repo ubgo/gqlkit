@@ -284,3 +284,41 @@ func TestLlmsFlagScopeClaims(t *testing.T) {
 		})
 	}
 }
+
+// The generated llms.txt is the page `describe --llms` prints, line for
+// line, under every app setting the describe guards use (mountedSettings:
+// renamed, short forms, Off, Everywhere, a clash prefix, a name an API
+// argument or api graphql's --query has), with the app's own commands
+// mounted beside the list's. Both are written from commandspec.MountFlags,
+// the set the runner mounts. The documented exceptions only: the
+// build-time note under a flag set Everywhere, and the lines listing a
+// command only the app knows (one of its own, cobra's help and
+// completion, the root, a group that runs no list command) under a flag
+// it takes otherwise. Any other difference means one page computed flags
+// on its own.
+func TestGeneratedLlmsEqualsDescribeLlms(t *testing.T) {
+	t.Parallel()
+	for _, tc := range mountedSettings {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			built, list := mountedBuild(t, tc.flags, tc.prefix)
+			a, page := mountedApp(t, list, tc.flags, tc.prefix, "describe", "--llms")
+			known := map[string]bool{"acme " + commandspec.BuiltinAPIGraphQL: true, "acme " + commandspec.BuiltinDescribe: true}
+			for _, c := range a.list.Commands {
+				known["acme "+c.Name] = true
+				if i := strings.LastIndex(c.Name, " "); i > 0 && c.Name[i+1:] == a.inv.listVerb() {
+					known["acme "+c.Name[:i]] = true
+				}
+			}
+			appOnly := regexp.MustCompile("^  - (?:not on )?`([^`]+)`")
+			page = dropLines(page, func(l string) bool {
+				m := appOnly.FindStringSubmatch(l)
+				return m != nil && !known[m[1]]
+			})
+			built = dropLines(built, func(l string) bool { return strings.HasPrefix(l, buildTimeNote) })
+			if built != page {
+				t.Errorf("generated llms.txt differs from describe --llms beyond the documented lines:\n%s", lineDiff(built, page))
+			}
+		})
+	}
+}

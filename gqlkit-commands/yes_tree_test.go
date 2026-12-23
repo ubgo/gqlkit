@@ -270,7 +270,7 @@ func TestScopeClaimsMatchTheWholeTree(t *testing.T) {
 						c := a.inv.specOf[cc]
 						// The flag list's own words say where each flag
 						// is; what fits a list command is the spec rule.
-						inScope = commandspec.RunnerAddsWith(a.list, c, key, tc.flags)
+						inScope = specFlag(a.list, c, key, tc.flags, "").Mounted
 					}
 					if !inScope {
 						if everywhere[key] {

@@ -104,54 +104,6 @@ func FlagFor(set map[string]FlagSetting, flag string) (name, short string, on bo
 	return name, short, true
 }
 
-// RunnerAdds reports whether the runner adds a translation flag to a
-// command: --all and --limit on paged commands, --yes where it confirms,
-// --confirm where a confirmation asks for a value typed back (Match),
-// --show-secrets where the answer has secret fields or --select can ask for
-// one, --select where the answer has fields, --no-headers where a table is
-// possible (tableable); a new custom command gets all but --select, and
-// --show-secrets only when the list declares secret fields
-// (HasSecretFields); api graphql (BuiltinAPIGraphQL) as a custom command
-// but --yes, as it asks nothing; the rest everywhere; never one in the
-// command's NoFlags. The runner mounts by it and llms.txt and describe
-// list by it, so they cannot disagree. It reads the defaults; an app's
-// FlagSetting.Everywhere is read by RunnerAddsWith.
-func RunnerAdds(l *List, c *Command, flag string) bool { return RunnerAddsWith(l, c, flag, nil) }
-
-// RunnerAddsWith is RunnerAdds with the app's flag settings: a flag set
-// Everywhere is added to every command but one whose NoFlags names it.
-func RunnerAddsWith(l *List, c *Command, flag string, set map[string]FlagSetting) bool {
-	return !slices.Contains(c.NoFlags, flag) && FlagInScope(l, c, flag, set)
-}
-
-// FlagInScope reports whether a translation flag's scope covers a command:
-// RunnerAddsWith before the command's NoFlags. A command in scope that
-// does not take the flag as the flag list shows it (NoFlags drops it, or
-// a clash renames it) is listed under the flag in describe and llms.txt
-// (FlagGap), so the scope line stays true.
-func FlagInScope(l *List, c *Command, flag string, set map[string]FlagSetting) bool {
-	if Everywhere(set, flag) {
-		return true
-	}
-	custom := c.Kind == KindCustom
-	fields := c.SelectPlaceholder != ""
-	switch flag {
-	case FlagAll, FlagLimit:
-		return c.Paging != nil
-	case FlagYes:
-		return c.Confirm != nil || custom && c.Name != BuiltinAPIGraphQL
-	case FlagConfirm:
-		return c.MatchArg() != nil
-	case FlagShowSecrets:
-		return len(c.SecretPaths) > 0 || custom && HasSecretFields(l) || (len(c.SelectSecrets) > 0 && RunnerAddsWith(l, c, FlagSelect, set))
-	case FlagSelect:
-		return c.Field != "" && fields
-	case FlagNoHeaders:
-		return custom || tableable(l, c)
-	}
-	return true
-}
-
 // HasMatch reports whether a command of the list has a confirmation that
 // asks for a value typed back (Confirm.Match). Without one no command
 // takes --confirm.
@@ -249,50 +201,4 @@ func TranslationFlagList(set map[string]FlagSetting) []TranslationFlag {
 // everywhereDocs say where a flag set Everywhere appears.
 var everywhereDocs = map[string]string{
 	FlagYes: "answer yes to confirmations (every command; does nothing where nothing asks)",
-}
-
-// ownFlag is one flag a command mounts itself, and the setting it is from.
-type ownFlag struct{ from, name, short string }
-
-// ownFlags are the flags a command mounts before the translation flags, in
-// the runner's order: its values' flags, its arguments' (a secret's -stdin
-// form included), its format flag and its custom flags.
-func ownFlags(l *List, c *Command) []ownFlag {
-	var out []ownFlag
-	for _, v := range c.Values {
-		if val := l.Values[v]; val != nil && OrDefault(val.Flag, "") != "" {
-			out = append(out, ownFlag{"value " + v, *val.Flag, val.Short})
-		}
-	}
-	if c.Custom == nil || c.Custom.Mode != ModeAdd {
-		for _, a := range c.Args {
-			switch {
-			case a.Flag == "":
-			case a.Secret:
-				out = append(out, ownFlag{"argument " + a.Name, a.Flag, ""}, ownFlag{"argument " + a.Name, a.Flag + "-stdin", a.Short})
-			default:
-				out = append(out, ownFlag{"argument " + a.Name, a.Flag, a.Short})
-			}
-		}
-		if c.Output != nil && c.Output.FormatFlag != "" {
-			out = append(out, ownFlag{"Output.FormatFlag", c.Output.FormatFlag, c.Output.FormatShort})
-		}
-	}
-	if c.Custom != nil {
-		for _, name := range slices.Sorted(maps.Keys(c.Custom.Flags)) {
-			out = append(out, ownFlag{"Custom.Flags." + name, name, c.Custom.Flags[name].Short})
-		}
-	}
-	return out
-}
-
-// OwnFlags are the names of the flags a command mounts itself. A
-// translation flag whose name is taken here gets the clash prefix on this
-// command.
-func OwnFlags(l *List, c *Command) map[string]bool {
-	own := map[string]bool{}
-	for _, f := range ownFlags(l, c) {
-		own[f.name] = true
-	}
-	return own
 }

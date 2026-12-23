@@ -221,7 +221,7 @@ func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) 
 		if a.Positional > 0 && words {
 			positional = append(positional, a.Name)
 		}
-		if f := inv.describeArg(a); f != nil {
+		if f := inv.describeArg(a, inv.flagMounts[cc]); f != nil {
 			if a.Positional > 0 && words {
 				// The flag is the second way in: the word at that position.
 				f.Set("positional", a.Positional)
@@ -259,8 +259,9 @@ func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) 
 	return positional, append(flags, inv.clashFlags(cc)...)
 }
 
-// describeArg is the flag of an argument; nil when no flag gives it.
-func (inv *invocation) describeArg(a *commandspec.Arg) *output.Object {
+// describeArg is the flag of an argument; nil when no flag gives it. m is
+// the translation flags of the command it is mounted on.
+func (inv *invocation) describeArg(a *commandspec.Arg, m commandspec.FlagMount) *output.Object {
 	if a.Flag == "" && a.Global == "" {
 		return nil
 	}
@@ -268,12 +269,12 @@ func (inv *invocation) describeArg(a *commandspec.Arg) *output.Object {
 	switch {
 	case a.Global != "":
 		// The runner's flag fills it (the page size of a paged command),
-		// under the name the app chose.
-		name, _, on := inv.flag(a.Global)
+		// under the name it has on the command.
+		g, on := m.Get(a.Global)
 		if !on {
 			return nil
 		}
-		f.Set("flag", name)
+		f.Set("flag", g.Name)
 	case a.Secret:
 		f.Set("flag", a.Flag+"-stdin")
 	default:
@@ -383,28 +384,17 @@ func (inv *invocation) mountedCommand(name string) *cobra.Command {
 
 // runnerFlags are the translation flags cc takes, as they are mounted
 // there: the key (the flag's default name, as Options.Flags has it), the
-// name and the short form. They are read from what was mounted, which
-// follows commandspec.RunnerAddsWith and the app's settings, so a script
-// sees that a command has no --select before it passes one.
+// name and the short form. They are what the mount recorded, which is
+// commandspec.MountFlags, so a script sees that a command has no --select
+// before it passes one.
 func (inv *invocation) runnerFlags(cc *cobra.Command) []any {
 	out := []any{}
-	if cc == nil {
-		return out
-	}
-	for _, key := range commandspec.GlobalFlagValues {
-		name, ok := inv.mounted[cc][key]
-		if !ok {
-			continue
-		}
-		pf := cc.Flags().Lookup(name)
-		if pf == nil {
-			continue
-		}
+	for _, f := range inv.flagMounts[cc].Mounted() {
 		o := newObject()
-		o.Set("key", key)
-		o.Set("flag", pf.Name)
-		if pf.Shorthand != "" {
-			o.Set("short", pf.Shorthand)
+		o.Set("key", f.Key)
+		o.Set("flag", f.Name)
+		if f.Short != "" {
+			o.Set("short", f.Short)
 		}
 		out = append(out, o)
 	}
@@ -501,29 +491,23 @@ func (inv *invocation) treeKind(cc *cobra.Command) string {
 
 // clashFlags are the translation flags cc (a command, or the bare group
 // that runs it) takes under the clash name (--cli-output where an API
-// argument owns --output), read from what is mounted: each with the runner
-// flag it stands for.
+// argument owns --output), as the mount recorded them: each with the
+// runner flag it stands for, and its help as cobra has it.
 func (inv *invocation) clashFlags(cc *cobra.Command) []any {
-	if cc == nil {
-		return nil
-	}
 	var out []any
-	for _, key := range commandspec.GlobalFlagValues {
-		name, _, on := inv.flag(key)
-		if !on {
-			continue
-		}
-		pf := cc.LocalNonPersistentFlags().Lookup(inv.app.clashPrefix + name)
-		if pf == nil {
+	for _, m := range inv.flagMounts[cc].Mounted() {
+		if !m.OwnName {
 			continue
 		}
 		f := newObject()
-		f.Set("flag", pf.Name)
-		if pf.Shorthand != "" {
-			f.Set("short", pf.Shorthand)
+		f.Set("flag", m.Name)
+		if m.Short != "" {
+			f.Set("short", m.Short)
 		}
-		f.Set("runner", name)
-		f.Set("doc", pf.Usage)
+		f.Set("runner", m.AppName)
+		if pf := cc.Flags().Lookup(m.Name); pf != nil {
+			f.Set("doc", pf.Usage)
+		}
 		out = append(out, f)
 	}
 	return out
