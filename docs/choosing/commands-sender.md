@@ -31,7 +31,8 @@ What every option shares, because the runner does it around the sender:
 - Sends through the `gqlkit` module's `graphqlclient`; a request with no variables leaves `variables` out of the body.
 - Reads a request id from `X-Request-Id`, `Request-Id`, `X-Amzn-Requestid` or `Cf-Ray`, which the error line then shows.
 - Keeps the HTTP status in `Response.Status`, so `List.Errors.HTTP` maps it (401 is exit 3, 404 is 5, 429 is 7, 5xx is 8 by default; see [Generator reference: errors](../commands/generator.md#errors)).
-- Reads a non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) as an error with its code and message, so the error maps still apply.
+- With a failed status, reads a non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) as an error with its code and message, so the error maps still apply.
+- With a 2xx status, refuses any body that is not GraphQL (a sign-in page, an empty 204, `{"ok":true}`) as exit 1 (`api_error`): the request may not have run. A `Response` of your own `Sender` with neither data nor errors ends the same way.
 
 When you need more, wrap it rather than rewrite it: build the `HTTPSender` inside your `Sender`, call it, and act on the answer, as `acme` and `acme-env` do.
 

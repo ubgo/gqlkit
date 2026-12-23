@@ -683,9 +683,24 @@ func (c matrixCase) exit(r matrixRun) int {
 		if c.op.get {
 			return commandspec.ExitNotFound
 		}
+		if c.op.nonNull() {
+			return commandspec.ExitAPIError // no GraphQL server answers so
+		}
 		return commandspec.ExitOK
 	}
 	return exits[fail]
+}
+
+// nonNull reports whether the operation's type in matrixSDL is non-null.
+func (o matrixOp) nonNull() bool {
+	_, roots, _ := strings.Cut(matrixSDL, "type Query {")
+	for _, line := range strings.Split(roots, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, o.field+":") || strings.HasPrefix(line, o.field+"(") {
+			return strings.HasSuffix(line, "!")
+		}
+	}
+	return false
 }
 
 // server is the model server with the row's failure. Lookups fail only in

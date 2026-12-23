@@ -83,7 +83,7 @@ $ acme todo creat --text hello
 {"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
 ```
 
-`commands.HTTPSender` keeps a proxy's non-GraphQL error's code and message. A panic in the app's code is exit 1, code `internal`, without its stack. A custom command running another program may end with its exit code and no JSON line.
+`commands.HTTPSender` keeps the code and message of a proxy's non-GraphQL error (a failed status). A panic in the app's code is exit 1, code `internal`, without its stack. A custom command running another program may end with its exit code and no JSON line.
 
 ## Exit codes
 
@@ -92,7 +92,7 @@ The codes are the same in every app, which maps its errors to them with [`Errors
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
 | 0 | `ok` | Success, or stdout's reader left early. | Read stdout. |
-| 1 | `api_error` | The API refused the request, or the answer is not GraphQL or has the wrong shape. Also code `hook_failed` (an app hook failed) and `internal` (an app bug). | Read `message`. |
+| 1 | `api_error` | The API refused the request, or the answer is not GraphQL (any 2xx status) or has the wrong shape. Also `hook_failed` (an app hook) and `internal` (an app bug). | Read `message`. |
 | 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
 | 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |
@@ -112,7 +112,7 @@ The runner never retries.
 
 ## Discover commands with describe
 
-`describe --json` prints every command (kind, operation, flags, positionals, confirmation, formats, columns, paging), the translation flags as the app named them, values, groups and exit codes. A command's `runnerFlags` are the translation flags it has (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
+`describe --json` prints every command (kind, operation, flags, positionals, confirmation, formats, columns, paging), the translation flags as the app named them, values, groups and exit codes. A command's `runnerFlags` are its translation flags (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
 
 ```console
 $ acme describe --json todo stats

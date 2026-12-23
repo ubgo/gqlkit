@@ -8,7 +8,6 @@ import (
 	"strconv"
 
 	"github.com/spf13/cobra"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/graphqlclient"
 )
 
@@ -19,7 +18,10 @@ import (
 // commands.Exit(commandspec.ExitUnauthenticated, ...)); any other error is
 // exit 8, as a transport failure. It makes one attempt with the context's
 // deadline; an app that wants retries or other transports writes its own
-// Sender. A non-GraphQL error body ({"error":{"code",
+// Sender. An answer that is not GraphQL is exit 1 (api_error) when its
+// status is a success, whichever 2xx it is and whatever the body: a page of
+// a gateway or an empty 204 never reads as done. With a failed status, a
+// non-GraphQL error body ({"error":{"code",
 // "message"}}, {"error":"..."}, {"code","message"}, {"message"}) keeps its
 // code and message for the error mapping. The credentials the request
 // carries, in a header or the URL, are secrets of the run (MarkSecret): no
@@ -71,7 +73,7 @@ func senderResponse(res *graphqlclient.Response, err error) (*Response, error) {
 	switch {
 	case answered:
 		return out, nil
-	case errors.As(err, &status):
+	case errors.As(err, &status) && status.StatusCode >= http.StatusMultipleChoices:
 		// List.Errors.HTTP maps the status; the body may say more.
 		if code, msg := restError([]byte(status.Body)); code != "" || msg != "" {
 			e := GraphQLError{Message: msg}
@@ -82,9 +84,7 @@ func senderResponse(res *graphqlclient.Response, err error) (*Response, error) {
 		}
 		return out, nil
 	}
-	e := failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "the answer is not a GraphQL response")
-	e.RequestID = out.RequestID
-	return nil, e
+	return nil, noAnswer(out.RequestID)
 }
 
 // restError reads the code and message of the usual non-GraphQL error

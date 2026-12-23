@@ -218,16 +218,21 @@ func nonNil(m map[string]any) map[string]any {
 // checks what they made of it (hookedAnswer) and maps GraphQL errors. An
 // answer with errors (or a failed status) and data of the wrong shape is
 // the server's error: the hooks get null for its data, never a shape the
-// document does not say.
+// document does not say. An answer with neither data nor errors is no
+// GraphQL answer (the spec asks for one of them): the run must not go on as
+// if the request was done or found nothing.
 func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 	failed := len(resp.Errors) > 0 || resp.Status >= http.StatusMultipleChoices
 	n := c.docNode()
-	data, err := admitAnswer(c, n, resp)
+	data, err := admitAnswer(c, n, resp, failed)
 	if err != nil {
 		if !failed {
 			return nil, err
 		}
 		resp.Data = json.RawMessage("null")
+	}
+	if data == nil && !failed {
+		return nil, noAnswer(resp.RequestID)
 	}
 	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
 		before := bytes.Clone(resp.Data) // a hook may write into Data itself
@@ -252,6 +257,14 @@ func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 		return ans, e
 	}
 	return nil, e
+}
+
+// noAnswer is the error of a request that got no GraphQL answer though its
+// HTTP status said success (a gateway's page, an empty 204).
+func noAnswer(requestID string) *Error {
+	e := failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "the answer is not a GraphQL response")
+	e.RequestID = requestID
+	return e
 }
 
 // mapError maps an error (its code at List.Errors.CodePath, else the HTTP

@@ -285,7 +285,9 @@ func (c *call) docNode() *answerNode {
 // and the kinds, never a value. A field the document does not ask for is
 // dropped, from resp.Data too. No data at all is null. n is the
 // document's node (nil: the server says what is wrong with the document).
-func admitAnswer(c *call, n *answerNode, resp *Response) (any, error) {
+// failed: the answer came with errors or a failed status, so its root
+// field may be null whatever its type.
+func admitAnswer(c *call, n *answerNode, resp *Response, failed bool) (any, error) {
 	name := specText(c.command)
 	if len(resp.Data) == 0 {
 		return nil, nil
@@ -307,6 +309,9 @@ func admitAnswer(c *call, n *answerNode, resp *Response) (any, error) {
 			return nil, failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "%s: the answer has no %s, the field the request asks for", name, specText(c.field))
 		}
 		root := specText("").field(specText(c.field))
+		if v == nil && !failed && strings.HasSuffix(c.returns, "!") {
+			return nil, wrongAnswer(name, &misshape{path: root, got: valueKind(v), want: "a value (its type is not nullable)"})
+		}
 		if m := checkType(c.returns, c.leaf, v); m != nil {
 			return nil, wrongAnswer(name, m.under(root))
 		}
