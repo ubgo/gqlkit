@@ -321,8 +321,12 @@ func (a *App) Run(args []string) int {
 	started := false
 	markStarted(root, &started)
 	defer catchSigpipe()()
-	if completing && inv.refuseCompletion(root, args[1:]) {
-		return commandspec.ExitOK
+	if completing {
+		words, refused := inv.refuseCompletion(root, args)
+		if refused {
+			return commandspec.ExitOK
+		}
+		root.SetArgs(words)
 	}
 	cmd, err := inv.runRoot(ctx, root, args)
 	closed, failed := a.pipe.stopped()

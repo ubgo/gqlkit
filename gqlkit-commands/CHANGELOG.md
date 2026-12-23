@@ -267,6 +267,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - **A secret that every run needs is asked for on a terminal (blind test 7, I41).** The secret field of an optional input object that a default or a value always sends ended the run with exit 2; a terminal is now asked, as for any required secret, and `describe` says `requiredWithoutTerminal`. Without a terminal it stays exit 2.
 - An error of the app's with exit code 0 (`commands.Exit(0, ...)`, a `*commands.Error` whose `Exit` was left out) ends the run with exit 1, and its line says so; it was printed on stderr beside exit 0, so a script read the run as done. `commands.SilentExit(0)` still ends a run with 0 (blind test 8, J8).
 - `describe --json`: a runner flag renamed for a clash (`--cli-output` beside the API's `output`) is under the command's `runnerFlags` alone. It was in `flags` too, with no `kind`, so a client that builds a call from `flags` failed on it or filled it as an argument. A program that read its `runner` there reads `key` in `runnerFlags` (blind test 8, J25).
+- Shell completion offers the values of a flag whose long name is one letter (`--x LOW`, for an argument `x`, `q`, `n`), as of a longer one, typed `--x ` or `--x=`. cobra takes a name of one letter for a short flag, so it found no flag and offered file names, or offered the values of the flag that has the letter as its short form (blind test 8, J57).
 
 ## [0.1.2] — 2026-12-23
 

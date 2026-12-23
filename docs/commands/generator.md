@@ -391,7 +391,7 @@ The flags the runner adds (`-o`, `--json`, `--jq`, `--select`, `--dry-run`, `--a
 
 ## Precedence
 
-Values and arguments: [Values and lookups](values.md#precedence). The output format is the one `FormatFlag`, `-o` or `--json` names (two different ones: exit 2, nothing sent); with none: the command's `Output.Default`; else the list's `Output.Default.TTY` or `.Pipe`.
+Values and arguments: [Values and lookups](values.md#precedence). The output format is the one `FormatFlag`, `-o` or `--json` names (two naming different formats: exit 2, nothing sent); with none: the command's `Output.Default`; else the list's `Output.Default.TTY` or `.Pipe`.
 
 ## Try it
 
