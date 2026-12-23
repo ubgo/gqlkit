@@ -54,8 +54,10 @@ func TestRequireHelp(t *testing.T) {
 		return nil
 	})
 	want := []string{
+		"note: the group has no summary",
 		"note set: argument ID has no help",
 		"note set: --note has no help",
+		"widget: the group has no summary",
 		"widget sync: --force has no help",
 	}
 
@@ -87,6 +89,7 @@ func TestRequireHelp(t *testing.T) {
 		c := m.Field("setNote")
 		c.Arg("id").Doc, c.Arg("note").Doc = "The widget", "The note text"
 		m.Command("widget sync").Custom.Flags["force"].Doc = "Sync even when nothing changed"
+		m.GroupSummaries = map[string]string{"note": "Notes on widgets", "widget": "Work with widgets"}
 		return nil
 	})
 	if _, err := helpBuild(t, hook, docs, RequireHelp()); err != nil {

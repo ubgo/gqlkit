@@ -197,6 +197,11 @@ func (g *generator) checkNames() error {
 			take(strings.TrimSpace(parentPath(group)+" "+a), fmt.Sprintf("Groups[%q]", group))
 		}
 	}
+	for _, group := range slices.Sorted(maps.Keys(g.list.GroupSummaries)) {
+		if groups[group] == "" {
+			bad("GroupSummaries[%q]: no command is in the group %q", group, group)
+		}
+	}
 	for path, member := range groups {
 		if who, ok := owner[path]; ok {
 			bad("command %q (%s) is also the group of %s", path, who, member)

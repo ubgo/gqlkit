@@ -18,6 +18,21 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 - `--show-secrets`: print secret fields unmasked (commands with secret fields)
 - `--no-headers`: tables without a header row (commands with tables)
 
+## Groups
+
+- `catalog customer`: Commands for customer
+- `catalog event`: Commands for event
+- `catalog featured-product`: Commands for featured-product
+- `catalog log`: Commands for log
+- `catalog order`: Commands for order
+- `catalog product`: Commands for product
+- `catalog rate-limit`: Commands for rate-limit
+- `catalog render-document`: Commands for render-document
+- `catalog report`: Commands for report
+- `catalog search-product`: Commands for search-product
+- `catalog tag`: Commands for tag
+- `catalog top-product`: Commands for top-product
+
 ## Commands
 
 ### `catalog approve-refund`

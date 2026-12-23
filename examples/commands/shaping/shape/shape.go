@@ -86,8 +86,10 @@ func dropStaffFields(typ *ast.Definition, field *ast.FieldDefinition) bool {
 	return typ.Name != "Widget" || field.Name != "internalCostCents"
 }
 
-// App names the app for describe and llms.txt.
+// App names the app and says what each group is for, in help, describe
+// and llms.txt.
 func App(m *commandgen.Model) error {
 	m.App = commandspec.App{Name: "shop", Summary: "Widgets of the shop API"}
+	m.GroupSummaries = map[string]string{"widget": "List, read and change widgets", "report": "Reports on the shop"}
 	return nil
 }

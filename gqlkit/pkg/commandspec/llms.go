@@ -49,6 +49,7 @@ func LlmsWith(l *List, o LlmsOptions) string {
 	p.intro()
 	p.flags()
 	p.values()
+	p.groups()
 	p.w("## Commands\n\n")
 	for _, c := range l.Commands {
 		if !c.Hidden {
@@ -133,6 +134,24 @@ func (p *llmsPage) values() {
 	p.w("## Values\n\nShared settings, filled from (first wins): flag, the app's own settings, default, lookup.\n\n")
 	for _, n := range slices.Sorted(maps.Keys(p.l.Values)) {
 		p.w("- `%s`%s%s\n", n, docSuffix(p.l.Values[n].Doc), valueSources(p.l.Values[n]))
+	}
+	p.w("\n")
+}
+
+// groups lists the groups of the commands: "- `app var` (also `vars`):
+// Read and set variables".
+func (p *llmsPage) groups() {
+	paths := p.l.GroupPaths()
+	if len(paths) == 0 {
+		return
+	}
+	p.w("## Groups\n\n")
+	for _, g := range paths {
+		also := ""
+		if a := p.l.Groups[g]; len(a) > 0 {
+			also = " (also `" + strings.Join(a, "`, `") + "`)"
+		}
+		p.w("- `%s %s`%s: %s\n", p.l.App.Name, g, also, p.l.GroupSummary(g))
 	}
 	p.w("\n")
 }

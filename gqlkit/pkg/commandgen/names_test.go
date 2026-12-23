@@ -52,6 +52,8 @@ func TestNameClashes(t *testing.T) {
 		{"group alias", groups(map[string][]string{"thing": {"items"}}), ""},
 		{"group alias of no group", groups(map[string][]string{"thng": {"items"}}), `Groups["thng"]: no command is in the group "thng"`},
 		{"group alias taken", func(m *Model) error { m.Groups = map[string][]string{"thing": {"items"}}; return custom("items")(m) }, `command "items" is given by both custom items and Groups["thing"]`},
+		{"group summary", func(m *Model) error { m.GroupSummaries = map[string]string{"thing": "Things"}; return nil }, ""},
+		{"group summary of no group", func(m *Model) error { m.GroupSummaries = map[string]string{"thng": "Things"}; return nil }, `GroupSummaries["thng"]: no command is in the group "thng"`},
 		{"group alias is a group", groups(map[string][]string{"thing": {"other"}}), `command "other" (Groups["thing"]) is also the group of "other get"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

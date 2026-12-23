@@ -233,6 +233,7 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `App.Name` | `""` (the root's name at `Mount`) | Shown by `describe` and `llms.txt`; `[a-z][a-z0-9-]*`. `llms.txt` is written only when set. |
 | `App.Summary` | `""` | One line for `describe` and `llms.txt`. |
 | `Groups` | none | Group aliases: `map[string][]string{"var": {"vars"}}`. |
+| `GroupSummaries` | "Commands for <word>" | A group's line in help, `describe` and `llms.txt`: `map[string]string{"var": "Read and set variables"}`. |
 | `ListVerb` | `""` (`list`) | The verb a bare group (`acme todo`) runs. |
 | `Flags.Lists.Comma` | `enums` | A list flag repeats (`--tag a --tag b`); which also split at commas: `enums`, `all`, `none`. |
 | `Flags.Enums.CaseInsensitive` | true | `--role admin` is `ADMIN`. |
@@ -366,11 +367,11 @@ gen: commandgen: command report sales: NoFlags: "dryrun" is not one of output, j
 
 ## Require help text
 
-`commandgen.RequireHelp()` fails generation when a visible command has no summary or shows a flag, positional argument or custom flag with no help, naming each:
+`commandgen.RequireHelp()` fails generation when a visible group or command has no summary or a command shows a flag, positional argument or custom flag with no help, naming each:
 
 ```
 $ go run ./gen -mistake no-help
-gen: commandgen: RequireHelp: 1 without help (describe the argument in the schema or set Doc in a hook):
+gen: commandgen: RequireHelp: 1 without help (describe it in the schema, or set Doc, Summary or GroupSummaries in a hook):
   widget import: --file has no help
 ```
 
@@ -449,10 +450,10 @@ not paged (fetched once, as the server answers):
   widget ls (widgets)
   widget tag (tagWidgets)
 $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
-79:				NoFlags: []string{"jq", "json"},
-88:				Hidden:   true,
-124:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-247:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete},
+80:				NoFlags: []string{"jq", "json"},
+89:				Hidden:   true,
+125:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
+248:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete},
 ```
 
 Every setting a hook made is a plain field in the generated code, and a Go function (`shape.ForcedDelete`) is a reference the generated file imports. `go run ./gen -bare` prints the summary of the config alone, before any hook.

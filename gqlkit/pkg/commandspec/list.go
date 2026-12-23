@@ -5,6 +5,12 @@
 // every setting the runner needs; ValidateList checks the closed sets.
 package commandspec
 
+import (
+	"maps"
+	"slices"
+	"strings"
+)
+
 // List is the command list: the run-time settings (every default filled)
 // and one entry per command. The code commandgen generates builds it, and
 // the app hands it to commands.Mount. Hooks (commandgen.Hook) read and
@@ -21,6 +27,10 @@ type List struct {
 	Hooks     Hooks                   `json:"hooks"`
 	Agents    Agents                  `json:"agents"`
 	Groups    map[string][]string     `json:"groups,omitempty"`
+	// GroupSummaries is a group's line in help, describe and llms.txt, by
+	// group path ("var": "Read and set variables"); a group without one
+	// says "Commands for var".
+	GroupSummaries map[string]string `json:"groupSummaries,omitempty"`
 	// ListVerb is the verb a bare group command runs when it is not
 	// "list".
 	ListVerb string     `json:"listVerb,omitempty"`
@@ -35,6 +45,32 @@ func (l *List) Command(name string) *Command {
 		}
 	}
 	return nil
+}
+
+// GroupPaths lists the groups of the list's visible commands ("var",
+// "org member"), sorted. A group of only hidden commands is hidden, so it
+// is not listed.
+func (l *List) GroupPaths() []string {
+	seen := map[string]bool{}
+	for _, c := range l.Commands {
+		if c == nil || c.Hidden {
+			continue
+		}
+		words := strings.Fields(c.Name)
+		for i := 1; i < len(words); i++ {
+			seen[strings.Join(words[:i], " ")] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(seen))
+}
+
+// GroupSummary is a group's line: its GroupSummaries entry, or "Commands
+// for <word>".
+func (l *List) GroupSummary(path string) string {
+	if s := strings.TrimSpace(l.GroupSummaries[path]); s != "" {
+		return s
+	}
+	return "Commands for " + path[strings.LastIndex(path, " ")+1:]
 }
 
 // ListBinding is a resolver in the list, keyed by its name (the argument

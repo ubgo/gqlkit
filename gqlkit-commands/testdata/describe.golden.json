@@ -63,6 +63,27 @@
       "app": true
     }
   ],
+  "groups": [
+    {
+      "name": "customer",
+      "summary": "Commands for customer"
+    },
+    {
+      "name": "order",
+      "summary": "Commands for order"
+    },
+    {
+      "name": "product",
+      "summary": "Commands for product"
+    },
+    {
+      "name": "var",
+      "aliases": [
+        "vars"
+      ],
+      "summary": "Commands for var"
+    }
+  ],
   "commands": [
     {
       "name": "customer list",

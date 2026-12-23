@@ -45,6 +45,16 @@
     }
   ],
   "values": [],
+  "groups": [
+    {
+      "name": "todo",
+      "summary": "Commands for todo"
+    },
+    {
+      "name": "user",
+      "summary": "Commands for user"
+    }
+  ],
   "commands": [
     {
       "name": "echo",

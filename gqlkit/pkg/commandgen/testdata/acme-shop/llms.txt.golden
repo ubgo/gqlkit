@@ -19,6 +19,13 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 - `--show-secrets`: print secret fields unmasked (commands with secret fields)
 - `--no-headers`: tables without a header row (commands with tables)
 
+## Groups
+
+- `acme-shop api-key`: Commands for api-key
+- `acme-shop customer`: Commands for customer
+- `acme-shop order`: Commands for order
+- `acme-shop product`: Commands for product
+
 ## Commands
 
 ### `acme-shop api-key create`

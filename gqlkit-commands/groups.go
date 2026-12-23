@@ -105,7 +105,7 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Co
 		if found == nil {
 			found = &cobra.Command{
 				Use:     w,
-				Short:   "Commands for " + w,
+				Short:   inv.list.GroupSummary(path),
 				Aliases: inv.list.Groups[path],
 				Args:    cobra.ArbitraryArgs,
 			}

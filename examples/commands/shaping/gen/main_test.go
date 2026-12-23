@@ -79,10 +79,10 @@ func TestGeneratedLines(t *testing.T) {
 	}
 	lines := strings.Split(string(src), "\n")
 	for n, want := range map[int]string{
-		79:  `				NoFlags: []string{"jq", "json"},`,
-		88:  `				Hidden:   true,`,
-		124: `				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},`,
-		247: `				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete},`,
+		80:  `				NoFlags: []string{"jq", "json"},`,
+		89:  `				Hidden:   true,`,
+		125: `				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},`,
+		248: `				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete},`,
 	} {
 		if n > len(lines) || lines[n-1] != want {
 			t.Errorf("commands_gen.go:%d is not %q: update the grep output in docs/commands/generator.md", n, want)
@@ -96,7 +96,7 @@ func TestMistakes(t *testing.T) {
 	want := map[shape.Mistake]string{
 		shape.MistakeDropRequired: "commandgen: mutation deleteWidget: FilterArgs drops id, which is required and has no default",
 		shape.MistakeNameClash:    `commandgen: command "widget ls" is given by both query widgets and query widgetCount; rename one in a hook`,
-		shape.MistakeNoHelp: "commandgen: RequireHelp: 1 without help (describe the argument in the schema or set Doc in a hook):\n" +
+		shape.MistakeNoHelp: "commandgen: RequireHelp: 1 without help (describe it in the schema, or set Doc, Summary or GroupSummaries in a hook):\n" +
 			"  widget import: --file has no help",
 		shape.MistakeBadNoFlag: `commandgen: command report sales: NoFlags: "dryrun" is not one of output, json, jq, select, all, limit, yes, dry-run, show-secrets, no-headers`,
 	}

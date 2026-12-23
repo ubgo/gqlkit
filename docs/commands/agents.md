@@ -111,7 +111,7 @@ The runner itself does not retry; retries belong to the app's sender.
 
 ## Discover commands with describe
 
-`describe --json` prints every command with its kind, operation, flags, positional arguments, the runner flags it takes, confirmation, output formats, columns and paging, plus the translation flags (as the app named them), values and exit codes. A command's `runnerFlags` are the translation flags it has as they are mounted: `key` is the flag's default name (as in `Options.Flags`), `flag` and `short` how this app spells it on this command (`cli-output` beside an API argument named `output`). A flag missing there is refused on that command with exit 2: a command whose answer is a plain value has no `select`. `describe --json COMMAND` prints one:
+`describe --json` prints every command with its kind, operation, flags, positional arguments, the runner flags it takes, confirmation, output formats, columns and paging, plus the translation flags (as the app named them), values, the groups (name, other names, summary) and exit codes. A command's `runnerFlags` are the translation flags it has as they are mounted: `key` is the flag's default name (as in `Options.Flags`), `flag` and `short` how this app spells it on this command (`cli-output` beside an API argument named `output`). A flag missing there is refused on that command with exit 2: a command whose answer is a plain value has no `select`. `describe --json COMMAND` prints one:
 
 ```console
 $ acme describe --json todo stats

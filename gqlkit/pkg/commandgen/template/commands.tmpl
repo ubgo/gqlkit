@@ -45,7 +45,7 @@ func List() *commandspec.List {
 }
 {{end}}
 
-{{define "settings"}}{{field "App" .App}}{{field "Values" .Values}}{{field "Arguments" .Arguments}}{{field "Flags" .Flags}}{{field "Output" .Output}}{{field "Secrets" .Secrets}}{{field "Paging" .Paging}}{{field "Errors" .Errors}}{{field "Hooks" .Hooks}}{{field "Agents" .Agents}}{{field "Groups" .Groups}}{{field "ListVerb" .ListVerb}}{{end}}
+{{define "settings"}}{{field "App" .App}}{{field "Values" .Values}}{{field "Arguments" .Arguments}}{{field "Flags" .Flags}}{{field "Output" .Output}}{{field "Secrets" .Secrets}}{{field "Paging" .Paging}}{{field "Errors" .Errors}}{{field "Hooks" .Hooks}}{{field "Agents" .Agents}}{{field "Groups" .Groups}}{{field "GroupSummaries" .GroupSummaries}}{{field "ListVerb" .ListVerb}}{{end}}
 
 {{define "command"}}{
 	{{field "Name" .Name}}{{field "Aliases" .Aliases}}{{field "Kind" .Kind}}{{field "Field" .Field}}{{field "Custom" .Custom}}{{field "Summary" .Summary}}{{field "Doc" .Doc}}{{field "Examples" .Examples}}{{field "Hidden" .Hidden}}{{field "Sensitive" .Sensitive}}{{field "Returns" .Returns}}{{field "List" .List}}{{field "Document" .Document}}{{field "SelectPlaceholder" .SelectPlaceholder}}Args: []*commandspec.Arg{

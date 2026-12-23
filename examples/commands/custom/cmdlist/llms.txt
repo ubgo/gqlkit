@@ -28,6 +28,10 @@ Shared settings, filled from (first wins): flag, the app's own settings, default
 - `project`: project slug (--project, default "main")
 - `workspaceId`: workspace id (default: the API key's workspace) (--workspace (-w), a lookup)
 
+## Groups
+
+- `widgets widget`: Commands for widget
+
 ## Commands
 
 ### `widgets exec [-- ARGS...]`

@@ -19,6 +19,16 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 - `--show-secrets`: print secret fields unmasked (commands with secret fields)
 - `--no-headers`: tables without a header row (commands with tables)
 
+## Groups
+
+- `shapes gadget`: Commands for gadget
+- `shapes named`: Commands for named
+- `shapes node`: Commands for node
+- `shapes old-widget`: Commands for old-widget
+- `shapes owner`: Commands for owner
+- `shapes thing`: Commands for thing
+- `shapes widget`: Commands for widget
+
 ## Commands
 
 ### `shapes gadget list`

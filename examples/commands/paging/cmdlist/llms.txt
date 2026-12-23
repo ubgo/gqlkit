@@ -19,6 +19,20 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 - `--show-secrets`: print secret fields unmasked (commands with secret fields)
 - `--no-headers`: tables without a header row (commands with tables)
 
+## Groups
+
+- `shop activity`: Commands for activity
+- `shop collection`: Commands for collection
+- `shop customer`: Commands for customer
+- `shop event`: Commands for event
+- `shop featured-product`: Commands for featured-product
+- `shop invoice`: Commands for invoice
+- `shop log`: Commands for log
+- `shop order`: Commands for order
+- `shop product`: Commands for product
+- `shop report`: Commands for report
+- `shop review`: Commands for review
+
 ## Commands
 
 ### `shop activity list`

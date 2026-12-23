@@ -19,6 +19,11 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 - `--show-secrets`: print secret fields unmasked (commands with secret fields)
 - `--no-headers`: tables without a header row (commands with tables)
 
+## Groups
+
+- `acme-env token`: Commands for token
+- `acme-env variable`: Commands for variable
+
 ## Commands
 
 ### `acme-env token create`

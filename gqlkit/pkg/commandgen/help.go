@@ -17,7 +17,7 @@ func RequireHelp() Option {
 	return func(o *options) { o.requireHelp = true }
 }
 
-// MissingHelp lists every visible command with no summary and every flag
+// MissingHelp lists every visible group and command with no summary and every flag
 // or positional argument it shows with no help of its own, as
 // "<command>: --<flag> has no help". Hidden commands, flags filled by a
 // value or resolver, hidden flags and flags whose help the runner writes
@@ -27,9 +27,18 @@ func MissingHelp(l *commandspec.List) []string {
 	var out []string
 	add := func(format string, args ...any) { out = append(out, fmt.Sprintf(format, args...)) }
 	seenValue := map[string]bool{}
+	seenGroup := map[string]bool{}
 	for _, c := range l.Commands {
 		if c == nil || c.Hidden {
 			continue
+		}
+		words := strings.Fields(c.Name)
+		for i := 1; i < len(words); i++ {
+			g := strings.Join(words[:i], " ")
+			if !seenGroup[g] && strings.TrimSpace(l.GroupSummaries[g]) == "" {
+				add("%s: the group has no summary", g)
+			}
+			seenGroup[g] = true
 		}
 		if strings.TrimSpace(c.Summary) == "" {
 			add("%s: the command has no summary", c.Name)
@@ -78,5 +87,5 @@ func (g *generator) checkHelp() error {
 	if len(missing) == 0 {
 		return nil
 	}
-	return fmt.Errorf("RequireHelp: %d without help (describe the argument in the schema or set Doc in a hook):\n  %s", len(missing), strings.Join(missing, "\n  "))
+	return fmt.Errorf("RequireHelp: %d without help (describe it in the schema, or set Doc, Summary or GroupSummaries in a hook):\n  %s", len(missing), strings.Join(missing, "\n  "))
 }

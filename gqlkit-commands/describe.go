@@ -78,6 +78,17 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 		values = []any{}
 	}
 	out.Set("values", values)
+	groups := []any{}
+	for _, g := range l.GroupPaths() {
+		o := newObject()
+		o.Set("name", g)
+		if a := l.Groups[g]; len(a) > 0 {
+			o.Set("aliases", a)
+		}
+		o.Set("summary", l.GroupSummary(g))
+		groups = append(groups, o)
+	}
+	out.Set("groups", groups)
 	var cmds []any
 	for _, c := range l.Commands {
 		cmds = append(cmds, inv.describeOne(c))
