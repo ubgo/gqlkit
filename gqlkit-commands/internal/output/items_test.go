@@ -17,16 +17,16 @@ func TestItems(t *testing.T) {
 		{page, ".rows", `[{"z":1,"a":2}]`},
 		{page, ".in.rows", `[3]`},
 		{page, ".one", `[{"z":1}]`},
-		{page, ".none", `null`},
-		{page, ".missing.rows", `null`},
+		{page, ".none", `[]`},
+		{page, ".missing.rows", `[]`},
 		{page, "[.edges[].node]", `[{"z":1,"a":2}]`},
-		{page, "[.in.rows[].x]", `null`},
+		{page, "[.in.rows[].x]", `[]`},
 		{page, ".rows[]", `[{"a":2,"z":1}]`}, // jq: the key order is lost
 		{page, `."$x"`, `[4]`},
 		{`[1,2]`, "", `[1,2]`},
 		{`[1,2]`, ".", `[1,2]`},
 		{`[{"z":1,"a":2}]`, ".rows", `[{"z":1,"a":2}]`}, // the rows already
-		{`null`, ".", `null`},
+		{`null`, ".", `[]`},
 		{`5`, "", `[5]`},
 	} {
 		got, err := Items(decode(t, tc.data), tc.path)
