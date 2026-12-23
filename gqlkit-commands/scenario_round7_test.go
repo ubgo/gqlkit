@@ -15,11 +15,19 @@ import (
 // Blind test 7 (2026-12-23), two testers. Tester A (the app author,
 // findings I1 to I50) built three apps: relay, a shop with Relay pages; db,
 // a database API with filters that hold themselves; hand, a hosting API
-// written by hand. Tester B (combinations, state and size, I51 to I85)
-// built orchard. Reports: docsi/reviews/2026-12-23-blind-test-7-a.md and
-// -7-b.md (private).
+// written by hand; repro holds the small schemas he showed most findings
+// on. Tester B (combinations, state and size, I51 to I85) built orchard.
+// Reports: docsi/reviews/2026-12-23-blind-test-7-a.md and -7-b.md (private).
+//
+// I5, I11 to I14, I18, I35, I50, I52, I56, I57, I71, I72 and I85 have no
+// line: only generation, a signal, a raw socket, an endless input or the
+// time a big answer takes can show them. REGRESSIONS.md names the test of
+// each.
+//
+// Beside its golden, every finding's line says what the report expects of
+// it, as in round 5. A "checked and right" line starts with "ok".
 func round7Scenarios() []*scenario {
-	return slices.Concat(round7RelayScenarios(), round7DBScenarios(), round7HandScenarios(), round7ReproScenarios())
+	return slices.Concat(round7RelayScenarios(), round7DBScenarios(), round7HandScenarios(), round7ReproScenarios(), round7OrchardScenarios())
 }
 
 // round7Fake answers any field of a round's schema with made-up values of
