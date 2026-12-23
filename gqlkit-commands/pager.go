@@ -31,6 +31,9 @@ type pager struct {
 
 	limitArg, cursorArg, offsetArg, pageArg *commandspec.Arg
 
+	// unsent are what unsentObjects says, by variable.
+	unsent map[string]any
+
 	// Where the next page starts.
 	offset, page int
 	cursor       any
@@ -95,6 +98,7 @@ func (inv *invocation) newPagerTo(c *commandspec.Command, cl *call, out *stage, 
 	if limit > 0 {
 		p.max, p.limited = limit, true
 	}
+	p.unsent = p.unsentObjects()
 	p.startAt(cl.vars)
 	return p
 }
@@ -156,10 +160,10 @@ func (p *pager) startAt(vars map[string]any) {
 			p.size = min(n, p.spec.Max)
 		}
 	}
-	if n, ok := p.inv.pagingInt(vars, p.offsetArg); ok {
+	if n, ok := p.position(vars, p.offsetArg); ok {
 		p.offset = n
 	}
-	if n, ok := p.inv.pagingInt(vars, p.pageArg); ok {
+	if n, ok := p.position(vars, p.pageArg); ok {
 		p.page = n
 	}
 	switch {
@@ -173,6 +177,47 @@ func (p *pager) startAt(vars map[string]any) {
 		// last.
 		p.size = min(p.size, p.max)
 	}
+}
+
+// position is where the run starts by argument a (an offset, a page number):
+// what is sent for it, else the schema's default, which the server puts in
+// for a run without paging too and help shows.
+func (p *pager) position(vars map[string]any, a *commandspec.Arg) (int, bool) {
+	if a == nil {
+		return 0, false
+	}
+	v, ok := getVar(vars, a)
+	if !ok {
+		v = a.Default
+		if x, held := getVar(p.unsent, a); held {
+			v = x
+		}
+	}
+	return toInt(v)
+}
+
+// unsentObjects are the schema's defaults of the input objects that hold a
+// paging argument and that the call leaves out, or sends for the runner's
+// --limit alone. A page's size and position go into such an object, which
+// then stands in place of its whole default.
+func (p *pager) unsentObjects() map[string]any {
+	out := map[string]any{}
+	for _, a := range []*commandspec.Arg{p.limitArg, p.cursorArg, p.offsetArg, p.pageArg} {
+		if a == nil || a.Field == "" {
+			continue
+		}
+		if sent, there := p.cl.vars[a.Var]; there {
+			obj, _ := sent.(map[string]any)
+			_, limited := obj[a.Field]
+			if a.Global == "" || !limited || len(obj) > 1 {
+				continue
+			}
+		}
+		if whole := p.c.Whole(a.Var); whole != nil && whole.Default != nil {
+			out[a.Var] = whole.Default
+		}
+	}
+	return out
 }
 
 // pagingInt is a whole number the person gave for a paging argument. The
@@ -313,6 +358,9 @@ func (p *pager) wrongShape(path, kind string) error {
 // vars is the call's variables with the page's size and position.
 func (p *pager) vars(size int) map[string]any {
 	vars := output.Clone(p.cl.vars).(map[string]any)
+	for name, v := range p.unsent {
+		vars[name] = output.Clone(v)
+	}
 	if p.limitArg != nil && size > 0 {
 		setVar(vars, p.limitArg, size)
 	}
