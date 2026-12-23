@@ -126,7 +126,7 @@ func (inv *invocation) printAppValue(c *commandspec.Command, v any, atPaths bool
 	if isRaw {
 		raw = bytes.Clone(raw) // seen keeps it
 	} else {
-		b, err := json.Marshal(v)
+		b, err := json.Marshal(withLists(v))
 		if err != nil {
 			return inv.outputFailed(err)
 		}

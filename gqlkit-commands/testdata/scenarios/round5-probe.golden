@@ -599,7 +599,7 @@ stdout:
   |   -h, --help                 help for put-many
   |       --inputs stringArray   (required; must hold [].w; JSON, @file or -)
   |       --jq string            jq expression over the answer
-  |       --json                 compact JSON (same as -o json)
+  |       --json                 compact JSON (-o json on one line)
   |   -o, --output string        output format: gofmt, ids, json, kv, kvj, kvp, kvsh, kvy, tab2, table, tpl, yaml
 
 ## F56: null for a required object

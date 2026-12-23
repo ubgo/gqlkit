@@ -29,7 +29,18 @@ func Items(data any, path string) ([]any, error) { return MaskedItems(data, path
 // MaskedItems is Items of a value whose secrets are masked with mask. Where
 // the path leads through one, or an item is one, the mask itself is the
 // item: a secret row is a row still, never one left out.
+//
+// No items are a list with none, never nil: a Go format that writes JSON
+// must not write null, nor a template's len fail.
 func MaskedItems(data any, path, mask string) ([]any, error) {
+	items, err := itemsAt(data, path, mask)
+	if items == nil && err == nil {
+		items = []any{}
+	}
+	return items, err
+}
+
+func itemsAt(data any, path, mask string) ([]any, error) {
 	list, isList := data.([]any)
 	m := elementPath.FindStringSubmatch(path)
 	switch {

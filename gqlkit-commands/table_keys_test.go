@@ -33,12 +33,7 @@ var oddKeys = map[string]string{
 // key's value.
 func TestATableShowsEveryKey(t *testing.T) {
 	t.Parallel()
-	list := genListWith(t, tableKeysSDL, commandgen.Config{Scalars: map[string]string{"JSON": commandspec.ArgJSON}}, hook(func(m *commandgen.Model) error {
-		m.App.Name = "acme"
-		m.Output.Formats = map[string]*commandspec.Format{"below": {Kind: commandspec.FormatTable, From: ".rows"}}
-		m.Add(&commandspec.Command{Name: "report", Kind: commandspec.KindCustom, Summary: "Print rows", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
-		return m.Page(m.Field("pages"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset", Items: ".items"})
-	}))
+	list := tableKeysList(t)
 	for key, title := range oddKeys {
 		name, _ := json.Marshal(key)
 		// b is a neighbour whose value must stay its own.
@@ -108,11 +103,7 @@ func TestATableShowsEveryKey(t *testing.T) {
 // theirs, with none, and both. A table of Go columns alone prints.
 func TestAGoColumnHidesNoMisfit(t *testing.T) {
 	t.Parallel()
-	list := genListWith(t, tableKeysSDL, commandgen.Config{Scalars: map[string]string{"JSON": commandspec.ArgJSON}}, hook(func(m *commandgen.Model) error {
-		m.App.Name = "acme"
-		m.Add(&commandspec.Command{Name: "report", Kind: commandspec.KindCustom, Summary: "Print rows", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
-		return nil
-	}))
+	list := tableKeysList(t)
 	goCol := commandspec.ColumnFromFunc("GO", func(row map[string]any) string { return fmt.Sprint(len(row)) })
 	for _, funcs := range []int{0, 1, 2} {
 		for _, paths := range []int{0, 1, 2} {
@@ -154,4 +145,14 @@ func TestAGoColumnHidesNoMisfit(t *testing.T) {
 			}
 		}
 	}
+}
+
+func tableKeysList(t *testing.T) []byte {
+	t.Helper()
+	return genListWith(t, tableKeysSDL, commandgen.Config{Scalars: map[string]string{"JSON": commandspec.ArgJSON}}, hook(func(m *commandgen.Model) error {
+		m.App.Name = "acme"
+		m.Output.Formats = map[string]*commandspec.Format{"below": {Kind: commandspec.FormatTable, From: ".rows"}}
+		m.Add(&commandspec.Command{Name: "report", Kind: commandspec.KindCustom, Summary: "Print rows", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
+		return m.Page(m.Field("pages"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset", Items: ".items"})
+	}))
 }

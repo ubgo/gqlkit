@@ -10,7 +10,7 @@ Flags:
       --dry-run          print the request and send nothing
   -h, --help             help for fail
       --jq string        jq expression over the answer
-      --json             compact JSON (same as -o json)
+      --json             compact JSON (-o json on one line)
       --message string   
   -o, --output string    output format: json, table, yaml
 

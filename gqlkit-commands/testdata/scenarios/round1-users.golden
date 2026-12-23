@@ -185,7 +185,7 @@ stdout:
   |   -n, --dry-run         print the request and send nothing
   |   -h, --help            help for list
   |       --jq string       jq expression over the answer
-  |       --json            compact JSON (same as -o json)
+  |       --json            compact JSON (-o json on one line)
   |       --limit int       page size and stop: API argument limit, default 20: Most users per page.
   |       --offset int      Skip this many users.
   |   -o, --output string   output format: apikeys, card, env, json, keys, table, yaml
@@ -275,7 +275,7 @@ stdout:
   |       --file string        file holding the document, or - for stdin
   |   -h, --help               help for graphql
   |       --jq string          jq expression over the answer
-  |       --json               compact JSON (same as -o json)
+  |       --json               compact JSON (-o json on one line)
   |   -o, --output string      output format: apikeys, card, env, json, keys, table, yaml
   |       --query string       GraphQL document
   |       --show-secrets       print secret fields unmasked
@@ -336,7 +336,7 @@ stdout:
   | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `acme describe` and the app's own commands take none of them, but a flag whose note says every command.
   | 
   | - `-o, --output`: output format
-  | - `--json`: compact JSON (same as -o json)
+  | - `--json`: compact JSON (-o json on one line)
   | - `--jq`: jq expression over the answer
   | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
   | - `--all`: follow every page (paged commands)
@@ -998,7 +998,7 @@ stdout:
   | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `acme describe` and the app's own commands take none of them, but a flag whose note says every command.
   | 
   | - `-o, --output`: output format
-  | - `--json`: compact JSON (same as -o json)
+  | - `--json`: compact JSON (-o json on one line)
   | - `--jq`: jq expression over the answer
   | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
   | - `--all`: follow every page (paged commands)

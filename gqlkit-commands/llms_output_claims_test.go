@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -105,4 +106,50 @@ func TestLlmsOutputClaimsMatchPipedRuns(t *testing.T) {
 			t.Errorf("llms.txt section of item list names formats it does not change:\n%s", s)
 		}
 	})
+}
+
+// TestLlmsJSONClaimsMatchRuns (class guard, I24 and I54 of blind test 7):
+// what llms.txt, the generated page and describe --llms alike, says of the
+// JSON a pipe gets is what every kind of run prints there: each
+// Output.Pretty × Output.Unwrap × --json on and off the app × no flag,
+// --json, -o json and both × one object, a page, --all and --jq.
+func TestLlmsJSONClaimsMatchRuns(t *testing.T) {
+	t.Parallel()
+	for _, pretty := range []string{commandspec.PrettyTTY, commandspec.PrettyAlways, commandspec.PrettyNever} {
+		for _, unwrap := range []bool{true, false} {
+			for _, jsonOn := range []bool{true, false} {
+				e := outputEnv(t, func(m *commandgen.Model) { m.Output.Pretty, m.Output.Unwrap = pretty, commandspec.Ptr(unwrap) })
+				e.flags = map[string]FlagName{commandspec.FlagJSON: {Off: !jsonOn}}
+				page := e.run("", "describe", "--llms").stdout
+				if _, _, listed := strings.Cut(page, "## Output"); !listed {
+					t.Fatal("llms.txt has no Output section")
+				}
+				indented := strings.Contains(page, "- Piped: JSON of the answer, indented over several lines")
+				compact := strings.Contains(page, "- Piped (or --json): compact JSON of the answer.") || strings.Contains(page, "- Piped: compact JSON of the answer.")
+				rooted := strings.Contains(page, "- JSON and YAML print the answer under its API field")
+				if indented == compact || strings.Contains(page, "--json: on one line") != (indented && jsonOn) {
+					t.Errorf("Pretty %s, --json %v: llms.txt says indented %v, compact %v:\n%s", pretty, jsonOn, indented, compact, page)
+				}
+				for _, cmd := range [][]string{{"item", "get", "--id", "1"}, {"item", "list"}, {"item", "list", "--all"}, {"item", "get", "--id", "1", "--jq", "."}} {
+					for _, flags := range [][]string{nil, {"--json"}, {"-o", "json"}, {"-o", "json", "--json"}} {
+						oneLine := slices.Contains(flags, "--json")
+						if oneLine && !jsonOn {
+							continue
+						}
+						all, jq := slices.Contains(cmd, "--all"), slices.Contains(cmd, "--jq")
+						r := e.run("", append(slices.Clone(cmd), flags...)...)
+						got := strings.Contains(r.stdout, "\n  ")
+						if want := indented && !oneLine && !all; r.code != 0 || got != want {
+							t.Errorf("Pretty %s, %q %q: indented %v, llms.txt says %v: exit %d %q", pretty, cmd, flags, got, want, r.code, r.stdout)
+						}
+						text := strings.Join(strings.Fields(r.stdout), "")
+						under := strings.HasPrefix(text, `{"item":{`) || strings.HasPrefix(text, `{"items":{`)
+						if want := rooted && !all && !jq; under != want {
+							t.Errorf("Unwrap %v, %q %q: under its field %v, llms.txt says %v: %q", unwrap, cmd, flags, under, want, r.stdout)
+						}
+					}
+				}
+			}
+		}
+	}
 }
