@@ -349,17 +349,28 @@ func (inv *invocation) confirmNamed(c *commandspec.Command, a *commandspec.Arg, 
 	if v, _ := getVar(cl.vars, a); inv.isPending(v) {
 		return nil
 	}
-	want, err := matchValue(c, a, cl)
-	if err != nil || inv.g.confirm == want {
+	want, err := inv.matchValue(c, a, cl)
+	if err != nil || inv.typedBack(a, inv.g.confirm, want) {
 		return err
 	}
 	return confirmRefused("the %s value does not match %s; nothing was sent", specText(inv.flagName(commandspec.FlagConfirm)), specText(commandspec.MatchLabel(a)))
 }
 
-// matchValue is a's value, which a confirmation asks to be typed back.
-func matchValue(c *commandspec.Command, a *commandspec.Arg, cl *call) (string, error) {
+// typedBack reports whether the text given is a's value, want: as it is
+// shown, or as a's own flag reads it (prod for PROD, 007 for 7).
+func (inv *invocation) typedBack(a *commandspec.Arg, text, want string) bool {
+	if text == want {
+		return true
+	}
+	v, ok, _ := inv.admitted(a, inValue{way: inText, words: []string{text}})
+	return ok && fmt.Sprint(v) == want
+}
+
+// matchValue is a's value as the server acts on it (asServed: its default
+// where it is left out), which a confirmation asks to be typed back.
+func (inv *invocation) matchValue(c *commandspec.Command, a *commandspec.Arg, cl *call) (string, error) {
 	label := specText(commandspec.MatchLabel(a))
-	v, ok := getVar(cl.vars, a)
+	v, ok := getVar(inv.asServed(c, cl), a)
 	if !ok || v == nil {
 		return "", usage("%s asks for the value of %s typed back to confirm, and it has none", specText(c.Name), label)
 	}
@@ -376,7 +387,7 @@ func matchValue(c *commandspec.Command, a *commandspec.Arg, cl *call) (string, e
 // one it stops with exit 10. Nothing is sent unless the value matches.
 func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, cl *call, msg string) error {
 	label := specText(commandspec.MatchLabel(a))
-	want, err := matchValue(c, a, cl)
+	want, err := inv.matchValue(c, a, cl)
 	if err != nil {
 		return err
 	}
@@ -404,7 +415,7 @@ func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, 
 	if err != nil {
 		return err
 	}
-	if ans != typed {
+	if ans != typed && !inv.typedBack(a, ans, want) {
 		return confirmRefused("not confirmed: what was typed is not the value of %s; nothing was sent", label)
 	}
 	return nil

@@ -182,7 +182,7 @@ $ ./shop widget list --jq length
 
 ## Step 4 — Take arguments by position
 
-`m.Positional(c, names...)` takes arguments by position, in that order, each keeping its flag as a second way in (`widget get w1` or `widget get --id w1`; both at once is exit 2). A name ending in `...` takes every remaining word as a list and must come last; its list flag works too (`--ids w1 --ids w2`):
+`m.Positional(c, names...)` takes arguments by position, in that order, each still a flag too (`widget get w1` or `widget get --id w1`; both at once is exit 2). A name ending in `...` takes every remaining word as a list and must come last; its list flag works too (`--ids w1 --ids w2`):
 
 <!-- ds:block id=shaping-positions-meudztve -->
 **Positions** · [`examples/commands/shaping/shape/hooks.go:50-56`](../../examples/commands/shaping/shape/hooks.go#L50-L56)
@@ -208,7 +208,7 @@ $ ./shop widget tag sale w1 w2 --jq 'map({id, tags})'
 
 ## Step 5 — Ask before data is lost
 
-`Command.Confirm` asks a question before the request is sent. Both ask only when the call loses data: `When` is jq over the variables, `If` the same test as a Go function (it wins). Both see what the server acts on: anything left out, at any depth, as its default (`olderThanDays` 30). `When` asks if any result is neither false nor null (`.roles[] == "owner"`: one owner is enough). A `{name}` in `Message` (an argument, input field or value, else generation fails) shows its value, default or `(none)`:
+`Command.Confirm` asks a question before the request is sent. Both ask only when the call loses data: `When` is jq over the variables, `If` the same test as a Go function (it wins). Both see what the server acts on: anything left out, at any depth, as its default (`olderThanDays` 30). `When` asks if any result is neither false nor null (`.roles[] == "owner"`: one owner is enough). A `{name}` in `Message` (an argument, an input field with a flag, or a value; else generation fails) shows its value, default or `(none)`:
 
 <!-- ds:block id=shaping-safety-stpyuqf6 -->
 **Safety** · [`examples/commands/shaping/shape/hooks.go:62-73`](../../examples/commands/shaping/shape/hooks.go#L62-L73)
@@ -240,7 +240,7 @@ func ForcedDelete(vars map[string]any) bool {
 ```
 <!-- /ds:block hash=e16691 -->
 
-`Match: "id"` asks for the id typed back, which `--yes` does not skip; without a terminal [`--confirm`](flags.md) gives it, and another value is always exit 10:
+`Match: "id"` asks for the id (or its default) typed back, read as its flag, which `--yes` does not skip; without a terminal [`--confirm`](flags.md) gives it, and another value is always exit 10:
 
 ```console
 $ ./shop widget delete w2
@@ -259,7 +259,7 @@ $ ./shop widget archive --color BLUE --older_than_days 0 --dry-run
 
 ## Step 6 — Hide, remove and trim
 
-Some commands should not be in help, some should not exist, and some flags make no sense on one command:
+Hide a command, remove it, or drop a needless flag:
 
 <!-- ds:block id=shaping-trim-s8f9bu74 -->
 **Trim** · [`examples/commands/shaping/shape/hooks.go:88-108`](../../examples/commands/shaping/shape/hooks.go#L88-L108)
@@ -512,7 +512,7 @@ func badNoFlag(m *commandgen.Model) error {
 - **`Naming.Flag` does not touch the runner's flags**, and the default whole-object flag is `<arg>-json` whatever the style: set `WholeFlag` too.
 - **`FilterArgs` cannot drop a required argument with no default**, and **`FilterFields` is not access control**: `--select` still reaches the field.
 - **`Confirm.If` must be an exported top-level function of an importable package**: a closure, a method or a function in `gen`'s `main` package fails generation ("cannot be written into the generated code").
-- **A question is skipped without a terminal only with `--yes`**; otherwise the command exits 10 and sends nothing. Scripts pass `--yes`, and `--dry-run` shows the question.
+- **A question is skipped without a terminal only with `--yes`**; otherwise the command exits 10, not run. Scripts pass `--yes`; `--dry-run` shows the question.
 - **`Hidden` is not secret.** A hidden command runs and is listed by `describe --json`.
 - **Collect before `m.Remove`**: removing while ranging over `m.Commands` skips the next command.
 - **Variadic and secret positions**: a `...` name must be the last position, and a secret argument cannot be positional.
