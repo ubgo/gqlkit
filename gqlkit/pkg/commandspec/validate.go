@@ -316,6 +316,8 @@ func (ck *checker) confirmMatch(key string, c *Command) {
 		ck.bad("%s: argument %s is secret; typing it back would show it", key, a.Name)
 	case a.List:
 		ck.bad("%s: argument %s is a list; name one value to type back", key, a.Name)
+	case a.File:
+		ck.bad("%s: argument %s is read from a file, which is not a value to type back", key, a.Name)
 	case !slices.Contains(MatchKinds, a.Kind):
 		ck.bad("%s: argument %s is %s; only a string, int or enum (a name or an id) can be typed back", key, a.Name, a.Kind)
 	}

@@ -301,11 +301,21 @@ func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, 
 		}
 		return refused(m)
 	}
-	ans, err := inv.promptLine(msg + "\nType " + want + " to confirm:")
+	// The typed line loses the spaces around it, so the value does too;
+	// a value of two lines cannot be typed on one.
+	typed := strings.TrimSpace(want)
+	if strings.ContainsAny(typed, "\r\n") {
+		m := label + " cannot be typed on one line; pass " + flag + " with its value"
+		if !mounted {
+			m = label + " cannot be typed on one line, and the confirm flag is off"
+		}
+		return refused(m + "; nothing was sent")
+	}
+	ans, err := inv.promptLine(msg + "\nType " + typed + " to confirm:")
 	if err != nil {
 		return err
 	}
-	if ans != want {
+	if ans != typed {
 		return refused("not confirmed: what was typed is not the value of " + label + "; nothing was sent")
 	}
 	return nil

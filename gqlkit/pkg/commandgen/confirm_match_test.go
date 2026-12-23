@@ -24,10 +24,12 @@ func TestConfirmMatchChecked(t *testing.T) {
 		"pin":   "argument pin is secret",
 		"ids":   "argument ids is a list",
 		"force": "argument force is bool",
+		"name":  "argument name is read from a file",
 	} {
 		_, err := genWith(t, matchGenSDL, Config{}, Hook(func(m *Model) error {
 			c := m.Field("dropWidget")
 			c.Arg("pin").Secret = true
+			c.Arg("name").File = match == "name"
 			c.Confirm = &commandspec.Confirm{Match: match}
 			return nil
 		}))

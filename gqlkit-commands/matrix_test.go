@@ -634,8 +634,10 @@ func (c matrixCase) matching() bool { return c.is("confirm", "match", "match-wro
 
 // matchRefused reports whether generation must refuse the row's Match: the
 // command has no such argument (none to change, or only in the whole-object
-// flag), or it is secret.
-func (c matrixCase) matchRefused() bool { return c.matching() && (!c.changed() || c.arg("secret")) }
+// flag), or it is secret or read from a file.
+func (c matrixCase) matchRefused() bool {
+	return c.matching() && (!c.changed() || c.arg("secret", "file"))
+}
 
 var errMatrix = errors.New("no route to the server")
 

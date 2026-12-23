@@ -262,7 +262,8 @@ type Confirm struct {
 	// back to confirm, for a change risky enough that a plain yes is not
 	// enough. --yes does not skip it: without a terminal the run needs
 	// --confirm with the same value (FlagConfirm), else exit 10. The
-	// argument is a string, int or enum, not secret and not a list.
+	// argument is a string, int or enum, not secret, not a list and not
+	// read from a file.
 	Match string `json:"match,omitempty"`
 }
 
