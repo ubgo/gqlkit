@@ -1,0 +1,229 @@
+# Scenario round3-start: rewritten by go test -run TestScenarios/round3-start -update; review every change.
+
+## generator summary
+  | paged:
+  |   todo list (todos): offset
+  | not paged (fetched once, as the server answers):
+  |   user list (users)
+
+## guide: help
+$ acme --help
+exit: 0
+stdout:
+  | The acme app
+  | 
+  | Usage:
+  |   acme [command]
+  | 
+  | Available Commands:
+  |   api            Raw API calls for what the commands do not cover
+  |   completion     Generate the autocompletion script for the specified shell
+  |   describe       Describe every command (or one) for people and AI agents
+  |   help           Help about any command
+  |   request-header Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.
+  |   todo           Commands for todo
+  |   user           Commands for user
+  | 
+  | Flags:
+  |   -h, --help   help for acme
+  | 
+  | Use "acme [command] --help" for more information about a command.
+
+## guide: a table on a terminal
+$ acme todo list
+tty: out
+exit: 0
+stdout:
+  | ID  TEXT              DONE   PRIORITY  CREATED  METADATA
+  | 1   Write docs        false  1         13d ago  {"source":"seed"}
+  | 2   Review the guide  true   2         12d ago  {"source":"seed"}
+  | 3   Ship it           false  3         11d ago  {"source":"seed"}
+  | 4   Plan the week     true   4         10d ago  {"source":"seed"}
+  | 5   Water plants      false  5         9d ago   {"source":"seed"}
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: null
+
+## guide: JSON in a pipe
+$ acme todo list
+exit: 0
+stdout:
+  | [{"id":"1","text":"Write docs","done":false,"priority":1,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-10T09:00:00Z","metadata":{"source":"seed"}},{"id":"2","text":"Review the guide","done":true,"priority":2,"tags":["demo"],"user":{"id":"2","name":"Bob","email":"bob@example.com","role":"USER"},"createdAt":"2026-12-11T09:00:00Z","metadata":{"source":"seed"}},{"id":"3","text":"Ship it","done":false,"priority":3,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-12T09:00:00Z","metadata":{"source":"seed"}},{"id":"4","text":"Plan the week","done":true,"priority":4,"tags":["demo"],"user":{"id":"2","name":"Bob","email":"bob@example.com","role":"USER"},"createdAt":"2026-12-13T09:00:00Z","metadata":{"source":"seed"}},{"id":"5","text":"Water plants","done":false,"priority":5,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-14T09:00:00Z","metadata":{"source":"seed"}}]
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: null
+
+## guide: one object indented on a terminal
+$ acme todo get 1
+tty: out
+exit: 0
+stdout:
+  | {
+  |   "id": "1",
+  |   "text": "Write docs",
+  |   "done": false,
+  |   "priority": 1,
+  |   "tags": [
+  |     "demo"
+  |   ],
+  |   "user": {
+  |     "id": "1",
+  |     "name": "Alice",
+  |     "email": "alice@example.com",
+  |     "role": "ADMIN"
+  |   },
+  |   "createdAt": "2026-12-10T09:00:00Z",
+  |   "metadata": {
+  |     "source": "seed"
+  |   }
+  | }
+request 1: query($id: ID!) { todo(id: $id) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"id":"1"}
+
+## guide: the client's header
+$ acme request-header User-Agent
+exit: 0
+stdout:
+  | "Go-http-client/1.1"
+request 1: query($name: String!) { requestHeader(name: $name) }
+  variables: {"name":"User-Agent"}
+
+## guide: create
+$ acme todo create --text "Buy milk" --user-id 1
+exit: 0
+stdout:
+  | {"id":"6","text":"Buy milk","done":false,"priority":1,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-10T09:00:00Z","metadata":{"source":"seed"}}
+request 1: mutation($input: NewTodo!) { createTodo(input: $input) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"input":{"text":"Buy milk","userId":"1"}}
+
+## guide: delete without a terminal is exit 10
+$ acme todo delete 1
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
+
+## guide: the dry run
+$ acme todo delete 1 --dry-run
+exit: 0
+stdout:
+  | {"operation":"deleteTodo","kind":"mutation","document":"mutation($id: ID!) { deleteTodo(id: $id) }","variables":{"id":"1"},"confirm":"Run todo delete?"}
+
+## guide: --yes
+$ acme todo delete 1 --yes
+exit: 0
+stdout:
+  | true
+request 1: mutation($id: ID!) { deleteTodo(id: $id) }
+  variables: {"id":"1"}
+
+## guide: a Boolean flag
+$ acme todo update 2 --done
+exit: 0
+stdout:
+  | {"id":"2","text":"Review the guide","done":true,"priority":2,"tags":["demo"],"user":{"id":"2","name":"Bob","email":"bob@example.com","role":"USER"},"createdAt":"2026-12-11T09:00:00Z","metadata":{"source":"seed"}}
+request 1: mutation($id: ID!, $input: UpdateTodoInput!) { updateTodo(id: $id, input: $input) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"id":"2","input":{"done":true}}
+
+## guide: -o table
+$ acme todo list -o table
+exit: 0
+stdout:
+  | ID  TEXT              DONE   PRIORITY  CREATED  METADATA
+  | 1   Write docs        false  1         13d ago  {"source":"seed"}
+  | 2   Review the guide  true   2         12d ago  {"source":"seed"}
+  | 3   Ship it           false  3         11d ago  {"source":"seed"}
+  | 4   Plan the week     true   4         10d ago  {"source":"seed"}
+  | 5   Water plants      false  5         9d ago   {"source":"seed"}
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: null
+
+## guide: -o yaml --limit 1
+$ acme todo list -o yaml --limit 1
+exit: 0
+stdout:
+  | - id: "1"
+  |   text: Write docs
+  |   done: false
+  |   priority: 1
+  |   tags:
+  |   - demo
+  |   user:
+  |     id: "1"
+  |     name: Alice
+  |     email: alice@example.com
+  |     role: ADMIN
+  |   createdAt: "2026-12-10T09:00:00Z"
+  |   metadata:
+  |     source: seed
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"pagination":{"limit":1,"offset":0}}
+
+## guide: --jq on a terminal
+$ acme todo list --jq '.[0].text'
+tty: out
+exit: 0
+stdout:
+  | "Write docs"
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: null
+
+## guide: --jq in a pipe
+$ acme todo list --jq '.[].id'
+exit: 0
+stdout:
+  | "1"
+  | "2"
+  | "3"
+  | "4"
+  | "5"
+request 1: query($filter: TodoFilter, $pagination: PaginationInput) { todos(filter: $filter, pagination: $pagination) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: null
+
+## guide: --select
+$ acme todo get 1 --select 'id text'
+exit: 0
+stdout:
+  | {"id":"1","text":"Write docs"}
+request 1: query($id: ID!) { todo(id: $id) { id text } }
+  variables: {"id":"1"}
+
+## guide: not found is exit 5
+$ acme todo get 99
+exit: 5
+stderr:
+  | {"code":"not_found","message":"todo get found nothing","exit":5}
+request 1: query($id: ID!) { todo(id: $id) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"id":"99"}
+
+## D2: the generated command refuses an ID given twice
+$ acme todo get 1 --id 2
+exit: 2
+stderr:
+  | {"code":"usage","message":"ID is given twice, as a word and as --id; give it one way","exit":2}
+
+## D2: and extra words
+$ acme todo get 1 -- extra
+exit: 2
+stderr:
+  | {"code":"usage","message":"todo get takes 1 argument(s), got 2","exit":2}
+
+## D13: -o table --jq with a scalar
+$ acme user list -o table --jq '.[0].id'
+exit: 0
+stdout:
+  | 1
+request 1: query { users { id name email role } }
+  variables: null
+
+## dry run equals the request
+$ acme todo create --text 'say "hi" ünïcode' --user-id 1 --dry-run
+exit: 0
+stdout:
+  | {"operation":"createTodo","kind":"mutation","document":"mutation($input: NewTodo!) { createTodo(input: $input) { id text done priority tags user { id name email role } createdAt metadata } }","variables":{"input":{"text":"say \"hi\" ünïcode","userId":"1"}}}
+
+## dry run equals the request
+$ acme todo create --text 'say "hi" ünïcode' --user-id 1
+exit: 0
+stdout:
+  | {"id":"6","text":"say \"hi\" ünïcode","done":false,"priority":1,"tags":["demo"],"user":{"id":"1","name":"Alice","email":"alice@example.com","role":"ADMIN"},"createdAt":"2026-12-10T09:00:00Z","metadata":{"source":"seed"}}
+request 1: mutation($input: NewTodo!) { createTodo(input: $input) { id text done priority tags user { id name email role } createdAt metadata } }
+  variables: {"input":{"text":"say \"hi\" ünïcode","userId":"1"}}
+

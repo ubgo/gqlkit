@@ -1,0 +1,1607 @@
+# Scenario round1-users: rewritten by go test -run TestScenarios/round1-users -update; review every change.
+
+## generator summary
+  | paged:
+  |   user list (users): offset
+  | not paged (fetched once, as the server answers):
+  |   team list (teams)
+  | notes:
+  |   command invite-user: mutation inviteUser has no known verb (rename it in a hook to choose)
+  |   command user-count get: query userCount has no known verb (rename it in a hook to choose)
+  |   user create: input.address, input.address.city, input.address.street, input.phones, input.phones[].number are required and only --input-json gives them
+
+## probe B5: a flag name a hook sets that clashes fails generation
+  | error: commandgen: command user list: --offset is given by both argument offset and argument role; a flag name a hook sets is never renamed: give one another Flag in a hook ⏎(no newline)
+
+## B1: a format that cannot fit a Boolean answer is refused before sending
+$ acme user delete u5 -y -o card
+exit: 2
+stderr:
+  | {"code":"usage","message":"user delete: format card cannot print this answer: it reads .name, and the answer is a plain value; use -o json","exit":2}
+
+## B1
+$ acme user delete u5 -y -o env
+exit: 2
+stderr:
+  | {"code":"usage","message":"user delete: format env cannot print this answer: it reads id of each row, and a row is a plain value; use -o json","exit":2}
+
+## B1: the template on a list
+$ acme team list -o card
+exit: 2
+stderr:
+  | {"code":"usage","message":"team list: format card cannot print this answer: it reads .name, and the answer is a list (range over it: {{range .}}...{{end}}); use -o json","exit":2}
+
+## B1
+$ acme user list --all -o card
+exit: 2
+stderr:
+  | {"code":"usage","message":"user list: format card cannot print this answer: it reads .name, and the answer is a list (range over it: {{range .}}...{{end}}); use -o json","exit":2}
+
+## B2: paged without --all, lines format reads the items
+$ acme user list --limit 3 -o keys
+exit: 0
+stdout:
+  | u1
+  | u2
+  | u3
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":3,"offset":0}
+
+## B2
+$ acme user list --limit 3 -o card
+exit: 2
+stderr:
+  | {"code":"usage","message":"user list: format card cannot print this answer: it reads .name, and the answer is a list (range over it: {{range .}}...{{end}}); use -o json","exit":2}
+
+## B2
+$ acme user list --limit 3 -o env
+exit: 0
+stdout:
+  | u1='••••••'
+  | u2='••••••'
+  | u3='••••••'
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":3,"offset":0}
+
+## B2
+$ acme user list --limit 3 -o table
+exit: 0
+stdout:
+  | ID  NAME    EMAIL              ROLE    API KEY  CREATED
+  | u1  Alice1  user1@example.com  MEMBER  ••••••   52d ago
+  | u2  Bob2    user2@example.com  VIEWER  ••••••   51d ago
+  | u3  Carol3  user3@example.com  MEMBER  ••••••   50d ago
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":3,"offset":0}
+
+## B3: -o table on rows with no plain field
+$ acme user get u1 --select 'address { city }' -o table
+exit: 2
+stderr:
+  | {"code":"usage","message":"user get: the rows have no plain fields to show in a table; use -o json, or --select with plain fields","exit":2}
+
+## B3
+$ acme user get u2 --select 'address { city }' -o table
+exit: 2
+stderr:
+  | {"code":"usage","message":"user get: the rows have no plain fields to show in a table; use -o json, or --select with plain fields","exit":2}
+
+## B3
+$ acme user list --limit 2 --select 'address { city }' -o table
+exit: 2
+stderr:
+  | {"code":"usage","message":"user list: the rows have no plain fields to show in a table; use -o json, or --select with plain fields","exit":2}
+
+## B3
+$ acme api graphql --query '{ users(limit:2) { items { id apiKey } } }' -o table
+exit: 2
+stderr:
+  | {"code":"usage","message":"api graphql: the rows have no plain fields to show in a table; use -o json","exit":2}
+
+## B3
+$ acme api graphql --query '{ teams { slug name } }' -o table
+exit: 2
+stderr:
+  | {"code":"usage","message":"api graphql: the rows have no plain fields to show in a table; use -o json","exit":2}
+
+## B3: a mutation through api graphql -o table
+$ acme api graphql --query 'mutation { setApiKey(id:"u1", key:"not-secret") { id } }' -o table
+exit: 2
+stderr:
+  | {"code":"usage","message":"api graphql: the rows have no plain fields to show in a table; use -o json","exit":2}
+
+## B4: required fields inside list items are checked
+$ acme user create --name Carol --password-stdin --input-json '{"address":{"city":"X","street":"Y"},"phones":[{"kind":"home"}]}'
+stdin: "«pw»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"user create: needs input.phones[0].number: give it in --input-json","exit":2}
+
+## B6: a date flag sends YYYY-MM-DD
+$ acme report daily --day 2026-12-01 -n
+exit: 0
+stdout:
+  | {"operation":"dailyReport","kind":"query","document":"query($day: Date!) { dailyReport(day: $day) }","variables":{"day":"2026-12-01"}}
+
+## B6
+$ acme report daily --day 7d -n
+exit: 0
+stdout:
+  | {"operation":"dailyReport","kind":"query","document":"query($day: Date!) { dailyReport(day: $day) }","variables":{"day":"2026-12-16"}}
+
+## B6
+$ acme report daily --day +1d -n
+exit: 0
+stdout:
+  | {"operation":"dailyReport","kind":"query","document":"query($day: Date!) { dailyReport(day: $day) }","variables":{"day":"2026-12-24"}}
+
+## B7: two stdin readers whatever stdin holds
+$ acme user create --name C --password-stdin --input-json -
+stdin: "«pw»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--password-stdin and --input-json both read stdin; pass one of them another way","exit":2}
+
+## B7
+$ acme user create --name C --password-stdin --input-json - -n
+stdin: "{\"address\":{\"city\":\"X\",\"street\":\"Y\"},\"phones\":[{\"number\":\"1\"}]}"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--password-stdin and --input-json both read stdin; pass one of them another way","exit":2}
+
+## B8: a --<flag>-stdin switch is described as a switch
+$ acme describe --json user set-key
+exit: 0
+stdout:
+  | {"app":"acme","version":"v1.0.0","command":{"name":"user set-key","kind":"mutation","operation":"setApiKey","summary":"Set a user's API key.","doc":"Set a user's API key.","flags":[{"flag":"id","arg":"id","type":"ID","kind":"string","required":true,"doc":"The user's id."},{"flag":"key-stdin","arg":"key","type":"String","kind":"bool","valueKind":"string","requiredWithoutTerminal":true,"secret":true,"doc":"The new key."}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"dry-run","flag":"dry-run","short":"n"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"bare"}],"confirm":null,"output":{"formats":["apikeys","card","env","json","keys","table","yaml"],"secretPaths":[".apiKey"],"secrets":"mask"},"returns":"User!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## B8
+$ acme user set-key --id u1 --key-stdin abc
+stdin: "«key»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"user set-key takes 0 argument(s), got 1","exit":2}
+
+## B9: the custom command reads every page
+$ acme user stats
+exit: 0
+stdout:
+  | {"ADMIN":5,"MEMBER":15,"VIEWER":5}
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":100,"offset":0}
+
+## B10: help of a page-size argument named limit
+$ acme user list --help
+exit: 0
+stdout:
+  | List users, a page at a time.
+  | 
+  | Usage:
+  |   acme user list [flags]
+  | 
+  | Flags:
+  |       --all             follow every page
+  |       --bare            tables without a header row
+  |   -n, --dry-run         print the request and send nothing
+  |   -h, --help            help for list
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (same as -o json)
+  |       --limit int       page size and stop: API argument limit, default 20: Most users per page.
+  |       --offset int      Skip this many users.
+  |   -o, --output string   output format: apikeys, card, env, json, keys, table, yaml
+  |       --role string     Only this role. (one of ADMIN|MEMBER|VIEWER)
+  |       --select string   GraphQL selection that replaces the default
+  |       --show-secrets    print secret fields unmasked
+  |       --since string    Only users created after this time. (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))
+
+## B10
+$ acme user list --jq '.items|length'
+exit: 0
+stdout:
+  | 20
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: null
+
+## B10
+$ acme user list --limit 30 --all
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice1","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+  | {"id":"u2","name":"Bob2","email":"user2@example.com","role":"VIEWER","apiKey":"••••••","address":null,"phones":[{"kind":"home","number":"555-0102"}],"createdAt":"2026-11-02T10:00:00Z"}
+  | {"id":"u3","name":"Carol3","email":"user3@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"3 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0103"}],"createdAt":"2026-11-03T10:00:00Z"}
+  | {"id":"u4","name":"Dave4","email":"user4@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"4 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0104"}],"createdAt":"2026-11-04T10:00:00Z"}
+  | {"id":"u5","name":"Erin5","email":"user5@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"5 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0105"}],"createdAt":"2026-11-05T10:00:00Z"}
+  | {"id":"u6","name":"Alice6","email":"user6@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"6 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0106"}],"createdAt":"2026-11-06T10:00:00Z"}
+  | {"id":"u7","name":"Bob7","email":"user7@example.com","role":"VIEWER","apiKey":"••••••","address":{"street":"7 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0107"}],"createdAt":"2026-11-07T10:00:00Z"}
+  | {"id":"u8","name":"Carol8","email":"user8@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"8 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0108"}],"createdAt":"2026-11-08T10:00:00Z"}
+  | {"id":"u9","name":"Dave9","email":"user9@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"9 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0109"}],"createdAt":"2026-11-09T10:00:00Z"}
+  | {"id":"u10","name":"Erin10","email":"user10@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"10 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0110"}],"createdAt":"2026-11-10T10:00:00Z"}
+  | {"id":"u11","name":"Alice11","email":"user11@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"11 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0111"}],"createdAt":"2026-11-11T10:00:00Z"}
+  | {"id":"u12","name":"Bob12","email":"user12@example.com","role":"VIEWER","apiKey":"••••••","address":{"street":"12 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0112"}],"createdAt":"2026-11-12T10:00:00Z"}
+  | {"id":"u13","name":"Carol13","email":"user13@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"13 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0113"}],"createdAt":"2026-11-13T10:00:00Z"}
+  | {"id":"u14","name":"Dave14","email":"user14@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"14 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0114"}],"createdAt":"2026-11-14T10:00:00Z"}
+  | {"id":"u15","name":"Erin15","email":"user15@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"15 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0115"}],"createdAt":"2026-11-15T10:00:00Z"}
+  | {"id":"u16","name":"Alice16","email":"user16@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"16 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0116"}],"createdAt":"2026-11-16T10:00:00Z"}
+  | {"id":"u17","name":"Bob17","email":"user17@example.com","role":"VIEWER","apiKey":"••••••","address":{"street":"17 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0117"}],"createdAt":"2026-11-17T10:00:00Z"}
+  | {"id":"u18","name":"Carol18","email":"user18@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"18 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0118"}],"createdAt":"2026-11-18T10:00:00Z"}
+  | {"id":"u19","name":"Dave19","email":"user19@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"19 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0119"}],"createdAt":"2026-11-19T10:00:00Z"}
+  | {"id":"u20","name":"Erin20","email":"user20@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"20 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0120"}],"createdAt":"2026-11-20T10:00:00Z"}
+  | {"id":"u21","name":"Alice21","email":"user21@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"21 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0121"}],"createdAt":"2026-11-21T10:00:00Z"}
+  | {"id":"u22","name":"Bob22","email":"user22@example.com","role":"VIEWER","apiKey":"••••••","address":{"street":"22 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0122"}],"createdAt":"2026-11-22T10:00:00Z"}
+  | {"id":"u23","name":"Carol23","email":"user23@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"23 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0123"}],"createdAt":"2026-11-23T10:00:00Z"}
+  | {"id":"u24","name":"Dave24","email":"user24@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"24 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0124"}],"createdAt":"2026-11-24T10:00:00Z"}
+  | {"id":"u25","name":"Erin25","email":"user25@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"25 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0125"}],"createdAt":"2026-11-25T10:00:00Z"}
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":30,"offset":0}
+
+## B11: an unknown subcommand of completion
+$ acme completion nope
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown command \"nope\" for acme completion; run `acme completion --help` to list them","exit":2}
+
+## B11
+$ acme user nope
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown command \"nope\" for acme user; run `acme user --help` to list them","exit":2}
+
+## B12: api graphql runs a mutation without a confirmation
+$ acme api graphql --query 'mutation { deleteUser(id:"u1") }'
+exit: 0
+stdout:
+  | {"deleteUser":true}
+request 1: mutation { deleteUser(id:"u1") }
+  variables: null
+
+## B12
+$ acme api graphql --help
+exit: 0
+stdout:
+  | Send a GraphQL document; prints the data object.
+  | 
+  | Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | Usage:
+  |   acme api graphql [flags]
+  | 
+  | Examples:
+  |   acme api graphql --query 'query { __typename }'
+  |   acme api graphql --file op.graphql --var id=42
+  | 
+  | Flags:
+  |       --bare               tables without a header row
+  |   -n, --dry-run            print the request and send nothing
+  |       --file string        file holding the document, or - for stdin
+  |   -h, --help               help for graphql
+  |       --jq string          jq expression over the answer
+  |       --json               compact JSON (same as -o json)
+  |   -o, --output string      output format: apikeys, card, env, json, keys, table, yaml
+  |       --query string       GraphQL document
+  |       --show-secrets       print secret fields unmasked
+  |       --var stringArray    variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+  |       --var-stdin string   variable NAME whose value is read from stdin (a secret argument's)
+
+## B13: describe without --json
+$ acme describe user get
+exit: 0
+stdout:
+  | {"app":"acme","version":"v1.0.0","command":{"name":"user get","kind":"query","operation":"user","summary":"One user.","doc":"One user.","positional":["id"],"flags":[{"flag":"id","arg":"id","type":"ID","kind":"string","required":true,"doc":"The user's id.","positional":1}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"dry-run","flag":"dry-run","short":"n"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"bare"}],"confirm":null,"output":{"formats":["apikeys","card","env","json","keys","table","yaml"],"secretPaths":[".apiKey"],"secrets":"mask"},"returns":"User"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## B13
+$ acme describe --json user get
+exit: 0
+stdout:
+  | {"app":"acme","version":"v1.0.0","command":{"name":"user get","kind":"query","operation":"user","summary":"One user.","doc":"One user.","positional":["id"],"flags":[{"flag":"id","arg":"id","type":"ID","kind":"string","required":true,"doc":"The user's id.","positional":1}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"dry-run","flag":"dry-run","short":"n"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"bare"}],"confirm":null,"output":{"formats":["apikeys","card","env","json","keys","table","yaml"],"secretPaths":[".apiKey"],"secrets":"mask"},"returns":"User"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## B13
+$ acme describe --json --llms
+exit: 2
+stderr:
+  | {"code":"usage","message":"--json and --llms choose different pages; pass one of them","exit":2}
+
+## B14: a bad --jq does not repeat the expression
+$ acme user get u1 --jq '.['
+exit: 2
+stderr:
+  | {"code":"usage","message":"--jq: not a jq expression: it ends before it is complete","exit":2}
+
+## B14: an unknown command
+$ acme nope
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown command \"nope\" for acme; run `acme --help` to list them","exit":2}
+
+## B15: inline --input-json that is not an object
+$ acme user create --name C --password-stdin --input-json '[1]'
+stdin: "«pw»\n"
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json takes a JSON object","exit":2}
+
+## B16: llms.txt
+$ acme describe --llms
+exit: 0
+stdout:
+  | # acme
+  | 
+  | > Users and teams.
+  | 
+  | Sign-in, the server address and the app's own flags are described by `acme --help`.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask, --confirm VALUE for those that ask for a value typed back (--yes does not skip that), and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `acme describe` and the app's own commands take none of them, but a flag whose note says every command.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (same as -o json)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+  | - `--all`: follow every page (paged commands)
+  | - `--limit`: give the first N items, following the pages (paged commands)
+  | - `-y, --yes`: answer yes to confirmations (commands that confirm)
+  | - `--confirm`: the value a confirmation asks to be typed back (commands that ask for one)
+  | - `-n, --dry-run`: print the request, send nothing
+  | - `--show-secrets`: print secret fields unmasked (commands with secret fields)
+  | - `--bare`: tables without a header row (commands with tables)
+  | 
+  | ## Groups
+  | 
+  | - `acme report`: Daily reports
+  | - `acme team`: Read and delete teams
+  | - `acme user`: Read and change users
+  | - `acme user-count`: Count users
+  | 
+  | ## Commands
+  | 
+  | ### `acme invite-user`
+  | 
+  | Invite a user until a time.
+  | 
+  | - `--email` string, required: Where the invitation goes.
+  | - `--expires-at` time, required, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w): When the invitation ends.
+  | 
+  | ### `acme report daily`
+  | 
+  | The report of one day.
+  | 
+  | - `--day` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w): The day.
+  | 
+  | ### `acme team delete SLUG`
+  | 
+  | Delete a team.
+  | 
+  | - `SLUG` (position 1, or `--slug`) string, required: the word SLUG or this flag: The team's slug.
+  | 
+  | Asks before running: type the value of SLUG (or --slug) back to confirm; without a terminal pass --confirm with that value (else exit 10). --yes does not skip it.
+  | 
+  | ### `acme team list`
+  | 
+  | Every team.
+  | 
+  | Scoped runner flags here: `--select`, `--bare`.
+  | 
+  | ### `acme user create`
+  | 
+  | Create a user.
+  | 
+  | - `--name` string, required: The user's name.
+  | - `--email` string: Where mail goes.
+  | - `--password-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret: The first password.
+  | - `--role` enum, one of ADMIN|MEMBER|VIEWER: The role.
+  | - `--input-json` must hold address, address.city, address.street, phones, phones[].number, JSON, @file or -, inline JSON may not hold password: give it with - or a file: The whole CreateUserInput; field flags override its fields
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--bare`.
+  | 
+  | ### `acme user delete ID`
+  | 
+  | Delete a user.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag: The user's id.
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | ### `acme user get ID`
+  | 
+  | One user.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag: The user's id.
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--bare`.
+  | 
+  | ### `acme user list`
+  | 
+  | List users, a page at a time.
+  | 
+  | - `--limit` int, page size and stop: API argument limit, default 20: Most users per page.
+  | - `--offset` int: Skip this many users.
+  | - `--role` enum, one of ADMIN|MEMBER|VIEWER: Only this role.
+  | - `--since` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w): Only users created after this time.
+  | 
+  | Paged: --all follows every page, --limit N is the page size and gives the first N items.
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--bare`.
+  | 
+  | ### `acme user set-key`
+  | 
+  | Set a user's API key.
+  | 
+  | - `--id` string, required: The user's id.
+  | - `--key-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret: The new key.
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--bare`.
+  | 
+  | ### `acme user stats`
+  | 
+  | Count users per role
+  | 
+  | - `--by` (string, one of role|domain): count by
+  | 
+  | Scoped runner flags here: `--yes`, `--show-secrets`, `--bare`.
+  | 
+  | ### `acme user-count get`
+  | 
+  | How many users have a role.
+  | 
+  | - `--role` enum, one of ADMIN|MEMBER|VIEWER: Only this role.
+  | 
+  | ### `acme api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--file` (string): file holding the document, or - for stdin
+  | - `--query` (string): GraphQL document
+  | - `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+  | - `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--bare`.
+  | 
+  | ## Output
+  | 
+  | - Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
+  | - --output FORMAT: json, table, yaml, apikeys, card, env, keys.
+  | - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+  | - A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --limit N above 10000 reads N.
+  | - Secret fields are masked (••••••) unless --show-secrets is given.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+
+## B17: a group's describe has the command's flag objects
+$ acme describe --json user
+exit: 0
+stdout:
+  | {"app":"acme","version":"v1.0.0","command":{"name":"user","kind":"group","summary":"Read and change users","commands":["create","delete","get","list","set-key","stats"],"runs":"user list","flags":[{"flag":"limit","arg":"limit","type":"Int","kind":"int","default":20,"doc":"page size and stop: API argument limit, default 20: Most users per page."},{"flag":"offset","arg":"offset","type":"Int","kind":"int","doc":"Skip this many users."},{"flag":"role","arg":"role","type":"Role","kind":"enum","choices":["ADMIN","MEMBER","VIEWER"],"doc":"Only this role."},{"flag":"since","arg":"createdAfter","type":"DateTime","kind":"time","forms":"RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)","doc":"Only users created after this time."}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"all","flag":"all"},{"key":"limit","flag":"limit"},{"key":"dry-run","flag":"dry-run","short":"n"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"bare"}]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## B18: time forms
+$ acme user list --since 24h -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-22T12:00:00Z"}}
+
+## B18
+$ acme user list --since 30m -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-23T11:30:00Z"}}
+
+## B18
+$ acme user list --since 90s -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-23T11:58:30Z"}}
+
+## B18
+$ acme user list --since 1h30m -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-23T10:30:00Z"}}
+
+## B18
+$ acme user list --since 2w -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-09T12:00:00Z"}}
+
+## B18
+$ acme user list --since 1.5d -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-22T00:00:00Z"}}
+
+## B18
+$ acme user list --since 0d -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-23T12:00:00Z"}}
+
+## B18
+$ acme user list --since 1y -n
+exit: 2
+stderr:
+  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+
+## B18
+$ acme user list --since 7D -n
+exit: 2
+stderr:
+  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+
+## B18
+$ acme user list --since ' 7d' -n
+exit: 2
+stderr:
+  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+
+## B18: a bare day is UTC midnight
+$ acme user list --since 2026-12-01 -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-01T00:00:00Z"}}
+
+## B18: a date flag takes a timestamp's own day
+$ acme report daily --day 2026-12-01T23:30:00-05:00 -n
+exit: 0
+stdout:
+  | {"operation":"dailyReport","kind":"query","document":"query($day: Date!) { dailyReport(day: $day) }","variables":{"day":"2026-12-01"}}
+
+## B18: an age is the past
+$ acme invite-user --email a@example.com --expires-at 7d -n
+exit: 0
+stdout:
+  | {"operation":"inviteUser","kind":"mutation","document":"mutation($email: String!, $expiresAt: DateTime!) { inviteUser(email: $email, expiresAt: $expiresAt) }","variables":{"email":"a@example.com","expiresAt":"2026-12-16T12:00:00Z"}}
+
+## B18
+$ acme invite-user --email a@example.com --expires-at +7d -n
+exit: 0
+stdout:
+  | {"operation":"inviteUser","kind":"mutation","document":"mutation($email: String!, $expiresAt: DateTime!) { inviteUser(email: $email, expiresAt: $expiresAt) }","variables":{"email":"a@example.com","expiresAt":"2026-12-30T12:00:00Z"}}
+
+## B21: a single object's table
+$ acme user get u1 -o table
+exit: 0
+stdout:
+  | ID  NAME    EMAIL              ROLE    API KEY  CREATED
+  | u1  Alice1  user1@example.com  MEMBER  ••••••   52d ago
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1"}
+
+## ok: positional
+$ acme user get u2
+exit: 0
+stdout:
+  | {"id":"u2","name":"Bob2","email":"user2@example.com","role":"VIEWER","apiKey":"••••••","address":null,"phones":[{"kind":"home","number":"555-0102"}],"createdAt":"2026-11-02T10:00:00Z"}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u2"}
+
+## ok: the same as the flag
+$ acme user get --id u2
+exit: 0
+stdout:
+  | {"id":"u2","name":"Bob2","email":"user2@example.com","role":"VIEWER","apiKey":"••••••","address":null,"phones":[{"kind":"home","number":"555-0102"}],"createdAt":"2026-11-02T10:00:00Z"}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u2"}
+
+## ok: both is exit 2
+$ acme user get u2 --id u3
+exit: 2
+stderr:
+  | {"code":"usage","message":"ID is given twice, as a word and as --id; give it one way","exit":2}
+
+## ok: missing is exit 2
+$ acme user get
+exit: 2
+stderr:
+  | {"code":"usage","message":"user get: ID (or --id) is required","exit":2}
+
+## ok: extra words
+$ acme user get u1 u2
+exit: 2
+stderr:
+  | {"code":"usage","message":"user get takes 1 argument(s), got 2","exit":2}
+
+## ok: no terminal and no --yes
+$ acme user delete u5
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"user delete changes data; pass --yes to run it without a terminal.","exit":10}
+
+## ok: --yes runs
+$ acme user delete u5 --yes
+exit: 0
+stdout:
+  | true
+request 1: mutation($id: ID!) { deleteUser(id: $id) }
+  variables: {"id":"u5"}
+
+## ok: y on a terminal runs
+$ acme user delete u5
+stdin: "y\n"
+tty: in,out,err
+exit: 0
+stdout:
+  | true
+stderr:
+  | Delete user u5? [y/N]  ⏎(no newline)
+request 1: mutation($id: ID!) { deleteUser(id: $id) }
+  variables: {"id":"u5"}
+
+## ok: n on a terminal is exit 10
+$ acme user delete u5
+stdin: "n\n"
+tty: in,out,err
+exit: 10
+stderr:
+  | Delete user u5? [y/N] acme: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
+
+## ok: -y on a terminal skips the prompt
+$ acme user delete u5 -y
+tty: in,out,err
+exit: 0
+stdout:
+  | true
+request 1: mutation($id: ID!) { deleteUser(id: $id) }
+  variables: {"id":"u5"}
+
+## ok: --dry-run shows the question
+$ acme user delete u5 -n
+exit: 0
+stdout:
+  | {"operation":"deleteUser","kind":"mutation","document":"mutation($id: ID!) { deleteUser(id: $id) }","variables":{"id":"u5"},"confirm":"Delete user u5?"}
+
+## ok: -y alone does not skip a typed-back confirmation
+$ acme team delete core -y
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"--yes does not skip this confirmation: team delete asks for the value of SLUG (or --slug) typed back; pass --confirm with that value to run it without a terminal.","exit":10}
+
+## ok: a wrong --confirm
+$ acme team delete core --confirm web
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match SLUG (or --slug); nothing was sent","exit":10}
+
+## ok: the right --confirm
+$ acme team delete core --confirm core
+exit: 0
+stdout:
+  | true
+request 1: mutation($slug: String!) { deleteTeam(slug: $slug) }
+  variables: {"slug":"core"}
+
+## ok: by --slug
+$ acme team delete --slug core --confirm core
+exit: 0
+stdout:
+  | true
+request 1: mutation($slug: String!) { deleteTeam(slug: $slug) }
+  variables: {"slug":"core"}
+
+## ok: case-sensitive
+$ acme team delete core --confirm CORE
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match SLUG (or --slug); nothing was sent","exit":10}
+
+## ok: typed back on a terminal
+$ acme team delete core
+stdin: "core\n"
+tty: in,out,err
+exit: 0
+stdout:
+  | true
+stderr:
+  | Run team delete?
+  | Type core to confirm:  ⏎(no newline)
+request 1: mutation($slug: String!) { deleteTeam(slug: $slug) }
+  variables: {"slug":"core"}
+
+## ok: a wrong value typed
+$ acme team delete core
+stdin: "web\n"
+tty: in,out,err
+exit: 10
+stderr:
+  | Run team delete?
+  | Type core to confirm: acme: not confirmed: what was typed is not the value of SLUG (or --slug); nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of SLUG (or --slug); nothing was sent","exit":10}
+
+## ok: -y still prompts
+$ acme team delete core -y
+stdin: "core\n"
+tty: in,out,err
+exit: 0
+stdout:
+  | true
+stderr:
+  | Run team delete?
+  | Type core to confirm:  ⏎(no newline)
+request 1: mutation($slug: String!) { deleteTeam(slug: $slug) }
+  variables: {"slug":"core"}
+
+## ok: --confirm only where it fits
+$ acme user get u1 --confirm x
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --confirm","exit":2}
+
+## ok: a secret on argv is refused without echo
+$ acme user set-key --id u1 --key «key»
+exit: 2
+stderr:
+  | {"code":"usage","message":"--key is secret and cannot be given on the command line; use --key-stdin or run on a terminal to be asked.","exit":2}
+
+## ok: --key=VALUE too
+$ acme user set-key --id u1 --key=«key»
+exit: 2
+stderr:
+  | {"code":"usage","message":"--key is secret and cannot be given on the command line; use --key-stdin or run on a terminal to be asked.","exit":2}
+
+## ok: no terminal and no --key-stdin
+$ acme user set-key --id u1
+exit: 2
+stderr:
+  | {"code":"usage","message":"no terminal to ask for the key; pass it with --key-stdin","exit":2}
+
+## ok: from stdin, newline trimmed
+$ acme user set-key --id u1 --key-stdin
+stdin: "«key»\n"
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice1","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+request 1: mutation($id: ID!, $key: String!) { setApiKey(id: $id, key: $key) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1","key":"«key»"}
+
+## ok: redacted in a dry run
+$ acme user set-key --id u1 --key-stdin -n
+stdin: "«key»\n"
+exit: 0
+stdout:
+  | {"operation":"setApiKey","kind":"mutation","document":"mutation($id: ID!, $key: String!) { setApiKey(id: $id, key: $key) { id name email role apiKey address { street city } phones { kind number } createdAt } }","variables":{"id":"u1","key":"[redacted]"}}
+
+## ok: a no-echo prompt on a terminal
+$ acme user set-key --id u1
+stdin: "«key»\n"
+tty: in,out,err
+exit: 0
+stdout:
+  | {
+  |   "id": "u1",
+  |   "name": "Alice1",
+  |   "email": "user1@example.com",
+  |   "role": "MEMBER",
+  |   "apiKey": "••••••",
+  |   "address": {
+  |     "street": "1 Main St",
+  |     "city": "Springfield"
+  |   },
+  |   "phones": [
+  |     {
+  |       "kind": "home",
+  |       "number": "555-0101"
+  |     }
+  |   ],
+  |   "createdAt": "2026-11-01T10:00:00Z"
+  | }
+stderr:
+  | key:  ⏎(no newline)
+request 1: mutation($id: ID!, $key: String!) { setApiKey(id: $id, key: $key) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1","key":"«key»"}
+
+## ok: a secret field in inline JSON is refused
+$ acme user create --name C --input-json '{"password":"«pw»","address":{"city":"X","street":"Y"},"phones":[{"number":"1"}]}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json holds the secret input.password and cannot be given inline on the command line; use --input-json - (stdin) or a file, or --password-stdin for the field.","exit":2}
+
+## ok: from --input-json -
+$ acme user create --name C --input-json -
+stdin: "{\"password\":\"«pw»\",\"address\":{\"city\":\"X\",\"street\":\"Y\"},\"phones\":[{\"number\":\"1\"}]}"
+exit: 0
+stdout:
+  | {"id":"u100","name":"C","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+request 1: mutation($input: CreateUserInput!) { createUser(input: $input) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"input":{"address":{"city":"X","street":"Y"},"name":"C","password":"«pw»","phones":[{"number":"1"}]}}
+
+## ok: from @file
+$ acme user create --name C --input-json @«tmp»/in.json
+exit: 0
+stdout:
+  | {"id":"u100","name":"C","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+request 1: mutation($input: CreateUserInput!) { createUser(input: $input) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"input":{"address":{"city":"X","street":"Y"},"name":"C","password":"«pw»","phones":[{"number":"1"}]}}
+
+## ok: from --password-stdin
+$ acme user create --name C --password-stdin --input-json '{"address":{"city":"X","street":"Y"},"phones":[{"number":"1"}]}'
+stdin: "«pw»\n"
+exit: 0
+stdout:
+  | {"id":"u100","name":"C","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+request 1: mutation($input: CreateUserInput!) { createUser(input: $input) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"input":{"address":{"city":"X","street":"Y"},"name":"C","password":"«pw»","phones":[{"number":"1"}]}}
+
+## ok: dry run of create
+$ acme user create --name C --password-stdin --input-json '{"address":{"city":"X","street":"Y"},"phones":[{"number":"1"}]}' -n
+stdin: "«pw»\n"
+exit: 0
+stdout:
+  | {"operation":"createUser","kind":"mutation","document":"mutation($input: CreateUserInput!) { createUser(input: $input) { id name email role apiKey address { street city } phones { kind number } createdAt } }","variables":{"input":{"address":{"city":"X","street":"Y"},"name":"C","password":"[redacted]","phones":[{"number":"1"}]}}}
+
+## ok: masked in json
+$ acme user get u1
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice1","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1"}
+
+## ok: masked in yaml
+$ acme user get u1 -o yaml
+exit: 0
+stdout:
+  | id: u1
+  | name: Alice1
+  | email: user1@example.com
+  | role: MEMBER
+  | apiKey: ••••••
+  | address:
+  |   street: 1 Main St
+  |   city: Springfield
+  | phones:
+  | - kind: home
+  |   number: 555-0101
+  | createdAt: "2026-11-01T10:00:00Z"
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1"}
+
+## ok: masked in a table
+$ acme user list --limit 2 -o table
+exit: 0
+stdout:
+  | ID  NAME    EMAIL              ROLE    API KEY  CREATED
+  | u1  Alice1  user1@example.com  MEMBER  ••••••   52d ago
+  | u2  Bob2    user2@example.com  VIEWER  ••••••   51d ago
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":2,"offset":0}
+
+## ok: masked in lines
+$ acme user list --limit 2 -o apikeys
+exit: 0
+stdout:
+  | ••••••
+  | ••••••
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":2,"offset":0}
+
+## ok: masked in a template
+$ acme user get u1 -o card
+exit: 0
+stdout:
+  | Alice1 has key •••••• ⏎(no newline)
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1"}
+
+## ok: masked in key-value
+$ acme user get u1 -o env
+exit: 0
+stdout:
+  | u1='••••••'
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1"}
+
+## ok: masked under an alias
+$ acme user get u1 --select 'id k: apiKey'
+exit: 0
+stdout:
+  | {"id":"u1","k":"••••••"}
+request 1: query($id: ID!) { user(id: $id) { id k: apiKey } }
+  variables: {"id":"u1"}
+
+## ok: masked in NDJSON
+$ acme user list --all --limit 2
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice1","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+  | {"id":"u2","name":"Bob2","email":"user2@example.com","role":"VIEWER","apiKey":"••••••","address":null,"phones":[{"kind":"home","number":"555-0102"}],"createdAt":"2026-11-02T10:00:00Z"}
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":2,"offset":0}
+
+## ok: masked in api graphql with an alias
+$ acme api graphql --query '{ user(id:"u1") { id k: apiKey } }'
+exit: 0
+stdout:
+  | {"user":{"id":"u1","k":"••••••"}}
+request 1: { user(id:"u1") { id k: apiKey } }
+  variables: null
+
+## ok: --show-secrets unmasks
+$ acme user get u1 --show-secrets
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice1","email":"user1@example.com","role":"MEMBER","apiKey":"«apikey»u1","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1"}
+
+## ok: --show-secrets in a template
+$ acme user get u1 -o card --show-secrets
+exit: 0
+stdout:
+  | Alice1 has key «apikey»u1 ⏎(no newline)
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1"}
+
+## ok: the mask mode wins over --show-secrets
+$ acme user get u1 --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice1","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1"}
+
+## ok: the mask mode in a table
+$ acme user list --limit 2 -o table --show-secrets
+env: AGENT=1
+exit: 0
+stdout:
+  | ID  NAME    EMAIL              ROLE    API KEY  CREATED
+  | u1  Alice1  user1@example.com  MEMBER  ••••••   52d ago
+  | u2  Bob2    user2@example.com  VIEWER  ••••••   51d ago
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":2,"offset":0}
+
+## ok: the mask mode in api graphql
+$ acme api graphql --query '{ user(id:"u1") { apiKey } }'
+env: AGENT=1
+exit: 0
+stdout:
+  | {"user":{"apiKey":"••••••"}}
+request 1: { user(id:"u1") { apiKey } }
+  variables: null
+
+## ok: describe --llms says the mask mode is on
+$ acme describe --llms
+env: AGENT=1
+exit: 0
+stdout:
+  | # acme
+  | 
+  | > Users and teams.
+  | 
+  | Sign-in, the server address and the app's own flags are described by `acme --help`.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask, --confirm VALUE for those that ask for a value typed back (--yes does not skip that), and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `acme describe` and the app's own commands take none of them, but a flag whose note says every command.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (same as -o json)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+  | - `--all`: follow every page (paged commands)
+  | - `--limit`: give the first N items, following the pages (paged commands)
+  | - `-y, --yes`: answer yes to confirmations (commands that confirm)
+  | - `--confirm`: the value a confirmation asks to be typed back (commands that ask for one)
+  | - `-n, --dry-run`: print the request, send nothing
+  | - `--show-secrets`: print secret fields unmasked (commands with secret fields)
+  | - `--bare`: tables without a header row (commands with tables)
+  | 
+  | ## Groups
+  | 
+  | - `acme report`: Daily reports
+  | - `acme team`: Read and delete teams
+  | - `acme user`: Read and change users
+  | - `acme user-count`: Count users
+  | 
+  | ## Commands
+  | 
+  | ### `acme invite-user`
+  | 
+  | Invite a user until a time.
+  | 
+  | - `--email` string, required: Where the invitation goes.
+  | - `--expires-at` time, required, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w): When the invitation ends.
+  | 
+  | ### `acme report daily`
+  | 
+  | The report of one day.
+  | 
+  | - `--day` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w): The day.
+  | 
+  | ### `acme team delete SLUG`
+  | 
+  | Delete a team.
+  | 
+  | - `SLUG` (position 1, or `--slug`) string, required: the word SLUG or this flag: The team's slug.
+  | 
+  | Asks before running: type the value of SLUG (or --slug) back to confirm; without a terminal pass --confirm with that value (else exit 10). --yes does not skip it.
+  | 
+  | ### `acme team list`
+  | 
+  | Every team.
+  | 
+  | Scoped runner flags here: `--select`, `--bare`.
+  | 
+  | ### `acme user create`
+  | 
+  | Create a user.
+  | 
+  | - `--name` string, required: The user's name.
+  | - `--email` string: Where mail goes.
+  | - `--password-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret: The first password.
+  | - `--role` enum, one of ADMIN|MEMBER|VIEWER: The role.
+  | - `--input-json` must hold address, address.city, address.street, phones, phones[].number, JSON, @file or -, inline JSON may not hold password: give it with - or a file: The whole CreateUserInput; field flags override its fields
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--bare`.
+  | 
+  | ### `acme user delete ID`
+  | 
+  | Delete a user.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag: The user's id.
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | ### `acme user get ID`
+  | 
+  | One user.
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag: The user's id.
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--bare`.
+  | 
+  | ### `acme user list`
+  | 
+  | List users, a page at a time.
+  | 
+  | - `--limit` int, page size and stop: API argument limit, default 20: Most users per page.
+  | - `--offset` int: Skip this many users.
+  | - `--role` enum, one of ADMIN|MEMBER|VIEWER: Only this role.
+  | - `--since` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w): Only users created after this time.
+  | 
+  | Paged: --all follows every page, --limit N is the page size and gives the first N items.
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--bare`.
+  | 
+  | ### `acme user set-key`
+  | 
+  | Set a user's API key.
+  | 
+  | - `--id` string, required: The user's id.
+  | - `--key-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret: The new key.
+  | 
+  | Scoped runner flags here: `--select`, `--show-secrets`, `--bare`.
+  | 
+  | ### `acme user stats`
+  | 
+  | Count users per role
+  | 
+  | - `--by` (string, one of role|domain): count by
+  | 
+  | Scoped runner flags here: `--yes`, `--show-secrets`, `--bare`.
+  | 
+  | ### `acme user-count get`
+  | 
+  | How many users have a role.
+  | 
+  | - `--role` enum, one of ADMIN|MEMBER|VIEWER: Only this role.
+  | 
+  | ### `acme api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--file` (string): file holding the document, or - for stdin
+  | - `--query` (string): GraphQL document
+  | - `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+  | - `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
+  | 
+  | Scoped runner flags here: `--show-secrets`, `--bare`.
+  | 
+  | ## Output
+  | 
+  | - Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
+  | - --output FORMAT: json, table, yaml, apikeys, card, env, keys.
+  | - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+  | - A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --limit N above 10000 reads N.
+  | - Secret fields are masked (••••••); the app's mask mode is on for this run, so they stay masked even with --show-secrets.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+
+## ok: a table on a terminal
+$ acme user list --limit 2
+tty: out
+exit: 0
+stdout:
+  | ID  NAME    EMAIL              ROLE    API KEY  CREATED
+  | u1  Alice1  user1@example.com  MEMBER  ••••••   52d ago
+  | u2  Bob2    user2@example.com  VIEWER  ••••••   51d ago
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":2,"offset":0}
+
+## ok: indented JSON of one object on a terminal
+$ acme user get u1
+tty: out
+exit: 0
+stdout:
+  | {
+  |   "id": "u1",
+  |   "name": "Alice1",
+  |   "email": "user1@example.com",
+  |   "role": "MEMBER",
+  |   "apiKey": "••••••",
+  |   "address": {
+  |     "street": "1 Main St",
+  |     "city": "Springfield"
+  |   },
+  |   "phones": [
+  |     {
+  |       "kind": "home",
+  |       "number": "555-0101"
+  |     }
+  |   ],
+  |   "createdAt": "2026-11-01T10:00:00Z"
+  | }
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1"}
+
+## ok: --json is compact on a terminal
+$ acme user get u1 --json
+tty: out
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice1","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1"}
+
+## ok: --jq on a terminal prints JSON
+$ acme user get u1 --jq .name
+tty: out
+exit: 0
+stdout:
+  | "Alice1"
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u1"}
+
+## ok: --jq that changes the shape with -o table
+$ acme user list --jq '.items[0].id' -o table
+exit: 0
+stdout:
+  | u1
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: null
+
+## ok: --select replaces the selection
+$ acme user get u1 --select 'id email'
+exit: 0
+stdout:
+  | {"id":"u1","email":"user1@example.com"}
+request 1: query($id: ID!) { user(id: $id) { id email } }
+  variables: {"id":"u1"}
+
+## ok: --select drives the columns
+$ acme user list --limit 2 --select 'id email' -o table
+exit: 0
+stdout:
+  | ID  EMAIL
+  | u1  user1@example.com
+  | u2  user2@example.com
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id email } totalCount } }
+  variables: {"limit":2,"offset":0}
+
+## ok: --select is absent on a scalar answer
+$ acme user-count get --select id
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --select","exit":2}
+
+## ok: --all is absent on an unpaged command
+$ acme team list --all
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --all","exit":2}
+
+## ok: --bare is absent on a scalar answer
+$ acme user-count get --bare
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --bare","exit":2}
+
+## ok: --bare drops the header
+$ acme team list -o table --bare
+exit: 0
+stdout:
+  | core  Core
+  | web   Web
+request 1: query { teams { slug name } }
+  variables: null
+
+## ok: --all
+$ acme user list --all
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice1","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+  | {"id":"u2","name":"Bob2","email":"user2@example.com","role":"VIEWER","apiKey":"••••••","address":null,"phones":[{"kind":"home","number":"555-0102"}],"createdAt":"2026-11-02T10:00:00Z"}
+  | {"id":"u3","name":"Carol3","email":"user3@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"3 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0103"}],"createdAt":"2026-11-03T10:00:00Z"}
+  | {"id":"u4","name":"Dave4","email":"user4@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"4 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0104"}],"createdAt":"2026-11-04T10:00:00Z"}
+  | {"id":"u5","name":"Erin5","email":"user5@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"5 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0105"}],"createdAt":"2026-11-05T10:00:00Z"}
+  | {"id":"u6","name":"Alice6","email":"user6@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"6 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0106"}],"createdAt":"2026-11-06T10:00:00Z"}
+  | {"id":"u7","name":"Bob7","email":"user7@example.com","role":"VIEWER","apiKey":"••••••","address":{"street":"7 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0107"}],"createdAt":"2026-11-07T10:00:00Z"}
+  | {"id":"u8","name":"Carol8","email":"user8@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"8 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0108"}],"createdAt":"2026-11-08T10:00:00Z"}
+  | {"id":"u9","name":"Dave9","email":"user9@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"9 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0109"}],"createdAt":"2026-11-09T10:00:00Z"}
+  | {"id":"u10","name":"Erin10","email":"user10@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"10 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0110"}],"createdAt":"2026-11-10T10:00:00Z"}
+  | {"id":"u11","name":"Alice11","email":"user11@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"11 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0111"}],"createdAt":"2026-11-11T10:00:00Z"}
+  | {"id":"u12","name":"Bob12","email":"user12@example.com","role":"VIEWER","apiKey":"••••••","address":{"street":"12 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0112"}],"createdAt":"2026-11-12T10:00:00Z"}
+  | {"id":"u13","name":"Carol13","email":"user13@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"13 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0113"}],"createdAt":"2026-11-13T10:00:00Z"}
+  | {"id":"u14","name":"Dave14","email":"user14@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"14 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0114"}],"createdAt":"2026-11-14T10:00:00Z"}
+  | {"id":"u15","name":"Erin15","email":"user15@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"15 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0115"}],"createdAt":"2026-11-15T10:00:00Z"}
+  | {"id":"u16","name":"Alice16","email":"user16@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"16 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0116"}],"createdAt":"2026-11-16T10:00:00Z"}
+  | {"id":"u17","name":"Bob17","email":"user17@example.com","role":"VIEWER","apiKey":"••••••","address":{"street":"17 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0117"}],"createdAt":"2026-11-17T10:00:00Z"}
+  | {"id":"u18","name":"Carol18","email":"user18@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"18 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0118"}],"createdAt":"2026-11-18T10:00:00Z"}
+  | {"id":"u19","name":"Dave19","email":"user19@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"19 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0119"}],"createdAt":"2026-11-19T10:00:00Z"}
+  | {"id":"u20","name":"Erin20","email":"user20@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"20 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0120"}],"createdAt":"2026-11-20T10:00:00Z"}
+  | {"id":"u21","name":"Alice21","email":"user21@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"21 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0121"}],"createdAt":"2026-11-21T10:00:00Z"}
+  | {"id":"u22","name":"Bob22","email":"user22@example.com","role":"VIEWER","apiKey":"••••••","address":{"street":"22 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0122"}],"createdAt":"2026-11-22T10:00:00Z"}
+  | {"id":"u23","name":"Carol23","email":"user23@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"23 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0123"}],"createdAt":"2026-11-23T10:00:00Z"}
+  | {"id":"u24","name":"Dave24","email":"user24@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"24 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0124"}],"createdAt":"2026-11-24T10:00:00Z"}
+  | {"id":"u25","name":"Erin25","email":"user25@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"25 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0125"}],"createdAt":"2026-11-25T10:00:00Z"}
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":100,"offset":0}
+
+## ok: --all --limit 7 is one request of 7
+$ acme user list --all --limit 7
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice1","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+  | {"id":"u2","name":"Bob2","email":"user2@example.com","role":"VIEWER","apiKey":"••••••","address":null,"phones":[{"kind":"home","number":"555-0102"}],"createdAt":"2026-11-02T10:00:00Z"}
+  | {"id":"u3","name":"Carol3","email":"user3@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"3 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0103"}],"createdAt":"2026-11-03T10:00:00Z"}
+  | {"id":"u4","name":"Dave4","email":"user4@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"4 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0104"}],"createdAt":"2026-11-04T10:00:00Z"}
+  | {"id":"u5","name":"Erin5","email":"user5@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"5 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0105"}],"createdAt":"2026-11-05T10:00:00Z"}
+  | {"id":"u6","name":"Alice6","email":"user6@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"6 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0106"}],"createdAt":"2026-11-06T10:00:00Z"}
+  | {"id":"u7","name":"Bob7","email":"user7@example.com","role":"VIEWER","apiKey":"••••••","address":{"street":"7 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0107"}],"createdAt":"2026-11-07T10:00:00Z"}
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":7,"offset":0}
+
+## ok: --all --offset 22
+$ acme user list --all --offset 22
+exit: 0
+stdout:
+  | {"id":"u23","name":"Carol23","email":"user23@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"23 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0123"}],"createdAt":"2026-11-23T10:00:00Z"}
+  | {"id":"u24","name":"Dave24","email":"user24@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"24 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0124"}],"createdAt":"2026-11-24T10:00:00Z"}
+  | {"id":"u25","name":"Erin25","email":"user25@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"25 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0125"}],"createdAt":"2026-11-25T10:00:00Z"}
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":100,"offset":22}
+
+## ok: --limit 0 is refused
+$ acme user list --limit 0
+exit: 2
+stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: --limit -1 is refused
+$ acme user list --limit -1
+exit: 2
+stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: --all -n shows the first page
+$ acme user list --all -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"limit":100,"offset":0}}
+
+## ok: dry run
+$ acme user list --role admin -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"role":"ADMIN"}}
+
+## ok: the real request
+$ acme user list --role admin
+exit: 0
+stdout:
+  | {"items":[{"id":"u4","name":"Dave4","email":"user4@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"4 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0104"}],"createdAt":"2026-11-04T10:00:00Z"},{"id":"u9","name":"Dave9","email":"user9@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"9 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0109"}],"createdAt":"2026-11-09T10:00:00Z"},{"id":"u14","name":"Dave14","email":"user14@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"14 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0114"}],"createdAt":"2026-11-14T10:00:00Z"},{"id":"u19","name":"Dave19","email":"user19@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"19 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0119"}],"createdAt":"2026-11-19T10:00:00Z"},{"id":"u24","name":"Dave24","email":"user24@example.com","role":"ADMIN","apiKey":"••••••","address":{"street":"24 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0124"}],"createdAt":"2026-11-24T10:00:00Z"}],"totalCount":5}
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"role":"ADMIN"}
+
+## ok: dry run of get
+$ acme user get u1 -n
+exit: 0
+stdout:
+  | {"operation":"user","kind":"query","document":"query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }","variables":{"id":"u1"}}
+
+## ok: 7d is the past
+$ acme user list --since 7d -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-16T12:00:00Z"}}
+
+## ok: -7d too
+$ acme user list --since -7d -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-16T12:00:00Z"}}
+
+## ok: +7d is the future
+$ acme user list --since +7d -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-30T12:00:00Z"}}
+
+## ok: RFC 3339
+$ acme user list --since 2026-12-01T10:00:00+02:00 -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"createdAfter":"2026-12-01T10:00:00+02:00"}}
+
+## ok: garbage names the forms
+$ acme user list --since soon
+exit: 2
+stderr:
+  | {"code":"usage","message":"--since takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+
+## ok: a bad enum lists the choices
+$ acme user list --role boss
+exit: 2
+stderr:
+  | {"code":"usage","message":"--role must be one of ADMIN, MEMBER, VIEWER","exit":2}
+
+## ok: Segment NOT_FOUND is 5
+$ acme user get u404
+exit: 5
+stderr:
+  | {"code":"user.NOT_FOUND","message":"no user (not shown)","exit":5}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u404"}
+
+## ok: Segment FORBIDDEN is 4
+$ acme user get u403
+exit: 4
+stderr:
+  | {"code":"user.FORBIDDEN.read","message":"not yours","exit":4}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u403"}
+
+## ok: Exact is 7
+$ acme user get u429
+exit: 7
+stderr:
+  | {"code":"SLOW_DOWN","message":"slow down","exit":7}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u429"}
+
+## ok: HTTP 503 is 8
+$ acme user get u503
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u503"}
+
+## ok: HTTP 401 with a non-GraphQL body is 3
+$ acme user get u401
+exit: 3
+stderr:
+  | {"code":"TOKEN_EXPIRED","message":"sign in again","exit":3}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u401"}
+
+## ok: partial data is 11, data printed
+$ acme user get u-partial
+exit: 11
+stdout:
+  | {"id":"u1","name":"Alice1","email":"user1@example.com","role":"MEMBER","apiKey":"••••••","address":{"street":"1 Main St","city":"Springfield"},"phones":[{"kind":"home","number":"555-0101"}],"createdAt":"2026-11-01T10:00:00Z"}
+stderr:
+  | {"code":"partial","message":"the address service is down","exit":11,"path":["user","address"]}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u-partial"}
+
+## ok: a null object is 5
+$ acme user get u-null
+exit: 5
+stderr:
+  | {"code":"not_found","message":"user get found nothing","exit":5}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u-null"}
+
+## ok: validation failed is 9
+$ acme api graphql --query '{ nope }'
+exit: 9
+stderr:
+  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"Cannot query field \"(not shown)\" on type \"Query\".","exit":9}
+request 1: { nope }
+  variables: null
+
+## ok: an unmapped code is 1
+$ acme user get u-weird
+exit: 1
+stderr:
+  | {"code":"WEIRD","message":"something odd","exit":1}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u-weird"}
+
+## ok: connection refused is 8
+$ acme user get u1
+host: http://ADDR/graphql
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"failed to execute request: Post \"«closed»/graphql\": dial tcp «closed»: connect: connection refused","exit":8}
+
+## ok: on a terminal the human line comes first
+$ acme user get u404
+tty: err
+exit: 5
+stderr:
+  | acme: no user (not shown)
+  | {"code":"user.NOT_FOUND","message":"no user (not shown)","exit":5}
+request 1: query($id: ID!) { user(id: $id) { id name email role apiKey address { street city } phones { kind number } createdAt } }
+  variables: {"id":"u404"}
+
+## ok: help nope
+$ acme help nope
+exit: 2
+stderr:
+  | {"code":"usage","message":"no help topic \"nope\"; run `acme --help` to list the commands","exit":2}
+
+## ok: help user nope
+$ acme help user nope
+exit: 2
+stderr:
+  | {"code":"usage","message":"no help topic \"nope\"; run `acme --help` to list the commands","exit":2}
+
+## ok: describe of describe
+$ acme describe --json describe
+exit: 0
+stdout:
+  | {"app":"acme","version":"v1.0.0","command":{"name":"describe","kind":"builtin","summary":"Describe every command (or one) for people and AI agents","doc":"Describe every command, or one: a command of the list, a group, describe, api graphql or one of the app's own: flags, the runner flags each command takes, values, output, paging, exit codes. It prints JSON by default, indented on a terminal; --json prints it on one line. --llms prints the whole llms.txt page instead.","flags":[{"flag":"json","type":"bool","doc":"machine-readable JSON"},{"flag":"llms","type":"bool","doc":"print the llms.txt page"}],"runnerFlags":[]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## ok: describe of api graphql
+$ acme describe --json api graphql
+exit: 0
+stdout:
+  | {"app":"acme","version":"v1.0.0","command":{"name":"api graphql","kind":"builtin","summary":"Send a GraphQL document; prints the data object","doc":"Send a GraphQL document; prints the data object.\n\nSends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.","example":"  acme api graphql --query 'query { __typename }'\n  acme api graphql --file op.graphql --var id=42","flags":[{"flag":"file","type":"string","doc":"file holding the document, or - for stdin"},{"flag":"query","type":"string","doc":"GraphQL document"},{"flag":"var","type":"stringArray","doc":"variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument"},{"flag":"var-stdin","type":"string","doc":"variable NAME whose value is read from stdin (a secret argument's)"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run","short":"n"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"bare"}]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## ok: describe of the custom command
+$ acme describe --json user stats
+exit: 0
+stdout:
+  | {"app":"acme","version":"v1.0.0","command":{"name":"user stats","kind":"custom","custom":{"mode":"add","flags":{"by":{"type":"string","doc":"count by","choices":["role","domain"]}}},"summary":"Count users per role","flags":[{"flag":"by","kind":"string","choices":["role","domain"],"doc":"count by"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run","short":"n"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"bare"}],"confirm":null,"output":{"formats":["apikeys","card","env","json","keys","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## ok: describe --llms COMMAND is exit 2
+$ acme describe --llms user
+exit: 2
+stderr:
+  | {"code":"usage","message":"--llms prints the whole page; run `acme describe --json user` to describe one command","exit":2}
+
+## ok: describe --json nope
+$ acme describe --json nope
+exit: 2
+stderr:
+  | {"code":"usage","message":"no command \"nope\"; run `acme describe` for the list","exit":2}
+
+## ok: enum values complete
+$ acme __complete user list --role ''
+exit: 0
+stdout:
+  | ADMIN
+  | MEMBER
+  | VIEWER
+  | :4
+stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## ok: formats complete
+$ acme __complete user get u1 -o ''
+exit: 0
+stdout:
+  | apikeys
+  | card
+  | env
+  | json
+  | keys
+  | table
+  | yaml
+  | :4
+stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## ok: custom choices complete
+$ acme __complete user stats --by ''
+exit: 0
+stdout:
+  | role
+  | domain
+  | :4
+stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## ok: subcommands complete
+$ acme __complete user ''
+exit: 0
+stdout:
+  | create	Create a user.
+  | delete	Delete a user.
+  | get	One user.
+  | list	List users, a page at a time.
+  | set-key	Set a user's API key.
+  | stats	Count users per role
+  | :4
+stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## ok: choices are checked before the handler
+$ acme user stats --by team
+exit: 2
+stderr:
+  | {"code":"usage","message":"--by must be one of role, domain","exit":2}
+
+## ok: extra words are refused
+$ acme user stats extra
+exit: 2
+stderr:
+  | {"code":"usage","message":"user stats takes no arguments; got 1","exit":2}
+
+## ok: --dry-run prints the request
+$ acme user stats -n
+exit: 0
+stdout:
+  | {"operation":"users","kind":"query","document":"query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }","variables":{"limit":100,"offset":0}}
+
+## ok: c.Print through yaml
+$ acme user stats --by domain -o yaml
+exit: 0
+stdout:
+  | example.com: 25
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":100,"offset":0}
+
+## ok: c.Print through a table
+$ acme user stats -o table
+exit: 0
+stdout:
+  | ADMIN  MEMBER  VIEWER
+  | 5      15      5
+request 1: query($limit: Int = 20, $offset: Int, $role: Role, $createdAfter: DateTime) { users(limit: $limit, offset: $offset, role: $role, createdAfter: $createdAfter) { items { id name email role apiKey address { street city } phones { kind number } createdAt } totalCount } }
+  variables: {"limit":100,"offset":0}
+
