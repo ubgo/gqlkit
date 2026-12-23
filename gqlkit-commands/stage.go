@@ -372,7 +372,7 @@ func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
 		return err
 	}
 	out := newObject()
-	if lookups := inv.cache.listed(); len(lookups) > 0 {
+	if lookups := inv.cache.newLookups(); len(lookups) > 0 {
 		out.Set("lookups", lookups)
 	}
 	out.Set("operation", c.Field)

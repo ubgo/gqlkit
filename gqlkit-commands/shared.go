@@ -131,10 +131,14 @@ func (c *runCache) list(l dryLookup) {
 	c.lookups = append(c.lookups, l)
 }
 
-func (c *runCache) listed() []dryLookup {
+// newLookups are the lookups listed since it was last asked, so each shows
+// with the first request that needs it: a real run sends it once.
+func (c *runCache) newLookups() []dryLookup {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return slices.Clone(c.lookups)
+	fresh := c.lookups
+	c.lookups = nil
+	return fresh
 }
 
 // known are the values resolved so far.
