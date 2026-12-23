@@ -39,7 +39,7 @@ The schema is [`fakeapi/schema.graphqls`](../../examples/commands/output/fakeapi
 
 ## Step 1 — Know the built-in formats and their defaults
 
-Every command has `-o json`, `-o yaml` and `-o table` (a table only where the answer has rows), and `--json` for compact JSON. With no `-o`, a command prints a table for a list and JSON for anything else on a terminal, and compact JSON in a pipe, so a script never parses a table. The defaults are `List.Output.Default.TTY` and `.Pipe` if a hook wants others; one command's `CommandOutput.Default` wins over both.
+Every command has `-o json`, `-o yaml` and `-o table` (a table only where the answer has rows), and `--json` for compact JSON. With no `-o`, a command prints a table for a list and JSON for anything else on a terminal, and compact JSON in a pipe, so a script never parses a table. Rows with no plain field (every field an object or a list) leave a table nothing to show: with no `-o` the terminal prints them as JSON, and `-o table` is refused with exit 2, naming `-o json` and `--select`; the generator's summary hints at such a command until a hook gives it columns. The defaults are `List.Output.Default.TTY` and `.Pipe` if a hook wants others; one command's `CommandOutput.Default` wins over both.
 
 ```console
 $ acme-env variable get API_URL --project widgets --json
@@ -63,7 +63,7 @@ $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' -
 "SIGNING_KEY"
 ```
 
-An unknown format or a `--jq` that does not parse is exit 2 before anything is sent, so a mutation never runs only to fail at the printing.
+An unknown format or a `--jq` that does not parse is exit 2 before anything is sent, so a mutation never runs only to fail at the printing. A `--jq` result that the table's columns cannot read (`-o table --jq '.[].id'`) is exit 2 too, without the value: the API answered, the command line asked for a shape the table cannot show.
 
 ## Step 2 — Change how JSON and YAML look
 
@@ -162,7 +162,7 @@ SIGNING_KEY   ••••••                   true    production
 feature.beta  on                       false   staging
 ```
 
-`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes up from an answer has three columns at most; columns a hook set are never cut. A single object is one row; `--no-headers` drops the title row for `cut` or `awk`. Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
+`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes up from an answer has three columns at most; columns a hook set are never cut. A single object is one row; `--no-headers` drops the title row for `cut` or `awk`. A plain value (a scalar answer, a list of strings) prints alone, one per line, with no title row, so such a command has no `--no-headers`. Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
 
 ```console
 $ acme-env variable get DB_PASSWORD --project widgets -o table

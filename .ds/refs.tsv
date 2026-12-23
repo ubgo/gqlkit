@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=6 repo=gqlkit commit=6a5fedc scanned_at=2026-12-23T03:57:59Z
+# docsync refs format=2 extract=6 repo=gqlkit commit=323b210 scanned_at=2026-12-23T04:16:27Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 header-686qr8zv	gqlkit	docs/commands/example-walkthrough.md	69	block	block		d5bcb6b85d41e9c82fd7e6ec536c35046cef6c93dcd641e60000708fada73b74			id=header-686qr8zv
 inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	294	block	block	9afe552f9da12ffac64d0d03069c93d14da6bb5ce88be5063c9990ab2cb17adb	8c5d973bfd165f9bf0200ea820aee1054ff1982a907bc3dfaad7d565bdd8c397			id=inputs-5a9zjvkd
@@ -45,7 +45,7 @@ paging-number-23w6ue98	gqlkit	docs/commands/paging.md	248	block	block		db7c61898
 paging-names-8t7365ns	gqlkit	docs/commands/paging.md	297	block	block		42573c431721a75a041a95a6a9614b2c187c54a23694be26133c6721c2df1e8c			id=paging-names-8t7365ns
 paging-app-jg6ndhha	gqlkit	docs/commands/paging.md	342	block	block		d9cb48bff22394ecb8a31159f0da25a9567bd22148933e5dd5ef8c32d70457b8			id=paging-app-jg6ndhha
 paging-faulty-w782wwug	gqlkit	docs/commands/paging.md	381	block	block		c8b10059ffcad6011e504655b8641086d0c1bb3d82d9cbcfeb51816335729888			id=paging-faulty-w782wwug
-custom-newapp-kjz3yan4	gqlkit	docs/commands/runner.md	37	block	block	0540639d94c43b4ab6569cd3ef2fd500c396b5e2fa111f8c33d3526127f723c8	c2f96d386ffe4313369d0d82ac3bb87dc7e6e7318b708a8d0edf33bbf3fd76a8			id=custom-newapp-kjz3yan4
+custom-newapp-kjz3yan4	gqlkit	docs/commands/runner.md	37	block	block	9714c854139e04a08ed690f4de72066d6150d56f8c4ba1b8112e9b0a053c70a4	c2f96d386ffe4313369d0d82ac3bb87dc7e6e7318b708a8d0edf33bbf3fd76a8			id=custom-newapp-kjz3yan4
 custom-custom-qatb5sd9	gqlkit	docs/commands/runner.md	96	block	block		c91ea6164add2a74a78d549ffd9ee618f0741bcac6ddad1ccb4fb930a3461cc2			id=custom-custom-qatb5sd9
 custom-widgetexists-f7n2ddwx	gqlkit	docs/commands/runner.md	136	block	block		6049b2f5db254b085666f03a93738daf4b80f854c04ccf24d0f03a01630c1583			id=custom-widgetexists-f7n2ddwx
 custom-out-exists-7jcqdnee	gqlkit	docs/commands/runner.md	161	block	block		e112d8df8a34cf34c814d98da6962229c20491896e457a84170ac5d2212f1132			id=custom-out-exists-7jcqdnee title=output
