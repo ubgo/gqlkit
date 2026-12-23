@@ -184,7 +184,7 @@ func (c *Ctx) prepareCall(what specText, name string, vars map[string]any) (*com
 			return nil, nil, err
 		}
 	}
-	return cmd, &call{command: cmd.Name, field: cmd.Field, kind: commandKind(cmd), doc: doc, vars: v, secretVars: secret, sensitive: cmd.Sensitive}, nil
+	return cmd, &call{command: cmd.Name, field: cmd.Field, kind: commandKind(cmd), doc: doc, vars: v, secretVars: secret, sensitive: cmd.Sensitive, returns: cmd.Returns, leaf: cmd.SelectPlaceholder == ""}, nil
 }
 
 // DryRun reports whether --dry-run was given; Call and Query then print the

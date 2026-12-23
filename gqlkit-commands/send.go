@@ -9,7 +9,6 @@ import (
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -80,13 +79,19 @@ type call struct {
 	// secretVars are variables shown as [redacted] in --dry-run and hooks.
 	secretVars map[string]bool
 	sensitive  bool
+	// returns is the root field's GraphQL type (Command.Returns), and leaf
+	// says it takes no selection: what the answer's shape is checked with
+	// beside the document.
+	returns string
+	leaf    bool
 }
 
 // send runs one call through the before hooks, the app's Sender, the after
 // hooks and the error mapping. On a GraphQL error with no usable data it
 // returns an *Error; with partial data it returns the answer and an
-// exit-11 *Error.
-func (inv *invocation) send(c *call) (*Response, error) {
+// exit-11 *Error. The answer's shape is checked (admitAnswer) before any
+// caller reads it.
+func (inv *invocation) send(c *call) (*answer, error) {
 	vars := c.vars
 	if err := inv.runBeforeHooks(c, &vars); err != nil {
 		return nil, err
@@ -120,11 +125,7 @@ func (inv *invocation) call(cl *call) (data any, partial *Error, err error) {
 			return nil, nil, err
 		}
 	}
-	data, err = inv.unwrap(cl, ans)
-	if err != nil {
-		return nil, nil, err
-	}
-	return data, partial, nil
+	return ans.value(cl), partial, nil
 }
 
 // sendError maps a Sender's failure: an *Error as it is, else interrupted
@@ -150,46 +151,30 @@ func nonNil(m map[string]any) map[string]any {
 	return m
 }
 
-// finish runs the after hooks and maps GraphQL errors.
-func (inv *invocation) finish(c *call, resp *Response) (*Response, error) {
+// finish runs the after hooks, maps GraphQL errors and checks the answer's
+// shape. An answer with errors and data of the wrong shape is the server's
+// error, its data dropped.
+func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 	if err := inv.runAfterHooks(c, resp); err != nil {
 		return nil, err
 	}
+	if len(resp.Errors) == 0 && resp.Status >= http.StatusMultipleChoices {
+		return nil, inv.mapError(resp, GraphQLError{})
+	}
+	data, err := admitAnswer(c, resp)
+	ans := &answer{Response: resp, data: data}
 	if len(resp.Errors) == 0 {
-		if resp.Status >= http.StatusMultipleChoices {
-			return nil, inv.mapError(resp, GraphQLError{})
+		if err != nil {
+			return nil, err
 		}
-		return resp, nil
+		return ans, nil
 	}
 	e := inv.mapError(resp, resp.Errors[0])
-	if inv.rootValue(c, resp) {
+	if err == nil && ans.rootValue(c) {
 		e.Exit, e.Code = commandspec.ExitPartial, commandspec.CodePartial
-		return resp, e
+		return ans, e
 	}
 	return nil, e
-}
-
-// rootValue reports whether the answer carries a non-null root field.
-func (inv *invocation) rootValue(c *call, resp *Response) bool {
-	if len(resp.Data) == 0 || string(resp.Data) == "null" {
-		return false
-	}
-	var m map[string]json.RawMessage
-	if json.Unmarshal(resp.Data, &m) != nil {
-		return false
-	}
-	if c.field == "" {
-		// A raw document (api graphql): partial only when some root field
-		// has data; every field null is a plain failure, not exit 11.
-		for _, v := range m {
-			if string(v) != "null" {
-				return true
-			}
-		}
-		return false
-	}
-	v, ok := m[c.field]
-	return ok && string(v) != "null"
 }
 
 // mapError maps an error (its code at List.Errors.CodePath, else the HTTP
@@ -227,24 +212,4 @@ func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
 	e := foreign(code, exit, errmap.Message(inv.list.Errors, code, msg))
 	e.Path, e.RequestID = first.Path, reqID
 	return e
-}
-
-// unwrap decodes the answer's data (ordered) and returns the root field's
-// value, or the whole data object when there is no field.
-func (inv *invocation) unwrap(c *call, resp *Response) (any, error) {
-	if resp == nil || len(resp.Data) == 0 {
-		return nil, nil
-	}
-	data, err := output.Decode(resp.Data)
-	if err != nil {
-		return nil, err
-	}
-	if c.field == "" {
-		return data, nil
-	}
-	if o, ok := data.(*output.Object); ok {
-		v, _ := o.Get(c.field)
-		return v, nil
-	}
-	return data, nil
 }

@@ -2,6 +2,7 @@ package commands
 
 import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
@@ -58,11 +59,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := plainData(ans)
-	if err != nil {
-		return nil, err
-	}
-	res, err := jqx.Run(r.Pick, data, uses)
+	res, err := jqx.Run(r.Pick, output.Plain(ans.data), uses)
 	if err != nil {
 		return nil, err
 	}

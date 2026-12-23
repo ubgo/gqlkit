@@ -372,7 +372,7 @@ $ freight shipment list --every
 server mode: raw:{"data":{"shipments":{"edges":"oops","pageInfo":{"hasNextPage":true,"endCursor":"c1"}}}}
 exit: 1
 stderr:
-  | {"code":"api_error","message":"shipment list: page 1's items ([.edges[].node]) are not a list","exit":1}
+  | {"code":"api_error","message":"shipment list: the answer has the wrong shape: data.shipments.edges is text where the request asks for an object or a list of them","exit":1}
 request 1: query($first: Int, $after: String, $status: Status) { shipments(first: $first, after: $after, status: $status) { edges { node { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } cursor } pageInfo { hasNextPage endCursor } } }
   variables: {"first":2}
 

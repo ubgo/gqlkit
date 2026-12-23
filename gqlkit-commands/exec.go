@@ -260,7 +260,7 @@ func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args [
 	if err != nil {
 		return nil, err
 	}
-	return &call{command: c.Name, field: c.Field, kind: commandKind(c), doc: doc, vars: vars, secretVars: secret, sensitive: c.Sensitive}, nil
+	return &call{command: c.Name, field: c.Field, kind: commandKind(c), doc: doc, vars: vars, secretVars: secret, sensitive: c.Sensitive, returns: c.Returns, leaf: c.SelectPlaceholder == ""}, nil
 }
 
 // document is a command's document with --select applied. A selection that

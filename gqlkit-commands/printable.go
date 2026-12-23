@@ -66,61 +66,28 @@ func printedShape(c *commandspec.Command, doc string) rowShape {
 	return sh
 }
 
-// read is the response names of a selection, inline fragments and named
-// fragments merged; known is false for a fragment the document lacks.
+// read is the response names of a selection, its fragments' in place;
+// known is false for a fragment the document lacks.
 func (s rowShape) read(set ast.SelectionSet) (map[string]bool, bool) {
 	out := map[string]bool{}
-	for _, sel := range set {
-		var inner ast.SelectionSet
-		switch x := sel.(type) {
-		case *ast.Field:
-			name := x.Alias
-			if name == "" {
-				name = x.Name
-			}
-			out[name] = out[name] || len(x.SelectionSet) == 0
-			continue
-		case *ast.InlineFragment:
-			inner = x.SelectionSet
-		case *ast.FragmentSpread:
-			f := s.frags.ForName(x.Name)
-			if f == nil {
-				return nil, false
-			}
-			inner = f.SelectionSet
-		}
-		more, ok := s.read(inner)
-		if !ok {
-			return nil, false
-		}
-		for k, v := range more {
-			out[k] = out[k] || v
-		}
+	known := eachField(set, s.frags, func(f *ast.Field) {
+		out[responseKey(f)] = out[responseKey(f)] || len(f.SelectionSet) == 0
+	})
+	if !known {
+		return nil, false
 	}
 	return out, true
 }
 
-// child is the selection of one response name, fragments followed.
-func (s rowShape) child(set ast.SelectionSet, name string) (ast.SelectionSet, bool) {
-	for _, sel := range set {
-		switch x := sel.(type) {
-		case *ast.Field:
-			if x.Alias == name || x.Alias == "" && x.Name == name {
-				return x.SelectionSet, true
-			}
-		case *ast.InlineFragment:
-			if got, ok := s.child(x.SelectionSet, name); ok {
-				return got, true
-			}
-		case *ast.FragmentSpread:
-			if f := s.frags.ForName(x.Name); f != nil {
-				if got, ok := s.child(f.SelectionSet, name); ok {
-					return got, true
-				}
-			}
+// child is the selection of one response name, fragments followed: the
+// fields of every place that asks for it, merged.
+func (s rowShape) child(set ast.SelectionSet, name string) (inner ast.SelectionSet, found bool) {
+	eachField(set, s.frags, func(f *ast.Field) {
+		if responseKey(f) == name {
+			inner, found = append(inner, f.SelectionSet...), true
 		}
-	}
-	return nil, false
+	})
+	return inner, found
 }
 
 // at is the shape at a path of the value (field names, or one field of
