@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net/http"
 	"os/exec"
 	"regexp"
 	"runtime"
@@ -115,7 +116,24 @@ func own(s string) text { return text{format: strings.ReplaceAll(s, "%", "%%")} 
 // theirs is text the app, the API or a library wrote.
 func theirs(s string) text { return text{format: "%s", parts: []part{foreignText(s)}} }
 
+// whole is theirs for a whole message, which may be missing.
+func whole(s string) text {
+	if strings.TrimSpace(s) == "" {
+		return own("an error without a message")
+	}
+	return theirs(s)
+}
+
 func (e *Error) Error() string { return e.Message }
+
+// message is the error's message in parts: as the runner built it, or in
+// the words of the app that made or changed it.
+func (e *Error) message() text {
+	if e.said.format != "" && e.said.String() == e.Message {
+		return e.said
+	}
+	return whole(e.Message)
+}
 
 // Exit returns an error with an exit code (0 to 255; another is exit 1), a
 // code and a message, for a custom command's handler. The message is the app's: the error line
@@ -276,9 +294,11 @@ func notFound(message string, uses map[string]any) *Error {
 // inside the list's own message for the code when it has one ({message}
 // stands for the server's text), with the error's path and request id.
 func apiFailure(errs commandspec.Errors, code string, exit, status int, first GraphQLError, requestID string) *Error {
-	said := theirs(first.Message)
-	if first.Message == "" {
-		said = text{format: "the server answered HTTP %s", parts: []part{figure(status)}}
+	said := whole(first.Message)
+	if strings.TrimSpace(first.Message) == "" {
+		if said = own("the server gave ").then(said); status >= http.StatusMultipleChoices {
+			said = text{format: "the server answered HTTP %s", parts: []part{figure(status)}}
+		}
 	}
 	e := saying(code, exit, listed(errs, code, said))
 	e.Path, e.RequestID = first.Path, requestID
@@ -384,10 +404,7 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 		e = foreign(commandspec.CodeAPIError, commandspec.ExitAPIError, err)
 	}
 	line := *e
-	said := line.said
-	if said.String() != line.Message {
-		said = theirs(line.Message)
-	}
+	said := line.message()
 	if line.Code != commandspec.CodeInterrupted || line.Exit != commandspec.ExitInterrupted {
 		said = said.then(inv.did.words()) // interrupted says it itself
 	}
@@ -501,14 +518,10 @@ var errCtrlC = errors.New("interrupted")
 // runner's prefix before its message.
 func underPrefix(code string, exit int, prefix specText, err error) *Error {
 	var said text
-	var e *Error
-	switch {
-	case !errors.As(err, &e):
+	if e := (*Error)(nil); errors.As(err, &e) {
+		said = e.message()
+	} else {
 		said = errorText(err)
-	case e.said.String() == e.Message:
-		said = e.said
-	default:
-		said = theirs(e.Message)
 	}
 	return saying(code, exit, own(string(prefix)).then(said))
 }
