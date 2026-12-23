@@ -20,7 +20,7 @@ const wrongShapeSDL = `
 scalar JSON
 interface Node { id: ID! }
 type Key implements Node { id: ID! code: String }
-type Team implements Node { id: ID! token: String keys: [Key!] }
+type Team implements Node { id: ID! token: String keys: [Key!] tags: [String!] metas: [JSON] codes: [String] }
 type Project { id: ID! token: String meta: JSON team: Team }
 type Page { items: [Project!] next: String }
 type Query {
@@ -39,7 +39,7 @@ func wrongShapeList(t *testing.T) *commandspec.List {
 	t.Helper()
 	return decodeList(t, genListWith(t, wrongShapeSDL, commandgen.Config{Scalars: map[string]string{"JSON": commandspec.ArgJSON}}, hook(func(m *commandgen.Model) error {
 		m.App.Name = "acme"
-		m.Secrets.Fields = []string{"Project.token", "Team.token", "Key.code"}
+		m.Secrets.Fields = []string{"Project.token", "Team.token", "Team.codes", "Key.code"}
 		m.Output.Formats = map[string]*commandspec.Format{
 			"self":  {Kind: commandspec.FormatLines, Path: "."},
 			"text":  {Kind: commandspec.FormatTemplate, Text: "{{.}}\n"},
@@ -64,11 +64,11 @@ type wrongAt struct {
 	// takes are the kinds of value that belong there; null does everywhere.
 	takes []string
 	// raw: what a document written by hand takes there too, since it does
-	// not say its field's type (a root list or scalar).
+	// not say its field's type (a list, a plain value).
 	raw []string
 }
 
-const wrongSel = "id token meta team { id token keys { id code } }"
+const wrongSel = "id token meta team { id token keys { id code } tags metas codes }"
 
 var wrongPlaces = []wrongAt{
 	{"data", "project", []string{"project"}, "{ project { " + wrongSel + " } }", func(v string) string { return v }, "data is", []string{"object"}, nil},
@@ -77,8 +77,8 @@ var wrongPlaces = []wrongAt{
 	{"list", "projects", []string{"projects"}, "{ projects { " + wrongSel + " } }", func(v string) string { return `{"projects":` + v + `}` }, "data.projects is", []string{"list"}, []string{"object"}},
 	{"list item", "projects", []string{"projects"}, "{ projects { " + wrongSel + " } }", func(v string) string { return `{"projects":[{"id":"1"},` + v + `]}` }, "data.projects[1] is", []string{"object"}, []string{"list"}},
 	{"list of lists", "grid", []string{"grid"}, "{ grid { " + wrongSel + " } }", func(v string) string { return `{"grid":[` + v + `]}` }, "data.grid[0] is", []string{"list"}, []string{"object"}},
-	{"nested object", "project", []string{"project"}, "{ project { " + wrongSel + " } }", func(v string) string { return `{"project":{"id":"1","team":` + v + `}}` }, "data.project.team is", []string{"object", "list"}, nil},
-	{"nested list item", "project", []string{"project"}, "{ project { " + wrongSel + " } }", func(v string) string { return `{"project":{"team":{"keys":[` + v + `]}}}` }, "data.project.team.keys[0] is", []string{"object", "list"}, nil},
+	{"nested object", "project", []string{"project"}, "{ project { " + wrongSel + " } }", func(v string) string { return `{"project":{"id":"1","team":` + v + `}}` }, "data.project.team is", []string{"object"}, []string{"list"}},
+	{"nested list item", "project", []string{"project"}, "{ project { " + wrongSel + " } }", func(v string) string { return `{"project":{"team":{"keys":[` + v + `]}}}` }, "data.project.team.keys[0] is", []string{"object"}, []string{"list"}},
 	{"interface", "node", []string{"node"}, "{ node { __typename ...T } } fragment T on Team { keys { code } }", func(v string) string { return `{"node":` + v + `}` }, "data.node is", []string{"object"}, []string{"list"}},
 	{"__typename", "node", []string{"node", "--select", "__typename id"}, "{ node { __typename id } }", func(v string) string { return `{"node":{"__typename":` + v + `}}` }, "data.node.__typename is", []string{"text"}, nil},
 	{"alias", "project", []string{"project", "--select", "mine: team { t: token }"}, "{ project { mine: team { t: token } } }", func(v string) string { return `{"project":{"mine":` + v + `}}` }, "data.project.mine is", []string{"object", "list"}, nil},
@@ -88,8 +88,18 @@ var wrongPlaces = []wrongAt{
 	{"JSON scalar", "blob", []string{"blob"}, "{ blob }", func(v string) string { return `{"blob":` + v + `}` }, "", []string{"text", "number", "object", "list"}, nil},
 	{"JSON field", "project", []string{"project"}, "{ project { " + wrongSel + " } }", func(v string) string { return `{"project":{"id":"1","meta":` + v + `}}` }, "", []string{"text", "number", "object", "list"}, nil},
 	{"page", "page", []string{"page", "--all"}, "{ page { items { " + wrongSel + " } next } }", func(v string) string { return `{"page":` + v + `}` }, "data.page is", []string{"object"}, []string{"list"}},
-	{"page item", "page", []string{"page", "--all"}, "{ page { items { " + wrongSel + " } next } }", func(v string) string { return `{"page":{"items":[` + v + `],"next":null}}` }, "data.page.items[0] is", []string{"object", "list"}, nil},
+	{"page item", "page", []string{"page", "--all"}, "{ page { items { " + wrongSel + " } next } }", func(v string) string { return `{"page":{"items":[` + v + `],"next":null}}` }, "data.page.items[0] is", []string{"object"}, []string{"list"}},
+	{"nested list", "project", []string{"project"}, "{ project { " + wrongSel + " } }", func(v string) string { return `{"project":{"team":{"keys":` + v + `}}}` }, "data.project.team.keys is", []string{"list"}, []string{"object"}},
+	{"nested scalar", "project", []string{"project"}, "{ project { " + wrongSel + " } }", func(v string) string { return `{"project":{"id":` + v + `}}` }, "data.project.id is", []string{"text", "number"}, []string{"object", "list"}},
+	{"nested secret", "projects", []string{"projects"}, "{ projects { " + wrongSel + " } }", func(v string) string { return `{"projects":[{"team":{"token":` + v + `}}]}` }, "data.projects[0].team.token is", []string{"text", "number"}, []string{"object", "list"}},
+	{"nested secret list", "project", []string{"project"}, "{ project { " + wrongSel + " } }", func(v string) string { return `{"project":{"team":{"codes":` + v + `}}}` }, "data.project.team.codes", []string{}, []string{"text", "number", "object", "list"}},
+	{"nested scalar list item", "page", []string{"page", "--all"}, "{ page { items { " + wrongSel + " } next } }", func(v string) string { return `{"page":{"items":[{"team":{"tags":["a",` + v + `]}}],"next":null}}` }, "data.page.items[0].team.tags[1] is", []string{"text", "number"}, []string{"object", "list"}},
+	{"JSON list", "project", []string{"project"}, "{ project { " + wrongSel + " } }", func(v string) string { return `{"project":{"team":{"metas":` + v + `}}}` }, "data.project.team.metas is", []string{"list"}, []string{"text", "number", "object"}},
+	{"JSON list item", "project", []string{"project"}, "{ project { " + wrongSel + " } }", func(v string) string { return `{"project":{"team":{"metas":[` + v + `]}}}` }, "", []string{"text", "number", "object", "list"}, nil},
 }
+
+// secret reports whether the place is a secret field, or holds only them.
+func (p wrongAt) secret() bool { return strings.HasPrefix(p.name, "nested secret") }
 
 const shapeSentinel = "SEKRET-SHAPE"
 
@@ -107,19 +117,22 @@ var wrongValues = map[string]string{
 // its after hook when given.
 func runShape(t *testing.T, l *commandspec.List, data string, after func(*HookCtx) error, masked, tty bool, args ...string) result {
 	t.Helper()
-	return runAnswer(t, l, data, after, nil, masked, tty, args...)
+	return runAnswer(t, l, data, false, after, nil, masked, tty, args...)
 }
 
 // runShapeWith runs an app of one custom command, show, over a server that
 // answers data.
 func runShapeWith(t *testing.T, l *commandspec.List, data string, masked bool, show func(*Ctx) error, args ...string) result {
 	t.Helper()
-	return runAnswer(t, l, data, nil, map[string]func(*Ctx) error{"show": show}, masked, false, args...)
+	return runAnswer(t, l, data, false, nil, map[string]func(*Ctx) error{"show": show}, masked, false, args...)
 }
 
-func runAnswer(t *testing.T, l *commandspec.List, data string, after func(*HookCtx) error, handlers map[string]func(*Ctx) error, masked, tty bool, args ...string) result {
+func runAnswer(t *testing.T, l *commandspec.List, data string, pick bool, after func(*HookCtx) error, handlers map[string]func(*Ctx) error, masked, tty bool, args ...string) result {
 	t.Helper()
-	send := func(context.Context, *cobra.Command, Request) (*Response, error) {
+	send := func(_ context.Context, _ *cobra.Command, req Request) (*Response, error) {
+		if pick {
+			return &Response{Data: picked(req.Document, json.RawMessage(data))}, nil
+		}
 		return &Response{Data: json.RawMessage(data)}, nil
 	}
 	l = commandspec.Clone(l)
@@ -214,7 +227,8 @@ func walkWrongPlace(t *testing.T, l *commandspec.List, formats []string, p wrong
 					if f != "" {
 						run = append(run, "-o", f)
 					}
-					r := runShape(t, l, p.put(v), nil, mode == "mask", mode == "tty", run...)
+					fits := slices.Contains(takes, kind)
+					r := runAnswer(t, l, p.put(v), fits, nil, nil, mode == "mask", mode == "tty", run...)
 					label := fmt.Sprintf("%s: %s, %q %s", p.name, kind, run, mode)
 					if r.code == commandspec.ExitUsage {
 						continue // a format this command does not take
@@ -222,7 +236,10 @@ func walkWrongPlace(t *testing.T, l *commandspec.List, formats []string, p wrong
 					if strings.Contains(r.stderr, shapeSentinel) || strings.Contains(r.stderr, "41999") {
 						t.Errorf("%s: the error line holds a value: %s", label, r.stderr)
 					}
-					if slices.Contains(takes, kind) {
+					if fits {
+						if p.secret() && strings.Contains(r.stdout, shapeSentinel) {
+							t.Errorf("%s: printed a secret: %s", label, r.stdout)
+						}
 						if strings.Contains(r.stderr, "wrong shape") {
 							t.Errorf("%s: refused: %s", label, r.stderr)
 						}
@@ -242,6 +259,112 @@ func walkWrongPlace(t *testing.T, l *commandspec.List, formats []string, p wrong
 	}
 	if refused == 0 && p.at != "" {
 		t.Error("no run was refused: the walk checks nothing")
+	}
+}
+
+// extraAt are the places a key the request did not ask for may stand: the
+// command, a document that asks the same, the answer with @ where the key
+// goes, and the place as the error names it.
+var extraAt = []struct{ name, cmd, doc, data, at string }{
+	{"data", "project", "{ project { id } }", `{"project":{"id":"1"}@}`, "data has"},
+	{"object", "project", "{ project { id } }", `{"project":{"id":"1"@}}`, "data.project has"},
+	{"mutation", "rotate", "mutation { rotate { id } }", `{"rotate":{"id":"1"@}}`, "data.rotate has"},
+	{"list item", "projects", "{ projects { id } }", `{"projects":[{"id":"1"},{"id":"2"@}]}`, "data.projects[1] has"},
+	{"list of lists", "grid", "{ grid { id } }", `{"grid":[[{"id":"1"@}]]}`, "data.grid[0][0] has"},
+	{"nested object", "project", "{ project { team { id } } }", `{"project":{"team":{"id":"1"@}}}`, "data.project.team has"},
+	{"nested list item", "project", "{ project { team { keys { id } } } }", `{"project":{"team":{"keys":[{"id":"1"@}]}}}`, "data.project.team.keys[0] has"},
+	{"page", "page --all", "{ page { items { id } next } }", `{"page":{"items":[],"next":null@}}`, "data.page has"},
+	{"page item", "page --all", "{ page { items { id } next } }", `{"page":{"items":[{"id":"1"@}],"next":null}}`, "data.page.items[0] has"},
+	{"alias", "project --select mine:team{id}", "{ project { mine: team { id } } }", `{"project":{"mine":{"id":"1"@}}}`, "data.project.mine has"},
+	{"inline fragment", "node --select id,...on~Team{keys{id}}", "{ node { ... on Team { keys { id } } } }", `{"node":{"keys":[{"id":"1"@}]}}`, "data.node.keys[0] has"},
+	{"named fragment", "", "{ node { ...T } } fragment T on Team { ...K id } fragment K on Team { keys { ...I } } fragment I on Key { id }", `{"node":{"id":"1","keys":[{"id":"1"@}]}}`, "data.node.keys[0] has"},
+	{"JSON scalar", "blob", "{ blob }", `{"blob":{"id":"1"@}}`, ""},
+	{"JSON field", "project", "{ project { meta } }", `{"project":{"meta":{"id":"1","in":[{"a":1@}]}}}`, ""},
+}
+
+// extraKeys are keys no document above asks for, by whether the error
+// names them: a secret field of another type, one in another case, a plain
+// one, and server text that is no field's name.
+var extraKeys = map[string]bool{"secretKey": true, "TOKEN": true, "note": true, "a b\\n" + shapeSentinel: false}
+
+// TestUnselectedFieldIsRefused (class guard): a key the request did not
+// ask for × every depth (the data, a root object, a mutation's, list
+// items, nested ones, a page and its items, under an alias and fragments)
+// × a value of every kind × a generated command, c.Call, c.CallAll,
+// c.Query and api graphql × every format × the mask mode, --show-secrets
+// off. It is exit 1, api_error, naming the place, with nothing printed and
+// no value in the line; masks follow what was asked for, so a secret among
+// such keys printed. Keys inside a custom scalar stay free.
+func TestUnselectedFieldIsRefused(t *testing.T) {
+	t.Parallel()
+	l := wrongShapeList(t)
+	l.Secrets.Fields = append(l.Secrets.Fields, "Project.secretKey")
+	for _, p := range extraAt {
+		t.Run(p.name, func(t *testing.T) {
+			t.Parallel()
+			ways := map[string][]string{"query": {"ask", p.doc}, "api": {"api", "graphql", "--query", p.doc}}
+			if p.cmd != "" {
+				words := strings.Fields(p.cmd)
+				for i := range words {
+					words[i] = strings.ReplaceAll(words[i], "~", " ")
+				}
+				ways["generated"] = words
+				if !strings.Contains(p.cmd, "--select") {
+					ways["call"] = append([]string{"calls"}, strings.Fields(strings.ReplaceAll(p.cmd, "--", ""))...)
+				}
+			}
+			for way, args := range ways {
+				for key, named := range extraKeys {
+					for kind, v := range wrongValues {
+						data := strings.ReplaceAll(p.data, "@", `,"`+key+`":`+v)
+						for _, f := range []string{"", "json", "yaml", "table", "self", "gofmt"} {
+							for _, mode := range []string{"", "tty", "mask"} {
+								run := slices.Clone(args)
+								if f != "" {
+									run = append(run, "-o", f)
+								}
+								r := runShape(t, l, data, nil, mode == "mask", mode == "tty", run...)
+								label := fmt.Sprintf("%s, %s: %q %s %q", way, kind, key, mode, run)
+								switch {
+								case r.code == commandspec.ExitUsage:
+								case p.at == "":
+									if strings.Contains(r.stderr, "wrong shape") {
+										t.Errorf("%s: refused inside a custom scalar: %s", label, r.stderr)
+									}
+								case r.code != commandspec.ExitAPIError || r.stdout != "":
+									t.Errorf("%s: exit %d %q %s, want exit 1 and nothing printed", label, r.code, r.stdout, r.stderr)
+								case strings.Contains(r.stderr, shapeSentinel) || strings.Contains(r.stderr, "41999"):
+									t.Errorf("%s: the error line holds a value: %s", label, r.stderr)
+								default:
+									e := r.errLine(t)
+									if e.Code != commandspec.CodeAPIError || !strings.Contains(e.Message, p.at) || strings.Contains(e.Message, "("+key+")") != named {
+										t.Errorf("%s: %s, want api_error naming %q (the key: %v)", label, r.stderr, p.at, named)
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+// TestFragmentFieldsAreAsked: an object of any type may hold the fields of
+// every fragment (which one applies is not known), under one key merged.
+func TestFragmentFieldsAreAsked(t *testing.T) {
+	t.Parallel()
+	l := wrongShapeList(t)
+	doc := "{ node { __typename ... on Key { id code } ...T } } fragment T on Team { t: token keys { id } ... on Node { keys { code } } }"
+	for _, data := range []string{
+		`{"node":{"__typename":"Key","id":"1","code":"c"}}`,
+		`{"node":{"__typename":"Team","t":"x","keys":[{"id":"1","code":"c"}]}}`,
+		`{"node":{"id":"1","code":"c","t":"x","keys":[]}}`,
+		`{"node":{}}`,
+	} {
+		if r := runShape(t, l, data, nil, false, false, "api", "graphql", "--query", doc); r.code != 0 {
+			t.Errorf("%s: exit %d %s", data, r.code, r.stderr)
+		}
 	}
 }
 
@@ -288,10 +411,11 @@ func TestWrongShapeEdges(t *testing.T) {
 func BenchmarkAdmitAnswer(b *testing.B) {
 	rows := strings.Repeat(`{"id":"1","token":"t","meta":{"a":[1,2]},"team":{"id":"1","token":"t","keys":[{"id":"1","code":"c"}]}},`, 20000)
 	raw := json.RawMessage(`{"projects":[` + strings.TrimSuffix(rows, ",") + `]}`)
+	types := &commandspec.AnswerTypes{Lists: []string{"team.keys[]"}, Any: []string{"meta"}}
 	for _, doc := range []string{"", "{ projects { " + wrongSel + " } }"} {
 		b.Run(fmt.Sprintf("document %v", doc != ""), func(b *testing.B) {
 			for b.Loop() {
-				if _, err := admitAnswer(&call{command: "x", doc: doc}, &Response{Data: raw}); err != nil {
+				if _, err := admitAnswer(&call{command: "x", field: "projects", doc: doc, types: types}, &Response{Data: raw}); err != nil {
 					b.Fatal(err)
 				}
 			}

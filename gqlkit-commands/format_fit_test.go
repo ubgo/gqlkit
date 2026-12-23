@@ -132,8 +132,8 @@ func runFit(t *testing.T, l *commandspec.List, answer string, tty bool, args ...
 		field = args[1]
 	}
 	s := &modelServer{schema: modelSchema(t, fitSDL)}
-	s.fail = func(int, Request, *Response) (*Response, error) {
-		return &Response{Data: json.RawMessage(`{"` + field + `":` + answer + `}`)}, nil
+	s.fail = func(_ int, req Request, _ *Response) (*Response, error) {
+		return &Response{Data: picked(req.Document, json.RawMessage(`{"`+field+`":`+answer+`}`))}, nil
 	}
 	r = runModelApp(t, l, s, func(a *App) {
 		a.Handle("show", func(c *Ctx) error {

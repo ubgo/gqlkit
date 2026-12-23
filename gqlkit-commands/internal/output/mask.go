@@ -87,7 +87,8 @@ func maskPath(v any, segs []string, when, mask string) {
 		if !ok {
 			return
 		}
-		if len(rest) == 0 {
+		if _, list := x.([]any); len(rest) == 0 || !list && listLevels(rest) {
+			// A secret list's field that holds no list is masked whole.
 			if x != nil && !plainRow(t, when) {
 				t.Values[seg] = mask
 			}
@@ -95,6 +96,16 @@ func maskPath(v any, segs []string, when, mask string) {
 		}
 		maskPath(x, rest, when, mask)
 	}
+}
+
+// listLevels reports whether a path's rest is the items of a list alone.
+func listLevels(segs []string) bool {
+	for _, s := range segs {
+		if s != "[]" {
+			return false
+		}
+	}
+	return true
 }
 
 // Fold is a field name as encoding/json compares names when it fills a

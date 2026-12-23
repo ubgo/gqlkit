@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -141,7 +142,8 @@ func newGQLServer(t *testing.T, handle func(field string, vars map[string]any, n
 			out["errors"] = errs
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(out)
+		b, _ := json.Marshal(out)
+		_, _ = io.WriteString(w, pickedBody(body.Query, string(b)))
 	}))
 	t.Cleanup(srv.Close)
 	s.url = srv.URL

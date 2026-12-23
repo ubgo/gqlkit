@@ -263,7 +263,18 @@ func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args [
 	if err != nil {
 		return nil, err
 	}
-	return &call{command: c.Name, field: c.Field, kind: commandKind(c), doc: doc, vars: vars, secretVars: secret, sensitive: c.Sensitive, returns: c.Returns, leaf: c.SelectPlaceholder == ""}, nil
+	return commandCall(c, doc, vars, secret), nil
+}
+
+// commandCall is the call of a generated command. The types below the
+// answer's root field go with the command's own document only: a selection
+// a person wrote (--select) has none.
+func commandCall(c *commandspec.Command, doc string, vars map[string]any, secret map[string]bool) *call {
+	cl := &call{command: c.Name, field: c.Field, kind: commandKind(c), doc: doc, vars: vars, secretVars: secret, sensitive: c.Sensitive, returns: c.Returns, leaf: c.SelectPlaceholder == ""}
+	if doc == c.Document {
+		cl.types = c.Answer
+	}
+	return cl
 }
 
 // document is a command's document with --select applied. A selection that

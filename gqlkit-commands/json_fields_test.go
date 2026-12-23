@@ -67,7 +67,7 @@ func runJSONFields(t *testing.T, list []byte, stdin, command string, vars map[st
 			d := json.NewDecoder(bytes.NewReader(b))
 			d.UseNumber()
 			_ = d.Decode(&sent)
-			return &Response{Data: json.RawMessage(`{"put":{"id":"1"},"putMany":{"id":"1"},"putSecret":{"id":"1"}}`)}, nil
+			return &Response{Data: picked(req.Document, json.RawMessage(`{"put":{"id":"1"},"putMany":{"id":"1"},"putSecret":{"id":"1"}}`))}, nil
 		},
 		Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &errOut, Terminal: &Terminal{},
 		Now: func() time.Time { return time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC) },

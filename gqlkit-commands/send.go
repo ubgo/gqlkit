@@ -82,8 +82,11 @@ type call struct {
 	// returns is the root field's GraphQL type (Command.Returns), and leaf
 	// says it takes no selection: what the answer's shape is checked with
 	// beside the document.
+	// types are those of the fields below it (Command.Answer), nil when
+	// doc is not the command's own document.
 	returns string
 	leaf    bool
+	types   *commandspec.AnswerTypes
 }
 
 // send runs one call through the before hooks, the app's Sender, the after

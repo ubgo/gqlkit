@@ -1,8 +1,8 @@
 # The runner in Go
 
-The runner's Go side, the `commands` package: mount the generated list under your command, then extend it in Go. A Go command gets the generated ones' `Send`, values, hooks, errors, formats and exit codes. A generator hook declares it too, so it shows in `--help`, `describe` and `llms.txt`; the app checks at start-up that both agree.
+The runner's Go side, the `commands` package: mount the generated list, then extend it. A Go command gets the generated ones' `Send`, values, hooks, errors, formats and exit codes. A generator hook declares it too, so it shows in help and `llms.txt`; start-up checks that both agree.
 
-Every snippet is from [`examples/commands/custom`](../../examples/commands/custom), a `widgets` app that uses every extension point; the outputs are its test files in [`tryit/`](../../examples/commands/custom/tryit). [Which extension point?](../choosing/commands-extension-point.md) compares them.
+Snippets are from [`examples/commands/custom`](../../examples/commands/custom) (`widgets`); outputs are its test files in [`tryit/`](../../examples/commands/custom/tryit). [Which extension point?](../choosing/commands-extension-point.md) compares them.
 
 ## Contents
 
@@ -389,7 +389,7 @@ exit 2
 
 ### Step 8 — Rewrite the answer after it arrives
 
-An after hook gets the answer's `Data` and may replace it. `spelling` rewrites the colour `grey` to `gray` wherever it sits:
+An after hook gets the answer's `Data` and may change values, not add fields. `spelling` rewrites the colour `grey` to `gray` wherever it sits:
 
 <!-- ds:block id=custom-spelling-bct2jfc5 -->
 **spelling** · [`examples/commands/custom/hooks.go:50-59`](../../examples/commands/custom/hooks.go#L50-L59)
@@ -670,6 +670,7 @@ ok  	examples/commands/custom/gen	0.205s
 - **A dry run fills nothing** (`c.Query`, `c.Call`, `c.CallAll`): check `c.DryRun()` first, as `whereami` and `widget exists` do.
 - **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` without it would measure the 10 characters of `[redacted]` and refuse every key.
 - **An after hook that decodes into a map sorts the keys.** Decode into a struct instead.
+- **An answer's unselected field is refused**; a fake `Send` answers selected fields only.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); fewer are the handler's to check (`len(c.Args)`).
 - **`*Ctx` is a `context.Context`, but its `Value(name)` resolves a list value.** Pass `c.Context` to code that reads context values.
 

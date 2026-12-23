@@ -14,13 +14,15 @@ import (
 // graphql's, a lookup's) comes through send, which checks it here after
 // the after hooks and before anything reads, masks or prints it: masks
 // follow the fields the document selected, so a string where an object was
-// asked for would print every secret in it. What the document says is
-// checked at every depth: a field with a selection holds an object, a list
-// of them or null; __typename is text; a leaf may hold anything, since a
-// custom scalar (JSON) may. The document does not say which fields are
-// lists; the command's own type (Command.Returns) does for its root field,
-// and that a String, ID, Int, Float or Boolean is a plain value. A key the
-// document did not ask for is left alone (an after hook may add one).
+// asked for, or a key nobody asked for, would print every secret in it.
+// What the document says is checked at every depth: a field with a
+// selection holds an object, a list of them or null, with no key but the
+// ones selected (by any fragment: which one applies to an object is not
+// known); __typename is text. The document does not say which fields are
+// lists, or what a leaf holds. For a generated command's own document the
+// list does: Command.Returns for the root field, Command.Answer below it.
+// Elsewhere (--select, a document written by hand) a leaf may hold
+// anything, as a custom scalar (JSON) always may.
 
 // answerNode is what the document asks for at one place of the answer.
 type answerNode struct {
@@ -33,6 +35,32 @@ type answerNode struct {
 	// kids are the fields by response key, read from sets when first
 	// needed (a document's fragments may contain themselves).
 	kids map[string]*answerNode
+	// types are the generated command's (nil: not known), and path the
+	// field's place in them; "" for the root field, whose own type is
+	// Command.Returns (checkType).
+	types *answerTypes
+	path  string
+}
+
+// answerTypes is a Command.Answer to look paths up in.
+type answerTypes struct {
+	lists map[string]int // how many list levels a field has
+	any   map[string]bool
+}
+
+func answerTypesOf(a *commandspec.AnswerTypes) *answerTypes {
+	if a == nil {
+		return nil
+	}
+	out := &answerTypes{lists: map[string]int{}, any: map[string]bool{}}
+	for _, l := range a.Lists {
+		path := strings.TrimRight(l, "[]")
+		out.lists[path] = strings.Count(l[len(path):], "[]")
+	}
+	for _, p := range a.Any {
+		out.any[p] = true
+	}
+	return out
 }
 
 // kid is the node of a response key; nil for a key the document did not
@@ -44,7 +72,7 @@ func (n *answerNode) kid(key string) *answerNode {
 			eachField(set, n.frags, func(f *ast.Field) {
 				k := n.kids[responseKey(f)]
 				if k == nil {
-					k = &answerNode{frags: n.frags}
+					k = &answerNode{frags: n.frags, types: n.types, path: strings.TrimPrefix(n.path+"."+responseKey(f), ".")}
 					n.kids[responseKey(f)] = k
 				}
 				k.typename = f.Name == "__typename"
@@ -102,6 +130,8 @@ func responseKey(f *ast.Field) string {
 type misshape struct {
 	path      specText
 	got, want specText
+	// extra is a key of the object there that the document does not ask for.
+	extra *answerKey
 }
 
 // under puts a step before a misshape's path; nil stays nil.
@@ -114,33 +144,75 @@ func (m *misshape) under(step specText) *misshape {
 
 // check compares a value with what the document asks for there.
 func (n *answerNode) check(v any) *misshape {
-	if len(n.sets) == 0 {
-		if n.typename && v != nil && !isText(v) {
+	leaf := len(n.sets) == 0
+	list, isList := v.([]any)
+	obj, isObject := v.(*output.Object)
+	switch {
+	case v == nil:
+		return nil
+	case n.typename && leaf:
+		if !isText(v) {
 			return &misshape{got: valueKind(v), want: "text"}
 		}
 		return nil
-	}
-	switch t := v.(type) {
-	case nil:
+	case n.types != nil && n.path != "":
+		return n.checkTyped(v, n.types.lists[n.path])
+	case leaf:
 		return nil
-	case []any:
-		for i, x := range t {
-			if m := n.check(x); m != nil {
-				return m.under(specText("").index(i))
-			}
-		}
-		return nil
-	case *output.Object:
-		for _, key := range t.Keys {
-			if k := n.kid(key); k != nil {
-				if m := k.check(t.Values[key]); m != nil {
-					return m.under(specText("").field(specText(key)))
-				}
-			}
-		}
-		return nil
+	case isList:
+		return eachItem(list, n.check)
+	case isObject:
+		return n.checkObject(obj)
 	}
 	return &misshape{got: valueKind(v), want: "an object or a list of them"}
+}
+
+// checkTyped is check for a field whose type the list knows, under levels
+// more list levels.
+func (n *answerNode) checkTyped(v any, levels int) *misshape {
+	leaf := len(n.sets) == 0
+	list, isList := v.([]any)
+	obj, isObject := v.(*output.Object)
+	switch {
+	case v == nil || leaf && n.types.any[n.path] && levels == 0:
+		return nil
+	case levels > 0 && isList:
+		return eachItem(list, func(x any) *misshape { return n.checkTyped(x, levels-1) })
+	case levels > 0:
+		return &misshape{got: valueKind(v), want: "a list"}
+	case leaf && (isList || isObject):
+		return &misshape{got: valueKind(v), want: "a plain value"}
+	case leaf:
+		return nil
+	case isObject:
+		return n.checkObject(obj)
+	}
+	return &misshape{got: valueKind(v), want: "an object"}
+}
+
+// checkObject checks every key of an object the document asks for.
+func (n *answerNode) checkObject(o *output.Object) *misshape {
+	for _, key := range o.Keys {
+		k := n.kid(key)
+		if k == nil {
+			extra := answerKey(key)
+			return &misshape{extra: &extra}
+		}
+		if m := k.check(o.Values[key]); m != nil {
+			return m.under(specText("").field(specText(key)))
+		}
+	}
+	return nil
+}
+
+// eachItem checks every item of a list.
+func eachItem(list []any, check func(any) *misshape) *misshape {
+	for i, x := range list {
+		if m := check(x); m != nil {
+			return m.under(specText("").index(i))
+		}
+	}
+	return nil
 }
 
 // checkType compares a root field's value with the command's type
@@ -156,12 +228,7 @@ func checkType(typ string, leaf bool, v any) *misshape {
 		if !isList {
 			return &misshape{got: valueKind(v), want: "a list"}
 		}
-		for i, x := range list {
-			if m := checkType(strings.TrimSuffix(typ[1:], "]"), leaf, x); m != nil {
-				return m.under(specText("").index(i))
-			}
-		}
-		return nil
+		return eachItem(list, func(x any) *misshape { return checkType(strings.TrimSuffix(typ[1:], "]"), leaf, x) })
 	case !leaf && isList:
 		return &misshape{got: "a list", want: "an object"}
 	case leaf && varKinds[typ] != "":
@@ -221,10 +288,16 @@ func admitAnswer(c *call, resp *Response) (any, error) {
 		}
 	}
 	q, err := parser.ParseQuery(&ast.Source{Input: c.doc})
-	if err != nil || len(q.Operations) != 1 {
+	if err != nil {
 		return data, nil // the server says what is wrong with the document
 	}
-	n := &answerNode{sets: []ast.SelectionSet{q.Operations[0].SelectionSet}, frags: q.Fragments}
+	n := &answerNode{frags: q.Fragments}
+	for _, op := range q.Operations {
+		n.sets = append(n.sets, op.SelectionSet)
+	}
+	if root := n.kid(c.field); root != nil {
+		root.types, root.path = answerTypesOf(c.types), ""
+	}
 	if m := n.check(data); m != nil {
 		return nil, wrongAnswer(name, m)
 	}
@@ -233,6 +306,9 @@ func admitAnswer(c *call, resp *Response) (any, error) {
 
 // wrongAnswer is the error of an answer of the wrong shape.
 func wrongAnswer(name specText, m *misshape) error {
+	if m.extra != nil {
+		return failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "%s: the answer has the wrong shape: data%s has a field the request does not ask for%s", name, m.path, *m.extra)
+	}
 	return failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "%s: the answer has the wrong shape: data%s is %s where the request asks for %s", name, m.path, m.got, m.want)
 }
 

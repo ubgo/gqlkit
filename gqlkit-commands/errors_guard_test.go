@@ -48,7 +48,7 @@ var specIdents = map[string][]string{
 	"withShort":     {"flag"},         // inv.flagName or a command's Output.FormatFlag: a flag as mounted
 	"bracketed":     {"names"},        // declared and registered names: the list's custom commands, hooks and formats
 	"cutError":      {"says"},         // the paging's HasNext or TotalPages path
-	"check":         {"key"},          // a key of the answer the request's document asks for (answerNode.kid found it): a field name or alias, never an answer's value
+	"checkObject":   {"key"},          // a key of the answer the request's document asks for (answerNode.kid found it): a field name or alias, never an answer's value
 	"tableMisfit":   {"from"},         // the format's or the command's From path
 	"admitObject":   {"name"},         // an input object type's name: a List.Inputs key
 }
