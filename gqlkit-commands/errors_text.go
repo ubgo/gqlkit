@@ -385,8 +385,10 @@ func (e *transportError) ownText() text { return e.said }
 
 // transportFailure is the error of a request the client could not send or
 // whose answer it could not read: its own words ("failed to execute
-// request: "), then the cause as netText says it.
-func transportFailure(err error) error {
+// request: "), then the cause as netText says it. A request that reached
+// endpoint and was then sent on to an address with no server in it failed
+// by the redirect, not by the endpoint.
+func transportFailure(endpoint string, err error) error {
 	cause := errors.Unwrap(err)
 	if cause == nil {
 		return err
@@ -395,25 +397,58 @@ func transportFailure(err error) error {
 	if !ok {
 		return err
 	}
-	return &transportError{said: own(step).then(netText(cause)), err: err}
+	said := netText(cause)
+	var ue *url.Error
+	if u, perr := url.Parse(endpoint); perr == nil && u.Host != "" && errors.As(cause, &ue) && noServer(ue) {
+		said = text{format: "%s \"%s\": the server redirects to an address (not shown) that names no http or https server", parts: []part{specText(ue.Op), hostText(u.Host)}}
+	}
+	return &transportError{said: own(step).then(said), err: err}
 }
+
+// noServer reports whether a request failed because its URL names no
+// server to send it to: no host, and so no scheme net/http knows either
+// (localhost:8080/query is a URL of the scheme localhost).
+func noServer(e *url.Error) bool {
+	u, err := url.Parse(e.URL)
+	if err != nil || u.Host != "" {
+		return false
+	}
+	why := e.Err.Error()
+	return e.URL == "" || strings.HasPrefix(why, "unsupported protocol scheme") || strings.Contains(why, "no Host in request URL")
+}
+
+// tooManyRedirects is net/http's reason for a redirect loop.
+const tooManyRedirects = "stopped after 10 redirects"
+
+// badLocation starts net/http's reason for a redirect whose address does
+// not parse; it goes on to quote the address.
+const badLocation = "failed to parse Location header "
 
 // netText is what net/http and net say of a failed request, in parts. The
 // endpoint is its host alone: the whole URL Go quotes may hold a secret in
 // its user info, path (some gateways take a key there), query string and
-// fragment. A URL that does not parse is not shown at all. A cause none of
+// fragment. A URL that does not parse is not shown at all, nor is the
+// address of a redirect, only its host. A cause none of
 // the known kinds is foreign.
 func netText(err error) text {
 	var number syscall.Errno
 	switch e := err.(type) { //nolint:errorlint // each layer is said on its own; a wrapped one is foreign text
 	case *url.Error:
 		u, perr := url.Parse(e.URL)
-		if perr != nil || u.Host == "" {
+		if perr != nil || noServer(e) {
 			// The cause quotes the part that does not parse.
 			return own(e.Op + " the endpoint (not shown): it is not a URL")
 		}
-		where := hostText(u.Host)
-		return text{format: "%s \"%s\": ", parts: []part{specText(e.Op), where}}.then(netText(e.Err))
+		said := text{format: "%s \"%s\": ", parts: []part{specText(e.Op), hostText(u.Host)}}
+		if u.Host == "" {
+			// net/http names the redirect it did not follow as the server
+			// wrote it: a path of the same server.
+			said = own(e.Op + " a path of the server (not shown): ")
+		}
+		if strings.HasPrefix(e.Err.Error(), badLocation) {
+			return said.then(own("the server redirects to an address (not shown) that is not a URL"))
+		}
+		return said.then(netText(e.Err))
 	case *net.OpError:
 		out := own(e.Op)
 		if e.Net != "" {
@@ -428,7 +463,7 @@ func netText(err error) text {
 	case *os.SyscallError:
 		return own(e.Syscall + ": ").then(netText(e.Err))
 	}
-	if errors.As(err, &number) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+	if errors.As(err, &number) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || err.Error() == tooManyRedirects {
 		return own(err.Error())
 	}
 	return theirs(err.Error())

@@ -49,7 +49,7 @@ func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request)
 		case refused != nil:
 			return nil, refused
 		case res == nil:
-			return nil, transportFailure(err)
+			return nil, transportFailure(url, err)
 		}
 		return senderResponse(res, err)
 	}
