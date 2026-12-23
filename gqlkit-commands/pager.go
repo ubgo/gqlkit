@@ -261,6 +261,9 @@ func (p *pager) next() (bool, error) {
 		p.partial = partial
 	}
 	p.read++
+	if v := ans.value(&call); v == nil && p.read == 1 && partial == nil && foundNothing(p.c) {
+		return false, foundNone(p.c)
+	}
 	pg := page{data: ans.value(&call), served: ans.servedValue(&call), hooked: ans.hooked, sent: ans.sent}
 	items, got, err := pageRows(pg.data, p.spec.Items)
 	if errors.Is(err, output.ErrNotList) {

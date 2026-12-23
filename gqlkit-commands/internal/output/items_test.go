@@ -19,8 +19,8 @@ func TestItems(t *testing.T) {
 		{page, ".one", `[{"z":1}]`},
 		{page, ".none", `[]`},
 		{page, ".missing.rows", `[]`},
-		{page, "[.edges[].node]", `[{"z":1,"a":2}]`},
-		{page, "[.in.rows[].x]", `[]`},
+		{page, "[.edges[].node]", `[{"z":1,"a":2},null,null]`},
+		{page, "[.in.rows[].x]", `[null]`},
 		{page, ".rows[]", `[{"a":2,"z":1}]`}, // jq: the key order is lost
 		{page, `."$x"`, `[4]`},
 		{`[1,2]`, "", `[1,2]`},

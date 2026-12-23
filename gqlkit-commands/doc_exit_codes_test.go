@@ -118,7 +118,7 @@ type ItemPage { items: [Item!]! next: String }
 input TagInput { name: String! }
 input LoginInput { user: String! tags: [TagInput!] }
 enum Color { RED BLUE }
-type Query { items(color: Color): [Item!]! item(id: ID!): Item boxes: [Box!]! page(cursor: String): ItemPage! }
+type Query { items(color: Color): [Item!]! item(id: ID!): Item boxes: [Box!]! page(cursor: String): ItemPage }
 type Mutation { signIn(password: String!, input: LoginInput): Boolean! drop(id: ID!): Boolean! }
 `
 
@@ -361,6 +361,7 @@ func docExits() []docExit {
 			{"output.md", "In a partial answer ("},
 		}},
 		{exit: commandspec.ExitPartial, run: pageAll(`{"items":[{"id":"i1","name":"a"}],"next":"same"}`), claims: []docClaim{{"paging.md", "ends the run with `paging_loop`, "}}},
+		{exit: commandspec.ExitNotFound, run: pageAll(`null`), claims: []docClaim{{"paging.md", "for a nullable page object: "}}},
 		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "a fractional `TotalPages`: "}}},
 		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
 			e := docEnv(t, nil, func(c *Ctx) error {

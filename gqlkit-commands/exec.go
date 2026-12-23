@@ -264,16 +264,21 @@ func (inv *invocation) callResult(c *commandspec.Command, cl *call) (*Result, er
 		return nil, err
 	}
 	if data == nil && partial == nil && foundNothing(c) {
-		return nil, failure(commandspec.CodeNotFound, commandspec.ExitNotFound, "%s found nothing", specText(c.Name))
+		return nil, foundNone(c)
 	}
 	return newResult(c, cl.doc, data, partial)
 }
 
+// foundNone is the error of a query that found nothing.
+func foundNone(c *commandspec.Command) *Error {
+	return failure(commandspec.CodeNotFound, commandspec.ExitNotFound, "%s found nothing", specText(c.Name))
+}
+
 // foundNothing reports whether a null answer of c means "not found": a
-// query (not a list) for one nullable object, such as todo(id: ID): Todo.
+// query (not a list) for one nullable object, such as todo(id: ID): Todo, or
+// the page of a customer who is not there.
 func foundNothing(c *commandspec.Command) bool {
-	return commandspec.CommandKind(c) == commandspec.KindQuery && !c.List && c.Paging == nil &&
-		c.SelectPlaceholder != "" && !strings.HasSuffix(c.Returns, "!")
+	return commandspec.CommandKind(c) == commandspec.KindQuery && c.SelectPlaceholder != "" && !strings.HasPrefix(c.Returns, "[") && !strings.HasSuffix(c.Returns, "!")
 }
 
 // asks gives the call of a generated command its document. The types below

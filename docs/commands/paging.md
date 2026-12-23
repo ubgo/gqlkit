@@ -1,6 +1,6 @@
 # Paging
 
-How a generated command reads a long list. Nothing is paged unless a hook pages it with `m.Page`: with no hook, no command gets `--limit` or `--all`; each sends one request and prints the answer. Page a command whose list the API hands out a page at a time: `--all` then follows the pages, `--limit N` gives the first N items, and scripts get one JSON item per line as the pages arrive.
+How a generated command reads a long list. Nothing is paged until a hook pages it with `m.Page`: without one a command has no `--limit` or `--all`, and prints the answer of one request. Page a command whose list the API hands out a page at a time: `--all` then follows the pages, `--limit N` gives the first N items, and scripts get one JSON item per line as the pages arrive.
 
 This guide pages every kind of list API with the [`examples/commands/paging`](../../examples/commands/paging) program: `shop`, a command line for a made-up shop whose API has one query per paging shape. Each step is one hook of its [`gen/main.go`](../../examples/commands/paging/gen/main.go), and its [test](../../examples/commands/paging/e2e_test.go) checks every command shown here, output and requests.
 
@@ -18,7 +18,7 @@ This guide pages every kind of list API with the [`examples/commands/paging`](..
 
 ## Before you start
 
-You need Go and this repository. The example is its own module; from its folder, start the fake shop server in one terminal (it logs each request's root field and variables, so you see every page asked for):
+You need Go and this repository. The example is its own module; from its folder, start the fake shop server in one terminal (it logs each request, to show every page asked for):
 
 <!-- tryit: server -->
 
@@ -28,7 +28,7 @@ $ go run ./fakeshop
 fakeshop: serving http://localhost:8082/query
 ```
 
-In a second terminal, build the app. Its `main.go` is all the code an app needs around a generated list: a root command, where requests go (`SHOP_HOST`, `http://localhost:8082` by default), and the mount:
+In a second terminal, build the app. Its `main.go` is all an app needs: a root command, where requests go (`SHOP_HOST`, `http://localhost:8082` by default), and the mount:
 
 <!-- ds:block id=paging-app-main-ecwnkmtb -->
 **commands** · [`examples/commands/paging/main.go:8-38`](../../examples/commands/paging/main.go#L8-L38)
@@ -441,10 +441,10 @@ Argument names may be input-object fields (`pagination.limit`); a paged run fill
 
 | Flags | Requests |
 |---|---|
-| none | one, with the server's defaults; the answer printed as sent |
+| none | one, with the server's defaults; the answer printed as sent (`null` for a nullable page object: exit 5, `not_found`, with `--all` and `--limit` too) |
 | `--limit N` | as `--all --limit N`; no page asks for more than N |
 | `--all` | every page, `PageSize` a page (capped by `Max`), until the end, or `MaxItems` with exit 11 if more follow |
-| `--all --limit N` | every page until N items, above `MaxItems` too |
+| `--all --limit N` | every page until N items, above `MaxItems` too; a `null` item or `edges` node counts and prints |
 | the API's position (`--after`, `--offset`, `--page-no`), or its default | the run starts there; past the first page number, in the API's own page size |
 | the API's page size (`--first`, `--page-size`) | the run asks for that size (capped by `Max`) |
 | `--select` | the fields of one item; those the paging reads (`.nodes[-1].id`) must stay, else exit 2 |
