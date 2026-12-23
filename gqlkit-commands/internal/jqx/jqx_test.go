@@ -49,6 +49,14 @@ func TestOne(t *testing.T) {
 			t.Errorf("One(%s) = %v, %v, %v; want %v", expr, got, ok, err, want)
 		}
 	}
+	for expr, want := range map[string]bool{".a": true, ".b": false, ".c": false, "empty": false, ".c, .a": true, ".b, .c": false, "0": true, "[]": true} {
+		if got, err := Any(expr, map[string]any{"a": "x", "c": false}, nil); err != nil || got != want {
+			t.Errorf("Any(%s) = %v, %v; want %v", expr, got, err, want)
+		}
+	}
+	if got, err := Any(`true, error("x")`, nil, nil); got || err == nil {
+		t.Errorf("a condition that fails after a result = %v, %v", got, err)
+	}
 	if Truthy(nil) || Truthy(false) || !Truthy(0.0) || !Truthy("") {
 		t.Error("only null and false are not truthy")
 	}

@@ -355,8 +355,10 @@ type Invert struct {
 // request to read, so it takes only Message, asked before its handler.
 type Confirm struct {
 	Message string `json:"message,omitempty"`
-	// When is a jq expression over the request's variables; the question
-	// is asked only when it is truthy.
+	// When is a jq expression over the request's variables: the question is
+	// asked when any of its results is true as jq says it (neither false
+	// nor null), so `.roles[] == "owner"` asks when one role is owner. No
+	// result is no; one that fails refuses the run (exit 1).
 	When string `json:"when,omitempty"`
 	// If is When as a Go function over the request's variables (the
 	// argument names as keys): the question is asked only when it returns

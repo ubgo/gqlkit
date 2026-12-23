@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -462,19 +461,8 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 		return "", false, nil
 	}
 	vars := withDefaults(c, cl.vars)
-	if c.Confirm.If != nil {
-		if !c.Confirm.If(vars) {
-			return "", false, nil
-		}
-	} else if c.Confirm.When != "" {
-		v, ok, err := jqx.One(c.Confirm.When, vars, nil)
-		if err != nil {
-			// The app's expression failed, not the API: nothing was sent.
-			return "", false, underPrefix(commandspec.CodeInternal, commandspec.ExitAPIError, errPrefix+specText(c.Name)+": Confirm.When: ", err)
-		}
-		if !ok || !jqx.Truthy(v) {
-			return "", false, nil
-		}
+	if asks, err := confirmAsks(c, vars); err != nil || !asks {
+		return "", false, err
 	}
 	msg := c.Confirm.Message
 	if msg == "" {
@@ -501,32 +489,4 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 		}
 	}
 	return fill(msg, all), true, nil
-}
-
-// withDefaults is a copy of a call's variables with each argument left
-// out that has a default (the schema's, or a hook's) set to it: a field of
-// an input object only where the object is sent.
-func withDefaults(c *commandspec.Command, vars map[string]any) map[string]any {
-	out, _ := output.Clone(vars).(map[string]any)
-	if out == nil {
-		out = map[string]any{}
-	}
-	for _, a := range c.Args {
-		if a.Default == nil || a.Source != nil {
-			continue
-		}
-		if _, ok := getVar(out, a); ok {
-			continue
-		}
-		if a.Field != "" {
-			parts := strings.Split(a.Field, ".")
-			parent := &commandspec.Arg{Var: a.Var, Field: strings.Join(parts[:len(parts)-1], ".")}
-			p, _ := getVar(out, parent)
-			if _, isObj := p.(map[string]any); !isObj {
-				continue // the object is not sent: the server applies no field default
-			}
-		}
-		setVar(out, a, output.Clone(a.Default))
-	}
-	return out
 }

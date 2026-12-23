@@ -195,6 +195,8 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - An argument's `Choices` are enforced on whole numbers, numbers, times and dates too (exit 2), by every way a value comes in; they were only shown. `05` is the choice `5`, and `7d` one of the times. Who hit it: help said `one of 1|2`, and `--range 9` was sent (blind test 6, H3).
 - A value that fills a list argument (`m.Fill`) follows the rules of the list's own flag: the value's flag repeats and `Flags.Lists.Comma` splits its text, also what the app or the value's default gives; the variable is a list. A list of JSON is still given whole. `describe` marks the value `list`. Who hit it: after `Fill`, `--ids c,d` sent one id and there was no way to give two (blind test 6, H9).
 - A required argument filled by a value with no flag, default, lookup or `Options.Value` says so instead of ending with `give it with ` (blind test 6, H28).
+- A `Confirm.When` that gives several results asks when any of them is true (neither false nor null): `.roles[] == "owner"` never asked, with one role or ten, unless there was exactly one result, so an app author's guard on a grant or a delete let it run without a word. No result is no, and an expression that fails still refuses the run, also after a first result. An app whose `When` gives several results is now asked where it meant to be; its scripts need `--yes` there (blind test 7, I2).
+- A paging path (`HasNext`, `Next`, `TotalPages`) that gives several results is exit 1 naming the setting. It read as "nothing there", which could end `--all` early with exit 0 (blind test 7, I2).
 
 ## [0.1.2] — 2026-12-23
 
