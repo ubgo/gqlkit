@@ -47,6 +47,7 @@ func List() *commandspec.List {
 					},
 				},
 				Secrets: "mask",
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"nodes[]"}},
 			},
 			{
 				Name:              "gadget pages",
@@ -76,6 +77,7 @@ func List() *commandspec.List {
 				},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "NAME", Path: ".name"}, commandspec.Column{Title: "BATTERY", Path: ".battery"}}},
 				Secrets: "mask",
+				Answer:  &commandspec.AnswerTypes{Lists: []string{"items[]"}, Any: []string{"nextCursor"}},
 				Paging:  &commandspec.PagingSpec{Style: "cursor", Limit: "limit", Cursor: "cursor", Next: ".nextCursor", Items: ".items"},
 			},
 			{
@@ -92,6 +94,7 @@ func List() *commandspec.List {
 				Output:            &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "NAME", Path: ".name"}}},
 				Secrets:           "mask",
 				SelectSecrets:     []string{"Owner.token"},
+				Answer:            &commandspec.AnswerTypes{},
 			},
 			{
 				Name:              "node get",
@@ -115,6 +118,7 @@ func List() *commandspec.List {
 				},
 				Secrets:       "mask",
 				SelectSecrets: []string{"Owner.token"},
+				Answer:        &commandspec.AnswerTypes{},
 			},
 			{
 				Name:              "old-widget list",
@@ -131,6 +135,7 @@ func List() *commandspec.List {
 				Secrets:           "mask",
 				SecretPaths:       []string{".[].owner.token"},
 				SelectSecrets:     []string{"Owner.token"},
+				Answer:            &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
 			},
 			{
 				Name:              "owner set-token",
@@ -162,6 +167,7 @@ func List() *commandspec.List {
 				Secrets:       "mask",
 				SecretPaths:   []string{".token"},
 				SelectSecrets: []string{"Owner.token"},
+				Answer:        &commandspec.AnswerTypes{},
 			},
 			{
 				Name:     "ping",
@@ -219,6 +225,7 @@ func List() *commandspec.List {
 				},
 				Secrets:       "mask",
 				SelectSecrets: []string{"Owner.token"},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]"}, Any: []string{"meta", "createdAt"}},
 			},
 			{
 				Name:              "viewer",
@@ -233,6 +240,7 @@ func List() *commandspec.List {
 				Secrets:           "mask",
 				SecretPaths:       []string{".token"},
 				SelectSecrets:     []string{"Owner.token"},
+				Answer:            &commandspec.AnswerTypes{},
 			},
 			{
 				Name:     "widget archive-all",
@@ -309,6 +317,7 @@ func List() *commandspec.List {
 				Secrets:       "mask",
 				SecretPaths:   []string{".[].owner.token"},
 				SelectSecrets: []string{"Owner.token"},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
 			},
 			{
 				Name:     "widget count",
@@ -400,6 +409,7 @@ func List() *commandspec.List {
 				Secrets:       "mask",
 				SecretPaths:   []string{".owner.token"},
 				SelectSecrets: []string{"Owner.token"},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
 			},
 			{
 				Name:     "widget delete",
@@ -444,6 +454,7 @@ func List() *commandspec.List {
 				Secrets:       "mask",
 				SecretPaths:   []string{".owner.token"},
 				SelectSecrets: []string{"Owner.token"},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
 			},
 			{
 				Name:              "widget list",
@@ -517,6 +528,7 @@ func List() *commandspec.List {
 				},
 				Secrets:       "mask",
 				SelectSecrets: []string{"Owner.token"},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"edges[]", "edges.node.tags[]"}, Any: []string{"edges.node.meta", "edges.node.createdAt"}},
 			},
 			{
 				Name:              "widget page",
@@ -558,6 +570,7 @@ func List() *commandspec.List {
 				Secrets:       "mask",
 				SecretPaths:   []string{".[].owner.token"},
 				SelectSecrets: []string{"Owner.token"},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
 			},
 			{
 				Name:              "widget update",
@@ -636,6 +649,7 @@ func List() *commandspec.List {
 				Secrets:       "mask",
 				SecretPaths:   []string{".owner.token"},
 				SelectSecrets: []string{"Owner.token"},
+				Answer:        &commandspec.AnswerTypes{Lists: []string{"tags[]", "parts[]"}, Any: []string{"meta", "createdAt"}},
 			},
 		},
 	}

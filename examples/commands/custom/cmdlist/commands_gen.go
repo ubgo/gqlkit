@@ -155,6 +155,7 @@ func List() *commandspec.List {
 				Values:  []string{"project", "workspaceId"},
 				Output:  &commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.Column{Title: "ID", Path: ".id"}, commandspec.Column{Title: "NAME", Path: ".name"}, commandspec.Column{Title: "COLOR", Path: ".color"}, commandspec.Column{Title: "PAINTED BY", Path: ".paintedBy"}}},
 				Secrets: "mask",
+				Answer:  &commandspec.AnswerTypes{},
 			},
 			{
 				Name:              "widget paint",
@@ -204,6 +205,7 @@ func List() *commandspec.List {
 				},
 				Values:  []string{"me", "workspaceId"},
 				Secrets: "mask",
+				Answer:  &commandspec.AnswerTypes{},
 			},
 			{
 				Name:    "widget rotate-key",
@@ -287,6 +289,7 @@ func List() *commandspec.List {
 				},
 				Values:  []string{"workspaceId"},
 				Secrets: "mask",
+				Answer:  &commandspec.AnswerTypes{},
 			},
 		},
 	}

@@ -1,6 +1,7 @@
 package commandgen
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -194,6 +195,47 @@ func TestHintRowsWithNoPlainField(t *testing.T) {
 	for _, h := range o.Summary.Hints {
 		if h.Kind == HintTable && h.Command == "line list" {
 			t.Errorf("hint after a hook set columns: %s", h.Text)
+		}
+	}
+}
+
+// TestAnswerTypes: Command.Answer names every list and custom scalar of the
+// document's selection, at every depth, by response key, and is nil only
+// where the root field has no selection; the generated code holds it.
+func TestAnswerTypes(t *testing.T) {
+	t.Parallel()
+	const sdl = `
+scalar JSON
+enum Size { S M }
+interface Node { id: ID! }
+type Key implements Node { id: ID! uses: [Int!] }
+type Team implements Node { id: ID! size: Size sizes: [Size!]! meta: JSON metas: [JSON] grid: [[Key!]!]! keys: [Key!] }
+type Query { team: Team teams: [Team!] flat: Key node: Node title: String blob: JSON cut: Team }`
+	out, err := gen(t, sdl, Hook(func(m *Model) error {
+		return errors.Join(
+			m.Select(m.Field("team"), "id size sizes meta metas grid { id uses } keys { id }"),
+			m.Select(m.Field("teams"), "id mine: keys { all: uses }"),
+			m.Select(m.Field("flat"), "id"),
+			m.Select(m.Field("node"), "id ... on Key { uses } ... on Team { any: meta keys { uses } }"),
+			m.Select(m.Field("cut"), "id"),
+		)
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for field, want := range map[string]string{
+		"team":  "sizes[] metas[] grid[][] grid.uses[] keys[] | meta metas",
+		"teams": "mine[] mine.all[] | ",
+		"flat":  " | ", "cut": " | ",
+		"node":  "uses[] keys[] keys.uses[] | any",
+		"title": "nil", "blob": "nil",
+	} {
+		got := "nil"
+		if a := out.Model.Field(field).Answer; a != nil {
+			got = strings.Join(a.Lists, " ") + " | " + strings.Join(a.Any, " ")
+		}
+		if got != want {
+			t.Errorf("%s: %q, want %q", field, got, want)
 		}
 	}
 }

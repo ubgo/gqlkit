@@ -52,7 +52,7 @@ func List() *commandspec.List {
 		{{range .Args}}{{template "arg" .}}
 		{{end}}
 	},
-	{{field "Values" .Values}}{{field "Confirm" .Confirm}}{{field "Output" .Output}}{{field "Secrets" .Secrets}}{{field "SecretPaths" .SecretPaths}}{{field "SecretWhen" .SecretWhen}}{{field "SelectSecrets" .SelectSecrets}}{{field "Paging" .Paging}}{{field "NoFlags" .NoFlags}}
+	{{field "Values" .Values}}{{field "Confirm" .Confirm}}{{field "Output" .Output}}{{field "Secrets" .Secrets}}{{field "SecretPaths" .SecretPaths}}{{field "SecretWhen" .SecretWhen}}{{field "SelectSecrets" .SelectSecrets}}{{field "Answer" .Answer}}{{field "Paging" .Paging}}{{field "NoFlags" .NoFlags}}
 },{{end}}
 
 {{define "arg"}}{
