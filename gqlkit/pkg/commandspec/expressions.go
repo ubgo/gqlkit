@@ -107,7 +107,7 @@ func pagingPaths(at string, p *PagingSpec, add func(where, text string, vars ...
 // typed it; the generator fails instead.
 func CheckExpressions(l *List) error {
 	var errs []error
-	for _, e := range Expressions(l) {
+	for _, e := range Expressions(withoutNil(l)) {
 		if err := CheckExpression(e); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", e.Where, err))
 		}
@@ -157,6 +157,7 @@ func FieldHint(text string) string {
 // a Hooks entry with no glob at all, and a ListVerb no command has as its
 // last word.
 func CheckGlobs(l *List) error {
+	l = withoutNil(l)
 	names := []string{BuiltinAPIGraphQL, LookupCommand}
 	for _, c := range l.Commands {
 		names = append(names, c.Name)

@@ -287,7 +287,8 @@ func (inv *invocation) outputFailed(err error) error {
 }
 
 // jsonHint is how the person asks for JSON on this command ("-o json"),
-// with the output flag as it is mounted.
+// with the output flag as it is mounted; where the app switched that off,
+// --json by its name.
 func (inv *invocation) jsonHint() specText {
 	const name = commandspec.FormatJSON
 	if n, ok := inv.mounted[inv.cmd][commandspec.FlagOutput]; ok {
@@ -296,7 +297,10 @@ func (inv *invocation) jsonHint() specText {
 		}
 		return "--" + specText(n) + " " + name
 	}
-	return "-o " + name
+	if n, ok := inv.mounted[inv.cmd][commandspec.FlagJSON]; ok {
+		return "--" + specText(n)
+	}
+	return "another output format"
 }
 
 // noColumns is the usage error of a table whose rows have no plain field.

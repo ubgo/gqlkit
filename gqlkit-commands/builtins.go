@@ -54,6 +54,7 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 	if err := inv.translationFlags(inv.app.root, g, spec); err != nil {
 		return nil, err
 	}
+	inv.rawAPI, inv.rawSpec = g, spec
 	api.AddCommand(g)
 	return api, nil
 }

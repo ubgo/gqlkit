@@ -494,3 +494,47 @@ func TestDocExitClaimPattern(t *testing.T) {
 		}
 	}
 }
+
+// httpStatus matches "HTTP 404" and "HTTP 5xx" in a row of the table.
+var httpStatus = regexp.MustCompile(`HTTP (\d(?:\d\d|xx))`)
+
+// TestExitTableNamesEveryStatus (blind test 7, I36): the exit table of
+// agents.md has a row for every exit code the runner has, under its name,
+// and each row names exactly the HTTP statuses the runner ends with it by
+// default (commandspec.DefaultHTTPExits). The row of exit 5 left out HTTP
+// 404, so an agent took a wrong address for "the record does not exist".
+// TestDocsExitCodesMatchTheCode reads only prose that says "exit N".
+func TestExitTableNamesEveryStatus(t *testing.T) {
+	t.Parallel()
+	b, err := os.ReadFile("../docs/commands/agents.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := map[string][]string{} // exit -> cells
+	for _, line := range strings.Split(string(b), "\n") {
+		if cells := strings.Split(line, "|"); len(cells) == 6 {
+			rows[strings.TrimSpace(cells[1])] = cells
+		}
+	}
+	list := &commandspec.List{}
+	commandspec.FillList(list)
+	for _, e := range commandspec.ExitCodes(list) {
+		cells := rows[e[0]]
+		if cells == nil || strings.TrimSpace(cells[2]) != "`"+e[1]+"`" {
+			t.Errorf("exit %s (%s): the table has %q", e[0], e[1], cells)
+			continue
+		}
+		var want, got []string
+		for status, exit := range commandspec.DefaultHTTPExits {
+			if strconv.Itoa(exit) == e[0] {
+				want = append(want, status)
+			}
+		}
+		for _, m := range httpStatus.FindAllStringSubmatch(cells[3], -1) {
+			got = append(got, m[1])
+		}
+		if strings.Join(got, " ") != strings.Join(want, " ") {
+			t.Errorf("exit %s: the table names HTTP %v, the runner maps %v", e[0], got, want)
+		}
+	}
+}

@@ -10,7 +10,7 @@ import (
 // appChanges reports what changed for every command: the exit code of an
 // error, how values are read, how many items --all reads and the commands
 // beside the list's.
-func appChanges(old, cur *commandspec.List, set *changeSet) {
+func appChanges(old, cur *commandspec.List, mount commandspec.MountInput, set *changeSet) {
 	e, f := old.Errors, cur.Errors
 	for _, m := range []struct {
 		what     string
@@ -38,7 +38,9 @@ func appChanges(old, cur *commandspec.List, set *changeSet) {
 		if now < was {
 			add = set.breaks
 		}
-		add(ChangePaged, "--all stops at %d items, was %d", now, was)
+		if all, on := appFlags(mount.Flags)[commandspec.FlagAll]; on {
+			add(ChangePaged, "--%s stops at %d items, was %d", all.name, now, was)
+		}
 	}
 	readingChanges(old, cur, set)
 	printingChanges(old.Output, cur.Output, set)
@@ -133,13 +135,10 @@ const lookedUp = "looked up"
 // needs it and nothing in the list gives it, a script must.
 func valueFacts(l *commandspec.List, c *commandspec.Command, name string) flagFacts {
 	v, f := l.Values[name], flagFacts{appFills: true}
-	needed := slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool {
-		if a.Source == nil || !a.Required {
-			return false
-		}
-		b := l.Arguments[a.Source.Resolve]
-		return a.Source.Value == name || b != nil && b.Resolve != nil && slices.Contains(b.Resolve.Uses, name)
-	})
+	// Whether a run needs it, were nothing in the list to give it.
+	bare := *l
+	bare.Values = map[string]*commandspec.Value{name: {}}
+	needed, _ := commandspec.ValueNeeded(&bare, c, name)
 	switch {
 	case v.Default != nil:
 		f.def = jsonOf(*v.Default)

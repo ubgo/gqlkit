@@ -101,6 +101,9 @@ type invocation struct {
 	specOf map[*cobra.Command]*commandspec.Command
 	// groupList is the list command a bare group runs, by group.
 	groupList map[*cobra.Command]*commandspec.Command
+	// rawAPI is `api graphql` and rawSpec its declaration (nil when off).
+	rawAPI  *cobra.Command
+	rawSpec *commandspec.Command
 	// builtinCmds are the runner's describe and api commands.
 	builtinCmds map[*cobra.Command]bool
 	// completions register flag value completions; Run calls them only

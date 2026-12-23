@@ -187,7 +187,7 @@ func run(args []string, opts commands.Options) int {
 	return app.Run(args)
 }
 ```
-<!-- /ds:block hash=f8fccb -->
+<!-- /ds:block hash=e93400 -->
 
 That is the whole program. `commands.MustMount` adds every generated command under the root. `commands.HTTPSender` sends one POST of `{query, variables}`; its function adds a token from `ACME_TOKEN`. `app.Run` returns the exit code. `run` takes `commands.Options` only for the example's test.
 

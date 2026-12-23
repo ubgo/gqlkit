@@ -66,7 +66,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	return commands.MustMount(root, cmdlist.List(), opts)
 }
 ```
-<!-- /ds:block hash=cbd242 -->
+<!-- /ds:block hash=efb6ca -->
 
 ```console
 $ go build -o shop .

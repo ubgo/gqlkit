@@ -67,11 +67,30 @@ func fileArg(c *commandspec.Command, flag string) bool {
 	return false
 }
 
+// fileWord reports whether the word after n words of a list command may be
+// a file: an argument that takes one, or a word of an added command, which
+// only the app knows.
+func fileWord(c *commandspec.Command, n int) bool {
+	if c == nil {
+		return false
+	}
+	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
+		return c.Name != commandspec.BuiltinAPIGraphQL && (len(c.Custom.Positional) > 0 || c.Custom.MoreArgs || c.Custom.Passthrough)
+	}
+	for _, a := range c.Args {
+		if a.Positional == n+1 || a.Variadic && a.Positional > 0 && a.Positional <= n {
+			return a.File || a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject
+		}
+	}
+	return false
+}
+
 // Every flag the runner mounted, on every command of the tree, completes
 // without file names unless it takes a file: arguments of every kind
 // (date and time ones included), custom flags, values, every translation
 // flag (--confirm included) and describe's. File arguments keep file
-// completion. A generated command's positional words are no files either.
+// completion. A word offers files only where a file is taken (blind test 7,
+// I81: after a command that takes no word it offered the folder's files).
 // describe completes the command paths, and after a group its commands.
 // Blind test 2 (C15): date, time and --confirm flags offered file names,
 // and `describe ”` offered nothing.
@@ -88,7 +107,7 @@ func TestCompletionCoversEveryFlag(t *testing.T) {
 			}
 			app := map[string]bool{}
 			a.Root().PersistentFlags().VisitAll(func(f *pflag.Flag) { app[f.Name] = true })
-			checked, files := 0, 0
+			checked, files, words := 0, 0, 0
 			walkCommands(a.Root(), func(cc *cobra.Command) {
 				if cc == a.Root() || hiddenPath(cc) || cc.Name() == "help" || cc.Name() == "completion" || cc.Parent().Name() == "completion" {
 					return
@@ -121,15 +140,20 @@ func TestCompletionCoversEveryFlag(t *testing.T) {
 						t.Errorf("%v --%s: completion offers file names (directive %d)", path, f.Name, got.directive)
 					}
 				})
-				if c != nil && a.inv.generated[cc] && slices.ContainsFunc(c.Args, func(x *commandspec.Arg) bool {
-					return x.Positional > 0 && !x.File && x.Kind != commandspec.ArgJSON && x.Kind != commandspec.ArgObject
-				}) {
-					if got := complete(t, list, tc.flags, tc.prefix, append(slices.Clone(path), "")...); !got.noFiles() {
-						t.Errorf("%v WORD: completion offers file names (directive %d)", path, got.directive)
+				if own {
+					return
+				}
+				// A word: files only where one is taken, so none after a
+				// group, a built-in or a command that takes no word.
+				for n, typed := range [][]string{nil, {"w1"}} {
+					words++
+					want := fileWord(c, n) && !a.inv.ours[cc]
+					if got := complete(t, list, tc.flags, tc.prefix, append(append(slices.Clone(path), typed...), "")...); got.noFiles() == want {
+						t.Errorf("%v %v WORD: file names offered %v, want %v (directive %d)", path, typed, !want, want, got.directive)
 					}
 				}
 			})
-			if checked < 50 || files < 3 {
+			if checked < 50 || files < 3 || words < 40 {
 				t.Fatalf("only %d flags checked, %d file arguments", checked, files)
 			}
 			// describe completes every visible command path, word by word.

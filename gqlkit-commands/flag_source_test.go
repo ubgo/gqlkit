@@ -96,8 +96,9 @@ func TestFlagLogicHasOneSource(t *testing.T) {
 			return ok && inPkg(p, runner) && s.Sel.Name == "MountFlags"
 		}, []string{runner + ":invocation.translationFlags", runner + ":invocation.mountEverywhere", runner + ":App.everywhere", runner + ":checkGlobalArgs"}},
 		// The generator's FlagFor names arguments (isTranslationName), it
-		// decides no command's runner flags.
-		{"FlagFor in the generator", func(n ast.Node, p []ast.Node) bool { return inPkg(p, gen) && refersTo("FlagFor")(n, p) }, []string{gen + ":generator.isTranslationName"}},
+		// decides no command's runner flags; appFlags names the app's flags
+		// for the Changes lines, not which command takes one.
+		{"FlagFor in the generator", func(n ast.Node, p []ast.Node) bool { return inPkg(p, gen) && refersTo("FlagFor")(n, p) }, []string{gen + ":generator.isTranslationName", gen + ":appFlags"}},
 	}
 	dirs := map[string]string{runner: ".", spec: "../gqlkit/pkg/commandspec", gen: "../gqlkit/pkg/commandgen"}
 	hits := map[string]int{}

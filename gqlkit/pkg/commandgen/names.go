@@ -32,7 +32,9 @@ func (g *generator) commandName(op *Operation) (name, verb string) {
 // GroupVerb is a Naming.Command that names commands "noun verb": a verb of
 // verbs (commandspec.DefaultVerbs when none are given) at the start or end
 // of the field is the verb and the rest, made singular, the group
-// (createTodo is "todo create", todosConnection is "todo list"). A query
+// (createTodo is "todo create", todosConnection is "todo list"); a plural
+// that can be read two ways is the one the schema has a name for (movies is
+// movie beside a type Movie). A query
 // with no verb is "noun list" when it reads as a list, else "noun get"; a
 // mutation with no verb keeps its kebab-case name (completeAll is
 // "complete-all").
@@ -59,25 +61,9 @@ func GroupVerb(verbs ...string) func(op *Operation) string {
 		default:
 			return strings.Join(words, "-")
 		}
-		return singular(noun) + " " + verb
+		return singular(noun, op.nouns) + " " + verb
 	}
 }
-
-// reservedWords are top-level words a generated command may not take:
-// cobra's own help and completion, and the runner's built-ins.
-func (g *generator) reservedWords() []string {
-	out := []string{commandspec.FlagHelp, completionWord}
-	if commandspec.IsTrue(g.list.Agents.Describe) {
-		out = append(out, commandspec.BuiltinDescribe)
-	}
-	if commandspec.IsTrue(g.list.Agents.RawAPI) {
-		out = append(out, commandspec.BuiltinAPI)
-	}
-	return out
-}
-
-// completionWord is the command cobra adds to every root that has none.
-const completionWord = "completion"
 
 // resolveNames renames a command that still has the name Naming gave it
 // when that name is taken: by a name a hook set, by an earlier generated
@@ -97,7 +83,7 @@ func (g *generator) resolveNames() {
 			groups[strings.Join(w[:i], " ")] = true
 		}
 	}
-	reserved := g.reservedWords()
+	reserved := commandspec.ReservedWords(g.list)
 	taken := func(name string) bool {
 		w := strings.Fields(name)
 		if len(w) == 0 || slices.Contains(reserved, w[0]) || leaves[name] || groups[name] {
@@ -198,10 +184,8 @@ func (g *generator) checkNames() error {
 	groups := map[string]string{} // group path -> a command in it
 	var errs []string
 	bad := func(format string, args ...any) { errs = append(errs, fmt.Sprintf(format, args...)) }
-	// An app may bring its own completion command: cobra then adds none.
-	reserved := slices.DeleteFunc(g.reservedWords(), func(w string) bool { return w == completionWord })
-	take := func(path, who string) {
-		if word, _, _ := strings.Cut(path, " "); slices.Contains(reserved, word) {
+	take := func(c *commandspec.Command, path, who string) {
+		if word := commandspec.ReservedWord(g.list, c, path); word != "" {
 			bad("command %q (%s) takes the name of the built-in %s; rename it in a hook", path, who, word)
 		} else if prev, ok := owner[path]; ok {
 			bad("command %q is given by both %s and %s; rename one in a hook", path, prev, who)
@@ -211,7 +195,7 @@ func (g *generator) checkNames() error {
 	}
 	for _, c := range g.list.Commands {
 		for _, p := range namePaths(c) {
-			take(p, describeCmd(c))
+			take(c, p, describeCmd(c))
 		}
 		for p := parentPath(c.Name); p != ""; p = parentPath(p) {
 			if groups[p] == "" {
@@ -225,7 +209,7 @@ func (g *generator) checkNames() error {
 			continue
 		}
 		for _, a := range g.list.Groups[group] {
-			take(strings.TrimSpace(parentPath(group)+" "+a), fmt.Sprintf("Groups[%q]", group))
+			take(nil, strings.TrimSpace(parentPath(group)+" "+a), fmt.Sprintf("Groups[%q]", group))
 		}
 	}
 	for _, group := range slices.Sorted(maps.Keys(g.list.GroupSummaries)) {
