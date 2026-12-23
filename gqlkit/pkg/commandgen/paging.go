@@ -161,7 +161,7 @@ func (g *generator) cursorShape(cmd *commandspec.Command, f *ast.FieldDefinition
 		return nil
 	}
 	return &shape{
-		list: true, itemType: itemDef,
+		list: true, itemType: itemDef, lists: g.pageLists(def, c.Items),
 		paging: &commandspec.PagingSpec{Style: commandspec.PagingCursor, Limit: limit, Cursor: cursor, Next: "." + next, Items: "." + itemsField},
 		wrap: func(s string) string {
 			return strings.TrimSpace(itemsField + " { " + s + " } " + g.otherLeaves(def, itemsField))
@@ -188,9 +188,41 @@ func (g *generator) offsetShape(cmd *commandspec.Command, f *ast.FieldDefinition
 		return nil
 	}
 	spec.Items = "." + itemsField
-	return &shape{list: true, itemType: itemDef, paging: spec, wrap: func(s string) string {
+	return &shape{list: true, itemType: itemDef, paging: spec, lists: g.pageLists(def, o.Items), wrap: func(s string) string {
 		return strings.TrimSpace(itemsField + " { " + s + " } " + g.otherLeaves(def, itemsField))
 	}}
+}
+
+// pageLists are the jq paths of the lists of an answer object that may hold a
+// page's items: its own lists, of plain values too, and those of its single
+// objects. A style's names do not tell them apart, so with more than one the
+// items must be named. named is the field List.Paging says holds them.
+func (g *generator) pageLists(def *ast.Definition, named string) []string {
+	if named != "" {
+		return []string{"." + named}
+	}
+	var out []string
+	for _, f := range def.Fields {
+		if f.Type.Elem != nil {
+			out = append(out, "."+f.Name)
+			continue
+		}
+		if in := g.schema.Types[f.Type.Name()]; in != nil && in.Kind == ast.Object {
+			for _, inner := range in.Fields {
+				if inner.Type.Elem != nil {
+					out = append(out, "."+f.Name+"."+inner.Name)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// namedParts is a style's spec with every part named, as a hook must give
+// it to name Items, the list that holds the items.
+func namedParts(spec commandspec.PagingSpec, items string) commandspec.PagingSpec {
+	spec.Items = items
+	return spec
 }
 
 // checkPagingParts checks the parts a paging spec names: arguments the

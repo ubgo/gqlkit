@@ -40,7 +40,7 @@ The full table of default names and end conditions is in [Paging: styles](../com
 
 ## Pitfalls
 
-- **A style alone needs the whole shape.** Paging an offset list as Relay fails generation and names the missing parts; name them in the `PagingSpec` or pick the style the API really has.
+- **A style alone needs the whole shape, with one list.** Of an answer with two (`warnings` beside `orders`), name the one that holds the items (`Items`). Paging an offset list as Relay fails generation and names the missing parts; name them in the `PagingSpec` or pick the style the API really has.
 - **The page style is never recognised from a schema.** Every part must be named, and generation fails when nothing says where the pages end.
 - **A server that silently caps its page ends offset paging early.** A short page reads as the last page; state the cap with `Max`.
 - **Stopping at `MaxItems` with more to come is exit 11 (`paging_capped`).** The items read print; a script that must have every item raises `MaxItems` or passes a `--limit` above it.

@@ -1,8 +1,8 @@
 # Paging
 
-How a generated command reads a long list. Nothing is paged unless a hook pages it with `m.Page`: with no hook, no command gets `--limit` or `--all`; each sends one request and prints the answer. Page a command when people need every item of a list that the API hands out a page at a time: `--all` then follows the pages, `--limit N` gives the first N items, and scripts get one JSON item per line as the pages arrive.
+How a generated command reads a long list. Nothing is paged unless a hook pages it with `m.Page`: with no hook, no command gets `--limit` or `--all`; each sends one request and prints the answer. Page a command whose list the API hands out a page at a time: `--all` then follows the pages, `--limit N` gives the first N items, and scripts get one JSON item per line as the pages arrive.
 
-This guide pages every kind of list API, one step at a time, with the [`examples/commands/paging`](../../examples/commands/paging) program: `shop`, a command line for a made-up shop whose API has one query per paging shape. Each step is one hook of its [`gen/main.go`](../../examples/commands/paging/gen/main.go), and its [test](../../examples/commands/paging/e2e_test.go) checks every command shown here, output and requests.
+This guide pages every kind of list API with the [`examples/commands/paging`](../../examples/commands/paging) program: `shop`, a command line for a made-up shop whose API has one query per paging shape. Each step is one hook of its [`gen/main.go`](../../examples/commands/paging/gen/main.go), and its [test](../../examples/commands/paging/e2e_test.go) checks every command shown here, output and requests.
 
 - [Before you start](#before-you-start)
 - [Step 1 — Generate and read the summary](#step-1--generate-and-read-the-summary)
@@ -72,7 +72,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 $ go build -o shop .
 ```
 
-The schema is [`schema.graphql`](../../examples/commands/paging/schema.graphql). If you have not built a command line from a schema yet, start with [getting started](getting-started.md); hooks are explained in the [generator reference](generator.md#hooks-and-the-model).
+The schema is [`schema.graphql`](../../examples/commands/paging/schema.graphql). New here? Start with [getting started](getting-started.md); hooks are explained in the [generator reference](generator.md#hooks-and-the-model).
 
 ## Step 1 — Generate and read the summary
 
@@ -316,7 +316,7 @@ func pageOwnNames(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=42573c -->
 
-`Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.meta.totalPages`) is selected in the document for you, and one the document cannot select (a misspelt field, a field a filter dropped) fails generation. Beside the items the document selects the page's scalars and its single objects' scalars (`page { total limit offset }`), so a total is in the answer.
+`Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.meta.totalPages`) is selected in the document for you, and one the document cannot select (a misspelt field, a field a filter dropped) fails generation. Beside the items the document selects the page's scalars and its single objects' scalars (`page { total limit offset }`), so a total is in the answer; another list of the page is not asked for.
 
 ### Try it
 
@@ -424,18 +424,18 @@ An error with no data on any page fails the run with that error's exit code. The
 
 ## The summary
 
-`Generate` returns a `Summary` (`Summary.Text()` for a terminal, JSON tags for tools) with four parts: the paged commands and their style; the commands left unpaged, which are queries answering a list, a connection, a recognised page shape, or an object holding a list with a whole-number argument; hints, shapes and names a hook could act on (each operation's paging hint is also on `Operation.Paging`); and notes about renamed flags and commands and names of verbless fields. The parts are in the [generator reference](generator.md#the-summary).
+`Generate` returns a `Summary` (`Summary.Text()` for a terminal, JSON tags for tools): the paged commands and their style; the commands left unpaged (queries answering a list, a connection, a recognised page shape, or an object holding a list with a whole-number argument); hints a hook could act on (the style is also on `Operation.Paging`); and notes about names. All parts: the [generator reference](generator.md#the-summary).
 
 ## Styles
 
 | Style | Arguments (default names in `m.Paging`) | Answer | Ends when |
 |---|---|---|---|
 | `relay` | `Relay.First`, `Relay.After` (`first`, `after`) | `pageInfo { hasNextPage endCursor }` and a list in `nodes` or `edges.node` | `hasNextPage` is false |
-| `cursor` | one of `Cursor.Limit` (`limit`, `first`), one of `Cursor.Cursor` (`after`, `before`, `cursor`) | an object with a list and a scalar `next` or `nextCursor` | no next cursor |
+| `cursor` | one of `Cursor.Limit` (`limit`, `first`), one of `Cursor.Cursor` (`after`, `before`, `cursor`) | an object with one list and a scalar `next` or `nextCursor` | no next cursor |
 | `offset` | one of `Offset.Limit` (`limit`), one of `Offset.Offset` (`offset`, `skip`) | a list, or an object with one | a page shorter than asked |
 | `page` | `Page` (the page number) and optionally `Limit` (the page size), named by the hook | the items, plus `HasNext` or `TotalPages` | `HasNext` false, the last page by `TotalPages`, else a short page |
 
-Argument names may be input-object fields (`pagination.limit`). An argument name alone never makes a shape (`topProducts(first: Int)`): each style needs its arguments and its answer.
+Argument names may be input-object fields (`pagination.limit`). An argument name alone never makes a shape (`topProducts(first: Int)`): each style needs its arguments and its answer. An answer with two lists (`warnings` or texts beside the items, or inside an object) does not say which holds the items: a style alone fails generation, and the hint lists them. Name `Items`.
 
 ## How the flags combine
 
@@ -445,7 +445,7 @@ Argument names may be input-object fields (`pagination.limit`). An argument name
 | `--limit N` | as `--all --limit N`; no page asks for more than N |
 | `--all` | every page, `PageSize` a page (capped by `Max`), until the end, or `MaxItems` with exit 11 if more follow (one more request may ask) |
 | `--all --limit N` | every page until N items, above `MaxItems` too |
-| the API's position (`--after`, `--offset`, `--page-no`) | the run starts there; past the first page number, in the API's own page size |
+| the API's position (`--after`, `--offset`, `--page-no`), or its default | the run starts there; past the first page number, in the API's own page size |
 | the API's page size (`--first`, `--page-size`) | the run asks for that size (capped by `Max`) |
 | `--select` | the fields of one item; those the paging reads (`.nodes[-1].id`) must stay, else exit 2 |
 
