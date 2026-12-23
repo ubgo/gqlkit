@@ -392,6 +392,9 @@ func (ck *checker) arg(key string, a *Arg) {
 	if len(a.Needs) > 0 && (a.Kind != ArgObject && a.Kind != ArgJSON || a.List || a.Field != "") {
 		ck.bad("%s: Needs is for a whole input-object argument (kind object or json, not a list or a field)", key)
 	}
+	if len(a.NonNullItems) > 0 && (a.Kind != ArgObject && a.Kind != ArgJSON || a.List || a.Field != "") {
+		ck.bad("%s: NonNullItems is for a whole input-object argument (kind object or json, not a list or a field)", key)
+	}
 	if a.Secret && (a.Kind != ArgString && a.Kind != ArgJSON && a.Kind != ArgObject || a.List) {
 		ck.bad("%s: only a single string, JSON or input-object argument can be secret", key)
 	}

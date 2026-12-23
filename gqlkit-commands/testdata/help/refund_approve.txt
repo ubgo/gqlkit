@@ -4,7 +4,7 @@ Usage:
   acme refund approve ID [flags]
 
 Flags:
-      --cli-yes         answer yes to confirmations
+  -y, --cli-yes         answer yes to confirmations
       --dry-run         print the request and send nothing
   -h, --help            help for approve
       --id string       (required: the word ID or this flag)

@@ -72,10 +72,10 @@ $ acme fail --code todo.NOT_FOUND --message "no such todo"
 {"code":"todo.NOT_FOUND","message":"no such todo","exit":5,"path":["fail"]}
 ```
 
-On a terminal a human line (`acme: no such todo`) comes first. An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat a value, not even a `--jq` expression (a format, file or mistyped command name may come back):
+A terminal gets a human line first (`acme: no such todo`). An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat a value, not even a `--jq` expression or a value in its flag's word (a format, file or command-shaped name may):
 
 ```console
-$ acme --bogus-flag secretvalue ping
+$ acme ping "--bogus-flag secretvalue"
 {"code":"usage","message":"unknown flag: --bogus-flag","exit":2}
 $ acme todo get 1 2 extra
 {"code":"usage","message":"todo get takes 1 argument(s), got 3","exit":2}
@@ -159,9 +159,9 @@ Hooks do not run on a dry run; `--dry-run` ignores `--jq`.
 
 ## Secrets
 
-These hold whatever the generator hooks set:
+Whatever the hooks set:
 
-- **No secret argument in argv.** A secret argument, JSON or input object has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused without echoing the value. Inline JSON may not hold a secret field (give it through `--input-json -`, a file or `--<field>-stdin`):
+- **No secret argument in argv.** A secret argument, JSON or input object has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused, unechoed. An empty required secret is exit 2. Inline JSON may not hold a secret field (give it through `--input-json -`, a file or `--<field>-stdin`):
 
   ```
   $ acme echo --message "in argv"

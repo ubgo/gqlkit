@@ -4,7 +4,7 @@ Usage:
   acme document render [flags]
 
 Flags:
-      --cli-output string   output format: json, table, yaml
+  -o, --cli-output string   output format: json, table, yaml
       --dry-run             print the request and send nothing
   -h, --help                help for render
       --id string           (required)

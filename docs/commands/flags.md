@@ -30,7 +30,7 @@ The runner adds these to the list's commands and `api graphql` (and a bare group
 
 ## The API's own arguments keep their names
 
-An argument that takes one of these names (`searchProducts(limit: Int)` as a price cap) keeps the flag and its value is sent as given; the runner adds its own as `--cli-<name>` (no short form) only where it needs one, with a summary note. A paged command whose page-size argument's flag is `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix.
+An argument that takes one of these names (`searchProducts(limit: Int)` as a price cap) keeps the flag and its value is sent as given; the runner adds its own as `--cli-<name>` only where it needs one, with a summary note. It keeps its short form unless the command uses it. A paged command whose page-size argument's flag is `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix.
 
 ## Rename, shorten or turn them off
 
@@ -47,7 +47,7 @@ app := commands.MustMount(root, cmdlist.List(), commands.Options{
 })
 ```
 
-`Everywhere` on `FlagYes` puts `-y, --yes` on every command, the app's own and `describe` too (a no-op where nothing asks); a command's own flag of that name or short form wins, `Run` repeats it for commands added after `Mount`, and `describe` names the exceptions.
+`Everywhere` on `FlagYes` puts `-y, --yes` on every command, the app's own and `describe` too (a no-op where nothing asks); a command's own flag of that name or short form wins, and `describe` names the exceptions.
 
 `Mount` fails on a clash with a flag of the app's root, a `Name` that is not a plain flag name (`"--q"`), a `Short` that is not one ASCII letter or digit, two translation flags with one name or short form once the defaults are counted (`FlagLimit: {Short: "o"}` while `--output` keeps `-o`), and cobra's `--help` or `-h`. The generator refuses the same `Config.Flags`. `describe` shows the names the app chose; so does the generated `llms.txt` when `gen/main.go` gets the same settings.
 

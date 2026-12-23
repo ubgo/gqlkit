@@ -119,8 +119,8 @@ func (f Flags) Changed(name string) bool {
 // (custom commands get --yes, --show-secrets and --no-headers, as their
 // code decides; --all and --limit only when paged; never --select). The API's own
 // arguments always keep their flag names: a translation flag whose name a
-// command's argument already takes is added as --cli-<name> (no short
-// form) on that command. --select is added only where the answer has a
+// command's argument already takes is added as --cli-<name> on that
+// command, keeping its short form unless the command uses it. --select is added only where the answer has a
 // selection. A flag in the command's NoFlags is never added. A clash with
 // the app's persistent flags fails.
 func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.Command) error {
@@ -138,8 +138,9 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 			return
 		}
 		if fs.Lookup(name) != nil {
-			// The command's own (API) argument keeps the name.
-			name, short = inv.app.clashPrefix+name, ""
+			// The command's own (API) argument keeps the name; the short
+			// form stays unless the command uses it (below).
+			name = inv.app.clashPrefix + name
 			if fs.Lookup(name) != nil || inApp(name, "") != "" {
 				errs = append(errs, fmt.Sprintf("%s: translation flag --%s and its clash name --%s are both taken; rename it with Options.Flags[%q]", c.Name, strings.TrimPrefix(name, inv.app.clashPrefix), name, flag))
 				return
@@ -387,10 +388,38 @@ func (inv *invocation) secretHelp(a *commandspec.Arg) string {
 // error never echoes a value.
 var flagValueInError = regexp.MustCompile(`invalid argument ".*" for`)
 
-// safeFlagError is a flag error without the value given. pflag quotes the
-// value, and so does the reason a value gives (strconv's `parsing "VALUE"`):
-// a reason that holds the value is replaced by the kind the flag takes.
-func safeFlagError(err error) string {
+// flagNameShape is a word that may be named back as a flag: lowercase
+// letters, digits and hyphens, starting with a letter. Anything else (a
+// pasted token, a value glued on) is never repeated.
+var flagNameShape = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
+
+// shortNameShape is a short flag's letter that may be named back.
+var shortNameShape = regexp.MustCompile(`^[a-zA-Z0-9]$`)
+
+// safeFlagError is a flag error without any value given on the command
+// line. pflag quotes the value, and so does the reason a value gives
+// (strconv's `parsing "VALUE"`): a reason that holds the value is replaced
+// by the kind the flag takes. An unknown flag is cut at its first space,
+// tab or `=` (a flag and its value passed as one word, `"--password X"`),
+// and named only when it has a flag name's shape; an unknown short flag is
+// named only when it stands alone (in `-xVALUE` the rest may be a value);
+// bad syntax and a missing value never quote the word.
+func safeFlagError(c *cobra.Command, err error) string {
+	var missing *pflag.NotExistError
+	if errors.As(err, &missing) {
+		return unknownFlagError(c, missing)
+	}
+	var needs *pflag.ValueRequiredError
+	if errors.As(err, &needs) {
+		if f := needs.GetFlag(); f != nil {
+			return fmt.Sprintf("flag --%s needs a value", f.Name)
+		}
+		return "a flag needs a value"
+	}
+	var syntax *pflag.InvalidSyntaxError
+	if errors.As(err, &syntax) {
+		return "bad flag syntax: a flag is --name or -x"
+	}
 	var bad *pflag.InvalidValueError
 	if !errors.As(err, &bad) {
 		return flagValueInError.ReplaceAllString(err.Error(), "invalid value for")
@@ -405,6 +434,29 @@ func safeFlagError(err error) string {
 		reason = cause.Error()
 	}
 	return fmt.Sprintf("invalid value for %q flag: %s", name, reason)
+}
+
+// unknownFlagError names an unknown flag without what came after it.
+func unknownFlagError(c *cobra.Command, e *pflag.NotExistError) string {
+	if shorts := e.GetSpecifiedShortnames(); shorts != "" {
+		name := e.GetSpecifiedName()
+		if len(shorts) == 1 && shortNameShape.MatchString(name) {
+			return "unknown shorthand flag: -" + name
+		}
+		return "unknown shorthand flag in a group of short flags (-xyz); pass a flag's value as -x VALUE"
+	}
+	name := e.GetSpecifiedName()
+	cut := strings.IndexAny(name, " \t\n\r=")
+	if cut >= 0 {
+		name = name[:cut]
+	}
+	if !flagNameShape.MatchString(name) {
+		return "unknown flag; run --help to list the flags"
+	}
+	if cut >= 0 && c != nil && c.Flags().Lookup(name) != nil {
+		return fmt.Sprintf("--%s and its value came as one word; pass them as two words or as --%s=VALUE", name, name)
+	}
+	return "unknown flag: --" + name
 }
 
 // flagKindNoun is what a flag of pflag's type takes, in words.

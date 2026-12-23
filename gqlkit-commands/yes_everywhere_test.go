@@ -81,7 +81,7 @@ func TestYesEverywhereMountsTheFlag(t *testing.T) {
 		}},
 		{"everywhere", map[string]FlagName{commandspec.FlagYes: {Everywhere: true}}, map[string]string{
 			"item get": "--yes/y", "item list": "--yes/y", "item remove": "--yes/y", "rename-item": "--yes/y",
-			"approve-item": "--cli-yes/", "tag-item": "--yes/", "item stats": "--yes/y", "api graphql": "--yes/y",
+			"approve-item": "--cli-yes/y", "tag-item": "--yes/", "item stats": "--yes/y", "api graphql": "--yes/y",
 		}},
 		{"everywhere renamed", map[string]FlagName{commandspec.FlagYes: {Name: "force", Short: "f", Everywhere: true}}, map[string]string{
 			"item get": "--force/f", "item list": "--force/f", "item remove": "--force/f", "rename-item": "--force/f",

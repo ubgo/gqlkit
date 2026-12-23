@@ -304,7 +304,7 @@ func (a *App) Run(args []string) int {
 	root.SetOut(a.out)
 	root.SetErr(a.errOut)
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
-		return usage("%s", safeFlagError(err))
+		return usage("%s", safeFlagError(c, err))
 	})
 	started := false
 	markStarted(root, &started)

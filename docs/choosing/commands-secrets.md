@@ -22,7 +22,7 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 ## If X, then Y
 
 - **If your app has a token,** offer a `login` command of its own and no token flag; read the token in `prepare`.
-- **If a mutation takes a password,** mark the argument secret; scripts pipe it: `printf '%s' "$PW" | app user create --password-stdin`.
+- **If a mutation takes a password,** mark the argument secret; scripts pipe it: `printf '%s' "$PW" | app user create --password-stdin`. A required secret that comes empty (an unset `PW`, nothing typed at the prompt, `""` in `c.Call` vars or the object's JSON) is exit 2 (`--password-stdin read nothing`), never sent as `""`.
 - **If the argument is positional or a list,** it cannot be secret: a secret is a single, non-positional string, JSON or input-object argument. Take it in a custom command with `c.ReadSecret` instead.
 - **If an input object holds a secret** (a token inside `--input-json`), mark the field secret when it has a flag of its own (`c.Arg("input.password")`), or the whole object (`c.Whole("input").Secret = true`) when it sits deeper; the generator's summary points out fields that look secret.
 - **If a field is secret only on some rows,** use `Secrets.When` with the Boolean field beside it, so an export masks the secret values and prints the plain ones.
@@ -37,6 +37,7 @@ You have a generated list and an app that mounts it, as in [Getting started](../
 - **Masking happens before `--jq`,** so a filter cannot unmask; and `--show-secrets` exists only on commands with secret fields (custom commands and `api graphql` only when the list declares some).
 - **A hook without `NeedsSecrets` sees `[redacted]`,** so a check on a secret's value written without it refuses every value.
 - **Two inputs that read stdin in one run are exit 2,** before either reads it, so a command can take one secret from stdin at a time.
+- **The prompt names a secret by its flag in words** (`admin token:` for `--admin-token-stdin`), and its error without a terminal names the `--<flag>-stdin` to pass, never the internal path (`input.adminToken`).
 - **`HiddenFlag` on a secret also hides its `--<flag>-stdin`** from help and `llms.txt`; only `describe --json` lists it (`"hidden": true`).
 - **A misspelt `Type.field` in `Secrets.Fields` fails generation;** a field read through an interface counts for every type behind it, and the root field makes the whole answer secret.
 

@@ -92,7 +92,10 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 // Call runs a generated command by name with the same sender (auth),
 // values, resolvers, hooks and error mapping; the runner never retries.
 // vars are keyed by argument name and may leave out bound and resolved
-// arguments. It sends one request: a paged command answers with the
+// arguments. Each var is checked and normalised as its flag would be (an
+// enum in any case where the list allows it, choices, kinds, times, a
+// string read as the flag's text), input-object fields too; a wrong value
+// is an exit-2 usage error. It sends one request: a paged command answers with the
 // page the variables ask for (use CallAll for every item). On the command
 // the handler replaces, --all and --limit page the call as on the
 // generated command, and the items come back as one list. No confirmation

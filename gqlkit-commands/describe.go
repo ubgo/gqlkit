@@ -519,6 +519,9 @@ func (inv *invocation) clashFlags(cc *cobra.Command) []any {
 		}
 		f := newObject()
 		f.Set("flag", pf.Name)
+		if pf.Shorthand != "" {
+			f.Set("short", pf.Shorthand)
+		}
 		f.Set("runner", name)
 		f.Set("doc", pf.Usage)
 		out = append(out, f)

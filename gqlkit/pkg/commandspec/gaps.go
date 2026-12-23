@@ -118,8 +118,9 @@ func hiddenName(name string, hidden map[string]bool) bool {
 // mountedTranslationFlags is how the runner mounts each translation flag
 // on a list command, by key ("-y, --yes", "--cli-yes", "--yes"); a flag it
 // does not mount there is missing. It follows the runner's order and its
-// rules: a name taken by the command's own flag gets the clash prefix and
-// no short form, a short form taken by an earlier flag is dropped, a flag
+// rules: a name taken by the command's own flag gets the clash prefix (the
+// short form stays where it is free), a short form taken by the command's
+// own flag or an earlier one is dropped, a flag
 // in NoFlags or one that does not fit is not mounted.
 func mountedTranslationFlags(l *List, c *Command, set map[string]FlagSetting, clashPrefix string, own []ownFlag) map[string]string {
 	names, shorts := map[string]bool{}, map[string]bool{}
@@ -136,7 +137,7 @@ func mountedTranslationFlags(l *List, c *Command, set map[string]FlagSetting, cl
 			continue
 		}
 		if names[name] {
-			name, short = clashPrefix+name, ""
+			name = clashPrefix + name
 			if names[name] {
 				// Mount fails here, naming both.
 				continue

@@ -11,14 +11,14 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `catalog describe` and the app's own commands take none of them, but a flag whose note says every command.
 
 - `-o, --output`: output format
-  - `catalog document render` takes it as `--cli-output`
+  - `catalog document render` takes it as `-o, --cli-output`
 - `--json`: compact JSON (same as -o json)
 - `--jq`: jq expression over the answer
 - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
 - `--all`: follow every page (paged commands)
 - `--limit`: stop after N items (paged commands)
 - `-y, --yes`: answer yes to confirmations (commands that confirm)
-  - `catalog refund approve` takes it as `--cli-yes`
+  - `catalog refund approve` takes it as `-y, --cli-yes`
 - `--dry-run`: print the request, send nothing
 - `--no-headers`: tables without a header row (commands with tables)
 

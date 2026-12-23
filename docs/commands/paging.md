@@ -339,7 +339,7 @@ reviews pageSize=5 pageToken=rv10
 
 ## Step 6 — Set the page size and the stop of --all
 
-`m.Paging.PageSize` is the page size `--all` asks for when nobody gives one (default 100); a command's `Max` caps it, and the API's own page-size flag replaces it. `m.Paging.MaxItems` is the most items one run collects (default 10000), the stop of `--all`. The shop asks for 500 a page and stops at 1,000:
+`m.Paging.PageSize` is the page size `--all` asks for when nobody gives one (default 100); a command's `Max` caps it, and the API's own page-size flag replaces it; below 1 is exit 2. `m.Paging.MaxItems` is the most items a run collects (default 10000). The shop asks for 500 a page and stops at 1,000:
 
 <!-- ds:block id=paging-app-jg6ndhha -->
 **app** · [`examples/commands/paging/gen/main.go:57-65`](../../examples/commands/paging/gen/main.go#L57-L65)

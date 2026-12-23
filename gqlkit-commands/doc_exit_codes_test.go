@@ -117,7 +117,8 @@ type Item { id: ID! name: String! }
 type ItemPage { items: [Item!]! next: String }
 input TagInput { name: String! }
 input LoginInput { user: String! tags: [TagInput!] }
-type Query { items: [Item!]! item(id: ID!): Item boxes: [Box!]! page(cursor: String): ItemPage! }
+enum Color { RED BLUE }
+type Query { items(color: Color): [Item!]! item(id: ID!): Item boxes: [Box!]! page(cursor: String): ItemPage! }
 type Mutation { signIn(password: String!, input: LoginInput): Boolean! drop(id: ID!): Boolean! }
 `
 
@@ -356,7 +357,22 @@ func docExits() []docExit {
 			e := docEnv(t, nil, func(c *Ctx) error { _, err := c.Call("item", map[string]any{"id": "i9"}); return err })
 			e.fake.on("item", "null")
 			return runIn(e, "", "run", "--size", "s")
-		}, claims: []docClaim{{"runner.md", "answered `null` returns the "}}},
+		}, claims: []docClaim{{"runner.md", "A query's `null` object is the "}}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, func(c *Ctx) error { _, err := c.Call("items", map[string]any{"color": "green"}); return err }, "", "run", "--size", "s"), claims: []docClaim{
+			{"runner.md", "a wrong one is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "sign-in", "--password-stdin"), claims: []docClaim{
+			{"agents.md", "An empty required secret is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `{"user":"a","tags":[{}]}`), claims: []docClaim{
+			{"generator.md", "A call lacking one is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `{"user":"a","tags":[null]}`), claims: []docClaim{
+			{"generator.md", "a `null` item: "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "list", "--first", "-2", "--all"), claims: []docClaim{
+			{"paging.md", "below 1 is "},
+		}},
 		{exit: commandspec.ExitConfirmationRequired, run: docRun(nil, func(c *Ctx) error { return c.Confirm("Go on?") }, "", "run", "--size", "s"), claims: []docClaim{
 			{"runner.md", "with neither, the "},
 		}},

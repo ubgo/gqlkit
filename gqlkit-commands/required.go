@@ -21,7 +21,7 @@ func checkRequired(c *commandspec.Command, vars map[string]any) error {
 		}
 	}
 	for _, a := range c.Args {
-		if a.Field != "" || a.Kind != commandspec.ArgObject && len(a.Needs) == 0 {
+		if a.Field != "" || a.Kind != commandspec.ArgObject && len(a.Needs) == 0 && len(a.NonNullItems) == 0 {
 			continue
 		}
 		obj, sent := vars[a.Var]
@@ -30,6 +30,9 @@ func checkRequired(c *commandspec.Command, vars map[string]any) error {
 				return usage("%s: %s is required: give %s or its field flags", c.Name, a.Name, argLabel(a))
 			}
 			continue
+		}
+		if err := checkNullItems(c, a, obj); err != nil {
+			return err
 		}
 		var missing, labels []string
 		for _, p := range a.Needs {
@@ -51,7 +54,7 @@ func checkRequired(c *commandspec.Command, vars map[string]any) error {
 			return usage("%s: needs %s: give them in %s", c.Name, strings.Join(missing, ", "), give)
 		}
 	}
-	return nil
+	return checkFieldsOfSentObjects(c, vars)
 }
 
 // maxMissingNamed caps the fields an error names; the rest are counted.
@@ -96,4 +99,47 @@ func missingAt(v any, path []string, at string) []string {
 		out = append(out, missingAt(it.v, path[1:], it.at)...)
 	}
 	return out
+}
+
+// checkFieldsOfSentObjects refuses an input object that is sent without a
+// field its type requires (non-null, no default) where that field has a
+// flag of its own: Arg.Required is false on it when the object is
+// optional, and Needs leaves it out since the flag gives it, so `{}`
+// through the object's JSON or Call vars would reach the server. A field
+// is needed only where its parent object is sent.
+func checkFieldsOfSentObjects(c *commandspec.Command, vars map[string]any) error {
+	for _, a := range c.Args {
+		if a.Field == "" || a.Default != nil || a.Source != nil || !strings.HasSuffix(a.Type, "!") {
+			continue
+		}
+		parent, ok := vars[a.Var].(map[string]any)
+		parts := strings.Split(a.Field, ".")
+		for _, p := range parts[:len(parts)-1] {
+			if !ok {
+				break
+			}
+			parent, ok = parent[p].(map[string]any)
+		}
+		if !ok {
+			continue // the parent is not sent: nothing is needed of it
+		}
+		if v, has := parent[parts[len(parts)-1]]; !has || v == nil {
+			give := argLabel(a)
+			if w := wholeOf(c, a); w != nil {
+				give += " or " + argLabel(w)
+			}
+			return usage("%s: needs %s: give it in %s", c.Name, a.Name, give)
+		}
+	}
+	return nil
+}
+
+// wholeOf is the whole-object argument a field argument belongs to.
+func wholeOf(c *commandspec.Command, f *commandspec.Arg) *commandspec.Arg {
+	for _, a := range c.Args {
+		if a.Var == f.Var && a.Field == "" && a.Kind == commandspec.ArgObject {
+			return a
+		}
+	}
+	return nil
 }
