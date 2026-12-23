@@ -23,6 +23,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `llms.txt` follows the list: the pipe format (`Output.Default.Pipe`), whether `--all` streams, each command's own formats and default, mask mode (`LlmsOptions.MaskAll`) and `SecretsShow`; a command's first sentence is said once.
 - `pkg/commandgen`: a paged command's default selection keeps the page's nested objects beside the items (a total count is in the answer); a page-size argument keeps its own `--limit` flag where the runner's is off.
 - `pkg/commandgen`: the summary hints at rows with no plain field, input fields that look secret (by name, or by a description that calls a plain field (not an id or an object), or a `value` field's type, a secret), and required object fields.
+- `pkg/commandspec`: `RunnerAdds` gives `api graphql` (`BuiltinAPIGraphQL`) no `--yes` unless it is set `Everywhere`: it asks nothing. `llms.txt` and `ListFlagGaps` follow.
 
 ### Fixed
 - `pkg/commandgen`: `Arg.Needs` and the secret-field hints stop at 64 paths, so input objects that reach one type twice, nested deep, no longer run generation out of memory.

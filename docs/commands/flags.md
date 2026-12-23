@@ -23,7 +23,7 @@ The runner adds these to generated commands (and to a bare group that runs its l
 | `--dry-run` | every generated command | Print the request; send nothing ([details](agents.md#preview-with---dry-run)). |
 | `--all` | paged commands | Follow every page. |
 | `--limit N` | paged commands | Stop after N items. |
-| `-y, --yes` | commands that confirm, custom commands; every command with `Everywhere` | Answer yes to confirmations, but not to a value typed back. |
+| `-y, --yes` | commands that confirm, custom commands but `api graphql`; every command with `Everywhere` | Answer yes to confirmations, but not to a value typed back. |
 | `--confirm VALUE` | commands whose confirmation asks for a value typed back (`Confirm.Match`) | That value, without a terminal; another is exit 10. |
 | `--show-secrets` | answers that have, or `--select` can ask for, secret fields; custom commands and `api graphql` when the list declares `Secrets.Fields`. With none declared, no command, and `llms.txt` and `describe` say nothing of masking | Print secret fields unmasked. |
 | `--no-headers` | commands that can print a table, custom commands | Tables without a header row. |

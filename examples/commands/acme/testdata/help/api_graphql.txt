@@ -17,7 +17,6 @@ Flags:
   -o, --output string     output format: json, table, yaml
       --query string      GraphQL document
       --var stringArray   variable NAME=VALUE (repeatable)
-  -y, --yes               answer yes to confirmations
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)

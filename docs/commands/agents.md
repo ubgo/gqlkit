@@ -141,7 +141,7 @@ The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/comman
 
 ### Which llms.txt to publish
 
-Publish the generated `cmdlist/llms.txt` with the binary; an agent with the binary can read `describe --llms`. The two agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)); without them the generated page shows the default flag names. Only the mounted app knows its own commands (the generated page points to `describe --llms` for them under a flag set `Everywhere`) and a run's mask mode.
+Publish the generated `cmdlist/llms.txt` with the binary; an agent with the binary can read `describe --llms`. The two agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)); without them the generated page shows the default flag names. Only the mounted app knows its own commands and a run's mask mode.
 
 ## Preview with --dry-run
 
@@ -182,7 +182,7 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` repeats (JSON when it parses, else text); `--file` reads the document from a file or `-`.
+`--var NAME=VALUE` repeats (JSON when it parses, else text); `--file` reads the document from a file or `-`. It asks nothing: a mutation runs unconfirmed.
 
 An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 

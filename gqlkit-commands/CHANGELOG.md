@@ -14,6 +14,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - An added command refuses words beyond its `Positional` (exit 2); set `CustomSpec.MoreArgs` or `Passthrough` to take more.
 - A plain value's table has no header row.
 - `--show-secrets` is mounted on custom commands and `api graphql` only when the app declares secret fields.
+- `api graphql` no longer takes `--yes` (unless `Everywhere`): it asks nothing, so the flag only suggested a confirmation that never came; a script that passed it gets exit 2. The agents guide says a mutation sent through it runs unconfirmed. The other built-ins (`describe`, `api`, `completion`, `help`) take no translation flag but an `Everywhere` one.
 
 ### Added
 - A confirmation can ask for an argument's value typed back (`Confirm.Match`), for a change a plain yes should not cover: at a terminal the person types the value, anything else cancels with exit 10; `--yes` does not skip it; without a terminal only `--confirm <value>` with the same value runs the command, so a script or an agent must name exactly what it changes. `--confirm` is a translation flag (`FlagConfirm`) on those commands only, renamed, turned off or moved aside by a clash as the others. Help, `describe --json` (the confirmation's `match`) and `llms.txt` say so.
