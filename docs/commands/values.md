@@ -278,7 +278,7 @@ A plain `widget list` sends three requests ([test](../../examples/commands/custo
 - **`commands.Query` needs `Options.Value`'s own context.** Another: exit 1 (`internal`).
 - **An empty answer is "not set"; an empty flag is exit 2.** `Options.Value` returning `"", true, nil` (an environment variable set to nothing) passes to the next source. `--workspace ""` never does.
 - **Fallbacks may not need each other.** A circle of non-null variables (`$team: ID!`) fails generation and `Mount`; use `ID` where either value may be given.
-- **What no person typed is the value itself.** `@path`, a path or `-` from `Options.Value`, a `Default`, a `Fallback` or a lookup is that text: an answer never chooses a file of the user's, or stdin. To take a file, read it in `Options.Value` and return its text.
+- **What no person typed is the value itself.** `@path`, a path or `-` from `Options.Value`, a `Default`, a `Fallback` or a lookup is that text: no answer chooses a user's file or stdin. A `Default` that can only be a path fails generation. To send one, return its text from `Options.Value`.
 - **A value that fills a secret has no flag.** Its flag would take the secret on the command line, so generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. The app's `Options.Value`, a default or a fallback gives it, `--<argument>-stdin` for one run.
 - **`Fill` takes the argument's flag away.** Give the value one (`Flag`), or no run can set it.
 - **Dry runs hand out stand-ins.** In a dry run `c.Value` and `c.RequireValue` return `$fallback:<value>` or `$lookup:<value>` for a value a real run looks up; never send or store them (see `exec -n` in [The runner in Go](runner.md#add-a-command)).

@@ -85,7 +85,7 @@ func TestOnlyATypedWordNamesAFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`{"a":"`+held+`"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	spellings := map[string]string{"@path": "@" + path, "a path": path, "stdin": "-"}
+	spellings := map[string]string{"@path": "@" + path, "a path": path, "stdin": "-", "a plain name": "go.mod"} // the last is a file where the test runs
 	run := func(t *testing.T, source, field, text string, typed bool) (result, any, bool) {
 		k := filledKinds[field]
 		quoted, _ := json.Marshal(text)
@@ -115,7 +115,7 @@ func TestOnlyATypedWordNamesAFile(t *testing.T) {
 			if source == "a lookup" && field == "object" && strings.Contains(err.Error(), "Pick") {
 				return result{}, nil, false // a text is no object, whatever it says
 			}
-			if !k.json || !strings.Contains(source, "default") {
+			if !strings.Contains(source, "default") {
 				t.Fatalf("%s for %s: %v", source, field, err)
 			}
 			if !strings.Contains(err.Error(), "Default") {
@@ -200,6 +200,7 @@ func TestOnlyATypedWordNamesAFile(t *testing.T) {
 					switch {
 					case sent && v != any(text):
 						t.Errorf("%s: sent %v, want the text itself", at, v)
+					case !sent && r.code == 0 && name != "a plain name" && strings.Contains(source, "default"): // generation refused it
 					case !sent && !k.json:
 						t.Errorf("%s: nothing sent: %d %s", at, r.code, r.stderr)
 					case !sent && r.code != 0 && (r.code != commandspec.ExitUsage || strings.Contains(r.stderr, path)):
@@ -216,7 +217,7 @@ func TestOnlyATypedWordNamesAFile(t *testing.T) {
 				continue // a value that fills a secret has no flag
 			}
 			for name, text := range spellings {
-				if name == "a path" && k.json && field != "object" {
+				if name == "a plain name" || name == "a path" && k.json && field != "object" {
 					continue // a path without the sign is for a file argument and a whole object
 				}
 				if r, v, _ := run(t, "", field, text, true); !strings.Contains(fmt.Sprint(v), held) {

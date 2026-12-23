@@ -300,7 +300,7 @@ func (ck *checker) command(c *Command) {
 	}
 	for _, a := range c.Args {
 		ck.arg(key+": argument "+a.Name, c, a)
-		ck.literals(key+": argument "+a.Name, a)
+		ck.literals(key+": argument "+a.Name, c, a)
 		if w := secretWhole(c, a); w != nil && a.Flag != "" {
 			ck.bad("%s: argument %s: a field of the secret %s has a flag (--%s), which would put it on the command line; the generator drops it", key, a.Name, w.Name, a.Flag)
 		}
