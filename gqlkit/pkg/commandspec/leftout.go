@@ -1,0 +1,331 @@
+package commandspec
+
+import (
+	"reflect"
+	"slices"
+	"strings"
+
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
+)
+
+// What a run uses for an argument that is left out. For a field of an input
+// object that is not one value: the server takes the default of the nearest
+// object that is not in the request, so `opts: Opts = {days: 0}` gives days
+// 0 until another field of opts is given, and from then on the 30 of
+// `days: Int = 30`. Help, describe, llms.txt and the generator's Changes
+// all read LeftOut, so none of them tells a default the run does not use.
+
+// Default is what a run uses for an argument that is left out.
+type Default struct {
+	// When is the object that must be given, by another of its fields or as
+	// JSON, for this default to count ("opts", "input.auth"); "" for the
+	// first, which counts until then.
+	When string
+	// Value is the default as the argument's flag gives it (an Invert flag
+	// is false where its argument is true); with NoFlag, the argument's
+	// value that no text of the flag means: a BoolMap's third value, or the
+	// text a file argument stands for.
+	Value  any
+	NoFlag bool
+	// None: the server gets no value and has no default for it.
+	None bool
+	// ByJSON: only JSON that gives When without the field makes it count.
+	// The app sends a default for the object, which a field flag adds to and
+	// JSON replaces.
+	ByJSON bool
+
+	json bool // the flag takes JSON: a text shows in quotes
+}
+
+// text is a default inside a note: 25, ASC, {"days":0}, none.
+func (d Default) text() string {
+	switch {
+	case d.None:
+		return "none"
+	case d.json && !d.NoFlag:
+		return jsonText(d.Value)
+	}
+	return shownValue(d.Value)
+}
+
+// LeftOut are the defaults of an argument of c, each from the moment its
+// object is given; nil when there is none to tell (a secret's never is).
+// Those no run can meet are left out: an object the app sends on every run
+// is never the server's default.
+func LeftOut(l *List, c *Command, a *Arg) []Default {
+	switch {
+	case a.Secret, a.Source != nil && l.alwaysFills(a):
+		return nil // a value or a lookup fills it on every run
+	case a.Field != "" && !a.SendDefault && c != nil:
+		return l.fieldDefaults(c, a)
+	case a.Default == nil:
+		return nil
+	case a.Kind == ArgObject && a.Field == "" && !a.SendDefault && c != nil && l.sent(c, a, ""):
+		return nil
+	}
+	return []Default{a.asFlag(a.Default)}
+}
+
+// ReplacedByFields reports whether a whole object's default is the server's
+// and goes, all of it, with the first field flag given: the run then sends
+// an object with that field alone. A default a hook set is sent, and the
+// field flags change it.
+func ReplacedByFields(l *List, c *Command, whole *Arg) bool {
+	return whole.Kind == ArgObject && whole.Field == "" && !whole.SendDefault && HasFieldFlags(c, whole) && len(LeftOut(l, c, whole)) > 0
+}
+
+// asFlag is a value of the argument as its flag gives it.
+func (a *Arg) asFlag(v any) Default {
+	yes, no, mapped := a.Sends()
+	switch {
+	case a.File && !a.Switch():
+	case !mapped || v == nil:
+		return Default{Value: v, json: a.Kind == ArgJSON || a.Kind == ArgObject}
+	case reflect.DeepEqual(v, yes):
+		return Default{Value: true}
+	case reflect.DeepEqual(v, no):
+		return Default{Value: false}
+	}
+	return Default{Value: v, NoFlag: true}
+}
+
+// fieldPath is where a field stands: the names on the way to it from its
+// argument, and the type of the object that holds each.
+type fieldPath struct {
+	arg   *Arg
+	names []string
+	types []*InputType
+}
+
+// fieldDefaults are LeftOut of a field: from the argument's own default down
+// to the field's.
+func (l *List) fieldDefaults(c *Command, a *Arg) []Default {
+	whole := &Arg{Name: a.Var, Var: a.Var, Kind: ArgObject}
+	if i := slices.IndexFunc(c.Args, func(w *Arg) bool { return w.Var == a.Var && w.Field == "" }); i >= 0 {
+		whole = c.Args[i]
+	}
+	own, typ := whole.Default, whole.Type
+	if own == nil || typ == "" {
+		// A hook took the default from the help, or the object's argument:
+		// the document still has both, and the server uses it.
+		var def any
+		if typ, def = variableOf(c.Document, a.Var); own == nil {
+			own = def
+		}
+	}
+	p := fieldPath{arg: a, names: strings.Split(a.Field, ".")}
+	var f *InputField
+	above := own != nil // an object above the field has a default
+	for i, name := range p.names {
+		p.types = append(p.types, l.Inputs[NamedType(typ)])
+		if f, typ = p.types[i].field(name), ""; f != nil {
+			typ = f.Type
+			above = above || i < len(p.names)-1 && f.Default != nil
+		}
+	}
+	switch {
+	case a.Default == nil && (!above || f != nil && f.Default != nil):
+		return nil // none, or one of the schema's that a hook took from the help
+	case !above:
+		return []Default{a.asFlag(a.Default)}
+	}
+	return p.told(p.steps(l, c, whole, own), own != nil)
+}
+
+// step is what the server uses for a field left out once the object when is
+// in the request. there is false where nothing gives an object that could
+// hold the field.
+type step struct {
+	when  string
+	d     Default
+	there bool
+}
+
+// steps are a field's, the object nearest to the root first. An object the
+// app always sends starts them: what is above it never counts.
+func (p fieldPath) steps(l *List, c *Command, whole *Arg, own any) []step {
+	path := func(i int) string { return strings.Join(p.names[:i], ".") }
+	when := func(i int) string { return strings.TrimSuffix(p.arg.Var+"."+path(i), ".") }
+	from := -1
+	for i := range p.names {
+		if l.sent(c, whole, path(i)) {
+			from = i
+		}
+	}
+	var out []step
+	if from < 0 {
+		out = append(out, p.in("", own, 0))
+	}
+	for i := max(from, 0); i < len(p.names); i++ {
+		obj, _ := at(whole.sentDefault(), path(i)).(map[string]any)
+		if obj == nil {
+			obj = map[string]any{}
+		}
+		out = append(out, p.in(when(i), obj, i))
+	}
+	if whole.sentDefault() != nil && whole.Flag != "" {
+		for i := range p.names {
+			s := p.in(when(i), map[string]any{}, i)
+			s.d.ByJSON = true
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// in is the step where v, the object that holds the name at i, is in the
+// request.
+func (p fieldPath) in(when string, v any, i int) step {
+	for ; i < len(p.names); i++ {
+		obj, isObject := v.(map[string]any)
+		if !isObject {
+			return step{when: when, d: Default{None: true}}
+		}
+		f := p.types[i].field(p.names[i])
+		next, given := obj[p.names[i]]
+		switch {
+		case given:
+		case i < len(p.names)-1:
+			if f != nil {
+				next = f.Default
+			}
+		case p.arg.Default == nil && (f == nil || !f.HasDefault):
+			return step{when: when, d: Default{None: true}, there: true}
+		default:
+			next = p.arg.Default
+		}
+		v = next
+	}
+	return step{when: when, d: p.arg.asFlag(likeType(p.arg, v)), there: true}
+}
+
+// told are the steps that tell something: each that differs from the one
+// before. Where the argument has no default of its own (own), a field's
+// counts once its object is given, as every page says of all of them.
+func (p fieldPath) told(steps []step, own bool) []Default {
+	var out []Default
+	value := false
+	last := Default{}
+	for i, s := range steps {
+		switch {
+		case !s.there && len(out) == 0 && !own:
+			continue
+		case s.d.None && len(out) > 0 && strings.HasSuffix(p.arg.Type, "!"):
+			continue // the run is refused: RequiredWhen says so
+		}
+		same := s.d
+		same.ByJSON = false
+		if len(out) > 0 && reflect.DeepEqual(last, same) {
+			continue
+		}
+		if last, value = same, value || !s.d.None; len(out) > 0 {
+			s.d.When = steps[i].when
+		}
+		out = append(out, s.d)
+	}
+	if !value {
+		return nil
+	}
+	return out
+}
+
+// sent reports whether every run sends the object at path ("" for the
+// argument), whatever else is given.
+func (l *List) sent(c *Command, whole *Arg, path string) bool {
+	return l.alwaysSends(c, whole, path) || sentByFlag(c, whole, path)
+}
+
+// field is Field of a type an older list does not hold.
+func (t *InputType) field(name string) *InputField {
+	if t == nil {
+		return nil
+	}
+	return t.Field(name)
+}
+
+// likeType is a value written in an object's default as the server reads it
+// for the argument: one value of a list type is a list of it, and a number
+// given for an ID its text, unless the field's own default is told as a
+// number too.
+func likeType(a *Arg, v any) any {
+	if v == nil {
+		return nil
+	}
+	if _, isList := v.([]any); a.List && !isList {
+		return []any{v}
+	}
+	if _, isText := v.(string); !a.List && !isText && NamedType(a.Type) == "ID" {
+		if _, number := a.Default.(string); a.Default == nil || number {
+			return jsonText(v)
+		}
+	}
+	return v
+}
+
+// variableOf is the type and the default of a document's variable, "" and
+// nil for none. A document without one is not parsed: every command of a
+// big list is asked at each run.
+func variableOf(doc, name string) (typ string, def any) {
+	_, rest, found := strings.Cut(doc, "$"+name+":")
+	if !found {
+		return "", nil
+	}
+	end := strings.IndexFunc(rest, func(r rune) bool { return r > 0x7f || !isNameChar(byte(r)) && !strings.ContainsRune("[]! ", r) })
+	if end < 0 {
+		return "", nil
+	}
+	typ = strings.TrimSpace(rest[:end])
+	if i := strings.IndexByte(typ, ' '); i >= 0 {
+		typ = typ[:i]
+	}
+	if rest[end] != '=' {
+		return typ, nil
+	}
+	q, err := parser.ParseQuery(&ast.Source{Input: doc})
+	if err != nil {
+		return typ, nil
+	}
+	for _, op := range q.Operations {
+		if vd := op.VariableDefinitions.ForName(name); vd != nil {
+			return vd.Type.String(), PlainValue(vd.DefaultValue)
+		}
+	}
+	return typ, nil
+}
+
+// defaultNote is the defaults of an argument in its flag's notes: "default
+// 25", "default 0, or 30 once another field of opts is given", or "dog when
+// left out" where the flag has no text for it.
+func defaultNote(l *List, c *Command, a *Arg, defaults []Default) string {
+	text := DefaultText(defaults)
+	if ReplacedByFields(l, c, a) {
+		text += ", which any field flag replaces"
+	}
+	return text
+}
+
+// DefaultText is defaults in words, "" for none.
+func DefaultText(defaults []Default) string {
+	texts := make([]string, len(defaults))
+	for i, d := range defaults {
+		texts[i] = d.Text()
+	}
+	return strings.Join(texts, ", or ")
+}
+
+// Text is a default in words: "default 25", "dog when left out", "30 once
+// another field of opts is given".
+func (d Default) Text() string {
+	switch {
+	case d.ByJSON:
+		return d.text() + " once JSON gives " + d.When + " without it"
+	case d.When != "":
+		return d.text() + " once another field of " + d.When + " is given"
+	case d.None:
+		return "no default"
+	case d.NoFlag:
+		return d.text() + " when left out"
+	}
+	return "default " + d.text()
+}

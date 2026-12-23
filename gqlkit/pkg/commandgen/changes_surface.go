@@ -61,12 +61,26 @@ func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) fl
 	case a.File:
 		f.how = "a file's name"
 	}
-	if v, ok := a.FlagDefault(); ok {
-		f.def = jsonOf(v)
-	} else if v := a.LeftOut(); v != nil {
-		f.def = jsonOf(v)
-	}
+	f.def = defaultsOf(commandspec.LeftOut(l, c, a))
+	// An older list does not hold what an object in the object starts with.
+	f.unsaid = l.Inputs == nil && strings.Contains(a.Field, ".")
 	return f
+}
+
+// defaultsOf is a flag's defaults as a change names them: `0`, "0 (30 once
+// another field of opts is given)".
+func defaultsOf(defaults []commandspec.Default) string {
+	if len(defaults) == 0 {
+		return ""
+	}
+	first, rest := jsonOf(defaults[0].Value), commandspec.DefaultText(defaults[1:])
+	if defaults[0].None {
+		first = "not sent"
+	}
+	if rest != "" {
+		first += " (" + rest + ")"
+	}
+	return first
 }
 
 func jsonOf(v any) string {

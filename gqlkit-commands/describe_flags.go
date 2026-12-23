@@ -21,7 +21,7 @@ func (inv *invocation) describeInput(c *commandspec.Command, cc *cobra.Command) 
 		}
 	}
 	for _, a := range c.Args {
-		if f := inv.describeArg(a, inv.flagMounts[cc]); f != nil {
+		if f := inv.describeArg(c, a, inv.flagMounts[cc]); f != nil {
 			if a.Positional > 0 && words {
 				// The flag is the second way in: the word at that position.
 				f.Set("positional", a.Positional)
@@ -86,7 +86,7 @@ func describeItems(f *output.Object, a *commandspec.Arg) {
 
 // describeArg is the flag of an argument; nil when no flag gives it. m is
 // the translation flags of the command it is mounted on.
-func (inv *invocation) describeArg(a *commandspec.Arg, m commandspec.FlagMount) *output.Object {
+func (inv *invocation) describeArg(c *commandspec.Command, a *commandspec.Arg, m commandspec.FlagMount) *output.Object {
 	if a.Flag == "" && a.Global == "" {
 		return nil
 	}
@@ -116,13 +116,8 @@ func (inv *invocation) describeArg(a *commandspec.Arg, m commandspec.FlagMount) 
 		f.Set("choices", a.Choices)
 	}
 	describeItems(f, a)
-	describeSends(f, a)
-	if v, ok := a.FlagDefault(); ok {
-		f.Set("default", v)
-	} else if v := a.LeftOut(); v != nil {
-		// What leaving the flag out means, which no text of it gives.
-		f.Set("argDefault", v)
-	}
+	inv.describeSends(f, c, a)
+	inv.describeDefaults(f, c, a)
 	if a.Secret {
 		f.Set("secret", true)
 	}
@@ -142,11 +137,48 @@ func (inv *invocation) describeArg(a *commandspec.Arg, m commandspec.FlagMount) 
 	case a.Global == commandspec.FlagLimit:
 		// The runner's --limit fills the page size: one flag, the page
 		// size and the stop, with the API argument's own text.
-		f.Set("doc", commandspec.PageSizeHelp(a))
+		f.Set("doc", commandspec.PageSizeHelp(inv.list, c, a))
 	case a.Doc != "":
 		f.Set("doc", a.Doc)
 	}
 	return f
+}
+
+// describeDefaults sets what a run without the flag uses: default, or
+// argDefault where no text of the flag means it. defaultWhen has those that
+// count once an object the field is in is given, and replacedByFields says
+// that any field flag drops the whole object's default.
+func (inv *invocation) describeDefaults(f *output.Object, c *commandspec.Command, a *commandspec.Arg) {
+	set := func(o *output.Object, d commandspec.Default) {
+		switch {
+		case d.None:
+		case d.NoFlag:
+			o.Set("argDefault", d.Value)
+		default:
+			o.Set("default", d.Value)
+		}
+	}
+	defaults := commandspec.LeftOut(inv.list, c, a)
+	if len(defaults) == 0 {
+		return
+	}
+	set(f, defaults[0])
+	var when []any
+	for _, d := range defaults[1:] {
+		o := newObject()
+		o.Set("when", d.When)
+		if d.ByJSON {
+			o.Set("byJSON", true)
+		}
+		set(o, d)
+		when = append(when, o)
+	}
+	if when != nil {
+		f.Set("defaultWhen", when)
+	}
+	if commandspec.ReplacedByFields(inv.list, c, a) {
+		f.Set("replacedByFields", true)
+	}
 }
 
 // describeNeeds sets the required fields only this flag's JSON gives:
@@ -177,14 +209,14 @@ func (inv *invocation) describeNeeds(f *output.Object, a *commandspec.Arg) {
 // describeSends sets what a switch sends when that is not its own value
 // (sends), and how it is given as false where that is a choice
 // (falseForm).
-func describeSends(f *output.Object, a *commandspec.Arg) {
+func (inv *invocation) describeSends(f *output.Object, c *commandspec.Command, a *commandspec.Arg) {
 	if yes, no, ok := a.Sends(); ok {
 		o := newObject()
 		o.Set("true", yes)
 		o.Set("false", no)
 		f.Set("sends", o)
 	}
-	if form := a.FalseForm(); form != "" {
+	if form := commandspec.FalseForm(inv.list, c, a); form != "" {
 		f.Set("falseForm", form)
 	}
 }

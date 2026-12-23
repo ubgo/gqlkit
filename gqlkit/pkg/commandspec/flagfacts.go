@@ -3,7 +3,6 @@ package commandspec
 import (
 	"bytes"
 	"encoding/json"
-	"reflect"
 	"slices"
 	"strings"
 )
@@ -42,43 +41,19 @@ func (a *Arg) Sends() (yes, no any, ok bool) {
 	return nil, nil, false
 }
 
-// FlagDefault is the default as the flag gives it (an Invert flag is
-// false where its argument's default is true); ok is false when there is
-// none, or the flag cannot give it (LeftOut).
-func (a *Arg) FlagDefault() (v any, ok bool) {
-	if a.Default == nil || a.Secret || a.File && !a.Switch() {
-		return nil, false
-	}
-	yes, no, mapped := a.Sends()
-	switch {
-	case !mapped:
-		return a.Default, true
-	case reflect.DeepEqual(a.Default, yes):
-		return true, true
-	case reflect.DeepEqual(a.Default, no):
-		return false, true
-	}
-	return nil, false
-}
-
-// LeftOut is the argument's default where no text of its flag means it: a
-// BoolMap's third value, or the text a file argument stands for. nil when
-// there is none. A secret's default is not told.
-func (a *Arg) LeftOut() any {
-	if _, ok := a.FlagDefault(); ok || a.Secret {
-		return nil
-	}
-	return a.Default
-}
-
 // FalseForm is how a switch is given as false ("--replace=false"), "" for
-// any other flag and for a switch that is false when it is left out and
-// sends its value as it is.
-func (a *Arg) FalseForm() string {
+// any other flag and for a switch that is false whenever it is left out
+// (LeftOut) and sends its value as it is.
+func FalseForm(l *List, c *Command, a *Arg) string {
+	return falseForm(a, LeftOut(l, c, a))
+}
+
+func falseForm(a *Arg, defaults []Default) string {
 	if a.Flag == "" || a.Secret || !a.Switch() {
 		return ""
 	}
-	if _, _, mapped := a.Sends(); !mapped && a.Default == false {
+	isTrue := func(d Default) bool { return d.Value != false }
+	if _, _, mapped := a.Sends(); !mapped && len(defaults) > 0 && !slices.ContainsFunc(defaults, isTrue) {
 		return ""
 	}
 	return "--" + a.Flag + "=false"
@@ -86,8 +61,8 @@ func (a *Arg) FalseForm() string {
 
 // switchNote says how a switch gives each of its values: "--replace sends
 // replace and --replace=false sends merge", "--archived=false for false".
-func switchNote(a *Arg) string {
-	form := a.FalseForm()
+func switchNote(a *Arg, defaults []Default) string {
+	form := falseForm(a, defaults)
 	if form == "" {
 		return ""
 	}
@@ -100,21 +75,6 @@ func switchNote(a *Arg) string {
 		note = "the opposite of " + a.Name + ": " + note
 	}
 	return note
-}
-
-// defaultNote is the default in a flag's notes: "default 25", or "dog when
-// left out" where the flag has no text for it (LeftOut).
-func defaultNote(a *Arg) string {
-	if v, ok := a.FlagDefault(); ok {
-		if a.Kind == ArgJSON || a.Kind == ArgObject {
-			return "default " + jsonText(v)
-		}
-		return "default " + shownValue(v)
-	}
-	if v := a.LeftOut(); v != nil {
-		return shownValue(v) + " when left out"
-	}
-	return ""
 }
 
 // shownValue is a value inside a note: a plain word as it is, any other
