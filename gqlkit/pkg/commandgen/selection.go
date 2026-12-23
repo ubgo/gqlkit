@@ -1,6 +1,7 @@
 package commandgen
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -18,8 +19,28 @@ const typenameField = "__typename"
 // already on the path is skipped (cycle guard), fields that need an argument
 // and fields FilterFields drops are left out, and unions select
 // __typename plus each member's leaves.
+//
+// A type with none of these (every field needs an argument, or holds only
+// objects too deep or already on the path) is asked for its __typename: a
+// document must ask for something, and one such operation must not stop
+// the others. noteEmpty says so in the summary.
 func (g *generator) defaultSelection(def *ast.Definition) string {
-	return g.selectionOf(def, 0, map[string]bool{def.Name: true})
+	if sel := g.selectionOf(def, 0, map[string]bool{def.Name: true}); sel != "" {
+		return sel
+	}
+	return typenameField
+}
+
+// noteEmpty notes each command that asks for nothing but the __typename of
+// an object, as no field of it can be asked for by default.
+func (g *generator) noteEmpty() {
+	for _, c := range g.list.Commands {
+		sh, ok := g.shapes[c]
+		if !ok || sh.itemType == nil || sh.itemType.Kind != ast.Object || c.SelectPlaceholder != typenameField || g.selects[c] != "" {
+			continue
+		}
+		g.notes = append(g.notes, fmt.Sprintf("command %s: %s %s asks only for __typename: each field of %s needs an argument, is deprecated or left out by FilterFields, or holds no plain field within %d levels; choose fields in a hook with m.Select", c.Name, c.Kind, c.Field, sh.itemType.Name, selectDepth))
+	}
 }
 
 func (g *generator) selectionOf(def *ast.Definition, level int, onPath map[string]bool) string {

@@ -131,6 +131,7 @@ func (g *generator) finish() error {
 	}
 	g.resolveNames()
 	g.noteVerbless()
+	g.noteEmpty()
 	g.flushPending()
 	if err := g.checkNames(); err != nil {
 		return err

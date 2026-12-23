@@ -346,7 +346,7 @@ A failing template, any other block no template calls, text outside a block and 
 | `Paged` | Paged commands and their style. |
 | `Unpaged` | List-like queries left unpaged. |
 | `Hints` | What a hook could switch on (`paging`, `table`, `confirm`, `secret`, `scalar`), gone once acted on. Its line of Go generates as is, or it says why none would. |
-| `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, skipped subscriptions. |
+| `Notes` | Renamed flags or commands, names `Naming` gave verbless fields of two or more words (`daily-report get`), API arguments that keep a translation flag's name, commands with nothing to select but `__typename`, skipped subscriptions. |
 | `Changes` | From `Generate`: what changed since the list in `Output`, once per command: first what may break a script (`Breaks`: names gone, inputs now required, other types, values, defaults, positions, confirmations, formats, paging, exit codes; answer fields gone, retyped or nullable), then the rest (additions, wider types). |
 
 ## Checks after the hooks
