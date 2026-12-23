@@ -291,7 +291,7 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		}
 		return v, cmp.Or(intRange(a, v, label), inv.amongChoices(a, s, label))
 	case commandspec.ArgEnum:
-		if ch, ok := matchChoice(a.Choices, s, commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)); ok {
+		if ch, ok := commandspec.MatchChoice(a.Choices, s, commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)); ok {
 			return ch, nil
 		}
 		return nil, notAChoice(label, a.Choices)
@@ -343,16 +343,6 @@ func decodeInput(raw []byte) (any, error) {
 		return nil, err
 	}
 	return output.Exact(v), nil
-}
-
-// matchChoice is the choice s names: exactly, or in any case with fold.
-func matchChoice(choices []string, s string, fold bool) (string, bool) {
-	for _, ch := range choices {
-		if ch == s || fold && strings.EqualFold(ch, s) {
-			return ch, true
-		}
-	}
-	return "", false
 }
 
 // notAChoice refuses a value outside an argument's or a flag's choices.

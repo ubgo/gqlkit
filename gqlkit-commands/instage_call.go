@@ -294,7 +294,7 @@ func (inv *invocation) admitCustom(cc *cobra.Command, c *commandspec.Command, ct
 			}
 			fold := commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)
 			for i, v := range vals {
-				ch, ok := matchChoice(d.Choices, v, fold)
+				ch, ok := commandspec.MatchChoice(d.Choices, v, fold)
 				if !ok {
 					return notAChoice(label, d.Choices)
 				}

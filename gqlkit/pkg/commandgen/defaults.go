@@ -6,9 +6,7 @@ import (
 	"fmt"
 	"math/big"
 	"reflect"
-	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -38,11 +36,21 @@ func (g *generator) settleDefault(a *commandspec.Arg) error {
 }
 
 // asFlagText is a hook's default with its texts read as the argument's
-// flag reads them: a JSON argument's (each item's of a list) is JSON, any
-// other is read by its type (typed).
+// flag reads them: a JSON argument's (each item's of a list) is JSON, a
+// list's is split at its commas as the flag's is, and any other is read by
+// its type (typed).
 func (g *generator) asFlagText(a *commandspec.Arg, d any) (any, error) {
 	if a.File {
 		return d, nil // the text the file would hold
+	}
+	if s, isText := d.(string); isText && a.PlainList() {
+		if words := commandspec.ListItems(g.list, a, []string{s}); len(words) != 1 {
+			items := make([]any, len(words))
+			for i, w := range words {
+				items[i] = w
+			}
+			d = items
+		}
 	}
 	if a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject {
 		items, isList := d.([]any)
@@ -124,10 +132,8 @@ func (g *generator) typed(t *ast.Type, kind string, v any) any {
 func (g *generator) typedText(name, kind, s string) any {
 	switch kind {
 	case commandspec.ArgEnum:
-		values := enumValues(g.schema.Types[name])
-		i := slices.IndexFunc(values, func(v string) bool { return strings.EqualFold(v, s) })
-		if i >= 0 && commandspec.IsTrue(g.list.Flags.Enums.CaseInsensitive) && !slices.Contains(values, s) {
-			return values[i]
+		if v, ok := commandspec.MatchChoice(enumValues(g.schema.Types[name]), s, commandspec.IsTrue(g.list.Flags.Enums.CaseInsensitive)); ok {
+			return v
 		}
 	case commandspec.ArgInt, commandspec.ArgFloat, commandspec.ArgBool:
 		v, ok := commandspec.ReadWord(kind, s)
