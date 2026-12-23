@@ -373,7 +373,7 @@ $ acme user upsert -n Carol --dry-run
 {"operation":"upsertUser","kind":"mutation","document":"mutation($id: ID, $name: String!, $email: String, $role: Role = USER) { upsertUser(id: $id, name: $name, email: $email, role: $role) { id name email role } }","variables":{"name":"Carol","role":"GUEST"}}
 ```
 
-Three list-wide settings parse flag text (`List.Flags`). `Enums.CaseInsensitive` (on by default) takes `--role admin` for `ADMIN`. `Lists.Comma` says which list flags also split at commas: `enums` (the default), `all` (acme's setting) or `none`; a list flag can always repeat (`--tags a --tags b`). `Time.Relative` (on by default) lets a time argument take an age such as `24h` or `7d`; mockapi has no time argument, so acme cannot show it ([generator reference](generator.md#list-wide-settings)).
+Three list-wide settings parse flag text (`List.Flags`). `Enums.CaseInsensitive` (on by default) takes `--role admin` for `ADMIN`. `Lists.Comma` says which list flags also split at commas: `enums` (the default), `all` (acme's setting) or `none`; a list flag can always repeat (`--tags a --tags b`). `Time.Relative` (on by default) lets a time or date argument take an age such as `24h` or `7d` (the past; `+7d` is [ahead](../choosing/commands-time-arguments.md)); mockapi has no time argument, so acme cannot show it ([generator reference](generator.md#list-wide-settings)).
 
 ```console
 $ acme user upsert -n Dave --role admin --jq .role

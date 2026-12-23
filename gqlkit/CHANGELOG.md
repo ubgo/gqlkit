@@ -23,12 +23,14 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `llms.txt` follows the list: the pipe format (`Output.Default.Pipe`), whether `--all` streams, each command's own formats and default, mask mode (`LlmsOptions.MaskAll`) and `SecretsShow`; a command's first sentence is said once.
 - `pkg/commandgen`: a paged command's default selection keeps the page's nested objects beside the items (a total count is in the answer); a page-size argument keeps its own `--limit` flag where the runner's is off.
 - `pkg/commandgen`: the summary hints at rows with no plain field, input fields that look secret (by name, or by a description that calls a plain field (not an id or an object), or a `value` field's type, a secret), and required object fields.
+- `pkg/commandspec`: `TimeForms` (help, `describe` `forms`, `llms.txt`, the error of a wrong value) says that a bare day on a time flag is UTC midnight, that a date flag also takes RFC 3339 (its day) and which age units there are: `RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)`.
 
 ### Fixed
 - `pkg/commandgen`: `Arg.Needs` and the secret-field hints stop at 64 paths, so input objects that reach one type twice, nested deep, no longer run generation out of memory.
 - `pkg/commandgen`: the generated code now writes every field of the list; a test fails when a field of `List`, `Command` or `Arg` is missing from the template.
 - `pkg/commandgen`: `Arg.Needs` lists the required fields at every depth: inside list items (`phones[].number`, a list inside an item, lists of lists) and under an optional object (checked only where the object is sent, with its field flags too); before, list items and optional objects were not walked, so a create without a required field of an item was sent and refused by the server. The walk stays bounded (64 paths, 1024 objects).
 - `pkg/commandgen`: a flag name a hook sets that another flag of the command has (an argument's, a secret's `-stdin`, a value's, cobra's `--help`) fails generation naming both, as the hooks guide says; it was renamed back with only a summary note, so the hook's choice was lost. Only names the generator chose are renamed.
+- Docs: the generator reference's `Scalars` row names `ArgDate` (a `Date` scalar mapped to `ArgTime` sent timestamps the server refused), and a new guide, [Time or date argument](../docs/choosing/commands-time-arguments.md), says which kind a time scalar gets and what each form sends.
 
 ## [0.14.4] — 2026-12-23
 

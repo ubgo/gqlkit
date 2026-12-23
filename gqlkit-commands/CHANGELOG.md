@@ -31,6 +31,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `--all --dry-run` shows the first page's real variables; `Ctx.Call` of a replaced command pages and limits; a wrapper sees the items under `--all`; after hooks see the variables that were sent.
 - `Mount` refuses flag settings that cannot be mounted as written, and a page-size argument filled by `--limit` where that flag is off.
 - A required field inside list items of an input object (`phones[].number`) or under an optional object it is given is checked before sending (exit 2), naming the item (`input.phones[1].number`) and the flags that give it; it was sent and the server refused it.
+- Help, `describe` and `llms.txt` name every form a time or date flag takes: a bare day on a time flag is UTC midnight, a date flag takes a full time (its day), and ages use s, m, h, d or w; the docs add that an age is the past (`+7d` for an expiry).
 
 ## [0.1.2] — 2026-12-23
 

@@ -72,7 +72,7 @@ The schema is read at generation time: the binary does not introspect the server
 | [The runner in Go](runner.md) | `Mount`, `Send`, commands added, replaced and wrapped in Go, hooks, `Ctx`, tests ([`examples/commands/custom/`](../../examples/commands/custom/README.md)). |
 | [Example walkthrough](example-walkthrough.md) | The `acme` app in [`examples/commands/acme/`](../../examples/commands/acme/README.md), with real output. |
 | [Which extension point?](../choosing/commands-extension-point.md) | Add, replace, wrap, hook, `Options.Value` or a Go format: which when. |
-| Choosing: [sending](../choosing/commands-sender.md), [paging](../choosing/commands-paging-style.md), [values](../choosing/commands-values.md), [output](../choosing/commands-output.md), [secrets](../choosing/commands-secrets.md) | Which option fits which situation. |
+| Choosing: [sending](../choosing/commands-sender.md), [paging](../choosing/commands-paging-style.md), [values](../choosing/commands-values.md), [output](../choosing/commands-output.md), [secrets](../choosing/commands-secrets.md), [times](../choosing/commands-time-arguments.md) | Which option fits which situation. |
 
 ## Install
 

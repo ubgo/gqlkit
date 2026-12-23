@@ -75,7 +75,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 | `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (the shaping example builds them from a root: `shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in its test). A glob that matches nothing fails. |
 | `Output` | `string` | required | Folder the files are written to (created when missing). |
 | `Package` | `string` | base name of `Output` | Go package name of the generated code; an `Output` such as `cmd-list` fails until it is set. |
-| `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgJSON`), e.g. `{"DateTime": commandspec.ArgTime}`. Any other custom scalar is a string flag. |
+| `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDate`, `ArgJSON`). `ArgTime` sends RFC 3339, `ArgDate` a day: `{"Date": commandspec.ArgDate}` ([time or date](../choosing/commands-time-arguments.md)). Any other is a string flag. |
 | `Naming` | `commandgen.Naming` | kebab case | How names become command and flag names. |
 | `InputObjects` | `commandgen.InputObjects` | one flag per field | How input-object arguments become flags. `Naming` and `InputObjects` act before the first hook, so a hook that wants other flag names sets `Arg.Flag`. |
 | `Flags` | `map[string]commandspec.FlagSetting` | the defaults | The app's [translation flag](#translation-flags) settings, the same value it passes to `Mount` as `Options.Flags` (`commands.FlagName` is this type). The generated `llms.txt` names the flags, their scope and the commands that take them otherwise with it, and the summary's clash notes use the app's names; a hook does not change it. Refused like `Mount` refuses it. |
@@ -239,7 +239,7 @@ The rest of `commandspec.List`. Every default is filled in before the hooks run,
 | `ListVerb` | `""` (`list`) | The verb a bare group (`acme todo`) runs. |
 | `Flags.Lists.Comma` | `enums` | A list flag repeats (`--tag a --tag b`); which also split at commas: `enums`, `all`, `none`. |
 | `Flags.Enums.CaseInsensitive` | true | `--role admin` is `ADMIN`. |
-| `Flags.Time.Relative` | true | Time arguments also take ages (`24h`, `7d`). |
+| `Flags.Time.Relative` | true | Time and date arguments take ages: `7d` ago, `+7d` ahead. |
 | `Flags.FileRef` | `@` | `@path` reads a file in JSON flags and file arguments only; `""` turns it off. |
 | `Output.Default.TTY` | table for lists, json otherwise | Format on a terminal. |
 | `Output.Default.Pipe` | `json` | Format in a pipe (compact). |

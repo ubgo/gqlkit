@@ -76,12 +76,12 @@ func ArgNotes(l *List, a *Arg) []string {
 // describe and llms.txt: RFC 3339 or a day, and with
 // List.Flags.Time.Relative an age back ("7d") or ahead ("+7d").
 func TimeForms(l *List, kind string) string {
-	forms := "RFC 3339 or YYYY-MM-DD"
+	forms := "RFC 3339, or YYYY-MM-DD (UTC midnight)"
 	if kind == ArgDate {
-		forms = "YYYY-MM-DD"
+		forms = "YYYY-MM-DD, or RFC 3339 (its day)"
 	}
 	if IsTrue(l.Flags.Time.Relative) {
-		forms += ", or an age: 7d ago, +7d ahead"
+		forms += ", or an age: 7d ago, +7d ahead (units s, m, h, d, w)"
 	}
 	return forms
 }
