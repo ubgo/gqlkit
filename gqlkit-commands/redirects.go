@@ -20,7 +20,8 @@ func onItsHost(client *http.Client) *http.Client {
 
 // sameHostRedirect lets a redirect on the first request's host through, as
 // the same request again: its method, its body and its headers. One to
-// another host is refused, and so is one from https to http.
+// another host is refused, and so are one from https to http and a 303, after
+// which the server has handled the request.
 func sameHostRedirect(next *http.Request, via []*http.Request) error {
 	first := via[0]
 	if err := refusedNext(next, via); err != nil {

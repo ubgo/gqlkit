@@ -18,6 +18,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -26,11 +27,15 @@ import (
 type redirectWorld struct {
 	mu       sync.Mutex
 	got      []string // "POST https://api.example.com/graphql {body} key"
+	ran      int      // how often a server ran a mutation: it answered it, or said by a 303 that it had
 	location func(r *http.Request) string
 	status   int
 	cookie   string
 	client   *http.Client
 }
+
+// noLocation is the location of a redirect without one.
+const noLocation = "none"
 
 func newRedirectWorld(t *testing.T) *redirectWorld {
 	t.Helper()
@@ -43,16 +48,26 @@ func newRedirectWorld(t *testing.T) *redirectWorld {
 		}
 		w.mu.Lock()
 		w.got = append(w.got, strings.Join([]string{r.Method, scheme + "://" + r.Host + r.URL.Path, string(body), r.Header.Get("X-Acme-Key"), r.Header.Get("Authorization"), r.Header.Get("Content-Type"), r.Header.Get("Cookie")}, " "))
+		to := w.location(r)
+		if (to == "" || w.status == http.StatusSeeOther) && strings.Contains(string(body), "mutation") {
+			w.ran++
+		}
 		w.mu.Unlock()
-		if to := w.location(r); to != "" {
+		if to != "" {
 			if w.cookie != "" {
 				rw.Header().Set("Set-Cookie", w.cookie)
 			}
-			rw.Header().Set("Location", to)
+			if to != noLocation {
+				rw.Header().Set("Location", to)
+			}
 			rw.WriteHeader(w.status)
 			return
 		}
-		_, _ = rw.Write([]byte(`{"data":{"ok":true}}`))
+		field := "ok"
+		if strings.Contains(string(body), "pay") {
+			field = "pay"
+		}
+		_, _ = rw.Write([]byte(`{"data":{"` + field + `":true}}`))
 	})
 	plain, secure := httptest.NewServer(h), httptest.NewTLSServer(h)
 	t.Cleanup(plain.Close)
@@ -74,7 +89,7 @@ func newRedirectWorld(t *testing.T) *redirectWorld {
 // whatever host the server named, and turned the POST of a mutation into a
 // GET with no body on 301, 302 and 303. A redirect on the same host keeps
 // method, body and headers; one to another host, or from https to http, is
-// not followed.
+// not followed, and a 303 never is: the server has handled the request.
 func TestARedirectKeepsTheRequestAndTheHost(t *testing.T) {
 	t.Parallel()
 	const key, pass = "acme-acme-key", "acme-acme-pass"
@@ -131,23 +146,34 @@ func TestARedirectKeepsTheRequestAndTheHost(t *testing.T) {
 				sent := func(at string) string {
 					return `POST ` + at + ` {"query":"mutation { ok }","variables":{"password":"` + pass + `"}} ` + key + " " + auth + " application/json "
 				}
-				want := []string{sent(tc.endpoint)}
-				if tc.followed != "" {
+				want, followed := []string{sent(tc.endpoint)}, tc.followed
+				said := "failed to execute request: Post " + strings.ReplaceAll(tc.want, "{status}", fmt.Sprint(status))
+				if status == http.StatusSeeOther && tc.name != "another scheme" {
+					followed = ""
+					at := "a path of the server (not shown)"
+					if to, _ := url.Parse(tc.location); to.Host != "" {
+						at = `"` + to.Host + `"`
+					}
+					said = "failed to execute request: Post " + at + ": the server answered 303 with a redirect to this address, which is not followed: a 303 says that the request was handled, and sending it again could run it twice. Change the endpoint to one that answers itself"
+				}
+				if followed != "" {
 					want = append(want, sent(tc.followed))
 				}
-				if tc.name == "loop" {
+				if tc.name == "loop" && status != http.StatusSeeOther {
 					want = strings.Split(strings.Repeat(want[0]+"\n", 9)+want[0], "\n")
 				}
 				if got := strings.Join(w.got, "\n"); got != strings.Join(want, "\n") {
 					t.Errorf("%s: the servers got\n%s\nwant\n%s", label, got, strings.Join(want, "\n"))
 				}
-				if tc.followed != "" {
+				if w.ran > 1 {
+					t.Errorf("%s: the mutation ran %d times", label, w.ran)
+				}
+				if followed != "" {
 					if err != nil || string(res.Data) != `{"ok":true}` {
 						t.Errorf("%s: %v, %v", label, res, err)
 					}
 					continue
 				}
-				said := "failed to execute request: Post " + strings.ReplaceAll(tc.want, "{status}", fmt.Sprint(status))
 				if err == nil || err.Error() != said {
 					t.Errorf("%s:\n got %v\nwant %s", label, err, said)
 				}
@@ -170,6 +196,62 @@ func TestARefusedRedirectIsExit8(t *testing.T) {
 	got := result{code: code, stderr: errOut.String()}.errLine(t)
 	if code != commandspec.ExitUnavailable || !strings.Contains(got.Message, `Post "files.example.net": the server answered 308 with a redirect to this host, which is not followed`) || strings.Contains(errOut.String(), "acme-acme") || len(w.got) != 1 {
 		t.Errorf("exit %d: %s\n%q", code, errOut.String(), w.got)
+	}
+}
+
+// A 303 says that the server handled the request, so a change is never sent
+// again and its error says that it may have run, as for a lost answer; a
+// change no server ran is not said to have. Every status x where it leads x
+// whose rule: what the error says is held to how often a server ran it.
+func TestARedirectNeverRunsAChangeTwice(t *testing.T) {
+	t.Parallel()
+	list := genListWith(t, `type Query { ok: Boolean } type Mutation { pay(id: ID): Boolean }`, commandgen.Config{}, hook(func(m *commandgen.Model) error { m.App.Name = "acme"; return nil }))
+	last := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	for name, location := range map[string]string{
+		"same host": "/v2", "http to https": "https://api.example.com/graphql", "other port": "http://api.example.com:9090/v2", "other host": "http://files.example.net/graphql",
+		"downgrade": "http://api.example.com/v2", "loop": "/graphql", "another scheme": "mailto:alice", "no location": noLocation,
+	} {
+		for _, status := range []int{301, 302, 303, 307, 308} {
+			for _, own := range []bool{false, true} {
+				for _, args := range [][]string{{"pay"}, {"ok"}} {
+					label := fmt.Sprintf("%s, %d, own rule %v, %s", name, status, own, args[0])
+					w := newRedirectWorld(t)
+					w.status, w.location = status, func(r *http.Request) string {
+						if r.URL.Path == "/graphql" && (name == "loop" || r.Host == "api.example.com" && (name != "http to https" || r.TLS == nil)) {
+							return location
+						}
+						return ""
+					}
+					if own {
+						w.client.CheckRedirect = last // the redirect itself is the answer
+					}
+					endpoint := "http://api.example.com/graphql"
+					if name == "downgrade" {
+						endpoint = "https://api.example.com/graphql"
+					}
+					var out, errOut bytes.Buffer
+					a, err := Mount(appRoot(), decodeList(t, list), Options{Send: HTTPSenderWith(w.client, endpoint, nil), Stdout: &out, Stderr: &errOut, Stdin: strings.NewReader(""), Terminal: &Terminal{}})
+					if err != nil {
+						t.Fatal(err)
+					}
+					r := result{code: a.Run(args)}
+					r.stderr = errOut.String()
+					change := args[0] == "pay"
+					if w.ran > 1 || status == http.StatusSeeOther && len(w.got) != 1 {
+						t.Errorf("%s: ran %d times, sent %q", label, w.ran, w.got)
+					}
+					if follows := !own && status != http.StatusSeeOther && (name == "same host" || name == "http to https" || name == "other port"); follows != (r.code == 0) {
+						t.Errorf("%s: exit %d %s", label, r.code, r.stderr)
+					}
+					if !own && r.code != 0 && name != "no location" && r.code != commandspec.ExitUnavailable {
+						t.Errorf("%s: exit %d %s", label, r.code, r.stderr)
+					}
+					if may := change && r.code != 0 && w.ran > 0; strings.Contains(r.stderr, saidMay) != may {
+						t.Errorf("%s: ran %d times, but it says %s", label, w.ran, r.stderr)
+					}
+				}
+			}
+		}
 	}
 }
 
@@ -239,6 +321,12 @@ func TestRedirectsBesideTheRule(t *testing.T) {
 			w := newRedirectWorld(t)
 			w.status, w.location = status, func(*http.Request) string { return "/v2" }
 			res, err := send(w, func(r *http.Request) error { r.GetBody = nil; return nil })
+			if status == http.StatusSeeOther {
+				if err == nil || len(w.got) != 1 {
+					t.Errorf("303: %v, %q", err, w.got)
+				}
+				continue
+			}
 			if err == nil && (res == nil || res.Status != status) || len(w.got) != 1 {
 				b, _ := json.Marshal(res)
 				t.Errorf("%d: %s, %v, %q", status, b, err, w.got)

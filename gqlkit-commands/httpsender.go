@@ -27,8 +27,9 @@ import (
 // carries, in a header or the URL, are secrets of the run (MarkSecret): no
 // error line quotes one. A redirect to the same host name (another path or
 // port, http to https) gets the same request again, a POST with its body and
-// headers, whatever the status; one to another host, or from https to http,
-// is not followed and is exit 8, naming the status and the host.
+// headers; one to another host, or from https to http, is not followed and is
+// exit 8, naming the status and the host. So is a 303 wherever it leads: it
+// says that the request was handled, so a mutation may have run.
 func HTTPSender(url string, prepare func(*http.Request) error) Sender {
 	return HTTPSenderWith(http.DefaultClient, url, prepare)
 }
@@ -50,7 +51,7 @@ func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request)
 		})}
 		var t try
 		res, err := graphqlclient.NewClient(url, opts...).Do(t.watch(markWritten(ctx)), req.Document, req.Variables)
-		t.done(ctx, refused != nil, err)
+		t.done(ctx, refused != nil || sentAway(err), err)
 		switch {
 		case refused != nil:
 			return nil, refused

@@ -89,6 +89,14 @@ func TestFailedRedirectNamesTheTrueReason(t *testing.T) {
 				got := result{code: code, stderr: errOut.String()}.errLine(t)
 				label := fmt.Sprintf("%s, %d, %s", tc.name, status, way)
 				want := "failed to execute request: " + strings.ReplaceAll(tc.want, "{self}", self)
+				if status == http.StatusSeeOther && way == "HTTPSenderWith" && tc.check == nil && !strings.Contains(tc.want, "the server redirects") && !strings.Contains(tc.want, "scheme") {
+					// J30: a 303 is not followed, wherever it leads.
+					at := want
+					for _, end := range []string{": stopped after 10 redirects", ": EOF", ": dial tcp 127.0.0.1:1: connect: connection refused"} {
+						at = strings.TrimSuffix(at, end)
+					}
+					want = at + ": the server answered 303 with a redirect to this address, which is not followed: a 303 says that the request was handled, and sending it again could run it twice. Change the endpoint to one that answers itself"
+				}
 				if way == "own Send" && strings.Contains(tc.want, "names no http") {
 					want = got.Message // the runner does not know this endpoint: only what is hidden is checked
 				}

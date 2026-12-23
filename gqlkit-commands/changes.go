@@ -66,7 +66,8 @@ func (d *runFlags) unsent(err error, sent *delivery) {
 
 // settle ends a change by its checked answer: n is its document's node and
 // data the server's data, refused the API's error (nil: none). A failure of
-// the server's own (HTTP 5xx, a code that maps to exit 8), an error below
+// the server's own (HTTP 5xx, a code that maps to exit 8), a 303 (which says
+// that the request was handled), an error below
 // the change's own field and an error of one of several changes leave open
 // whether something ran.
 func (d *runFlags) settle(c *call, n *answerNode, resp *Response, data any, refused *Error) {
@@ -74,7 +75,7 @@ func (d *runFlags) settle(c *call, n *answerNode, resp *Response, data any, refu
 		d.ran()
 		return
 	}
-	if resp.Status >= http.StatusInternalServerError || refused.Exit == commandspec.ExitUnavailable {
+	if resp.Status == http.StatusSeeOther || resp.Status >= http.StatusInternalServerError || refused.Exit == commandspec.ExitUnavailable {
 		return
 	}
 	for _, e := range resp.Errors {
@@ -97,7 +98,7 @@ func (n *answerNode) width() int {
 // delivery is what is known of one request's way to the server. An app's
 // Sender may try HTTPSender more than once, or with other means.
 type delivery struct {
-	failed atomic.Bool // a try of HTTPSender ended with nothing written
+	failed atomic.Bool // a try of HTTPSender ended with nothing written, or was sent away
 	maybe  atomic.Bool // a try of HTTPSender may have reached the server
 }
 
@@ -128,8 +129,8 @@ func (t *try) watch(ctx context.Context) context.Context {
 	})
 }
 
-// done notes how the try ended: refused by prepare, answered (err is nil)
-// or failed.
+// done notes how the try ended: refused by prepare or sent away by a
+// redirect (refused), answered (err is nil) or failed.
 func (t *try) done(ctx context.Context, refused bool, err error) {
 	d, ok := ctx.Value(deliveryKey{}).(*delivery)
 	if !ok {
