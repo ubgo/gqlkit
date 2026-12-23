@@ -12,7 +12,7 @@ import (
 
 // limitHelp is the help of the runner's --limit; where it fills a paged
 // command's page-size argument, commandspec.PageSizeHelp says more.
-const limitHelp = "stop after N items"
+const limitHelp = "give the first N items, following the pages"
 
 // pflagString is pflag's type name of a string flag.
 const pflagString = "string"

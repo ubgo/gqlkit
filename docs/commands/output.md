@@ -2,7 +2,7 @@
 
 How a generated command line prints its answers: built-in formats, table columns, the fields it prints, formats of your own (lines, a template, `.env` lines, a Go renderer), and secret answer fields: masked by default, shown on purpose by an export, masked in an agent's mode, kept out of your logs.
 
-You want this page once your app's commands run (see [Getting started](getting-started.md)) and want their output to fit its reader: a table on a terminal, JSON in a pipe, a `.env` file, and no secret on a screen unless asked for.
+Use this page once your app's commands run ([Getting started](getting-started.md)) to fit their output to its reader: a table on a terminal, JSON in a pipe, a `.env` file, and no secret on a screen unless asked for.
 
 Every snippet is a whole function from [`examples/commands/output`](../../examples/commands/output), a small app called `acme-env` that manages a project's variables (some secret) and API tokens against a fake API. Every "Try it" transcript is checked by that example's test.
 
@@ -162,7 +162,7 @@ SIGNING_KEY   ••••••                   true    production
 feature.beta  on                       false   staging
 ```
 
-`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes up shows the selection's first three plain fields; columns a hook set are never cut. A single object is one row (a handler's or `--jq` object of objects: a row per key); `--no-headers` drops the title row. A plain value (a scalar answer, a list of strings) prints alone, one per line, with no title row, so such a command has no `--no-headers`. Columns align by terminal width (CJK, emoji). Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
+`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes up shows the selection's first three plain fields; columns a hook set are never cut. A single object is one row (a handler's or `--jq` object of objects: a row per key); `--no-headers` drops the title row. A plain value (a scalar, a list of strings) prints alone, one per line, untitled, so such a command has no `--no-headers`. Columns align by terminal width (CJK, emoji). Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
 
 ```console
 $ acme-env variable get DB_PASSWORD --project widgets -o table
@@ -181,7 +181,7 @@ When the rows are not the answer itself (a connection's `edges[].node`, a report
 
 ## Step 4 — Choose the fields a command prints
 
-A command asks for its item type's scalar fields and, two levels deep, the scalar fields of the objects it holds, and prints them. `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows the fields it asked for (`""` restores the default). `acme-env` keeps the token out of `token list`:
+A command asks for its item type's scalar fields and, two levels deep, those of the objects it holds, no type twice on the way down (a chain's `next`). `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows its top-level scalar fields (`""` restores the default). `acme-env` keeps the token out of `token list`:
 
 <!-- ds:block id=tokens-82rkm42g -->
 **tokens** · [`examples/commands/output/gen/main.go:144-153`](../../examples/commands/output/gen/main.go#L144-L153)
@@ -510,7 +510,7 @@ log: variable export: answer not logged (sensitive)
 
 - **`Secrets.Fields` names output fields as `Type.field`.** An input field, a missing field or a `When` that is not a Boolean field of the same type fails generation. A field read through an interface counts for the interface and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret.
 - **A condition is skipped where it could be faked.** When two types have a secret field of one name, only one has a `When`, and the other also has a field of the condition's name, or an alias in `--select` puts another field under the condition's name, the field is masked on every row.
-- **`--select` drops the command's columns.** A table run with `--select` shows the fields it asked for, so a hook's computed column or custom titles do not apply to it; set the fields for good with `Model.Select` instead.
+- **`--select` drops the command's columns.** A table run with `--select` shows the top-level scalar fields it asked for (`id user { name }` shows ID), so a hook's columns and titles do not apply; set the fields for good with `Model.Select`.
 - **A hook that changes `MaxColumns`** gets the default columns made again after the hooks.
 - **A misspelt format name fails generation.** `Output.Default`, `CommandOutput.Default` and `Formats` are checked, and `Formats` must include the format of a plain run.
 

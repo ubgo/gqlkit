@@ -176,7 +176,7 @@ func TranslationFlagList(set map[string]FlagSetting) []TranslationFlag {
 		FlagJQ:          "jq expression over the answer",
 		FlagSelect:      "GraphQL selection that replaces the default (commands whose answer has fields)",
 		FlagAll:         "follow every page (paged commands)",
-		FlagLimit:       "stop after N items (paged commands)",
+		FlagLimit:       "give the first N items, following the pages (paged commands)",
 		FlagYes:         "answer yes to confirmations (commands that confirm)",
 		FlagConfirm:     "the value a confirmation asks to be typed back (commands that ask for one)",
 		FlagDryRun:      "print the request, send nothing",

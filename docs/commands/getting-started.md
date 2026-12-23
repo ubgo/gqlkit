@@ -126,7 +126,7 @@ func shape(m *commandgen.Model) error {
 - `Filter`: which root fields become commands. Leave it out and every field does.
 - `Hook`: everything else, in Go. Here: the name and summary `describe` and `llms.txt` show; `id` and `name` taken by position (`acme todo get 1`); a name for `requestHeader`, which has no verb; offset paging for `todos`, so `todo list` gets `--all` and `--limit`; and a confirmation before `todo delete`.
 
-Nothing is paged, confirmed or secret unless a hook says so, and there is no server address or token here: those are the app's (Step 4). Every option and default is in the [generator reference](generator.md).
+Nothing is paged, confirmed or secret unless a hook says so; the server address and token are the app's (Step 4). Every option and default is in the [generator reference](generator.md).
 
 Then add what `gen/main.go` imports:
 
@@ -265,11 +265,11 @@ $ ./acme todo get 1
 }
 ```
 
-The default selection is every scalar field plus object fields two levels deep.
+The default selection is every scalar field plus object fields two levels deep, no type twice on the way down (a todo's `parent`).
 
 ## Step 6 — Send a token
 
-The token comes from `ACME_TOKEN` because that is what `main.go` reads; the runner never sees it. `request-header` shows what arrived:
+The token comes from `ACME_TOKEN`, which `main.go` reads; the runner never sees it. `request-header` shows what arrived:
 
 ```console
 $ ./acme request-header Authorization
@@ -289,7 +289,7 @@ $ ./acme todo create --text "Write the docs" --user-id 1 | cat
 
 The `input` argument (`NewTodo`) was flattened into one flag per field; `--input-json` takes the whole object as a JSON object (anything else is exit 2), `@file` or `-` for stdin. A required field that is an object or a list of objects, or a field inside one, has no flag of its own: help says `--input-json` "must hold" it (`phones[].number` for a field of each list item), and a call without it stops with exit 2 before anything is sent.
 
-`todo delete` asks first because the hook gave it a `Confirm`. Without a terminal and without `--yes`, nothing is sent and the exit code is 10. On a terminal, an error is a short line for people, then the JSON line for programs:
+`todo delete` asks first because the hook gave it a `Confirm`. Without a terminal or `--yes`, nothing is sent and the exit code is 10. On a terminal, an error is a short line for people, then the JSON line for programs:
 
 ```console
 $ ./acme todo delete 3 < /dev/null

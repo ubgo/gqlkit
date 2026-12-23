@@ -282,8 +282,8 @@ A hook pages a command with `m.Page`; the styles and `PagingSpec` are in [Paging
 | Field of `m.Paging` | Default | Meaning |
 |---|---|---|
 | `Relay`, `Cursor`, `Offset` | the [styles](paging.md#styles) table | The names each style is recognised by. |
-| `PageSize` | 100 | What `--all` asks for per page, capped by a command's `Max`. |
-| `MaxItems` | 10000 | Where `--all` stops, with a note on stderr and exit 0. |
+| `PageSize` | 100 | What a paged run asks per page, capped by `Max`. |
+| `MaxItems` | 10000 | Where a run without `--limit` stops: exit 11 (`paging_capped`) when more follow. |
 
 ## Errors
 

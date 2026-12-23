@@ -21,6 +21,8 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `--all` that meets a next cursor the server already gave (`paging_loop`) ends with exit 11, not exit 1, and collected output prints the items read before, as a partial page does; a script that treated exit 1 as "nothing printed" reads exit 11.
 - A run that names a JSON format (`--json`, `-o json`, a command's format flag set to json) or runs in the app's mask mode never prompts, terminal or not: a confirmation is exit 10 and a secret exit 2 naming its `--<flag>-stdin`, as without a terminal. An agent on a pseudo-terminal that passes `--json` no longer hangs at a prompt (blind test 4, E3).
 - A command list and Go registrations that differ end every run with one JSON error line, code `internal`, exit 1, instead of a Go panic with exit 2 (blind test 4, E14).
+- `--limit N` without `--all` gives the first N items, as `--all --limit N` does (pages followed, none asking for more than N; NDJSON in a pipe), instead of one request's page object. A script that wants the page as sent passes the API's own page-size flag (`--first N`). Help, `describe` and `llms.txt` say "the first N items" (blind test 4, E4).
+- A run that reaches `Paging.MaxItems` while more items follow ends with exit 11, code `paging_capped`, after the items print (`Result.Partial` reports it), instead of exit 0 and a note; an explicit `--limit` above the cap raises it for that run instead of being cut silently (blind test 4, E5).
 
 ### Added
 - A confirmation can ask for an argument's value typed back (`Confirm.Match`), for a change a plain yes should not cover: at a terminal the person types the value, anything else cancels with exit 10; `--yes` does not skip it; without a terminal only `--confirm <value>` with the same value runs the command, so a script or an agent must name exactly what it changes. `--confirm` is a translation flag (`FlagConfirm`) on those commands only, renamed, turned off or moved aside by a clash as the others. Help, `describe --json` (the confirmation's `match`) and `llms.txt` say so.
@@ -33,6 +35,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `Ctx.CallAll(name, vars)`: a handler gets every item of a paged generated command through the command's own paging (offset, cursor, page number), as `--all` does, without paging code of its own; the acme example's `todo stats` uses it. `Ctx.Call` sends one request and its docs now say a paged command answers with one page: a handler that counted with it saw only the first page (20 of 25 users) without a hint.
 - `api graphql --var-stdin NAME` reads one variable's value from stdin, the way in for a secret argument (D24).
 - `Result.Partial() error`: the exit-11 error of an answer that is not whole (data with errors, or pages that could not be followed), so a handler that counts the items of `c.CallAll` itself sees a cut list; `c.Print(res)` still returns it.
+- `describe --json` lists `subCodes`: the runner's codes that end with a base exit code (`11`: `paging_loop`, `paging_cut`, `paging_capped`).
 
 ### Changed
 - A paged command without `--all` gives every format (lines, templates, key-value, Go renderers) its items, as `-o table` does; only JSON and YAML print the page object.

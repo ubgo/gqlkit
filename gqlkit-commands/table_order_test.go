@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -28,15 +29,52 @@ func TestTableColumnsFollowTheSelection(t *testing.T) {
 		{"products", `[{"id":"p_1","priceCents":100,"title":"Sprocket"}]`, []string{"product", "list", "-o", "table", "--select", "title priceCents id"}, "TITLE PRICE CENTS ID"},
 		{"orders", `{"edges":[{"node":{"id":"o_1","number":"#1","total":12.5}}],"pageInfo":{"endCursor":null,"hasNextPage":false}}`, []string{"order", "list", "-o", "table", "--select", "total number id"}, "TOTAL NUMBER ID"},
 	} {
-		e.fake.on(tc.field, tc.answer)
-		r := e.run("", tc.args...)
-		if r.code != 0 {
-			t.Errorf("%v: exit %d %s", tc.args, r.code, r.stderr)
-			continue
-		}
-		header, _, _ := strings.Cut(r.stdout, "\n")
-		if got := strings.Join(strings.Fields(header), " "); got != tc.header {
-			t.Errorf("%v: header %q, want %q\n%s", tc.args, got, tc.header, r.stdout)
-		}
+		checkHeader(t, e, tc.field, tc.answer, tc.header, tc.args...)
+	}
+}
+
+// Blind test 4, E15: output.md said a table run with --select "shows the
+// fields it asked for", but `-o table --select 'id user { name }'`
+// printed only the ID column. A table's columns are the top-level scalar
+// fields of the selection, as default columns are; an object field asked
+// for in --select is no column, on a single object, a list and a paged
+// list alike, and the page says so.
+func TestTableSelectShowsTopLevelScalars(t *testing.T) {
+	t.Parallel()
+	e := shopEnv(t)
+	e.tty = [3]bool{false, true, false}
+	for _, tc := range []struct {
+		field, answer string
+		args          []string
+		header        string
+	}{
+		{"order", `{"id":"o_1","customer":{"name":"Alice"}}`, []string{"order", "get", "o_1", "-o", "table", "--select", "id customer { name }"}, "ID"},
+		{"order", `{"customer":{"name":"Alice"},"number":"#1"}`, []string{"order", "get", "o_1", "-o", "table", "--select", "customer { name } number"}, "NUMBER"},
+		{"orders", `{"edges":[{"node":{"id":"o_1","customer":{"name":"Alice"},"total":1}}],"pageInfo":{"endCursor":null,"hasNextPage":false}}`, []string{"order", "list", "-o", "table", "--select", "id customer { name } total"}, "ID TOTAL"},
+	} {
+		checkHeader(t, e, tc.field, tc.answer, tc.header, tc.args...)
+	}
+	b, err := os.ReadFile("../docs/commands/output.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page := string(b); strings.Contains(page, "shows the fields it asked for") || !strings.Contains(page, "top-level scalar fields") {
+		t.Error("output.md does not say a table with --select shows the top-level scalar fields")
+	}
+}
+
+// checkHeader answers field with answer, runs args and checks the
+// table's header row.
+func checkHeader(t *testing.T, e *env, field, answer, header string, args ...string) {
+	t.Helper()
+	e.fake.on(field, answer)
+	r := e.run("", args...)
+	if r.code != 0 {
+		t.Errorf("%v: exit %d %s", args, r.code, r.stderr)
+		return
+	}
+	head, _, _ := strings.Cut(r.stdout, "\n")
+	if got := strings.Join(strings.Fields(head), " "); got != header {
+		t.Errorf("%v: header %q, want %q\n%s", args, got, header, r.stdout)
 	}
 }

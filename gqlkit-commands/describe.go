@@ -2,6 +2,9 @@ package commands
 
 import (
 	"io"
+	"maps"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -57,7 +60,7 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 		out.Set("app", l.App.Name)
 		out.Set("version", inv.app.opts.Version)
 		out.Set("command", one)
-		out.Set("exitCodes", inv.exitCodes())
+		inv.setExitCodes(out)
 		return inv.describeWrite(out, asJSON)
 	}
 	out := newObject()
@@ -92,7 +95,7 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 		cmds = append(cmds, inv.describeOne(c))
 	}
 	out.Set("commands", cmds)
-	out.Set("exitCodes", inv.exitCodes())
+	inv.setExitCodes(out)
 	return inv.describeWrite(out, asJSON)
 }
 
@@ -373,6 +376,22 @@ func (inv *invocation) exitCodes() *output.Object {
 	o := newObject()
 	for _, e := range commandspec.ExitCodes(inv.list) {
 		o.Set(e[0], e[1])
+	}
+	return o
+}
+
+// setExitCodes sets describe's exitCodes and subCodes.
+func (inv *invocation) setExitCodes(out *output.Object) {
+	out.Set("exitCodes", inv.exitCodes())
+	out.Set("subCodes", exitSubCodes())
+}
+
+// exitSubCodes are the runner's codes that end with a base exit code
+// beside its name, by exit code (commandspec.ExitSubCodes).
+func exitSubCodes() *output.Object {
+	o := newObject()
+	for _, n := range slices.Sorted(maps.Keys(commandspec.ExitSubCodes)) {
+		o.Set(strconv.Itoa(n), commandspec.ExitSubCodes[n])
 	}
 	return o
 }

@@ -103,8 +103,8 @@ func TestTryIt(t *testing.T) {
 	cases := map[string]tryIt{
 		// Step 2: Relay, the page size capped by Max.
 		"relay one request": {
-			args: []string{"product", "list", "--limit", "3"}, lines: 1,
-			stdout:   `{"nodes":[{"id":"p1","priceCents":525,"title":"Widget 1"},{"id":"p2","priceCents":550,"title":"Widget 2"},{"id":"p3","priceCents":575,"title":"Widget 3"}],"pageInfo":{"endCursor":"p3","hasNextPage":true}}` + "\n",
+			args: []string{"product", "list", "--limit", "3"}, lines: 3,
+			stdout:   `{"id":"p1","priceCents":525,"title":"Widget 1"}` + "\n" + `{"id":"p2","priceCents":550,"title":"Widget 2"}` + "\n" + `{"id":"p3","priceCents":575,"title":"Widget 3"}` + "\n",
 			requests: []string{"products first=3"},
 		},
 		"relay limit above max": {
@@ -112,8 +112,8 @@ func TestTryIt(t *testing.T) {
 			requests: []string{"products first=250", "products after=p250 first=50"},
 		},
 		"relay all stops at MaxItems": {
-			args: []string{"product", "list", "--all"}, lines: 1000,
-			stderr:   "stopped at 1000 items, the most one run collects; pass --limit to choose a lower stop\n",
+			args: []string{"product", "list", "--all"}, exit: 11, lines: 1000,
+			stderr:   `{"code":"paging_capped","message":"product list: stopped at 1000 items, the most one run collects, and more items follow; pass --limit N to read up to N items","exit":11}` + "\n",
 			requests: []string{"products first=250", "products after=p250 first=250", "products after=p500 first=250", "products after=p750 first=250"},
 		},
 		"relay all from a cursor": {

@@ -228,6 +228,10 @@ const (
 	// read them (no next cursor, an empty page, fewer total pages than an
 	// earlier page said). Exit 11: the items read before print.
 	CodePagingCut = "paging_cut"
+	// CodePagingCapped: the run reached the list's Paging.MaxItems stop
+	// while more items follow (exit 11: the items read print). An explicit
+	// --limit sets the stop instead.
+	CodePagingCapped = "paging_capped"
 )
 
 // ExitNames names every base exit code, as printed by describe and llms.txt.
@@ -246,6 +250,13 @@ var ExitNames = map[int]string{
 	ExitPartial:              CodePartial,
 	ExitOutputFailed:         CodeOutputFailed,
 	ExitInterrupted:          CodeInterrupted,
+}
+
+// ExitSubCodes are the runner's own codes that end with a base exit code
+// beside its name, as describe ("subCodes") and llms.txt list them: the
+// paging stops of exit 11, whose items read print.
+var ExitSubCodes = map[int][]string{
+	ExitPartial: {CodePagingLoop, CodePagingCut, CodePagingCapped},
 }
 
 // Translation flag names: the only flags the runner adds to a generated

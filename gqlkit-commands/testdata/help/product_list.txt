@@ -11,7 +11,7 @@ Flags:
   -h, --help            help for list
       --jq string       jq expression over the answer
       --json            compact JSON (same as -o json)
-      --limit int       stop after N items
+      --limit int       give the first N items, following the pages
       --no-headers      tables without a header row
   -o, --output string   output format: json, table, yaml
       --query string    A search filter.

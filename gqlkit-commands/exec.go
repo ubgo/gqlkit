@@ -184,25 +184,18 @@ func (inv *invocation) sendGenerated(p *admitted, mayStream bool) (*Result, erro
 	return inv.fetch(p.c, p.cl, p.paged)
 }
 
-// pages reports whether a run of c pages (--all, or a --limit one request
-// cannot hold); --all on a command that is not paged is a usage error.
-// A --limit one request holds goes into the page-size argument.
-func (inv *invocation) pages(c *commandspec.Command, cl *call) (bool, error) {
+// pages reports whether a run of c pages: --all, or --limit N, which
+// follows the pages until N items as --all --limit N does (its pages never
+// ask for more than N). --all on a command that is not paged is a usage
+// error.
+func (inv *invocation) pages(c *commandspec.Command, _ *call) (bool, error) {
 	if inv.g.all {
 		if c.Paging == nil {
 			return false, usage("%s is not paged; %s applies to paged list commands", specText(c.Name), specText(inv.flagName(commandspec.FlagAll)))
 		}
 		return true, nil
 	}
-	if inv.needsPager(c, cl.vars) {
-		return true, nil
-	}
-	if inv.g.limit > 0 && c.Paging != nil && c.Paging.Limit != "" {
-		if a := c.Arg(c.Paging.Limit); a != nil {
-			setVar(cl.vars, a, inv.g.limit)
-		}
-	}
-	return false, nil
+	return inv.g.limit > 0 && c.Paging != nil, nil
 }
 
 // dryRunCall prints the request a run sends first: for a paged run the

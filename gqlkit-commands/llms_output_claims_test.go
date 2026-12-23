@@ -78,7 +78,7 @@ func TestLlmsOutputClaimsMatchPipedRuns(t *testing.T) {
 		if r.code != 0 || strings.Count(strings.TrimSpace(r.stdout), "\n") != 1 {
 			t.Fatalf("--all piped is not one object per line (exit %d): %q", r.code, r.stdout)
 		}
-		if page := e.run("", "describe", "--llms").stdout; !strings.Contains(page, "lists with --all are one JSON object per line") {
+		if page := e.run("", "describe", "--llms").stdout; !strings.Contains(page, "lists with --all or --limit are one JSON object per line") {
 			t.Errorf("llms.txt does not say --all streams:\n%s", page)
 		}
 	})

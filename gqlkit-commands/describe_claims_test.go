@@ -61,7 +61,7 @@ func TestPageSizeLimitDescribed(t *testing.T) {
 				t.Errorf("help of %s does not say %q:\n%s", tc.flag, tc.want, h.stdout)
 			}
 			page := llmsSection(e.run("", "describe", "--llms").stdout, "acme", "row list")
-			for _, w := range []string{"- `" + tc.flag + "` int, " + tc.want, tc.flag + " N is the page size and stops after N items"} {
+			for _, w := range []string{"- `" + tc.flag + "` int, " + tc.want, tc.flag + " N is the page size and gives the first N items"} {
 				if !strings.Contains(page, w) {
 					t.Errorf("llms.txt section does not say %q:\n%s", w, page)
 				}
@@ -101,7 +101,7 @@ func TestPageSizeKeepsItsFlagWhereLimitIsOff(t *testing.T) {
 		if dryVar(t, r, "limit") != float64(5) {
 			t.Errorf("%s: --limit 5 did not send the page size 5: %s", name, r.stdout)
 		}
-		if d := e.run("", "describe", "row", "list", "--json"); !strings.Contains(d.stdout, `"flag":"limit","arg":"limit"`) || strings.Contains(d.stdout, "stop after N items") {
+		if d := e.run("", "describe", "row", "list", "--json"); !strings.Contains(d.stdout, `"flag":"limit","arg":"limit"`) || strings.Contains(d.stdout, limitHelp) {
 			t.Errorf("%s: describe does not show the argument's own --limit:\n%s", name, d.stdout)
 		}
 	}

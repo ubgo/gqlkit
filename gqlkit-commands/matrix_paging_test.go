@@ -105,13 +105,13 @@ func (c pagingCase) want() []int {
 	switch {
 	case c.size > 0:
 		page = c.size
-	case c.all, c.limit > 0 && c.max > 0 && c.limit > c.max:
+	case c.all, c.limit > 0:
+		// --limit N pages as --all --limit N does: pages of the list's
+		// size, none bigger than N.
 		page = capped(matrixPageSize)
 		if c.limit > 0 {
 			page = min(page, c.limit)
 		}
-	case c.limit > 0:
-		page = c.limit
 	}
 	from := 0
 	if c.at {

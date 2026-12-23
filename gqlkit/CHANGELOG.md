@@ -27,6 +27,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `List.Inputs` holds each input object type the commands' arguments reach, with its fields (`InputType`, `InputField`: type, kind, an enum's values); `pkg/commandgen` fills it from the schema after the hooks, so the runner checks an input object's JSON at every field and depth (blind test 4, E2). `NamedType` gives a GraphQL type's name.
 - `pkg/commandspec`: `Clone` deep-copies a list (Go functions shared); the runner's `Mount` works on a clone (blind test 4, E8).
 - `pkg/commandspec`: `Command.NoArg` ("no argument id; the command has widgetId, verbose"), and `ChoicesNote`, `ShownChoices` and `MaxChoicesShown`, which cap a "one of" note (blind test 4, E15).
+- `pkg/commandspec`: `CodePagingCapped` (`paging_capped`, exit 11) and `ExitSubCodes`, the runner's codes under each base exit code; `llms.txt` lists them beside exit 11.
 
 ### Changed
 - `pkg/commandgen`: `Model.Positional` keeps the argument's flag (a second way in, shown in help, describe and `llms.txt`); a list generated before keeps its old behaviour until regenerated.
@@ -46,6 +47,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `llms.txt` says the commands never prompt without a terminal or with JSON output, as the runner now does (blind test 4, E3).
 - `pkg/commandspec`: an enum argument's or a custom flag's "one of" note in help, `describe` and `llms.txt` names at most 12 values and counts the rest (`one of V0|V1|...|V11|... (588 more; shell completion or describe --json lists them all)`); a 600-value enum was a 2,922-character line. `describe --json` and completion still list every value (blind test 4, E15).
 - `pkg/commandgen`: `m.Positional`, `m.Fill`, `m.Page` and `Confirm.Match` given an argument the command does not have (renamed in the schema) name the arguments it has (`Positional widget get: no argument id; the command has widgetId, verbose`); `Positional` of an argument a `Fill` or resolver set says so. It said `"id" is not an argument that takes a flag` (blind test 4, E15).
+- `pkg/commandspec`: `llms.txt` says `--limit N` gives the first N items (pages followed), what a paged command prints with and without `--all` or `--limit`, and names `Paging.MaxItems` with its exit 11, so a count of that many reads as "at least" (blind test 4, E4, E5).
 
 ### Fixed
 - `pkg/commandgen`: `Arg.Needs` and the secret-field hints stop at 64 paths, so input objects that reach one type twice, nested deep, no longer run generation out of memory.
@@ -59,6 +61,8 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `llms.txt` names a command's own format flag with its short form and formats, and a clash-renamed runner flag's short form (`--cli-output` (-o)).
 - `pkg/commandgen`: `Arg.Needs` leaves out an object a required field flag below it already sends (`input.from` with `--input-from-name` at `Flatten` 2), so help, describe, `llms.txt` and the summary no longer say only `--input-json` gives it.
 - `pkg/commandgen`: the summary's "not paged" part lists queries only; a mutation answering a list was listed.
+- `pkg/commandgen`: a Relay command's default selection keeps the connection's own fields (`totalCount`) beside `pageInfo`, as the other paging styles do (blind test 4, E6).
+- `pkg/commandspec`: `llms.txt` gives an added command's positional words (`CustomSpec.Positional`) and its `MoreArgs` or `Passthrough` tail a line each, as a generated command's arguments have (blind test 4, E15).
 
 ## [0.14.4] — 2026-12-23
 

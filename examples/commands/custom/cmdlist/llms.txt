@@ -15,7 +15,7 @@ Every command under Commands takes each flag below where its note says (no note:
 - `--jq`: jq expression over the answer
 - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
 - `--all`: follow every page (paged commands)
-- `--limit`: stop after N items (paged commands)
+- `--limit`: give the first N items, following the pages (paged commands)
 - `-y, --yes`: answer yes to confirmations (every command; does nothing where nothing asks)
   - the app's own commands are not known when this page is generated: `widgets describe --llms` names any that take it otherwise
 - `-n, --dry-run`: print the request, send nothing
@@ -39,6 +39,7 @@ Shared settings, filled from (first wins): flag, the app's own settings, default
 
 Run a program with WIDGETS_WORKSPACE and WIDGETS_PROJECT set
 
+- `-- ARGS...` (any more words, passed on as given)
 - `--project` value project
 - `--workspace` value workspaceId
 
@@ -64,6 +65,7 @@ Delete a widget.
 
 Exit 0 when the widget exists, 5 when it does not; print nothing
 
+- `ID` (position 1)
 - `--workspace` value workspaceId
 
 Scoped runner flags here: `--no-headers`.
@@ -101,6 +103,7 @@ Scoped runner flags here: `--select`, `--no-headers`.
 
 Set a new signing key on a widget, asking first
 
+- `ID` (position 1)
 - `--key-stdin` (bool): read the new key from stdin
 - `--workspace` value workspaceId
 
@@ -140,9 +143,9 @@ Scoped runner flags here: `--no-headers`.
 
 ## Output
 
-- Piped: compact JSON of the answer; lists with --all are one JSON object per line (with --jq, one list).
+- Piped: compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
 - --output FORMAT: json, table, yaml.
-- --jq EXPR runs once over the answer (with --all, the list of every item), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+- --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
 
 ## Errors and exit codes
 
@@ -159,6 +162,6 @@ An error is one JSON line on stderr: {"code","message","exit","path","requestId"
 - 8: unavailable
 - 9: schema_mismatch
 - 10: confirmation_required
-- 11: partial
+- 11: partial (also paging_loop, paging_cut, paging_capped)
 - 12: output_failed
 - 130: interrupted

@@ -111,7 +111,7 @@ func TestYesEverywhereReachesTheWholeTree(t *testing.T) {
 var runnerUsage = map[string]string{
 	commandspec.FlagOutput: "output format: ", commandspec.FlagJSON: "compact JSON (same as -o json)",
 	commandspec.FlagJQ: "jq expression over the answer", commandspec.FlagSelect: "GraphQL selection that replaces the default",
-	commandspec.FlagAll: "follow every page", commandspec.FlagLimit: "stop after N items",
+	commandspec.FlagAll: "follow every page", commandspec.FlagLimit: "give the first N items",
 	commandspec.FlagYes: "answer yes to confirmations", commandspec.FlagDryRun: "print the request and send nothing",
 	commandspec.FlagShowSecrets: "print secret fields unmasked", commandspec.FlagNoHeaders: "tables without a header row",
 }

@@ -84,9 +84,9 @@ func TestReplacedCommandCallPages(t *testing.T) {
 	if r := e.run("", "item", "list", "--all", "--json"); r.code != 0 || ids(t, r.stdout) != "a b" {
 		t.Errorf("--all through Call: exit %d %q %s", r.code, r.stdout, r.stderr)
 	}
-	// One request holds --limit 1: the page as the generated command
-	// prints it, asked with first: 1.
-	if r := e.run("", "item", "list", "--limit", "1", "--json"); r.code != 0 || r.stdout != `{"items":[{"id":"a"}],"next":"c2"}`+"\n" {
+	// --limit 1 gives one item, as the generated command does, asked
+	// with first: 1.
+	if r := e.run("", "item", "list", "--limit", "1", "--json"); r.code != 0 || r.stdout != `[{"id":"a"}]`+"\n" {
 		t.Errorf("--limit 1 through Call: exit %d %q", r.code, r.stdout)
 	}
 	reqs := e.fake.requests()

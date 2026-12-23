@@ -158,7 +158,7 @@ func TestEveryCommandEveryOutput(t *testing.T) {
 			host, sent := countingMockapi(t)
 			s := newShell(t, host)
 			r := s.run(c.stdin, append(slices.Clone(c.args), "-o", "json")...)
-			if r.code != 0 || !json.Valid([]byte(r.stdout)) {
+			if r.code != 0 || !validJSONLines(r.stdout) {
 				t.Fatalf("-o json: %d %q %s", r.code, r.stdout, r.stderr)
 			}
 			r = s.run(c.stdin, append(slices.Clone(c.args), "-o", "table")...)
@@ -265,4 +265,18 @@ func TestExitCodes(t *testing.T) {
 			t.Errorf("exit %d has no row", code)
 		}
 	}
+}
+
+// validJSONLines reports whether out is one JSON value, or one per line as
+// a paged run (--limit, --all) prints its items in a pipe.
+func validJSONLines(out string) bool {
+	if json.Valid([]byte(out)) {
+		return true
+	}
+	for line := range strings.Lines(strings.TrimSpace(out)) {
+		if !json.Valid([]byte(line)) {
+			return false
+		}
+	}
+	return out != ""
 }

@@ -15,7 +15,7 @@ Every command under Commands takes each flag below where its note says (no note:
 - `--jq`: jq expression over the answer
 - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
 - `--all`: follow every page (paged commands)
-- `--limit`: stop after N items (paged commands)
+- `--limit`: give the first N items, following the pages (paged commands)
 - `-y, --yes`: answer yes to confirmations (commands that confirm)
 - `--dry-run`: print the request, send nothing
 - `--show-secrets`: print secret fields unmasked (commands with secret fields)
@@ -49,7 +49,7 @@ List gadget results
 - `--limit` int, page size and stop: API argument limit
 - `--cursor` string
 
-Paged: --all follows every page, --limit N is the page size and stops after N items.
+Paged: --all follows every page, --limit N is the page size and gives the first N items.
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -213,9 +213,10 @@ Scoped runner flags here: `--show-secrets`, `--no-headers`.
 
 ## Output
 
-- Piped (or --json): compact JSON of the answer; lists with --all are one JSON object per line (with --jq, one list).
+- Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
 - --output FORMAT: json, table, yaml.
-- --jq EXPR runs once over the answer (with --all, the list of every item), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+- --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+- A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --limit N above 10000 reads N.
 - Secret fields are masked (••••••) unless --show-secrets is given.
 
 ## Errors and exit codes
@@ -233,6 +234,6 @@ An error is one JSON line on stderr: {"code","message","exit","path","requestId"
 - 8: unavailable
 - 9: schema_mismatch
 - 10: confirmation_required
-- 11: partial
+- 11: partial (also paging_loop, paging_cut, paging_capped)
 - 12: output_failed
 - 130: interrupted

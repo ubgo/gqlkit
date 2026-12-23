@@ -79,7 +79,9 @@ func (g *generator) relayShape(cmd *commandspec.Command, f *ast.FieldDefinition,
 	if first == "" || after == "" {
 		return nil
 	}
-	pageInfoSel := r.PageInfo + " { " + r.HasNext + " " + r.End + " }"
+	// The connection's own fields (totalCount) go beside the items and
+	// pageInfo, as on a connection that is not paged.
+	pageInfoSel := strings.TrimSpace(r.PageInfo + " { " + r.HasNext + " " + r.End + " } " + g.otherLeaves(def, r.PageInfo))
 	for _, it := range r.Items {
 		spec := commandspec.PagingSpec{
 			Style: commandspec.PagingRelay, Limit: first, Cursor: after,
@@ -328,14 +330,15 @@ func (g *generator) listField(def *ast.Definition, name string) (string, *ast.De
 	return "", nil
 }
 
-// otherLeaves is what a page type holds beside the items list: its scalar
-// fields, and each single object field (a page { total } or pageInfo) with
-// its own scalar fields, so a count or total the API puts in a nested
-// object is in the answer, not only in --select.
-func (g *generator) otherLeaves(def *ast.Definition, skip string) string {
+// otherLeaves is what a page type holds beside the items list (and the
+// other fields skip names): its scalar fields, and each single object
+// field (a page { total } or pageInfo) with its own scalar fields, so a
+// count or total the API puts in a nested object is in the answer, not
+// only in --select.
+func (g *generator) otherLeaves(def *ast.Definition, skip ...string) string {
 	var out []string
 	for _, fd := range g.selectable(def) {
-		if fd.Name == skip {
+		if slices.Contains(skip, fd.Name) {
 			continue
 		}
 		d := g.schema.Types[fd.Type.Name()]
