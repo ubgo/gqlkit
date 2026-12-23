@@ -4,9 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"strings"
 
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -19,9 +17,11 @@ const (
 	PhaseAfter
 )
 
-// HookCtx is what a hook sees. A before hook runs ahead of the app's Send: it
-// may change Variables (other than redacted secret ones, which stay
-// as they are unless it was registered with NeedsSecrets). Document is for
+// HookCtx is what a hook sees. A before hook runs ahead of the app's Send, and
+// what it leaves in Variables is what is sent: it may change, add and remove
+// them, and set another map. A secret is "[redacted]" unless the hook was
+// registered with NeedsSecrets: where it leaves that place, the real value is
+// sent whatever it wrote there. Document is for
 // reading, its secrets redacted the same way. An after hook runs on the
 // server's answer once its shape was checked: Data may be replaced (fields
 // added, dropped or reshaped) and Errors read. A field it adds under a
@@ -53,35 +53,28 @@ func (inv *invocation) hooksFor(refs []commandspec.HookRef, command string) []ho
 }
 
 // runBeforeHooks runs the before hooks of a call on a copy of its
-// variables and keeps their changes, except to a secret the hook did not
-// see (it got [redacted]): that one keeps its real value, at the top
-// level, inside an input object or in a list's items. A hook without
+// variables, which are then what the hook left (hiddenVars). A hook without
 // NeedsSecrets sees the document and the variables as --dry-run shows them
-// (shownDocument, shownVars).
+// (shownDocument, shown).
 func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.Before, c.command) {
 		hc := &HookCtx{Phase: PhaseBefore, Command: c.command, Document: c.doc, Variables: redactVars(*vars, nil)}
-		var byValue [][]any
+		var hidden *hiddenVars
 		if !reg.secrets {
-			hc.Document = inv.shownDocument(c.doc)
-			hc.Variables, byValue = inv.shownVars(*vars, c.secretVars)
+			hc.Document, hc.Variables = inv.shownDocument(c.doc), inv.shown(*vars, c.secretVars)
+			hidden = hideVars(*vars, hc.Variables)
 		}
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)
 		}
-		next := redactVars(*vars, nil)
-		for k, x := range hc.Variables {
-			next[k] = output.Clone(x)
+		if hidden == nil {
+			*vars = redactVars(hc.Variables, nil)
+			continue
 		}
-		if !reg.secrets {
-			for name := range c.secretVars {
-				keepHidden(*vars, next, strings.Split(name, "."))
-			}
-			for _, at := range byValue {
-				putBack(*vars, next, at)
-			}
+		*vars = hidden.back(hc.Variables)
+		if hidden.lost {
+			return failure(commandspec.CodeHook, commandspec.ExitAPIError, "a before hook left %s where it stands for no secret of the request; nothing was sent (a hook that moves secrets needs commands.NeedsSecrets)", specText(redacted))
 		}
-		*vars = next
 	}
 	return nil
 }

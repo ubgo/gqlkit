@@ -57,39 +57,38 @@ func (s secretVars) names() map[string]bool {
 	return out
 }
 
-// shownVars is vars as --dry-run and a hook without NeedsSecrets see
-// them: the secret variables by name (redactVars) and every value the
-// run knows is secret replaced. byValue are the places replaced for
-// their value, which runBeforeHooks gives back their real value.
-func (inv *invocation) shownVars(vars map[string]any, names map[string]bool) (shown map[string]any, byValue [][]any) {
-	shown = redactVars(vars, names)
+// shown is vars as --dry-run and a hook without NeedsSecrets see them: the
+// secret variables by name (redactVars) and every value the run knows is
+// secret replaced. A before hook's places get their real value back
+// (hiddenVars).
+func (inv *invocation) shown(vars map[string]any, names map[string]bool) map[string]any {
+	shown := redactVars(vars, names)
 	known := inv.knownSecrets()
 	if len(known) == 0 {
-		return shown, nil
+		return shown
 	}
-	var walk func(v any, at []any) any
-	walk = func(v any, at []any) any {
+	var walk func(v any) any
+	walk = func(v any) any {
 		switch x := v.(type) {
 		case map[string]any:
 			for k, item := range x {
-				x[k] = walk(item, append(append([]any{}, at...), k))
+				x[k] = walk(item)
 			}
 		case []any:
 			for i, item := range x {
-				x[i] = walk(item, append(append([]any{}, at...), i))
+				x[i] = walk(item)
 			}
 		case string:
 			if known.in(x) {
-				byValue = append(byValue, at)
 				return redacted
 			}
 		}
 		return v
 	}
 	for k, v := range shown {
-		shown[k] = walk(v, []any{k})
+		shown[k] = walk(v)
 	}
-	return shown, byValue
+	return shown
 }
 
 // secretSet are the values the run knows as secret, each as it was read
@@ -129,12 +128,6 @@ func (s secretSet) cut(text string) string {
 	return strings.ReplaceAll(newHider(s, nil).hide(text), notShown, redacted)
 }
 
-// shown is shownVars without the places.
-func (inv *invocation) shown(vars map[string]any, names map[string]bool) map[string]any {
-	out, _ := inv.shownVars(vars, names)
-	return out
-}
-
 // redactVars copies variables with the secret ones replaced. Keys of
 // secret are argument names: "value", or "input.password" inside an input
 // object variable, at any depth and in every item of a list on the way.
@@ -166,78 +159,6 @@ func hideAt(v any, path []string) {
 			return
 		}
 		hideAt(x[path[0]], path[1:])
-	}
-}
-
-// keepHidden gives back, in next (the variables after a before hook), the
-// real value of each place hidden from the hook by name: it saw
-// [redacted], so what it left there is no change. A secret it made up
-// where none was given is dropped.
-func keepHidden(given, next any, path []string) {
-	if items, ok := next.([]any); ok {
-		was, _ := given.([]any)
-		for i, item := range items {
-			var g any
-			if i < len(was) {
-				g = was[i]
-			}
-			keepHidden(g, item, path)
-		}
-		return
-	}
-	n, ok := next.(map[string]any)
-	if !ok {
-		return
-	}
-	g, _ := given.(map[string]any)
-	k := path[0]
-	if len(path) > 1 {
-		keepHidden(g[k], n[k], path[1:])
-		return
-	}
-	v, wasGiven := g[k]
-	_, there := n[k]
-	switch {
-	case wasGiven && there:
-		n[k] = output.Clone(v)
-	case !wasGiven:
-		delete(n, k)
-	}
-}
-
-// putBack gives back the real value at one place hidden for its value
-// (shownVars), where the hook kept that place.
-func putBack(given, next map[string]any, at []any) {
-	var g, n any = given, next
-	for i, step := range at {
-		last := i == len(at)-1
-		switch k := step.(type) {
-		case string:
-			gm, ok1 := g.(map[string]any)
-			nm, ok2 := n.(map[string]any)
-			if !ok1 || !ok2 {
-				return
-			}
-			if _, there := nm[k]; !there {
-				return
-			}
-			if last {
-				nm[k] = output.Clone(gm[k])
-				return
-			}
-			g, n = gm[k], nm[k]
-		case int:
-			gl, ok1 := g.([]any)
-			nl, ok2 := n.([]any)
-			if !ok1 || !ok2 || k >= len(gl) || k >= len(nl) {
-				return
-			}
-			if last {
-				nl[k] = output.Clone(gl[k])
-				return
-			}
-			g, n = gl[k], nl[k]
-		}
 	}
 }
 

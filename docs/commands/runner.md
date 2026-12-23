@@ -215,7 +215,7 @@ $ widgets exec --project docs -n -- make deploy
 ```
 <!-- /ds:block hash=bb61fa -->
 
-The dry run prints the stand-in `$fallback:workspaceId`: a dry run sends no lookup, so the value a real run would find is not known.
+`$fallback:workspaceId` stands for the value a real run finds: a dry run sends no lookup.
 
 ## Replace a generated command
 
@@ -324,7 +324,7 @@ A hook runs before each request reaches `Send`, or after each answer, for the co
 
 ### Step 6 — Look at every request before it is sent
 
-`audit` prints each request's command and variables on stderr when `WIDGETS_AUDIT=1`. A hook sees a copy of the variables with secret ones as `[redacted]`:
+`audit` prints each request's command and variables on stderr when `WIDGETS_AUDIT=1`, secrets as `[redacted]`:
 
 <!-- ds:block id=custom-audit-592k85gm -->
 **audit** · [`examples/commands/custom/hooks.go:21-33`](../../examples/commands/custom/hooks.go#L21-L33)
@@ -428,11 +428,11 @@ A hook sees (`*commands.HookCtx`):
 | `Phase` | `commands.PhaseBefore` or `commands.PhaseAfter`. |
 | `Command` | The command's name (`widget list`), or `lookup` / `resolve <key>`. |
 | `Document` | The GraphQL document. |
-| `Variables` | A copy with secret ones as `[redacted]` (real with `NeedsSecrets`); a before hook's changes to the others are sent. |
+| `Variables` | A copy with secret ones as `[redacted]` (real with `NeedsSecrets`). What a before hook leaves is sent, removals and a new map included; a `[redacted]` it leaves in place is sent as the secret, whatever it writes there. |
 | `Data` | After: the answer's `data`; replace it to change what is printed. A secret is a string `[redacted:1]`..., the real value again where the hook leaves it. |
 | `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. |
 
-A hook sees no headers or token: they are the sender's. A before hook runs for every page and every lookup, and not in a dry run.
+No hook sees headers or tokens: they are the sender's. A before hook runs for every page and lookup, not in a dry run.
 
 ## Format: a Go renderer
 
