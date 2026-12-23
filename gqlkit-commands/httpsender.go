@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -39,11 +41,40 @@ func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request)
 	return func(ctx context.Context, _ *cobra.Command, req Request) (*Response, error) {
 		res, err := c.Do(ctx, req.Document, req.Variables)
 		if res == nil {
-			return nil, err
+			return nil, endpointHidden(err)
 		}
 		return senderResponse(res, err)
 	}
 }
+
+// endpointHidden is a transport error with the endpoint said as its host
+// and path only: Go's error quotes the whole URL, and its query string
+// (some APIs take a key there), user info and fragment may hold a
+// secret. A URL that does not parse is not shown at all. The error still
+// unwraps to the same causes (a deadline stays a deadline).
+func endpointHidden(err error) error {
+	var ue *url.Error
+	if !errors.As(err, &ue) {
+		return err
+	}
+	where := "(the endpoint, not shown)"
+	if u, perr := url.Parse(ue.URL); perr == nil && u.Host != "" {
+		where = u.Host + u.Path
+	}
+	msg := strings.ReplaceAll(err.Error(), strconv.Quote(ue.URL), strconv.Quote(where))
+	msg = strings.ReplaceAll(msg, ue.URL, where)
+	return &transportError{msg: msg, err: err}
+}
+
+// transportError is a Sender's transport failure with its text made safe
+// (endpointHidden); it unwraps to the original error.
+type transportError struct {
+	msg string
+	err error
+}
+
+func (e *transportError) Error() string { return e.msg }
+func (e *transportError) Unwrap() error { return e.err }
 
 // senderResponse is the runner's view of an answer; err is what the client
 // made of a body that is not GraphQL.
