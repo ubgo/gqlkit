@@ -30,6 +30,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A bare group takes its list command's own flags; a group of only hidden commands is hidden; `help <unknown>` is exit 2 with the JSON error line.
 - `--all --dry-run` shows the first page's real variables; `Ctx.Call` of a replaced command pages and limits; a wrapper sees the items under `--all`; after hooks see the variables that were sent.
 - `Mount` refuses flag settings that cannot be mounted as written, and a page-size argument filled by `--limit` where that flag is off.
+- Two inputs that read stdin in one run (a `--<flag>-stdin`, or `-` for a JSON, input-object or file argument, as a flag or a word) are exit 2 "both read stdin" before stdin is read; before, `--input-json -` parsed what `--password-stdin` was meant to read and its error quoted the secret's first character. JSON that does not parse is named by flag and byte offset, never quoted.
 
 ## [0.1.2] — 2026-12-23
 

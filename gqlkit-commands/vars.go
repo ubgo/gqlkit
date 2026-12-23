@@ -78,6 +78,11 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	if err := inv.refuseSecretsInArgv(fs, c, preset); err != nil {
 		return nil, nil, err
 	}
+	// Two inputs that read stdin are refused before either reads it, so
+	// the error never depends on (or shows) what stdin holds.
+	if err := refuseTwoStdinReaders(fs, c, positional, args, preset); err != nil {
+		return nil, nil, err
+	}
 
 	// Whole-object flags first, so field flags override their fields.
 	ordered := slices.Clone(c.Args)
@@ -430,7 +435,7 @@ func (inv *invocation) parse(a *commandspec.Arg, s string) (any, bool, error) {
 		}
 		v, err := decodeJSON([]byte(text))
 		if err != nil {
-			return nil, false, usage("%s takes JSON: %v", label, err)
+			return nil, false, notJSON(label, err)
 		}
 		return v, true, nil
 	}
@@ -513,43 +518,6 @@ func parseAge(s string) (time.Duration, bool) {
 		return time.Duration(v * float64(unit)), true
 	}
 	return 0, false
-}
-
-// readFileArg reads a file argument: a path, "@path", or "-" for stdin.
-func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error) {
-	if s == stdinPath {
-		return inv.readStdin(argLabel(a))
-	}
-	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" {
-		s = strings.TrimPrefix(s, ref)
-	}
-	b, err := os.ReadFile(s)
-	if err != nil {
-		return "", usage("%s: cannot read %s", argLabel(a), s)
-	}
-	return string(b), nil
-}
-
-// readRef reads JSON flag text: inline, "@path", a path to an existing
-// file (whole-object flags), or "-" for stdin.
-func (inv *invocation) readRef(a *commandspec.Arg, s string) (string, error) {
-	if s == stdinPath {
-		return inv.readStdin(argLabel(a))
-	}
-	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" && strings.HasPrefix(s, ref) {
-		b, err := os.ReadFile(strings.TrimPrefix(s, ref))
-		if err != nil {
-			return "", usage("%s: cannot read %s", argLabel(a), strings.TrimPrefix(s, ref))
-		}
-		return string(b), nil
-	}
-	t := strings.TrimSpace(s)
-	if a.Kind == commandspec.ArgObject && t != "" && !strings.HasPrefix(t, "{") {
-		if b, err := os.ReadFile(s); err == nil {
-			return string(b), nil
-		}
-	}
-	return s, nil
 }
 
 // setVar puts a value at its variable, or inside an input-object variable.
