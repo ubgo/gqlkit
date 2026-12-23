@@ -219,7 +219,7 @@ $ acme todo list --all
 
 ## The custom command
 
-`todo stats` pages through `todo list` with `c.Call` ([its code](runner.md#add-a-command)) and prints through the selected format:
+`todo stats` reads every page of `todo list` with `c.CallAll` ([its code](runner.md#add-a-command)) and prints through the selected format:
 
 ```console
 $ acme todo stats

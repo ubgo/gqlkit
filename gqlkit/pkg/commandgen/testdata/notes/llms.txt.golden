@@ -2,7 +2,7 @@
 
 Sign-in, the server address and the app's own flags are described by `notes --help`.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Flags of every generated command
 
@@ -29,6 +29,8 @@ Create a note
 - `--title` string, required
 - `--body` string, required
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `notes note delete ID`
 
 Delete a note
@@ -43,6 +45,8 @@ Get a note
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `notes note list`
 
 List notes
@@ -50,6 +54,20 @@ List notes
 - `--limit` int
 
 `--limit` is the API's argument.
+
+Runner flags here: `--select`, `--no-headers`.
+
+### `notes api graphql`
+
+Send a GraphQL document; prints the data object
+
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--file` (string): file holding the document, or - for stdin
+- `--query` (string): GraphQL document
+- `--var` (strings): variable NAME=VALUE, repeatable (JSON when it parses, else text)
+
+Runner flags here: `--no-headers`.
 
 ## Output
 

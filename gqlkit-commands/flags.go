@@ -324,7 +324,7 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 		doc := inv.argHelp(a)
 		switch {
 		case a.Secret:
-			fs.BoolP(a.Flag+"-stdin", a.Short, false, "read "+a.Name+" from stdin (secret)")
+			fs.BoolP(a.Flag+"-stdin", a.Short, false, inv.secretHelp(a))
 			fs.String(a.Flag, "", "")
 			_ = fs.MarkHidden(a.Flag)
 		case a.Bool != nil || a.Invert != nil || (a.Kind == commandspec.ArgBool && !a.List):
@@ -354,6 +354,17 @@ func (inv *invocation) argHelp(a *commandspec.Arg) string {
 		return a.Doc
 	}
 	return strings.TrimSpace(a.Doc + " (" + strings.Join(notes, "; ") + ")")
+}
+
+// secretHelp is the help of a secret's --<flag>-stdin switch: its
+// description, then that it takes no value, when it is required and that
+// it is secret.
+func (inv *invocation) secretHelp(a *commandspec.Arg) string {
+	notes := strings.Join(append(commandspec.ArgNotes(inv.list, a), "secret"), "; ")
+	if a.Doc == "" {
+		return "read " + a.Name + " from stdin (" + notes + ")"
+	}
+	return a.Doc + " (" + notes + ")"
 }
 
 // flagValueInError matches pflag's `invalid argument "VALUE" for` so a flag

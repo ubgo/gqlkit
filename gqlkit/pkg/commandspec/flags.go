@@ -109,9 +109,10 @@ func FlagFor(set map[string]FlagSetting, flag string) (name, short string, on bo
 // --confirm where a confirmation asks for a value typed back (Match),
 // --show-secrets where the answer has secret fields or --select can ask for
 // one, --select where the answer has fields, --no-headers where a table is
-// possible (tableable); a new custom command (api graphql too) gets all
-// but --select, and --show-secrets only when the list declares secret
-// fields (HasSecretFields); the rest everywhere; never one in the
+// possible (tableable); a new custom command gets all but --select, and
+// --show-secrets only when the list declares secret fields
+// (HasSecretFields); api graphql (BuiltinAPIGraphQL) as a custom command
+// but --yes, as it asks nothing; the rest everywhere; never one in the
 // command's NoFlags. The runner mounts by it and llms.txt and describe
 // list by it, so they cannot disagree. It reads the defaults; an app's
 // FlagSetting.Everywhere is read by RunnerAddsWith.
@@ -132,7 +133,7 @@ func RunnerAddsWith(l *List, c *Command, flag string, set map[string]FlagSetting
 	case FlagAll, FlagLimit:
 		return c.Paging != nil
 	case FlagYes:
-		return c.Confirm != nil || custom
+		return c.Confirm != nil || custom && c.Name != BuiltinAPIGraphQL
 	case FlagConfirm:
 		return c.MatchArg() != nil
 	case FlagShowSecrets:

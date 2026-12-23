@@ -2,7 +2,7 @@
 
 Sign-in, the server address and the app's own flags are described by `catalog --help`.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Flags of every generated command
 
@@ -52,12 +52,16 @@ Customers in cursor pages.
 
 `--limit` is the API's argument.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `catalog event get`
 
 Events in token pages.
 
 - `--max-results` int
 - `--next-token` string
+
+Runner flags here: `--select`, `--no-headers`.
 
 ### `catalog featured-product list`
 
@@ -66,12 +70,16 @@ A Relay connection that is not paged in practice (a fixed short list).
 - `--first` int
 - `--after` string
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `catalog log get`
 
 Logs in numbered pages that say whether more follow.
 
 - `--page` int
 - `--per-page` int
+
+Runner flags here: `--select`, `--no-headers`.
 
 ### `catalog order list`
 
@@ -81,6 +89,8 @@ Orders in offset pages.
 - `--offset` int
 
 `--limit` is the API's argument.
+
+Runner flags here: `--select`, `--no-headers`.
 
 ### `catalog product delete`
 
@@ -96,6 +106,8 @@ Products to export; all includes archived ones.
 
 `--all` is the API's argument.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `catalog product list`
 
 Products in Relay pages (at most 250 a page).
@@ -104,6 +116,8 @@ Products in Relay pages (at most 250 a page).
 - `--after` string: Read after this cursor.
 - `--query` string: A search filter.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `catalog rate-limit get`
 
 A quota by name: limit is the quota's name filter.
@@ -111,6 +125,8 @@ A quota by name: limit is the quota's name filter.
 - `--limit` int: The quota to read.
 
 `--limit` is the API's argument.
+
+Runner flags here: `--select`, `--no-headers`.
 
 ### `catalog render-document get`
 
@@ -121,12 +137,16 @@ A document rendered in a format: output is the API's own argument.
 
 `--output` is the API's argument; the runner's is `--cli-output` here.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `catalog report get`
 
 Reports in numbered pages with a page count.
 
 - `--page-no` int
 - `--page-size` int
+
+Runner flags here: `--select`, `--no-headers`.
 
 ### `catalog search-product list`
 
@@ -137,6 +157,8 @@ Products under a price: limit is the price cap, not a page size.
 
 `--limit` is the API's argument.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `catalog tag list`
 
 Every tag (a plain list).
@@ -146,6 +168,20 @@ Every tag (a plain list).
 The best-selling products: first is how many, there are no pages.
 
 - `--first` int: How many of the best sellers.
+
+Runner flags here: `--select`, `--no-headers`.
+
+### `catalog api graphql`
+
+Send a GraphQL document; prints the data object
+
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--file` (string): file holding the document, or - for stdin
+- `--query` (string): GraphQL document
+- `--var` (strings): variable NAME=VALUE, repeatable (JSON when it parses, else text)
+
+Runner flags here: `--no-headers`.
 
 ## Output
 

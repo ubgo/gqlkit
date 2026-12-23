@@ -75,8 +75,9 @@ func TestYesEverywhereMountsTheFlag(t *testing.T) {
 		flags map[string]FlagName
 		want  map[string]string
 	}{
+		// api graphql asks nothing: no --yes unless Everywhere (B12).
 		{"default", nil, map[string]string{
-			"item remove": "--yes/y", "item stats": "--yes/y", "api graphql": "--yes/y",
+			"item remove": "--yes/y", "item stats": "--yes/y",
 		}},
 		{"everywhere", map[string]FlagName{commandspec.FlagYes: {Everywhere: true}}, map[string]string{
 			"item get": "--yes/y", "item list": "--yes/y", "item remove": "--yes/y", "rename-item": "--yes/y",
@@ -87,7 +88,7 @@ func TestYesEverywhereMountsTheFlag(t *testing.T) {
 			"approve-item": "--force/f", "tag-item": "--force/f", "item stats": "--force/f", "api graphql": "--force/f",
 		}},
 		{"renamed only", map[string]FlagName{commandspec.FlagYes: {Name: "force"}}, map[string]string{
-			"item remove": "--force/y", "item stats": "--force/y", "api graphql": "--force/y",
+			"item remove": "--force/y", "item stats": "--force/y",
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

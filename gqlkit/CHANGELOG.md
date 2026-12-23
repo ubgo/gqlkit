@@ -24,10 +24,13 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `llms.txt` follows the list: the pipe format (`Output.Default.Pipe`), whether `--all` streams, each command's own formats and default, mask mode (`LlmsOptions.MaskAll`) and `SecretsShow`; a command's first sentence is said once.
 - `pkg/commandgen`: a paged command's default selection keeps the page's nested objects beside the items (a total count is in the answer); a page-size argument keeps its own `--limit` flag where the runner's is off.
 - `pkg/commandgen`: the summary hints at rows with no plain field, input fields that look secret (by name, or by a description that calls a plain field (not an id or an object), or a `value` field's type, a secret), and required object fields.
+- `pkg/commandspec`: `RunnerAdds` gives `api graphql` (`BuiltinAPIGraphQL`) no `--yes` unless it is set `Everywhere`: it asks nothing. `llms.txt` and `ListFlagGaps` follow.
+- `pkg/commandspec`: `llms.txt` no longer contradicts a command's own flags. The intro names `--confirm VALUE` (which `--yes` does not skip) when a command asks for a value typed back; each entry lists the runner flags whose scope line cannot say it takes them (`Runner flags here: --select, --show-secrets, --no-headers`, and `--yes` on a custom command); `api graphql` has an entry when the list turns it on; an `--input-json` whose object has a secret field says inline JSON may not hold it (`SecretFields`, in help too). `APIGraphQL` is the built-in as a command, which the runner mounts and `ListFlagGaps` reads.
 
 ### Fixed
 - `pkg/commandgen`: `Arg.Needs` and the secret-field hints stop at 64 paths, so input objects that reach one type twice, nested deep, no longer run generation out of memory.
 - `pkg/commandgen`: the generated code now writes every field of the list; a test fails when a field of `List`, `Command` or `Arg` is missing from the template.
+- `pkg/commandspec`: `llms.txt` described a secret's `--<flag>-stdin` as a flag of the value's kind ("`--key-stdin` string, required"), so an agent wrote `--key-stdin VALUE`. `ArgNotes` now says it takes no value and the value is piped on stdin (`StdinValue` names it: text, JSON or JSON object), and a required one is "required without a terminal; a terminal asks for it".
 
 ## [0.14.4] — 2026-12-23
 

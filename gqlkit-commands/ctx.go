@@ -92,36 +92,20 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 // Call runs a generated command by name with the same sender (auth),
 // values, resolvers, hooks and error mapping; the runner never retries.
 // vars are keyed by argument name and may leave out bound and resolved
-// arguments. On the command the handler replaces, --all and --limit page
-// the call as on the generated command, and the items come back as one
-// list. No confirmation is
-// asked: the custom command decides that (Confirm). A query for one
+// arguments. It sends one request: a paged command answers with the
+// page the variables ask for (use CallAll for every item). On the command
+// the handler replaces, --all and --limit page the call as on the
+// generated command, and the items come back as one list. No confirmation
+// is asked: the custom command decides that (Confirm). A query for one
 // object that answers null returns the exit-5 not_found error, as the
 // generated command does (errors.As to an *Error with Code
 // commandspec.CodeNotFound tells it apart). A command or an argument the
 // list does not have is an "internal" error.
 func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
-	cmd := c.inv.list.Command(name)
-	if cmd == nil || cmd.Kind == commandspec.KindCustom && cmd.Field == "" {
-		return nil, internal("Ctx.Call: %q is not a generated command", name)
-	}
-	for _, k := range sortedKeys(vars) {
-		if !slices.ContainsFunc(cmd.Args, func(a *commandspec.Arg) bool { return a.Name == k }) {
-			return nil, internal("Ctx.Call: %s has no argument %q", name, k)
-		}
-	}
-	v, secret, err := c.inv.buildVars(nil, cmd, nil, vars)
+	cmd, cl, err := c.prepareCall("Ctx.Call", name, vars)
 	if err != nil {
 		return nil, err
 	}
-	doc := cmd.Document
-	if cmd == c.command {
-		// The command this handler replaces: --select is about its answer.
-		if doc, err = c.inv.document(cmd); err != nil {
-			return nil, err
-		}
-	}
-	cl := &call{command: cmd.Name, field: cmd.Field, kind: commandKind(cmd), doc: doc, vars: v, secretVars: secret, sensitive: cmd.Sensitive}
 	paged := false
 	if cmd == c.command {
 		// The command this handler replaces: its --all and --limit are
@@ -134,6 +118,61 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 		return nil, c.inv.dryRunCall(cmd, cl, paged)
 	}
 	return c.inv.fetch(cmd, cl, paged)
+}
+
+// CallAll runs a paged generated command as Call does and follows every
+// page through the command's own paging (as --all does), from the place
+// vars give (an offset, a cursor) and up to the list's Paging.MaxItems
+// stop; the items come back as one list. The run's --limit does not
+// apply: CallAll is for a handler that needs every item (a count, a
+// report). Under --dry-run it prints the first page's request and
+// returns a nil Result. A command that is not paged is an "internal"
+// error.
+func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
+	cmd, cl, err := c.prepareCall("Ctx.CallAll", name, vars)
+	if err != nil {
+		return nil, err
+	}
+	if cmd.Paging == nil {
+		return nil, internal("Ctx.CallAll: %s is not paged; use Call", name)
+	}
+	f, err := c.inv.formatFor(cmd, true)
+	if err != nil {
+		return nil, err
+	}
+	p := c.inv.newPagerTo(cmd, cl, f, false, 0)
+	if c.inv.g.dryRun {
+		first := *cl
+		first.vars = p.firstVars()
+		return nil, c.inv.printDryRun(cmd, &first)
+	}
+	return c.inv.collect(cmd, p)
+}
+
+// prepareCall finds a generated command by name and builds its call from
+// vars, for Call and CallAll (what names the caller in errors).
+func (c *Ctx) prepareCall(what, name string, vars map[string]any) (*commandspec.Command, *call, error) {
+	cmd := c.inv.list.Command(name)
+	if cmd == nil || cmd.Kind == commandspec.KindCustom && cmd.Field == "" {
+		return nil, nil, internal("%s: %q is not a generated command", what, name)
+	}
+	for _, k := range sortedKeys(vars) {
+		if !slices.ContainsFunc(cmd.Args, func(a *commandspec.Arg) bool { return a.Name == k }) {
+			return nil, nil, internal("%s: %s has no argument %q", what, name, k)
+		}
+	}
+	v, secret, err := c.inv.buildVars(nil, cmd, nil, vars)
+	if err != nil {
+		return nil, nil, err
+	}
+	doc := cmd.Document
+	if cmd == c.command {
+		// The command this handler replaces: --select is about its answer.
+		if doc, err = c.inv.document(cmd); err != nil {
+			return nil, nil, err
+		}
+	}
+	return cmd, &call{command: cmd.Name, field: cmd.Field, kind: commandKind(cmd), doc: doc, vars: v, secretVars: secret, sensitive: cmd.Sensitive}, nil
 }
 
 // DryRun reports whether --dry-run was given; Call and Query then print the

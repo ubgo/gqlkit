@@ -62,8 +62,9 @@
           "flag": "message-stdin",
           "arg": "message",
           "type": "String",
-          "kind": "string",
-          "required": true,
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
           "secret": true,
           "doc": "the message, read from stdin"
         }

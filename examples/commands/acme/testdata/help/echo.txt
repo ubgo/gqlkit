@@ -8,7 +8,7 @@ Flags:
   -h, --help            help for echo
       --jq string       jq expression over the answer
       --json            compact JSON (same as -o json)
-      --message-stdin   read message from stdin (secret)
+      --message-stdin   the message, read from stdin (no value: pipe the text on stdin; required without a terminal; a terminal asks for it; secret)
   -o, --output string   output format: json, table, yaml
 
 Global Flags:

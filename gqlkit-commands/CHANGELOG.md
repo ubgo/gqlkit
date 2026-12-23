@@ -14,6 +14,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - An added command refuses words beyond its `Positional` (exit 2); set `CustomSpec.MoreArgs` or `Passthrough` to take more.
 - A plain value's table has no header row.
 - `--show-secrets` is mounted on custom commands and `api graphql` only when the app declares secret fields.
+- `api graphql` no longer takes `--yes` (unless `Everywhere`): it asks nothing, so the flag only suggested a confirmation that never came; a script that passed it gets exit 2. The agents guide says a mutation sent through it runs unconfirmed. The other built-ins (`describe`, `api`, `completion`, `help`) take no translation flag but an `Everywhere` one.
 
 ### Added
 - A confirmation can ask for an argument's value typed back (`Confirm.Match`), for a change a plain yes should not cover: at a terminal the person types the value, anything else cancels with exit 10; `--yes` does not skip it; without a terminal only `--confirm <value>` with the same value runs the command, so a script or an agent must name exactly what it changes. `--confirm` is a translation flag (`FlagConfirm`) on those commands only, renamed, turned off or moved aside by a clash as the others. Help, `describe --json` (the confirmation's `match`) and `llms.txt` say so.
@@ -23,6 +24,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - Custom flags: `Required`, `Choices` (completed in the shell), the `duration` type (`Flags.Duration`) and the list's comma rule for strings.
 - Shell completion of enum values, custom `Choices` and `-o` formats, registered by `App.Run` only when the shell asks (cobra keeps registered functions for the whole process).
 - Exit 12 `output_failed`: the request was answered (a mutation ran), but its answer could not be printed (a key the style cannot write, a renderer's error, a `--jq` result the table cannot show). It was exit 1 or 2 before, which read as "nothing happened".
+- `Ctx.CallAll(name, vars)`: a handler gets every item of a paged generated command through the command's own paging (offset, cursor, page number), as `--all` does, without paging code of its own; the acme example's `todo stats` uses it. `Ctx.Call` sends one request and its docs now say a paged command answers with one page: a handler that counted with it saw only the first page (20 of 25 users) without a hint.
 
 ### Changed
 - A paged command without `--all` gives every format (lines, templates, key-value, Go renderers) its items, as `-o table` does; only JSON and YAML print the page object.
@@ -41,6 +43,10 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `describe --json` of a bare group lists the same flag objects as the list command it runs (`arg`, `type`, `kind`, `choices`, `forms`, clash flags), not cobra's flag types.
 - The guides name no version that is not released yet; `task commands:lint` refuses a doc that names a module version missing from that module's CHANGELOG.
 - Ctrl-C at a prompt ends the prompt's line before the error. A table the runner makes from the rows (a single object, a list under `--select`) takes its columns in the order of the selection that was sent, as the generated list columns do, not in the order a server sent the keys. Getting started says to generate before the first `go mod tidy`.
+- Two inputs that read stdin in one run (a `--<flag>-stdin`, or `-` for a JSON, input-object or file argument, as a flag or a word) are exit 2 "both read stdin" before stdin is read; before, `--input-json -` parsed what `--password-stdin` was meant to read and its error quoted the secret's first character. JSON that does not parse is named by flag and byte offset, never quoted.
+- An input object's JSON that is not an object (`--input-json '[1]'`, a string, a number) is exit 2 "takes a JSON object" from argv, a file, stdin or `--<flag>-stdin`; from stdin it was sent as it was. The secret-field refusal of inline JSON comes only when the JSON holds the field (broken JSON: when the field's name shows in it); before, any inline JSON that was not an object got it, `--password-stdin` given or not.
+- `describe --json` gives a secret's `--<flag>-stdin` as the switch it is: `kind` `bool`, the value's kind as `valueKind`, and `requiredWithoutTerminal` in place of `required` (a terminal asks for the value). Help shows the argument's description and the same notes as `llms.txt` (no value, required without a terminal, secret) instead of only "read key from stdin (secret)".
+- `describe --llms` (the same renderer as the generated `llms.txt`) names `--confirm VALUE` in its intro when a command asks for a value typed back, lists per command the runner flags a scope line cannot place (custom commands' `--yes` and `--show-secrets` included), describes `api graphql`, and says which secret fields an `--input-json` may not hold inline. `api graphql` is mounted from `commandspec.APIGraphQL`, so its help says it asks nothing.
 
 ## [0.1.2] — 2026-12-23
 

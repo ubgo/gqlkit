@@ -33,9 +33,12 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 	var query, file string
 	var rawVars []string
 	name := inv.app.root.Name()
+	spec := commandspec.APIGraphQL()
+	doc := func(flag string) string { return spec.Custom.Flags[flag].Doc }
 	g := &cobra.Command{
 		Use:   "graphql",
-		Short: "Send a GraphQL document; prints the data object",
+		Short: spec.Summary,
+		Long:  spec.Summary + ".\n\n" + spec.Doc,
 		Args:  cobra.NoArgs,
 		Example: "  " + name + " api graphql --query 'query { __typename }'\n" +
 			"  " + name + " api graphql --file op.graphql --var id=42",
@@ -43,12 +46,12 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 			return inv.runAPI(cc, query, file, rawVars)
 		},
 	}
-	g.Flags().StringVar(&query, commandspec.APIFlagQuery, "", "GraphQL document")
-	g.Flags().StringVar(&file, commandspec.APIFlagFile, "", "file holding the document, or - for stdin")
-	g.Flags().StringArrayVar(&rawVars, commandspec.APIFlagVar, nil, "variable NAME=VALUE (repeatable)")
+	g.Flags().StringVar(&query, commandspec.APIFlagQuery, "", doc(commandspec.APIFlagQuery))
+	g.Flags().StringVar(&file, commandspec.APIFlagFile, "", doc(commandspec.APIFlagFile))
+	g.Flags().StringArrayVar(&rawVars, commandspec.APIFlagVar, nil, doc(commandspec.APIFlagVar))
 	// The output flags of a generated command (no --select: the document
 	// is the selection).
-	if err := inv.translationFlags(inv.app.root, g, &commandspec.Command{Name: apiGraphQL, Kind: commandspec.KindCustom}); err != nil {
+	if err := inv.translationFlags(inv.app.root, g, spec); err != nil {
 		return nil, err
 	}
 	api.AddCommand(g)

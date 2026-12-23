@@ -2,12 +2,15 @@ package commands
 
 import (
 	"bufio"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"golang.org/x/term"
 )
 
@@ -121,4 +124,86 @@ func (inv *invocation) await(read func() (string, error)) (string, error) {
 	case <-inv.ctx.Done():
 		return "", inv.ctx.Err()
 	}
+}
+
+// refuseTwoStdinReaders fails when two of a run's inputs would read
+// stdin: a secret's --<flag>-stdin, or "-" given to a JSON, input-object
+// or file argument (as a flag or a positional word).
+func refuseTwoStdinReaders(fs Flags, c *commandspec.Command, positional []*commandspec.Arg, args []string, preset map[string]any) error {
+	var readers []string
+	for _, a := range c.Args {
+		if _, ok := preset[a.Name]; ok {
+			continue
+		}
+		reads := false
+		switch {
+		case a.Secret:
+			reads = a.Flag != "" && fs.Bool(a.Flag+"-stdin")
+		case a.File || a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject:
+			if i := slices.Index(positional, a); i >= 0 && i < len(args) {
+				words := args[i : i+1]
+				if a.Variadic {
+					words = args[i:]
+				}
+				reads = slices.Contains(words, stdinPath)
+			}
+			if a.Flag != "" && fs.Changed(a.Flag) {
+				reads = reads || fs.String(a.Flag) == stdinPath || slices.Contains(fs.Strings(a.Flag), stdinPath)
+			}
+		}
+		if reads {
+			readers = append(readers, argLabel(a))
+		}
+	}
+	if len(readers) > 1 {
+		return usage("%s and %s both read stdin; pass one of them another way", readers[0], readers[1])
+	}
+	return nil
+}
+
+// notJSON refuses text that is not JSON, naming the input and the byte
+// where it broke, never a character of the text: it may be a secret.
+func notJSON(label string, err error) error {
+	var syn *json.SyntaxError
+	if errors.As(err, &syn) {
+		return usage("%s takes JSON; what it got is not JSON (broken at byte %d, text not shown)", label, syn.Offset)
+	}
+	return usage("%s takes JSON; what it got is not JSON (text not shown)", label)
+}
+
+// readFileArg reads a file argument: a path, "@path", or "-" for stdin.
+func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error) {
+	if s == stdinPath {
+		return inv.readStdin(argLabel(a))
+	}
+	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" {
+		s = strings.TrimPrefix(s, ref)
+	}
+	b, err := os.ReadFile(s)
+	if err != nil {
+		return "", usage("%s: cannot read %s", argLabel(a), s)
+	}
+	return string(b), nil
+}
+
+// readRef reads JSON flag text: inline, "@path", a path to an existing
+// file (whole-object flags), or "-" for stdin.
+func (inv *invocation) readRef(a *commandspec.Arg, s string) (string, error) {
+	if s == stdinPath {
+		return inv.readStdin(argLabel(a))
+	}
+	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" && strings.HasPrefix(s, ref) {
+		b, err := os.ReadFile(strings.TrimPrefix(s, ref))
+		if err != nil {
+			return "", usage("%s: cannot read %s", argLabel(a), strings.TrimPrefix(s, ref))
+		}
+		return string(b), nil
+	}
+	t := strings.TrimSpace(s)
+	if a.Kind == commandspec.ArgObject && t != "" && !strings.HasPrefix(t, "{") {
+		if b, err := os.ReadFile(s); err == nil {
+			return string(b), nil
+		}
+	}
+	return s, nil
 }

@@ -136,6 +136,23 @@ func mountedTranslationFlags(l *List, c *Command, set map[string]FlagSetting, cl
 	return out
 }
 
+// APIGraphQL is the runner's `api graphql` as a command: a custom command
+// with its own --query, --file and --var. The runner mounts it from this,
+// and RunnerAdds, ListFlagGaps and llms.txt read it, so they agree.
+func APIGraphQL() *Command {
+	return &Command{
+		Name:    BuiltinAPIGraphQL,
+		Kind:    KindCustom,
+		Summary: "Send a GraphQL document; prints the data object",
+		Doc:     "Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.",
+		Custom: &CustomSpec{Mode: ModeAdd, Flags: map[string]*CustomFlag{
+			APIFlagQuery: {Type: CustomFlagString, Doc: "GraphQL document"},
+			APIFlagFile:  {Type: CustomFlagString, Doc: "file holding the document, or - for stdin"},
+			APIFlagVar:   {Type: CustomFlagList, Doc: "variable NAME=VALUE, repeatable (JSON when it parses, else text)"},
+		}},
+	}
+}
+
 // builtinGap is one gap on a runner built-in command.
 type builtinGap struct {
 	key string
@@ -158,9 +175,8 @@ func builtinFlagGaps(l *List, set map[string]FlagSetting, clashPrefix string) []
 			out = append(out, builtinGap{key, FlagGap{Command: l.App.Name + " " + BuiltinDescribe}})
 		}
 		if IsTrue(l.Agents.RawAPI) {
-			api := &Command{Name: BuiltinAPIGraphQL, Kind: KindCustom}
-			own := []ownFlag{{"api", APIFlagQuery, ""}, {"api", APIFlagFile, ""}, {"api", APIFlagVar, ""}}
-			if got := mountedTranslationFlags(l, api, set, clashPrefix, own)[key]; got != want {
+			api := APIGraphQL()
+			if got := mountedTranslationFlags(l, api, set, clashPrefix, ownFlags(l, api))[key]; got != want {
 				out = append(out, builtinGap{key, FlagGap{Command: l.App.Name + " " + BuiltinAPIGraphQL, Flag: got}})
 			}
 		}

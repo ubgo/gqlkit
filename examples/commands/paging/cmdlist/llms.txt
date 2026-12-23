@@ -4,7 +4,7 @@
 
 Sign-in, the server address and the app's own flags are described by `shop --help`.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Flags of every generated command
 
@@ -42,6 +42,8 @@ Activity in cursor pages; this fake server repeats a cursor on page 2.
 
 Paged: --all follows every page, --limit N stops after N items.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `shop collection list`
 
 Collections in Relay pages.
@@ -51,6 +53,8 @@ Collections in Relay pages.
 
 Paged: --all follows every page, --limit N stops after N items.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `shop customer list`
 
 Customers in cursor pages.
@@ -58,6 +62,8 @@ Customers in cursor pages.
 - `--after` string
 
 Paged: --all follows every page, --limit N stops after N items.
+
+Runner flags here: `--select`, `--no-headers`.
 
 ### `shop event list`
 
@@ -68,12 +74,16 @@ Events in token pages.
 
 Paged: --all follows every page, --limit N stops after N items.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `shop featured-product list`
 
 The three featured products: a Relay connection that is never long.
 
 - `--first` int
 - `--after` string
+
+Runner flags here: `--select`, `--no-headers`.
 
 ### `shop invoice list`
 
@@ -82,6 +92,8 @@ Invoices in offset pages; this fake server fails one invoice on page 2.
 - `--offset` int
 
 Paged: --all follows every page, --limit N stops after N items.
+
+Runner flags here: `--select`, `--no-headers`.
 
 ### `shop log list`
 
@@ -92,6 +104,8 @@ Logs in numbered pages from 0 that say whether more follow.
 
 Paged: --all follows every page, --limit N stops after N items.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `shop order list`
 
 Orders in offset pages.
@@ -99,6 +113,8 @@ Orders in offset pages.
 - `--offset` int
 
 Paged: --all follows every page, --limit N stops after N items.
+
+Runner flags here: `--select`, `--no-headers`.
 
 ### `shop product list`
 
@@ -109,6 +125,8 @@ Products in Relay pages (at most 250 a page).
 
 Paged: --all follows every page, --limit N stops after N items.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `shop report list`
 
 Reports in numbered pages from 1, with a page count.
@@ -118,6 +136,8 @@ Reports in numbered pages from 1, with a page count.
 
 Paged: --all follows every page, --limit N stops after N items.
 
+Runner flags here: `--select`, `--no-headers`.
+
 ### `shop review list`
 
 Reviews in cursor pages with their own names.
@@ -126,6 +146,20 @@ Reviews in cursor pages with their own names.
 - `--page-token` string
 
 Paged: --all follows every page, --limit N stops after N items.
+
+Runner flags here: `--select`, `--no-headers`.
+
+### `shop api graphql`
+
+Send a GraphQL document; prints the data object
+
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--file` (string): file holding the document, or - for stdin
+- `--query` (string): GraphQL document
+- `--var` (strings): variable NAME=VALUE, repeatable (JSON when it parses, else text)
+
+Runner flags here: `--no-headers`.
 
 ## Output
 

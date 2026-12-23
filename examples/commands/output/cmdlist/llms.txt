@@ -4,7 +4,7 @@
 
 Sign-in, the server address and the app's own flags are described by `acme-env --help`.
 Every command below prints JSON when piped, but where a command's section names its own; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
+The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Flags of every generated command
 
@@ -32,11 +32,15 @@ Create an API token. The answer is the only place its value is shown.
 
 - `--name` string, required
 
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+
 Prints secret fields unmasked: printing them is what it is for.
 
 ### `acme-env token list`
 
 List the API tokens.
+
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 ### `acme-env variable export`
 
@@ -44,6 +48,8 @@ Export the variables an environment sees, with their real values.
 
 - `--project` string, required
 - `--environment` string, required
+
+Runner flags here: `--select`, `--show-secrets`.
 
 Prints secret fields unmasked: printing them is what it is for.
 
@@ -56,11 +62,15 @@ Get one variable of a project.
 - `--project` string, required
 - `KEY` (position 1, or `--key`) string, required: the word KEY or this flag
 
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
+
 ### `acme-env variable list`
 
 List the variables of a project.
 
 - `--project` string, required
+
+Runner flags here: `--select`, `--show-secrets`, `--no-headers`.
 
 ### `acme-env variable value key`
 
@@ -70,9 +80,23 @@ Prints the value alone, for a shell variable. In the agent mode (ACME_ENV_AGENT=
 
 - `--project` (string): the project
 
+Runner flags here: `--yes`, `--show-secrets`, `--no-headers`.
+
 ```
 acme-env variable value API_URL --project widgets
 ```
+
+### `acme-env api graphql`
+
+Send a GraphQL document; prints the data object
+
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--file` (string): file holding the document, or - for stdin
+- `--query` (string): GraphQL document
+- `--var` (strings): variable NAME=VALUE, repeatable (JSON when it parses, else text)
+
+Runner flags here: `--show-secrets`, `--no-headers`.
 
 ## Output
 
