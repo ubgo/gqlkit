@@ -188,7 +188,9 @@ const (
 	ExitConfirmationRequired = 10
 	ExitPartial              = 11
 	// ExitOutputFailed: the request was answered (a mutation ran), but its
-	// answer could not be printed in the format asked.
+	// answer could not be printed in the format asked; or the output of a
+	// run that sends nothing (describe, a dry run) could not be written,
+	// which the message says.
 	ExitOutputFailed = 12
 	ExitInterrupted  = 130
 )

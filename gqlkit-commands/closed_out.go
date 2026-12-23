@@ -13,9 +13,12 @@ import (
 // reader chose to stop, so it is no failure, the same for every format
 // and whether the answer is streamed or collected. A streamed --all asks
 // for no further page.
+// Any other failed write (a full disk) is kept in failed: an error that is
+// it, whichever command returned it, ends the run as output_failed.
 type closedOut struct {
 	w      io.Writer
 	closed bool
+	failed error
 }
 
 func (o *closedOut) Write(p []byte) (int, error) {
@@ -23,8 +26,12 @@ func (o *closedOut) Write(p []byte) (int, error) {
 		return 0, io.ErrClosedPipe
 	}
 	n, err := o.w.Write(p)
-	if err != nil && readerGone(err) {
+	switch {
+	case err == nil:
+	case readerGone(err):
 		o.closed = true
+	default:
+		o.failed = err
 	}
 	return n, err
 }

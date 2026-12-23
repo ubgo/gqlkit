@@ -48,6 +48,8 @@ type invocation struct {
 	// seen is every value the run took in or got back, which no error
 	// line repeats (errors.go).
 	seen seen
+	// sent says a request was handed to the app's Send.
+	sent bool
 	// printed says a value was printed: the next one is another document.
 	printed bool
 

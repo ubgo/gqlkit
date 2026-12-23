@@ -311,6 +311,11 @@ func (a *App) Run(args []string) int {
 	inv.argv = args
 	inv.seen.words = append(inv.seen.words, args...)
 	root := a.root
+	// The streams first: cobra's completion command keeps the output it
+	// finds when it is made.
+	root.SetIn(a.in)
+	root.SetOut(a.out)
+	root.SetErr(a.errOut)
 	if a.everywhere() {
 		// Commands the app added after Mount, and cobra's help and
 		// completion commands (cobra adds them when it runs, and keeps
@@ -330,9 +335,6 @@ func (a *App) Run(args []string) int {
 	groupsRefuseArgs(root)
 	root.SilenceErrors, root.SilenceUsage = true, true
 	root.SetArgs(args)
-	root.SetIn(a.in)
-	root.SetOut(a.out)
-	root.SetErr(a.errOut)
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error { return flagFailure(c, err) })
 	started := false
 	markStarted(root, &started)
@@ -356,6 +358,9 @@ func (a *App) Run(args []string) int {
 		// quotes the argument, which may be a pasted secret, so say what
 		// is wrong without it.
 		err = argsFailure(cmd, err)
+	}
+	if a.pipe.failed != nil && !isOurs(err) && errors.Is(err, a.pipe.failed) {
+		err = inv.outputFailed(err)
 	}
 	if ctx.Err() != nil {
 		err = interrupted()

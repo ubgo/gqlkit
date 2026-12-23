@@ -47,7 +47,10 @@ func (inv *invocation) readStdin(input part) (string, error) {
 	}
 	text, err := inv.await(func() (string, error) {
 		b, err := io.ReadAll(inv.reader())
-		return string(b), err
+		if err != nil {
+			return "", usage("%s: cannot read stdin", input)
+		}
+		return string(b), nil
 	})
 	if err != nil {
 		return "", err
@@ -139,7 +142,7 @@ func readHidden(fd int, r io.Reader) (string, error) {
 		n, err := r.Read(b[:])
 		if n == 0 {
 			if err != nil && !errors.Is(err, io.EOF) {
-				return "", err
+				return "", unreadAnswer()
 			}
 			return string(line), nil
 		}
@@ -172,12 +175,12 @@ func (inv *invocation) promptLine(prompt string) (string, error) {
 	return strings.TrimSpace(line), err
 }
 
-// answer reads the line a prompt asked for. Ctrl-C leaves the cursor after
-// the question (and the terminal's ^C), so the line is ended there: the
-// error line then starts on its own.
+// answer reads the line a prompt asked for. Ctrl-C (and a failed read)
+// leaves the cursor after the question (and the terminal's ^C), so the line
+// is ended there: the error line then starts on its own.
 func (inv *invocation) answer() (string, error) {
 	line, err := inv.await(inv.readLine)
-	if inv.ctx.Err() != nil {
+	if err != nil {
 		_, _ = fmt.Fprintln(inv.app.errOut)
 	}
 	return line, err
@@ -189,9 +192,15 @@ func (inv *invocation) ask(prompt string) { _, _ = fmt.Fprint(inv.app.errOut, pr
 func (inv *invocation) readLine() (string, error) {
 	line, err := inv.reader().ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
-		return "", err
+		return "", unreadAnswer()
 	}
 	return trimNewline(line), nil
+}
+
+// unreadAnswer is the error of a prompt whose answer cannot be read: exit
+// 2, as an unreadable stdin or file is; nothing was sent.
+func unreadAnswer() error {
+	return usage("cannot read the answer from the terminal (stdin)")
 }
 
 // await runs a read that Ctrl-C ends. Run turns the signal into a

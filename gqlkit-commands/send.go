@@ -120,6 +120,7 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	inv.seen.docs = append(inv.seen.docs, req.Document)
 	inv.seen.secretVars(c.vars, c.secretVars)
 	inv.seen.secretVars(req.Variables, c.secretVars)
+	inv.sent = true
 	resp, err := inv.app.opts.Send(inv.ctx, inv.cmd, req)
 	if err != nil {
 		return nil, inv.sendError(err)

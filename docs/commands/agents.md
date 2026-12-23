@@ -1,6 +1,6 @@
 # Agents and scripts
 
-What a script or an AI agent can rely on from every generated command, however the app sends requests; each promise has a runner test (`agents_test.go`, `security_test.go`).
+What scripts and AI agents can rely on, however the app sends requests; each promise has a runner test (`agents_test.go`, `security_test.go`).
 
 ## Before you start
 
@@ -26,9 +26,9 @@ The examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acm
 
 - Sign in the way the app says (`acme --help`); acme reads its token from `ACME_TOKEN`.
 - Pipe a secret argument to its `--<flag>-stdin` switch. `--<flag> VALUE` is refused.
-- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. One whose confirmation has a `match` takes `--confirm <value>` instead; one that asks only `sometimes` may run at once: `--dry-run` first. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) every command accepts `-y`.
+- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. One whose confirmation has a `match` takes `--confirm <value>` instead; one that asks only `sometimes` may run at once: `--dry-run` first. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) all accept `-y`.
 - Read stdout as JSON (piped `--all`: NDJSON), stderr's last line as the JSON error.
-- Branch on the [exit code](#exit-codes), not the message.
+- Branch on the [exit code](#exit-codes).
 - `describe --json` lists every command.
 - `--dry-run` shows the request before a change.
 
@@ -93,7 +93,7 @@ The codes are the same in every app, which maps its errors to them with [`Errors
 |---|---|---|---|
 | 0 | `ok` | Success, or stdout's reader left early. | Read stdout. |
 | 1 | `api_error` | The API refused the request, or the answer is not GraphQL (any 2xx status) or has the wrong shape. Also `hook_failed` (an app hook) and `internal` (an app bug). | Read `message`. |
-| 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
+| 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, unreadable files or stdin, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
 | 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |
 | 5 | `not_found` | A mapped code, a lookup that found nothing, or a query for a single object answered `null`. | Treat as absent. |
@@ -103,7 +103,7 @@ The codes are the same in every app, which maps its errors to them with [`Errors
 | 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
 | 10 | `confirmation_required` | No `--yes` (or right `--confirm`) without a terminal, or the answer was no. | Re-run with the flag the message names, if intended. |
 | 11 | `partial` | Data and errors came back; the data is printed. `code` is the server's, if any. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data, report the errors. |
-| 12 | `output_failed` | The request ran, but printing its answer failed (a key the style cannot write). | Do not retry a change; read it with `-o json`. |
+| 12 | `output_failed` | The request ran, but printing its answer failed (a key the style cannot write, a full disk). `message` says when no request was sent (`describe`, a dry run). | Do not retry a change; read it with `-o json`. |
 | 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
 | 130 | `interrupted` | Ctrl-C, also at a prompt ([output](example-walkthrough.md#errors-and-exit-codes)). | |
 | 128+n | | A program run by a custom command was killed by signal n. | |
@@ -144,7 +144,7 @@ The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/comman
 
 ### Which llms.txt to publish
 
-Publish `cmdlist/llms.txt` with the binary, which prints it too (`describe --llms`). They agree when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and the mask mode.
+Publish `cmdlist/llms.txt` with the binary. It agrees with `describe --llms` when `gen/main.go` gets the app's flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its own commands and the mask mode.
 
 ### Ship it as an agent skill
 

@@ -180,11 +180,11 @@ func (s *stage) streams() bool {
 func (s *stage) streamPage(page any, n int) error {
 	items, err := s.maskedItems(keptPage{data: page, n: n})
 	if err != nil {
-		return outputFailed(err)
+		return s.inv.outputFailed(err)
 	}
 	for _, it := range items {
 		if err := output.WriteJSONLine(s.inv.app.out, it); err != nil {
-			return outputFailed(err)
+			return s.inv.outputFailed(err)
 		}
 	}
 	return nil
@@ -218,13 +218,13 @@ func (inv *invocation) printResult(r *Result) error {
 	c := r.command
 	s, err := inv.stageFor(c, r.items || c != nil && c.List)
 	if err != nil {
-		return outputFailed(err)
+		return inv.outputFailed(err)
 	}
 	if r.doc != "" {
 		// A Result printed by a handler: its document was not checked
 		// against this format before it was sent.
 		if err := s.beforeSend(r.doc); err != nil {
-			return outputFailed(err)
+			return inv.outputFailed(err)
 		}
 	}
 	if err := s.printResult(r); err != nil {
@@ -245,17 +245,17 @@ func (s *stage) printResult(r *Result) error {
 		for _, p := range r.pages {
 			kept, err := s.maskedItems(p)
 			if err != nil {
-				return outputFailed(err)
+				return s.inv.outputFailed(err)
 			}
 			items = append(items, kept...)
 		}
-		return outputFailed(s.print(items, "", records))
+		return s.inv.outputFailed(s.print(items, "", records))
 	}
 	field := ""
 	if s.c != nil && !commandspec.IsTrue(s.inv.list.Output.Unwrap) {
 		field = s.c.Field
 	}
-	return outputFailed(s.print(s.masked(output.Clone(r.data), false), field, records))
+	return s.inv.outputFailed(s.print(s.masked(output.Clone(r.data), false), field, records))
 }
 
 // printValue prints a custom command's raw value (c.Print of anything but
@@ -266,20 +266,20 @@ func (inv *invocation) printValue(c *commandspec.Command, v any) error {
 	if !ok {
 		b, err := json.Marshal(v)
 		if err != nil {
-			return outputFailed(err)
+			return inv.outputFailed(err)
 		}
 		raw = b
 	}
 	data, err := output.Decode(raw)
 	if err != nil {
-		return outputFailed(err)
+		return inv.outputFailed(err)
 	}
 	_, list := data.([]any)
 	s, err := inv.stageFor(c, list)
 	if err != nil {
-		return outputFailed(err)
+		return inv.outputFailed(err)
 	}
-	return outputFailed(s.print(s.masked(data, true), "", false))
+	return inv.outputFailed(s.print(s.masked(data, true), "", false))
 }
 
 // print writes one masked value through the stage's format, cut to
@@ -399,10 +399,11 @@ func (s *stage) writeWith(data any, o output.Options) error {
 	return err
 }
 
-// outputFailed is a printing failure after the request was answered: exit
-// 12, so a caller knows the request ran (a mutation changed data) and
-// must not be retried for it.
-func outputFailed(err error) error {
+// outputFailed is a printing failure: exit 12. After an answer a caller
+// must know the request ran (a mutation changed data) and must not be
+// retried for it; where the runner sent nothing (a dry run, describe, a
+// handler's own value) the message says that.
+func (inv *invocation) outputFailed(err error) error {
 	if err == nil {
 		return nil
 	}
@@ -410,7 +411,11 @@ func outputFailed(err error) error {
 	if errors.As(err, &e) && e.Code != commandspec.CodeUsage {
 		return err // exit 11 (partial), an exit 12 already made, and the app's own codes stay
 	}
-	return underPrefix(commandspec.CodeOutputFailed, commandspec.ExitOutputFailed, "the request was answered, but printing it failed: ", err)
+	why := specText("the output could not be printed (no request was sent): ")
+	if inv.sent {
+		why = "the request was answered, but printing it failed: "
+	}
+	return underPrefix(commandspec.CodeOutputFailed, commandspec.ExitOutputFailed, why, err)
 }
 
 // jsonHint is how the person asks for JSON on this command ("-o json"),

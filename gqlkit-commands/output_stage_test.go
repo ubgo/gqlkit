@@ -314,7 +314,7 @@ var stageOnly = map[string][]string{
 	"inv.mask":            nil,
 	"inv.showSecrets":     nil,
 	// Exit 12 is decided where the answer is printed.
-	"outputFailed": nil,
+	"inv.outputFailed": {"mount.go"}, // a failed write to stdout, whoever returned it
 }
 
 // TestOutputStageIsTheOnlyPrinter: no file but the stage writes an answer,
