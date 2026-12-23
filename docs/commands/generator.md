@@ -222,7 +222,7 @@ func behaviour(m *commandgen.Model) error {
 | `Global` | set after the hooks | A paged command's page-size argument whose flag would be `--limit` takes the runner's `--limit`. |
 | `Doc` | the schema description | Flag help. |
 
-Input objects flatten without the argument's prefix (`--text`); a clashing field keeps it (`--filter-limit`), with a note. Field flags override the whole-object flag. Of two flags of one name the later is renamed. An argument `help` is `--arg-help`.
+Input objects flatten without the argument's prefix (`--text`); a clashing field keeps it (`--filter-limit`), with a note. Field flags override the whole-object flag. Of two flags of one name the later is renamed. An argument `help`: `--arg-help`.
 
 ## List-wide settings
 
@@ -353,14 +353,14 @@ A failing template, any other block no template calls, text outside a block and 
 
 A problem fails `Generate`, naming the command:
 
-- names: two commands, aliases or built-ins (`help`, `completion`) on one path, or a command on a group's; an alias in another group; a word a shell reads for itself;
+- names: two commands, aliases or built-ins (`help`, `completion`) on one path, or a command and a group; an alias in another group; a word a shell reads for itself;
 - flags: one a hook named that the command has (the generator's own are renamed, with a note), a short form used twice, flagless or not one letter, `help` or `-h` taken;
 - positions: a gap, a positional or [flag-filled](values.md#pitfalls) secret;
 - documents: every one is valid; a command's answers its `Field`, takes the variable of each argument and needs no other;
 - arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`, `Default`) fits its type, as does a lookup's pick; `Field` names an input field; a required one can be given (unless `Hidden`);
 - lookups: `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read; they and the arguments named are of the right kind;
-- what `Confirm.When` reads: a variable, input field or enum value the command lacks, a comparison with another kind (an ID and a time are text; not keys jq builds);
+- what `Confirm.When` reads: a variable, input field or enum value the command lacks, a comparison with another kind (an ID or a time is text; not keys jq builds);
 - what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document lacks (a note where an after hook or wrapper may add it; for `Output.Formats`, one no command has);
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
 - custom commands: `replace` and `wrap` on a generated command, a wrap with no `Positional` or `Passthrough`;
