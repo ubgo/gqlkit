@@ -24,7 +24,7 @@ This guide builds both on [`examples/commands/custom`](../../examples/commands/c
 
 ### Step 1 — Fill arguments from values
 
-`m.FillAll(arg, value)` fills an argument of every command that has it from a value, and `m.Fill(c, arg, value)` does it for one command. The argument loses its own flag, and the value is created with no flag if the list does not have it yet. Then describe each value in `m.Values`:
+`m.FillAll(arg, value)` fills an argument of every command that has it from a value, and `m.Fill(c, arg, value)` does it for one command. The argument loses its flag; a value the list lacks is created, with no flag. A list takes the value's items as its own flag did: the value's flag repeats, `Flags.Lists.Comma` splits it (a list of JSON is given whole). Describe values in `m.Values`:
 
 <!-- ds:block id=custom-values-2eh3k3t4 -->
 **values** · [`examples/commands/custom/gen/main.go:74-97`](../../examples/commands/custom/gen/main.go#L74-L97)
@@ -61,7 +61,7 @@ func values(m *commandgen.Model) error {
 |---|---|
 | `Flag` | The flag added to every command that uses the value. `nil` is the kebab case of the name; `commandspec.Ptr("")` is no flag (what `Fill` creates), and is needed where the value fills a [secret](#pitfalls). |
 | `Short` | A one-letter alias. |
-| `Default` | A fixed value used when neither the flag nor the app gave one. |
+| `Default` | A fixed value when neither the flag nor the app gave one; what an argument it fills refuses fails generation. |
 | `Fallback` | `&commandspec.Fallback{Query, Pick}`: a query sent when nothing else gave a value. `Pick` is jq over the answer and must give one value. Values whose fallbacks share a query send it once per run. |
 | `Doc` | The flag's help text. |
 
@@ -98,7 +98,7 @@ func appValue(getenv func(string) string) commands.ValueFunc {
 ```
 <!-- /ds:block hash=7eb2df -->
 
-`me` has no flag, no default and no fallback, so the app is its only source. In a dry run `Query` sends nothing and returns `commands.ErrDryRun`; returned as it is, the lookup is listed and the variable carries a stand-in:
+`me` has no flag, default or fallback, so the app is its only source. In a dry run `Query` sends nothing and returns `commands.ErrDryRun`; returned as it is, the lookup is listed and the variable carries a stand-in:
 
 <!-- ds:block id=custom-out-paint-dry-run-ybxu3k85 title="output" -->
 **output** · [`examples/commands/custom/tryit/paint-dry-run.txt:1-2`](../../examples/commands/custom/tryit/paint-dry-run.txt#L1-L2)

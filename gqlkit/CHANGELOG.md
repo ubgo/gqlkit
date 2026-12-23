@@ -32,6 +32,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `SecretsIn` finds what a GraphQL document passes to the list's secret arguments (variables and values written into it), read by the list's checks and the runner; `CommandKind` and `DocumentKind` (blind test 5, F6, F7).
 - `pkg/commandspec`: `Command.Answer` (`AnswerTypes`: `Lists`, `Any`) names the list fields and custom scalars of a command's selection, one line per command; `pkg/commandgen` fills it after the hooks, so the runner refuses a nested field of another shape instead of printing what is in it. Regenerate to get it (blind test 5).
 - `pkg/commandspec`: what a flag is, beside its argument: `Arg.Switch`, `FlagKind`, `Sends`, `FlagDefault`, `LeftOut` and `FalseForm`; `NeedsOf` (a `Need` with the optional object it goes with), `RequiredWhen`, `HasFieldFlags` and `Confirm.Condition`. The mounted flag, help, `describe` and `llms.txt` read these, so none of them speaks of the schema type where a person gives a flag (blind test 5).
+- `commandspec.ReadWord`, `ReadTime`, `ReadAge`, `TakesChoice`, `ListItems`, `SplitItems`, `Arg.PlainList` and `Command.ValueRepeats`: how a text is read as a kind and as a list's items, used by the runner and by `ValidateList`, so a list never holds a default the runner refuses.
 
 ### Changed
 - `pkg/commandspec`: a format setting its kind does not read (`From` on a `FormatLines` or `FormatTemplate` format, `Style` on a table) fails generation and `Mount`, naming it. The runner ignored it without a word, so an app author who set `From` to reach the rows got every row refused with no hint why (blind test 5).
@@ -78,6 +79,8 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: the doc of `Llms` says the page is also the instructions of an agent skill (`SKILL.md`), as the agents guide shows (blind test 4).
 - `Confirm.When`, `If` and `Match` on an added command (`ModeAdd`) are refused at generation (only `Match` was): they read the request's variables, which it does not have, so nothing asked while `describe` said it may. Its plain `Confirm` is asked by the runner before the handler; a question that depends on a flag is the handler's (`Ctx.Confirm`). `Mount` refuses such a list too, so take the setting out when you upgrade (blind test 6, H12).
 - `llms.txt` says of a conditional confirmation with `Match` that another `--confirm` value is exit 10 also when it does not ask (blind test 6, H61).
+- Generation (and `Mount`) refuses a `Default` a hook sets, or a value's `Default` that fills an argument, when the argument's flag would refuse it: a text that is no time, a value the enum does not have, `ten` for a whole number, null in a list that takes none. It names the setting. Who hit it: every plain run of every person failed at the API, also after the schema dropped an enum value the default named (blind test 6, H2).
+- Generation refuses `Choices` on an argument they cannot limit (a bool, JSON, an input object, a file), a choice that is no value of the argument's kind, and one the enum does not have (blind test 6, H3).
 
 ## [0.14.4] — 2026-12-23
 

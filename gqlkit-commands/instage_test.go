@@ -25,6 +25,8 @@ var parsersOfText = map[string][]string{
 	"strconv": {"Atoi", "ParseBool", "ParseComplex", "ParseFloat", "ParseInt", "ParseUint"},
 	"time":    {"Parse", "ParseDuration", "ParseInLocation"},
 	"strings": {"EqualFold"},
+
+	"commandspec": {"ReadWord", "ReadTime", "ReadAge", "SplitItems", "ListItems"},
 }
 
 // typedFlagDefiner is a pflag FlagSet method that mounts a flag pflag
@@ -191,7 +193,7 @@ func (inv *invocation) x(a *commandspec.Arg, s string) {
 	_ = strings.EqualFold(s, "A")
 	_ = slices.Contains(a.Choices, s)
 	for range a.Choices {}
-	_, _ = parseAge(s)
+	_, _ = commandspec.ReadAge(s)
 	_ = inv.admitWord(a, s, "")
 	_ = checkRequired(nil, nil, nil)
 	_ = fs.IntP("count", "", 0, "")

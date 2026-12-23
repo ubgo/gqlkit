@@ -263,7 +263,7 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 	}
 	for _, v := range c.Values {
 		if val := p.l.Values[v]; val != nil && OrDefault(val.Flag, "") != "" {
-			out = append(out, fmt.Sprintf("`--%s` value %s", *val.Flag, v))
+			out = append(out, fmt.Sprintf("`--%s` value %s%s", *val.Flag, v, map[bool]string{true: ", repeatable"}[c.ValueRepeats(v)]))
 		}
 	}
 	return out

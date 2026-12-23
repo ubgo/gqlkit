@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -60,7 +61,10 @@ const (
 
 // resolvedValue is a value with its source; set is false when missing.
 type resolvedValue struct {
-	v      string
+	v string
+	// words are the texts of a flag given several times (a value that fills
+	// a list), which v holds joined with commas.
+	words  []string
 	source string
 	set    bool
 	// pending marks a dry run's stand-in ("$fallback") for a value a real run
@@ -75,6 +79,9 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 	rv, tried, err := inv.findValue(name, required)
 	if err != nil || rv.set || !required {
 		return rv, err
+	}
+	if len(tried) == 0 {
+		return rv, usage("%s is not set, and nothing can give it: the app declares no flag, default or lookup for it and answers none in Options.Value", specText(name))
 	}
 	return rv, usage("%s is not set; give it with %s", specText(name), joinedTexts(tried, ", or "))
 }
@@ -96,13 +103,13 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 		inv.values[name] = rv
 		return rv, tried, nil
 	}
-	if f := commandspec.OrDefault(v.Flag, ""); f != "" {
+	if commandspec.OrDefault(v.Flag, "") != "" {
 		tried = append(tried, "--"+specText(*v.Flag))
-		if s := inv.flags.String(f); s != "" && inv.flags.Changed(f) {
-			if err := utf8Text("--"+specText(*v.Flag), s); err != nil {
-				return resolvedValue{}, tried, err
+		if rv, err := inv.valueOfFlag(v); err != nil || rv.set {
+			if err == nil {
+				inv.values[name] = rv
 			}
-			return set(s, ValueFromFlag)
+			return rv, tried, err
 		}
 	}
 	if inv.app.opts.Value != nil {
@@ -144,6 +151,24 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 	}
 	inv.values[name] = resolvedValue{}
 	return resolvedValue{}, tried, nil
+}
+
+// valueOfFlag is a value given with its flag, which repeats where the value
+// fills a list (commandspec.Command.ValueRepeats); an empty one is not set.
+func (inv *invocation) valueOfFlag(v *commandspec.Value) (resolvedValue, error) {
+	flag := *v.Flag
+	words := inv.flags.Strings(flag)
+	if words == nil {
+		words = []string{inv.flags.String(flag)}
+	}
+	s := strings.Join(words, ",")
+	if s == "" || !inv.flags.Changed(flag) {
+		return resolvedValue{}, nil
+	}
+	if err := utf8Text("--"+specText(*v.Flag), s); err != nil {
+		return resolvedValue{}, err
+	}
+	return resolvedValue{v: s, words: words, source: ValueFromFlag, set: true}, nil
 }
 
 // scalarString renders a jq result as a value string; "" for null and for

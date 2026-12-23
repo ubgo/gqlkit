@@ -3,6 +3,7 @@ package commands
 import (
 	"bufio"
 	"context"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -68,6 +69,8 @@ type invocation struct {
 	values   map[string]resolvedValue
 	resolved map[string]any
 	lookups  []dryLookup // dry-run: requests a real run would make first
+	// now is the time of the call being gathered (clock).
+	now time.Time
 	// standIns are the stand-ins a dry run gave for what it did not look up.
 	standIns map[string]bool
 	// answers caches lookup answers by document and variables, so values

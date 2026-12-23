@@ -16,6 +16,7 @@ import (
 // secrets and lookups are not read or sent again. The call it returns
 // lacks only its document.
 func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args []string, preset map[string]any, base *call) (*call, error) {
+	inv.now = inv.app.now()
 	vars := map[string]any{}
 	secret := map[string]bool{}
 	fs := Flags{cc: cc}
@@ -103,7 +104,12 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 		g.flagged[a] = true
 	}
 	if !has && a.SendDefault {
-		val, has = a.Default, true
+		// The app's literal is read as the flag's text would be, at each
+		// run: an age ends today, not on the day of the generation.
+		val, has, err = inv.admitted(a, inValue{way: inData, data: a.Default, label: "the default of " + specText(argLabel(a))})
+		if err != nil {
+			return err
+		}
 	}
 	if has {
 		setVar(g.vars, a, val)
@@ -250,7 +256,13 @@ func (inv *invocation) filledValue(a *commandspec.Arg) (any, bool, error) {
 		if rv.pending {
 			return rv.v, true, nil
 		}
-		return inv.admitted(a, inValue{way: inText, words: []string{rv.v}})
+		words := rv.words
+		if words == nil {
+			words = []string{rv.v}
+		}
+		// A list's items follow the rules of its own flag; a list of JSON
+		// is given whole.
+		return inv.admitted(a, inValue{way: inText, words: words, items: a.PlainList()})
 	case a.Source != nil && a.Source.Resolve != "":
 		if !a.Required && !inv.canResolve(a.Source.Resolve) {
 			return nil, false, nil

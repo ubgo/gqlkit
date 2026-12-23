@@ -2,10 +2,8 @@ package commands
 
 import (
 	"bytes"
-	"encoding/json"
-	"math"
+	"cmp"
 	"reflect"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -146,10 +144,7 @@ func (inv *invocation) admitItems(a *commandspec.Arg, words []string, label spec
 		at.at = specText(commandspec.EnvName(a.Name)) // IDS[1], not "IDS (or --ids)[1]"
 	}
 	w := &typeWalk{}
-	if a.Kind != commandspec.ArgJSON { // the commas inside JSON are its own
-		words = commaItems(inv.list.Flags.Lists.Comma, words, a.Kind == commandspec.ArgEnum)
-	}
-	for i, s := range words {
+	for i, s := range commandspec.ListItems(inv.list, a, words) {
 		if err := emptySecret(&commandspec.Arg{Type: item, Required: strings.HasSuffix(item, "!")}, s, inText, at.nth(i).at); err != nil {
 			return nil, err
 		}
@@ -163,30 +158,6 @@ func (inv *invocation) admitItems(a *commandspec.Arg, words []string, label spec
 		out = append(out, v)
 	}
 	return out, w.nullHere()
-}
-
-// commaItems splits the items of a list flag at commas as
-// List.Flags.Lists.Comma (comma) says: CommaAll splits every list, CommaEnums
-// only a list of choices (enum).
-func commaItems(comma string, items []string, choices bool) []string {
-	switch comma {
-	case commandspec.CommaAll:
-	case commandspec.CommaEnums:
-		if !choices {
-			return items
-		}
-	default:
-		return items
-	}
-	var out []string
-	for _, it := range items {
-		for _, p := range strings.Split(it, ",") {
-			if p = strings.TrimSpace(p); p != "" {
-				out = append(out, p)
-			}
-		}
-	}
-	return out
 }
 
 // admitSecret takes a secret's text read from stdin or a prompt. An empty
@@ -299,7 +270,7 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 	}
 	switch a.Kind {
 	case commandspec.ArgInt, commandspec.ArgFloat, commandspec.ArgBool:
-		v, ok := wordAs(a.Kind, s)
+		v, ok := commandspec.ReadWord(a.Kind, s)
 		if !ok && a.Kind == commandspec.ArgInt && a.Type != "" {
 			// A GraphQL argument (not a custom command's Go int flag): a
 			// whole number past int64 is a BigInt's, sent exactly.
@@ -308,14 +279,15 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		if !ok {
 			return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 		}
-		return v, intRange(a, v, label)
+		return v, cmp.Or(intRange(a, v, label), inv.amongChoices(a, s, label))
 	case commandspec.ArgEnum:
 		if ch, ok := matchChoice(a.Choices, s, commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)); ok {
 			return ch, nil
 		}
 		return nil, notAChoice(label, a.Choices)
 	case commandspec.ArgTime, commandspec.ArgDate:
-		return inv.admitWhen(label, s, a.Kind)
+		v, err := inv.admitWhen(label, s, a.Kind)
+		return v, cmp.Or(err, inv.amongChoices(a, s, label))
 	case commandspec.ArgJSON, commandspec.ArgObject:
 		text, err := inv.readRef(a, s)
 		if err != nil {
@@ -333,60 +305,20 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		}
 		return v, nil
 	}
-	if _, ok := matchChoice(a.Choices, s, false); len(a.Choices) > 0 && !ok {
-		return nil, notAChoice(label, a.Choices)
+	return s, inv.amongChoices(a, s, label)
+}
+
+// amongChoices refuses a value of any kind but an enum's that is none of
+// the argument's choices (Arg.Choices); s is the text it was given as.
+func (inv *invocation) amongChoices(a *commandspec.Arg, s string, label specText) error {
+	if commandspec.TakesChoice(inv.list, a, s, inv.clock()) {
+		return nil
 	}
-	return s, nil
+	return notAChoice(label, a.Choices)
 }
 
 // kindNoun is what a whole number, a number and a bool take, in words.
 var kindNoun = map[string]specText{commandspec.ArgInt: "a whole number", commandspec.ArgFloat: "a number", commandspec.ArgBool: "true or false"}
-
-// wordAs reads one text as a whole number (int64), a finite number
-// (the exact json.Number typed) or a bool, the spaces around it ignored; ok is false when it
-// is not one.
-func wordAs(kind, s string) (any, bool) {
-	s = strings.TrimSpace(s)
-	switch kind {
-	case commandspec.ArgInt:
-		n, err := strconv.ParseInt(s, 10, 64)
-		return n, err == nil
-	case commandspec.ArgFloat:
-		// Checked as a float64, sent with the digits typed: a long decimal
-		// keeps them (the server's scalar decides its own precision).
-		n, ok := decimal(s)
-		_, err := strconv.ParseFloat(s, 64)
-		return n, ok && err == nil
-	case commandspec.ArgBool:
-		b, err := strconv.ParseBool(s)
-		return b, err == nil
-	}
-	return s, true
-}
-
-// decimalText is a decimal number as people write one: a sign, leading
-// zeros, and a point with digits on either side of it.
-var decimalText = regexp.MustCompile(`^([+-]?)0*(\d*)(?:\.(\d*))?([eE][+-]?\d+)?$`)
-
-// decimal is a decimal number's text as the JSON number it means, with
-// every digit after the leading zeros kept: ".5" is 0.5, "5." is 5, "+1.5"
-// is 1.5 and "007" is 7, as a whole number's text takes "+5" and "007".
-// Another notation (hex, 1_000) is not one; the caller checks that there
-// is a digit and the range (strconv.ParseFloat).
-func decimal(s string) (json.Number, bool) {
-	m := decimalText.FindStringSubmatch(s)
-	if m == nil {
-		return "", false
-	}
-	sign, whole, part, exp := strings.TrimPrefix(m[1], "+"), m[2], m[3], m[4]
-	if whole == "" {
-		whole = "0"
-	}
-	if part != "" {
-		part = "." + part
-	}
-	return json.Number(sign + whole + part + exp), true
-}
 
 // byteOrderMark is U+FEFF at the start of a text.
 const byteOrderMark = "\ufeff"
@@ -432,78 +364,26 @@ func objectOnly(a *commandspec.Arg, v any) error {
 	return usage("%s takes a JSON object", specText(argLabel(a)))
 }
 
-// admitWhen reads a time or a date. A time takes RFC 3339, a date or an
-// age: "24h", "7d", "2w" (or "-7d") mean that long before now, "+7d" that
-// long after it. A date takes the same and sends the day (YYYY-MM-DD).
+// clock is a call's one "now" (buildVars reads it): an age means the same
+// time wherever it is read, as it comes in, as a choice and once the call
+// is gathered.
+func (inv *invocation) clock() time.Time {
+	if inv.now.IsZero() {
+		return inv.app.now()
+	}
+	return inv.now
+}
+
+// admitWhen reads a time or a date (commandspec.ReadTime).
 func (inv *invocation) admitWhen(label specText, s, kind string) (any, error) {
-	layout, noun := time.RFC3339, specText("time")
+	if t, ok := commandspec.ReadTime(s, kind, commandspec.IsTrue(inv.list.Flags.Time.Relative), inv.clock()); ok {
+		return t, nil
+	}
+	noun := specText("time")
 	if kind == commandspec.ArgDate {
-		layout, noun = time.DateOnly, specText("date")
-	}
-	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
-		if kind == commandspec.ArgTime {
-			layout = time.RFC3339Nano
-		}
-		return t.Format(layout), nil
-	}
-	if t, err := time.Parse(time.DateOnly, s); err == nil {
-		return t.Format(layout), nil
-	}
-	if t, ok := inv.relativeTime(s); ok {
-		return t.Format(layout), nil
+		noun = "date"
 	}
 	return nil, usage("%s takes a %s (%s)", label, noun, specText(commandspec.TimeForms(inv.list, kind)))
-}
-
-// relativeTime reads an age when List.Flags.Time.Relative is on: no sign
-// or "-" is that long ago, "+" that long ahead. A negative age is refused,
-// so "--24h" cannot mean the future.
-func (inv *invocation) relativeTime(s string) (time.Time, bool) {
-	if !commandspec.IsTrue(inv.list.Flags.Time.Relative) {
-		return time.Time{}, false
-	}
-	sign := time.Duration(-1)
-	switch {
-	case strings.HasPrefix(s, "+"):
-		sign, s = 1, s[1:]
-	case strings.HasPrefix(s, "-"):
-		s = s[1:]
-	}
-	d, ok := parseAge(s)
-	if !ok || d < 0 || strings.HasPrefix(s, "+") || strings.HasPrefix(s, "-") {
-		return time.Time{}, false
-	}
-	return inv.app.now().Add(sign * d).UTC(), true
-}
-
-// Units of an age ("7d", "2w") that time.ParseDuration does not know.
-const (
-	day  = 24 * time.Hour
-	week = 7 * day
-)
-
-// ageUnits are the suffixes of an age that time.ParseDuration does not know.
-var ageUnits = map[string]time.Duration{"d": day, "w": week}
-
-// parseAge reads a Go duration or a number of days ("7d") or weeks ("2w").
-// A number of days that is not finite or does not fit a time.Duration is
-// refused: converting it would give an arbitrary time.
-func parseAge(s string) (time.Duration, bool) {
-	if d, err := time.ParseDuration(s); err == nil {
-		return d, true
-	}
-	for suffix, unit := range ageUnits {
-		n, ok := strings.CutSuffix(s, suffix)
-		if !ok {
-			continue
-		}
-		v, err := strconv.ParseFloat(n, 64)
-		if err != nil || math.IsNaN(v) || math.Abs(v*float64(unit)) > math.MaxInt64 {
-			return 0, false
-		}
-		return time.Duration(v * float64(unit)), true
-	}
-	return 0, false
 }
 
 // admitData checks and normalises a value given as data, not as text: a

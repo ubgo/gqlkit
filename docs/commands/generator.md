@@ -178,7 +178,7 @@ Every field is written into the generated code.
 | `Name` | `Naming.Command` | Full command path (`"var set"`). |
 | `Aliases` | `[]` | Other names (`[]string{"ls"}`); a one-word alias stays in its group. |
 | `Kind` | `query` or `mutation` | `custom` for a command written in Go. |
-| `Field` | the root field | Which operation the command sends. |
+| `Field` | the root field | The operation sent. |
 | `Summary` | first sentence of the schema description, else built from the name ("Create a todo", "List todos") | One line in help. A deprecated operation says so. |
 | `Doc` | the schema description | Long help. |
 | `Examples` | none | Shown in `--help`, `describe` and `llms.txt`. |
@@ -186,7 +186,7 @@ Every field is written into the generated code.
 | `Sensitive` | false | `Request.Sensitive` tells the sender not to log the answer. |
 | `Returns` | the field's type | Shown by `describe`. |
 | `List` | true for a list answer | Tables, NDJSON. |
-| `Document` | `query($a: T) { field(a: $a) { selection } }` | The document sent; a hook may write its own, validated against the schema, which must keep `{ <SelectPlaceholder> }` ([why](hooks.md#pitfalls)). |
+| `Document` | `query($a: T) { field(a: $a) { selection } }` | The document sent; a hook's own is validated against the schema and must keep `{ <SelectPlaceholder> }` ([why](hooks.md#pitfalls)). |
 | `SelectPlaceholder` | the item selection | What `--select` replaces; set with `m.Select`. |
 | `Args` | one per argument | See [argument fields](#argument-fields). |
 | `Values` | values its arguments use | Values the command reads (their flags are added). |
@@ -203,34 +203,34 @@ Every field is written into the generated code.
 
 ## Argument fields
 
-`commandspec.Arg`, one per GraphQL argument, per flattened input field, plus the whole object as JSON:
+`commandspec.Arg`: one per GraphQL argument and flattened input field, plus the whole object as JSON:
 
 | Field | Set by the generator to | Meaning |
 |---|---|---|
 | `Name` | the argument (`key`), or `input.title` for a field | Used by `c.Arg`, hooks and `--dry-run`. |
-| `Var`, `Field` | the variable and the input field path | Where the value goes. |
-| `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
-| `Required` | non-null with no default | Missing: exit 2. Help says "required" only when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`) it means the object must be sent, by that flag or its field flags ("required: this flag or its field flags"); it is set only when no required field flag already says so. |
-| `Needs` | the required fields no flag of their own gives | On an input object or a list of them: paths with `[]` per list level (`owner.name`, `phones[].number`; `[].sku` in a list argument), at every depth. Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number: give it in --input-json`). Not an object a required field flag already sends. At most 64 are named; all are checked. |
+| `Var`, `Field` | the variable and the input field path | Where it goes. |
+| `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | The flag's kind: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
+| `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`): the object must be sent, by it or its field flags ("required: this flag or its field flags"); set only when no required field flag says so. |
+| `Needs` | the required fields no flag of their own gives | On an input object or list of them: paths with `[]` per list level (`owner.name`, `phones[].number`; `[].sku` in a list argument), at every depth. Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number: give it in --input-json`). Not an object a required field flag already sends. At most 64 are named; all are checked. |
 | `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how its innermost value is read. |
-| `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`). A default on a `Required` argument is always sent. Help shows both. |
-| `Choices` | enum values | Allowed values. |
-| `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` means no flag. |
+| `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`), read as the flag's text (`7d` at each run); one the flag would refuse fails generation. A `Required` argument's is always sent. Help shows both. |
+| `Choices` | enum values | The only values taken, by every way in. Not for a bool, JSON or a file. |
+| `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
-| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a single, non-positional string, JSON or input-object argument. A whole input object is marked with `c.Whole("input").Secret = true`: its JSON comes only from `--input-json-stdin`, its field flags are dropped (with a note) and its required fields join `Needs`. An input object with a secret field (`c.Arg("input.password").Secret = true`) refuses that field in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
+| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a single, non-positional string, JSON or input-object argument. `c.Whole("input").Secret = true` marks a whole input object: its JSON comes only from `--input-json-stdin`, its field flags are dropped (with a note) and its required fields join `Needs`. An input object with a secret field (`c.Arg("input.password").Secret = true`) refuses that field in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
 | `File` | false | The flag takes a path (`-` for stdin) and sends the file's text. |
 | `Bool` | nil | A bool flag mapped to two strings: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
-| `Invert` | nil | A bool flag that sends the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
-| `Source` | nil | Filled by a value (`{Value: "workspaceId"}`) or a lookup (`{Resolve: "environmentId"}`). |
-| `HiddenFlag` | false | The flag exists but is not in help (a lookup's override). |
+| `Invert` | nil | A bool flag sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
+| `Source` | nil | A value (`{Value: "workspaceId"}`) or lookup (`{Resolve: "environmentId"}`) that fills it. |
+| `HiddenFlag` | false | The flag is not in help (a lookup's override). |
 | `Global` | set after the hooks | On a paged command, the page-size argument whose flag would be `--limit` takes the runner's `--limit`. |
 | `Doc` | the schema description | Flag help. |
 
-Input objects flatten without the argument's prefix (`--text`); a field whose flag would clash keeps it (`--filter-limit`), with a note. Field flags override the whole-object flag. Two arguments whose flags would be one name never fail: the later gets its own name or a number. An argument named `help` is `--arg-help`.
+Input objects flatten without the argument's prefix (`--text`); a field whose flag would clash keeps it (`--filter-limit`), with a note. Field flags override the whole-object flag. Of two flags with one name the later gets its own or a number. An argument named `help` is `--arg-help`.
 
 ## List-wide settings
 
-The rest of `commandspec.List`, every default filled in before the hooks run.
+The rest of `commandspec.List`, defaults filled in before the hooks run.
 
 | Field | Default | Meaning |
 |---|---|---|

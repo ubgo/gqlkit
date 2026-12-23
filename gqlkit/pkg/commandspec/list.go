@@ -299,19 +299,23 @@ type Arg struct {
 	// map[string]any, or int64 for a whole number a float64 would round.
 	Default any `json:"default,omitempty"`
 	// SendDefault makes the runner send Default when the argument is not
-	// given. The generator sets it on every default a hook changed; a
-	// schema default is shown only, since the server applies it.
-	SendDefault bool       `json:"sendDefault,omitempty"`
-	Choices     []string   `json:"choices,omitempty"`
-	Flag        string     `json:"flag,omitempty"`
-	Short       string     `json:"short,omitempty"`
-	Positional  int        `json:"positional,omitempty"`
-	Variadic    bool       `json:"variadic,omitempty"`
-	Secret      bool       `json:"secret,omitempty"`
-	File        bool       `json:"file,omitempty"`
-	Bool        *BoolMap   `json:"bool,omitempty"`
-	Invert      *Invert    `json:"invert,omitempty"`
-	Source      *ArgSource `json:"source,omitempty"`
+	// given, read as the flag's text would be: an age ("7d") at each run,
+	// an enum in any case. The generator sets it on every default a hook
+	// changed; a schema default is shown only, since the server applies
+	// it. One the flag would refuse is refused by ValidateList.
+	SendDefault bool `json:"sendDefault,omitempty"`
+	// Choices are the only values the argument takes: an enum's values, or
+	// what a hook sets on a text, number, time or date argument.
+	Choices    []string   `json:"choices,omitempty"`
+	Flag       string     `json:"flag,omitempty"`
+	Short      string     `json:"short,omitempty"`
+	Positional int        `json:"positional,omitempty"`
+	Variadic   bool       `json:"variadic,omitempty"`
+	Secret     bool       `json:"secret,omitempty"`
+	File       bool       `json:"file,omitempty"`
+	Bool       *BoolMap   `json:"bool,omitempty"`
+	Invert     *Invert    `json:"invert,omitempty"`
+	Source     *ArgSource `json:"source,omitempty"`
 	// Global names the global flag that fills this argument: an int
 	// argument named like the global --limit takes its value from it.
 	Global string `json:"global,omitempty"`
