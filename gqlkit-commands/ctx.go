@@ -228,7 +228,7 @@ func (c *Ctx) Name() string {
 
 // Print writes v through the selected output format, with --jq and
 // masking: a *Result at its command's secret paths, any other value by
-// field name (every field named like a List.Secrets field, aliases of the
+// field name in any case (every field named like a List.Secrets field, aliases of the
 // c.Query documents followed), unless --show-secrets is given or the
 // command's Secrets is SecretsShow; in the app's mask mode always. A *Result of a partial answer
 // prints its data and returns the exit-11 error, as a generated command

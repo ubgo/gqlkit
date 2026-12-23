@@ -38,8 +38,8 @@ func (inv *invocation) forceMask() bool {
 // scalar answer that is itself secret). A command's own answer is masked
 // at its secret paths; an answer whose shape the list does not know (api
 // graphql, a custom command's c.Print of a raw value: byName) is masked by
-// field name, every field named like a List.Secrets field, aliases of the
-// documents written by hand followed.
+// field name, in any case, every field named like a List.Secrets field,
+// aliases of the documents written by hand followed.
 func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 	text := inv.list.Secrets.Mask
 	if c == nil || byName || c.Kind == commandspec.KindCustom && len(c.SecretPaths) == 0 {
@@ -57,7 +57,8 @@ func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 }
 
 // secretKeys is the answer keys that hold secret fields (List.Secrets
-// entries), with the Boolean key beside each one that decides it. An alias
+// entries), folded (output.Fold: they match in any case), with the
+// Boolean key beside each one that decides it. An alias
 // in the document written by hand (inv.written) is followed: "v: value" is
 // as secret as value. A condition counts only when it cannot be mistaken:
 // the name is not in Secrets.AlwaysMask, and no alias puts another field
@@ -66,16 +67,18 @@ func (inv *invocation) secretKeys(fields []string) (map[string]bool, map[string]
 	keys, when := map[string]bool{}, map[string]string{}
 	for _, f := range fields {
 		_, name, _ := strings.Cut(f, ".")
+		name = output.Fold(name)
 		keys[name] = true
 		if w := inv.list.Secrets.When[f]; w != "" {
-			when[name] = w
+			when[name] = output.Fold(w)
 		}
 	}
 	for _, name := range inv.list.Secrets.AlwaysMask {
-		delete(when, name)
+		delete(when, output.Fold(name))
 	}
 	aliased := map[string]bool{}
 	for _, a := range inv.aliases() {
+		a = alias{output.Fold(a.alias), output.Fold(a.name)}
 		if keys[a.name] {
 			w := when[a.name]
 			if keys[a.alias] && when[a.alias] != w {

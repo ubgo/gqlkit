@@ -271,4 +271,3 @@ func (a *answer) value(c *call) any {
 	}
 	return obj.Values[c.field]
 }
-

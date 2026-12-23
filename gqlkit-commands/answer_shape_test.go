@@ -103,8 +103,21 @@ var wrongValues = map[string]string{
 	"null":   "null",
 }
 
-// shapeSends is an app whose server answers data, and what a run printed.
+// runShape runs wrongShapeList's app over a server that answers data, with
+// its after hook when given.
 func runShape(t *testing.T, l *commandspec.List, data string, after func(*HookCtx) error, masked, tty bool, args ...string) result {
+	t.Helper()
+	return runAnswer(t, l, data, after, nil, masked, tty, args...)
+}
+
+// runShapeWith runs an app of one custom command, show, over a server that
+// answers data.
+func runShapeWith(t *testing.T, l *commandspec.List, data string, masked bool, show func(*Ctx) error, args ...string) result {
+	t.Helper()
+	return runAnswer(t, l, data, nil, map[string]func(*Ctx) error{"show": show}, masked, false, args...)
+}
+
+func runAnswer(t *testing.T, l *commandspec.List, data string, after func(*HookCtx) error, handlers map[string]func(*Ctx) error, masked, tty bool, args ...string) result {
 	t.Helper()
 	send := func(context.Context, *cobra.Command, Request) (*Response, error) {
 		return &Response{Data: json.RawMessage(data)}, nil
@@ -123,6 +136,13 @@ func runShape(t *testing.T, l *commandspec.List, data string, after func(*HookCt
 		_, _ = fmt.Fprintf(w, "%s\n", b)
 		return err
 	})
+	for name, h := range handlers {
+		a.Handle(name, h)
+	}
+	if handlers != nil {
+		code := a.Run(args)
+		return result{code: code, stdout: out.String(), stderr: errOut.String()}
+	}
 	a.Handle("ask", func(c *Ctx) error {
 		var raw json.RawMessage
 		if err := c.Query(c.Args[0], nil, &raw); err != nil {

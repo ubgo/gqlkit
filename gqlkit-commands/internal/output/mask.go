@@ -1,6 +1,10 @@
 package output
 
-import "strings"
+import (
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
 
 // MaskWhen replaces the values at the given paths with mask, in place.
 // Paths are the generator's secret paths: ".field", ".list[].field",
@@ -93,26 +97,86 @@ func maskPath(v any, segs []string, when, mask string) {
 	}
 }
 
-// MaskKeysWhen replaces the value of every object key named in keys, at
-// any depth, for a selection the generator did not see (--select, api
-// graphql). when maps a key to the Boolean field beside it: a value whose
-// object has that field false is left as it is.
-func MaskKeysWhen(v any, keys map[string]bool, when map[string]string, mask string) {
-	switch t := v.(type) {
-	case []any:
-		for _, x := range t {
-			MaskKeysWhen(x, keys, when, mask)
-		}
-	case *Object:
-		for _, k := range t.Keys {
-			x := t.Values[k]
-			if keys[k] {
-				if x != nil && !plainRow(t, when[k]) {
-					t.Values[k] = mask
-				}
-				continue
-			}
-			MaskKeysWhen(x, keys, when, mask)
+// Fold is a field name as encoding/json compares names when it fills a
+// struct: without case (and a few letters Unicode folds to ASCII ones, the
+// Kelvin sign to k). Two names with one Fold are one field to a Go program.
+func Fold(name string) string {
+	plain := true
+	for i := range len(name) {
+		if c := name[i]; c >= utf8.RuneSelf || c >= 'A' && c <= 'Z' {
+			plain = false
+			break
 		}
 	}
+	if plain {
+		return name
+	}
+	return strings.Map(func(r rune) rune {
+		if r >= utf8.RuneSelf {
+			// The smallest rune of the letter's folding orbit.
+			for {
+				next := unicode.SimpleFold(r)
+				if next <= r {
+					r = next
+					break
+				}
+				r = next
+			}
+		}
+		if r >= 'A' && r <= 'Z' {
+			r += 'a' - 'A'
+		}
+		return r
+	}, name)
+}
+
+// MaskKeysWhen replaces the value of every object key named in keys, at
+// any depth, for a value whose shape no list describes (--select, api
+// graphql, a Go value a handler prints). keys, and the names in when, are
+// folded (Fold), and match in any case: a Go struct's field Codes holds the
+// answer's codes. when maps a key to the Boolean field beside it: a value
+// whose object has that field false is left as it is, unless a second key
+// of that name says otherwise.
+func MaskKeysWhen(v any, keys map[string]bool, when map[string]string, mask string) {
+	folded := map[string]string{} // an answer repeats a few names many times
+	fold := func(k string) string {
+		f, ok := folded[k]
+		if !ok {
+			f = Fold(k)
+			folded[k] = f
+		}
+		return f
+	}
+	open := func(o *Object, when string) bool {
+		found := false
+		for _, k := range o.Keys {
+			if when == "" || fold(k) != when {
+				continue
+			}
+			if !plainRow(o, k) {
+				return false
+			}
+			found = true
+		}
+		return found
+	}
+	var walk func(v any)
+	walk = func(v any) {
+		switch t := v.(type) {
+		case []any:
+			for _, x := range t {
+				walk(x)
+			}
+		case *Object:
+			for _, k := range t.Keys {
+				x, name := t.Values[k], fold(k)
+				if !keys[name] {
+					walk(x)
+				} else if x != nil && !open(t, when[name]) {
+					t.Values[k] = mask
+				}
+			}
+		}
+	}
+	walk(v)
 }

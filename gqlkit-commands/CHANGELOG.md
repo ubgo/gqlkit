@@ -123,6 +123,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - Docs: the agents guide says how to give an agent a skill for the app (`describe --llms` under a `SKILL.md` front matter), linked from the feature reference and the root `llms.txt`; a blind tester asked to try a skills feature found nothing by that name (blind test 4).
 - `--all`, `--limit` and `c.CallAll` no longer end with exit 0 and a cut list when a page, or what says whether more pages follow, is null or missing. A null page after the first is exit 11, `paging_cut`, after the items read print. A null `HasNext` or `TotalPages` says nothing, so the run reads on by what else tells: an earlier page's total, a next cursor, a full page (with `Limit` named); where nothing does, it is `paging_cut` too. A page of edges whose nodes are null counts as a full page. A script that counts or exports a whole list no longer takes half of it as all (blind test 5, F60).
 - A `TotalPages` that is not a whole number (`2.5`, `-1`) is exit 1; it was rounded. A list where a page has an object (`pageInfo: []`) is `api_error`, not `internal`, which named the app as the cause (blind test 5, F71).
+- Masking by field name (`c.Print` of a raw value, `api graphql`, `--select`) matches names in any case, as Go's JSON decoding does. A handler that decoded an answer into a struct without `json` tags and printed it (`Codes []string` for the secret field `codes`) printed the secret; so did an error line that quoted it (blind test 5, F14).
 
 ## [0.1.2] — 2026-12-23
 
