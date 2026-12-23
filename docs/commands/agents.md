@@ -201,7 +201,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 ## Pitfalls
 
 - **A pseudo-terminal is a terminal.** A harness that runs commands in a pty gets tables, indented JSON and a human error line first. Pass `--json` and read stderr's last line.
-- **`--jq` with `-o table`.** jq results print as JSON unless a format is named; with `-o table` they go through the command's columns, and a result the columns cannot read is exit 2.
+- **`--jq` with `-o table`.** jq results print as JSON unless a format is named; with `-o table` they go through the command's columns, and a result the columns cannot read is exit 12.
 - **Exit 11 still prints data.** On `partial`, stdout holds the data and stderr the error.
 
 ## Related

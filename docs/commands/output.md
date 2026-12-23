@@ -63,7 +63,7 @@ $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' -
 "SIGNING_KEY"
 ```
 
-An unknown format or a `--jq` that does not parse is exit 2 before anything is sent, so a mutation never runs only to fail at the printing. A `--jq` result that the table's columns cannot read (`-o table --jq '.[].id'`) is exit 2 too, without the value: the API answered, the command line asked for a shape the table cannot show.
+An unknown format or a `--jq` that does not parse is exit 2 before anything is sent, so a mutation never runs only to fail at the printing. A `--jq` result that the table's columns cannot read (`-o table --jq '.[].id'`) is exit 12 (`output_failed`), without the value: the API answered, the command line asked for a shape the table cannot show.
 
 ## Step 2 — Change how JSON and YAML look
 
