@@ -121,3 +121,41 @@ func TestMaskSecretsMode(t *testing.T) {
 		[]string{"https://api.example.com", "****"}, []string{"hunter2"}})
 
 }
+
+// What llms.txt says about masking is what a run does: with the app's
+// mask mode on for the run, --show-secrets unmasks nothing and the page
+// says so; a command whose Secrets is SecretsShow prints secret values
+// and its section says so. v0.1.2 said "masked unless --show-secrets is
+// given" in both cases.
+func TestLlmsMaskClaimsMatchRuns(t *testing.T) {
+	t.Parallel()
+	list := genList(t, vaultSDL, commandgen.Hook(vaultHooks))
+	on := false
+	e := newEnv(t, list)
+	e.fake.on("export", vaultAnswer)
+	e.maskSecrets = func() bool { return on }
+	e.setup = func(a *App) { a.Handle("get", vaultGet) }
+
+	if r := e.run("", "export", "--project", "demo-app"); !strings.Contains(r.stdout, "hunter2") {
+		t.Fatalf("export does not print the secret value with mask mode off: %q", r.stdout)
+	}
+	page := e.run("", "describe", "--llms").stdout
+	if s := llmsSection(page, "acme", "export"); !strings.Contains(s, "Prints secret fields unmasked") {
+		t.Errorf("llms.txt section of export does not say it prints secret values:\n%s", s)
+	}
+	if !strings.Contains(page, "masked (****) unless --show-secrets is given") {
+		t.Errorf("llms.txt with mask mode off lost the --show-secrets line:\n%s", page)
+	}
+
+	on = true
+	if r := e.run("", "export", "--project", "demo-app", "--show-secrets"); strings.Contains(r.stdout, "hunter2") {
+		t.Fatalf("mask mode on: --show-secrets printed the secret value")
+	}
+	page = e.run("", "describe", "--llms").stdout
+	if strings.Contains(page, "unless --show-secrets is given") || !strings.Contains(page, "mask mode is on for this run, so they stay masked even with --show-secrets") {
+		t.Errorf("llms.txt with mask mode on claims --show-secrets unmasks:\n%s", page)
+	}
+	if s := llmsSection(page, "acme", "export"); strings.Contains(s, "Prints secret fields unmasked") {
+		t.Errorf("mask mode on: llms.txt says export prints secret values:\n%s", s)
+	}
+}

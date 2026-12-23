@@ -50,14 +50,10 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	}
 	opts.Send = commands.HTTPSender(host+"/query", nil)
 	opts.Value = appValue(getenv)
-	opts.Flags = map[string]commands.FlagName{
-		commandspec.FlagDryRun: {Short: "n"}, // -n as well as --dry-run
-		commandspec.FlagJSON:   {Off: true},  // -o json is enough
-		// Scripts pass -y to every command; it answers yes where a command
-		// asks and does nothing elsewhere.
-		commandspec.FlagYes: {Everywhere: true},
-	}
-	opts.ClashPrefix = "x-" // widget export keeps --output for the API
+	// The generator gets the same two settings (gen/main.go), so the
+	// generated llms.txt and describe --llms agree.
+	opts.Flags = names.Flags
+	opts.ClashPrefix = names.ClashPrefix
 	app := commands.MustMount(root, cmdlist.List(), opts)
 	app.Handle(names.CommandWhereami, whereami)
 	app.Handle(names.CommandShow, showWidget)

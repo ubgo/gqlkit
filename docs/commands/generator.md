@@ -78,6 +78,8 @@ Nothing is switched on from names: paging, a confirmation, a secret argument or 
 | `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgJSON`), e.g. `{"DateTime": commandspec.ArgTime}`. Any other custom scalar is a string flag. |
 | `Naming` | `commandgen.Naming` | kebab case | How names become command and flag names. |
 | `InputObjects` | `commandgen.InputObjects` | one flag per field | How input-object arguments become flags (here because flags are made before the hooks run). |
+| `Flags` | `map[string]commandspec.FlagSetting` | the defaults | The app's [translation flag](#translation-flags) settings, the same value it passes to `Mount` as `Options.Flags` (`commands.FlagName` is this type). The generated `llms.txt` names the flags, their scope and the commands that take them otherwise with it, and the summary's clash notes use the app's names. Refused like `Mount` refuses it. |
+| `ClashPrefix` | `string` | `cli-` | The app's `Options.ClashPrefix`, for the same reason. |
 
 | `Naming` field | Default | Meaning |
 |---|---|---|
@@ -405,7 +407,33 @@ app := commands.MustMount(root, cmdlist.List(), commands.Options{
 })
 ```
 
-A clash with a flag of the app's root fails at `Mount`. `describe` shows the names the app chose; the generated `llms.txt` the defaults.
+A clash with a flag of the app's root fails at `Mount`. `describe` shows the names the app chose; so does the generated `llms.txt` when `gen/main.go` gets the same settings.
+
+### Share the flag settings with Mount
+
+The generator writes `llms.txt` before any app mounts the list, so it knows the app's flag settings only when `Config` gives them. Keep them in one variable of a package both programs import, and pass it to both:
+
+```go
+// names/names.go, imported by gen/main.go and main.go
+var Flags = map[string]commandspec.FlagSetting{
+	commandspec.FlagYes: {Everywhere: true}, // scripts pass -y to every command
+}
+
+const ClashPrefix = "x-"
+
+// gen/main.go
+commandgen.Generate(commandgen.Config{
+	Schema: []string{"schema.graphqls"}, Output: "cmdlist",
+	Flags: names.Flags, ClashPrefix: names.ClashPrefix,
+}, hooks...)
+
+// main.go
+commands.MustMount(root, cmdlist.List(), commands.Options{
+	Send: send, Flags: names.Flags, ClashPrefix: names.ClashPrefix,
+})
+```
+
+The generated `llms.txt` is then the page `describe --llms` prints, rendered by the same function (`commandspec.LlmsWith`) from the same scope rule (`commandspec.RunnerAddsWith`) and the commands' gaps (`commandspec.ListFlagGaps`), but for one note under a flag set `Everywhere`: the app's own commands are not known when the page is generated, so it points to `describe --llms`, which reads them from the mounted app. The custom example does this ([`names/names.go`](../../examples/commands/custom/names/names.go)), and its test `TestPublishedLlmsMatchesDescribe` compares the two pages.
 
 ## Precedence
 
@@ -442,7 +470,8 @@ Every setting a hook made is a plain field in the generated code, and a Go funct
 - **Paths are relative to the folder you run in.** `Schema` globs and `Output` are read from the current folder, so the shaping example builds them from a root (`shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in the test under `gen/`). A glob that matches nothing fails rather than writing an empty list.
 - **`Package` defaults to the base name of `Output`** and must be a Go package name: an output folder such as `cmd-list` fails until `Package` is set.
 - **Nothing is switched on from names.** A `delete` mutation is not confirmed, a `password` argument is not secret and a connection is not paged until a hook says so; the summary's hints list what the generator noticed.
-- **Settings the hooks cannot change** are in `Config`: `Naming` and `InputObjects` act before the first hook runs, so a hook that wants other flag names sets `Arg.Flag` itself.
+- **Settings the hooks cannot change** are in `Config`: `Naming` and `InputObjects` act before the first hook runs, so a hook that wants other flag names sets `Arg.Flag` itself. `Flags` and `ClashPrefix` are the app's `Mount` settings, read for `llms.txt` and the summary notes; a hook does not change them.
+- **`llms.txt` with other flag settings than `Mount`'s** describes another app: pass the variable `Mount` gets, not a copy.
 - **Custom scalars are string flags** unless `Config.Scalars` gives their kind; the summary hints at each one.
 - **Go functions in the list** (`Confirm.If`, `ColumnFromFunc`) must be exported top-level functions of an importable package, and two packages of one name fail ("move one").
 - **A hook's own `Document`** must keep the text `{ <SelectPlaceholder> }`, or generation fails ([why](hooks.md#pitfalls)).

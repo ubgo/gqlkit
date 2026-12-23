@@ -26,6 +26,18 @@ type LlmsOptions struct {
 	// runner fills them from its command tree); each is listed under the
 	// flag.
 	Gaps map[string][]FlagGap
+	// BuildTime marks the page the generator writes before any app mounts
+	// the list: Gaps then come from ListFlagGaps, which knows the list's
+	// commands and the runner's built-ins but not the commands the app
+	// adds itself (nor cobra's help and completion). Under a flag set
+	// Everywhere the page says so and points to `describe --llms`, which
+	// reads the mounted app.
+	BuildTime bool
+	// MaskAll is the app's mask mode for this run (the runner's
+	// Options.MaskSecrets): secret fields are masked whatever
+	// --show-secrets says, and the page says so. The generator cannot know
+	// it (the mode is decided per run), so its page leaves it out.
+	MaskAll bool
 }
 
 // LlmsWith is Llms with the translation flags named as o gives them.
@@ -71,7 +83,14 @@ func (p *llmsPage) intro() {
 		p.w("> %s\n\n", strings.TrimSuffix(p.l.App.Summary, ".")+".")
 	}
 	p.w("Sign-in, the server address and the app's own flags are described by `%s --help`.\n", name)
-	p.w("Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.\n")
+	own := ""
+	for _, c := range p.l.Commands {
+		if !c.Hidden && c.Output != nil && c.Output.Default != "" {
+			own = ", but where a command's section names its own"
+			break
+		}
+	}
+	p.w("Every command below prints %s when piped%s; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.\n", p.pipeFormat(), own)
 	pass := ""
 	if yes, on := p.flag(FlagYes); on {
 		pass = yes + " for commands that ask, and "
@@ -94,6 +113,13 @@ func (p *llmsPage) flags() {
 				p.w("  - not on `%s`\n", g.Command)
 			} else {
 				p.w("  - `%s` takes it as `%s`\n", g.Command, g.Flag)
+			}
+		}
+		if p.o.BuildTime && Everywhere(p.o.Flags, f.Key) {
+			if IsTrue(p.l.Agents.Describe) {
+				p.w("  - the app's own commands are not known when this page is generated: `%s describe --llms` names any that take it otherwise\n", p.l.App.Name)
+			} else {
+				p.w("  - the app's own commands are not known when this page is generated: any of them may take it otherwise\n")
 			}
 		}
 	}
@@ -146,6 +172,7 @@ func (p *llmsPage) command(c *Command) {
 		p.w("\n")
 	}
 	p.runnerFlags(c)
+	p.commandOutput(c)
 	for _, ex := range c.Examples {
 		p.w("```\n%s\n```\n\n", ex)
 	}
@@ -226,12 +253,20 @@ func (p *llmsPage) runnerFlags(c *Command) {
 
 func (p *llmsPage) output() {
 	p.w("## Output\n\n")
+	jsonFlag, jsonOn := p.flag(FlagJSON)
 	line := "- Piped"
-	if f, on := p.flag(FlagJSON); on {
-		line += " (or " + f + ")"
+	if p.pipeIsJSON() {
+		if jsonOn {
+			line += " (or " + jsonFlag + ")"
+		}
+		line += ": compact JSON of the answer"
+	} else {
+		line += ": " + p.pipeFormat()
+		if jsonOn {
+			line += "; " + jsonFlag + ": compact JSON of the answer"
+		}
 	}
-	line += ": compact JSON of the answer"
-	if f, on := p.flag(FlagAll); on {
+	if f, on := p.flag(FlagAll); on && IsTrue(p.l.Output.ListStream) && (p.pipeIsJSON() || jsonOn) {
 		line += "; lists with " + f + " are one JSON object per line"
 	}
 	p.w("%s.\n", line)
@@ -254,10 +289,63 @@ func (p *llmsPage) output() {
 		p.w("- %s.\n", strings.Join(filters, "; "))
 	}
 	line = "- Secret fields are masked (" + p.l.Secrets.Mask + ")"
-	if f, on := p.flag(FlagShowSecrets); on {
+	f, on := p.flag(FlagShowSecrets)
+	switch {
+	case p.o.MaskAll:
+		line += "; the app's mask mode is on for this run, so they stay masked"
+		if on {
+			line += " even with " + f
+		}
+	case on:
 		line += " unless " + f + " is given"
 	}
 	p.w("%s.\n\n", line)
+}
+
+// pipeIsJSON reports whether a piped run prints JSON (List.Output.Default.Pipe).
+func (p *llmsPage) pipeIsJSON() bool {
+	f, ok := FormatDef(p.l, nil, p.pipeName())
+	return ok && f.Kind == FormatJSON
+}
+
+// pipeName is the format of a piped run that names none.
+func (p *llmsPage) pipeName() string {
+	if p.l.Output.Default.Pipe == "" {
+		return FormatJSON
+	}
+	return p.l.Output.Default.Pipe
+}
+
+// pipeFormat names the format of a piped run: "JSON", or "the `yaml`
+// format".
+func (p *llmsPage) pipeFormat() string {
+	if name := p.pipeName(); name != FormatJSON || !p.pipeIsJSON() {
+		return "the `" + name + "` format"
+	}
+	return "JSON"
+}
+
+// commandOutput says how a command prints when it differs from the app:
+// secret fields shown on purpose (Secrets: SecretsShow, unless the app's
+// mask mode is on), its own formats, its own default (which a pipe uses
+// too).
+func (p *llmsPage) commandOutput(c *Command) {
+	if c.Secrets == SecretsShow && !p.o.MaskAll {
+		p.w("Prints secret fields unmasked: printing them is what it is for.\n\n")
+	}
+	if c.Output == nil {
+		return
+	}
+	var parts []string
+	if names := slices.Sorted(slices.Values(FormatNames(p.l, c))); !slices.Equal(names, FormatNames(p.l, nil)) {
+		parts = append(parts, "Formats: `"+strings.Join(names, "`, `")+"`")
+	}
+	if c.Output.Default != "" {
+		parts = append(parts, "default `"+c.Output.Default+"`, piped too")
+	}
+	if len(parts) > 0 {
+		p.w("%s.\n\n", strings.Join(parts, "; "))
+	}
 }
 
 func (p *llmsPage) errors() {

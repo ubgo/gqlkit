@@ -40,6 +40,10 @@ func config(root string) commandgen.Config {
 		Output:  filepath.Join(root, "cmdlist"),
 		Package: "cmdlist",
 		Naming:  commandgen.Naming{Command: commandgen.GroupVerb()},
+		// The app's Mount settings, so llms.txt names the flags as the
+		// app mounts them.
+		Flags:       names.Flags,
+		ClashPrefix: names.ClashPrefix,
 	}
 }
 

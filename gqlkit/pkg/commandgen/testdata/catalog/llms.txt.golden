@@ -9,12 +9,14 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 ## Flags of every generated command
 
 - `-o, --output`: output format
+  - `catalog document render` takes it as `--cli-output`
 - `--json`: compact JSON (same as -o json)
 - `--jq`: jq expression over the answer
 - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
 - `--all`: follow every page (paged commands)
 - `--limit`: stop after N items (paged commands)
 - `-y, --yes`: answer yes to confirmations (commands that confirm)
+  - `catalog refund approve` takes it as `--cli-yes`
 - `--dry-run`: print the request, send nothing
 - `--show-secrets`: print secret fields unmasked (commands with secret fields)
 - `--no-headers`: tables without a header row (commands with tables)

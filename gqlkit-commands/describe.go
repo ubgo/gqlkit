@@ -21,15 +21,15 @@ func (inv *invocation) describeCommand() *cobra.Command {
 			return inv.describe(strings.Join(args, " "), asJSON || inv.g.json, llms)
 		},
 	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "machine-readable JSON")
-	cmd.Flags().BoolVar(&llms, "llms", false, "print the llms.txt page")
+	cmd.Flags().BoolVar(&asJSON, commandspec.DescribeFlagJSON, false, "machine-readable JSON")
+	cmd.Flags().BoolVar(&llms, commandspec.DescribeFlagLlms, false, "print the llms.txt page")
 	return cmd
 }
 
 func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	l := inv.list
 	if llms {
-		_, err := io.WriteString(inv.app.out, commandspec.LlmsWith(l, commandspec.LlmsOptions{Flags: inv.app.opts.Flags, ClashPrefix: inv.app.clashPrefix, Gaps: inv.flagGaps()}))
+		_, err := io.WriteString(inv.app.out, commandspec.LlmsWith(l, commandspec.LlmsOptions{Flags: inv.app.opts.Flags, ClashPrefix: inv.app.clashPrefix, Gaps: inv.flagGaps(), MaskAll: inv.forceMask()}))
 		return err
 	}
 	if name != "" {

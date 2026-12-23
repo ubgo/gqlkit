@@ -73,7 +73,8 @@ func walkCommands(c *cobra.Command, fn func(*cobra.Command)) {
 // the flag otherwise than describe's flags list shows it, read from the
 // mounted tree (what help prints). The commands a flag claims are every
 // command for a flag set Everywhere, else the list's commands it fits
-// (commandspec.RunnerAddsWith).
+// (commandspec.RunnerAddsWith). Each flag's gaps are sorted by command,
+// as commandspec.ListFlagGaps sorts them for the generated llms.txt.
 func (inv *invocation) flagGaps() map[string][]commandspec.FlagGap {
 	root := inv.app.root
 	gaps := map[string][]commandspec.FlagGap{}
@@ -110,6 +111,9 @@ func (inv *invocation) flagGaps() map[string][]commandspec.FlagGap {
 				check(cc)
 			}
 		}
+	}
+	for k := range gaps {
+		commandspec.SortFlagGaps(gaps[k])
 	}
 	return gaps
 }

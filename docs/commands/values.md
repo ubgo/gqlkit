@@ -27,7 +27,7 @@ This guide builds both on [`examples/commands/custom`](../../examples/commands/c
 `m.FillAll(arg, value)` fills an argument of every command that has it from a value, and `m.Fill(c, arg, value)` does it for one command. The argument loses its own flag, and the value is created with no flag if the list does not have it yet. Then describe each value in `m.Values`:
 
 <!-- ds:block id=custom-values-2eh3k3t4 -->
-**values** · [`examples/commands/custom/gen/main.go:70-93`](../../examples/commands/custom/gen/main.go#L70-L93)
+**values** · [`examples/commands/custom/gen/main.go:74-97`](../../examples/commands/custom/gen/main.go#L74-L97)
 
 ```go
 func values(m *commandgen.Model) error {
@@ -72,7 +72,7 @@ A custom command lists the values it reads in `Command.Values`, so their flags a
 The app answers values from its own settings with `Options.Value`, a `commands.ValueFunc`. It is asked after the value's flag and before its default and fallback; `ok` false passes to the next source. `commands.Query(ctx, document, vars)` looks a value up through the runner: the app's `Send`, the hooks, the error mapping, and one request per document and variables per run, shared with the list's fallbacks:
 
 <!-- ds:block id=custom-appvalue-v4vahuf8 -->
-**appValue** · [`examples/commands/custom/main.go:79-98`](../../examples/commands/custom/main.go#L79-L98)
+**appValue** · [`examples/commands/custom/main.go:75-94`](../../examples/commands/custom/main.go#L75-L94)
 
 ```go
 func appValue(getenv func(string) string) commands.ValueFunc {
@@ -151,7 +151,7 @@ func whereami(c *commands.Ctx) error {
 The API's `widgets(workspaceId, projectId)` wants an id; people know the project's slug. A list lookup in `m.Arguments` sends a query with the values it `Uses` and picks the id from the answer; the argument's `Source` names it:
 
 <!-- ds:block id=custom-lookups-84v74mxr -->
-**lookups** · [`examples/commands/custom/gen/main.go:98-115`](../../examples/commands/custom/gen/main.go#L98-L115)
+**lookups** · [`examples/commands/custom/gen/main.go:102-119`](../../examples/commands/custom/gen/main.go#L102-L119)
 
 ```go
 func lookups(m *commandgen.Model) error {

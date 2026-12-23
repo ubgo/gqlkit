@@ -32,8 +32,10 @@ var renderFuncs = template.FuncMap{
 
 // render executes every file template (a define whose name is a file name)
 // with the model, gofmt's the Go ones, and adds llms.txt when the list
-// names the app and keeps the page on.
-func render(m *Model, extra []string) (map[string][]byte, error) {
+// names the app and keeps the page on. llms.txt names the translation
+// flags as flags (Config.Flags and ClashPrefix) give them, with the gaps
+// the list's own commands have (commandspec.ListFlagGaps).
+func render(m *Model, extra []string, flags commandspec.LlmsOptions) (map[string][]byte, error) {
 	t := templater.NewTemplate("commandgen").Funcs(renderFuncs)
 	if _, err := t.ParseFS(templateFS, "template/*.tmpl"); err != nil {
 		return nil, fmt.Errorf("built-in templates: %w", err)
@@ -67,7 +69,9 @@ func render(m *Model, extra []string) (map[string][]byte, error) {
 		files[name] = out
 	}
 	if m.App.Name != "" && m.Agents.LlmsTxt != nil && *m.Agents.LlmsTxt != "" {
-		files[*m.Agents.LlmsTxt] = []byte(commandspec.Llms(m.List))
+		flags.Gaps = commandspec.ListFlagGaps(m.List, flags.Flags, flags.ClashPrefix)
+		flags.BuildTime = true
+		files[*m.Agents.LlmsTxt] = []byte(commandspec.LlmsWith(m.List, flags))
 	}
 	return files, nil
 }

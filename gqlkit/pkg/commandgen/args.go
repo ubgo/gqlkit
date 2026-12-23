@@ -226,7 +226,8 @@ func (g *generator) applyPrefixNone(cmd *commandspec.Command, field string) {
 //   - a translation flag's name (--limit, --output, --all...) stays the
 //     API argument's, sent as given: the runner then adds no flag of that
 //     name to the command (it uses the clash prefix, --cli-output, where
-//     it still needs one), and a note names the command and the flag;
+//     it still needs one), and a note names the command and the flag; the
+//     names and the prefix are the app's (Config.Flags, ClashPrefix);
 //   - two flags with one name (user_id and userId both give --user-id, or
 //     an argument and a value's flag): the later one is named after the
 //     argument's own name (--user_id), else numbered, with a note.
@@ -277,14 +278,30 @@ func (g *generator) checkFlags(cmd *commandspec.Command) {
 		if a.Secret {
 			seen[a.Flag+"-stdin"] = true
 		}
-		if isGlobalFlag(a.Flag) {
-			note(fmt.Sprintf("--%s is the API's argument %s, sent as given; the runner adds no --%s here (where it needs one, it is --%s%s)", a.Flag, a.Name, a.Flag, commandspec.ClashPrefix, a.Flag))
+		if g.isTranslationName(a.Flag) {
+			note(fmt.Sprintf("--%s is the API's argument %s, sent as given; the runner adds no --%s here (where it needs one, it is --%s%s)", a.Flag, a.Name, a.Flag, g.clashPrefix(), a.Flag))
 		}
 	}
 }
 
-func isGlobalFlag(f string) bool {
-	return slices.Contains(commandspec.GlobalFlagValues, f)
+// isTranslationName reports whether f is the name of a translation flag
+// as the app mounts it (Config.Flags: a renamed flag has its new name, one
+// turned off has none).
+func (g *generator) isTranslationName(f string) bool {
+	for _, key := range commandspec.GlobalFlagValues {
+		if name, _, on := commandspec.FlagFor(g.cfg.Flags, key); on && name == f {
+			return true
+		}
+	}
+	return false
+}
+
+// clashPrefix is Config.ClashPrefix or its default.
+func (g *generator) clashPrefix() string {
+	if g.cfg.ClashPrefix != "" {
+		return g.cfg.ClashPrefix
+	}
+	return commandspec.ClashPrefix
 }
 
 // pagedArgs settles the arguments the runner pages with. The page-size

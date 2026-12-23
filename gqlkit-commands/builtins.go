@@ -43,9 +43,9 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 			return inv.runAPI(cc, query, file, rawVars)
 		},
 	}
-	g.Flags().StringVar(&query, "query", "", "GraphQL document")
-	g.Flags().StringVar(&file, "file", "", "file holding the document, or - for stdin")
-	g.Flags().StringArrayVar(&rawVars, "var", nil, "variable NAME=VALUE (repeatable)")
+	g.Flags().StringVar(&query, commandspec.APIFlagQuery, "", "GraphQL document")
+	g.Flags().StringVar(&file, commandspec.APIFlagFile, "", "file holding the document, or - for stdin")
+	g.Flags().StringArrayVar(&rawVars, commandspec.APIFlagVar, nil, "variable NAME=VALUE (repeatable)")
 	// The output flags of a generated command (no --select: the document
 	// is the selection).
 	if err := inv.translationFlags(inv.app.root, g, &commandspec.Command{Name: apiGraphQL, Kind: commandspec.KindCustom}); err != nil {

@@ -8,7 +8,6 @@ import (
 	"maps"
 	"os"
 	"os/signal"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -62,9 +61,6 @@ type ValueFunc func(ctx context.Context, cmd *cobra.Command, name string) (value
 // FlagName renames, shortens or turns off one translation flag, or (with
 // Everywhere, --yes only) mounts it on every command.
 type FlagName = commandspec.FlagSetting
-
-// clashPrefixPattern keeps a clash name a plain long flag.
-var clashPrefixPattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 // Terminal says which of stdin, stdout and stderr are terminals.
 type Terminal struct{ In, Out, Err bool }
@@ -186,8 +182,8 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	if a.clashPrefix == "" {
 		a.clashPrefix = commandspec.ClashPrefix
 	}
-	if !clashPrefixPattern.MatchString(a.clashPrefix) {
-		return nil, fmt.Errorf(errPrefix+"Options.ClashPrefix %q must start with a letter and hold only lowercase letters, digits and hyphens (\"cli-\", \"x-\")", opts.ClashPrefix)
+	if err := commandspec.CheckClashPrefix(a.clashPrefix); err != nil {
+		return nil, errors.New(errPrefix + "Options." + err.Error())
 	}
 	a.inv = newInvocation(a, context.Background())
 	if err := a.inv.mount(root); err != nil {

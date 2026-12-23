@@ -55,6 +55,15 @@ type Config struct {
 	// InputObjects is how input-object arguments become flags; the zero
 	// value is the default.
 	InputObjects InputObjects
+	// Flags are the translation flag settings the app passes to Mount as
+	// Options.Flags (renames, short forms, Off, Everywhere). The generated
+	// llms.txt names the flags and their scope with them, so it says what
+	// `describe --llms` of the mounted app says. Keep one variable and pass
+	// it to both; nil is the defaults.
+	Flags map[string]commandspec.FlagSetting
+	// ClashPrefix is the app's Options.ClashPrefix, for the same reason;
+	// "" is the default (commandspec.ClashPrefix).
+	ClashPrefix string
 }
 
 // InputObjects is how an input-object argument (input: CreateTodoInput!)
@@ -250,6 +259,12 @@ func build(cfg Config, opts []Option) (*Result, error) {
 	if err := cfg.InputObjects.check(); err != nil {
 		return nil, err
 	}
+	if err := commandspec.CheckFlagSettings(cfg.Flags); err != nil {
+		return nil, fmt.Errorf("Config.Flags: %w", err)
+	}
+	if err := commandspec.CheckClashPrefix(cfg.ClashPrefix); err != nil {
+		return nil, fmt.Errorf("Config.%w", err)
+	}
 	schema, err := loadSchema(cfg.Schema)
 	if err != nil {
 		return nil, err
@@ -259,7 +274,7 @@ func build(cfg Config, opts []Option) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	files, err := render(m, o.templates)
+	files, err := render(m, o.templates, commandspec.LlmsOptions{Flags: cfg.Flags, ClashPrefix: cfg.ClashPrefix})
 	if err != nil {
 		return nil, err
 	}

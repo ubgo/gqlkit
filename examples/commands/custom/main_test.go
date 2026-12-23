@@ -261,3 +261,28 @@ func TestClashFailsAtMount(t *testing.T) {
 		golden(t, name, err.Error()+"\n")
 	}
 }
+
+// The generated cmdlist/llms.txt is the page `widgets describe --llms`
+// prints, but the one note under --yes (set Everywhere) that the app's own
+// commands are not known at build time: gen/main.go and main.go share
+// names.Flags and names.ClashPrefix.
+func TestPublishedLlmsMatchesDescribe(t *testing.T) {
+	t.Parallel()
+	built, err := os.ReadFile(filepath.Join("cmdlist", "llms.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := newSession(t).run(call{args: []string{"describe", "--llms"}})
+	if r.code != 0 {
+		t.Fatalf("describe --llms: exit %d: %s", r.code, r.output)
+	}
+	var kept []string
+	for _, l := range strings.Split(string(built), "\n") {
+		if !strings.HasPrefix(l, "  - the app's own commands are not known") {
+			kept = append(kept, l)
+		}
+	}
+	if got := strings.Join(kept, "\n"); got != r.output {
+		t.Errorf("cmdlist/llms.txt differs from describe --llms:\n--- generated\n%s\n--- describe\n%s", got, r.output)
+	}
+}

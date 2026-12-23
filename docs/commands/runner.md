@@ -35,7 +35,7 @@ Every snippet is from [`examples/commands/custom`](../../examples/commands/custo
 The app builds its own cobra root (its flags, sign-in and `version` commands stay its own), mounts the list with `commands.MustMount` and registers its Go code by the names the list declares:
 
 <!-- ds:block id=custom-newapp-kjz3yan4 -->
-**newApp** · [`examples/commands/custom/main.go:45-72`](../../examples/commands/custom/main.go#L45-L72)
+**newApp** · [`examples/commands/custom/main.go:45-68`](../../examples/commands/custom/main.go#L45-L68)
 
 ```go
 func newApp(getenv func(string) string, opts commands.Options) *commands.App {
@@ -46,14 +46,10 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	}
 	opts.Send = commands.HTTPSender(host+"/query", nil)
 	opts.Value = appValue(getenv)
-	opts.Flags = map[string]commands.FlagName{
-		commandspec.FlagDryRun: {Short: "n"}, // -n as well as --dry-run
-		commandspec.FlagJSON:   {Off: true},  // -o json is enough
-		// Scripts pass -y to every command; it answers yes where a command
-		// asks and does nothing elsewhere.
-		commandspec.FlagYes: {Everywhere: true},
-	}
-	opts.ClashPrefix = "x-" // widget export keeps --output for the API
+	// The generator gets the same two settings (gen/main.go), so the
+	// generated llms.txt and describe --llms agree.
+	opts.Flags = names.Flags
+	opts.ClashPrefix = names.ClashPrefix
 	app := commands.MustMount(root, cmdlist.List(), opts)
 	app.Handle(names.CommandWhereami, whereami)
 	app.Handle(names.CommandShow, showWidget)
@@ -67,9 +63,9 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	return app
 }
 ```
-<!-- /ds:block hash=054063 -->
+<!-- /ds:block hash=9714c8 -->
 
-`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root command and returns the exit code; every failure, the app's own included, is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile.
+`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root command and returns the exit code; every failure, the app's own included, is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile; so are the flag settings (`names.Flags`, `names.ClashPrefix`), which `gen/main.go` gives the generator so the generated `llms.txt` names the flags as `Mount` mounts them.
 
 `Options.Send` sends every request. `commands.HTTPSender(url, prepare)` makes one POST of `{query, variables}` with the run's context; `prepare` adds headers to each `*http.Request` and may refuse it. `commands.HTTPSenderWith(client, url, prepare)` takes an `*http.Client`. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for the error mapping. Retries, timeouts, logging and reading the app's own flags (acme's `--host` in [`examples/commands/acme/main.go`](../../examples/commands/acme/main.go)) belong in a `Sender` of your own:
 
@@ -98,7 +94,7 @@ Plus `app.Format(name, Renderer)` for an output format written in Go.
 `m.Add` puts the command in the list: its name, summary, positional arguments, flags (`CustomFlag{Type, Doc, Short}`, `Type` one of `string`, `bool`, `int`, `strings`), the values it reads and, with `Passthrough`, everything after `--`:
 
 <!-- ds:block id=custom-custom-qatb5sd9 -->
-**custom** · [`examples/commands/custom/gen/main.go:166-194`](../../examples/commands/custom/gen/main.go#L166-L194)
+**custom** · [`examples/commands/custom/gen/main.go:170-198`](../../examples/commands/custom/gen/main.go#L170-L198)
 
 ```go
 func custom(m *commandgen.Model) error {
@@ -313,7 +309,7 @@ A wrapper that returns a nil `*Result` and a nil error prints nothing.
 A hook runs before each request is handed to `Send`, or after each answer, for the commands the list names. It is registered by name in Go and switched on by glob in a generator hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`):
 
 <!-- ds:block id=custom-extensions-ndnsgb3a lines=15-19 title="extensions (the hooks)" -->
-**extensions (the hooks)** · [`examples/commands/custom/gen/main.go:156-160`](../../examples/commands/custom/gen/main.go#L156-L160)
+**extensions (the hooks)** · [`examples/commands/custom/gen/main.go:160-164`](../../examples/commands/custom/gen/main.go#L160-L164)
 
 ```go
 	m.Hooks.Before = []commandspec.HookRef{
@@ -545,9 +541,9 @@ exit 2
 |---|---|
 | `Send` | Required. `func(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error)`. `cmd` is the running command (nil for a lookup made outside one). |
 | `Value` | Fills a [value](values.md#values) from the app's settings or a `commands.Query` lookup. |
-| `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](generator.md#translation-flags); `Everywhere` on `FlagYes` puts `-y, --yes` on every command, the app's own and `describe` too, a no-op where nothing asks; a command's flag of that name or short form wins. `Run` repeats it for commands added after `Mount`. `describe` names exceptions. |
-| `ClashPrefix` | Put before a translation flag's name on a command whose API argument takes it (default `cli-`). Lowercase letters, digits and hyphens, starting with a letter. |
-| `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. |
+| `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](generator.md#translation-flags); `Everywhere` on `FlagYes` puts `-y, --yes` on every command, the app's own and `describe` too, a no-op where nothing asks; a command's flag of that name or short form wins. `Run` repeats it for commands added after `Mount`. `describe` names exceptions. Pass the same variable to `commandgen.Config.Flags` so the generated `llms.txt` agrees ([the pattern](generator.md#share-the-flag-settings-with-mount)). |
+| `ClashPrefix` | Put before a translation flag's name on a command whose API argument takes it (default `cli-`). Lowercase letters, digits and hyphens, starting with a letter. Give `commandgen.Config.ClashPrefix` the same value. |
+| `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. `describe --llms` of a run with it on says secret fields stay masked even with `--show-secrets`. |
 | `Version` | Shown by `describe`. |
 | `Stdin`, `Stdout`, `Stderr` | Replace the streams (tests). Default: the process's. |
 | `Terminal` | `&commands.Terminal{In, Out, Err}`: which streams are terminals (tests). |
@@ -557,7 +553,7 @@ exit 2
 
 ### Step 10 — Rename translation flags and keep the API's names
 
-The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command so scripts can always pass it ([`Everywhere`](generator.md#translation-flags); `widget export` asks nothing, so `-y` does nothing there), and sets `ClashPrefix` to `x-` (see `newApp` above). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there, with no short form:
+The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command so scripts can always pass it ([`Everywhere`](generator.md#translation-flags); `widget export` asks nothing, so `-y` does nothing there), and sets `ClashPrefix` to `x-` (see `newApp` above). Both settings live in [`names/names.go`](../../examples/commands/custom/names/names.go) as `names.Flags` and `names.ClashPrefix`, which `gen/main.go` passes to `commandgen.Config` too, so the published `cmdlist/llms.txt` says what `widgets describe --llms` says ([the pattern](generator.md#share-the-flag-settings-with-mount)). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there, with no short form:
 
 <!-- ds:block id=custom-out-export-help-csbu7dnk title="output" -->
 **output** · [`examples/commands/custom/tryit/export-help.txt:1-14`](../../examples/commands/custom/tryit/export-help.txt#L1-L14)

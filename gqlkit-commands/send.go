@@ -33,7 +33,7 @@ const (
 const stdinPath = "-"
 
 // apiGraphQL is the raw-document command's name.
-const apiGraphQL = commandspec.BuiltinAPI + " graphql"
+const apiGraphQL = commandspec.BuiltinAPIGraphQL
 
 // Request is one GraphQL request the runner asks the app to send.
 type Request struct {

@@ -1,8 +1,26 @@
 // Package names holds the names the generator (gen/main.go) declares and
-// the app (main.go) registers: values, the list lookup, hooks and the
-// commands written in Go. Both sides use these constants, so a typo is a
+// the app (main.go) registers: values, the list lookup, hooks, the
+// commands written in Go and the runner's flag settings. Both sides use these constants, so a typo is a
 // compile error instead of a start-up panic.
 package names
+
+import "github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+
+// Flags are the runner's flag settings. The app mounts with them
+// (Options.Flags) and the generator writes llms.txt with them
+// (Config.Flags), so the generated page says what `widgets describe
+// --llms` says.
+var Flags = map[string]commandspec.FlagSetting{
+	commandspec.FlagDryRun: {Short: "n"}, // -n as well as --dry-run
+	commandspec.FlagJSON:   {Off: true},  // -o json is enough
+	// Scripts pass -y to every command; it answers yes where a command
+	// asks and does nothing elsewhere.
+	commandspec.FlagYes: {Everywhere: true},
+}
+
+// ClashPrefix is the runner's clash prefix (Options.ClashPrefix and
+// Config.ClashPrefix): widget export keeps --output for the API.
+const ClashPrefix = "x-"
 
 // Values (List.Values).
 const (

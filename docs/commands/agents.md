@@ -133,7 +133,16 @@ Every command below prints JSON when piped; every error, the app's own commands'
 The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
 ```
 
-The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` is built from the list compiled into the binary, so it matches the installed version and the app's flag names; the generated file shows the default names.
+The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` is built from the list compiled into the binary and the app's `Mount` options, so it matches the installed version.
+
+### Which llms.txt to publish
+
+Publish the generated `cmdlist/llms.txt` (a docs site, a repository) and point agents that have the binary at `describe --llms`; the two pages agree when `gen/main.go` gets the app's flag settings. Keep them in one variable and pass it to both, `commandgen.Config.Flags` and `ClashPrefix` in `gen/main.go`, `commands.Options.Flags` and `ClashPrefix` in `Mount` ([the pattern](generator.md#share-the-flag-settings-with-mount)). Both pages then name the flags as the app mounts them, say where each one appears (every command for `--yes` set `Everywhere`), and list the commands that take a flag otherwise (`--cli-yes` beside an API argument named `yes`, `--yes` without `-y` where the command's own flag has `-y`, none where `NoFlags` drops it). Two things only `describe --llms` knows, so the generated page leaves them to it:
+
+- **The app's own commands.** Under a flag set `Everywhere` the generated page says the app's own commands are not known when it is generated and points to `describe --llms` (when the list keeps `describe` on), which names any of them that keeps its own `-y` or `--yes`.
+- **The mask mode of a run.** With `Options.MaskSecrets` on for a run, `describe --llms` says secret fields stay masked even with `--show-secrets`; the generated page describes a run with the mode off.
+
+The test `TestGeneratedLlmsMatchesDescribe` in `gqlkit-commands` checks, for default, renamed, shortened, turned-off and `Everywhere` settings and another clash prefix, that the two pages are equal line for line but that note.
 
 ## Preview with --dry-run
 
@@ -195,7 +204,7 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 - **`--jq` with `-o table`.** The jq results print as JSON unless a format is named; with `-o table` they go through the command's columns, so keep the rows' shape or leave `-o` out.
 - **`--dry-run` ignores `--jq`.** It always prints the whole request line; filter it with a `jq` of your own.
 - **Exit 11 still prints data.** On `partial`, stdout holds the data and stderr the error; check the exit code before you throw stdout away.
-- **The generated `llms.txt` shows default flag names.** An app that renames translation flags (`Options.Flags`) shows its names only in `describe --llms` of the installed binary; read that one.
+- **A generated `llms.txt` without the app's flag settings shows the default flag names.** When `gen/main.go` does not pass `Config.Flags` and `ClashPrefix`, an app that renames flags or sets `--yes` `Everywhere` shows its names and scope only in `describe --llms`; share one variable between the two ([which page to publish](#which-llmstxt-to-publish)).
 - **Hidden flags are not listed.** `describe` and `llms.txt` leave out a command's `HiddenFlag` arguments and hidden commands, so an agent never learns them.
 - **A custom command can end without a JSON line.** One that runs another program ends with that program's exit code.
 

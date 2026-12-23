@@ -88,3 +88,27 @@ func TestMaxColumnsInAHook(t *testing.T) {
 		}
 	}
 }
+
+// TestClashNoteFollowsFlagSettings: the summary note on an API argument
+// named like a runner flag uses the app's names and clash prefix
+// (Config.Flags, ClashPrefix). v0.14.4 named the defaults: an argument
+// named force beside --yes renamed to --force got no note, one named yes
+// got a note about a clash that no longer happens, and the clash name was
+// always --cli-<name>.
+func TestClashNoteFollowsFlagSettings(t *testing.T) {
+	t.Parallel()
+	const sdl = `type T { id: ID! }
+	type Query { t(id: ID!): T }
+	type Mutation { approve(id: ID!, yes: Boolean, force: Boolean): T! }`
+	out, err := genWith(t, sdl, Config{Flags: map[string]commandspec.FlagSetting{commandspec.FlagYes: {Name: "force"}}, ClashPrefix: "x-"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	notes := strings.Join(out.Summary.Notes, "\n")
+	if !strings.Contains(notes, "--force is the API's argument force") || !strings.Contains(notes, "--x-force") {
+		t.Errorf("no note on --force with the app's clash prefix:\n%s", notes)
+	}
+	if strings.Contains(notes, "--yes is the API's argument") {
+		t.Errorf("a note on --yes, which the app renamed:\n%s", notes)
+	}
+}
