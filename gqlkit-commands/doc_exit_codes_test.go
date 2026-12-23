@@ -376,6 +376,10 @@ func docExits() []docExit {
 		{exit: commandspec.ExitConfirmationRequired, run: docRun(nil, func(c *Ctx) error { return c.Confirm("Go on?") }, "", "run", "--size", "s"), claims: []docClaim{
 			{"runner.md", "with neither, the "},
 		}},
+		{exit: commandspec.ExitAPIError, run: docRun(nil, func(*Ctx) error { panic("boom") }, "", "run", "--size", "s"), claims: []docClaim{
+			{"agents.md", "A panic in the app's code "},
+			{"llms.txt", "A panic in the app's code "},
+		}},
 		{exit: 1, file: "../gqlkit/pkg/schemagql/schemagql_test.go", holds: `"did not match any files"`, claims: []docClaim{
 			{"llms.txt", "A pattern matching nothing "},
 		}},

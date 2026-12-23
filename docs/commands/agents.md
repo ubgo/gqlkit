@@ -83,7 +83,7 @@ $ acme todo lst
 {"code":"usage","message":"unknown command \"lst\" for acme todo; run `acme todo --help` to list them","exit":2}
 ```
 
-With `commands.HTTPSender` a proxy's non-GraphQL error keeps its code and message. A custom command running another program may end with its exit code and no JSON line.
+With `commands.HTTPSender` a proxy's non-GraphQL error keeps its code and message. A panic in the app's code is exit 1, code `internal`, without its stack. A custom command running another program may end with its exit code and no JSON line.
 
 ## Exit codes
 

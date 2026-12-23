@@ -301,7 +301,7 @@ func (a *App) Run(args []string) int {
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error { return flagFailure(c, err) })
 	started := false
 	markStarted(root, &started)
-	cmd, err := root.ExecuteContextC(ctx)
+	cmd, err := execute(ctx, root)
 	if err == nil {
 		return commandspec.ExitOK
 	}
@@ -320,6 +320,19 @@ func (a *App) Run(args []string) int {
 		a.writeErrorLine(e, a.tty(stderr))
 	}
 	return code
+}
+
+// execute runs the command line. A panic in the app's code (a handler, a
+// wrapper, a hook, Send, Value, a resolver, a Go format, a completion)
+// ends the run as an internal error, exit 1, with no stack trace and
+// nothing of the panic's value: it may hold a secret or a path.
+func execute(ctx context.Context, root *cobra.Command) (cmd *cobra.Command, err error) {
+	defer func() {
+		if recover() != nil {
+			cmd, err = nil, panicked()
+		}
+	}()
+	return root.ExecuteContextC(ctx)
 }
 
 // cobraHelpUse and cobraHelpShort tell cobra's own help command from one

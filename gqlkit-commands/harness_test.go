@@ -148,6 +148,9 @@ type env struct {
 	maskSecrets func() bool
 	// sendErr, when set, is what the app's Send returns instead of sending.
 	sendErr error
+	// sendErrFor, when set, is what the app's Send returns for a request
+	// (nil sends it).
+	sendErrFor func(req Request) error
 }
 
 func newEnv(t *testing.T, list []byte) *env {
@@ -199,6 +202,11 @@ func (e *env) run(stdin string, args ...string) result {
 			e.sent++
 			if e.sendErr != nil {
 				return nil, e.sendErr
+			}
+			if e.sendErrFor != nil {
+				if err := e.sendErrFor(req); err != nil {
+					return nil, err
+				}
 			}
 			if cmd != nil {
 				e.sendHost, _ = cmd.Flags().GetString("host")

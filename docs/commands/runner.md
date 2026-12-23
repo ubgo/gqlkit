@@ -522,7 +522,7 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `commands.PassExit(err)` | Pass a child's `*exec.ExitError` exit code on silently (128+n for signal n); `nil` and other errors pass through. |
 | `commands.SilentExit(code)` | End with `code`, silently. |
 
-Any other error from a handler is exit 1 (`api_error`); a name your code got wrong (`c.Call` of an unknown command or argument, an unknown value) is exit 1 (`internal`). Return `c.Call` and `c.Query` errors as they are: they keep their exit.
+Any other error from a handler is exit 1 (`api_error`); a name your code got wrong (`c.Call` of an unknown command or argument, an unknown value) is exit 1 (`internal`). A panic in your code is exit 1 (`internal`), without its stack. Return `c.Call` and `c.Query` errors as they are: they keep their exit.
 
 <!-- ds:block id=custom-out-exec-missing-9wrmqp9y title="output" -->
 **output** · [`examples/commands/custom/tryit/exec-missing.txt:1-3`](../../examples/commands/custom/tryit/exec-missing.txt#L1-L3)

@@ -381,6 +381,12 @@ func (inv *invocation) note(format string, parts ...part) {
 	_, _ = fmt.Fprintln(inv.app.errOut, compose(format, parts))
 }
 
+// panicked is the error of a run the app's code panicked in: an app bug,
+// code internal, exit 1; the panic's value is not shown.
+func panicked() *Error {
+	return internal("the app's code panicked (a bug in the app; the panic's value and stack are not shown)")
+}
+
 // interrupted is the error of a run Ctrl-C ended (exit 130).
 func interrupted() *Error {
 	return failure(commandspec.CodeInterrupted, commandspec.ExitInterrupted, "interrupted")

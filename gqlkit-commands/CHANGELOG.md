@@ -72,6 +72,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A required secret that comes empty (`printf '' | app member register --password-stdin`, nothing typed at the prompt, `""` in Call vars or the object's JSON) is exit 2 (`--password-stdin read nothing`), not sent as `""`. The secret prompt and its error name the flag in words (`admin token:`, "pass it with --admin-token-stdin"), not the internal path `input.adminToken`.
 - A `null` item in an input object's list that takes none (`{"shelves":[null]}` for `[ShelfInput!]!`, at any depth, and in a list argument from Call vars) is exit 2 before sending, like a missing field. So is an optional input object sent without a required field that has its own flag (`--filter-json '{}'` where `user: String!` has `--user`), which the server refused with exit 9.
 - A page size below 1 given through the API's page-size argument (`--first -2`, also from Call vars) is exit 2 ("1 or more"), as `--limit 0` is; under `--all` it was replaced by `Max` without a word.
+- A panic in the app's code (a handler, wrapper, hook, `Send`, `Value`, a Go format, a column `Func`, a `Confirm.If`, `MaskSecrets`) ends with one JSON error line, code `internal`, exit 1, and no stack trace or panic value; it ended with Go's trace and exit 2, which says "fix the command line".
 - `HTTPSender`'s transport errors (refused, DNS, TLS, hang-up) name the endpoint as host and path only: the URL's query string (where some APIs take a key), user name and fragment were in the error line.
 
 ## [0.1.2] — 2026-12-23
