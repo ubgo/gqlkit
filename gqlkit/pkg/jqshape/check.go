@@ -26,6 +26,8 @@ type check struct {
 	// either lets one side of `a // b` name a field that is not there
 	// while the other side reads one that is (one format over two answers).
 	either bool
+	// ids are the comparisons of the IDs a command sends.
+	ids *idCompares
 	// depth is how many functions of the expression's own are being read.
 	depth int
 }
@@ -35,8 +37,13 @@ type check struct {
 // field that is not there. Text that does not parse is reported by
 // commandspec.CheckExpressions.
 func Misses(text string, in *Value, either bool) (*Value, string) {
-	c := &check{either: either}
+	c := &check{either: either, ids: &idCompares{text: map[string]bool{}}}
 	out := c.expression(text, in)
+	for _, x := range c.ids.numbers {
+		if !c.ids.text[x.name] {
+			c.miss("%s", x.why)
+		}
+	}
 	return out, strings.Join(c.misses, "; ")
 }
 
@@ -296,7 +303,7 @@ func (v *Value) said() string {
 
 // alternative is `left // right`.
 func (c *check) alternative(q *gojq.Query, in *Value, s scope) *Value {
-	left, right := &check{either: c.either, depth: c.depth}, &check{either: c.either, depth: c.depth}
+	left, right := &check{either: c.either, depth: c.depth, ids: c.ids}, &check{either: c.either, depth: c.depth, ids: c.ids}
 	l, r := left.query(q.Left, in, s), right.query(q.Right, in, s)
 	fine := func(x *check) bool { return c.either && len(x.misses) == 0 && len(x.reads) > 0 }
 	if !fine(right) {
@@ -321,11 +328,39 @@ func (c *check) alternative(q *gojq.Query, in *Value, s scope) *Value {
 	return merged(l, r)
 }
 
+// idCompares are the IDs, sent as text, an expression compares with text
+// and with numbers. One that tries both spellings (.id == "1" or .id == 1)
+// works; one that knows the number only never does.
+type idCompares struct {
+	text    map[string]bool
+	numbers []idCompare
+}
+
+type idCompare struct{ name, why string }
+
+// add notes a comparison of an ID that is text with a value of a kind, and
+// reports whether it was one.
+func (i *idCompares) add(v, lit *Value) bool {
+	if i == nil || v.Kind != Text || strings.Trim(v.Type, "!") != "ID" {
+		return false
+	}
+	switch lit.Kind {
+	case Text:
+		i.text[v.Name] = true
+	case Number:
+		i.numbers = append(i.numbers, idCompare{v.Name, fmt.Sprintf("%s, compared with %s", v.What(), lit.literal)})
+	default:
+		return false
+	}
+	return true
+}
+
 // compare checks v against a value the expression spells: one of another
 // kind never equals it, nor does a text its enum lacks.
 func (c *check) compare(v, lit *Value) {
 	switch {
 	case lit.literal == "" || v.literal != "" || v.Name == "" || v.Kind == Unknown || lit.Kind == Null:
+	case c.ids.add(v, lit):
 	case v.Kind != lit.Kind:
 		c.miss("%s, compared with %s", v.What(), lit.literal)
 	case len(v.Enum) > 0:
