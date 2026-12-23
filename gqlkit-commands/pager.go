@@ -201,11 +201,11 @@ func (p *pager) next() (bool, error) {
 	}
 	if p.count >= p.max {
 		if !p.limited {
-			note := fmt.Sprintf("stopped at %d items, the most one run collects", p.count)
 			if flag, ok := p.inv.flagText(commandspec.FlagLimit); ok {
-				note += "; pass " + flag + " to choose a lower stop"
+				p.inv.note("stopped at %s items, the most one run collects; pass %s to choose a lower stop", figure(p.count), specText(flag))
+			} else {
+				p.inv.note("stopped at %s items, the most one run collects", figure(p.count))
 			}
-			_, _ = fmt.Fprintln(p.inv.app.errOut, note)
 		}
 		return false, nil
 	}
@@ -263,7 +263,7 @@ func (p *pager) advance(data any, got, size int) (bool, error) {
 	key := fmt.Sprint(next)
 	if p.seen[key] {
 		// Every page so far gave one new cursor.
-		return false, &Error{Code: commandspec.CodePagingLoop, Message: fmt.Sprintf("%s: page %d gave a next cursor the server already gave; stopped instead of reading the same pages again", p.c.Name, len(p.seen)+1), Exit: commandspec.ExitAPIError}
+		return false, failure(commandspec.CodePagingLoop, commandspec.ExitAPIError, "%s: page %s gave a next cursor the server already gave; stopped instead of reading the same pages again", specText(p.c.Name), figure(len(p.seen)+1))
 	}
 	p.seen[key] = true
 	p.cursor = next
@@ -281,7 +281,7 @@ func nextPage(data any, spec *commandspec.PagingSpec, got, size, page int) (any,
 	read := func(name, path string) (any, bool, error) {
 		v, ok, err := jqx.One(path, plain, nil)
 		if err != nil {
-			return nil, false, internal("Paging.%s %s: %v", name, path, err)
+			return nil, false, internal("Paging.%s %s: %s", specText(name), specText(path), jqFailure(err))
 		}
 		return v, ok && v != nil, nil
 	}

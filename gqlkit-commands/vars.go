@@ -22,7 +22,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	positional := positionals(c)
 	variadic := len(positional) > 0 && positional[len(positional)-1].Variadic
 	if cc != nil && !variadic && len(args) > len(positional) {
-		return nil, nil, usage("%s takes %d argument(s), got %d", c.Name, len(positional), len(args))
+		return nil, nil, usage("%s takes %s argument(s), got %s", specText(c.Name), figure(len(positional)), figure(len(args)))
 	}
 
 	// A secret given in argv is refused before anything else runs
@@ -48,7 +48,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 		if x, ok := preset[a.Name]; ok {
 			// A Call variable follows the flag rules (case-insensitive
 			// enums, choices, kinds), as the flag would.
-			x, err := inv.admit(a, inValue{way: inData, data: x, label: a.Name})
+			x, err := inv.admit(a, inValue{way: inData, data: x, label: specText(a.Name)})
 			if err != nil {
 				return nil, nil, err
 			}
@@ -135,7 +135,7 @@ func (inv *invocation) argValue(fs Flags, a *commandspec.Arg, positional []*comm
 		}
 		if has {
 			// Never echo either value (it may be a pasted secret).
-			return nil, false, usage("%s is given twice, as a word and as --%s; give it one way", commandspec.EnvName(a.Name), a.Flag)
+			return nil, false, usage("%s is given twice, as a word and as --%s; give it one way", specText(commandspec.EnvName(a.Name)), specText(a.Flag))
 		}
 		return inv.flagValue(fs, a)
 	case a.Secret:
@@ -187,7 +187,7 @@ func (inv *invocation) secretValue(fs Flags, a *commandspec.Arg) (any, bool, err
 	stdinFlag := a.Flag + "-stdin"
 	switch {
 	case fs.Bool(stdinFlag):
-		text, err := inv.readStdin("--" + stdinFlag)
+		text, err := inv.readStdin(specText("--" + a.Flag + "-stdin"))
 		if err != nil {
 			return nil, false, err
 		}
@@ -195,8 +195,7 @@ func (inv *invocation) secretValue(fs Flags, a *commandspec.Arg) (any, bool, err
 	case !a.Needed():
 		return nil, false, nil
 	}
-	label := secretLabel(a)
-	text, err := inv.readSecretPrompt(label, label+":", stdinFlag)
+	text, err := inv.readSecretPrompt(specText(secretLabel(a)), secretLabel(a)+":", specText(a.Flag+"-stdin"))
 	if err != nil {
 		return nil, false, err
 	}

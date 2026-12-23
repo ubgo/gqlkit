@@ -1,4 +1,4 @@
-# docsync ledger format=2 extract=6 repo=gqlkit commit=2e69f05 scanned_at=2026-12-23T08:21:06Z
+# docsync ledger format=2 extract=6 repo=gqlkit commit=0fa8397 scanned_at=2026-12-23T10:10:04Z
 id	repo	kind	file	symbol	lines	hash	owner	stability	env	args
 adminswitch-nfgm6yc6	gqlkit	func	examples/commands/acme/gen/main.go	adminSwitch	203-210	8352a928b2f6e6ab6590cfd55f733cbe7df2dc46a1ef205238c51712f4864930		stable		id=adminswitch-nfgm6yc6
 behaviour-smk5f986	gqlkit	func	examples/commands/acme/gen/main.go	behaviour	110-137	41223c64653f7c0b826d59d489fc8d401269d9f29135c08c2805cf4317e1bb8e		stable		id=behaviour-smk5f986
@@ -21,7 +21,7 @@ custom-out-exists-7jcqdnee	gqlkit	file	examples/commands/custom/tryit/exists.txt
 custom-out-export-hag4uxsw	gqlkit	file	examples/commands/custom/tryit/export.txt	file	1-4	75400e202d6051d565d8651b2e07b62351961bfbc0000656793ce3c7c5e3faa6		stable		file=examples/commands/custom/tryit/export.txt id=custom-out-export-hag4uxsw pick=file
 custom-out-export-help-csbu7dnk	gqlkit	file	examples/commands/custom/tryit/export-help.txt	file	1-15	53eaa0b12df0d08234615542addec834d2974afeb0de4c1a193d355b989a53ad		stable		file=examples/commands/custom/tryit/export-help.txt id=custom-out-export-help-csbu7dnk pick=file
 custom-out-list-dry-run-ha7n7ybh	gqlkit	file	examples/commands/custom/tryit/list-dry-run.txt	file	1-2	7f243beb262f3fe8c8ddb97179a69b27ca2e6fe6a8d04efc6e4cbafdf3d7a566		stable		file=examples/commands/custom/tryit/list-dry-run.txt id=custom-out-list-dry-run-ha7n7ybh pick=file
-custom-out-list-not-found-ay4x5sev	gqlkit	file	examples/commands/custom/tryit/list-not-found.txt	file	1-3	905c531e223c8617ee80d40c0afde5fdb2db3b44d195313f3b9e203c77ff0ef6		stable		file=examples/commands/custom/tryit/list-not-found.txt id=custom-out-list-not-found-ay4x5sev pick=file
+custom-out-list-not-found-ay4x5sev	gqlkit	file	examples/commands/custom/tryit/list-not-found.txt	file	1-3	d99770287ea79d2cf133b0fa210bf2421e0709434b20ad3e4961bdb90334c5fb		stable		file=examples/commands/custom/tryit/list-not-found.txt id=custom-out-list-not-found-ay4x5sev pick=file
 custom-out-list-project-5ngfkwf9	gqlkit	file	examples/commands/custom/tryit/list-project.txt	file	1-2	3eb46357fa1b1f06c34adb799f47187747340244202dc3404bc67b331a66e8b0		stable		file=examples/commands/custom/tryit/list-project.txt id=custom-out-list-project-5ngfkwf9 pick=file
 custom-out-list-project-id-fqzgh9h9	gqlkit	file	examples/commands/custom/tryit/list-project-id.txt	file	1-2	1ac08fdfaa04398015909aa8f4072c2774b26c81a526bfef36a820f9d92068f9		stable		file=examples/commands/custom/tryit/list-project-id.txt id=custom-out-list-project-id-fqzgh9h9 pick=file
 custom-out-list-w9dr8je4	gqlkit	file	examples/commands/custom/tryit/list.txt	file	1-2	e544503997abc9e6d244e0b3ac18c52af6b38189613096e41cb5f82888529ff0		stable		file=examples/commands/custom/tryit/list.txt id=custom-out-list-w9dr8je4 pick=file

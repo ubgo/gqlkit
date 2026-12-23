@@ -23,11 +23,11 @@ func inputInv(ctx context.Context, in io.Reader) *invocation {
 func TestCtrlCEndsARead(t *testing.T) {
 	t.Parallel()
 	for name, read := range map[string]func(inv *invocation) (string, error){
-		"confirmation": func(inv *invocation) (string, error) { return "", inv.askYes("Drop it?", "") },
+		"confirmation": func(inv *invocation) (string, error) { return "", inv.askYes("Drop it?", nil) },
 		"secret": func(inv *invocation) (string, error) {
-			return inv.readSecretPrompt("password", "password:", "password-stdin")
+			return inv.readSecretPrompt(secretWhat, secretPrompt, secretFlag)
 		},
-		"all of stdin": func(inv *invocation) (string, error) { return inv.readStdin("--text") },
+		"all of stdin": func(inv *invocation) (string, error) { return inv.readStdin(specText("--text")) },
 	} {
 		in, w := io.Pipe() // never written: nobody types
 		ctx, cancel := context.WithCancel(context.Background())
@@ -51,18 +51,18 @@ func TestCtrlCEndsARead(t *testing.T) {
 func TestPromptsShareStdin(t *testing.T) {
 	t.Parallel()
 	inv := inputInv(context.Background(), strings.NewReader("first \r\nyes\nthe\nrest\n"))
-	if s, err := inv.readSecretPrompt("password", "password:", "password-stdin"); s != "first " || err != nil {
+	if s, err := inv.readSecretPrompt(secretWhat, secretPrompt, secretFlag); s != "first " || err != nil {
 		t.Errorf("secret %q, %v", s, err)
 	}
-	if err := inv.askYes("Sure?", ""); err != nil {
+	if err := inv.askYes("Sure?", nil); err != nil {
 		t.Errorf("confirmation: %v", err)
 	}
 	for range 2 {
-		if s, err := inv.readStdin("--text"); s != "the\nrest\n" || err != nil {
+		if s, err := inv.readStdin(specText("--text")); s != "the\nrest\n" || err != nil {
 			t.Errorf("stdin %q, %v", s, err)
 		}
 	}
-	if _, err := inv.readStdin("FILE"); err == nil || !strings.Contains(err.Error(), "--text and FILE both read stdin") {
+	if _, err := inv.readStdin(specText("FILE")); err == nil || !strings.Contains(err.Error(), "--text and FILE both read stdin") {
 		t.Errorf("a second reader: %v", err)
 	}
 }
@@ -90,3 +90,10 @@ func TestAnswerCannotReachTheShell(t *testing.T) {
 		t.Errorf("table: %q, want %q", r.stdout, want)
 	}
 }
+
+// secretWhat and secretFlag name the prompted secret in these tests.
+const (
+	secretWhat   specText = "password"
+	secretFlag   specText = "password-stdin"
+	secretPrompt          = "Password: "
+)

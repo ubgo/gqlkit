@@ -136,7 +136,7 @@ func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 		return nil, err
 	}
 	if cmd.Paging == nil {
-		return nil, internal("Ctx.CallAll: %s is not paged; use Call", name)
+		return nil, internal("Ctx.CallAll: %s is not paged; use Call", codeName(name))
 	}
 	p := c.inv.newPagerTo(cmd, cl, nil, 0)
 	if c.inv.g.dryRun {
@@ -149,14 +149,14 @@ func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 
 // prepareCall finds a generated command by name and builds its call from
 // vars, for Call and CallAll (what names the caller in errors).
-func (c *Ctx) prepareCall(what, name string, vars map[string]any) (*commandspec.Command, *call, error) {
+func (c *Ctx) prepareCall(what specText, name string, vars map[string]any) (*commandspec.Command, *call, error) {
 	cmd := c.inv.list.Command(name)
 	if cmd == nil || cmd.Kind == commandspec.KindCustom && cmd.Field == "" {
-		return nil, nil, internal("%s: %q is not a generated command", what, name)
+		return nil, nil, internal(`%s: "%s" is not a generated command`, what, codeName(name))
 	}
 	for _, k := range sortedKeys(vars) {
 		if !slices.ContainsFunc(cmd.Args, func(a *commandspec.Arg) bool { return a.Name == k }) {
-			return nil, nil, internal("%s: %s has no argument %q", what, name, k)
+			return nil, nil, internal(`%s: %s has no argument "%s"`, what, codeName(name), codeName(k))
 		}
 	}
 	v, secret, err := c.inv.buildVars(nil, cmd, nil, vars)
@@ -238,10 +238,10 @@ func (c *Ctx) Mask() string { return c.inv.list.Secrets.Mask }
 // flag. It never takes a secret from argv.
 func (c *Ctx) ReadSecret(prompt, stdinFlag string) (string, error) {
 	if c.Flags.Bool(stdinFlag) {
-		s, err := c.inv.readStdin("--" + stdinFlag)
+		s, err := c.inv.readStdin(codeName("--" + stdinFlag))
 		return trimNewline(s), err
 	}
-	return c.inv.readSecretPrompt(strings.TrimSuffix(strings.TrimSpace(prompt), ":"), prompt, stdinFlag)
+	return c.inv.readSecretPrompt(codeName(strings.TrimSuffix(strings.TrimSpace(prompt), ":")), prompt, codeName(stdinFlag))
 }
 
 func trimNewline(s string) string {
@@ -258,7 +258,7 @@ func trimNewline(s string) string {
 // no --yes it returns the exit-10 error, which names --yes as the app
 // mounted it (Options.Flags).
 func (c *Ctx) Confirm(msg string) error {
-	return c.inv.askYes(msg, c.inv.noTerminalYes(c.Name()))
+	return c.inv.askYes(msg, c.inv.noTerminalYes(specText(c.Name())))
 }
 
 // Now is the app's clock.

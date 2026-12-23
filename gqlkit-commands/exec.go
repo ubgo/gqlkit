@@ -117,7 +117,7 @@ func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, 
 func (inv *invocation) pages(c *commandspec.Command, cl *call) (bool, error) {
 	if inv.g.all {
 		if c.Paging == nil {
-			return false, usage("%s is not paged; %s applies to paged list commands", c.Name, inv.flagName(commandspec.FlagAll))
+			return false, usage("%s is not paged; %s applies to paged list commands", specText(c.Name), specText(inv.flagName(commandspec.FlagAll)))
 		}
 		return true, nil
 	}
@@ -171,7 +171,7 @@ func (inv *invocation) callResult(c *commandspec.Command, cl *call) (*Result, er
 		return nil, err
 	}
 	if data == nil && partial == nil && foundNothing(c) {
-		return nil, &Error{Code: commandspec.CodeNotFound, Message: c.Name + " found nothing", Exit: commandspec.ExitNotFound}
+		return nil, failure(commandspec.CodeNotFound, commandspec.ExitNotFound, "%s found nothing", specText(c.Name))
 	}
 	return newResult(c, data, partial)
 }
@@ -204,15 +204,15 @@ func (inv *invocation) document(c *commandspec.Command) (string, error) {
 		return c.Document, nil
 	}
 	if c.SelectPlaceholder == "" {
-		return "", usage("%s returns a scalar; %s does not apply", c.Name, inv.flagName(commandspec.FlagSelect))
+		return "", usage("%s returns a scalar; %s does not apply", specText(c.Name), specText(inv.flagName(commandspec.FlagSelect)))
 	}
 	if _, err := parser.ParseQuery(&ast.Source{Input: "{ " + inv.g.selectSet + " }"}); err != nil {
-		return "", usage("%s is not a GraphQL selection: %v", inv.flagName(commandspec.FlagSelect), err)
+		return "", usage("%s is not a GraphQL selection (text not shown)", specText(inv.flagName(commandspec.FlagSelect)))
 	}
 	if !strings.Contains(c.Document, c.SelectionText()) {
 		// Mount refuses such a list (ValidateList); never send the old
 		// selection as if --select had applied.
-		return "", internal("%s: its document does not contain the selection text; %s cannot apply", c.Name, inv.flagName(commandspec.FlagSelect))
+		return "", internal("%s: its document does not contain the selection text; %s cannot apply", specText(c.Name), specText(inv.flagName(commandspec.FlagSelect)))
 	}
 	doc := strings.Replace(c.Document, c.SelectionText(), "{ "+inv.g.selectSet+" }", 1)
 	inv.written = append(inv.written, doc)
@@ -264,7 +264,7 @@ func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
 	if inv.g.yes {
 		return nil
 	}
-	return inv.askYes(msg, inv.noTerminalYes(c.Name))
+	return inv.askYes(msg, inv.noTerminalYes(specText(c.Name)))
 }
 
 // confirmMatch is a confirmation --yes does not skip: --confirm with the
@@ -272,72 +272,66 @@ func (inv *invocation) confirm(c *commandspec.Command, cl *call) error {
 // typed back; without one it stops with exit 10. Nothing is sent unless
 // the value matches.
 func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, cl *call, msg string) error {
-	label := commandspec.MatchLabel(a)
+	label := specText(commandspec.MatchLabel(a))
 	v, ok := getVar(cl.vars, a)
 	if !ok || v == nil {
-		return usage("%s asks for the value of %s typed back to confirm, and it has none", c.Name, label)
+		return usage("%s asks for the value of %s typed back to confirm, and it has none", specText(c.Name), label)
 	}
 	want := fmt.Sprint(v)
-	refused := func(m string) error {
-		return &Error{Code: commandspec.CodeConfirmationRequired, Message: m, Exit: commandspec.ExitConfirmationRequired}
-	}
 	flag, mounted := inv.flagText(commandspec.FlagConfirm)
 	if f := inv.cmd.Flags().Lookup(strings.TrimPrefix(flag, "--")); mounted && f != nil && f.Changed {
 		if inv.g.confirm == want {
 			return nil
 		}
-		return refused("the " + flag + " value does not match " + label + "; nothing was sent")
+		return confirmRefused("the %s value does not match %s; nothing was sent", specText(flag), label)
 	}
 	if inv.noInput() {
-		m := c.Name + " asks for the value of " + label + " typed back; "
-		if mounted {
-			m += "pass " + flag + " with that value to run it without a terminal."
-		} else {
-			m += "run it on a terminal."
-		}
+		yes := specText("")
 		if inv.g.yes {
-			m = inv.flagName(commandspec.FlagYes) + " does not skip this confirmation: " + m
+			yes = specText(inv.flagName(commandspec.FlagYes)) + " does not skip this confirmation: "
 		}
-		return refused(m)
+		if mounted {
+			return confirmRefused("%s%s asks for the value of %s typed back; pass %s with that value to run it without a terminal.", yes, specText(c.Name), label, specText(flag))
+		}
+		return confirmRefused("%s%s asks for the value of %s typed back; run it on a terminal.", yes, specText(c.Name), label)
 	}
 	// The typed line loses the spaces around it, so the value does too;
 	// a value of two lines cannot be typed on one.
 	typed := strings.TrimSpace(want)
 	if strings.ContainsAny(typed, "\r\n") {
-		m := label + " cannot be typed on one line; pass " + flag + " with its value"
 		if !mounted {
-			m = label + " cannot be typed on one line, and the confirm flag is off"
+			return confirmRefused("%s cannot be typed on one line, and the confirm flag is off; nothing was sent", label)
 		}
-		return refused(m + "; nothing was sent")
+		return confirmRefused("%s cannot be typed on one line; pass %s with its value; nothing was sent", label, specText(flag))
 	}
 	ans, err := inv.promptLine(msg + "\nType " + typed + " to confirm:")
 	if err != nil {
 		return err
 	}
 	if ans != typed {
-		return refused("not confirmed: what was typed is not the value of " + label + "; nothing was sent")
+		return confirmRefused("not confirmed: what was typed is not the value of %s; nothing was sent", label)
 	}
 	return nil
 }
 
-// noTerminalYes is the exit-10 message of a confirmation with no terminal
+// noTerminalYes is the exit-10 error of a confirmation with no terminal
 // to ask on: it names the flag that answers yes as this command mounted it
 // (renamed in Options.Flags, or --cli-yes after a clash), or, with the
 // flag turned off, says a terminal is needed.
-func (inv *invocation) noTerminalYes(name string) string {
+func (inv *invocation) noTerminalYes(name part) *Error {
 	if flag, ok := inv.flagText(commandspec.FlagYes); ok {
-		return name + " changes data; pass " + flag + " to run it without a terminal."
+		return failure(commandspec.CodeConfirmationRequired, commandspec.ExitConfirmationRequired, "%s changes data; pass %s to run it without a terminal.", name, specText(flag))
 	}
-	return name + " changes data and asks first; run it on a terminal."
+	return failure(commandspec.CodeConfirmationRequired, commandspec.ExitConfirmationRequired, "%s changes data and asks first; run it on a terminal.", name)
 }
 
-// askYes asks [y/N] on a terminal; exit 10 without one or on "no".
-func (inv *invocation) askYes(msg, noTTY string) error {
+// askYes asks [y/N] on a terminal; exit 10 (noTTY) without one or on "no".
+func (inv *invocation) askYes(msg string, noTTY *Error) error {
 	if inv.g.yes {
 		return nil
 	}
 	if inv.noInput() {
-		return &Error{Code: commandspec.CodeConfirmationRequired, Message: noTTY, Exit: commandspec.ExitConfirmationRequired}
+		return noTTY
 	}
 	ans, err := inv.promptLine(msg + " [y/N]")
 	if err != nil {
@@ -346,7 +340,7 @@ func (inv *invocation) askYes(msg, noTTY string) error {
 	if a := strings.ToLower(ans); a == "y" || a == "yes" {
 		return nil
 	}
-	return &Error{Code: commandspec.CodeConfirmationRequired, Message: "not confirmed; nothing was sent", Exit: commandspec.ExitConfirmationRequired}
+	return failure(commandspec.CodeConfirmationRequired, commandspec.ExitConfirmationRequired, "not confirmed; nothing was sent")
 }
 
 // confirmMessage is the filled confirmation text and whether one is needed.

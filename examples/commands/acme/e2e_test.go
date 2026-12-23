@@ -173,12 +173,12 @@ func TestEndToEnd(t *testing.T) {
 
 	// Error exits: a mapped code (segment NOT_FOUND gives 5) and the
 	// default; one JSON line on stderr.
-	r := check(s.run("", "fail", "--code", "todo.NOT_FOUND", "--message", "no such todo"), commandspec.ExitNotFound, "fail not found")
+	r := check(s.run("", "fail", "--code", "todo.NOT_FOUND"), commandspec.ExitNotFound, "fail not found")
 	var e struct {
 		Code, Message string
 		Exit          int
 	}
-	if err := json.Unmarshal([]byte(strings.TrimSpace(r.stderr)), &e); err != nil || e.Code != "todo.NOT_FOUND" || e.Message != "no such todo" || e.Exit != commandspec.ExitNotFound {
+	if err := json.Unmarshal([]byte(strings.TrimSpace(r.stderr)), &e); err != nil || e.Code != "todo.NOT_FOUND" || e.Message != "fail called" || e.Exit != commandspec.ExitNotFound {
 		t.Fatalf("error line %q", r.stderr)
 	}
 	check(s.run("", "fail"), commandspec.ExitAPIError, "fail")

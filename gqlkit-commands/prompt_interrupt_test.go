@@ -23,7 +23,7 @@ func TestInterruptAtAPromptEndsTheLine(t *testing.T) {
 			return err
 		},
 		"secret": func(inv *invocation) error {
-			_, err := inv.readSecretPrompt("token", "token:", "token-stdin")
+			_, err := inv.readSecretPrompt(specText("token"), "token:", specText("token-stdin"))
 			return err
 		},
 	} {

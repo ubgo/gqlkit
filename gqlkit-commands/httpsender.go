@@ -74,7 +74,9 @@ func senderResponse(res *graphqlclient.Response, err error) (*Response, error) {
 		}
 		return out, nil
 	}
-	return nil, &Error{Code: commandspec.CodeAPIError, Message: "the answer is not a GraphQL response", Exit: commandspec.ExitAPIError, RequestID: out.RequestID}
+	e := failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "the answer is not a GraphQL response")
+	e.RequestID = out.RequestID
+	return nil, e
 }
 
 // restError reads the code and message of the usual non-GraphQL error

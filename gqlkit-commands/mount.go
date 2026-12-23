@@ -8,10 +8,7 @@ import (
 	"maps"
 	"os"
 	"os/signal"
-	"regexp"
 	"slices"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -274,6 +271,7 @@ func (a *App) Run(args []string) int {
 	defer context.AfterFunc(ctx, stop)()
 	inv := a.inv
 	inv.ctx = ctx
+	inv.seen.words = append(inv.seen.words, args...)
 	root := a.root
 	if a.everywhere() {
 		// Commands the app added after Mount, and cobra's help and
@@ -300,9 +298,7 @@ func (a *App) Run(args []string) int {
 	root.SetIn(a.in)
 	root.SetOut(a.out)
 	root.SetErr(a.errOut)
-	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
-		return usage("%s", safeFlagError(c, err))
-	})
+	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error { return flagFailure(c, err) })
 	started := false
 	markStarted(root, &started)
 	cmd, err := root.ExecuteContextC(ctx)
@@ -314,14 +310,14 @@ func (a *App) Run(args []string) int {
 		// unknown command or a wrong number of arguments. Its message
 		// quotes the argument, which may be a pasted secret, so say what
 		// is wrong without it.
-		err = argsError(cmd, err)
+		err = argsFailure(cmd, err)
 	}
 	if ctx.Err() != nil {
-		err = &Error{Code: commandspec.CodeInterrupted, Message: "interrupted", Exit: commandspec.ExitInterrupted}
+		err = interrupted()
 	}
-	e, code := toError(err)
+	e, code := inv.errorLine(err)
 	if e != nil {
-		writeError(a.errOut, root.Name(), e, a.tty(stderr))
+		a.writeErrorLine(e, a.tty(stderr))
 	}
 	return code
 }
@@ -337,7 +333,7 @@ const (
 // command (`help nope`) with a usage error, exit 2 and the JSON line,
 // instead of printing "Unknown help topic" and the root's help with exit
 // 0. The word is named only when it has a command name's shape
-// (commandWord). A help command of the app's own is left alone.
+// (userWord). A help command of the app's own is left alone.
 func refuseUnknownHelp(root *cobra.Command) {
 	root.InitDefaultHelpCmd()
 	help := childNamed(root, "help")
@@ -354,10 +350,10 @@ func refuseUnknownHelp(root *cobra.Command) {
 			case err != nil:
 				word = unknownWord(err)
 			}
-			if w := commandWord(word); w != "" {
-				return usage("no help topic%s; run `%s --help` to list the commands", w, root.Name())
+			if userWord(word).partText() != "" {
+				return usage("no help topic%s; run `%s --help` to list the commands", userWord(word), specText(root.Name()))
 			}
-			return usage("no help topic of that name; run `%s --help` to list the commands", root.Name())
+			return usage("no help topic of that name; run `%s --help` to list the commands", specText(root.Name()))
 		}
 		show(c, args)
 		return nil
@@ -389,43 +385,6 @@ func markStarted(c *cobra.Command, started *bool) {
 		}
 		return nil
 	}
-}
-
-// argsError rewrites cobra's argument errors without the arguments.
-func argsError(cmd *cobra.Command, err error) error {
-	path := "the command"
-	if cmd != nil {
-		path = cmd.CommandPath()
-	}
-	msg := err.Error()
-	switch {
-	case strings.HasPrefix(msg, "unknown command"):
-		if cmd != nil && cmd.HasSubCommands() {
-			return usage("unknown command%s for %s; run `%s --help` to list them", commandWord(unknownWord(err)), path, path)
-		}
-		return usage("%s takes no arguments; run `%s --help`", path, path)
-	case strings.HasPrefix(msg, "accepts "), strings.HasPrefix(msg, "requires "), strings.HasPrefix(msg, "received "):
-		// "accepts 1 arg(s), received 2": counts only, no values.
-		return usage("%s %s", path, msg)
-	}
-	return usage("invalid arguments for %s; run `%s --help`", path, path)
-}
-
-// cobraUnknownWord finds the word in cobra's `unknown command "WORD" for`.
-var cobraUnknownWord = regexp.MustCompile(`^unknown command ("(?:[^"\\]|\\.)*") for`)
-
-// unknownWord is the word cobra's unknown command error names; "" when it
-// names none.
-func unknownWord(err error) string {
-	m := cobraUnknownWord.FindStringSubmatch(err.Error())
-	if m == nil {
-		return ""
-	}
-	w, uerr := strconv.Unquote(m[1])
-	if uerr != nil {
-		return ""
-	}
-	return w
 }
 
 // isOurs reports whether err is already an *Error or a silent exit.

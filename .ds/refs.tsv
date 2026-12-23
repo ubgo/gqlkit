@@ -1,4 +1,4 @@
-# docsync refs format=2 extract=6 repo=gqlkit commit=2e69f05 scanned_at=2026-12-23T08:21:06Z
+# docsync refs format=2 extract=6 repo=gqlkit commit=0fa8397 scanned_at=2026-12-23T10:10:04Z
 id	repo	doc	line	verb	carrier	acked_hash	seen_hash	sentence_hash	env	args
 header-686qr8zv	gqlkit	docs/commands/example-walkthrough.md	69	block	block		d5bcb6b85d41e9c82fd7e6ec536c35046cef6c93dcd641e60000708fada73b74			id=header-686qr8zv
 inputs-5a9zjvkd	gqlkit	docs/commands/example-walkthrough.md	294	block	block	9afe552f9da12ffac64d0d03069c93d14da6bb5ce88be5063c9990ab2cb17adb	8c5d973bfd165f9bf0200ea820aee1054ff1982a907bc3dfaad7d565bdd8c397			id=inputs-5a9zjvkd
@@ -68,7 +68,7 @@ custom-rotatekey-389qb98a	gqlkit	docs/commands/runner.md	445	block	block		02544b
 custom-out-rotate-key-fh8yfd97	gqlkit	docs/commands/runner.md	474	block	block		55a02c2513077a919976a2b2eefebbbfc4834370888ba1d87018e1c2825c5a8a			id=custom-out-rotate-key-fh8yfd97 title=output
 custom-out-rotate-key-no-yes-qm8uzarv	gqlkit	docs/commands/runner.md	483	block	block		4fd4b1d48c464902a6bfc8be79adc588730ef49fc842ad08a7559e420588936a			id=custom-out-rotate-key-no-yes-qm8uzarv title=output
 custom-out-exec-missing-9wrmqp9y	gqlkit	docs/commands/runner.md	527	block	block		bf7ab6c2914827e7f60b1a8d80580026e0636c1da8dd83b1ed2b8292f24f8211			id=custom-out-exec-missing-9wrmqp9y title=output
-custom-out-export-help-csbu7dnk	gqlkit	docs/commands/runner.md	559	block	block	c94794ea6686714e5a6add9025d78b14fcca922b1daf2c35cf02f481901e93fc	3e2543718cbb8ec12d7b066490574fe3c8550b6ac1f3346a994ace0a2366bb55			id=custom-out-export-help-csbu7dnk title=output
+custom-out-export-help-csbu7dnk	gqlkit	docs/commands/runner.md	559	block	block	53eaa0b12df0d08234615542addec834d2974afeb0de4c1a193d355b989a53ad	3e2543718cbb8ec12d7b066490574fe3c8550b6ac1f3346a994ace0a2366bb55			id=custom-out-export-help-csbu7dnk title=output
 custom-out-export-hag4uxsw	gqlkit	docs/commands/runner.md	581	block	block		75400e202d6051d565d8651b2e07b62351961bfbc0000656793ce3c7c5e3faa6			id=custom-out-export-hag4uxsw title=output
 custom-out-clash-value-ca7jh2vh	gqlkit	docs/commands/runner.md	594	block	block		3fb1b6c0f8fc926e601ce657011064c3fa33aea3499854329ad7bd8fd65298b2			id=custom-out-clash-value-ca7jh2vh title=output
 custom-out-clash-translation-wzf62nee	gqlkit	docs/commands/runner.md	604	block	block		12a48b5bb0b59ff988cd9d57d7bbc68478df0090c0ec6c51ca1673a251f10931			id=custom-out-clash-translation-wzf62nee title=output

@@ -128,6 +128,10 @@ func waysList(t *testing.T) []byte {
 		m.Arguments["rv"] = &commandspec.ListBinding{Resolve: &commandspec.Resolve{Query: "query { books { pageInfo { endCursor } } }", Pick: ".books.pageInfo.endCursor"}}
 		m.Field("probeToken").Arg("input.token").Secret = true
 		m.Add(&commandspec.Command{Name: "probe call", Kind: commandspec.KindCustom, Summary: "Send through Ctx.Call", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
+		typed := &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{}}
+		typed.Flags["i"] = &commandspec.CustomFlag{Type: commandspec.CustomFlagInt, Doc: "a whole number"}
+		typed.Flags["b"] = &commandspec.CustomFlag{Type: commandspec.CustomFlagBool, Doc: "a switch"}
+		m.Add(&commandspec.Command{Name: "probe flags", Kind: commandspec.KindCustom, Summary: "Send a custom command's typed flags", Custom: typed})
 		return m.Page(m.Field("books"), commandspec.PagingSpec{Style: commandspec.PagingRelay})
 	}))
 }
@@ -170,6 +174,17 @@ func runWays(t *testing.T, list []byte, call *waysCall, stdin string, args ...st
 	if err != nil {
 		t.Fatal(err)
 	}
+	if a.list.Command("probe flags") != nil {
+		a.Handle("probe flags", func(c *Ctx) error {
+			// A custom command's int and bool flags, as the handler reads them.
+			if c.Flags.Changed("i") {
+				_, err := c.Call("probe-i", map[string]any{"v": c.Flags.Int("i")})
+				return err
+			}
+			_, err := c.Call("probe-b", map[string]any{"v": c.Flags.Bool("b")})
+			return err
+		})
+	}
 	a.Handle("probe call", func(c *Ctx) error {
 		if call.all {
 			_, err := c.CallAll(call.command, call.vars)
@@ -202,7 +217,11 @@ type wayCase struct {
 // the same value alike and send the same variable. The input stage owns
 // every way, so the walk covers a secret's --v-stdin, its prompt and its
 // Call var (for the kinds a secret may have), a named value's flag and
-// the app's value, and a resolver's hidden flag too.
+// the app's value, a resolver's hidden flag, and a custom command's int
+// and bool flags (pflag read those apart, with other rules: base 0 for
+// "0x10", no spaces around a bool). api graphql's --var, the one way in
+// with no argument kind, keeps its documented rule (JSON, else text) in
+// the stage too.
 func TestEveryWayInChecksAlike(t *testing.T) {
 	t.Parallel()
 	list := waysList(t)
@@ -279,6 +298,9 @@ func TestEveryWayInChecksAlike(t *testing.T) {
 				fieldArgs = append(fieldArgs, "--"+field(tc.kind)+"="+w)
 			}
 			add("flag", "", nil, atV, flagArgs...)
+			if (tc.kind == "i" || tc.kind == "b") && len(tc.words) == 1 {
+				add("custom flag", "", nil, atV, "probe", "flags", "--"+tc.kind+"="+tc.words[0])
+			}
 			add("positional", "", nil, atV, append([]string{cmd, "--"}, tc.words...)...)
 			add("field flag", "", nil, atField, fieldArgs...)
 		}
@@ -338,6 +360,38 @@ func TestEveryWayInChecksAlike(t *testing.T) {
 			if string(got) != tc.want {
 				t.Errorf("%s (data %#v): sent %s, want %s", what, tc.data, got, tc.want)
 			}
+		}
+	}
+	// api graphql --var: NAME=VALUE, NAME a GraphQL name given once; a
+	// JSON value is sent as JSON, any other as text.
+	doc := "mutation($v: Int) { probeI(v: $v) { id } }"
+	for _, tc := range []struct {
+		vars []string
+		want string // the variable v sent as JSON; "" refused with exit 2
+	}{
+		{[]string{"v=5"}, `5`},
+		{[]string{"v=abc"}, `"abc"`},
+		{[]string{`v={"a":1}`}, `{"a":1}`},
+		{[]string{"v= true"}, `true`},
+		{[]string{"v"}, ""},
+		{[]string{"1v=2"}, ""},
+		{[]string{"v-x=2"}, ""},
+		{[]string{"v=1", "v=2"}, ""},
+	} {
+		args := []string{"api", "graphql", "--query", doc}
+		for _, v := range tc.vars {
+			args = append(args, "--var", v)
+		}
+		r := runWays(t, list, &waysCall{}, "", args...)
+		if tc.want == "" {
+			if r.code != commandspec.ExitUsage || r.sent != nil {
+				t.Errorf("--var %q: exit %d, sent %v; want exit 2, nothing sent: %s", tc.vars, r.code, r.sent, r.stderr)
+			}
+			continue
+		}
+		got, _ := json.Marshal(r.sent["v"])
+		if r.code != 0 || string(got) != tc.want {
+			t.Errorf("--var %q: exit %d, sent %s, want %s: %s", tc.vars, r.code, got, tc.want, r.stderr)
 		}
 	}
 }

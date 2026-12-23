@@ -1,0 +1,306 @@
+package commands
+
+import (
+	"errors"
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+)
+
+// The error stage's translators (see errors.go for its contract): what a
+// library says (pflag, cobra, gojq) and what a person typed where a name
+// goes, said from parts.
+
+// flagFailure is the usage error of pflag's refusal, from parts: pflag
+// quotes the value, and so does the reason a value's Set gives. An
+// unknown flag is cut at its first space, tab or `=` (a flag and its value
+// passed as one word, `"--password X"`) and named only when it has a
+// command name's shape; an unknown short flag only when it stands alone
+// (in `-xVALUE` the rest may be a value); bad syntax and a missing value
+// never quote the word; a value of the wrong kind names the flag and the
+// kind it takes.
+func flagFailure(c *cobra.Command, err error) *Error {
+	var missing *pflag.NotExistError
+	if errors.As(err, &missing) {
+		return unknownFlag(c, missing)
+	}
+	var needs *pflag.ValueRequiredError
+	if errors.As(err, &needs) {
+		if f := needs.GetFlag(); f != nil {
+			return usage("flag --%s needs a value", specText(f.Name))
+		}
+		return usage("a flag needs a value")
+	}
+	var syntax *pflag.InvalidSyntaxError
+	if errors.As(err, &syntax) {
+		return usage("bad flag syntax: a flag is --name or -x")
+	}
+	var bad *pflag.InvalidValueError
+	if !errors.As(err, &bad) {
+		return usage("a flag is not right; run --help to list the flags")
+	}
+	f := bad.GetFlag()
+	name := "--" + specText(f.Name)
+	if f.Shorthand != "" && f.ShorthandDeprecated == "" {
+		name = "-" + specText(f.Shorthand) + ", " + name
+	}
+	noun := flagKindNoun(f.Value.Type())
+	var takes takesError
+	if errors.As(bad, &takes) {
+		noun = takes.noun
+	}
+	return usage(`invalid value for "%s" flag: it takes %s`, name, noun)
+}
+
+// takesError is a flag value's refusal that says what the flag takes (a
+// pflag.Value's Set): the kind, never the value.
+type takesError struct{ noun specText }
+
+func (e takesError) Error() string { return "it takes " + string(e.noun) }
+
+// unknownFlag names an unknown flag without what came after it.
+func unknownFlag(c *cobra.Command, e *pflag.NotExistError) *Error {
+	if shorts := e.GetSpecifiedShortnames(); shorts != "" {
+		if len(shorts) == 1 && shortNameShape.MatchString(e.GetSpecifiedName()) {
+			return usage("unknown shorthand flag: -%s", typedFlag(e.GetSpecifiedName()))
+		}
+		return usage("unknown shorthand flag in a group of short flags (-xyz); pass a flag's value as -x VALUE")
+	}
+	name := e.GetSpecifiedName()
+	cut := strings.IndexAny(name, " \t\n\r=")
+	if cut >= 0 {
+		name = name[:cut]
+	}
+	if !commandWordShape.MatchString(name) {
+		return usage("unknown flag; run --help to list the flags")
+	}
+	if cut >= 0 && c != nil {
+		if fl := c.Flags().Lookup(name); fl != nil {
+			return usage("--%s and its value came as one word; pass them as two words or as --%s=VALUE", specText(fl.Name), specText(fl.Name))
+		}
+	}
+	return usage("unknown flag: --%s", typedFlag(name))
+}
+
+// shortNameShape is a short flag's letter that may be named back.
+var shortNameShape = regexp.MustCompile(`^[a-zA-Z0-9]$`)
+
+// typedFlag is a flag name a person typed: shown, bare, only when it has a
+// flag name's shape (one letter, or a command name's shape), else "".
+type typedFlag string
+
+func (f typedFlag) partText() string {
+	if !shortNameShape.MatchString(string(f)) && !commandWordShape.MatchString(string(f)) {
+		return ""
+	}
+	return string(f)
+}
+
+// flagKindNoun is what a flag of pflag's type takes, in words.
+func flagKindNoun(typ string) specText {
+	switch {
+	case typ == "bool":
+		return "true or false"
+	case typ == "duration":
+		return "a length of time"
+	case strings.HasPrefix(typ, "int"), strings.HasPrefix(typ, "uint"):
+		return "a whole number"
+	case strings.HasPrefix(typ, "float"):
+		return "a number"
+	}
+	return "a " + specText(typ)
+}
+
+// argsFailure is the usage error of cobra's refusal of the words after a
+// command (it quotes them): an unknown command is named when it has a
+// command name's shape, a wrong count gives the counts.
+func argsFailure(cmd *cobra.Command, err error) *Error {
+	path := specText("the command")
+	if cmd != nil {
+		path = specText(cmd.CommandPath())
+	}
+	msg := err.Error()
+	switch {
+	case strings.HasPrefix(msg, "unknown command"):
+		if cmd != nil && cmd.HasSubCommands() {
+			return unknownCommand(path, userWord(unknownWord(err)))
+		}
+		return usage("%s takes no arguments; run `%s --help`", path, path)
+	}
+	if m := cobraCounts.FindStringSubmatch(msg); m != nil {
+		// Counts only (cobra's digits), never a word.
+		return usage("%s %s %s arg(s), received %s", path, specText(m[1]), specText(m[2]), specText(m[3]))
+	}
+	return usage("invalid arguments for %s; run `%s --help`", path, path)
+}
+
+// cobraCounts reads cobra's count errors: "accepts 1 arg(s), received 2",
+// "requires at least 1 arg(s), only received 0", "accepts at most 1
+// arg(s), received 2", "accepts between 1 and 2 arg(s), received 3" (the
+// first number kept).
+var cobraCounts = regexp.MustCompile(`^(accepts|requires at least|accepts at most|accepts between) (\d+)(?: and \d+)? arg\(s\), (?:only )?received (\d+)`)
+
+// unknownCommand is the usage error of a word a group does not know.
+func unknownCommand(path specText, word userWord) *Error {
+	return usage("unknown command%s for %s; run `%s --help` to list them", word, path, path)
+}
+
+// cobraUnknownWord finds the word in cobra's `unknown command "WORD" for`.
+var cobraUnknownWord = regexp.MustCompile(`^unknown command ("(?:[^"\\]|\\.)*") for`)
+
+// unknownWord is the word cobra's unknown command error names; "" when it
+// names none.
+func unknownWord(err error) string {
+	m := cobraUnknownWord.FindStringSubmatch(err.Error())
+	if m == nil {
+		return ""
+	}
+	w, uerr := strconv.Unquote(m[1])
+	if uerr != nil {
+		return ""
+	}
+	return w
+}
+
+// jqReason is why a jq expression failed, from gojq's error but without
+// its values: a parse error gives the character where it stopped, a
+// raised error says only that it was raised, and any other reason is cut
+// before the first value it quotes, keeping that value's kind (one of
+// valueKinds), and keeps only words with a command name's shape. It
+// never names the expression.
+func jqReason(je *jqx.Error) specText {
+	if parsed, at, token := je.Parse(); !parsed {
+		if !token {
+			return "not a jq expression: it ends before it is complete"
+		}
+		return "not a jq expression: it stops at character " + specText(strconv.Itoa(at))
+	}
+	if je.Raised() {
+		return "the expression raised an error (not shown: it may hold a value)"
+	}
+	words, kind, cut := valueFree(je.Err.Error())
+	var kept []string
+	for _, w := range words {
+		if !commandWordShape.MatchString(strings.TrimRight(w, ":,;")) {
+			kind, cut = "", true
+			break
+		}
+		kept = append(kept, w)
+	}
+	if len(kept) == 0 {
+		return "it failed over a value (details not shown)"
+	}
+	reason := strings.Join(kept, " ")
+	if kind != "" {
+		reason += ": " + kind
+	}
+	if cut {
+		reason += " (details not shown)"
+	}
+	return specText(reason)
+}
+
+// valueKinds are the kinds gojq names before a value's preview.
+var valueKinds = map[string]bool{"null": true, "boolean": true, "number": true, "string": true, "array": true, "object": true}
+
+// valueFree splits gojq's reason before the first value it quotes: the
+// words before it, the kind of that value ("" when unknown) and whether
+// anything was cut. gojq writes a value after a colon ("got: string
+// (\"...\")", "by: number (0)"), in parentheses ("split(1)"), quoted, or
+// bare after "to" ("cannot be applied to 12: ...").
+func valueFree(msg string) (kept []string, kind string, cut bool) {
+	words := strings.Fields(msg)
+	for i, w := range words {
+		if i > 0 && words[i-1] == "to" && previewKind(w) != "" {
+			return kept, previewKind(w), true
+		}
+		j := strings.IndexAny(w, "\"'({[:")
+		if j < 0 {
+			kept = append(kept, w)
+			continue
+		}
+		if j > 0 {
+			kept = append(kept, w[:j])
+		}
+		rest := strings.TrimSpace(strings.Join(append([]string{w[j:]}, words[i+1:]...), " "))
+		if !strings.HasPrefix(rest, ":") {
+			return kept, previewKind(rest), true
+		}
+		rest = strings.TrimSpace(rest[1:])
+		if rest == "" {
+			return kept, "", false
+		}
+		kind, _, _ := strings.Cut(rest, " ")
+		if !valueKinds[kind] || len(rest) > len(kind) && !strings.HasPrefix(rest[len(kind):], " (") {
+			kind = previewKind(rest)
+		}
+		return kept, kind, true
+	}
+	return kept, "", false
+}
+
+// previewKind is the kind of a value whose preview (JSON) starts s, or "".
+func previewKind(s string) string {
+	if s == "" {
+		return ""
+	}
+	switch c := s[0]; {
+	case c == '"':
+		return "string"
+	case c == '{':
+		return "object"
+	case c == '[':
+		return "array"
+	case c == '-' || c >= '0' && c <= '9':
+		return "number"
+	}
+	for _, lit := range []string{"null", "true", "false"} {
+		if s == lit || strings.HasPrefix(s, lit+":") || strings.HasPrefix(s, lit+" ") {
+			if lit == "null" {
+				return "null"
+			}
+			return "boolean"
+		}
+	}
+	return ""
+}
+
+// typedPath is a command path a person typed (describe's words): named
+// back only when every word has a command name's shape, quoted after a
+// space (quoted) or bare; else otherwise.
+type typedPath struct {
+	words     []string
+	quoted    bool
+	otherwise string
+}
+
+func (p typedPath) partText() string {
+	for _, w := range p.words {
+		if !commandWordShape.MatchString(w) {
+			return p.otherwise
+		}
+	}
+	if len(p.words) == 0 {
+		return p.otherwise
+	}
+	path := strings.Join(p.words, " ")
+	if p.quoted {
+		return fmt.Sprintf(" %q", path)
+	}
+	return path
+}
+
+// jqFailure is why a jq expression of the list or the code failed over an
+// answer, in jqReason's words; any other error is not shown.
+func jqFailure(err error) specText {
+	var je *jqx.Error
+	if errors.As(err, &je) {
+		return jqReason(je)
+	}
+	return "it failed (details not shown)"
+}

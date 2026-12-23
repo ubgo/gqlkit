@@ -2,8 +2,8 @@ package commands
 
 import (
 	"encoding/json"
-	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -29,7 +29,7 @@ func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any) er
 		if !ok || v == nil {
 			continue
 		}
-		n, err := inv.admit(a, inValue{way: inData, data: v, label: a.Name})
+		n, err := inv.admit(a, inValue{way: inData, data: v, label: specText(a.Name)})
 		if err != nil {
 			return err
 		}
@@ -51,11 +51,11 @@ func (inv *invocation) admitArgv(fs Flags, c *commandspec.Command, preset map[st
 			continue
 		}
 		if a.Secret {
-			return usage("--%s is secret and cannot be given on the command line; use --%s-stdin or run on a terminal to be asked.", a.Flag, a.Flag)
+			return usage("--%s is secret and cannot be given on the command line; use --%s-stdin or run on a terminal to be asked.", specText(a.Flag), specText(a.Flag))
 		}
 		if text := fs.String(a.Flag); inv.inlineJSON(a, text) {
 			if f := heldSecret(c, a, text); f != nil {
-				return usage("--%s holds the secret %s and cannot be given inline on the command line; use --%s - (stdin) or a file, or --%s-stdin for the field.", a.Flag, f.Name, a.Flag, f.Flag)
+				return usage("--%s holds the secret %s and cannot be given inline on the command line; use --%s - (stdin) or a file, or --%s-stdin for the field.", specText(a.Flag), specText(f.Name), specText(a.Flag), specText(f.Flag))
 			}
 		}
 	}
@@ -106,7 +106,7 @@ func checkRequired(c *commandspec.Command, vars map[string]any) error {
 			continue
 		}
 		if _, ok := getVar(vars, a); !ok {
-			return usage("%s: %s is required", c.Name, argLabel(a))
+			return usage("%s: %s is required", specText(c.Name), specText(argLabel(a)))
 		}
 	}
 	for _, a := range c.Args {
@@ -116,29 +116,29 @@ func checkRequired(c *commandspec.Command, vars map[string]any) error {
 		obj, sent := vars[a.Var]
 		if !sent {
 			if a.Kind == commandspec.ArgObject && a.Needed() {
-				return usage("%s: %s is required: give %s or its field flags", c.Name, a.Name, argLabel(a))
+				return usage("%s: %s is required: give %s or its field flags", specText(c.Name), specText(a.Name), specText(argLabel(a)))
 			}
 			continue
 		}
 		if err := checkNullItems(c, a, obj); err != nil {
 			return err
 		}
-		var missing, labels []string
+		var missing, labels []specText
 		for _, p := range a.Needs {
-			m := missingAt(obj, strings.Split(p, "."), a.Name)
+			m := missingAt(obj, strings.Split(p, "."), specText(a.Name))
 			// A field under an optional object can have a flag of its own.
 			if i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p && f.Flag != "" }); i >= 0 && len(m) > 0 {
-				labels = append(labels, argLabel(c.Args[i]))
+				labels = append(labels, specText(argLabel(c.Args[i])))
 			}
 			missing = append(missing, m...)
 		}
 		missing = capNamed(missing)
-		give := strings.Join(append(labels, argLabel(a)), " or ")
+		give := joinedTexts(append(labels, specText(argLabel(a))), " or ")
 		switch {
 		case len(missing) == 1:
-			return usage("%s: needs %s: give it in %s", c.Name, missing[0], give)
+			return usage("%s: needs %s: give it in %s", specText(c.Name), missing[0], give)
 		case len(missing) > 1:
-			return usage("%s: needs %s: give them in %s", c.Name, strings.Join(missing, ", "), give)
+			return usage("%s: needs %s: give them in %s", specText(c.Name), joinedTexts(missing, ", "), give)
 		}
 	}
 	return checkFieldsOfSentObjects(c, vars)
@@ -148,11 +148,11 @@ func checkRequired(c *commandspec.Command, vars map[string]any) error {
 const maxMissingNamed = 10
 
 // capNamed keeps the first maxMissingNamed places and counts the rest.
-func capNamed(at []string) []string {
+func capNamed(at []specText) []specText {
 	if len(at) <= maxMissingNamed {
 		return at
 	}
-	return append(at[:maxMissingNamed], fmt.Sprintf("%d more", len(at)-maxMissingNamed))
+	return append(at[:maxMissingNamed], specText(strconv.Itoa(len(at)-maxMissingNamed))+" more")
 }
 
 // missingAt walks one Arg.Needs path (split at its dots; a part ends in
@@ -160,23 +160,23 @@ func capNamed(at []string) []string {
 // its last field is missing: in every item of a list and wherever its
 // parent is sent (a parent left out is named by its own path when it is
 // required), as phones[1].number.
-func missingAt(v any, path []string, at string) []string {
+func missingAt(v any, path []string, at specText) []specText {
 	obj, ok := v.(map[string]any)
 	if !ok || len(path) == 0 {
 		return nil // not an object (a null item): the server's to check
 	}
 	name := strings.TrimRight(path[0], "[]")
-	here := at + "." + name
+	here := at.field(specText(name))
 	val, ok := obj[name]
 	if !ok || val == nil {
 		if len(path) == 1 {
-			return []string{here}
+			return []specText{here}
 		}
 		return nil
 	}
 	type item struct {
 		v  any
-		at string
+		at specText
 	}
 	items := []item{{val, here}}
 	for range strings.Count(path[0][len(name):], "[]") {
@@ -184,12 +184,12 @@ func missingAt(v any, path []string, at string) []string {
 		for _, it := range items {
 			l, _ := it.v.([]any)
 			for i, x := range l {
-				next = append(next, item{x, fmt.Sprintf("%s[%d]", it.at, i)})
+				next = append(next, item{x, it.at.index(i)})
 			}
 		}
 		items = next
 	}
-	var out []string
+	var out []specText
 	for _, it := range items {
 		out = append(out, missingAt(it.v, path[1:], it.at)...)
 	}
@@ -219,11 +219,11 @@ func checkFieldsOfSentObjects(c *commandspec.Command, vars map[string]any) error
 			continue // the parent is not sent: nothing is needed of it
 		}
 		if v, has := parent[parts[len(parts)-1]]; !has || v == nil {
-			give := argLabel(a)
+			give := specText(argLabel(a))
 			if w := wholeOf(c, a); w != nil {
-				give += " or " + argLabel(w)
+				give += " or " + specText(argLabel(w))
 			}
-			return usage("%s: needs %s: give it in %s", c.Name, a.Name, give)
+			return usage("%s: needs %s: give it in %s", specText(c.Name), specText(a.Name), give)
 		}
 	}
 	return nil
@@ -243,7 +243,7 @@ func wholeOf(c *commandspec.Command, f *commandspec.Arg) *commandspec.Arg {
 // ends in [] per list level, the last [] the level whose items may not be
 // null) through v, the value at at, and returns where an item is null, as
 // shelves[0] or shelves[1].sections[2].
-func nullItemsAt(v any, path []string, at string) []string {
+func nullItemsAt(v any, path []string, at specText) []specText {
 	obj, ok := v.(map[string]any)
 	if !ok || len(path) == 0 {
 		return nil
@@ -252,16 +252,16 @@ func nullItemsAt(v any, path []string, at string) []string {
 	levels := strings.Count(path[0][len(name):], "[]")
 	type item struct {
 		v  any
-		at string
+		at specText
 	}
-	items := []item{{obj[name], at + "." + name}}
-	var out []string
+	items := []item{{obj[name], at.field(specText(name))}}
+	var out []specText
 	for level := 1; level <= levels; level++ {
 		var next []item
 		for _, it := range items {
 			l, _ := it.v.([]any)
 			for i, x := range l {
-				here := fmt.Sprintf("%s[%d]", it.at, i)
+				here := it.at.index(i)
 				if x == nil && level == levels && len(path) == 1 {
 					out = append(out, here)
 				}
@@ -282,15 +282,15 @@ func nullItemsAt(v any, path []string, at string) []string {
 // checkNullItems refuses a null item in a list of an input object whose
 // items may not be null (Arg.NonNullItems), at every depth.
 func checkNullItems(c *commandspec.Command, a *commandspec.Arg, obj any) error {
-	var nulls []string
+	var nulls []specText
 	for _, p := range a.NonNullItems {
-		nulls = append(nulls, nullItemsAt(obj, strings.Split(p, "."), a.Name)...)
+		nulls = append(nulls, nullItemsAt(obj, strings.Split(p, "."), specText(a.Name))...)
 	}
 	if len(nulls) == 0 {
 		return nil
 	}
 	slices.Sort(nulls)
-	return usage("%s: %s is null, and its list takes no null items: give it in %s", c.Name, strings.Join(capNamed(nulls), ", "), argLabel(a))
+	return usage("%s: %s is null, and its list takes no null items: give it in %s", specText(c.Name), joinedTexts(capNamed(nulls), ", "), specText(argLabel(a)))
 }
 
 // checkPageSize refuses a page size below 1 given through a paged
@@ -315,59 +315,98 @@ func checkPageSize(c *commandspec.Command, vars map[string]any) error {
 		return nil
 	}
 	if isInt && !pageSizeOK(n) {
-		return usage("%s takes %s (the page size)", argLabel(a), pageSizeNoun)
+		return usage("%s takes %s (the page size)", specText(argLabel(a)), specText(pageSizeNoun))
 	}
 	return nil
 }
 
 // admitCustom refuses a run of a custom command the handler should never
 // see: words beyond a new command's Positional (unless MoreArgs or
-// Passthrough), a Required flag not given, a value outside a flag's
-// Choices (exactly: a custom flag's choices are not enums), a duration
-// that does not parse.
+// Passthrough), a Required flag not given, an int or bool flag whose text
+// is not one (read as an argument of that kind is), a value outside a
+// flag's Choices (exactly: a custom flag's choices are not enums), a
+// duration that does not parse.
 func (inv *invocation) admitCustom(cc *cobra.Command, c *commandspec.Command, ctx *Ctx) error {
 	cu := c.Custom
 	if cu.Mode == commandspec.ModeAdd && !cu.MoreArgs && !cu.Passthrough && len(ctx.Args) > len(cu.Positional) {
-		want := "no arguments"
-		if len(cu.Positional) > 0 {
-			names := make([]string, len(cu.Positional))
-			for i, p := range cu.Positional {
-				names[i] = commandspec.EnvName(p)
-			}
-			want = fmt.Sprintf("%d argument(s): %s", len(cu.Positional), strings.Join(names, " "))
+		if len(cu.Positional) == 0 {
+			return usage("%s takes no arguments; got %s", specText(c.Name), figure(len(ctx.Args)))
 		}
-		return usage("%s takes %s; got %d", c.Name, want, len(ctx.Args))
+		names := make([]string, len(cu.Positional))
+		for i, p := range cu.Positional {
+			names[i] = commandspec.EnvName(p)
+		}
+		return usage("%s takes %s argument(s): %s; got %s", specText(c.Name), figure(len(cu.Positional)), joined(names, " "), figure(len(ctx.Args)))
 	}
-	for _, name := range sortedKeys(cu.Flags) {
-		d := cu.Flags[name]
-		fl := cc.Flags().Lookup(name)
+	for _, key := range sortedKeys(cu.Flags) {
+		d := cu.Flags[key]
+		fl := cc.Flags().Lookup(key)
 		if fl == nil {
 			continue
 		}
+		label := "--" + specText(fl.Name)
 		if !fl.Changed {
 			if d.Required {
-				return usage("%s: --%s is required", c.Name, name)
+				return usage("%s: %s is required", specText(c.Name), label)
 			}
 			continue
 		}
 		switch {
+		case d.Type == commandspec.CustomFlagInt || d.Type == commandspec.CustomFlagBool:
+			if _, err := inv.admitWord(&commandspec.Arg{Kind: customKinds[d.Type]}, fl.Value.String(), label); err != nil {
+				return err
+			}
 		case d.Type == commandspec.CustomFlagDuration:
 			if _, ok := parseAge(fl.Value.String()); !ok {
-				return usage("--%s takes a length of time (90m, 1h30m, 7d, 2w)", name)
+				return usage("%s takes a length of time (90m, 1h30m, 7d, 2w)", label)
 			}
 		case len(d.Choices) > 0:
-			vals := []string{ctx.Flags.String(name)}
+			vals := []string{ctx.Flags.String(key)}
 			if d.Type == commandspec.CustomFlagList {
-				vals = ctx.Flags.Strings(name)
+				vals = ctx.Flags.Strings(key)
 			}
 			for _, v := range vals {
 				if _, ok := matchChoice(d.Choices, v, false); !ok {
-					return notAChoice("--"+name, d.Choices)
+					return notAChoice(label, d.Choices)
 				}
 			}
 		}
 	}
 	return nil
+}
+
+// customKinds is the argument kind a custom flag of an int or bool type
+// is read as.
+var customKinds = map[string]string{commandspec.CustomFlagInt: commandspec.ArgInt, commandspec.CustomFlagBool: commandspec.ArgBool}
+
+// Bool is a bool flag's value: a switch's, or the text of a custom
+// command's bool flag or a bool argument's flag read as the input stage
+// reads it (false when it is not one).
+func (f Flags) Bool(name string) bool {
+	fl := f.lookup(name)
+	if fl == nil {
+		return false
+	}
+	if _, ok := fl.Value.(*typedText); ok {
+		b, _ := wordAs(commandspec.ArgBool, fl.Value.String())
+		v, _ := b.(bool)
+		return v
+	}
+	v, _ := f.cc.Flags().GetBool(name)
+	return v
+}
+
+// Int is an int flag's value: the text of a custom command's int flag or
+// a whole-number argument's flag, read as the input stage reads it (0
+// when not given or not a whole number).
+func (f Flags) Int(name string) int {
+	fl := f.lookup(name)
+	if fl == nil {
+		return 0
+	}
+	n, _ := wordAs(commandspec.ArgInt, fl.Value.String())
+	v, _ := n.(int64)
+	return int(v)
 }
 
 // Strings is a list flag's values. They are read from the flag itself:

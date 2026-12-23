@@ -70,7 +70,7 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file string, rawVars []s
 	if err != nil {
 		return err
 	}
-	vars, err := apiVars(rawVars)
+	vars, err := admitVars(rawVars)
 	if err != nil {
 		return err
 	}
@@ -104,13 +104,13 @@ func (inv *invocation) apiDocument(query, file string) (string, error) {
 		var b []byte
 		var err error
 		if file == stdinPath {
-			s, rerr := inv.readStdin("--file")
+			s, rerr := inv.readStdin(specText("--" + commandspec.APIFlagFile))
 			b, err = []byte(s), rerr
 		} else {
 			b, err = os.ReadFile(file)
 		}
 		if err != nil {
-			return "", usage("--file: cannot read %s", file)
+			return "", usage("--file: cannot read the file%s", userWord(file))
 		}
 		doc = string(b)
 	}
@@ -118,22 +118,4 @@ func (inv *invocation) apiDocument(query, file string) (string, error) {
 		return "", usage("api graphql needs --query or --file")
 	}
 	return doc, nil
-}
-
-// apiVars reads --var NAME=VALUE pairs: a value that is JSON is sent as
-// that JSON value, any other as text.
-func apiVars(raw []string) (map[string]any, error) {
-	vars := map[string]any{}
-	for _, kv := range raw {
-		k, v, ok := strings.Cut(kv, "=")
-		if !ok {
-			return nil, usage("--var takes NAME=VALUE (a JSON value, or text)")
-		}
-		if x, err := decodeJSON([]byte(v)); err == nil {
-			vars[k] = x
-		} else {
-			vars[k] = v
-		}
-	}
-	return vars, nil
 }

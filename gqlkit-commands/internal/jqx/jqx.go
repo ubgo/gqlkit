@@ -40,7 +40,7 @@ func Run(expr string, v any, vars map[string]any) ([]any, error) {
 			if errors.As(e, &halt) && halt.Value() == nil {
 				return out, nil
 			}
-			return nil, &Error{Expr: expr, Err: e, atRun: true}
+			return nil, &Error{Expr: expr, Err: e}
 		}
 		out = append(out, r)
 	}
@@ -48,129 +48,34 @@ func Run(expr string, v any, vars map[string]any) ([]any, error) {
 
 // Error is a jq expression that does not parse, compile or run. Its Error
 // names the expression and gojq's reason, for the app's own expressions
-// (a column path, a value's Pick), but never a value of the data it ran
-// over; Safe says what went wrong without the expression either.
+// (a column path, a value's Pick) at Mount and in tests; gojq's reason
+// may quote a value of the data, so a run's error line never shows it:
+// the runner's error stage says why from Parse, Raised and Err.
 type Error struct {
 	Expr string
 	Err  error
-	// atRun: the expression failed over a value, not in its own text.
-	atRun bool
 }
 
-func (e *Error) Error() string {
-	if !e.atRun {
-		return fmt.Sprintf("jq %q: %v", e.Expr, e.Err)
-	}
-	return fmt.Sprintf("jq %q: %s", e.Expr, e.Safe())
-}
+func (e *Error) Error() string { return fmt.Sprintf("jq %q: %v", e.Expr, e.Err) }
 
 func (e *Error) Unwrap() error { return e.Err }
 
-// Safe is the reason without the expression and without any value: gojq
-// quotes the token it stopped at, the name of an unknown function or
-// variable, and the value a step could not take ("cannot iterate over:
-// string (\"...\")", "tonumber cannot be applied to \"...\""), any of
-// which may be a secret a person typed or the answer held. A parse error
-// keeps its place in the expression; a value's kind stays ("expected an
-// object but got: string").
-func (e *Error) Safe() string {
+// Parse reports whether the expression parsed; when it did not, at is
+// the character where it stopped and token says whether it stopped at a
+// token (else at its end: "unexpected EOF", an unterminated string).
+func (e *Error) Parse() (parsed bool, at int, token bool) {
 	var parse *gojq.ParseError
-	if errors.As(e.Err, &parse) {
-		if parse.Token == "" {
-			// "unexpected EOF", "unterminated string literal".
-			return "not a jq expression: " + e.Err.Error()
-		}
-		return fmt.Sprintf("not a jq expression: it stops at character %d", parse.Offset)
+	if !errors.As(e.Err, &parse) {
+		return true, 0, false
 	}
+	return false, parse.Offset, parse.Token != ""
+}
+
+// Raised reports whether the expression raised the error itself (error,
+// halt_error): its message is a value of the expression or the data.
+func (e *Error) Raised() bool {
 	var raised gojq.ValueError
-	if errors.As(e.Err, &raised) {
-		// error(...), halt_error: the message is a value of the
-		// expression or answer.
-		return "the expression raised an error (not shown: it may hold a value)"
-	}
-	return ValueFree(e.Err.Error())
-}
-
-// valueKinds are the kinds gojq names before a value's preview.
-var valueKinds = map[string]bool{"null": true, "boolean": true, "number": true, "string": true, "array": true, "object": true}
-
-// ValueFree is an error text cut before the first value it quotes, keeping
-// the kind of that value: gojq writes a value after a colon ("got: string
-// (\"...\")", "by: number (0)"), in parentheses ("split(1)"), quoted, or bare
-// after "to" ("cannot be applied to 12: ..."). What was cut is marked
-// "(details not shown)".
-func ValueFree(msg string) string {
-	words := strings.Fields(msg)
-	var kept []string
-	for i, w := range words {
-		if i > 0 && words[i-1] == "to" && startsValue(w) {
-			return cut(kept, previewKind(w))
-		}
-		j := strings.IndexAny(w, "\"'({[:")
-		if j < 0 {
-			kept = append(kept, w)
-			continue
-		}
-		if j > 0 {
-			kept = append(kept, w[:j])
-		}
-		rest := strings.TrimSpace(strings.Join(append([]string{w[j:]}, words[i+1:]...), " "))
-		if !strings.HasPrefix(rest, ":") {
-			return cut(kept, previewKind(rest))
-		}
-		rest = strings.TrimSpace(rest[1:])
-		if rest == "" {
-			return strings.Join(kept, " ")
-		}
-		kind, _, _ := strings.Cut(rest, " ")
-		if !valueKinds[kind] || len(rest) > len(kind) && !strings.HasPrefix(rest[len(kind):], " (") {
-			kind = previewKind(rest)
-		}
-		return cut(kept, kind)
-	}
-	return strings.Join(kept, " ")
-}
-
-// cut is the words kept, the kind of the value cut after them, and the
-// mark that something was cut.
-func cut(kept []string, kind string) string {
-	s := strings.Join(kept, " ")
-	if kind != "" {
-		s += ": " + kind
-	}
-	return s + " (details not shown)"
-}
-
-// startsValue reports whether a word starts a value's preview: a number,
-// a quoted string, an object or list, or a literal.
-func startsValue(w string) bool {
-	return previewKind(w) != ""
-}
-
-// previewKind is the kind of a value whose preview (JSON) starts s, or "".
-func previewKind(s string) string {
-	if s == "" {
-		return ""
-	}
-	switch c := s[0]; {
-	case c == '"':
-		return "string"
-	case c == '{':
-		return "object"
-	case c == '[':
-		return "array"
-	case c == '-' || c >= '0' && c <= '9':
-		return "number"
-	}
-	for _, lit := range []string{"null", "true", "false"} {
-		if s == lit || strings.HasPrefix(s, lit+":") || strings.HasPrefix(s, lit+" ") {
-			if lit == "null" {
-				return "null"
-			}
-			return "boolean"
-		}
-	}
-	return ""
+	return errors.As(e.Err, &raised)
 }
 
 // compiled holds every expression compiled so far, by its variables' names

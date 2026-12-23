@@ -6,13 +6,14 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 )
 
 // stageEntries are the input stage's functions code outside it may call.
-var stageEntries = []string{"admit", "admitCall", "admitArgv", "admitCustom"}
+var stageEntries = []string{"admit", "admitCall", "admitArgv", "admitCustom", "admitVars"}
 
 // stageReaders are receivers whose methods the stage's files declare for
 // everyone: the Flags readers a handler calls, and --limit's pflag.Value.
@@ -24,6 +25,27 @@ var parsersOfText = map[string][]string{
 	"strconv": {"Atoi", "ParseBool", "ParseComplex", "ParseFloat", "ParseInt", "ParseUint"},
 	"time":    {"Parse", "ParseDuration", "ParseInLocation"},
 	"strings": {"EqualFold"},
+}
+
+// typedFlagDefiner is a pflag FlagSet method that mounts a flag pflag
+// parses itself (a number, a bool, a duration, an IP...): its value would
+// be read outside the stage.
+var typedFlagDefiner = regexp.MustCompile(`^(Bool|Int|Int8|Int16|Int32|Int64|Uint|Uint8|Uint16|Uint32|Uint64|Float32|Float64|Duration|Count|IP|IPMask|IPNet|BytesHex|BytesBase64)(Slice)?(Var)?P?$`)
+
+// switchMounters are the functions that may mount pflag bool flags: the
+// runner's own switches (--json, --all, --yes...: on every command too), a secret's
+// --<flag>-stdin and describe's --json and --llms. They take no value;
+// every flag that takes one is mounted as text the stage reads.
+var switchMounters = []string{"translationFlags", "defineEverywhere", "argFlags", "describeCommand"}
+
+// enclosing is the name of the function of f that holds pos.
+func enclosing(f *ast.File, pos token.Pos) string {
+	for _, d := range f.Decls {
+		if fd, ok := d.(*ast.FuncDecl); ok && fd.Pos() <= pos && pos < fd.End() {
+			return fd.Name.Name
+		}
+	}
+	return ""
 }
 
 // isStageFile says whether a file of the package is one of the stage's.
@@ -77,6 +99,9 @@ func stageBypasses(fset *token.FileSet, files map[string]*ast.File) []string {
 					}
 					if internal[fn.Sel.Name] {
 						at("calls the stage's " + fn.Sel.Name)
+					}
+					if typedFlagDefiner.MatchString(fn.Sel.Name) && len(n.Args) >= 3 && (!strings.HasPrefix(fn.Sel.Name, "Bool") || !slices.Contains(switchMounters, enclosing(f, n.Pos()))) {
+						at("mounts a flag pflag parses as " + fn.Sel.Name + "; mount its text and let the stage read it")
 					}
 				}
 			}
@@ -169,6 +194,8 @@ func (inv *invocation) x(a *commandspec.Arg, s string) {
 	_, _ = parseAge(s)
 	_ = inv.admitWord(a, s, "")
 	_ = checkRequired(nil, nil)
+	_ = fs.IntP("count", "", 0, "")
+	_ = fs.BoolP("force", "", false, "")
 }
 `
 	f, err := parser.ParseFile(fset, "bypass.go", bad, 0)
@@ -182,7 +209,7 @@ func (inv *invocation) x(a *commandspec.Arg, s string) {
 			found = append(found, b)
 		}
 	}
-	if len(found) != 8 {
-		t.Errorf("the scan found %d of the 8 bypasses: %v", len(found), found)
+	if len(found) != 10 {
+		t.Errorf("the scan found %d of the 10 bypasses: %v", len(found), found)
 	}
 }

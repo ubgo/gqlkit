@@ -2,7 +2,6 @@ package commands
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -117,7 +116,7 @@ func (inv *invocation) ensureGroups(root *cobra.Command, name string) (*cobra.Co
 					return inv.runEntry(cmd, c, args)
 				}
 				if len(args) > 0 {
-					return unknownSub(cmd, args[0])
+					return unknownCommand(specText(cmd.CommandPath()), userWord(args[0]))
 				}
 				return cmd.Help()
 			}
@@ -142,7 +141,7 @@ func groupsRefuseArgs(c *cobra.Command) {
 		c.Args = cobra.ArbitraryArgs
 		c.RunE = func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
-				return unknownSub(cmd, args[0])
+				return unknownCommand(specText(cmd.CommandPath()), userWord(args[0]))
 			}
 			return cmd.Help()
 		}
@@ -165,28 +164,6 @@ func (inv *invocation) hideEmptyGroups(c *cobra.Command) {
 		}
 	}
 	c.Hidden = true
-}
-
-// unknownSub is the usage error for a word a group does not know.
-func unknownSub(cmd *cobra.Command, word string) *Error {
-	path := cmd.CommandPath()
-	return usage("unknown command%s for %s; run `%s --help` to list them", commandWord(word), path, path)
-}
-
-// commandWordShape is what a command name looks like: lower-case letters,
-// digits and hyphens, starting with a letter, at most 32 long.
-var commandWordShape = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
-
-// commandWord is a word typed where a command name goes, quoted and with a
-// leading space for a message, when it has a command name's shape: a
-// mistyped name ("ordr") is named back. Any other word (a pasted token, a
-// value that slipped into the wrong place) gives "", so it is never
-// repeated.
-func commandWord(word string) string {
-	if !commandWordShape.MatchString(word) {
-		return ""
-	}
-	return fmt.Sprintf(" %q", word)
 }
 
 // listVerb is the verb of list queries; a bare group runs it.

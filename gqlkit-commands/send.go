@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -94,13 +93,15 @@ func (inv *invocation) send(c *call) (*Response, error) {
 		return nil, err
 	}
 	req := Request{Command: c.command, Operation: c.field, Kind: c.kind, Document: c.doc, Variables: nonNil(vars), Sensitive: c.sensitive}
+	inv.seen.answers = append(inv.seen.answers, req.Variables)
 	resp, err := inv.app.opts.Send(inv.ctx, inv.cmd, req)
 	if err != nil {
 		return nil, inv.sendError(err)
 	}
 	if resp == nil {
-		return nil, &Error{Code: commandspec.CodeAPIError, Message: "the sender returned no answer", Exit: commandspec.ExitAPIError}
+		return nil, failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "the sender returned no answer")
 	}
+	inv.seen.answers = append(inv.seen.answers, resp.Data)
 	// The after hooks see the variables that were sent.
 	sent := *c
 	sent.vars = vars
@@ -133,13 +134,12 @@ func (inv *invocation) sendError(err error) error {
 		return e
 	}
 	if inv.ctx.Err() != nil {
-		return &Error{Code: commandspec.CodeInterrupted, Message: "interrupted", Exit: commandspec.ExitInterrupted}
+		return interrupted()
 	}
-	msg := err.Error()
 	if errors.Is(err, context.DeadlineExceeded) {
-		msg = "the request timed out"
+		return failure(commandspec.CodeUnavailable, commandspec.ExitUnavailable, "the request timed out")
 	}
-	return &Error{Code: commandspec.CodeUnavailable, Message: msg, Exit: commandspec.ExitUnavailable}
+	return foreign(commandspec.CodeUnavailable, commandspec.ExitUnavailable, err.Error())
 }
 
 func nonNil(m map[string]any) map[string]any {
@@ -219,9 +219,13 @@ func (inv *invocation) mapError(resp *Response, first GraphQLError) *Error {
 	}
 	msg := first.Message
 	if msg == "" {
-		msg = fmt.Sprintf("the server answered HTTP %d", resp.Status)
+		msg = "the server answered HTTP " + strconv.Itoa(resp.Status)
 	}
-	return &Error{Code: code, Message: errmap.Message(inv.list.Errors, code, msg), Exit: exit, Path: first.Path, RequestID: reqID}
+	// The server's message (or the list's for its code): the error line
+	// replaces any value of the run in it.
+	e := foreign(code, exit, errmap.Message(inv.list.Errors, code, msg))
+	e.Path, e.RequestID = first.Path, reqID
+	return e
 }
 
 // unwrap decodes the answer's data (ordered) and returns the root field's

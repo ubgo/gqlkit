@@ -269,11 +269,11 @@ $ echo s3cret | ACME_TRACE=1 acme echo --message-stdin
 "s3cret"
 ```
 
-The first line went to stderr; the server got the real value. A server that cannot be reached is exit 8:
+The first line went to stderr; the server got the real value. A server that cannot be reached is exit 8; the address from argv is hidden:
 
 ```console
 $ acme --host http://127.0.0.1:1 ping
-{"code":"unavailable","message":"failed to execute request: Post \"http://127.0.0.1:1/query\": dial tcp 127.0.0.1:1: connect: connection refused","exit":8}
+{"code":"unavailable","message":"failed to execute request: Post \"(not shown)/query\": dial tcp (not shown):1: connect: connection refused","exit":8}
 ```
 
 ## A secret argument
@@ -422,15 +422,15 @@ $ acme fail
 `todo.NOT_FOUND` matches the `NOT_FOUND` segment mapping:
 
 ```console
-$ acme fail --code todo.NOT_FOUND --message "no such todo"
-{"code":"todo.NOT_FOUND","message":"no such todo","exit":5,"path":["fail"]}
+$ acme fail --code todo.NOT_FOUND
+{"code":"todo.NOT_FOUND","message":"fail called","exit":5,"path":["fail"]}
 ```
 
 `m.Errors.Messages` rewrites the message of a code, with `{message}` for the server's text. The `errorCodes` hook gives `RATE_LIMITED` one:
 
 ```console
-$ acme fail --code RATE_LIMITED --message "slow down"
-{"code":"RATE_LIMITED","message":"the API is busy, try again in a minute (slow down)","exit":7,"path":["fail"]}
+$ acme fail --code RATE_LIMITED
+{"code":"RATE_LIMITED","message":"the API is busy, try again in a minute (fail called)","exit":7,"path":["fail"]}
 ```
 
 An answer that is not GraphQL keeps its HTTP status. `m.Errors.HTTP` maps a status to an exit code (`401` is 3, `404` is 5, `5xx` is 8 by default), `m.Errors.Exits` names an app's own code (64 to 113) and `Messages` words it:

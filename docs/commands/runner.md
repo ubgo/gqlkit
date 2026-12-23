@@ -91,7 +91,7 @@ Plus `app.Format(name, Renderer)` for an output format written in Go.
 
 ### Step 2 — Declare the command in a generator hook
 
-`m.Add` puts the command in the list: its name, summary, positional arguments, flags (`CustomFlag{Type, Doc, Short, Required, Choices}`, `Type` one of `string`, `bool`, `int`, `strings`, `duration`; the runner checks `Required` and `Choices` before the handler runs), the values it reads and, with `Passthrough`, everything after `--`:
+`m.Add` puts the command in the list: its name, summary, positional arguments, flags (`CustomFlag{Type, Doc, Short, Required, Choices}`, `Type` one of `string`, `bool`, `int`, `strings`, `duration`; the runner checks `Required`, `Choices` and `int` or `bool` text before the handler runs), the values it reads and, with `Passthrough`, everything after `--`:
 
 <!-- ds:block id=custom-custom-qatb5sd9 -->
 **custom** · [`examples/commands/custom/gen/main.go:170-198`](../../examples/commands/custom/gen/main.go#L170-L198)
@@ -518,11 +518,11 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 
 | Call | Meaning |
 |---|---|
-| `commands.Exit(code, errCode, message)` | End with that exit code and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](agents.md#exit-codes) (`commandspec.ExitUsage`, `ExitNotFound`, with `commandspec.CodeUsage`, `CodeNotFound`) or an app code (64 to 113, named in `Errors.Exits`). |
-| `commands.PassExit(err)` | Turn a child's `*exec.ExitError` into the same exit code, printing nothing (128+n for signal n). `nil` stays `nil`; other errors pass through. |
-| `commands.SilentExit(code)` | End with `code` and print no error line. |
+| `commands.Exit(code, errCode, message)` | End with that exit and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](agents.md#exit-codes) (`commandspec.ExitUsage`, `ExitNotFound`, with `commandspec.CodeUsage`, `CodeNotFound`) or an app code (64 to 113, named in `Errors.Exits`). A run's value in `message` shows as `(not shown)`. |
+| `commands.PassExit(err)` | Pass a child's `*exec.ExitError` exit code on silently (128+n for signal n); `nil` and other errors pass through. |
+| `commands.SilentExit(code)` | End with `code`, silently. |
 
-Any other error from a handler is exit 1 (`api_error`); a name your Go code got wrong (`c.Call` of an unknown command or argument, an unknown value) is exit 1 (`internal`). Return errors from `c.Call` and `c.Query` as they are: they keep their exit.
+Any other error from a handler is exit 1 (`api_error`); a name your code got wrong (`c.Call` of an unknown command or argument, an unknown value) is exit 1 (`internal`). Return `c.Call` and `c.Query` errors as they are: they keep their exit.
 
 <!-- ds:block id=custom-out-exec-missing-9wrmqp9y title="output" -->
 **output** · [`examples/commands/custom/tryit/exec-missing.txt:1-3`](../../examples/commands/custom/tryit/exec-missing.txt#L1-L3)

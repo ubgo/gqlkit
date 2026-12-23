@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -63,28 +62,28 @@ func (inv *invocation) value(name string, required bool) (resolvedValue, error) 
 	if err != nil || rv.set || !required {
 		return rv, err
 	}
-	return rv, usage("%s is not set; give it with %s", name, strings.Join(tried, ", or "))
+	return rv, usage("%s is not set; give it with %s", specText(name), joinedTexts(tried, ", or "))
 }
 
 // findValue is value without the not-set error: rv.set is false when no
 // source gave the value, and tried names the sources asked. The fallback
 // lookup runs only withFallback. An error is a real failure (the app's
 // Value failed, the lookup failed).
-func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedValue, tried []string, err error) {
+func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedValue, tried []specText, err error) {
 	if rv, ok := inv.values[name]; ok && (rv.set || !withFallback) {
 		return rv, nil, nil
 	}
 	v := inv.list.Values[name]
 	if v == nil {
-		return resolvedValue{}, nil, internal("the list has no value %q", name)
+		return resolvedValue{}, nil, internal(`the list has no value "%s"`, codeName(name))
 	}
-	set := func(val, src string) (resolvedValue, []string, error) {
+	set := func(val, src string) (resolvedValue, []specText, error) {
 		rv := resolvedValue{v: val, source: src, set: true}
 		inv.values[name] = rv
 		return rv, tried, nil
 	}
 	if f := commandspec.OrDefault(v.Flag, ""); f != "" {
-		tried = append(tried, "--"+f)
+		tried = append(tried, "--"+specText(*v.Flag))
 		if s := inv.flags.String(f); s != "" && inv.flags.Changed(f) {
 			return set(s, ValueFromFlag)
 		}
@@ -211,7 +210,7 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 func plainData(ans *Response) (any, error) {
 	data, err := decodeJSON(ans.Data)
 	if err != nil {
-		return nil, fmt.Errorf("the lookup's answer: %w", err)
+		return nil, underPrefix(commandspec.CodeAPIError, commandspec.ExitAPIError, "the lookup's answer: ", err)
 	}
 	return data, nil
 }

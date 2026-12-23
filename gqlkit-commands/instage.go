@@ -2,7 +2,6 @@ package commands
 
 import (
 	"encoding/json"
-	"fmt"
 	"math"
 	"math/big"
 	"reflect"
@@ -18,7 +17,8 @@ import (
 // resolver's hidden flag, an input object's JSON (inline, @file, a path,
 // stdin), a secret's --<flag>-stdin or prompt, a Ctx.Call or CallAll
 // variable, a field of an input object, the runner's --limit and a custom
-// command's declared flags. Its contract:
+// command's declared flags (an int or bool one's text included) and api
+// graphql's --var. Its contract:
 //
 //   - admit checks and normalises one value of one argument. Text (argv
 //     words, a value's text) is read as the argument's kind; data (a Call
@@ -31,7 +31,11 @@ import (
 //     page size below 1.
 //   - admitArgv refuses a secret given on the command line before anything
 //     is read; itemCount is --limit (1 or more); admitCustom checks a
-//     custom command's declared flags.
+//     custom command's declared flags, its int and bool ones read here
+//     as an argument's are (Flags.Int and Flags.Bool read them the same
+//     way); admitVars reads api graphql's --var NAME=VALUE (raw JSON or
+//     text, by the documented rule: the raw document has no argument
+//     list to check a value against).
 //
 // Nothing outside the stage's files parses an argument's text (strconv,
 // time), matches an enum or a choice, or walks Needs and NonNullItems:
@@ -63,7 +67,7 @@ type inValue struct {
 	// data is the value of inData.
 	data any
 	// label names the value in an error; "" is the argument's flag.
-	label string
+	label specText
 }
 
 // admit checks and normalises one value of argument a (see the stage's
@@ -71,7 +75,7 @@ type inValue struct {
 func (inv *invocation) admit(a *commandspec.Arg, in inValue) (any, error) {
 	label := in.label
 	if label == "" {
-		label = argLabel(a)
+		label = specText(argLabel(a))
 	}
 	switch in.way {
 	case inData:
@@ -136,7 +140,7 @@ func commaItems(comma string, items []string, choices bool) []string {
 // one, when required, is a mistake (an unset variable piped in, Enter at
 // the prompt), not a secret to send. A JSON or input-object one is
 // decoded; a text that is not JSON is refused without showing it.
-func admitSecret(a *commandspec.Arg, s string, way inWay, label string) (any, error) {
+func admitSecret(a *commandspec.Arg, s string, way inWay, label specText) (any, error) {
 	if err := emptySecret(a, s, way, label); err != nil {
 		return nil, err
 	}
@@ -155,43 +159,31 @@ func admitSecret(a *commandspec.Arg, s string, way inWay, label string) (any, er
 
 // emptySecret refuses a required secret that came empty, in the words of
 // the way it came in.
-func emptySecret(a *commandspec.Arg, s string, way inWay, label string) error {
+func emptySecret(a *commandspec.Arg, s string, way inWay, label specText) error {
 	if s != "" || !a.Secret || !a.Required {
 		return nil
 	}
 	switch way {
 	case inStdin:
-		return usage("--%s-stdin read nothing; %s is required", a.Flag, secretLabel(a))
+		return usage("--%s-stdin read nothing; %s is required", specText(a.Flag), specText(secretLabel(a)))
 	case inPrompt:
-		return usage("nothing typed for the %s; it is required", secretLabel(a))
+		return usage("nothing typed for the %s; it is required", specText(secretLabel(a)))
 	}
 	return usage("%s is empty; it is a required secret", label)
 }
 
 // admitWord converts one text to the argument's kind.
-func (inv *invocation) admitWord(a *commandspec.Arg, s, label string) (any, error) {
+func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (any, error) {
 	if a.File {
 		return inv.readFileArg(a, s)
 	}
 	switch a.Kind {
-	case commandspec.ArgInt:
-		n, err := strconv.ParseInt(strings.TrimSpace(s), 10, 64)
-		if err != nil {
-			return nil, usage("%s takes a whole number", label)
+	case commandspec.ArgInt, commandspec.ArgFloat, commandspec.ArgBool:
+		v, ok := wordAs(a.Kind, s)
+		if !ok {
+			return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 		}
-		return n, nil
-	case commandspec.ArgFloat:
-		f, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
-		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
-			return nil, usage("%s takes a number", label)
-		}
-		return f, nil
-	case commandspec.ArgBool:
-		b, err := strconv.ParseBool(strings.TrimSpace(s))
-		if err != nil {
-			return nil, usage("%s takes true or false", label)
-		}
-		return b, nil
+		return v, nil
 	case commandspec.ArgEnum:
 		if ch, ok := matchChoice(a.Choices, s, commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)); ok {
 			return ch, nil
@@ -219,6 +211,28 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s, label string) (any, erro
 	return s, nil
 }
 
+// kindNoun is what a whole number, a number and a bool take, in words.
+var kindNoun = map[string]specText{commandspec.ArgInt: "a whole number", commandspec.ArgFloat: "a number", commandspec.ArgBool: "true or false"}
+
+// wordAs reads one text as a whole number (int64), a finite number
+// (float64) or a bool, the spaces around it ignored; ok is false when it
+// is not one.
+func wordAs(kind, s string) (any, bool) {
+	s = strings.TrimSpace(s)
+	switch kind {
+	case commandspec.ArgInt:
+		n, err := strconv.ParseInt(s, 10, 64)
+		return n, err == nil
+	case commandspec.ArgFloat:
+		f, err := strconv.ParseFloat(s, 64)
+		return f, err == nil && !math.IsNaN(f) && !math.IsInf(f, 0)
+	case commandspec.ArgBool:
+		b, err := strconv.ParseBool(s)
+		return b, err == nil
+	}
+	return s, true
+}
+
 // matchChoice is the choice s names: exactly, or in any case with fold.
 func matchChoice(choices []string, s string, fold bool) (string, bool) {
 	for _, ch := range choices {
@@ -230,8 +244,8 @@ func matchChoice(choices []string, s string, fold bool) (string, bool) {
 }
 
 // notAChoice refuses a value outside an argument's or a flag's choices.
-func notAChoice(label string, choices []string) error {
-	return usage("%s must be one of %s", label, strings.Join(choices, ", "))
+func notAChoice(label specText, choices []string) error {
+	return usage("%s must be one of %s", label, joined(choices, ", "))
 }
 
 // objectOnly refuses an input object's JSON that is not an object (null
@@ -240,16 +254,16 @@ func objectOnly(a *commandspec.Arg, v any) error {
 	if _, ok := v.(map[string]any); ok || v == nil || a.Kind != commandspec.ArgObject {
 		return nil
 	}
-	return usage("%s takes a JSON object", argLabel(a))
+	return usage("%s takes a JSON object", specText(argLabel(a)))
 }
 
 // admitWhen reads a time or a date. A time takes RFC 3339, a date or an
 // age: "24h", "7d", "2w" (or "-7d") mean that long before now, "+7d" that
 // long after it. A date takes the same and sends the day (YYYY-MM-DD).
-func (inv *invocation) admitWhen(label, s, kind string) (any, error) {
-	layout, noun := time.RFC3339, "time"
+func (inv *invocation) admitWhen(label specText, s, kind string) (any, error) {
+	layout, noun := time.RFC3339, specText("time")
 	if kind == commandspec.ArgDate {
-		layout, noun = time.DateOnly, "date"
+		layout, noun = time.DateOnly, specText("date")
 	}
 	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
 		if kind == commandspec.ArgTime {
@@ -263,7 +277,7 @@ func (inv *invocation) admitWhen(label, s, kind string) (any, error) {
 	if t, ok := inv.relativeTime(s); ok {
 		return t.Format(layout), nil
 	}
-	return nil, usage("%s takes a %s (%s)", label, noun, commandspec.TimeForms(inv.list, kind))
+	return nil, usage("%s takes a %s (%s)", label, noun, specText(commandspec.TimeForms(inv.list, kind)))
 }
 
 // relativeTime reads an age when List.Flags.Time.Relative is on: no sign
@@ -324,7 +338,7 @@ func parseAge(s string) (time.Duration, bool) {
 // one, and a null item where the type's items may not be null is refused.
 // label names the value in an error (input.shelves[0].label, status). nil
 // (null) stays nil.
-func (inv *invocation) admitData(a *commandspec.Arg, v any, label string) (any, error) {
+func (inv *invocation) admitData(a *commandspec.Arg, v any, label specText) (any, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -343,7 +357,7 @@ func (inv *invocation) admitData(a *commandspec.Arg, v any, label string) (any, 
 	nonNull := listItemsNonNull(a.Type)
 	out := make([]any, 0, len(items))
 	for i, x := range items {
-		at := fmt.Sprintf("%s[%d]", label, i)
+		at := label.index(i)
 		if x == nil {
 			if nonNull {
 				return nil, usage("%s is null, and the list takes no null items", at)
@@ -361,7 +375,7 @@ func (inv *invocation) admitData(a *commandspec.Arg, v any, label string) (any, 
 }
 
 // admitDataItem is admitData of one value of the argument's kind.
-func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label string) (any, error) {
+func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) (any, error) {
 	if a.File || a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject {
 		// A file argument's text, given as data, is the text; JSON is
 		// sent as it is (an input object's fields are checked by field).
@@ -375,17 +389,17 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label string) (a
 		if n, ok := wholeNumber(v); ok {
 			return n, nil
 		}
-		return nil, usage("%s takes a whole number", label)
+		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 	case commandspec.ArgFloat:
 		if f, ok := anyNumber(v); ok {
 			return f, nil
 		}
-		return nil, usage("%s takes a number", label)
+		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 	case commandspec.ArgBool:
 		if b, ok := v.(bool); ok {
 			return b, nil
 		}
-		return nil, usage("%s takes true or false", label)
+		return nil, usage("%s takes %s", label, kindNoun[a.Kind])
 	case commandspec.ArgEnum:
 		return nil, notAChoice(label, a.Choices)
 	case commandspec.ArgTime, commandspec.ArgDate:
@@ -489,7 +503,7 @@ func (n *itemCount) String() string { return strconv.Itoa(int(*n)) }
 func (n *itemCount) Set(s string) error {
 	v, err := strconv.Atoi(s)
 	if err != nil || !pageSizeOK(v) {
-		return fmt.Errorf("it takes %s", pageSizeNoun)
+		return takesError{pageSizeNoun}
 	}
 	*n = itemCount(v)
 	return nil

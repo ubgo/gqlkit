@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"text/template/parse"
@@ -98,12 +97,12 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 		}
 	}
 	if c != nil && c.Output != nil && len(c.Output.Formats) > 0 && !jqJSON && !slices.Contains(c.Output.Formats, name) {
-		return format{}, usage("%s: format %q is not one of %s", c.Name, name, strings.Join(c.Output.Formats, ", "))
+		return format{}, usage("%s: format%s is not one of %s", specText(c.Name), userWord(name), joined(c.Output.Formats, ", "))
 	}
 	if f, ok := commandspec.FormatDef(inv.list, c, name); ok {
 		return format{name: name, def: f, compact: compact || !inv.pretty(), byDefault: byDefault}, nil
 	}
-	return format{}, usage("unknown output format %q; use one of %s", name, strings.Join(commandspec.FormatNames(inv.list, c), ", "))
+	return format{}, usage("unknown output format%s; use one of %s", userWord(name), joined(commandspec.FormatNames(inv.list, c), ", "))
 }
 
 // formatFlagsAgree refuses two format flags that name different formats:
@@ -111,10 +110,10 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 // --json, which is -o json. One of them would be dropped silently.
 func (inv *invocation) formatFlagsAgree(c *commandspec.Command, named string) error {
 	if named != "" && inv.g.output != "" && named != inv.g.output {
-		return usage("--%s and %s choose different formats; pass one of them", c.Output.FormatFlag, inv.flagName(commandspec.FlagOutput))
+		return usage("--%s and %s choose different formats; pass one of them", specText(c.Output.FormatFlag), specText(inv.flagName(commandspec.FlagOutput)))
 	}
 	if picked := cmp.Or(named, inv.g.output); inv.g.json && picked != "" && picked != commandspec.FormatJSON {
-		return usage("%s and format %q choose different formats; pass one of them", inv.flagName(commandspec.FlagJSON), picked)
+		return usage("%s and format%s choose different formats; pass one of them", specText(inv.flagName(commandspec.FlagJSON)), userWord(picked))
 	}
 	return nil
 }
@@ -122,12 +121,7 @@ func (inv *invocation) formatFlagsAgree(c *commandspec.Command, named string) er
 // jqError is the usage error of a --jq that fails: what went wrong, never
 // the expression the person typed or a value of the answer.
 func (inv *invocation) jqError(err error) error {
-	reason := "it failed"
-	var je *jqx.Error
-	if errors.As(err, &je) {
-		reason = je.Safe()
-	}
-	return usage("%s: %s", inv.flagName(commandspec.FlagJQ), reason)
+	return usage("%s: %s", specText(inv.flagName(commandspec.FlagJQ)), jqFailure(err))
 }
 
 // pretty reports whether JSON is indented (List.Output.Pretty: always,
@@ -166,11 +160,11 @@ func (s *stage) misfit(sh rowShape) error {
 	if !sh.known {
 		return nil
 	}
-	refuse := func(why string) error {
-		return usage("%s: format %s cannot print this answer: %s; use %s", commandName(c), f.name, why, s.inv.formatHint(commandspec.FormatJSON))
+	refuse := func(why specText) error {
+		return usage("%s: format %s cannot print this answer: %s; use %s", specText(commandName(c)), specText(f.name), why, s.inv.jsonHint())
 	}
-	field := func(rows rowShape, path string, bare bool) error {
-		name := firstName(path, bare)
+	reads := func(rows rowShape, path specText, bare bool) error {
+		name := firstName(string(path), bare)
 		switch {
 		case !rows.known || name == "" || rows.fields == nil && !rows.scalar:
 			// fields nil: an empty list in hand, whose rows are unknown.
@@ -185,18 +179,18 @@ func (s *stage) misfit(sh rowShape) error {
 	switch f.def.Kind {
 	case commandspec.FormatKeyValue:
 		rows := sh.at(f.def.From)
-		if err := field(rows, f.def.Key, true); err != nil {
+		if err := reads(rows, specText(f.def.Key), true); err != nil {
 			return err
 		}
-		return field(rows, f.def.Value, true)
+		return reads(rows, specText(f.def.Value), true)
 	case commandspec.FormatLines:
-		return field(sh, f.def.Path, false)
+		return reads(sh, specText(f.def.Path), false)
 	case commandspec.FormatTemplate:
 		t, err := parse.Parse("output", f.def.Text, "", "", nil)
 		if err != nil {
 			return nil // the template's own error comes when it runs
 		}
-		if why := templateMisfit(t["output"].Root, shapeDot(sh)); why != "" {
+		if why := specText(templateMisfit(t["output"].Root, shapeDot(sh))); why != "" {
 			return refuse(why)
 		}
 	}
@@ -326,6 +320,7 @@ func (s *stage) printResult(r *Result) error {
 // printValue prints a custom command's raw value (c.Print of anything but
 // a *Result), masked by field name: no document described its shape.
 func (inv *invocation) printValue(c *commandspec.Command, v any) error {
+	inv.seen.answers = append(inv.seen.answers, v)
 	raw, ok := v.(json.RawMessage)
 	if !ok {
 		b, err := json.Marshal(v)
@@ -407,7 +402,7 @@ func (s *stage) printJQ(data any) error {
 		if errors.Is(err, output.ErrColumn) {
 			// The answer came; the --jq result is not rows the table's
 			// columns read. The cell's value stays out of the message.
-			return usage("%s: a result is not a row the %s format's columns can read; print it with %s", s.inv.flagName(commandspec.FlagJQ), s.f.name, s.inv.formatHint(commandspec.FormatJSON))
+			return usage("%s: a result is not a row the %s format's columns can read; print it with %s", specText(s.inv.flagName(commandspec.FlagJQ)), specText(s.f.name), s.inv.jsonHint())
 		}
 		if err != nil {
 			return err
@@ -426,7 +421,9 @@ func (s *stage) write(data any, records bool) error {
 		return s.inv.noColumns(s.c)
 	}
 	if errors.Is(err, output.ErrUsage) {
-		return usage("%s", strings.TrimPrefix(err.Error(), output.ErrUsage.Error()+": "))
+		// The output package's reason names fields and kinds; the error
+		// line replaces any value of the run in it.
+		return foreign(commandspec.CodeUsage, commandspec.ExitUsage, strings.TrimPrefix(err.Error(), output.ErrUsage.Error()+": "))
 	}
 	return err
 }
@@ -442,32 +439,28 @@ func outputFailed(err error) error {
 	if errors.As(err, &e) && e.Code != commandspec.CodeUsage {
 		return err // exit 11 (partial), an exit 12 already made, and the app's own codes stay
 	}
-	msg := err.Error()
-	if e != nil {
-		msg = e.Message
-	}
-	return &Error{Code: commandspec.CodeOutputFailed, Message: "the request was answered, but printing it failed: " + msg, Exit: commandspec.ExitOutputFailed}
+	return underPrefix(commandspec.CodeOutputFailed, commandspec.ExitOutputFailed, "the request was answered, but printing it failed: ", err)
 }
 
-// formatHint is how the person names an output format on this command
-// ("-o json"), with the output flag as it is mounted.
-func (inv *invocation) formatHint(name string) string {
+// jsonHint is how the person asks for JSON on this command ("-o json"),
+// with the output flag as it is mounted.
+func (inv *invocation) jsonHint() specText {
+	const name = commandspec.FormatJSON
 	if n, ok := inv.mounted[inv.cmd][commandspec.FlagOutput]; ok {
 		if f := inv.cmd.Flags().Lookup(n); f != nil && f.Shorthand != "" {
-			return "-" + f.Shorthand + " " + name
+			return "-" + specText(f.Shorthand) + " " + name
 		}
-		return "--" + n + " " + name
+		return "--" + specText(n) + " " + name
 	}
 	return "-o " + name
 }
 
 // noColumns is the usage error of a table whose rows have no plain field.
 func (inv *invocation) noColumns(c *commandspec.Command) error {
-	msg := fmt.Sprintf("%s: the rows have no plain fields to show in a table; use %s", commandName(c), inv.formatHint(commandspec.FormatJSON))
 	if s, ok := inv.flagText(commandspec.FlagSelect); ok {
-		msg += ", or " + s + " with plain fields"
+		return usage("%s: the rows have no plain fields to show in a table; use %s, or %s with plain fields", specText(commandName(c)), inv.jsonHint(), specText(s))
 	}
-	return usage("%s", msg)
+	return usage("%s: the rows have no plain fields to show in a table; use %s", specText(commandName(c)), inv.jsonHint())
 }
 
 // commandName is the command's name in a message; api graphql has no

@@ -68,11 +68,11 @@ Only the schema or `--select` changes the shape. `--jq` (no `jq` binary needed) 
 Every failure, the app's own commands' too, ends stderr with one JSON line: `{"code","message","exit","path","requestId"}` (`path` and `requestId` only when known). `code` is the server's error code when there is one, else the runner's own (`usage`, `confirmation_required`, ...):
 
 ```console
-$ acme fail --code todo.NOT_FOUND --message "no such todo"
-{"code":"todo.NOT_FOUND","message":"no such todo","exit":5,"path":["fail"]}
+$ acme fail --code todo.NOT_FOUND
+{"code":"todo.NOT_FOUND","message":"fail called","exit":5,"path":["fail"]}
 ```
 
-A terminal gets a human line first (`acme: no such todo`). An error never holds variables, the request body or a secret. Command-line mistakes are exit 2, name the flag or command and never repeat a value, not even a `--jq` expression or a value in its flag's word (a format, file or command-shaped name may):
+A terminal gets a human line first (`acme: fail called`). An error never holds variables, the request body, an answer's value or a secret. Command-line mistakes are exit 2, name the flag or command and repeat no value (only a word shaped like a command name). Server or app messages show such a value as `(not shown)`:
 
 ```console
 $ acme ping "--bogus-flag secretvalue"
@@ -183,7 +183,7 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` repeats (JSON when it parses, else text); `--file` reads the document from a file or `-`. It asks nothing: a mutation runs unconfirmed.
+`--var NAME=VALUE` repeats (each name once; JSON when it parses, else text); `--file` reads the document from a file or `-`. It asks nothing: a mutation runs unconfirmed.
 
 An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 

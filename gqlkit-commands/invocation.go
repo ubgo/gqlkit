@@ -36,8 +36,11 @@ type invocation struct {
 	// their aliases.
 	written    []string
 	stdin      *bufio.Reader // over the app's stdin, made on first use (reader)
-	stdinTaken string        // the input that read all of stdin, so a second one is refused
+	stdinTaken part          // the input that read all of stdin, so a second one is refused
 	stdinText  string        // what it read
+	// seen is every value the run took in or got back, which no error
+	// line repeats (errors.go).
+	seen seen
 
 	flags Flags // the running command's flags
 

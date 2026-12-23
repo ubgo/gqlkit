@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"fmt"
 	"regexp"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
@@ -32,7 +31,7 @@ func (inv *invocation) canResolve(key string) bool {
 func (inv *invocation) resolve(key string) (any, error) {
 	b := inv.list.Arguments[key]
 	if b == nil || b.Resolve == nil {
-		return nil, internal("the list has no resolver %q", key)
+		return nil, internal(`the list has no resolver "%s"`, specText(key))
 	}
 	r := b.Resolve
 	if x, ok := inv.resolved[key]; ok && r.Cache != commandspec.CacheNone {
@@ -67,11 +66,10 @@ func (inv *invocation) resolve(key string) (any, error) {
 		return nil, err
 	}
 	if len(res) != 1 || res[0] == nil {
-		msg := r.NotFound
-		if msg == "" {
-			msg = fmt.Sprintf("nothing found for %s", key)
+		if r.NotFound == "" {
+			return nil, failure(commandspec.CodeNotFound, commandspec.ExitNotFound, "nothing found for %s", specText(key))
 		}
-		return nil, &Error{Code: commandspec.CodeNotFound, Message: fill(msg, uses), Exit: commandspec.ExitNotFound}
+		return nil, foreign(commandspec.CodeNotFound, commandspec.ExitNotFound, fill(r.NotFound, uses))
 	}
 	inv.resolved[key] = res[0]
 	return res[0], nil
@@ -82,7 +80,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 func (inv *invocation) docVars(doc string, from map[string]any) (map[string]any, error) {
 	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil {
-		return nil, fmt.Errorf("lookup document: %w", err)
+		return nil, internal("a lookup's document does not parse")
 	}
 	vars := map[string]any{}
 	for _, op := range q.Operations {
