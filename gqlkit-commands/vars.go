@@ -17,10 +17,6 @@ import (
 func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args []string, preset, base map[string]any) (map[string]any, map[string]bool, error) {
 	vars := map[string]any{}
 	secret := map[string]bool{}
-	flagged := map[*commandspec.Arg]bool{}
-	// gave are the input-object variables the person (or a Ctx.Call) gave
-	// whole: what the object holds wins over a field's Source and default.
-	gave := map[string]bool{}
 	fs := Flags{cc: cc}
 	positional := positionals(c)
 	variadic := len(positional) > 0 && positional[len(positional)-1].Variadic
@@ -44,56 +40,83 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	slices.SortStableFunc(ordered, func(x, y *commandspec.Arg) int {
 		return boolInt(y.Kind == commandspec.ArgObject) - boolInt(x.Kind == commandspec.ArgObject)
 	})
+	g := &gathered{fs: fs, positional: positional, args: args, preset: preset, base: base, vars: vars, gave: map[string]bool{}, flagged: map[*commandspec.Arg]bool{}}
 	for _, a := range ordered {
 		if a.Secret {
 			secret[a.Name] = true
 		}
-		if x, ok := preset[a.Name]; ok {
-			// A Call variable follows the flag rules (case-insensitive
-			// enums, choices, kinds), as the flag would.
-			x, err := inv.admit(a, inValue{way: inData, data: x, label: specText(a.Name)})
-			if err != nil {
-				return nil, nil, err
-			}
-			setVar(vars, a, x)
-			gave[a.Var] = gave[a.Var] || a.Field == ""
-			continue
-		}
-		if x, ok := baseValue(base, preset, c, a); ok {
-			setVar(vars, a, x)
-			continue
-		}
-		val, has, err := inv.givenValue(fs, a, positional, args)
-		if has && a.Field == "" {
-			gave[a.Var] = true
-		}
-		if !has && err == nil {
-			if a.Field != "" && gave[a.Var] && objectSays(vars, a) {
-				continue // the object's JSON gave it: no lookup, no prompt, no default
-			}
-			val, has, err = inv.filledValue(a)
-			if has && a.Field == "" && a.Secret && a.Source == nil {
-				gave[a.Var] = true // typed at the prompt
-			}
-		}
-		if err != nil {
+		if err := inv.gather(g, c, a); err != nil {
 			return nil, nil, err
-		}
-		if has && a.Field != "" && a.Flag != "" && fs.Changed(a.Flag) {
-			flagged[a] = true
-		}
-		if !has && a.SendDefault {
-			val, has = a.Default, true
-		}
-		if has {
-			setVar(vars, a, val)
 		}
 	}
 	inv.seen.secretVars(vars, secret)
-	if err := inv.admitCall(c, vars, flagged); err != nil {
+	if err := inv.admitCall(c, vars, g.flagged); err != nil {
 		return nil, nil, err
 	}
 	return vars, secret, nil
+}
+
+// gathered is a call's variables as buildVars gathers them, with where
+// they may come from.
+type gathered struct {
+	fs           Flags
+	positional   []*commandspec.Arg
+	args         []string
+	preset, base map[string]any
+	vars         map[string]any
+	// gave are the input-object variables the person (or a Ctx.Call) gave
+	// whole: what the object holds wins over a field's Source and default.
+	gave map[string]bool
+	// flagged are the field arguments whose own flag gave their value.
+	flagged map[*commandspec.Arg]bool
+}
+
+// gather puts argument a's value into the call's variables, from the first
+// that has one: a Ctx.Call variable, the run it stands in for (base), what
+// the person gave, what the object given whole says, where the list says it
+// comes from, its default.
+func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspec.Arg) error {
+	if x, ok := g.preset[a.Name]; ok {
+		// A Call variable follows the flag rules (case-insensitive enums,
+		// choices, kinds), as the flag would.
+		x, err := inv.admit(a, inValue{way: inData, data: x, label: specText(a.Name)})
+		if err != nil {
+			return err
+		}
+		setVar(g.vars, a, x)
+		g.gave[a.Var] = g.gave[a.Var] || a.Field == ""
+		return nil
+	}
+	if x, ok := baseValue(g.base, g.preset, c, a); ok {
+		setVar(g.vars, a, x)
+		return nil
+	}
+	val, has, err := inv.givenValue(g.fs, a, g.positional, g.args)
+	if has && a.Field == "" {
+		g.gave[a.Var] = true
+	}
+	if !has && err == nil {
+		if a.Field != "" && g.gave[a.Var] && objectSays(g.vars, a) {
+			return nil // the object's JSON gave it: no lookup, no prompt, no default
+		}
+		val, has, err = inv.filledValue(a)
+		if has && a.Field == "" && a.Secret && a.Source == nil {
+			g.gave[a.Var] = true // typed at the prompt
+		}
+	}
+	if err != nil {
+		return err
+	}
+	if has && a.Field != "" && a.Flag != "" && g.fs.Changed(a.Flag) {
+		g.flagged[a] = true
+	}
+	if !has && a.SendDefault {
+		val, has = a.Default, true
+	}
+	if has {
+		setVar(g.vars, a, val)
+	}
+	return nil
 }
 
 // baseValue is a's value in base, unless preset gives a's variable (the

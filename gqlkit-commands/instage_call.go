@@ -3,7 +3,6 @@ package commands
 import (
 	"encoding/json"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -36,10 +35,21 @@ func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any, fl
 		}
 		setVar(vars, a, n)
 	}
-	if err := inv.admitInputs(c, vars); err != nil {
+	walks, err := inv.admitInputs(c, vars)
+	if err != nil {
 		return err
 	}
-	if err := checkRequired(c, vars, flagged); err != nil {
+	if err := checkRequired(c, vars); err != nil {
+		return err
+	}
+	for _, a := range c.Args {
+		if w := walks[a]; w != nil {
+			if err := checkWalk(c, a, w, flagged); err != nil {
+				return err
+			}
+		}
+	}
+	if err := checkFieldsOfSentObjects(c, vars); err != nil {
 		return err
 	}
 	return checkPageSize(c, vars)
@@ -47,106 +57,30 @@ func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any, fl
 
 // admitInputs checks every input object the call sends, whichever way it
 // came in (its JSON inline, from a file or stdin, a Ctx.Call variable, its
-// field flags), against its type in List.Inputs at every depth: a field
-// the type does not have is refused, and each value is admitted as an
-// argument of its field's type and kind would be (admitDataItem), in
-// lists at every level. A null is left to the required checks. The
-// variable sent is the admitted one (an enum as the schema spells it, an
-// ID given as a whole number as its text). A type the list does not hold
-// is checked only at the fields that have flags.
-func (inv *invocation) admitInputs(c *commandspec.Command, vars map[string]any) error {
+// field flags), and every list of them, against its type in List.Inputs
+// at every depth (admitTyped). The variable sent is the admitted one (an
+// enum as the schema spells it, an ID given as a whole number as its
+// text). What each argument lacks, or has null, is returned for checkWalk.
+// A type the list does not hold is checked only at the fields that have
+// flags.
+func (inv *invocation) admitInputs(c *commandspec.Command, vars map[string]any) (map[*commandspec.Arg]*typeWalk, error) {
+	walks := map[*commandspec.Arg]*typeWalk{}
 	for _, a := range c.Args {
-		if a.Field != "" || inv.list.Inputs[commandspec.NamedType(a.Type)] == nil {
+		if a.Field != "" || !inv.isInput(a) {
 			continue
 		}
 		v, ok := vars[a.Var]
-		if !ok || v == nil {
+		if !ok {
 			continue
 		}
-		n, err := inv.admitTyped(nil, a.Type, v, specText(a.Name))
-		if err != nil {
-			return err
-		}
-		vars[a.Var] = n
-	}
-	return nil
-}
-
-// admitTyped admits v as a value of the GraphQL type typ ("[ShelfInput!]",
-// "ID!"): an input object of List.Inputs, or the scalar or enum of the
-// field f (nil at the argument itself, which is an input object or a list
-// of them). label names the value in an error (input.shelves[0].label).
-func (inv *invocation) admitTyped(f *commandspec.InputField, typ string, v any, label specText) (any, error) {
-	if v == nil {
-		return nil, nil
-	}
-	if t := strings.TrimSuffix(typ, "!"); strings.HasPrefix(t, "[") && strings.HasSuffix(t, "]") {
-		inner := t[1 : len(t)-1]
-		items, ok := asList(v)
-		if !ok {
-			// One value where a list goes, as GraphQL takes it: admitted
-			// as the list's one item, and sent as given.
-			return inv.admitTyped(f, inner, v, label)
-		}
-		out := make([]any, len(items))
-		for i, x := range items {
-			n, err := inv.admitTyped(f, inner, x, label.index(i))
-			if err != nil {
-				return nil, err
-			}
-			out[i] = n
-		}
-		return out, nil
-	}
-	if inv.isPending(v) {
-		return v, nil // a dry run's stand-in, sent for no one
-	}
-	name := commandspec.NamedType(typ)
-	if it := inv.list.Inputs[name]; it != nil {
-		return inv.admitObject(it, name, v, label)
-	}
-	if f == nil || f.Kind == commandspec.ArgJSON {
-		return v, nil // JSON a scalar takes as it is
-	}
-	a := &commandspec.Arg{Name: f.Name, Type: typ, Kind: f.Kind, Choices: f.Choices, Required: strings.HasSuffix(typ, "!")}
-	if s, ok := v.(string); ok {
-		if err := emptySecret(a, s, inData, label); err != nil {
-			return nil, err
-		}
-	}
-	return inv.admitDataItem(a, v, label)
-}
-
-// maxFieldsNamed caps the fields an unknown-field error lists.
-const maxFieldsNamed = 20
-
-// admitObject admits the fields of one input object of type it (named
-// name): every key must be one of its fields.
-func (inv *invocation) admitObject(it *commandspec.InputType, name string, v any, label specText) (any, error) {
-	obj, ok := v.(map[string]any)
-	if !ok {
-		return nil, usage("%s must be an input object (%s)", label, specText(name))
-	}
-	out := make(map[string]any, len(obj))
-	for _, key := range sortedKeys(obj) {
-		f := it.Field(key)
-		if f == nil {
-			names := make([]specText, 0, len(it.Fields))
-			for _, x := range it.Fields {
-				names = append(names, specText(x.Name))
-			}
-			if len(names) > maxFieldsNamed {
-				names = append(names[:maxFieldsNamed], specText(strconv.Itoa(len(names)-maxFieldsNamed))+" more")
-			}
-			return nil, usage("%s has no field%s; %s takes %s", label, userWord(key), specText(name), joinedTexts(names, ", "))
-		}
-		n, err := inv.admitTyped(f, f.Type, obj[key], label.field(specText(f.Name)))
+		w := &typeWalk{}
+		n, err := inv.admitTyped(w, nil, a.Type, v, place{at: specText(a.Name)})
 		if err != nil {
 			return nil, err
 		}
-		out[key] = n
+		vars[a.Var], walks[a] = n, w
 	}
-	return out, nil
+	return walks, nil
 }
 
 // admitArgv refuses a secret argument, or the JSON of an object that
@@ -205,12 +139,9 @@ func holdsPath(obj map[string]any, path string) bool {
 	return isObj && holdsPath(inner, rest)
 }
 
-// checkRequired refuses a call that leaves out a required argument, a
-// required input object no flag gave, or a required field only the
-// object's JSON gives (Arg.Needs), naming the flag that gives it. A value
-// of the wrong shape on a Needs path (text where an object goes) is
-// refused too: it can no more be sent than a missing field.
-func checkRequired(c *commandspec.Command, vars map[string]any, flagged map[*commandspec.Arg]bool) error {
+// checkRequired refuses a call that leaves out a required argument, or a
+// required input object no flag gave, naming the flag that gives it.
+func checkRequired(c *commandspec.Command, vars map[string]any) error {
 	for _, a := range c.Args {
 		if !a.Required || a.Kind == commandspec.ArgObject {
 			continue
@@ -220,120 +151,20 @@ func checkRequired(c *commandspec.Command, vars map[string]any, flagged map[*com
 		}
 	}
 	for _, a := range c.Args {
-		if a.Field != "" || a.Kind != commandspec.ArgObject && len(a.Needs) == 0 && len(a.NonNullItems) == 0 {
-			continue
-		}
-		obj, sent := vars[a.Var]
-		if !sent {
-			if a.Kind == commandspec.ArgObject && a.Needed() {
-				return usage("%s: %s is required: give %s or its field flags", specText(c.Name), specText(a.Name), specText(argLabel(a)))
-			}
-			continue
-		}
-		if err := checkNullItems(c, a, obj, flagged); err != nil {
-			return err
-		}
-		var missing, wrong, labels []specText
-		for _, p := range a.Needs {
-			m, w := missingAt(obj, strings.Split(p, "."), specText(a.Name))
-			// A field under an optional object can have a flag of its own.
-			if i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p && f.Flag != "" }); i >= 0 && len(m) > 0 {
-				labels = append(labels, specText(argLabel(c.Args[i])))
-			}
-			missing = append(missing, m...)
-			for _, at := range w {
-				if !slices.Contains(wrong, at) {
-					wrong = append(wrong, at)
-				}
-			}
-		}
-		if len(wrong) > 0 {
-			slices.Sort(wrong)
-			return usage("%s: %s must be an input object (or a list of them, where the type has one): give it in %s", specText(c.Name), joinedTexts(capNamed(wrong), ", "), specText(argLabel(a)))
-		}
-		missing = capNamed(missing)
-		give := joinedTexts(append(labels, specText(argLabel(a))), " or ")
-		switch {
-		case len(missing) == 1:
-			return usage("%s: needs %s: give it in %s", specText(c.Name), missing[0], give)
-		case len(missing) > 1:
-			return usage("%s: needs %s: give them in %s", specText(c.Name), joinedTexts(missing, ", "), give)
+		if _, sent := vars[a.Var]; !sent && a.Field == "" && a.Kind == commandspec.ArgObject && a.Needed() {
+			return usage("%s: %s is required: give %s or its field flags", specText(c.Name), specText(a.Name), specText(argLabel(a)))
 		}
 	}
-	return checkFieldsOfSentObjects(c, vars)
+	return nil
 }
 
-// maxMissingNamed caps the fields an error names; the rest are counted.
-const maxMissingNamed = 10
-
-// capNamed keeps the first maxMissingNamed places and counts the rest.
-func capNamed(at []specText) []specText {
-	if len(at) <= maxMissingNamed {
-		return at
-	}
-	return append(at[:maxMissingNamed], specText(strconv.Itoa(len(at)-maxMissingNamed))+" more")
-}
-
-// missingAt walks one Arg.Needs path (split at its dots; a part ends in
-// [] for each list level) through v, the value at at, and returns where
-// its last field is missing: in every item of a list and wherever its
-// parent is sent (a parent left out is named by its own path when it is
-// required), as phones[1].number. wrong are the places on the path where
-// an object goes and something else is (text, a number, a list item of
-// either). One value where a list goes is that list's one item, as
-// GraphQL takes it; a null item is NonNullItems' to refuse.
-func missingAt(v any, path []string, at specText) (missing, wrong []specText) {
-	if len(path) == 0 || v == nil {
-		return nil, nil
-	}
-	obj, ok := v.(map[string]any)
-	if !ok {
-		return nil, []specText{at}
-	}
-	name := strings.TrimRight(path[0], "[]")
-	here := at.field(specText(name))
-	val, ok := obj[name]
-	if !ok || val == nil {
-		if len(path) == 1 {
-			return []specText{here}, nil
-		}
-		return nil, nil
-	}
-	type item struct {
-		v  any
-		at specText
-	}
-	items := []item{{val, here}}
-	for range strings.Count(path[0][len(name):], "[]") {
-		var next []item
-		for _, it := range items {
-			l, isList := it.v.([]any)
-			if !isList {
-				next = append(next, it)
-				continue
-			}
-			for i, x := range l {
-				next = append(next, item{x, it.at.index(i)})
-			}
-		}
-		items = next
-	}
-	for _, it := range items {
-		m, w := missingAt(it.v, path[1:], it.at)
-		missing, wrong = append(missing, m...), append(wrong, w...)
-	}
-	return missing, wrong
-}
-
-// checkFieldsOfSentObjects refuses an input object that is sent without a
-// field its type requires (non-null, no default) where that field has a
-// flag of its own: Arg.Required is false on it when the object is
-// optional, and Needs leaves it out since the flag gives it, so `{}`
-// through the object's JSON or Call vars would reach the server. A field
-// is needed only where its parent object is sent.
+// checkFieldsOfSentObjects is checkWalk of an input object whose
+// whole-object argument a hook took out, so List.Inputs may not hold its
+// type: the object must not be sent without a required field that has an
+// argument. A field is needed only where its parent object is sent.
 func checkFieldsOfSentObjects(c *commandspec.Command, vars map[string]any) error {
 	for _, a := range c.Args {
-		if a.Field == "" || a.Default != nil || a.Source != nil || !strings.HasSuffix(a.Type, "!") {
+		if a.Field == "" || a.Default != nil || a.Source != nil || !strings.HasSuffix(a.Type, "!") || hasWhole(c, a) {
 			continue
 		}
 		parent, ok := vars[a.Var].(map[string]any)
@@ -348,91 +179,15 @@ func checkFieldsOfSentObjects(c *commandspec.Command, vars map[string]any) error
 			continue // the parent is not sent: nothing is needed of it
 		}
 		if v, has := parent[parts[len(parts)-1]]; !has || v == nil {
-			give := specText(argLabel(a))
-			if w := wholeOf(c, a); w != nil {
-				give += " or " + specText(argLabel(w))
-			}
-			return usage("%s: needs %s: give it in %s", specText(c.Name), specText(a.Name), give)
+			return usage("%s: needs %s: give it in %s", specText(c.Name), specText(a.Name), specText(argLabel(a)))
 		}
 	}
 	return nil
 }
 
-// wholeOf is the whole-object argument a field argument belongs to.
-func wholeOf(c *commandspec.Command, f *commandspec.Arg) *commandspec.Arg {
-	for _, a := range c.Args {
-		if a.Var == f.Var && a.Field == "" && a.Kind == commandspec.ArgObject {
-			return a
-		}
-	}
-	return nil
-}
-
-// nullItemsAt walks one Arg.NonNullItems path (split at its dots; a part
-// ends in [] per list level, the last [] the level whose items may not be
-// null) through v, the value at at, and returns where an item is null, as
-// shelves[0] or shelves[1].sections[2].
-func nullItemsAt(v any, path []string, at specText) []specText {
-	obj, ok := v.(map[string]any)
-	if !ok || len(path) == 0 {
-		return nil
-	}
-	name := strings.TrimRight(path[0], "[]")
-	levels := strings.Count(path[0][len(name):], "[]")
-	type item struct {
-		v  any
-		at specText
-	}
-	items := []item{{obj[name], at.field(specText(name))}}
-	var out []specText
-	for level := 1; level <= levels; level++ {
-		var next []item
-		for _, it := range items {
-			l, _ := it.v.([]any)
-			for i, x := range l {
-				here := it.at.index(i)
-				if x == nil && level == levels && len(path) == 1 {
-					out = append(out, here)
-				}
-				next = append(next, item{x, here})
-			}
-		}
-		items = next
-	}
-	if len(path) == 1 {
-		return out
-	}
-	for _, it := range items {
-		out = append(out, nullItemsAt(it.v, path[1:], it.at)...)
-	}
-	return out
-}
-
-// checkNullItems refuses a null item in a list of an input object whose
-// items may not be null (Arg.NonNullItems), at every depth. The error
-// names where the list came from: its field's own flag when that flag
-// gave it (flagged), else the object's JSON.
-func checkNullItems(c *commandspec.Command, a *commandspec.Arg, obj any, flagged map[*commandspec.Arg]bool) error {
-	var nulls []specText
-	give := specText(argLabel(a))
-	for _, p := range a.NonNullItems {
-		n := nullItemsAt(obj, strings.Split(p, "."), specText(a.Name))
-		if len(n) == 0 {
-			continue
-		}
-		nulls = append(nulls, n...)
-		field := strings.ReplaceAll(p, "[]", "")
-		for f := range flagged {
-			if f.Var == a.Var && f.Field == field && f.Flag != "" {
-				give = specText(argLabel(f))
-			}
-		}
-	}
-	if len(nulls) == 0 {
-		return nil
-	}
-	slices.Sort(nulls)
-	return usage("%s: %s is null, and its list takes no null items: give it in %s", specText(c.Name), joinedTexts(capNamed(nulls), ", "), give)
+// hasWhole reports whether a field's input object is an argument itself.
+func hasWhole(c *commandspec.Command, f *commandspec.Arg) bool {
+	return slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool { return a.Var == f.Var && a.Field == "" })
 }
 
 // checkPageSize refuses a page size below 1 given through a paged

@@ -40,7 +40,8 @@ type List struct {
 	// GraphQL type name, with every field: the runner checks an input
 	// object's JSON (inline, a file, stdin, a Ctx.Call variable) against
 	// them at every depth, before anything is sent: an unknown field, a
-	// value of the wrong kind or an enum value outside its type is exit 2.
+	// value of the wrong kind, an enum value outside its type, a required
+	// field left out and null where the type takes none are exit 2.
 	// The generator fills it after the hooks, from the schema; a type it
 	// does not hold is checked only at the fields that have flags.
 	Inputs   map[string]*InputType `json:"inputs,omitempty"`
@@ -55,14 +56,21 @@ type InputType struct {
 
 // InputField is one field of an input object type: its GraphQL type
 // ("String!", "[ShelfInput!]"), how a value of it is read (an argument's
-// Kind; ArgObject for an input object, whose type List.Inputs holds) and
-// an enum's values.
+// Kind; ArgObject for an input object, whose type List.Inputs holds), an
+// enum's values, and whether the schema gives it a default (a required
+// field with one may be left out).
 type InputField struct {
 	Name    string   `json:"name"`
 	Type    string   `json:"type"`
 	Kind    string   `json:"kind"`
 	Choices []string `json:"choices,omitempty"`
+	// HasDefault says the schema gives the field a default.
+	HasDefault bool `json:"hasDefault,omitempty"`
 }
+
+// Needed reports whether an input object must hold the field: its type is
+// non-null and it has no default.
+func (f *InputField) Needed() bool { return strings.HasSuffix(f.Type, "!") && !f.HasDefault }
 
 // Field is the field of the type with the given name, or nil.
 func (t *InputType) Field(name string) *InputField {
@@ -253,21 +261,22 @@ type Arg struct {
 	// this flag or its field flags; the generator sets it only when no
 	// required field flag already makes that so.
 	Required bool `json:"required,omitempty"`
-	// Needs are the required fields of an input-object argument that no
-	// flag of their own gives, as paths from the argument, dotted, with []
-	// for each list level ("parts", "owner.name", "phones[].number"):
+	// Needs are the required fields of an input-object argument (or a list
+	// of them) that no flag of their own gives, as paths from the argument,
+	// dotted, with [] for each list level ("parts", "owner.name",
+	// "phones[].number", "[].sku" in each item of a list argument):
 	// objects, lists of objects, fields deeper than
 	// Config.InputObjects.Flatten, fields of list items and of optional
-	// objects. A path is checked wherever its parent is sent (each item of
-	// a list); the runner refuses a call that lacks one (exit 2), and help,
-	// describe and llms.txt name them.
+	// objects. Help, describe and llms.txt name them. The runner checks
+	// every required field against List.Inputs, wherever its parent is
+	// sent, and refuses a call that lacks one (exit 2).
 	Needs []string `json:"needs,omitempty"`
-	// NonNullItems are the lists in an input-object argument whose items
-	// may not be null ([ShelfInput!]), as paths from the argument in
-	// Needs' form ending in [] for the level ("shelves[]",
-	// "shelves[].sections[]", "matrix[][]"). The runner refuses a null
-	// item at any of them (exit 2), wherever the list is sent.
-	NonNullItems []string `json:"nonNullItems,omitempty"`
+	// Items says how the innermost value of a list of lists is read (its
+	// GraphQL type without the lists, Kind and Choices), where that is not
+	// an input object: each use of the flag gives one inner list as JSON,
+	// so Kind is json and does not say it. The generator fills it on an
+	// argument of its own; a field of an input object has List.Inputs.
+	Items *InputField `json:"items,omitempty"`
 	// Default is a plain JSON value: string, float64, bool, []any,
 	// map[string]any, or int64 for a whole number a float64 would round.
 	Default any `json:"default,omitempty"`

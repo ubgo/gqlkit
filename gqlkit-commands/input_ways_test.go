@@ -587,7 +587,7 @@ func waysKeepSecretsOffArgv(t *testing.T, list []byte) {
 		{"literal field on --var", "", []string{"--query", litDoc, "--var", "t=pw"}, ""},
 		{"object on --var", "", []string{"--query", objDoc, "--var", `in={"name":"n","token":"pw"}`}, ""},
 		{"object on --var, null secret", "", []string{"--query", objDoc, "--var", `in={"name":"n","token":null}`}, ""},
-		{"object without the secret on --var", "", []string{"--query", objDoc, "--var", `in={"name":"n"}`}, `in={"name":"n"}`},
+		{"object without its required secret on --var", "", []string{"--query", objDoc, "--var", `in={"name":"n"}`}, ""},
 		{"argument on --var-stdin", "pw\n", []string{"--query", argDoc, "--var-stdin", "t"}, `t="pw"`},
 		{"literal field on --var-stdin", "pw", []string{"--query", litDoc, "--var-stdin", "t"}, `t="pw"`},
 		{"object on --var-stdin", `{"name":"n","token":"pw"}`, []string{"--query", objDoc, "--var-stdin", "in"}, `in={"name":"n","token":"pw"}`},

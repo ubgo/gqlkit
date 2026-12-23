@@ -415,7 +415,7 @@ func docExits() []docExit {
 			{"generator.md", "A call lacking one is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `{"user":"a","tags":[null]}`), claims: []docClaim{
-			{"generator.md", "a `null` item: "},
+			{"generator.md", "where the type takes none is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "list", "--first", "-2", "--all"), claims: []docClaim{
 			{"paging.md", "below 1 is "},

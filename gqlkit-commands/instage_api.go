@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"cmp"
 	"regexp"
 	"strings"
 
@@ -90,9 +91,10 @@ var varKinds = map[string]string{"String": commandspec.ArgString, idType: comman
 // a built-in scalar or an input object of List.Inputs (or a list of one)
 // as a field of that type is admitted (admitTyped): an Int past 32 bits,
 // a value of the wrong kind or a field the input type does not have is
-// exit 2 before sending, label naming the flag. A variable of another
-// type (an enum, a custom scalar) is the server's to check.
-func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, label specText) error {
+// exit 2 before sending, naming the flag and the variable. Of a variable
+// of another type (an enum, a custom scalar) only null is checked here;
+// the rest is the server's.
+func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, flag specText) error {
 	if q == nil {
 		return nil
 	}
@@ -102,16 +104,17 @@ func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, 
 			if vd == nil {
 				continue
 			}
-			name, typ := vd.Type.Name(), vd.Type.String()
-			var f *commandspec.InputField
-			if kind, ok := varKinds[name]; ok {
-				f = &commandspec.InputField{Name: k, Type: typ, Kind: kind}
-			} else if inv.list.Inputs[name] == nil {
-				continue
-			}
-			n, err := inv.admitTyped(f, typ, vars[k], label)
-			if err != nil {
+			name := vd.Variable
+			leaf := &commandspec.Arg{Name: name, Kind: cmp.Or(varKinds[vd.Type.Name()], commandspec.ArgJSON)}
+			w := &typeWalk{}
+			n, err := inv.admitTyped(w, leaf, vd.Type.String(), vars[k], place{at: flag + " " + specText(name)})
+			switch {
+			case err != nil:
 				return err
+			case len(w.nulls) > 0:
+				return w.nullHere()
+			case len(w.missing) > 0:
+				return usage("needs %s", joinedTexts(w.missingAt(), ", "))
 			}
 			vars[k] = n
 			break

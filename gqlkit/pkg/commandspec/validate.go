@@ -417,18 +417,31 @@ func (ck *checker) inputs() {
 	}
 }
 
+// argShape checks what an argument says of the values inside it (Needs,
+// Items).
+func (ck *checker) argShape(key string, a *Arg) {
+	switch {
+	case len(a.Needs) == 0:
+	case a.Kind != ArgObject && a.Kind != ArgJSON || a.Field != "":
+		ck.bad("%s: Needs is for a whole input-object argument (kind object or json, not a field)", key)
+	case ck.list.Inputs[NamedType(a.Type)] == nil:
+		ck.bad("%s: Needs, but its type %s is not in Inputs, so nothing would check them", key, NamedType(a.Type))
+	}
+	if a.Items != nil {
+		if a.Kind != ArgJSON || !a.List || a.Field != "" {
+			ck.bad("%s: Items is for a list of lists (kind json, List, not a field)", key)
+		}
+		ck.oneOf(key+": Items.Kind", a.Items.Kind, ArgKindValues)
+	}
+}
+
 func (ck *checker) arg(key string, a *Arg) {
 	ck.oneOf(key+": Kind", a.Kind, ArgKindValues)
 	ck.short(key+": Short", a.Short)
 	if a.Secret && a.Positional > 0 {
 		ck.bad("%s: a secret cannot be positional (a secret never comes from argv)", key)
 	}
-	if len(a.Needs) > 0 && (a.Kind != ArgObject && a.Kind != ArgJSON || a.List || a.Field != "") {
-		ck.bad("%s: Needs is for a whole input-object argument (kind object or json, not a list or a field)", key)
-	}
-	if len(a.NonNullItems) > 0 && (a.Kind != ArgObject && a.Kind != ArgJSON || a.List || a.Field != "") {
-		ck.bad("%s: NonNullItems is for a whole input-object argument (kind object or json, not a list or a field)", key)
-	}
+	ck.argShape(key, a)
 	if a.Secret && (a.Kind != ArgString && a.Kind != ArgJSON && a.Kind != ArgObject || a.List) {
 		ck.bad("%s: only a single string, JSON or input-object argument can be secret", key)
 	}

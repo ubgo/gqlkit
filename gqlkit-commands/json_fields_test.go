@@ -59,9 +59,15 @@ type jsonRun struct {
 
 func runJSONFields(t *testing.T, list []byte, stdin, command string, vars map[string]any, args ...string) jsonRun {
 	t.Helper()
+	return runJSONList(t, decodeList(t, list), stdin, command, vars, args...)
+}
+
+// runJSONList is runJSONFields of a decoded list (Mount works on a copy).
+func runJSONList(t *testing.T, list *commandspec.List, stdin, command string, vars map[string]any, args ...string) jsonRun {
+	t.Helper()
 	var out, errOut bytes.Buffer
 	var sent map[string]any
-	a, err := Mount(appRoot(), decodeList(t, list), Options{
+	a, err := Mount(appRoot(), list, Options{
 		Send: func(_ context.Context, _ *cobra.Command, req Request) (*Response, error) {
 			b, _ := json.Marshal(req.Variables)
 			d := json.NewDecoder(bytes.NewReader(b))
@@ -198,9 +204,9 @@ func TestJSONInputChecksEveryField(t *testing.T) {
 				{name: "list flag", args: []string{"put-many", "--items", obj}, list: true},
 				{name: "Call", command: "put", vars: map[string]any{"input": data}, args: []string{"probe", "call"}},
 				{name: "Call list", command: "put-many", vars: map[string]any{"items": []any{data}}, args: []string{"probe", "call"}, list: true},
-				{name: "api --var", args: []string{"api", "graphql", "--query", putDoc, "--var", "input=" + obj}, base: "--var"},
-				{name: "api --var-stdin", stdin: obj, args: []string{"api", "graphql", "--query", putDoc, "--var-stdin", "input"}, base: "--var-stdin"},
-				{name: "api --var list", args: []string{"api", "graphql", "--query", putManyDoc, "--var", "items=[" + obj + "]"}, list: true, base: "--var[0]"},
+				{name: "api --var", args: []string{"api", "graphql", "--query", putDoc, "--var", "input=" + obj}, base: "--var input"},
+				{name: "api --var-stdin", stdin: obj, args: []string{"api", "graphql", "--query", putDoc, "--var-stdin", "input"}, base: "--var-stdin input"},
+				{name: "api --var list", args: []string{"api", "graphql", "--query", putManyDoc, "--var", "items=[" + obj + "]"}, list: true, base: "--var items[0]"},
 			} {
 				r := runJSONFields(t, list, w.stdin, w.command, w.vars, w.args...)
 				base := "input"
