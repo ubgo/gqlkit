@@ -214,12 +214,12 @@ func behaviour(m *commandgen.Model) error {
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
 | `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; one non-positional string, JSON or input-object argument. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
-| `File` | false | The flag takes a path (`-` for stdin) and sends the file's text. |
+| `File` | false | Takes a path (`-`: stdin), sends the file's text. |
 | `Bool` | nil | A bool flag mapped to two strings: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
-| `Invert` | nil | A bool flag sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
+| `Invert` | nil | A bool flag (without `Bool`, `File`) sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
 | `Source` | nil | A value (`{Value: "workspaceId"}`) or lookup (`{Resolve: "environmentId"}`) that fills it. |
 | `HiddenFlag` | false | The flag is not in help (a lookup's override). |
-| `Global` | set after the hooks | On a paged command, the page-size argument whose flag would be `--limit` takes the runner's `--limit`. |
+| `Global` | set after the hooks | A paged command's page-size argument whose flag would be `--limit` takes the runner's `--limit`. |
 | `Doc` | the schema description | Flag help. |
 
 Input objects flatten without the argument's prefix (`--text`); a field whose flag would clash keeps it (`--filter-limit`), with a note. Field flags override the whole-object flag. Of two flags with one name the later is renamed or numbered. An argument named `help` is `--arg-help`.

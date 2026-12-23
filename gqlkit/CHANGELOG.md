@@ -99,6 +99,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `Confirm.When`, `If` and `Match` on an added command (`ModeAdd`) are refused at generation (only `Match` was): they read the request's variables, which it does not have, so nothing asked while `describe` said it may. Its plain `Confirm` is asked by the runner before the handler; a question that depends on a flag is the handler's (`Ctx.Confirm`). `Mount` refuses such a list too, so take the setting out when you upgrade (blind test 6, H12).
 - `llms.txt` says of a conditional confirmation with `Match` that another `--confirm` value is exit 10 also when it does not ask (blind test 6, H61).
 - Generation (and `Mount`) refuses a `Default` a hook sets, or a value's `Default` that fills an argument, when the argument's flag would refuse it: a text that is no time, a value the enum does not have, `ten` for a whole number, null in a list that takes none. It names the setting. Who hit it: every plain run of every person failed at the API, also after the schema dropped an enum value the default named (blind test 6, H2).
+- Generation (and `Mount`) refuses two of `Bool`, `Invert` and `File` on one argument: each says how its flag is read, and one of them did nothing without a word.
 - Generation refuses `Choices` on an argument they cannot limit (a bool, JSON, an input object, a file), a choice that is no value of the argument's kind, and one the enum does not have (blind test 6, H3).
 
 ## [0.14.4] — 2026-12-23

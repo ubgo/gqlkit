@@ -542,6 +542,18 @@ func (ck *checker) arg(key string, c *Command, a *Arg) {
 	if a.Secret && (a.Kind != ArgString && a.Kind != ArgJSON && a.Kind != ArgObject || a.List) {
 		ck.bad("%s: only a single string, JSON or input-object argument can be secret", key)
 	}
+	var ways []string
+	for _, w := range []struct {
+		name string
+		set  bool
+	}{{"Bool", a.Bool != nil}, {"Invert", a.Invert != nil}, {"File", a.File}} {
+		if w.set {
+			ways = append(ways, w.name)
+		}
+	}
+	if len(ways) > 1 {
+		ck.bad("%s: %s: each says how the flag is read; keep one", key, strings.Join(ways, " and "))
+	}
 	// The runner mounts and reads the flag named by Flag; a different name
 	// here would be a flag that does not exist.
 	if a.Invert != nil && a.Invert.Flag != "" && a.Invert.Flag != a.Flag {
