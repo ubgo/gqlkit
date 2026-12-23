@@ -673,7 +673,7 @@ ok  	examples/commands/custom/gen	0.205s
 - **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` would measure those 10 characters and refuse every key.
 - **An answer's unselected field is dropped**: a fake `Send` may answer whole rows.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); fewer are the handler's to check (`len(c.Args)`).
-- **`*Ctx` is a `context.Context`, but its `Value(name)` resolves a list value.** Pass `c.Context` to code that reads context values.
+- **`*Ctx` is not a `context.Context`**: its `Value(name)` resolves a list value. Pass `c.Context` where one is needed.
 
 ## Related
 

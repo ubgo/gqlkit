@@ -15,8 +15,11 @@ import (
 
 // Ctx is what a custom command's handler gets: its input, the app's
 // values, calls with the same sender (auth), hooks and error mapping as
-// generated commands, and output through the selected format.
+// generated commands, and output through the selected format. It is not
+// itself a context.Context (its Value resolves a value of the list): give
+// code that takes one c.Context.
 type Ctx struct {
+	// Context is the run's, cancelled on Ctrl-C.
 	context.Context
 	// Args are the positional arguments (before --). On a replaced or
 	// wrapped command, each positional argument is at its place, given as
