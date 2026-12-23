@@ -335,10 +335,14 @@ func wrongAnswer(name specText, m *misshape) error {
 }
 
 // answer is a request's answer once its shape is checked: data is the
-// decoded data object (ordered), nil where the answer has none.
+// decoded data object (ordered), nil where the answer has none. served is
+// the data as the server gave it, before an after hook changed it (hooked),
+// and sent the variables as the before hooks left them.
 type answer struct {
 	*Response
-	data any
+	data, served any
+	hooked       bool
+	sent         map[string]any
 }
 
 // rootValue reports whether the answer carries a non-null root field: the
@@ -362,10 +366,15 @@ func (a *answer) rootValue(c *call) bool {
 
 // value is the call's root field's value, or the whole data object when it
 // names no field.
-func (a *answer) value(c *call) any {
-	obj, ok := a.data.(*output.Object)
+func (a *answer) value(c *call) any { return rootOf(a.data, c) }
+
+// servedValue is value of the server's own answer.
+func (a *answer) servedValue(c *call) any { return rootOf(a.served, c) }
+
+func rootOf(data any, c *call) any {
+	obj, ok := data.(*output.Object)
 	if !ok || c.field == "" {
-		return a.data
+		return data
 	}
 	return obj.Values[c.field]
 }

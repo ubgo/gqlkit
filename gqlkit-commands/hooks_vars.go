@@ -30,23 +30,23 @@ type hiddenObject struct{ hooks, shown, given map[string]any }
 // hideVars pairs given with shown, the copy the hook gets.
 func hideVars(given, shown map[string]any) *hiddenVars {
 	h := &hiddenVars{given: given, shown: output.Clone(shown).(map[string]any), objects: map[uintptr]hiddenObject{}}
-	h.note(shown, h.shown, given)
+	h.pair(shown, h.shown, given)
 	return h
 }
 
-// note finds the objects of the hook's copy at any depth.
-func (h *hiddenVars) note(hooks, shown, given any) {
+// pair finds the objects of the hook's copy at any depth.
+func (h *hiddenVars) pair(hooks, shown, given any) {
 	switch x := hooks.(type) {
 	case map[string]any:
 		s, g := objectOf(shown), objectOf(given)
 		h.objects[reflect.ValueOf(x).Pointer()] = hiddenObject{x, s, g}
 		for k, v := range x {
-			h.note(v, s[k], g[k])
+			h.pair(v, s[k], g[k])
 		}
 	case []any:
 		s, g := listOf(shown), listOf(given)
 		for i, v := range x {
-			h.note(v, itemOf(s, i), itemOf(g, i))
+			h.pair(v, itemOf(s, i), itemOf(g, i))
 		}
 	case string:
 		was, _ := given.(string)

@@ -32,7 +32,7 @@ The full table of default names and end conditions is in [Paging: styles](../com
 
 - **If the summary hints a style for every list query of an API,** page them in a loop over `m.Commands` with `m.Operation(c).Paging` as the style, as `pageRelay` does, and then turn off the few that should not be paged.
 - **If the server refuses pages above a maximum** (250 is common), set `Max` on that command. `--all` and `--limit` never ask for more at once and follow pages to reach a larger limit.
-- **If people start mid-list,** you need nothing extra: the API's own position flag (`--after`, `--offset`, `--page-no`) is where `--all` starts.
+- **If people start mid-list,** you need nothing extra: the API's own position flag (`--after`, `--offset`, `--page-no`) is where `--all` starts. `--page-no 3` starts at the page 3 it gives alone, so the pages keep the API's own size unless its page-size flag is given.
 - **If a full run could be huge,** lower `m.Paging.MaxItems` (default 10,000) and raise `m.Paging.PageSize` (default 100, capped by `Max`) so `--all` takes fewer round trips and stops at a sane size ([Step 6](../commands/paging.md#step-6--set-the-page-size-and-the-stop-of---all)).
 - **If the API counts pages from 0,** say `Start: commandspec.Ptr(0)`; left nil, the first page asked for is 1 and page 0 is skipped.
 - **If the answer's end marker is nested** (`.meta.totalPages`), give the jq path; the generator adds it to the document, and a path the document cannot select fails generation.
@@ -45,7 +45,7 @@ The full table of default names and end conditions is in [Paging: styles](../com
 - **A server that silently caps its page ends offset paging early.** A short page reads as the last page; state the cap with `Max`.
 - **Stopping at `MaxItems` with more to come is exit 11 (`paging_capped`).** The items read print; a script that must have every item raises `MaxItems` or passes a `--limit` above it.
 - **Without `--all` or `--limit` the output is the server's page,** not a list of items; scripts that want items pass `--limit N`, `--all` or `--jq '.nodes[]'`.
-- **A failing page in a pipe leaves earlier pages printed,** and a server whose pages cannot be followed (a repeated cursor, more pages claimed with no cursor or an empty page) ends the run with exit 11 after the items read before. Check the exit code, not the output ([Step 7](../commands/paging.md#step-7--see-the-safety-stops)).
+- **A failing page in a pipe leaves earlier pages printed,** and a server whose pages cannot be followed (a repeated cursor, more pages claimed with no cursor or an empty page, 100 pages in a row without an item) ends the run with exit 11 after the items read before. Check the exit code, not the output ([Step 7](../commands/paging.md#step-7--see-the-safety-stops)).
 - **Hooks run in order.** Names added to `m.Paging` help only the `m.Page` calls after them.
 
 ## Related

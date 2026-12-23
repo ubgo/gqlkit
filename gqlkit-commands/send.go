@@ -201,18 +201,27 @@ func utf8Value(v any) bool {
 	return true
 }
 
-// call sends cl and unwraps the answer. A partial answer (exit 11) gives
+// call sends cl and unwraps the answer.
+func (inv *invocation) call(cl *call) (data any, partial *Error, err error) {
+	ans, partial, err := inv.answered(cl)
+	if err != nil {
+		return nil, nil, err
+	}
+	return ans.value(cl), partial, nil
+}
+
+// answered sends cl. A partial answer (exit 11) gives
 // its data and the exit-11 error as partial, so the caller prints the data
 // and still exits 11; every other failure is err. errors.As is used
 // because a hook or a Sender may wrap the *Error it returns.
-func (inv *invocation) call(cl *call) (data any, partial *Error, err error) {
-	ans, err := inv.send(cl)
+func (inv *invocation) answered(cl *call) (ans *answer, partial *Error, err error) {
+	ans, err = inv.send(cl)
 	if err != nil {
 		if !errors.As(err, &partial) || partial.Exit != commandspec.ExitPartial || ans == nil {
 			return nil, nil, err
 		}
 	}
-	return ans.value(cl), partial, nil
+	return ans, partial, nil
 }
 
 // sendError maps a Sender's failure: an *Error as it is, else interrupted
@@ -258,25 +267,28 @@ func (inv *invocation) finish(c *call, resp *Response) (*answer, error) {
 	if data == nil && !failed {
 		return nil, noAnswer(resp.RequestID)
 	}
+	ans := &answer{Response: resp, served: data, sent: c.vars}
 	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
 		before := bytes.Clone(resp.Data) // a hook may write into Data itself
 		if err := inv.runAfterHooks(c, resp); err != nil {
 			return nil, err
 		}
 		if !bytes.Equal(before, resp.Data) {
+			ans.hooked = true
 			if data, err = inv.hookedAnswer(c, n, resp); err != nil {
 				return nil, err
 			}
 		}
 	}
+	ans.data = data
 	if len(resp.Errors) == 0 {
 		if failed {
 			return nil, inv.mapError(resp, GraphQLError{})
 		}
-		return &answer{Response: resp, data: data}, nil
+		return ans, nil
 	}
 	e := inv.mapError(resp, resp.Errors[0])
-	if ans := (&answer{Response: resp, data: data}); ans.rootValue(c) {
+	if ans.rootValue(c) {
 		e.Exit = commandspec.ExitPartial
 		if inv.serverCode(resp.Errors[0]) == "" {
 			e.Code = commandspec.CodePartial

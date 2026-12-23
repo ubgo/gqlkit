@@ -302,7 +302,7 @@ true
 ```
 <!-- /ds:block hash=721938 -->
 
-A wrapper that returns `nil, nil` prints nothing. Set `res.Raw`, or return `&commands.Result{Raw: ...}`, to print that instead, masked by field name.
+A wrapper that returns `nil, nil` prints nothing. Set `res.Raw`, or return `&commands.Result{Raw: ...}`, to print that, masked by field name. Paged items print one per line in a pipe.
 
 ## Hooks
 
@@ -320,7 +320,7 @@ A hook runs before each request reaches `Send`, or after each answer, for the co
 ```
 <!-- /ds:block hash=08928c -->
 
-`HookRef.Commands` takes globs: `["*"]` is every command, `["widget *"]` a group, `"!glob"` excludes (`["*", "!widget *"]`); only exclusions means every other command. A glob matching no command fails generation. A lookup matches `lookup` or `resolve <key>`.
+`HookRef.Commands` takes globs: `["*"]` is every command, `["widget *"]` a group, `"!glob"` excludes; only exclusions means every other command. A glob matching no command fails generation. A lookup matches `lookup` or `resolve <key>`.
 
 ### Step 6 — Look at every request before it is sent
 
@@ -417,7 +417,7 @@ $ widgets widget list
 ```
 <!-- /ds:block hash=e54450 -->
 
-Decoding into `any` sorts the keys (`color` first); a struct keeps their order.
+Decoding into `any` sorts keys (`color` first); a struct does not.
 
 A field added under a secret field's name is masked; a secret moved to another name shows. Text replacing an object with secrets is refused (`hook_failed`).
 

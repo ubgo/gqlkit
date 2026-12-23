@@ -33,7 +33,8 @@ import (
 //     in hand by the same check, and write. Any failure there is exit 12
 //     (outputFailed): the request ran. A partial answer's exit 11 follows.
 //   - streams and streamPage: --all in a pipe writes JSON items as pages
-//     come (never with --jq: it sees the whole list).
+//     come (never with --jq: it sees the whole list); a wrapped or replaced
+//     command, whose Go code gets them all first, writes the same lines.
 //   - every print runs in printing (interrupt.go), which Ctrl-C ends at
 //     once whatever the format does.
 //
@@ -54,6 +55,9 @@ type stage struct {
 	// atPaths: a value of the app's stands for the command's answer, so
 	// its secret paths are masked beside the names.
 	atPaths bool
+	// lines: the value is the items of a paged run in a pipe, printed one a
+	// line as a run that streams prints them.
+	lines bool
 	// toJSON: the default table cannot print this answer, so JSON does.
 	toJSON bool
 	// ctx ends a print and out is where it writes (printing).

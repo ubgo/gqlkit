@@ -150,7 +150,8 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 // report). Under --dry-run it prints the first page's request and
 // returns a nil Result. A command that is not paged is an "internal"
 // error. Pages the server said go on but that could not be followed (no
-// next cursor, an empty page, a cursor given twice) keep the items read,
+// next cursor, a page the server calls not the last though it is empty, a
+// cursor given twice, 100 pages in a row without an item) keep the items read,
 // and Result.Partial reports the exit-11 error.
 func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 	cmd, cl, err := c.prepareCall("Ctx.CallAll", name, vars)

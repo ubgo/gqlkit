@@ -63,6 +63,9 @@ type invocation struct {
 	// (the print's lock guards it, but for a print Ctrl-C left behind).
 	printed atomic.Bool
 
+	// paged: the running command pages (--all, --limit), so its answer is
+	// the items (stage.lines).
+	paged bool
 	// handled: the app's Go code runs the command (a handler, a wrapper).
 	handled bool
 

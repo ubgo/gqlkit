@@ -34,7 +34,7 @@ func (inv *invocation) printResult(running *commandspec.Command, r *Result) erro
 	if err != nil {
 		return inv.outputFailed(err)
 	}
-	s.partial = r.partial != nil
+	s.partial, s.lines = r.partial != nil, inv.paged && s.streams()
 	if r.doc != "" {
 		// A Result printed by a handler: its document was not checked
 		// against this format before it was sent.
@@ -67,7 +67,7 @@ func (inv *invocation) printChanged(running *commandspec.Command, r *Result) err
 	if c == nil {
 		c = running
 	}
-	if c != nil && c.Field != "" && !r.items && !commandspec.IsTrue(inv.list.Output.Unwrap) {
+	if c != nil && c.Field != "" && !r.items && !inv.paged && !commandspec.IsTrue(inv.list.Output.Unwrap) {
 		field = c.Field
 	}
 	// The keys the document gave secret fields count by name.
@@ -118,7 +118,8 @@ func (inv *invocation) printValue(c *commandspec.Command, v any) error {
 }
 
 // printAppValue is printValue under a field (print says where it shows);
-// atPaths: masked at the command's secret paths too.
+// atPaths: it is the Raw of a Result, masked at the command's secret paths
+// too.
 func (inv *invocation) printAppValue(c *commandspec.Command, v any, atPaths bool, field string) error {
 	raw, isRaw := v.(json.RawMessage)
 	if isRaw {
@@ -140,7 +141,7 @@ func (inv *invocation) printAppValue(c *commandspec.Command, v any, atPaths bool
 	if err != nil {
 		return inv.outputFailed(err)
 	}
-	s.raw, s.atPaths = isRaw, atPaths
+	s.raw, s.atPaths, s.lines = isRaw, atPaths, atPaths && inv.paged && s.streams()
 	return s.printing(func() error {
 		data, err := s.maskedAnswer(data, true)
 		if err != nil {
@@ -168,6 +169,9 @@ func (s *stage) print(data any, field string, records bool) error {
 		if err := s.fit(s.valueShape(data, records)); err != nil {
 			return err
 		}
+	}
+	if items, ok := data.([]any); ok && s.lines {
+		return s.writeLines(items)
 	}
 	if s.toJSON {
 		s.f.name = commandspec.FormatJSON
@@ -229,6 +233,17 @@ func (s *stage) write(data any, records bool) error {
 	var out bytes.Buffer
 	if err := s.render(&out, data, o); err != nil {
 		return err
+	}
+	return s.flush(&out)
+}
+
+// writeLines writes each item as a JSON line, all or none.
+func (s *stage) writeLines(items []any) error {
+	var out bytes.Buffer
+	for _, it := range items {
+		if err := output.WriteJSONLine(&out, it); err != nil {
+			return err
+		}
 	}
 	return s.flush(&out)
 }

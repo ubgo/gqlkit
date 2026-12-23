@@ -581,6 +581,11 @@ $ probe
   request 3 variables: {"page":{"limit":10,"offset":20}}
 + num --all --page 2
   exit 0
+  | {"id":"i6","name":"Item 6","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i7","name":"Item 7","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i8","name":"Item 8","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i9","name":"Item 9","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
+  | {"id":"i10","name":"Item 10","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   | {"id":"i11","name":"Item 11","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   | {"id":"i12","name":"Item 12","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   | {"id":"i13","name":"Item 13","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
@@ -594,8 +599,10 @@ $ probe
   | {"id":"i21","name":"Item 21","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   | {"id":"i22","name":"Item 22","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
   | {"id":"i23","name":"Item 23","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
-  request 1 variables: {"page":2,"perPage":10}
-  request 2 variables: {"page":3,"perPage":10}
+  request 1 variables: {"page":2}
+  request 2 variables: {"page":3}
+  request 3 variables: {"page":4}
+  request 4 variables: {"page":5}
 + num-more --limit 3
   exit 0
   | {"id":"i1","name":"Item 1","price":null,"big":null,"at":null,"day":null,"tags":null,"dim":null,"owner":null,"active":null,"meta":null,"color":null,"owners":null}
@@ -749,6 +756,8 @@ request 4: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset
   variables: {"limit":10,"offset":30}
 request 5: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
   variables: {"limit":10,"offset":40}
+request 6: query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }
+  variables: {"limit":1,"offset":50}
 
 ## ok: --limit above the cap
 $ probe off --limit 60 --jq length

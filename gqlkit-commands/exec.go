@@ -106,6 +106,7 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 	if err != nil {
 		return err
 	}
+	inv.paged = p.paged
 	if replaced {
 		ctx.Args = p.words
 		inv.replaced = p
