@@ -104,17 +104,18 @@ func (inv *invocation) apiDocument(query, file string) (string, error) {
 	if query != "" && file != "" {
 		return "", usage("--query and --file both give the document; pass one of them")
 	}
-	doc := query
+	doc, input := query, specText("--"+commandspec.APIFlagQuery)
 	if file != "" {
+		input = specText("--" + commandspec.APIFlagFile)
 		var b []byte
 		var err error
 		if file == stdinPath {
-			s, rerr := inv.readStdin(specText("--" + commandspec.APIFlagFile))
-			b, err = []byte(s), rerr
-		} else {
-			b, err = os.ReadFile(file)
-		}
-		if err != nil {
+			s, err := inv.readStdin(input)
+			if err != nil {
+				return "", err
+			}
+			b = []byte(s)
+		} else if b, err = os.ReadFile(file); err != nil {
 			return "", usage("--file: cannot read the file")
 		}
 		doc = string(b)
@@ -122,5 +123,5 @@ func (inv *invocation) apiDocument(query, file string) (string, error) {
 	if strings.TrimSpace(doc) == "" {
 		return "", usage("api graphql needs --query or --file")
 	}
-	return doc, nil
+	return doc, utf8Text(input, doc)
 }

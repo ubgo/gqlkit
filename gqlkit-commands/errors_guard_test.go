@@ -36,6 +36,7 @@ var specIdents = map[string][]string{
 	"next":          {"flag"},         // inv.flagText: --limit as mounted
 	"noColumns":     {"s"},            // inv.flagText: --select as mounted
 	"value":         {"name"},         // a named value's name: the list's Values key
+	"findValue":     {"name"},         // a named value's name: the list's Values key
 	"notAChoice":    {"choices"},      // an argument's or a custom flag's Choices
 	"admitVarTypes": {"name"},         // a variable the document declares: a GraphQL name
 	"admitCustom":   {"names"},        // the custom command's Positional names

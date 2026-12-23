@@ -37,6 +37,9 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		case !graphQLName.MatchString(k):
 			return nil, usage("--%s takes NAME=VALUE, NAME a GraphQL variable name (letters, digits and _, not starting with a digit)", specText(commandspec.APIFlagVar))
 		}
+		if err := utf8Text(specText("--"+commandspec.APIFlagVar), v); err != nil {
+			return nil, err
+		}
 		if _, twice := vars[k]; twice {
 			return nil, usage("--%s gives a variable twice; give each once", specText(commandspec.APIFlagVar))
 		}
@@ -246,6 +249,9 @@ func walkVariables(v *ast.Value, path string, fn func(path, variable string)) {
 // parses as the one selection set of a shorthand query, and it names no
 // fragment (the document defines none). Nothing is sent when it fails.
 func admitSelect(label specText, sel string) error {
+	if err := utf8Text(label, sel); err != nil {
+		return err
+	}
 	bad := usage("%s is not a GraphQL selection (text not shown)", label)
 	lx := lexer.New(&ast.Source{Input: sel})
 	depth := 0

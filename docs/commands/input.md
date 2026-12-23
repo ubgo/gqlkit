@@ -6,6 +6,7 @@ What a generated command does with the words, flags, files and JSON it is given.
 
 - [Words and switches](#words-and-switches)
 - [Numbers](#numbers)
+- [Text](#text)
 - [Values the type does not take](#values-the-type-does-not-take)
 - [Related](#related)
 
@@ -38,6 +39,10 @@ A number is sent with every digit that was typed. The forms people write that JS
 | `007` | `7` |
 
 Hex (`0x10`) and `1_000` are refused, as is a number past 32 bits where the API's type is `Int`.
+
+## Text
+
+Text is sent byte for byte, a NUL and a byte order mark in it included; a secret read from stdin loses one last newline, a file argument none. Text that is not UTF-8 is refused from every source (a word, a file, stdin, a prompt, JSON, a document), since JSON cannot carry it and another text would be sent; convert it first (`iconv -f latin1 -t utf-8`). A byte order mark before JSON is skipped.
 
 ## Values the type does not take
 

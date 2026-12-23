@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bytes"
 	"encoding/json"
 	"math"
 	"reflect"
@@ -237,7 +238,16 @@ const idType = "ID"
 // admitWord converts one text to the argument's kind.
 func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (any, error) {
 	if a.File {
-		return inv.readFileArg(a, s)
+		text, err := inv.readFileArg(a, s)
+		if err != nil {
+			return nil, err
+		}
+		return text, utf8Text(label, text)
+	}
+	if a.Kind != commandspec.ArgJSON && a.Kind != commandspec.ArgObject { // which may name a file
+		if err := utf8Text(label, s); err != nil {
+			return nil, err
+		}
 	}
 	switch a.Kind {
 	case commandspec.ArgInt, commandspec.ArgFloat, commandspec.ArgBool:
@@ -261,6 +271,9 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 	case commandspec.ArgJSON, commandspec.ArgObject:
 		text, err := inv.readRef(a, s)
 		if err != nil {
+			return nil, err
+		}
+		if err := utf8Text(label, text); err != nil {
 			return nil, err
 		}
 		v, err := decodeInput([]byte(text))
@@ -328,9 +341,10 @@ func decimal(s string) (json.Number, bool) {
 }
 
 // decodeInput reads a JSON value given as input with every number exact
-// (a json.Number), so a long decimal or a big id goes out as typed.
+// (a json.Number), so a long decimal or a big id goes out as typed. A byte
+// order mark before it, which some editors and shells write, is skipped.
 func decodeInput(raw []byte) (any, error) {
-	v, err := output.Decode(raw)
+	v, err := output.Decode(bytes.TrimPrefix(raw, []byte("\ufeff")))
 	if err != nil {
 		return nil, err
 	}

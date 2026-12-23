@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
+	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
@@ -95,7 +97,7 @@ func (inv *invocation) send(c *call) (*Response, error) {
 	if err := inv.runBeforeHooks(c, &vars); err != nil {
 		return nil, err
 	}
-	if err := sendable(vars); err != nil {
+	if err := sendable(c.doc, vars); err != nil {
 		return nil, err
 	}
 	req := Request{Command: c.command, Operation: c.field, Kind: c.kind, Document: c.doc, Variables: nonNil(vars), Sensitive: c.sensitive}
@@ -119,14 +121,44 @@ func (inv *invocation) send(c *call) (*Response, error) {
 // sendable refuses a request with a variable Go cannot write as JSON (a
 // channel, a json.RawMessage that is not JSON): a handler or a hook of the
 // app gave it, as every value a person gives is read by the input stage.
-// The app's sender would fail on it as if the server were unreachable.
-func sendable(vars map[string]any) error {
+// The app's sender would fail on it as if the server were unreachable. A
+// document or a variable written in Go from text that is not UTF-8 (a word
+// of the person's in Ctx.Query) is refused as the input stage refuses the
+// text.
+func sendable(doc string, vars map[string]any) error {
+	if err := utf8Text(specText("the document"), doc); err != nil {
+		return err
+	}
 	for _, k := range sortedKeys(vars) {
+		if !utf8Value(vars[k]) {
+			return usage("the variable %s is not UTF-8 text; convert it first (text not shown)", codeName(k))
+		}
 		if _, err := json.Marshal(vars[k]); err != nil {
 			return internal("the variable %s the app's code gave cannot be written as JSON", codeName(k))
 		}
 	}
 	return nil
+}
+
+// utf8Value reports whether every text in a variable is UTF-8.
+func utf8Value(v any) bool {
+	switch v := v.(type) {
+	case string:
+		return utf8.ValidString(v)
+	case json.RawMessage:
+		return utf8.Valid(v)
+	case []string:
+		return !slices.ContainsFunc(v, func(s string) bool { return !utf8.ValidString(s) })
+	case []any:
+		return !slices.ContainsFunc(v, func(x any) bool { return !utf8Value(x) })
+	case map[string]any:
+		for k, x := range v {
+			if !utf8.ValidString(k) || !utf8Value(x) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // call sends cl and unwraps the answer. A partial answer (exit 11) gives

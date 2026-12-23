@@ -99,6 +99,9 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 	if f := commandspec.OrDefault(v.Flag, ""); f != "" {
 		tried = append(tried, "--"+specText(*v.Flag))
 		if s := inv.flags.String(f); s != "" && inv.flags.Changed(f) {
+			if err := utf8Text("--"+specText(*v.Flag), s); err != nil {
+				return resolvedValue{}, tried, err
+			}
 			return set(s, ValueFromFlag)
 		}
 	}
@@ -114,6 +117,9 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 		case err != nil:
 			return resolvedValue{}, tried, err
 		case ok && s != "":
+			if err := utf8Text(specText("value "+name), s); err != nil {
+				return resolvedValue{}, tried, err
+			}
 			return set(s, ValueFromApp)
 		}
 	}

@@ -565,7 +565,7 @@ func truncate(data any, n int) any {
 // lookups it would make first and the confirmation it would ask; nothing
 // is sent.
 func (inv *invocation) printDryRun(c *commandspec.Command, cl *call) error {
-	if err := sendable(cl.vars); err != nil {
+	if err := sendable(cl.doc, cl.vars); err != nil {
 		return err
 	}
 	out := newObject()

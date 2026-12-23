@@ -128,6 +128,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - With `Flags.Lists.Comma: all`, an item of a list flag that is JSON (an input object, a JSON scalar, an inner list) is no longer cut at its commas: `--sizes '{"w":1,"h":2}'` was refused as bad JSON for every user of such an app (blind test 5, F57).
 - Where `--limit` fills the page-size argument, a page size given in the input object's JSON (`--page-json '{"limit":5}' --all`) or by a handler (`Ctx.CallAll("order list", {"limit": 5})`) is the size of every page; it was ignored for the list's default of 100, which a server with a lower maximum may refuse. `--limit` then only says where to stop (blind test 5, F61).
 - `--limit` past 32 bits is refused with exit 2 where it fills a GraphQL `Int` page size, as the argument's own flag would be; it was sent and the server refused it (blind test 5, F67).
+- Text that is not UTF-8 is refused with exit 2, naming the input and never showing it, by every way in: a word, a flag, a file argument, stdin, a prompt, `Ctx.ReadSecret`, JSON, a named value, `api graphql`'s document and variables, `--select`, and what a handler passes to `Ctx.Call` and `Ctx.Query`. A Latin-1 byte was sent as U+FFFD with exit 0, so a password piped from such a file was set to another one. A byte order mark before JSON is skipped instead of refused as bad JSON (blind test 5, F15, F59).
 
 ## [0.1.2] — 2026-12-23
 
