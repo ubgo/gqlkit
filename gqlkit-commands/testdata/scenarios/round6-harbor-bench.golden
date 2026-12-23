@@ -202,7 +202,7 @@
   | error: commandgen: command vessel delete: Confirm.When: jq ".force =" does not parse: unexpected EOF ⏎(no newline)
 
 ## probe ok: refused: a name in Message
-  | error: commandgen: command vessel delete: Confirm.Message: {idd} names no argument, input field or value of the command; it would print as typed ⏎(no newline)
+  | error: commandgen: command vessel delete: Confirm.Message: {idd} names no argument, input field with a flag, or value of the command; it would print as typed ⏎(no newline)
 
 ## probe ok: refused: an unknown kind of format
   | error: commandgen: Output.Formats.n.Kind: "zork" is not one of json, yaml, table, keyvalue, lines, template, go ⏎(no newline)

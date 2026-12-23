@@ -103,6 +103,21 @@ func (l *List) fieldAt(typ, path string) *InputField {
 	return f
 }
 
+// unflagged is the input object argument and the path in it that name, a
+// field's path with or without the argument ("spec.ports", "ports"), means
+// for a field the command has no flag for; "" when it means none.
+func (l *List) unflagged(c *Command, name string) (arg, field string) {
+	for _, a := range c.Args {
+		if a.Kind != ArgObject || a.Field != "" {
+			continue
+		}
+		if path := strings.TrimPrefix(name, a.Var+"."); l.fieldAt(a.Type, path) != nil {
+			return a.Var, path
+		}
+	}
+	return "", ""
+}
+
 // NamedType is the type name of a GraphQL type: "ShelfInput" of
 // "[ShelfInput!]!".
 func NamedType(typ string) string { return strings.Trim(typ, "[]!") }

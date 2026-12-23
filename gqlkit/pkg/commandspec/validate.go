@@ -353,9 +353,15 @@ func (ck *checker) confirmMessage(key string, c *Command) {
 	}
 	names := ConfirmNames(ck.list, c)
 	for _, m := range Placeholder.FindAllString(c.Confirm.Message, -1) {
-		if name := m[1 : len(m)-1]; !names[name] {
-			ck.bad("%s: Confirm.Message: {%s} names no argument, input field or value of the command; it would print as typed", key, name)
+		name := m[1 : len(m)-1]
+		if names[name] {
+			continue
 		}
+		if arg, field := ck.list.unflagged(c, name); arg != "" {
+			ck.bad("%s: Confirm.Message: {%s}: %s.%s is an input field with no flag of its own, which the question cannot show; {%s} shows the whole object", key, name, arg, field, arg)
+			continue
+		}
+		ck.bad("%s: Confirm.Message: {%s} names no argument, input field with a flag, or value of the command; it would print as typed", key, name)
 	}
 }
 
@@ -386,6 +392,10 @@ func (ck *checker) confirmReads(key string, c *Command) {
 	a := c.MatchArg()
 	switch {
 	case a == nil:
+		if arg, field := ck.list.unflagged(c, c.Confirm.Match); arg != "" {
+			ck.bad("%s: %s.%s is an input field with no flag of its own, which cannot be typed back", key, arg, field)
+			return
+		}
 		ck.bad("%s: %s", key, c.NoArg(c.Confirm.Match))
 	case a.Secret:
 		ck.bad("%s: argument %s is secret; typing it back would show it", key, a.Name)
