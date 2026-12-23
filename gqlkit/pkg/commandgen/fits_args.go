@@ -42,11 +42,15 @@ func (g *generator) documentFits(c *commandspec.Command) []error {
 			errs = append(errs, misfit("Document", "it has no variable $%s, so what %s gives is never used; it has %s: add the variable, or take the argument out of Args", a.Var, way, someNames(has)))
 		}
 		sent[a.Var] = true
+		errs = append(errs, g.fieldFits(op, a)...)
 	}
 	for _, v := range op.VariableDefinitions {
 		if v.Type.NonNull && v.DefaultValue == nil && !sent[v.Variable] {
 			errs = append(errs, misfit("Document", "it needs $%s, which no argument sends (an argument's Var names it)", v.Variable))
 		}
+	}
+	if c.Kind != commandspec.KindCustom && c.Kind != string(op.Operation) {
+		errs = append(errs, softError{misfit("Kind", "%s, and the document is a %s", c.Kind, op.Operation), "what a run does with an empty answer goes by Kind"})
 	}
 	fields := fieldsUnder(op.SelectionSet)
 	switch root := fields[c.Field]; {
@@ -62,6 +66,35 @@ func (g *generator) documentFits(c *commandspec.Command) []error {
 		return softened(errs, "a before hook must change the document or the variables")
 	}
 	return errs
+}
+
+// fieldFits checks that an argument's Field is a path the input object of
+// its variable has.
+func (g *generator) fieldFits(op *ast.OperationDefinition, a *commandspec.Arg) []error {
+	v := op.VariableDefinitions.ForName(a.Var)
+	if v == nil || a.Field == "" {
+		return nil
+	}
+	t := v.Type
+	for _, name := range strings.Split(a.Field, ".") {
+		def := g.schema.Types[t.Name()]
+		if def == nil || def.Kind == ast.Scalar && !def.BuiltIn {
+			return nil // a custom scalar may hold any object
+		}
+		if def.Kind != ast.InputObject {
+			return one(inside("argument "+a.Name+": ", misfit("Field", "%q: %s is no input object", a.Field, t.Name())))
+		}
+		f := def.Fields.ForName(name)
+		if f == nil {
+			var has []string
+			for _, f := range def.Fields {
+				has = append(has, f.Name)
+			}
+			return one(inside("argument "+a.Name+": ", misfit("Field", "%q: %s has no field %q; it has %s", a.Field, t.Name(), name, someNames(has))))
+		}
+		t = f.Type
+	}
+	return nil
 }
 
 // levelsText says how many list levels a type has.

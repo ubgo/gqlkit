@@ -65,6 +65,9 @@ func (g *generator) pagingFits(c *commandspec.Command) []error {
 			errs = append(errs, &fitError{part.name, part.text, v.what() + ", not " + part.says})
 		}
 	}
+	if p.Start != nil && *p.Start < 0 {
+		errs = append(errs, misfit("Paging.Start", "%d; the first page is 0 or more", *p.Start))
+	}
 	if p.Max < 0 {
 		errs = append(errs, misfit("Paging.Max", "%d; it must be 0 (no known limit) or more", p.Max))
 	}

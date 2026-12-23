@@ -91,6 +91,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `Agents.LlmsTxt` with the name of another generated file (`commands_gen.go`, or a file of `Templates`) or ending in `.go` fails generation; the page used to be written over the code and the package no longer compiled.
 - A Go keyword as `Config.Package`, as the last folder of `Output` or as `m.Package` gets one line naming the setting, instead of the whole generated file; Go a template wrote that does not parse is shown around its first bad line.
 - `Templates` refuses what did nothing without a word: a block that is no built-in one, no file name and called by no template (`{{define "heder"}}`), an empty block over a built-in one (write `{{""}}` in it for no text) and text outside a block.
+- A hook that sets an argument's `Field` to one its input object lacks, or a first page (`Paging.Start`) below 0, is refused at generation; a command whose `Kind` is not its document's operation gets a note in the summary, since a run reads an empty answer by it.
 
 ## [0.14.4] — 2026-12-23
 
