@@ -379,6 +379,9 @@ func (inv *invocation) treeFlags(cc *cobra.Command) []any {
 		if pf.DefValue != "" && pf.DefValue != "false" && pf.DefValue != "[]" {
 			f.Set("default", pf.DefValue)
 		}
+		if flagRequired(pf) {
+			f.Set("required", true)
+		}
 		if pf.Hidden {
 			f.Set("hidden", true)
 		}

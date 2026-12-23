@@ -335,6 +335,11 @@ func (a *App) Run(args []string) int {
 		// is wrong without it.
 		err = argsFailure(cmd, err)
 	}
+	if !isOurs(err) {
+		if broken := flagRuleFailure(cmd, err); broken != nil {
+			err = broken
+		}
+	}
 	if failed != nil && !isOurs(err) && errors.Is(err, failed) {
 		err = inv.outputFailed(err)
 	}

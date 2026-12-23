@@ -302,7 +302,7 @@ true
 ```
 <!-- /ds:block hash=721938 -->
 
-A wrapper that returns `nil, nil` prints nothing. Set `res.Raw`, or return `&commands.Result{Raw: ...}`, to print that, masked by field name. Paged items print one per line in a pipe.
+A wrapper that returns `nil, nil` prints nothing. Set `res.Raw`, or return `&commands.Result{Raw: ...}`, to print that, masked by field name. In a pipe, paged items print one a line.
 
 ## Hooks
 
@@ -417,7 +417,7 @@ $ widgets widget list
 ```
 <!-- /ds:block hash=e54450 -->
 
-Decoding into `any` sorts keys (`color` first); a struct does not.
+Decoding into `any` sorts keys; a struct does not.
 
 A field added under a secret field's name is masked; a secret moved to another name shows. Text replacing an object with secrets is refused (`hook_failed`).
 
