@@ -3,8 +3,11 @@ package commandgen
 import (
 	"bytes"
 	"embed"
+	"errors"
 	"fmt"
 	"go/format"
+	"go/scanner"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strconv"
@@ -40,10 +43,8 @@ func render(m *Model, extra []string, flags commandspec.LlmsOptions) (map[string
 	if _, err := t.ParseFS(templateFS, "template/*.tmpl"); err != nil {
 		return nil, fmt.Errorf("built-in templates: %w", err)
 	}
-	for i, text := range extra {
-		if _, err := t.Parse(text); err != nil {
-			return nil, fmt.Errorf("Templates text %d: %w", i+1, err)
-		}
+	if err := addTemplates(t, extra); err != nil {
+		return nil, err
 	}
 	files := map[string][]byte{}
 	// In name order, so a failure names the same template on every run.
@@ -65,7 +66,7 @@ func render(m *Model, extra []string, flags commandspec.LlmsOptions) (map[string
 		if strings.HasSuffix(name, ".go") {
 			src, err := format.Source(out)
 			if err != nil {
-				return nil, fmt.Errorf("template %s wrote Go that does not parse: %w\n%s", name, err, numbered(out))
+				return nil, fmt.Errorf("template %s wrote Go that does not parse: %w\n%s", name, err, linesAround(out, err))
 			}
 			if !bytes.HasPrefix(src, []byte(GeneratedHeader)) {
 				return nil, fmt.Errorf("template %s: a generated Go file must start with %q", name, GeneratedHeader)
@@ -75,7 +76,7 @@ func render(m *Model, extra []string, flags commandspec.LlmsOptions) (map[string
 		files[name] = out
 	}
 	if m.App.Name != "" && m.Agents.LlmsTxt != nil && *m.Agents.LlmsTxt != "" {
-		if err := plainFileName(*m.Agents.LlmsTxt); err != nil {
+		if err := llmsFileName(*m.Agents.LlmsTxt, files); err != nil {
 			return nil, fmt.Errorf("Agents.LlmsTxt %q: %w", *m.Agents.LlmsTxt, err)
 		}
 		flags.Gaps = commandspec.ListFlagGaps(m.List, flags.Flags, flags.ClashPrefix)
@@ -107,13 +108,40 @@ func plainFileName(name string) error {
 	return nil
 }
 
-// numbered prefixes each line with its number, for a parse error.
-func numbered(b []byte) string {
-	lines := strings.Split(string(b), "\n")
-	for i, l := range lines {
-		lines[i] = fmt.Sprintf("%4d  %s", i+1, l)
+// llmsFileName checks the agent page's file name: a plain one, no Go file,
+// and none the generator writes something else to (whatever the case of its
+// letters, since some file systems do not tell them apart).
+func llmsFileName(name string, files map[string][]byte) error {
+	if err := plainFileName(name); err != nil {
+		return err
 	}
-	return strings.Join(lines, "\n")
+	for _, other := range sortedKeys(files) {
+		if strings.EqualFold(name, other) {
+			return fmt.Errorf("%s is written there too; name another file", other)
+		}
+	}
+	if strings.EqualFold(filepath.Ext(name), ".go") {
+		return errors.New("the page is Markdown, not Go")
+	}
+	return nil
+}
+
+// linesAround are the lines of generated Go around the first one its parse
+// error names, numbered.
+func linesAround(src []byte, err error) string {
+	const near = 3
+	at := 1
+	var list scanner.ErrorList
+	if errors.As(err, &list) && len(list) > 0 {
+		at = list[0].Pos.Line
+	}
+	var out []string
+	for i, l := range strings.Split(string(src), "\n") {
+		if n := i + 1; n >= at-near && n <= at+near {
+			out = append(out, fmt.Sprintf("%4d  %s", n, l))
+		}
+	}
+	return strings.Join(out, "\n")
 }
 
 // field renders "Name: <literal>,\n", or "" for a zero value.

@@ -25,6 +25,7 @@ package commandgen
 import (
 	"errors"
 	"fmt"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -178,7 +179,8 @@ func Hook(f func(m *Model) error) Option {
 // {{define "name"}} of a built-in block (header, list, settings, command,
 // arg) replaces it; a define whose name is a file name ("extra_gen.go") is
 // rendered with the Model and written to Output as that file (gofmt'd when
-// it ends in .go).
+// it ends in .go). A define that is neither, and that no template calls,
+// fails Generate.
 func Templates(texts ...string) Option {
 	return func(o *options) { o.templates = append(o.templates, texts...) }
 }
@@ -256,7 +258,7 @@ func build(cfg Config, opts []Option) (*Result, error) {
 	if pkg == "" {
 		pkg = filepath.Base(cfg.Output)
 	}
-	if pkg == "" || pkg == "." || pkg == string(filepath.Separator) || strings.ContainsAny(pkg, " -.") {
+	if !isPackageName(pkg) {
 		return nil, fmt.Errorf("Config.Package %q is not a Go package name; set it", pkg)
 	}
 	for k, kind := range cfg.Scalars {
@@ -285,12 +287,19 @@ func build(cfg Config, opts []Option) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	if !isPackageName(m.Package) {
+		return nil, fmt.Errorf("Model.Package %q is not a Go package name", m.Package)
+	}
 	files, err := render(m, o.templates, commandspec.LlmsOptions{Flags: cfg.Flags, ClashPrefix: cfg.ClashPrefix})
 	if err != nil {
 		return nil, err
 	}
 	return &Result{Model: m, Files: files, Summary: g.summary}, nil
 }
+
+// isPackageName is whether Go takes name as a package's: an identifier
+// (not cmd-list), no keyword (func) and not "_".
+func isPackageName(name string) bool { return token.IsIdentifier(name) && name != "_" }
 
 // checkScalars refuses a Config.Scalars entry that names no scalar of the
 // schema: its kind would apply to nothing, without a word. An enum may be

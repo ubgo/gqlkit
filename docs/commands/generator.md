@@ -74,7 +74,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 |---|---|---|---|
 | `Schema` | `[]string` | required | SDL files, as doublestar globs (`schema/**/*.graphql`), relative to the current folder (the shaping example: `shape.Config(".")` in `go run ./gen`, `shape.Config("..")` in its test). A glob that matches nothing fails. |
 | `Output` | `string` | required | Folder the files are written to. |
-| `Package` | `string` | base name of `Output` | Go package name of the generated code; an `Output` such as `cmd-list` fails until it is set. |
+| `Package` | `string` | base name of `Output` | Go package name of the generated code; needed when `Output` is no such name (`cmd-list`). |
 | `Scalars` | `map[string]string` | `{}` | Flag kind per custom scalar: one of `commandspec.ScalarKinds` (`ArgString`, `ArgInt`, `ArgFloat`, `ArgBool`, `ArgTime`, `ArgDate`, `ArgJSON`). `ArgInt` takes any whole number, `ArgTime` RFC 3339, `ArgDate` a day: `{"Date": commandspec.ArgDate}` ([time or date](../choosing/commands-time-arguments.md)). Any other is a string flag; a name the schema lacks fails. |
 | `Naming` | `commandgen.Naming` | kebab case | How names become command and flag names. |
 | `InputObjects` | `commandgen.InputObjects` | one flag per field | How input-object arguments become flags. `Naming` and `InputObjects` act before the first hook, so a hook that wants other flag names sets `Arg.Flag`. |
@@ -256,7 +256,7 @@ The rest of `commandspec.List`, every default filled in before the hooks run.
 | `Errors` | code path `.extensions.code`, HTTP statuses mapped | See [errors](#errors). |
 | `Hooks.Before`, `Hooks.After` | none | [Runner hooks](runner.md#hooks) per command. |
 | `Agents.Describe` | true | Mount `describe`. |
-| `Agents.LlmsTxt` | `llms.txt` | The generated agent page's file name; `""` writes no file. `describe --llms` stays (it is part of `describe`; `Agents.Describe` turns that off). |
+| `Agents.LlmsTxt` | `llms.txt` | The generated agent page's file name (one nothing else is written to); `""` writes no file. `describe --llms` stays while `Agents.Describe` is on. |
 | `Agents.RawAPI` | true | Mount `api graphql`. |
 | `Values`, `Arguments` | none | See [values and lookups](#values-and-lookups). |
 
@@ -333,7 +333,7 @@ The code is rendered with `text/template` from the built-in `template/commands.t
 
 Templates also have `lit` (any value as a Go literal), `field "Name" .Value` (`Name: <literal>,`, nothing for a zero value) and `fieldAny`.
 
-A template that fails, or writes Go that does not parse, fails generation.
+A failing template, any other block no template calls, text outside a block and Go that does not parse fail generation.
 
 ## The generated code
 

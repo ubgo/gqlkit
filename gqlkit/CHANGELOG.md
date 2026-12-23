@@ -87,6 +87,9 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - An app that gives a command an alias in another group or of two words (`"berth ship"`), or a group an alias of two words, is told so at generation; help, `describe` and `llms.txt` used to advertise a name that did not run. An alias is one word in the command's own group (the full path of that group may stand before it).
 - A hook that names a command like a group of generated commands (`m.Rename("login", "vessel")` beside `vessel get`) fails generation as the guide says ("is also the group of"). The generated commands used to be left behind it, unreachable, or renamed out of the group; name them or the command apart.
 - Names nobody can type are refused at generation: a command, alias, group or format name that is empty, starts with a dash or holds a blank, a control character or a sign a shell reads for itself, and a short form that is a dash, a blank or a control character. So are a short form without its flag, a negative column `Width`, `Arg.Global` other than `limit`, and `Mode: add` on a generated command, whose arguments were dropped (use `replace` or `wrap`).
+- `Agents.LlmsTxt` with the name of another generated file (`commands_gen.go`, or a file of `Templates`) or ending in `.go` fails generation; the page used to be written over the code and the package no longer compiled.
+- A Go keyword as `Config.Package`, as the last folder of `Output` or as `m.Package` gets one line naming the setting, instead of the whole generated file; Go a template wrote that does not parse is shown around its first bad line.
+- `Templates` refuses what did nothing without a word: a block that is no built-in one, no file name and called by no template (`{{define "heder"}}`), an empty block over a built-in one (write `{{""}}` in it for no text) and text outside a block.
 
 ## [0.14.4] — 2026-12-23
 
