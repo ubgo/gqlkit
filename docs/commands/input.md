@@ -24,6 +24,8 @@ $ shop tag vip --replace -- p1 merge
 
 The last line tags a product whose id is `merge`. Any other word after a switch is an ordinary word (`--replace p1`).
 
+A flag that takes one value is given once; twice is refused, since only the last would count. A switch given twice with the same value is taken, with two values (`--all --all=false`) refused. A list flag repeats, once per item.
+
 ## Numbers
 
 A number is sent with every digit that was typed. The forms people write that JSON does not know are sent as the number they mean:

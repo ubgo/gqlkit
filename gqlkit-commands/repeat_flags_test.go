@@ -52,8 +52,13 @@ func TestSingleValueFlagsRefuseASecondValue(t *testing.T) {
 			path := strings.Fields(cc.CommandPath())[1:]
 			cc.LocalFlags().VisitAll(func(f *pflag.Flag) {
 				typ := f.Value.Type()
-				if f.Name == "help" || app.Lookup(f.Name) != nil || f.NoOptDefVal != "" || typ == "bool" {
-					return // a switch, or the app's own
+				if f.Name == "help" || app.Lookup(f.Name) != nil {
+					return // cobra's, or the app's own
+				}
+				if typ == "bool" {
+					switchTwice(t, lists[name], path, f)
+					kinds[typ] = true
+					return
 				}
 				list := strings.HasSuffix(typ, "Array") || strings.HasSuffix(typ, "Slice")
 				args := append(append([]string{}, path...), "--"+f.Name+"=1", "--"+f.Name+"=2")
@@ -70,7 +75,7 @@ func TestSingleValueFlagsRefuseASecondValue(t *testing.T) {
 		})
 	}
 	// The walk met every kind of flag that takes a value.
-	for _, k := range []string{"string", commandspec.ArgInt, commandspec.ArgFloat, "stringArray"} {
+	for _, k := range []string{"string", commandspec.ArgInt, commandspec.ArgFloat, "stringArray", "bool"} {
 		if !kinds[k] {
 			t.Errorf("no flag of type %s was walked (walked %v)", k, kinds)
 		}
@@ -82,6 +87,39 @@ func TestSingleValueFlagsRefuseASecondValue(t *testing.T) {
 	// A typed-back confirmation given twice never runs.
 	if code, stderr := runRepeat(t, lists["confirm"], []string{"item", "remove", "w1", "--confirm", "w2", "--confirm", "w1"}); code != commandspec.ExitUsage {
 		t.Errorf("--confirm twice: exit %d: %s", code, stderr)
+	}
+}
+
+// switchTwice (F58, blind test 5): a switch given twice with two values
+// kept the last silently (--b=false --b=true, --b --b=false); it is
+// refused as any one-value flag is. Given twice with one value it says
+// the same thing twice, and is taken.
+func switchTwice(t *testing.T, list []byte, path []string, f *pflag.Flag) {
+	t.Helper()
+	names := []string{"--" + f.Name}
+	if f.Shorthand != "" {
+		names = append(names, "-"+f.Shorthand)
+	}
+	for _, n := range names {
+		for _, tc := range []struct {
+			args  []string
+			twice bool
+		}{
+			{[]string{n, "--" + f.Name + "=false"}, true},
+			{[]string{n + "=false", "--" + f.Name}, true},
+			{[]string{n + "=true", n + "=false"}, true},
+			{[]string{n, n, n + "=0"}, true},
+			{[]string{n, "--" + f.Name}, false},
+			{[]string{n + "=1", "--" + f.Name + "=true"}, false},
+			{[]string{n + "=false", n + "=F"}, false},
+		} {
+			args := append(append([]string{}, path...), tc.args...)
+			code, stderr := runRepeat(t, list, args)
+			twice := strings.Contains(stderr, "is given twice")
+			if twice != tc.twice || tc.twice && code != commandspec.ExitUsage {
+				t.Errorf("%q: exit %d, given twice %v, want %v: %s", args, code, twice, tc.twice, stderr)
+			}
+		}
 	}
 }
 

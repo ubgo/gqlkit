@@ -5,6 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // The input stage's reading of the command line itself (see instage.go
@@ -30,6 +31,13 @@ func (inv *invocation) admitSwitchWords(cc *cobra.Command) error {
 		}
 	}
 	return nil
+}
+
+// sameSwitch reports whether two texts give a switch the same value.
+func sameSwitch(x, y string) bool {
+	a, aOK := wordAs(commandspec.ArgBool, x)
+	b, bOK := wordAs(commandspec.ArgBool, y)
+	return aOK && bOK && a == b
 }
 
 // boolType is pflag's type name of a switch.
