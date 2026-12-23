@@ -188,12 +188,14 @@ type Arg struct {
 	// this flag or its field flags; the generator sets it only when no
 	// required field flag already makes that so.
 	Required bool `json:"required,omitempty"`
-	// Needs are the required fields of an input-object argument (dotted,
-	// from the argument: "parts", "owner.name") that no flag of their own
-	// gives: objects, lists of objects, fields deeper than
-	// Config.InputObjects.Flatten. Only the JSON of this argument's flag
-	// gives them; the runner refuses a call that sends the object without
-	// one (exit 2), and help, describe and llms.txt name them.
+	// Needs are the required fields of an input-object argument that no
+	// flag of their own gives, as paths from the argument, dotted, with []
+	// for each list level ("parts", "owner.name", "phones[].number"):
+	// objects, lists of objects, fields deeper than
+	// Config.InputObjects.Flatten, fields of list items and of optional
+	// objects. A path is checked wherever its parent is sent (each item of
+	// a list); the runner refuses a call that lacks one (exit 2), and help,
+	// describe and llms.txt name them.
 	Needs []string `json:"needs,omitempty"`
 	// Default is a plain JSON value: string, float64, bool, []any,
 	// map[string]any, or int64 for a whole number a float64 would round.

@@ -119,7 +119,7 @@ Create a widget
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
 - `--tags` list of string
 - `--meta` JSON, @file or -
-- `--input-json` JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input-json` must hold parts[].label, JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 ### `shapes widget delete`
 
@@ -165,7 +165,7 @@ Update a widget
 - `--visibility` enum, one of PUBLIC|PRIVATE|HIDDEN
 - `--tags` list of string
 - `--meta` JSON, @file or -
-- `--input-json` JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input-json` must hold parts[].label, JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 ## Output
 

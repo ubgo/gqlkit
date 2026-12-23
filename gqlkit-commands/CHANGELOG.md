@@ -30,6 +30,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A bare group takes its list command's own flags; a group of only hidden commands is hidden; `help <unknown>` is exit 2 with the JSON error line.
 - `--all --dry-run` shows the first page's real variables; `Ctx.Call` of a replaced command pages and limits; a wrapper sees the items under `--all`; after hooks see the variables that were sent.
 - `Mount` refuses flag settings that cannot be mounted as written, and a page-size argument filled by `--limit` where that flag is off.
+- A required field inside list items of an input object (`phones[].number`) or under an optional object it is given is checked before sending (exit 2), naming the item (`input.phones[1].number`) and the flags that give it; it was sent and the server refused it.
 
 ## [0.1.2] — 2026-12-23
 

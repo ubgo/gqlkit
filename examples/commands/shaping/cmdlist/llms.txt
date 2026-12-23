@@ -62,7 +62,7 @@ Create a widget.
 - `--price_cents` int, required: Price in cents.
 - `--width` int: Width in millimetres.
 - `--height` int: Height in millimetres.
-- `--input_json` JSON, @file or -: The whole WidgetInput; field flags override its fields
+- `--input_json` must hold size.height, size.width, JSON, @file or -: The whole WidgetInput; field flags override its fields
 
 ### `shop widget delete ID`
 

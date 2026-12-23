@@ -27,6 +27,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 ### Fixed
 - `pkg/commandgen`: `Arg.Needs` and the secret-field hints stop at 64 paths, so input objects that reach one type twice, nested deep, no longer run generation out of memory.
 - `pkg/commandgen`: the generated code now writes every field of the list; a test fails when a field of `List`, `Command` or `Arg` is missing from the template.
+- `pkg/commandgen`: `Arg.Needs` lists the required fields at every depth: inside list items (`phones[].number`, a list inside an item, lists of lists) and under an optional object (checked only where the object is sent, with its field flags too); before, list items and optional objects were not walked, so a create without a required field of an item was sent and refused by the server. The walk stays bounded (64 paths, 1024 objects).
 
 ## [0.14.4] — 2026-12-23
 

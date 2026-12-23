@@ -88,7 +88,7 @@ Nothing is switched on from names: a `delete` mutation is not confirmed, a `pass
 
 | `InputObjects` field | Default | Meaning |
 |---|---|---|
-| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects and lists of objects go through the whole-object flag, and the required ones among them are checked before sending (`Arg.Needs`). `commandspec.Ptr(0)` leaves only that flag. |
+| `Flatten *int` | 1 | How many levels get a flag per field; deeper objects and lists of objects go through the whole-object flag, and their required fields, in list items too, are checked before sending (`Arg.Needs`). `commandspec.Ptr(0)` leaves only that flag. |
 | `Prefix bool` | false | Put the argument's name before every field's flag (`--input-title`). Without it a field has the prefix only where its flag would clash. |
 | `WholeFlag string` | `<arg>-json` | The flag that takes the whole object as JSON; `<arg>` is the argument's flag name. |
 
@@ -210,7 +210,7 @@ Every field is written into the generated code.
 | `Var`, `Field` | the variable and the input field path | Where the value goes. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | How the flag is parsed: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
 | `Required` | non-null with no default | Missing: exit 2. Help says "required" only when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`) it means the object must be sent, by that flag or its field flags ("required: this flag or its field flags"); it is set only when no required field flag already says so. |
-| `Needs` | the required fields no flag of their own gives | On a whole-object or JSON argument: dotted field paths (`parts`, `owner.name`) that are objects, lists of objects or deeper than `Flatten`. A call that sends the object without one is refused with exit 2 before anything is sent, naming the field and the flag (`needs input.parts: give it in --input-json`); help, `describe --json` (`needs`) and `llms.txt` say "must hold ...", and the summary notes them per command. At most 64 paths: input types that reach one type twice nest into more, and the server checks the rest. |
+| `Needs` | the required fields no flag of their own gives | On a whole-object or JSON argument: paths with `[]` per list level (`parts`, `owner.name`, `phones[].number`), at every depth, in list items and optional objects too. Each is checked wherever its parent is sent (every list item). A call lacking one is refused with exit 2 before sending, naming where and the flag (`needs input.phones[1].number: give it in --input-json`); help, `describe --json` (`needs`) and `llms.txt` say "must hold ...". A type inside itself is checked once; past 64 paths the server checks the rest. |
 | `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`). A default on a `Required` argument is always sent. |
 | `Choices` | enum values | Allowed values. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` means no flag. |
@@ -402,7 +402,7 @@ $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
 80:				NoFlags: []string{"jq", "json"},
 89:				Hidden:   true,
 125:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-249:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
+250:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
 ```
 
 Every setting a hook made is a plain field in the generated code, and a Go function (`shape.ForcedDelete`) is a reference the generated file imports. `go run ./gen -bare` prints the summary of the config alone, before any hook.

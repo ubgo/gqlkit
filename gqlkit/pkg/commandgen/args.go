@@ -197,43 +197,50 @@ func (g *generator) secretObjects(c *commandspec.Command) {
 }
 
 // neededFields are the required fields of an input object that no flag of
-// their own gives (Arg.Needs), as dotted paths under prefix: an object or
-// a list of objects, or any field below the flattened levels (a scalar at
-// level <= flagLevels has its own flag). A required object is walked for
-// its own required fields; an optional one is not (it need not be sent),
-// nor a list (its items are the server's to check). seen stops a type
-// that holds itself; left caps the paths (maxInputPaths).
-func (g *generator) neededFields(def *ast.Definition, prefix string, level, flagLevels int, seen map[string]bool, left *int) []string {
-	if seen[def.Name] || *left <= 0 {
+// their own gives (Arg.Needs), as paths under prefix: dotted, with [] for
+// each list level (phones[].number). An object or a list of objects is
+// listed when it is required and walked for its own required fields; a
+// field under an optional object or a list item is listed too, checked
+// wherever its parent is sent. A scalar at level <= flagLevels has its own
+// flag, marked required, unless an optional object or a list is above it
+// (optional). seen stops a type that holds itself; w caps the paths
+// (maxInputPaths) and the walk (maxInputVisits).
+func (g *generator) neededFields(def *ast.Definition, prefix string, level, flagLevels int, optional bool, seen map[string]bool, w *needsWalk) []string {
+	if seen[def.Name] || w.left <= 0 || w.visits <= 0 {
 		return nil
 	}
+	w.visits--
 	seen[def.Name] = true
 	defer delete(seen, def.Name)
 	var out []string
 	for _, fl := range def.Fields {
-		if !fl.Type.NonNull || fl.DefaultValue != nil {
-			continue
+		if w.left <= 0 {
+			break
 		}
 		p := fl.Name
 		if prefix != "" {
 			p = prefix + "." + fl.Name
 		}
-		if *left <= 0 {
-			break
-		}
+		required := fl.Type.NonNull && fl.DefaultValue == nil
 		fd := g.schema.Types[fl.Type.Name()]
 		object := fd != nil && fd.Kind == ast.InputObject
 		switch {
-		case !object && level <= flagLevels:
+		case !object && !required:
+		case !object && level <= flagLevels && !optional:
 			// Its own flag gives it, marked required.
-		case object && fl.Type.Elem == nil:
-			// The object has no flag (its fields may, when flattened).
+		case !object:
 			out = append(out, p)
-			*left--
-			out = append(out, g.neededFields(fd, p, level+1, flagLevels, seen, left)...)
+			w.left--
 		default:
-			out = append(out, p)
-			*left--
+			if required {
+				out = append(out, p)
+				w.left--
+			}
+			lists := 0
+			for t := fl.Type; t.Elem != nil; t = t.Elem {
+				lists++
+			}
+			out = append(out, g.neededFields(fd, p+strings.Repeat("[]", lists), level+1, flagLevels, optional || !required || lists > 0, seen, w)...)
 		}
 	}
 	slices.Sort(out)
@@ -433,8 +440,15 @@ func (g *generator) customScalar(def *ast.Definition) {
 // checks the rest, and the hints stop.
 const maxInputPaths = 64
 
+// maxInputVisits caps the objects the Arg.Needs walk enters: optional
+// objects that reach one type twice add no path of their own, so the path
+// cap alone would not stop them.
+const maxInputVisits = 1024
+
+// needsWalk is what an Arg.Needs walk has left.
+type needsWalk struct{ left, visits int }
+
 // needs is Arg.Needs of an input object, at most maxInputPaths paths.
 func (g *generator) needs(def *ast.Definition, flagLevels int) []string {
-	left := maxInputPaths
-	return g.neededFields(def, "", 1, flagLevels, map[string]bool{}, &left)
+	return g.neededFields(def, "", 1, flagLevels, false, map[string]bool{}, &needsWalk{maxInputPaths, maxInputVisits})
 }
