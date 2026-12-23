@@ -429,6 +429,11 @@ func docExits() []docExit {
 				return "", false, err
 			}
 		}, "var", "list"), claims: []docClaim{{"values.md", "got:** another is "}}},
+		{exit: commandspec.ExitUsage, run: docRun(func(m *commandgen.Model) {
+			m.Arguments = map[string]*commandspec.ListBinding{"found": {Resolve: &commandspec.Resolve{Query: "{ boxes { owner { name } } }", Pick: ".boxes[0].owner.name"}}}
+			a := m.Field("items").Arg("color")
+			a.Source, a.Flag = &commandspec.ArgSource{Resolve: "found"}, ""
+		}, nil, "", "items"), claims: []docClaim{{"values.md", "is 42 for an `Int`): "}}},
 		{exit: commandspec.ExitNotFound, run: shopRun(nil, "var", "list", "-e", "staging"), claims: []docClaim{
 			{"values.md", "A list lookup "}, {"values.md", "| `NotFound` | The "},
 		}},

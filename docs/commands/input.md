@@ -10,6 +10,7 @@ A `Ctx.Call` variable may be any Go value: a struct, a pointer, a named type, a 
 - [Numbers](#numbers)
 - [Text](#text)
 - [What the JSON of an input object holds](#what-the-json-of-an-input-object-holds)
+- [What a flag left out means](#what-a-flag-left-out-means)
 - [Secrets in a document](#secrets-in-a-document)
 - [Values the type does not take](#values-the-type-does-not-take)
 - [Related](#related)
@@ -25,7 +26,7 @@ $ acme todo get 1 --json true
 {"code":"usage","message":"--json takes no word after it: give --json=true, or put the word after -- if it is one of its own","exit":2}
 ```
 
-After `--` it is a word: `--replace -- p1 merge` passes `merge`. Any other word after a switch is an ordinary one (`--replace p1`).
+Write `--json=true`. After `--` it is a word: `--replace -- p1 merge` passes `merge`. Any other word after a switch is an ordinary one (`--replace p1`).
 
 A flag that takes one value is given once: a second is refused. A switch may come twice with one value, not with two (`--all --all=false`). A list flag repeats, once per item; [`Flags.Lists.Comma`](generator.md#list-wide-settings) says which split at commas too. An item that is JSON never splits (`--sizes '{"w":1,"h":2}'`).
 
@@ -48,7 +49,7 @@ A number is sent with every digit typed. Forms JSON lacks are sent as the number
 
 Text is sent byte for byte, a NUL and a byte order mark in it included; a secret read from stdin loses one last newline, a file argument none. Text that is not UTF-8 is refused from every source, since JSON cannot carry it; convert it first (`iconv -f latin1 -t utf-8`). A byte order mark before JSON is skipped. JSON from stdin whose first character starts none is refused there, the rest unread, also while the stream stays open.
 
-An enum value or a choice is taken in any case (`--role admin` is `ADMIN`), unless the app turned that off. Written exactly it is always that value; `Low`, where the enum has both `low` and `LOW`, is refused.
+An enum value or a choice is taken in any case (`--role admin` is `ADMIN`), unless the app turned that off. Written exactly it is that; `Low`, where the enum has both `low` and `LOW`, is refused.
 
 Reading stops at a limit, so `/dev/zero` cannot fill the memory: 4 MB (4194304 bytes) for a secret that is no JSON and a typed answer, 256 MB (268435456 bytes) for the rest. Longer input is exit 2.
 
@@ -56,9 +57,13 @@ Reading stops at a limit, so `/dev/zero` cannot fill the memory: 4 MB (4194304 b
 
 Help and `llms.txt` name, on the JSON's flag, the fields it must hold and the values of the enums in it that no other flag gives: `Color at style.color, other.color and 1 more: one of RED|BLUE`. A later flag with the same enum points there: `Color at cut: as --input-json`. At most 8 enums of a flag and 3 places of each are named: write the JSON from [`describe --json`](agents.md#discover-commands-with-describe), which has every field and value.
 
+## What a flag left out means
+
+The server applies the schema's defaults. Of `purge(opts: Opts = {days: 0})` with `days: Int = 30` in `Opts`, the first field flag drops the whole default object: `purge` uses days 0, `purge --force` 30. Help says so: `default 0, or 30 once another field of opts is given`, and `which any field flag replaces` on `--opts-json`. Without a default object, a field's default counts once its object is given.
+
 ## Secrets in a document
 
-A [secret argument](generator.md#argument-fields)'s value written into the text of a GraphQL document (in the argument, a field of its input object, or a variable's default) is refused in `api graphql --query`, as in `--var`: the command line is visible to other users and in the shell's history. Use a variable with `--var-stdin NAME`, or give the document with `--file`. A document from a file, stdin or your handler's `c.Query` is sent as it is; `--dry-run` and hooks without `NeedsSecrets` see each such value as `"[redacted]"`, and so any text in it that holds [a secret the run knows](../choosing/commands-secrets.md#what-a-hook-and-a-dry-run-hide).
+A [secret argument](generator.md#argument-fields)'s value written into the text of a GraphQL document (in the argument, a field of its input object, or a variable's default) is refused in `api graphql --query`, as in `--var`: others see the command line, and the shell keeps it. Use `--var-stdin NAME`, or give the document with `--file`. A document from a file, stdin or your handler's `c.Query` is sent as it is; `--dry-run` and hooks without `NeedsSecrets` see each such value as `"[redacted]"`, and so any text in it that holds [a secret the run knows](../choosing/commands-secrets.md#what-a-hook-and-a-dry-run-hide).
 
 ## Values the type does not take
 

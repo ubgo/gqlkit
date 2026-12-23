@@ -1,8 +1,8 @@
 # The runner in Go
 
-The `commands` package: mount the generated list, then extend it. A Go command gets the generated ones' `Send`, values, hooks, errors, formats and exit codes. A generator hook declares it, for help and `llms.txt`; start-up checks both agree.
+The `commands` package: mount the generated list, then extend it. A Go command gets the generated ones' `Send`, values, hooks, errors, formats and exit codes. A generator hook declares it for help and `llms.txt`; start-up compares both.
 
-Snippets are from [`examples/commands/custom`](../../examples/commands/custom) (`widgets`); outputs are its test files, [`tryit/`](../../examples/commands/custom/tryit). [Which extension point?](../choosing/commands-extension-point.md) compares them.
+Snippets: [`examples/commands/custom`](../../examples/commands/custom) (`widgets`); outputs: its test files, [`tryit/`](../../examples/commands/custom/tryit). [Which extension point?](../choosing/commands-extension-point.md) compares them.
 
 ## Contents
 
@@ -510,7 +510,7 @@ What a handler gets:
 | `c.DryRun() bool` | `--dry-run` was given. |
 | `c.IsTerminal() bool` | Stdin is a terminal. |
 | `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal (nothing typed, Ctrl-D: exit 2), else exit 2. |
-| `c.Confirm(msg) error` | A further question to the list's `Confirm`: `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming that flag. |
+| `c.Confirm(msg) error` | A further question to the list's `Confirm`: `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming that flag. Known secrets show `[redacted]`. |
 | `c.MaskSecrets() bool`, `c.Mask() string` | Whether [mask mode](agents.md#secrets) is on, and the text a masked value prints. |
 | `c.Now()` | The app's clock (`Options.Now` in tests). |
 

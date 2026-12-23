@@ -235,3 +235,21 @@ func TestChangesOfAWholeObject(t *testing.T) {
 		}
 	}
 }
+
+// Blind test 8, J19: a default object of an argument decides what its field
+// flags mean when they are left out, and Changes told the field's own only.
+func TestChangesOfADefaultObject(t *testing.T) {
+	t.Parallel()
+	const sdl = "input G { n: Int = 7 } input F { a: Int = 30 b: Int g: G%s } type Query { ok(f: F%s): Int }"
+	for _, tc := range []struct{ name, inner, own, inner2, own2, want string }{
+		{"the same", "", " = {a: 0}", "", " = {a: 0}", ""},
+		{"a default that says what the fields do", "", "", "", " = {a: 30}", "ok get: --f-json is {\"a\":30} when left out, was not sent"},
+		{"another field in it", "", " = {a: 0}", "", " = {a: 1}", "ok get: --a is 1 (30 once another field of f is given) when left out, was 0 (30 once another field of f is given)|ok get: --f-json is {\"a\":1} when left out, was {\"a\":0}"},
+		{"a default for a field with none", "", " = {}", "", " = {b: 2}", "ok get: --b is 2 (none once another field of f is given) when left out, was not sent|ok get: --f-json is {\"b\":2} when left out, was {}"},
+	} {
+		got := strings.Join(lines(t, fmt.Sprintf(sdl, tc.inner, tc.own), fmt.Sprintf(sdl, tc.inner2, tc.own2), nil, nil), "|")
+		if got != tc.want {
+			t.Errorf("%s:\n  %s\nwant\n  %s", tc.name, got, tc.want)
+		}
+	}
+}

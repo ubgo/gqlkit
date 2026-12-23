@@ -23,9 +23,6 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 		return asJSONText(v), nil
 	}
 	if s, ok := v.(string); ok {
-		if a.File {
-			return s, nil // a file argument's text, given as data, is the text
-		}
 		return inv.admitWord(a, s, label)
 	}
 	switch a.Kind {
@@ -81,6 +78,28 @@ func (inv *invocation) admitDataItem(a *commandspec.Arg, v any, label specText) 
 	}
 	return asJSONText(v), nil // a custom scalar's value: the server reads it
 }
+
+// pickedText is what a lookup found for a String as text: a number there
+// is as the server writes it, as a value's fallback gives it.
+func pickedText(a *commandspec.Arg, x any) any {
+	if takesJSON(a) || commandspec.NamedType(a.Type) != stringType {
+		return x
+	}
+	switch v := x.(type) {
+	case nil, map[string]any, bool:
+		return x
+	case []any:
+		out := make([]any, len(v))
+		for i := range v {
+			out[i] = pickedText(a, v[i])
+		}
+		return out
+	}
+	return textOf(x)
+}
+
+// stringType is GraphQL's String scalar.
+const stringType = "String"
 
 // The range of GraphQL's Int: a signed 32-bit whole number.
 const (

@@ -82,21 +82,27 @@ func CommandFormatFlag(l *List, c *Command) (FormatFlag, bool) {
 // choices (the values inside a list of lists: itemsNote), its default,
 // and how a file or JSON is given. The help and llms.txt print the same
 // notes.
-func ArgNotes(l *List, a *Arg) []string {
+func ArgNotes(l *List, a *Arg) []string { return CommandArgNotes(l, commandOf(l, a), a) }
+
+// CommandArgNotes is ArgNotes for a caller that knows the argument's
+// command, which a is (or is a copy of one) of: finding it for each flag of
+// a big list takes time.
+func CommandArgNotes(l *List, c *Command, a *Arg) []string {
 	var notes []string
 	if a.Secret {
 		notes = append(notes, "no value: pipe the "+StdinValue(a)+" on stdin")
 	}
-	notes = append(appendNotes(notes, requiredNotes(l, a)...), needsNotes(l, a)...)
+	notes = append(appendNotes(notes, requiredNotes(l, c, a)...), needsNotes(l, a)...)
+	defaults := LeftOut(l, c, a)
 	if a.Switch() && !a.Secret {
 		// A switch takes no word: the argument's choices, file and forms
 		// are not what the person gives.
-		return appendNotes(notes, switchNote(a), defaultNote(a))
+		return appendNotes(notes, switchNote(a, defaults), defaultNote(l, c, a, defaults))
 	}
 	if len(a.Choices) > 0 {
 		notes = append(notes, ChoicesNote(a.Choices))
 	}
-	notes = appendNotes(notes, itemsNote(a), defaultNote(a))
+	notes = appendNotes(notes, itemsNote(a), defaultNote(l, c, a, defaults))
 	if a.File {
 		notes = append(notes, "a file path, or - for stdin")
 	}
@@ -133,7 +139,7 @@ func itemsNote(a *Arg) string {
 
 // requiredNotes say when an argument must be given and by which ways:
 // none for one that never must and has one way.
-func requiredNotes(l *List, a *Arg) []string {
+func requiredNotes(l *List, c *Command, a *Arg) []string {
 	word := ""
 	if a.Positional > 0 && a.Flag != "" {
 		word = "the word " + EnvName(a.Name)
@@ -145,7 +151,7 @@ func requiredNotes(l *List, a *Arg) []string {
 	switch {
 	case needed && a.Secret:
 		return []string{"required without a terminal", "a terminal asks for it"}
-	case needed && a.Kind == ArgObject && HasFieldFlags(commandOf(l, a), a):
+	case needed && a.Kind == ArgObject && HasFieldFlags(c, a):
 		return []string{"required: this flag or its field flags"}
 	case needed && word != "":
 		return []string{"required: " + word + " or this flag"}

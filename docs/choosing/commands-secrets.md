@@ -52,11 +52,13 @@ For those, check `c.MaskSecrets()` and print `c.Mask()`, or print the `*Result`.
 
 ## What a hook and a dry run hide
 
-A handler may pass a secret on in an argument the schema does not mark: a token it read from one answer goes into the JSON of the next request. `--dry-run`, the confirmation question and a hook without `NeedsSecrets` show `[redacted]` for it all the same, as a value, in a longer text (`Bearer [redacted]`) or as a key (`[redacted:1]`). The server gets the request as it was given. They hide:
+A handler may pass a secret on in an argument the schema does not mark: a token it read from one answer goes into the JSON of the next request. `--dry-run`, the confirmation question and a hook without `NeedsSecrets` show `[redacted]` for it all the same: as a value, as a key (`[redacted:1]`), and for the whole text that holds it (`Bearer abc` becomes `[redacted]`, in the variables and in a string of the document), since what stands around a secret is often a part of it. A hook that reads that text, its scheme for one, needs `NeedsSecrets`. The server gets the request as it was given. They hide:
 
 - each argument marked secret, and what `c.ReadSecret` read;
 - what `commands.MarkSecret` named, and what a request of `HTTPSender` carried under a name that says so (`Authorization`, `X-Api-Key`, a `session` cookie, `?token=`). Another header's value (`X-Area: north-east`) is hidden in error lines only;
 - the secrets of earlier answers of the run, as far as [a handler's print](#what-a-handler-prints) knows them under any name.
+
+A question of the handler's own (`c.Confirm`, the prompt of `c.ReadSecret`) hides the same secrets, but only them, as [an error line finds them](#what-an-error-line-hides): `c.Confirm("Replace " + token + "?")` asks `Replace [redacted]?`. The text is yours, so name the thing by its id or name.
 
 A word typed on the command line stays readable, unless it is one of the first two. A before hook may move or copy what it sees: the real value goes wherever the mark stands, also in a longer text (a second secret is `[redacted:2]`). It may remove a secret; one it writes over, or a mark kept from another request, is exit 1, `hook_failed`, nothing sent. When a Go struct among the variables holds a secret, the hook sees it as the JSON it is sent as; one it leaves alone is sent as it was.
 

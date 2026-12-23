@@ -428,7 +428,7 @@ func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, 
 		}
 		return confirmRefused("%s cannot be typed (it holds a line break or a control character); pass %s with its value; %s", label, specText(flag), inv.unsent())
 	}
-	ans, err := inv.promptLine(msg + "\nType " + typed + " to confirm:")
+	ans, err := inv.promptLine(msg + "\nType " + inv.shownText(typed) + " to confirm:")
 	if err != nil {
 		return err
 	}
@@ -485,8 +485,8 @@ func (inv *invocation) askYes(msg string, noTTY *Error) error {
 // them, its defaults in place at every depth (asServed; with too many to
 // fill in, a condition that is not true asks too); the
 // text shows a secret as [redacted], since it goes to the terminal and
-// into a dry run, and a placeholder of an argument or value not given and
-// with no default as commandspec.NoValue.
+// into a dry run, and a placeholder of an argument or value that is null, or
+// not given and with no default, as commandspec.NoValue.
 func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string, bool, error) {
 	if c.Confirm == nil {
 		return "", false, nil
@@ -500,24 +500,17 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 		msg = "Run " + c.Name + "?"
 	}
 	vars = inv.shown(vars, cl.secretVars, nil)
-	all := map[string]any{}
-	for name := range commandspec.ConfirmNames(inv.list, c) {
-		all[name] = commandspec.NoValue
-	}
-	for k, v := range inv.shown(inv.valueVars(), nil, nil) {
-		all[k] = v
-	}
-	for _, a := range c.Args {
-		v, ok := getVar(vars, a)
-		if !ok {
-			continue
+	all, values := map[string]any{}, inv.shown(inv.valueVars(), nil, nil)
+	names, _ := commandspec.ConfirmNames(inv.list, c)
+	for name, a := range names {
+		v := values[name]
+		if a != nil {
+			v, _ = getVar(vars, a)
 		}
-		all[a.Name] = v
-		if a.Field == "" {
-			all[a.Var] = v
-		} else {
-			all[a.Field] = v
+		if v == nil {
+			v = commandspec.NoValue
 		}
+		all[name] = v
 	}
 	return fill(msg, all), true, nil
 }

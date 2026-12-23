@@ -206,12 +206,12 @@ func behaviour(m *commandgen.Model) error {
 | `Name` | the argument, or `input.title` for a field | Used by `c.Arg`, hooks and `--dry-run`. |
 | `Var`, `Field` | the variable and the input field path | Where it goes. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | Its kind: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
-| `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`): the object must be sent, by it or its field flags, unless a required field flag says so. |
-| `Needs` | the required fields no flag of their own gives | On an input object or list of them: paths at every depth, `[]` per list level (`phones[].number`; `[].sku` in a list argument). Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number`). Not an object a required field flag sends. At most 64 are named. |
-| `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how the innermost value is read. |
-| `Default`, `SendDefault` | the schema default, not sent | A hook's default is sent without the flag (`SendDefault`), read as its text (`7d` at each run, JSON for a JSON argument); one the flag refuses, or not UTF-8, fails generation. A `Required` argument's is always sent. Help shows both. |
+| `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`): it or its field flags must send the object, unless a required field flag does. |
+| `Needs` | the required fields no flag of their own gives | On an input object or list: paths at every depth, `[]` per list level (`phones[].number`; `[].sku` in a list argument). Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number`). Not an object a required field flag sends. At most 64. |
+| `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how an innermost value is read. |
+| `Default`, `SendDefault` | the schema default, not sent | A hook's default is sent without the flag (`SendDefault`), read as its text (`7d` at each run, JSON for a JSON argument); one the flag refuses, or not UTF-8, fails generation. A `Required` argument's is always sent. Help shows both, a field's [as its object's default gives it](input.md#what-a-flag-left-out-means). |
 | `Choices` | enum values | The only values taken, by every way in, a text's in any case. Not for a bool, JSON or a file. |
-| `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias. |
+| `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
 | `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a non-positional string, JSON, input object or list of them. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
 | `File` | false | Takes a path (`-`: stdin), sends the file's text. |
@@ -357,7 +357,7 @@ A problem fails `Generate`, naming the command:
 - flags: one a hook named that the command has (two the generator chose are renamed, with a note), a short form used twice, flagless or not one letter, `help` or `-h` taken;
 - positions: a gap, a positional or [flag-filled](values.md#pitfalls) secret;
 - documents: every one is valid; a command's answers its `Field`, takes the variable of each argument and needs no other;
-- arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`, `Default`) fits its type, as does a lookup's pick; `Field` names an input field; a required one can be given (unless `Hidden`);
+- arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`, `Default`) fits its type, as does a `Pick`; `Field` names an input field; a required one can be given (unless `Hidden`);
 - lookups: `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read; these and the arguments named are of the right kind;
 - what `Confirm.When` reads: a variable, input field or enum value the command lacks, or a comparison with another kind (keys jq builds are not checked);

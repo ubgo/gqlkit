@@ -464,7 +464,7 @@ The API's own arguments keep their flag names; the runner's becomes `--cli-<name
 
 - **The page style must know its end.** Name `HasNext`, `TotalPages` or `Limit`, or generation fails: `Page reports: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end`.
 - **Pages from 0 need `Start: commandspec.Ptr(0)`,** or page 0 is skipped.
-- **A server that silently sends fewer items than asked ends offset paging early** (and page with only `Limit`): one that caps 500 at 50 looks finished after one page. Set `Max`.
+- **A server that silently caps the page size ends offset paging early** (and page with only `Limit`): 50 of 500 looks final. Set `Max`.
 - **One `--limit` can be two things.** On `customer list`, `--limit 100` reads one page of 100. A size in an input object's JSON (`--page-json '{"limit":20}'`) or from `Ctx.CallAll` stays the page size; `--limit` is then only the stop.
 - **A failing page in a pipe leaves earlier pages printed.** Check the exit code.
 

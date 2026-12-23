@@ -1,6 +1,7 @@
 package commandspec
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -141,7 +142,7 @@ func ReadAge(s string) (time.Duration, bool) {
 // Choices, its Default where the runner sends it, and the Default of a
 // value that fills it. One that no run could send fails here, not on every
 // plain run of every person.
-func (ck *checker) literals(key string, a *Arg) {
+func (ck *checker) literals(key string, c *Command, a *Arg) {
 	if a.File && a.Kind == ArgEnum { // its Choices are the enum's, not the app's
 		ck.bad("%s: File: it sends the file's text, which an enum does not take", key)
 		return
@@ -169,12 +170,15 @@ func (ck *checker) literals(key string, a *Arg) {
 		leaf = a.Items
 	}
 	if a.SendDefault && a.Default != nil {
-		if why := ck.literal(a, leaf, typ, a.Default); why != "" {
+		if why := cmp.Or(ck.literal(a, leaf, typ, a.Default), ck.filesOf(c, a, a.Default)); why != "" {
 			ck.bad("%s: Default %s", key, why)
 		}
 	}
 	if s := a.Source; s != nil && ck.list.Values[s.Value] != nil && ck.list.Values[s.Value].Default != nil {
-		if why := ck.valueText(a, *ck.list.Values[s.Value].Default); why != "" {
+		text := *ck.list.Values[s.Value].Default
+		var v any
+		_ = json.Unmarshal([]byte(text), &v) // a text that is not JSON holds no field
+		if why := cmp.Or(ck.valueText(a, text), ck.filesOf(c, a, v)); why != "" {
 			ck.bad("Values[%q].Default %s (it fills %s)", s.Value, why, key)
 		}
 	}
@@ -234,7 +238,9 @@ func (ck *checker) word(a *Arg, s string) string {
 		shown = ""
 	}
 	switch {
-	case a.File || a.Kind == ArgJSON || a.Kind == ArgObject:
+	case a.File:
+		return ck.fileText(s, shown)
+	case a.Kind == ArgJSON || a.Kind == ArgObject:
 		return ""
 	case strings.TrimSpace(s) == "" && a.Required && (a.Secret || NamedType(a.Type) == "ID"):
 		return "is empty"
@@ -264,6 +270,53 @@ func (ck *checker) word(a *Arg, s string) string {
 		return shown + "is not one of its choices"
 	}
 	return ""
+}
+
+// filesOf is fileText of each file argument that is a field of the input
+// object v, the default of a.
+func (ck *checker) filesOf(c *Command, a *Arg, v any) string {
+	for _, f := range c.Args {
+		path, under := f.Field, a.Field == ""
+		if !under {
+			path, under = strings.CutPrefix(f.Field, a.Field+".")
+		}
+		if !f.File || f.Var != a.Var || !under || path == "" {
+			continue
+		}
+		at := v
+		for _, name := range strings.Split(path, ".") {
+			obj, _ := at.(map[string]any)
+			at = obj[name]
+		}
+		items, isList := at.([]any)
+		if !isList {
+			items = []any{at}
+		}
+		for _, x := range items {
+			if s, ok := x.(string); ok {
+				if why := ck.word(&Arg{File: true, Secret: a.Secret || f.Secret}, s); why != "" {
+					return "." + path + " " + why
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// fileText says why the text s can not be the default of a file argument: a
+// default is the text the file would hold, and one that can only be meant
+// as the name of a file, or stdin, would be sent as it is without a word.
+func (ck *checker) fileText(s, shown string) string {
+	name := s == "-"
+	if !strings.ContainsAny(s, "\r\n") {
+		for _, start := range []string{OrDefault(ck.list.Flags.FileRef, ""), "/", "./", "../", "~/"} {
+			name = name || start != "" && strings.HasPrefix(s, start)
+		}
+	}
+	if !name {
+		return ""
+	}
+	return shown + "names a file or stdin, and a default is the text itself, sent as it is; to send a file's, read it in the app's Options.Value and return its text"
 }
 
 // wholeText is a whole number of any length.
@@ -378,18 +431,26 @@ func data(l *List, a *Arg, v any) string {
 	return ""
 }
 
-// valueText says why a value's Default can not fill a: the text is read as
-// the argument's flag would be, a file reference left to the run.
+// TextFits reports whether argument a takes the text of a named value that
+// no person typed, as a run reads it.
+func TextFits(l *List, a *Arg, text string) bool { return (&checker{list: l}).valueText(a, text) == "" }
+
+// valueText says why the text of a named value that no person typed (its
+// Default) can not fill a ("" when it can): it is read as the argument's
+// flag would be, but is the value itself, never a file's name or "-".
 func (ck *checker) valueText(a *Arg, s string) string {
 	switch {
 	case a.Bool != nil || a.Invert != nil:
 		return ck.word(&Arg{Kind: ArgBool}, s)
 	case a.Kind == ArgJSON || a.Kind == ArgObject:
-		ref := OrDefault(ck.list.Flags.FileRef, "")
-		if s == "-" || ref != "" && strings.HasPrefix(s, ref) || a.Kind == ArgObject && !strings.HasPrefix(strings.TrimSpace(s), "{") || json.Valid([]byte(s)) {
-			return ""
+		var v any
+		if json.Unmarshal([]byte(s), &v) != nil {
+			return strconv.Quote(s) + " is not JSON (a value's text is the value itself, never a file or stdin to read)"
 		}
-		return strconv.Quote(s) + " is not JSON"
+		if _, ok := v.(map[string]any); !ok && v != nil && a.Kind == ArgObject {
+			return strconv.Quote(s) + " is not a JSON object"
+		}
+		return ""
 	}
 	one := *a
 	one.Type, one.Required = NamedType(a.Type), a.Required && !a.List

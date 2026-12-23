@@ -208,7 +208,7 @@ $ ./shop widget tag sale w1 w2 --jq 'map({id, tags})'
 
 ## Step 5 — Ask before data is lost
 
-`Command.Confirm` asks a question before the request is sent. Both ask only when the call loses data: `When` is jq over the variables, `If` the same test as a Go function (it wins). Both see what the server acts on: anything left out, at any depth, as its default (`olderThanDays` 30). `When` asks if any result is neither false nor null (`.roles[] == "owner"`: one owner is enough). A `{name}` in `Message` (an argument, an input field with a flag, or a value; else generation fails) shows its value (escape codes as `\x1b`), default or `(none)`:
+`Command.Confirm` asks a question before the request is sent. Both ask only when it loses data: `When` is jq over the variables, `If` the same in Go (it wins). Both see what the server acts on: what is left out, at any depth, as its default (`olderThanDays` 30). `When` asks if any result is neither false nor null (`.roles[] == "owner"`: one owner is enough). A `{name}` in `Message` (an argument, else an input field with a flag, or a value; one that fits two fails generation: `{ticket.id}` says which) shows its value (escape codes as `\x1b`), default or `(none)`:
 
 <!-- ds:block id=shaping-safety-stpyuqf6 -->
 **Safety** · [`examples/commands/shaping/shape/hooks.go:62-73`](../../examples/commands/shaping/shape/hooks.go#L62-L73)

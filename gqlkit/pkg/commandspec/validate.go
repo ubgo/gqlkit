@@ -300,7 +300,7 @@ func (ck *checker) command(c *Command) {
 	}
 	for _, a := range c.Args {
 		ck.arg(key+": argument "+a.Name, c, a)
-		ck.literals(key+": argument "+a.Name, a)
+		ck.literals(key+": argument "+a.Name, c, a)
 		if w := secretWhole(c, a); w != nil && a.Flag != "" {
 			ck.bad("%s: argument %s: a field of the secret %s has a flag (--%s), which would put it on the command line; the generator drops it", key, a.Name, w.Name, a.Flag)
 		}
@@ -355,10 +355,14 @@ func (ck *checker) confirmMessage(key string, c *Command) {
 	if c.Confirm == nil {
 		return
 	}
-	names := ConfirmNames(ck.list, c)
+	names, twice := ConfirmNames(ck.list, c)
 	for _, m := range Placeholder.FindAllString(c.Confirm.Message, -1) {
 		name := m[1 : len(m)-1]
-		if names[name] {
+		if _, ok := names[name]; ok {
+			continue
+		}
+		if may := twice[name]; may != nil {
+			ck.bad("%s: Confirm.Message: {%s} may be %s; name the field in full: {%s}", key, name, strings.Join(may, " or "), may[0])
 			continue
 		}
 		if arg, field := ck.list.unflagged(c, name); arg != "" {

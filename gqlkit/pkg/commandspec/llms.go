@@ -217,11 +217,11 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 	enums := JSONEnumNotes(p.l, c)
 	for _, a := range c.Args {
 		if a.Positional > 0 || a.Flag != "" && !a.HiddenFlag {
-			out = append(out, argDoc(p.l, a, enums[a]))
+			out = append(out, argDoc(p.l, c, a, enums[a]))
 		}
 		if f, on := m.Get(a.Global); a.Global == FlagLimit && on {
 			// The runner's --limit is this argument: described like describe.
-			out = append(out, fmt.Sprintf("`--%s` %s, %s", f.Name, a.Kind, PageSizeHelp(a)))
+			out = append(out, fmt.Sprintf("`--%s` %s, %s", f.Name, a.Kind, PageSizeHelp(p.l, c, a)))
 		}
 	}
 	if f, ok := CommandFormatFlag(p.l, c); ok {
@@ -543,7 +543,7 @@ func shortSuffix(short string) string {
 
 // argDoc describes one argument: how it is given, its kind and its notes,
 // those on the enums inside its JSON (JSONEnumNotes) last.
-func argDoc(l *List, a *Arg, enums []string) string {
+func argDoc(l *List, c *Command, a *Arg, enums []string) string {
 	var s string
 	switch {
 	case a.Positional > 0 && a.Flag != "":
@@ -559,7 +559,7 @@ func argDoc(l *List, a *Arg, enums []string) string {
 	if a.List && !a.Switch() {
 		kind = "list of " + kind
 	}
-	notes := ArgNotes(l, a)
+	notes := CommandArgNotes(l, c, a)
 	if !a.Secret && (a.List || kind != ArgObject && kind != ArgJSON) {
 		// The note on JSON, or on a secret's stdin, says that kind already.
 		notes = append([]string{kind}, notes...)

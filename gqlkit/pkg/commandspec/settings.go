@@ -12,6 +12,8 @@ type App struct {
 // Value is one entry of List.Values: a named setting shared by many commands. It is
 // taken from its flag, else from the app (Options.Value: its own config,
 // env vars, a project file), else its default, else its fallback lookup.
+// Only the flag's text may name a file or stdin, for an argument that takes
+// one; any other source gives the value itself.
 type Value struct {
 	// Flag: nil means kebab-case of the name; "" means no flag.
 	Flag     *string   `json:"flag,omitempty"`
