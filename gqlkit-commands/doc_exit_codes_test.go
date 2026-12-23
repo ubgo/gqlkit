@@ -362,7 +362,10 @@ func docExits() []docExit {
 			{"runner.md", "a wrong one is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "sign-in", "--password-stdin"), claims: []docClaim{
-			{"agents.md", "An empty required secret is "},
+			{"agents.md", "An empty or blank required secret or ID is "},
+		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "list", "--first", "1", "--first", "2"), claims: []docClaim{
+			{"flags.md", "A one-value flag given twice is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `{"user":"a","tags":[{}]}`), claims: []docClaim{
 			{"generator.md", "A call lacking one is "},

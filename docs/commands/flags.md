@@ -12,14 +12,14 @@ The runner's own flags on the generated commands: where each appears, how an API
 
 ## The flags
 
-The runner adds these to the list's commands and `api graphql` (and a bare group running its list), each only where it fits and never where the command's `NoFlags` names it (`describe` lists them). The app's own commands get none, but `--yes` with `Everywhere`.
+The runner adds these to the list's commands and `api graphql` (and a bare group running its list), where they fit and the command's `NoFlags` allows (`describe` lists them); the app's own get only `--yes` with `Everywhere`. A one-value flag given twice is exit 2.
 
 | Flag | On | Meaning |
 |---|---|---|
 | `-o, --output FORMAT` | every command | Output format. |
 | `--json` | every command | Compact JSON (`-o json`); not with another `-o`. |
 | `--jq EXPR` | every command | jq expression over the answer. |
-| `--select FIELDS` | answers with fields | GraphQL selection that replaces the default. |
+| `--select FIELDS` | answers with fields | One selection set, replacing the default. |
 | `--dry-run` | every command | Print the request; send nothing ([details](agents.md#preview-with---dry-run)). |
 | `--all` | paged commands | Follow every page. |
 | `--limit N` | paged commands | Stop after N items. |
@@ -47,7 +47,7 @@ app := commands.MustMount(root, cmdlist.List(), commands.Options{
 })
 ```
 
-`Everywhere` on `FlagYes` puts `-y, --yes` on every command, the app's own and `describe` too (a no-op where nothing asks); a command's own flag of that name or short form wins, and `describe` names the exceptions.
+`Everywhere` on `FlagYes` puts `-y, --yes` on every command, the app's own and `describe` too (no-op where nothing asks); a command's own flag of that name or short form wins, and `describe` names the exceptions.
 
 `Mount` fails on a clash with a flag of the app's root, a `Name` that is not a plain flag name (`"--q"`), a `Short` that is not one ASCII letter or digit, two translation flags with one name or short form once the defaults are counted (`FlagLimit: {Short: "o"}` while `--output` keeps `-o`), and cobra's `--help` or `-h`. The generator refuses the same `Config.Flags`. `describe` shows the names the app chose; so does the generated `llms.txt` when `gen/main.go` gets the same settings.
 

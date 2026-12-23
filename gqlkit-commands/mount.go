@@ -271,6 +271,9 @@ func (a *App) Run(args []string) int {
 	defer context.AfterFunc(ctx, stop)()
 	inv := a.inv
 	inv.ctx = ctx
+	for _, o := range inv.onces {
+		o.given = false
+	}
 	inv.seen.words = append(inv.seen.words, args...)
 	root := a.root
 	if a.everywhere() {

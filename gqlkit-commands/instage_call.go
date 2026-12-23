@@ -19,8 +19,9 @@ import (
 // values: each input-object field the object's JSON or a Call variable
 // gave is admitted as its flag would be; then required arguments and
 // fields at every depth, null items where a list takes none, and the page
-// size.
-func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any) error {
+// size. flagged are the field arguments whose own flag gave their value,
+// so an error blames that flag and not the object's JSON.
+func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any, flagged map[*commandspec.Arg]bool) error {
 	for _, a := range c.Args {
 		if a.Field == "" || a.Source != nil {
 			continue // a field a lookup or value fills is left to it
@@ -35,7 +36,7 @@ func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any) er
 		}
 		setVar(vars, a, n)
 	}
-	if err := checkRequired(c, vars); err != nil {
+	if err := checkRequired(c, vars, flagged); err != nil {
 		return err
 	}
 	return checkPageSize(c, vars)
@@ -99,8 +100,10 @@ func holdsPath(obj map[string]any, path string) bool {
 
 // checkRequired refuses a call that leaves out a required argument, a
 // required input object no flag gave, or a required field only the
-// object's JSON gives (Arg.Needs), naming the flag that gives it.
-func checkRequired(c *commandspec.Command, vars map[string]any) error {
+// object's JSON gives (Arg.Needs), naming the flag that gives it. A value
+// of the wrong shape on a Needs path (text where an object goes) is
+// refused too: it can no more be sent than a missing field.
+func checkRequired(c *commandspec.Command, vars map[string]any, flagged map[*commandspec.Arg]bool) error {
 	for _, a := range c.Args {
 		if !a.Required || a.Kind == commandspec.ArgObject {
 			continue
@@ -120,17 +123,26 @@ func checkRequired(c *commandspec.Command, vars map[string]any) error {
 			}
 			continue
 		}
-		if err := checkNullItems(c, a, obj); err != nil {
+		if err := checkNullItems(c, a, obj, flagged); err != nil {
 			return err
 		}
-		var missing, labels []specText
+		var missing, wrong, labels []specText
 		for _, p := range a.Needs {
-			m := missingAt(obj, strings.Split(p, "."), specText(a.Name))
+			m, w := missingAt(obj, strings.Split(p, "."), specText(a.Name))
 			// A field under an optional object can have a flag of its own.
 			if i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p && f.Flag != "" }); i >= 0 && len(m) > 0 {
 				labels = append(labels, specText(argLabel(c.Args[i])))
 			}
 			missing = append(missing, m...)
+			for _, at := range w {
+				if !slices.Contains(wrong, at) {
+					wrong = append(wrong, at)
+				}
+			}
+		}
+		if len(wrong) > 0 {
+			slices.Sort(wrong)
+			return usage("%s: %s must be an input object (or a list of them, where the type has one): give it in %s", specText(c.Name), joinedTexts(capNamed(wrong), ", "), specText(argLabel(a)))
 		}
 		missing = capNamed(missing)
 		give := joinedTexts(append(labels, specText(argLabel(a))), " or ")
@@ -159,20 +171,26 @@ func capNamed(at []specText) []specText {
 // [] for each list level) through v, the value at at, and returns where
 // its last field is missing: in every item of a list and wherever its
 // parent is sent (a parent left out is named by its own path when it is
-// required), as phones[1].number.
-func missingAt(v any, path []string, at specText) []specText {
+// required), as phones[1].number. wrong are the places on the path where
+// an object goes and something else is (text, a number, a list item of
+// either). One value where a list goes is that list's one item, as
+// GraphQL takes it; a null item is NonNullItems' to refuse.
+func missingAt(v any, path []string, at specText) (missing, wrong []specText) {
+	if len(path) == 0 || v == nil {
+		return nil, nil
+	}
 	obj, ok := v.(map[string]any)
-	if !ok || len(path) == 0 {
-		return nil // not an object (a null item): the server's to check
+	if !ok {
+		return nil, []specText{at}
 	}
 	name := strings.TrimRight(path[0], "[]")
 	here := at.field(specText(name))
 	val, ok := obj[name]
 	if !ok || val == nil {
 		if len(path) == 1 {
-			return []specText{here}
+			return []specText{here}, nil
 		}
-		return nil
+		return nil, nil
 	}
 	type item struct {
 		v  any
@@ -182,18 +200,22 @@ func missingAt(v any, path []string, at specText) []specText {
 	for range strings.Count(path[0][len(name):], "[]") {
 		var next []item
 		for _, it := range items {
-			l, _ := it.v.([]any)
+			l, isList := it.v.([]any)
+			if !isList {
+				next = append(next, it)
+				continue
+			}
 			for i, x := range l {
 				next = append(next, item{x, it.at.index(i)})
 			}
 		}
 		items = next
 	}
-	var out []specText
 	for _, it := range items {
-		out = append(out, missingAt(it.v, path[1:], it.at)...)
+		m, w := missingAt(it.v, path[1:], it.at)
+		missing, wrong = append(missing, m...), append(wrong, w...)
 	}
-	return out
+	return missing, wrong
 }
 
 // checkFieldsOfSentObjects refuses an input object that is sent without a
@@ -280,17 +302,30 @@ func nullItemsAt(v any, path []string, at specText) []specText {
 }
 
 // checkNullItems refuses a null item in a list of an input object whose
-// items may not be null (Arg.NonNullItems), at every depth.
-func checkNullItems(c *commandspec.Command, a *commandspec.Arg, obj any) error {
+// items may not be null (Arg.NonNullItems), at every depth. The error
+// names where the list came from: its field's own flag when that flag
+// gave it (flagged), else the object's JSON.
+func checkNullItems(c *commandspec.Command, a *commandspec.Arg, obj any, flagged map[*commandspec.Arg]bool) error {
 	var nulls []specText
+	give := specText(argLabel(a))
 	for _, p := range a.NonNullItems {
-		nulls = append(nulls, nullItemsAt(obj, strings.Split(p, "."), specText(a.Name))...)
+		n := nullItemsAt(obj, strings.Split(p, "."), specText(a.Name))
+		if len(n) == 0 {
+			continue
+		}
+		nulls = append(nulls, n...)
+		field := strings.ReplaceAll(p, "[]", "")
+		for f := range flagged {
+			if f.Var == a.Var && f.Field == field && f.Flag != "" {
+				give = specText(argLabel(f))
+			}
+		}
 	}
 	if len(nulls) == 0 {
 		return nil
 	}
 	slices.Sort(nulls)
-	return usage("%s: %s is null, and its list takes no null items: give it in %s", specText(c.Name), joinedTexts(capNamed(nulls), ", "), specText(argLabel(a)))
+	return usage("%s: %s is null, and its list takes no null items: give it in %s", specText(c.Name), joinedTexts(capNamed(nulls), ", "), give)
 }
 
 // checkPageSize refuses a page size below 1 given through a paged
@@ -324,8 +359,9 @@ func checkPageSize(c *commandspec.Command, vars map[string]any) error {
 // see: words beyond a new command's Positional (unless MoreArgs or
 // Passthrough), a Required flag not given, an int or bool flag whose text
 // is not one (read as an argument of that kind is), a value outside a
-// flag's Choices (exactly: a custom flag's choices are not enums), a
-// duration that does not parse.
+// flag's Choices (in any case where List.Flags.Enums.CaseInsensitive says
+// so, as an enum's; the handler then reads the choice as the list spells
+// it), a duration that does not parse.
 func (inv *invocation) admitCustom(cc *cobra.Command, c *commandspec.Command, ctx *Ctx) error {
 	cu := c.Custom
 	if cu.Mode == commandspec.ModeAdd && !cu.MoreArgs && !cu.Passthrough && len(ctx.Args) > len(cu.Positional) {
@@ -361,14 +397,27 @@ func (inv *invocation) admitCustom(cc *cobra.Command, c *commandspec.Command, ct
 				return usage("%s takes a length of time (90m, 1h30m, 7d, 2w)", label)
 			}
 		case len(d.Choices) > 0:
+			list := d.Type == commandspec.CustomFlagList
 			vals := []string{ctx.Flags.String(key)}
-			if d.Type == commandspec.CustomFlagList {
+			if list {
 				vals = ctx.Flags.Strings(key)
 			}
-			for _, v := range vals {
-				if _, ok := matchChoice(d.Choices, v, false); !ok {
+			fold := commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)
+			for i, v := range vals {
+				ch, ok := matchChoice(d.Choices, v, fold)
+				if !ok {
 					return notAChoice(label, d.Choices)
 				}
+				vals[i] = ch
+			}
+			// The handler reads the choice as the list spells it, as an
+			// enum argument sends it.
+			if sv, ok := flagValueOf(fl).(pflag.SliceValue); ok && list {
+				if err := sv.Replace(vals); err != nil {
+					return err
+				}
+			} else if err := flagValueOf(fl).Set(vals[0]); err != nil {
+				return err
 			}
 		}
 	}
@@ -387,7 +436,7 @@ func (f Flags) Bool(name string) bool {
 	if fl == nil {
 		return false
 	}
-	if _, ok := fl.Value.(*typedText); ok {
+	if _, ok := flagValueOf(fl).(*typedText); ok {
 		b, _ := wordAs(commandspec.ArgBool, fl.Value.String())
 		v, _ := b.(bool)
 		return v

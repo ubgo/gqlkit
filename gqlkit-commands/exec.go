@@ -7,9 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
-	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // Result is the answer of a generated command: the unwrapped root field.
@@ -45,24 +44,42 @@ func newResult(c *commandspec.Command, data any, partial *Error) (*Result, error
 }
 
 // runEntry runs one list entry: a custom handler, a wrapped command, or a
-// generated command, and prints the answer.
+// generated command, and prints the answer. A replaced or wrapped command
+// is the generated one under Go code, so its arguments go through the
+// same checks and its confirmation is asked, in the same order, before
+// the handler or the wrapper runs (admitGenerated): the Go code never
+// sees a run the generated command would refuse.
 func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args []string) error {
 	inv.flags = inv.flagsOf(cc, c)
 	inv.cmd = cc
 	if _, err := inv.stageFor(c, c.List); err != nil {
 		return err
 	}
-	if c.Custom != nil && c.Custom.Mode != commandspec.ModeWrap {
-		h := inv.app.handlers[c.Name]
-		ctx := inv.newCtx(cc, c, args)
+	ctx := inv.newCtx(cc, c, args)
+	if c.Custom != nil && c.Custom.Mode == commandspec.ModeAdd {
 		if err := inv.admitCustom(cc, c, ctx); err != nil {
 			return err
 		}
-		return h(ctx)
+		return inv.app.handlers[c.Name](ctx)
+	}
+	replaced := c.Custom != nil && c.Custom.Mode == commandspec.ModeReplace
+	if replaced {
+		if err := inv.admitCustom(cc, c, ctx); err != nil {
+			return err
+		}
+	}
+	p, err := inv.admitGenerated(cc, c, ctx.Args, replaced)
+	if err != nil {
+		return err
+	}
+	if replaced {
+		ctx.Args = p.words
+		inv.replaced = p
+		return inv.app.handlers[c.Name](ctx)
 	}
 	if w, ok := inv.app.wrappers[c.Name]; ok {
-		ctx := inv.newCtx(cc, c, args)
-		res, err := w(ctx, func() (*Result, error) { return inv.execGenerated(cc, c, args, false) })
+		ctx.Args = p.words
+		res, err := w(ctx, func() (*Result, error) { return inv.sendGenerated(p, false) })
 		if err != nil {
 			return err
 		}
@@ -71,44 +88,87 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 		}
 		return inv.printResult(res)
 	}
-	res, err := inv.execGenerated(cc, c, args, true)
+	res, err := inv.sendGenerated(p, true)
 	if err != nil || res == nil {
 		return err
 	}
 	return inv.printResult(res)
 }
 
-// execGenerated builds and sends a generated command. With --dry-run it
-// prints the request (a paged run's first page) and returns nil, nil; with
-// --all (and streaming allowed) it prints the pages itself and returns
-// nil, nil. Without streaming (a wrapper's next) the pages' items come back
-// as the Result.
-func (inv *invocation) execGenerated(cc *cobra.Command, c *commandspec.Command, args []string, mayStream bool) (*Result, error) {
-	cl, err := inv.prepare(cc, c, args)
+// admitted is a generated command's run once its checks passed and its
+// confirmation was answered: the call, whether it pages, its output stage
+// and the positional words (a positional argument given as its flag at
+// its place).
+type admitted struct {
+	c     *commandspec.Command
+	cl    *call
+	paged bool
+	out   *stage
+	words []string
+	// vars are the call's variables before --limit filled the page size:
+	// Ctx.Call of the replaced command starts from them.
+	vars map[string]any
+}
+
+// admitGenerated runs a generated command's checks in their order: the
+// words (no more than its positional arguments, and a replaced command's
+// own Positional words), the variables (the input stage: kinds, one way
+// per argument, required ones), --select, paging, the output format the
+// answer must fill (not for a replaced command, whose handler prints its
+// own value) and, unless --dry-run, the confirmation.
+func (inv *invocation) admitGenerated(cc *cobra.Command, c *commandspec.Command, words []string, replaced bool) (*admitted, error) {
+	positional := positionals(c)
+	own := 0
+	if c.Custom != nil {
+		own = len(c.Custom.Positional)
+	}
+	if len(positional) > 0 && positional[len(positional)-1].Variadic {
+		own = len(words) // a variadic argument takes the rest
+	}
+	if n := len(positional) + own; len(words) > n {
+		return nil, usage("%s takes %s argument(s), got %s", specText(c.Name), figure(n), figure(len(words)))
+	}
+	gen := words
+	if len(gen) > len(positional) && (len(positional) == 0 || !positional[len(positional)-1].Variadic) {
+		gen = gen[:len(positional)]
+	}
+	cl, err := inv.prepare(cc, c, gen)
 	if err != nil {
 		return nil, err
 	}
-	paged, err := inv.pages(c, cl)
-	if err != nil {
+	p := &admitted{c: c, cl: cl, vars: output.Clone(cl.vars).(map[string]any), words: inv.positionalWords(cc, c, words)}
+	if p.paged, err = inv.pages(c, cl); err != nil {
 		return nil, err
 	}
-	out, err := inv.stageFor(c, c.List || paged)
-	if err != nil {
-		return nil, err
+	if !replaced {
+		if p.out, err = inv.stageFor(c, c.List || p.paged); err != nil {
+			return nil, err
+		}
+		if err := p.out.beforeSend(cl.doc); err != nil {
+			return nil, err
+		}
 	}
-	if err := out.beforeSend(cl.doc); err != nil {
-		return nil, err
+	if !inv.g.dryRun {
+		if err := inv.confirm(c, cl); err != nil {
+			return nil, err
+		}
 	}
+	return p, nil
+}
+
+// sendGenerated sends an admitted run. With --dry-run it prints the
+// request (a paged run's first page) and returns nil, nil; with --all (and
+// streaming allowed) it prints the pages itself and returns nil, nil.
+// Without streaming (a wrapper's next) the pages' items come back as the
+// Result.
+func (inv *invocation) sendGenerated(p *admitted, mayStream bool) (*Result, error) {
 	if inv.g.dryRun {
-		return nil, inv.dryRunCall(c, cl, paged)
+		return nil, inv.dryRunCall(p.c, p.cl, p.paged)
 	}
-	if err := inv.confirm(c, cl); err != nil {
-		return nil, err
+	if p.paged && mayStream {
+		return nil, inv.runPaged(p.c, p.cl, p.out)
 	}
-	if paged && mayStream {
-		return nil, inv.runPaged(c, cl, out)
-	}
-	return inv.fetch(c, cl, paged)
+	return inv.fetch(p.c, p.cl, p.paged)
 }
 
 // pages reports whether a run of c pages (--all, or a --limit one request
@@ -186,7 +246,7 @@ func foundNothing(c *commandspec.Command) bool {
 // prepare builds the call of a generated command: the document (with
 // --select applied) and the variables.
 func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args []string) (*call, error) {
-	vars, secret, err := inv.buildVars(cc, c, args)
+	vars, secret, err := inv.buildVars(cc, c, args, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -200,14 +260,14 @@ func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args [
 // document is a command's document with --select applied. A selection that
 // does not parse is refused here: nothing is sent.
 func (inv *invocation) document(c *commandspec.Command) (string, error) {
-	if inv.g.selectSet == "" {
+	if inv.g.selectSet == "" && !inv.flagGiven(commandspec.FlagSelect) {
 		return c.Document, nil
 	}
 	if c.SelectPlaceholder == "" {
 		return "", usage("%s returns a scalar; %s does not apply", specText(c.Name), specText(inv.flagName(commandspec.FlagSelect)))
 	}
-	if _, err := parser.ParseQuery(&ast.Source{Input: "{ " + inv.g.selectSet + " }"}); err != nil {
-		return "", usage("%s is not a GraphQL selection (text not shown)", specText(inv.flagName(commandspec.FlagSelect)))
+	if err := admitSelect(specText(inv.flagName(commandspec.FlagSelect)), inv.g.selectSet); err != nil {
+		return "", err
 	}
 	if !strings.Contains(c.Document, c.SelectionText()) {
 		// Mount refuses such a list (ValidateList); never send the old
@@ -217,6 +277,17 @@ func (inv *invocation) document(c *commandspec.Command) (string, error) {
 	doc := strings.Replace(c.Document, c.SelectionText(), "{ "+inv.g.selectSet+" }", 1)
 	inv.written = append(inv.written, doc)
 	return doc, nil
+}
+
+// flagGiven reports whether a translation flag was given on the running
+// command (as it mounted it): "--select=" is given, and empty.
+func (inv *invocation) flagGiven(flag string) bool {
+	name, mounted := inv.flagText(flag)
+	if !mounted || inv.cmd == nil {
+		return false
+	}
+	f := inv.cmd.Flags().Lookup(strings.TrimPrefix(name, "--"))
+	return f != nil && f.Changed
 }
 
 // commandKind is a command's operation kind. A custom entry that
@@ -278,8 +349,12 @@ func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, 
 		return usage("%s asks for the value of %s typed back to confirm, and it has none", specText(c.Name), label)
 	}
 	want := fmt.Sprint(v)
+	if strings.TrimSpace(want) == "" {
+		// An empty value would match an empty answer: nothing confirmed.
+		return usage("%s asks for the value of %s typed back to confirm, and it is empty", specText(c.Name), label)
+	}
 	flag, mounted := inv.flagText(commandspec.FlagConfirm)
-	if f := inv.cmd.Flags().Lookup(strings.TrimPrefix(flag, "--")); mounted && f != nil && f.Changed {
+	if inv.flagGiven(commandspec.FlagConfirm) {
 		if inv.g.confirm == want {
 			return nil
 		}
@@ -344,13 +419,16 @@ func (inv *invocation) askYes(msg string, noTTY *Error) error {
 }
 
 // confirmMessage is the filled confirmation text and whether one is needed.
-// The condition reads the real variables; the text shows a secret as
-// [redacted], since it goes to the terminal and into a dry run.
+// The condition (When or If) reads the real variables with the schema's
+// default in place of an argument left out, as the server applies it; the
+// text shows a secret as [redacted], since it goes to the terminal and
+// into a dry run, and a placeholder of an argument or value not given and
+// with no default as commandspec.NoValue.
 func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string, bool, error) {
-	vars := cl.vars
 	if c.Confirm == nil {
 		return "", false, nil
 	}
+	vars := withDefaults(c, cl.vars)
 	if c.Confirm.If != nil {
 		if !c.Confirm.If(vars) {
 			return "", false, nil
@@ -369,16 +447,52 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 		msg = "Run " + c.Name + "?"
 	}
 	vars = redactVars(vars, cl.secretVars)
-	all := inv.valueVars()
-	for k, v := range vars {
+	all := map[string]any{}
+	for name := range commandspec.ConfirmNames(inv.list, c) {
+		all[name] = commandspec.NoValue
+	}
+	for k, v := range inv.valueVars() {
 		all[k] = v
 	}
 	for _, a := range c.Args {
-		if a.Field != "" {
-			if v, ok := getVar(vars, a); ok {
-				all[a.Field] = v
-			}
+		v, ok := getVar(vars, a)
+		if !ok {
+			continue
+		}
+		all[a.Name] = v
+		if a.Field == "" {
+			all[a.Var] = v
+		} else {
+			all[a.Field] = v
 		}
 	}
 	return fill(msg, all), true, nil
+}
+
+// withDefaults is a copy of a call's variables with each argument left
+// out that has a default (the schema's, or a hook's) set to it: a field of
+// an input object only where the object is sent.
+func withDefaults(c *commandspec.Command, vars map[string]any) map[string]any {
+	out, _ := output.Clone(vars).(map[string]any)
+	if out == nil {
+		out = map[string]any{}
+	}
+	for _, a := range c.Args {
+		if a.Default == nil || a.Source != nil {
+			continue
+		}
+		if _, ok := getVar(out, a); ok {
+			continue
+		}
+		if a.Field != "" {
+			parts := strings.Split(a.Field, ".")
+			parent := &commandspec.Arg{Var: a.Var, Field: strings.Join(parts[:len(parts)-1], ".")}
+			p, _ := getVar(out, parent)
+			if _, isObj := p.(map[string]any); !isObj {
+				continue // the object is not sent: the server applies no field default
+			}
+		}
+		setVar(out, a, output.Clone(a.Default))
+	}
+	return out
 }

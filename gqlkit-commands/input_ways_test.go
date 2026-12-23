@@ -29,7 +29,8 @@ scalar JSON
 enum Genre { FICTION HISTORY }
 input SectionInput { code: String! tags: [String!] }
 input ShelfInput { label: String! sections: [SectionInput!]! }
-input ProbeInput { name: String i: Int f: Float b: Boolean e: Genre l: [Genre!] t: DateTime d: Date j: JSON shelves: [ShelfInput!] }
+input ProbeInput { name: String i: Int f: Float b: Boolean e: Genre l: [Genre!] t: DateTime d: Date j: JSON shelves: [ShelfInput!] g: [[Int!]!] }
+input RefInput { ref: ID! }
 input TokenInput { name: String token: String! }
 input FilterInput { user: String! note: String }
 type Out { id: ID! }
@@ -53,6 +54,8 @@ type Mutation {
   probeInput(input: ProbeInput!): Out!
   probeToken(input: TokenInput!): Out!
   probeFilter(filter: FilterInput): Out!
+  probeId(v: ID!): Out!
+  probeRef(input: RefInput!): Out!
 ` + waysByKind + `}
 `
 
@@ -89,7 +92,7 @@ var waysByKind = func() string {
 // waysAnswer answers every field of waysSDL.
 var waysAnswer = func() json.RawMessage {
 	data := map[string]any{"books": map[string]any{"edges": []any{}, "pageInfo": map[string]any{"hasNextPage": false, "endCursor": nil}}}
-	for _, f := range []string{"probeS", "probeI", "probeF", "probeB", "probeE", "probeL", "probeT", "probeD", "probeJ", "probeSecret", "probeInput", "probeToken", "probeFilter"} {
+	for _, f := range []string{"probeS", "probeI", "probeF", "probeB", "probeE", "probeL", "probeT", "probeD", "probeJ", "probeSecret", "probeInput", "probeToken", "probeFilter", "probeId", "probeRef"} {
 		data[f] = map[string]any{"id": "1"}
 	}
 	for k := range waysKinds {
@@ -105,7 +108,7 @@ var waysAnswer = func() json.RawMessage {
 // sends what the test gives it through Ctx.Call or Ctx.CallAll.
 func waysList(t *testing.T) []byte {
 	return genListWith(t, waysSDL, commandgen.Config{Scalars: map[string]string{"DateTime": commandspec.ArgTime, "Date": commandspec.ArgDate, "JSON": commandspec.ArgJSON}}, commandgen.Hook(func(m *commandgen.Model) error {
-		for _, f := range []string{"probeS", "probeI", "probeF", "probeB", "probeE", "probeT", "probeD", "probeJ"} {
+		for _, f := range []string{"probeS", "probeI", "probeF", "probeB", "probeE", "probeT", "probeD", "probeJ", "probeId"} {
 			if err := pos(m, f, "v"); err != nil {
 				return err
 			}
@@ -131,6 +134,9 @@ func waysList(t *testing.T) []byte {
 		typed := &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{}}
 		typed.Flags["i"] = &commandspec.CustomFlag{Type: commandspec.CustomFlagInt, Doc: "a whole number"}
 		typed.Flags["b"] = &commandspec.CustomFlag{Type: commandspec.CustomFlagBool, Doc: "a switch"}
+		typed.Flags["c"] = &commandspec.CustomFlag{Type: commandspec.CustomFlagString, Doc: "a colour", Choices: []string{"Red", "blue"}}
+		typed.Flags["cl"] = &commandspec.CustomFlag{Type: commandspec.CustomFlagList, Doc: "genres", Choices: []string{"FICTION", "HISTORY"}}
+		typed.Flags["dur"] = &commandspec.CustomFlag{Type: commandspec.CustomFlagDuration, Doc: "how long"}
 		m.Add(&commandspec.Command{Name: "probe flags", Kind: commandspec.KindCustom, Summary: "Send a custom command's typed flags", Custom: typed})
 		return m.Page(m.Field("books"), commandspec.PagingSpec{Style: commandspec.PagingRelay})
 	}))
@@ -176,7 +182,18 @@ func runWays(t *testing.T, list []byte, call *waysCall, stdin string, args ...st
 	}
 	if a.list.Command("probe flags") != nil {
 		a.Handle("probe flags", func(c *Ctx) error {
-			// A custom command's int and bool flags, as the handler reads them.
+			// A custom command's flags, as the handler reads them.
+			switch {
+			case c.Flags.Changed("c"):
+				_, err := c.Call("probe-s", map[string]any{"v": c.Flags.String("c")})
+				return err
+			case c.Flags.Changed("cl"):
+				_, err := c.Call("probe-s", map[string]any{"v": strings.Join(c.Flags.Strings("cl"), ",")})
+				return err
+			case c.Flags.Changed("dur"):
+				_, err := c.Call("probe-s", map[string]any{"v": c.Flags.Duration("dur").String()})
+				return err
+			}
 			if c.Flags.Changed("i") {
 				_, err := c.Call("probe-i", map[string]any{"v": c.Flags.Int("i")})
 				return err
@@ -394,6 +411,202 @@ func TestEveryWayInChecksAlike(t *testing.T) {
 			t.Errorf("--var %q: exit %d, sent %s, want %s: %s", tc.vars, r.code, got, tc.want, r.stderr)
 		}
 	}
+	waysRefuseBlank(t, list, file)
+	waysBlameTheirFlag(t, list, file)
+	waysRefuseWrongShapes(t, list, file)
+	waysFoldCustomChoices(t, list)
+	waysKeepSecretsOffArgv(t, list)
+}
+
+// waysRefuseBlank (D23, D25, blind test 3): a required secret of only
+// spaces was sent ("   "), and `--id=` sent an empty required ID. Empty
+// and blank values of a required secret and of a required ID are refused
+// by every way they come in, nothing sent.
+func waysRefuseBlank(t *testing.T, list []byte, file string) {
+	t.Helper()
+	for _, blank := range []string{"", "   ", "\t \r\n"} {
+		type way struct {
+			name, stdin string
+			call        *waysCall
+			args        []string
+		}
+		obj := func(field string) string {
+			b, _ := json.Marshal(map[string]any{field: blank, "name": "n"})
+			return string(b)
+		}
+		ways := []way{
+			{"secret --v-stdin", blank, nil, []string{"probe-secret", "--v-stdin"}},
+			{"secret prompt", blank + "\n", &waysCall{tty: true}, []string{"probe-secret"}},
+			{"secret Call", "", &waysCall{command: "probe-secret", vars: map[string]any{"v": blank}}, []string{"probe", "call"}},
+			{"secret field --token-stdin", blank, nil, []string{"probe-token", "--token-stdin", "--name", "n"}},
+			{"secret field --input-json -", obj("token"), nil, []string{"probe-token", "--input-json", "-"}},
+			{"secret field --input-json @file", "", nil, []string{"probe-token", "--input-json", "@" + file}},
+			{"secret field Call object", "", &waysCall{command: "probe-token", vars: map[string]any{"input": map[string]any{"token": blank, "name": "n"}}}, []string{"probe", "call"}},
+			{"secret field Call field", "", &waysCall{command: "probe-token", vars: map[string]any{"input.token": blank, "input.name": "n"}}, []string{"probe", "call"}},
+			{"ID positional", "", nil, []string{"probe-id", "--", blank}},
+			{"ID flag", "", nil, []string{"probe-id", "--v=" + blank}},
+			{"ID Call", "", &waysCall{command: "probe-id", vars: map[string]any{"v": blank}}, []string{"probe", "call"}},
+			{"ID field flag", "", nil, []string{"probe-ref", "--ref=" + blank}},
+			{"ID --input-json", "", nil, []string{"probe-ref", "--input-json", obj("ref")}},
+			{"ID --input-json -", obj("ref"), nil, []string{"probe-ref", "--input-json", "-"}},
+			{"ID Call object", "", &waysCall{command: "probe-ref", vars: map[string]any{"input": map[string]any{"ref": blank}}}, []string{"probe", "call"}},
+			{"ID Call field", "", &waysCall{command: "probe-ref", vars: map[string]any{"input.ref": blank}}, []string{"probe", "call"}},
+		}
+		for _, w := range ways {
+			if strings.Contains(w.name, "@file") {
+				if err := os.WriteFile(file, []byte(obj("token")), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			call := w.call
+			if call == nil {
+				call = &waysCall{}
+			}
+			r := runWays(t, list, call, w.stdin, w.args...)
+			if r.code != commandspec.ExitUsage || r.sent != nil {
+				t.Errorf("blank %q via %s: exit %d, sent %v; want exit 2, nothing sent: %s", blank, w.name, r.code, r.sent, r.stderr)
+			}
+		}
+	}
+	// A value with text in it is sent, spaces and all.
+	if r := runWays(t, list, &waysCall{}, " pw \n", "probe-secret", "--v-stdin"); r.code != 0 || r.sent["v"] != " pw " {
+		t.Errorf("secret with spaces around: exit %d, sent %v: %s", r.code, r.sent, r.stderr)
+	}
+}
+
+// waysBlameTheirFlag (D17, blind test 3): a null item in a list given by
+// its field's own flag (--g '[1,null]', one inner list per item) was blamed on --input-json.
+// The error names the way the list came in.
+func waysBlameTheirFlag(t *testing.T, list []byte, file string) {
+	t.Helper()
+	text := `{"g":[[1,null]]}`
+	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, stdin string
+		args        []string
+		blame       string
+	}{
+		{"field flag", "", []string{"probe-input", "--g", `[1,null]`}, "give it in --g"},
+		{"field flag over the JSON", "", []string{"probe-input", "--input-json", `{"g":[[1]]}`, "--g", `[1,null]`}, "give it in --g"},
+		{"--input-json", "", []string{"probe-input", "--input-json", text}, "give it in --input-json"},
+		{"--input-json @file", "", []string{"probe-input", "--input-json", "@" + file}, "give it in --input-json"},
+		{"--input-json -", text, []string{"probe-input", "--input-json", "-"}, "give it in --input-json"},
+	} {
+		r := runWays(t, list, &waysCall{}, tc.stdin, tc.args...)
+		if r.code != commandspec.ExitUsage || r.sent != nil || !strings.Contains(r.stderr, "input.g[0][1] is null") || !strings.Contains(r.stderr, tc.blame) {
+			t.Errorf("null item via %s: exit %d, sent %v; want exit 2 saying %q: %s", tc.name, r.code, r.sent, tc.blame, r.stderr)
+		}
+	}
+}
+
+// waysRefuseWrongShapes (D18, blind test 3): the Needs checks skipped a
+// value of the wrong shape (`{"shelves":"x"}` was sent, though a shelf
+// needs its label). Text, a number or a list item of either where an
+// input object goes is refused through every way the object comes in (a
+// list of objects has no flag of its own);
+// one object where a list goes is that list's one item, as GraphQL
+// takes it.
+func waysRefuseWrongShapes(t *testing.T, list []byte, file string) {
+	t.Helper()
+	for _, tc := range []struct {
+		json string
+		at   string // "" is sent
+	}{
+		{`{"shelves":"x"}`, "input.shelves must be an input object"},
+		{`{"shelves":5}`, "input.shelves must be an input object"},
+		{`{"shelves":["x"]}`, "input.shelves[0] must be an input object"},
+		{`{"shelves":[{"label":"a","sections":"x"}]}`, "input.shelves[0].sections must be an input object"},
+		{`{"shelves":[{"label":"a","sections":[{"code":"c"},7]}]}`, "input.shelves[0].sections[1] must be an input object"},
+		{`{"shelves":{"label":"a","sections":{"code":"c"}}}`, ""},
+		{`{"shelves":"x","name":"n"}`, "input.shelves must be an input object"},
+	} {
+		checkObjectWays(t, list, file, tc.json, tc.at)
+	}
+}
+
+// waysFoldCustomChoices (D25, blind test 3): a custom flag's Choices were
+// matched exactly while an enum flag takes any case. Both take any case
+// (List.Flags.Enums.CaseInsensitive), and the handler reads the choice as
+// the list spells it, as an enum is sent.
+func waysFoldCustomChoices(t *testing.T, list []byte) {
+	t.Helper()
+	for _, tc := range []struct {
+		args []string
+		want string // the text the handler read; "" refused
+	}{
+		{[]string{"--c", "red"}, "Red"},
+		{[]string{"--c", "BLUE"}, "blue"},
+		{[]string{"--c=Red"}, "Red"},
+		{[]string{"--c", "green"}, ""},
+		{[]string{"--cl", "fiction", "--cl", "History"}, "FICTION,HISTORY"},
+		{[]string{"--cl", "fiction", "--cl", "nope"}, ""},
+	} {
+		r := runWays(t, list, &waysCall{}, "", append([]string{"probe", "flags"}, tc.args...)...)
+		if tc.want == "" {
+			if r.code != commandspec.ExitUsage || r.sent != nil {
+				t.Errorf("%q: exit %d, sent %v; want exit 2: %s", tc.args, r.code, r.sent, r.stderr)
+			}
+			continue
+		}
+		if r.code != 0 || r.sent["v"] != tc.want {
+			t.Errorf("%q: exit %d, handler read %v, want %q: %s", tc.args, r.code, r.sent["v"], tc.want, r.stderr)
+		}
+	}
+}
+
+// waysKeepSecretsOffArgv (D24, blind test 3): api graphql --var took a
+// variable the document passes to a secret argument on argv. Such a
+// variable (passed as the argument, inside an input-object literal, or as
+// a whole object whose JSON holds a secret field) is refused on --var and
+// taken by --var-stdin NAME; --var-stdin refuses a blank value, a name
+// --var gives too and a second stdin reader. A variable the document
+// declares String or ID is sent as text by both.
+func waysKeepSecretsOffArgv(t *testing.T, list []byte) {
+	t.Helper()
+	argDoc := "mutation($t: String!) { probeSecret(v: $t) { id } }"
+	litDoc := `mutation($t: String!) { probeToken(input: {name: "n", token: $t}) { id } }`
+	objDoc := "mutation($in: TokenInput!) { probeToken(input: $in) { id } }"
+	strDoc := "mutation($v: String, $n: Int) { probeS(v: $v) { id } }"
+	for _, tc := range []struct {
+		name, stdin string
+		args        []string
+		want        string // variable=JSON sent; "" refused with exit 2
+	}{
+		{"argument on --var", "", []string{"--query", argDoc, "--var", "t=pw"}, ""},
+		{"literal field on --var", "", []string{"--query", litDoc, "--var", "t=pw"}, ""},
+		{"object on --var", "", []string{"--query", objDoc, "--var", `in={"name":"n","token":"pw"}`}, ""},
+		{"object on --var, null secret", "", []string{"--query", objDoc, "--var", `in={"name":"n","token":null}`}, ""},
+		{"object without the secret on --var", "", []string{"--query", objDoc, "--var", `in={"name":"n"}`}, `in={"name":"n"}`},
+		{"argument on --var-stdin", "pw\n", []string{"--query", argDoc, "--var-stdin", "t"}, `t="pw"`},
+		{"literal field on --var-stdin", "pw", []string{"--query", litDoc, "--var-stdin", "t"}, `t="pw"`},
+		{"object on --var-stdin", `{"name":"n","token":"pw"}`, []string{"--query", objDoc, "--var-stdin", "in"}, `in={"name":"n","token":"pw"}`},
+		{"digits as String on --var-stdin", "1234\n", []string{"--query", argDoc, "--var-stdin", "t"}, `t="1234"`},
+		{"digits as String on --var", "", []string{"--query", strDoc, "--var", "v=1234"}, `v="1234"`},
+		{"digits as Int on --var", "", []string{"--query", strDoc, "--var", "n=12"}, `n=12`},
+		{"blank --var-stdin", "  \n", []string{"--query", argDoc, "--var-stdin", "t"}, ""},
+		{"empty --var-stdin", "", []string{"--query", argDoc, "--var-stdin", "t"}, ""},
+		{"--var-stdin and --var", "pw", []string{"--query", strDoc, "--var", "v=a", "--var-stdin", "v"}, ""},
+		{"--var-stdin bad name", "pw", []string{"--query", strDoc, "--var-stdin", "1v"}, ""},
+		{"--var-stdin and --file -", "pw", []string{"--file", "-", "--var-stdin", "v"}, ""},
+	} {
+		r := runWays(t, list, &waysCall{}, tc.stdin, append([]string{"api", "graphql"}, tc.args...)...)
+		if tc.want == "" {
+			if r.code != commandspec.ExitUsage || r.sent != nil {
+				t.Errorf("%s: exit %d, sent %v; want exit 2, nothing sent: %s", tc.name, r.code, r.sent, r.stderr)
+			}
+			if strings.Contains(r.stderr, "pw") {
+				t.Errorf("%s: the error repeats the secret: %s", tc.name, r.stderr)
+			}
+			continue
+		}
+		k, v, _ := strings.Cut(tc.want, "=")
+		got, _ := json.Marshal(r.sent[k])
+		if r.code != 0 || string(got) != v {
+			t.Errorf("%s: exit %d, sent %s=%s, want %s: %s", tc.name, r.code, k, got, v, r.stderr)
+		}
+	}
 }
 
 // C10: a null item where an input object's list takes none, at every
@@ -414,24 +627,7 @@ func TestNullItemsRefusedAtEveryDepth(t *testing.T) {
 		{`{"shelves":null}`, ""},
 		{`{"shelves":[{"label":"a","sections":[{"code":"c","tags":null}]}]}`, ""},
 	} {
-		var obj map[string]any
-		if err := json.Unmarshal([]byte(tc.json), &obj); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(file, []byte(tc.json), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		for name, r := range objectWays(t, list, "probe-input", "input", file, tc.json, obj) {
-			if tc.want == "" {
-				if r.code != 0 {
-					t.Errorf("%s via %s: exit %d: %s", tc.json, name, r.code, r.stderr)
-				}
-				continue
-			}
-			if r.code != commandspec.ExitUsage || r.sent != nil || !strings.Contains(r.stderr, tc.want) {
-				t.Errorf("%s via %s: exit %d, sent %v, want exit 2 naming %q: %s", tc.json, name, r.code, r.sent, tc.want, r.stderr)
-			}
-		}
+		checkObjectWays(t, list, file, tc.json, tc.want)
 	}
 }
 
@@ -652,6 +848,31 @@ func TestRequiredFieldOfOptionalObject(t *testing.T) {
 	} {
 		if r.code != 0 {
 			t.Errorf("%s: exit %d: %s", name, r.code, r.stderr)
+		}
+	}
+}
+
+// checkObjectWays runs probe-input with the input object's JSON text by
+// every way it comes in (objectWays): each sends it (want "") or is exit 2
+// with nothing sent, the error naming want.
+func checkObjectWays(t *testing.T, list []byte, file, text, want string) {
+	t.Helper()
+	var obj map[string]any
+	if err := json.Unmarshal([]byte(text), &obj); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, r := range objectWays(t, list, "probe-input", "input", file, text, obj) {
+		if want == "" {
+			if r.code != 0 {
+				t.Errorf("%s via %s: exit %d: %s", text, name, r.code, r.stderr)
+			}
+			continue
+		}
+		if r.code != commandspec.ExitUsage || r.sent != nil || !strings.Contains(r.stderr, want) {
+			t.Errorf("%s via %s: exit %d, sent %v, want exit 2 naming %q: %s", text, name, r.code, r.sent, want, r.stderr)
 		}
 	}
 }

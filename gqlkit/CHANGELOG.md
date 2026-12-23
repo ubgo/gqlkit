@@ -21,6 +21,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `Command.PageSizeArg` and `PageSizeHelp`: where the runner's `--limit` fills a paged command's page-size argument, `llms.txt` lists it among the command's flags (`--limit` int, page size and stop: API argument limit, default 20: the API's own text) and its Paged line says `--limit N is the page size and stops after N items`.
 - `pkg/commandgen`: the summary notes the name `Config.Naming` gave each field of two or more words with no known verb (`command daily-report get: query dailyReport has no known verb (rename it in a hook to choose)`), so `-bare` shows names such as `daily-report get` or `invite-user` before `RequireHelp` or a user meets them; one-word fields, hidden commands, names a hook set and the default kebab naming are not noted.
 - `pkg/commandspec`: `Arg.NonNullItems` lists the lists of an input-object argument whose items may not be null (`shelves[]`, `shelves[].sections[]`), at every depth; `pkg/commandgen` fills it, so the runner refuses a `null` item before sending.
+- `pkg/commandspec`: `Placeholder` (a `{name}` in a message), `ConfirmNames` (what `Confirm.Message` may name: arguments, input fields, values) and `NoValue` (`(none)`, shown for a placeholder not given); `APIFlagVarStdin`.
 
 ### Changed
 - `pkg/commandgen`: `Model.Positional` keeps the argument's flag (a second way in, shown in help, describe and `llms.txt`); a list generated before keeps its old behaviour until regenerated.
@@ -34,6 +35,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `llms.txt` says what `--jq` runs over (the answer; with `--all`, the list of every item), the same on a terminal and in a pipe, and that `--all` with `--jq` prints one list instead of NDJSON.
 - `pkg/commandspec`: `ListFlagGaps` (the generated `llms.txt`) gives a flag moved aside by a clash of its long name with its short form where the command leaves it free (`-y, --cli-yes`), as the runner now mounts it.
 - `pkg/commandspec`: `MountFlags` is the one function that decides which translation flags a command takes and under which name and short form (`FlagMount`, `MountedFlag`: scope, `NoFlags`, the clash prefix, a short form a command's own flag takes, a flag set `Everywhere` on a command outside the list). The runner mounts what it returns; `describe`, `llms.txt` and `ListFlagGaps` read it, and `commandgen` decides by it whether the runner's `--limit` fills a page size. `RunnerAdds`, `RunnerAddsWith`, `FlagInScope` and `OwnFlags` are removed: read `MountFlags` (`Get`, `Mounted`, `MountedFlag.Claimed`, `Gap`).
+- `pkg/commandspec`: `ValidateList` (generation, `Mount`, `app.Check`) refuses a `Confirm.Message` placeholder that names no argument, input field or value of the command; it printed as typed (`Cancel {idd} s1?`) (blind test 3, D14).
 
 ### Fixed
 - `pkg/commandgen`: `Arg.Needs` and the secret-field hints stop at 64 paths, so input objects that reach one type twice, nested deep, no longer run generation out of memory.

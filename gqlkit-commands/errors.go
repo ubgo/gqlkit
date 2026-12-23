@@ -263,9 +263,36 @@ func (s *seen) values() []string {
 			}
 		})
 	}
+	// A value with a control character shows escaped in a message that
+	// quotes JSON or Go text ("a\u001b[31m"): its escaped forms and their
+	// pieces are replaced too, so no part of it stays.
+	for _, v := range slices.Collect(maps.Keys(set)) {
+		for _, e := range escapedForms(v) {
+			add(e, true)
+			for _, p := range pieceSplit.Split(e, -1) {
+				add(p, false)
+			}
+		}
+	}
 	out := slices.Collect(maps.Keys(set))
 	// Longest first; equal lengths in order, so the result is stable.
 	slices.SortFunc(out, func(a, b string) int { return cmp.Or(len(b)-len(a), strings.Compare(a, b)) })
+	return out
+}
+
+// escapedForms are v as JSON and as a Go quoted string write it (without
+// the quotes), where that differs from v: a value with a control or
+// non-printing character.
+func escapedForms(v string) []string {
+	var out []string
+	if b, err := json.Marshal(v); err == nil {
+		if e := string(b[1 : len(b)-1]); e != v {
+			out = append(out, e)
+		}
+	}
+	if q := strconv.Quote(v); q[1:len(q)-1] != v {
+		out = append(out, q[1:len(q)-1])
+	}
 	return out
 }
 

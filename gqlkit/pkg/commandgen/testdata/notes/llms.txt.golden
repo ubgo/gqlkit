@@ -67,7 +67,8 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
 
 - `--file` (string): file holding the document, or - for stdin
 - `--query` (string): GraphQL document
-- `--var` (strings): variable NAME=VALUE, repeatable (JSON when it parses, else text)
+- `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+- `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
 
 Scoped runner flags here: `--no-headers`.
 

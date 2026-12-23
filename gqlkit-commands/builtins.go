@@ -30,7 +30,7 @@ func (inv *invocation) builtins() ([]*cobra.Command, error) {
 // the same output, error mapping and --dry-run as the generated commands.
 func (inv *invocation) apiCommand() (*cobra.Command, error) {
 	api := &cobra.Command{Use: commandspec.BuiltinAPI, Short: "Raw API calls for what the commands do not cover"}
-	var query, file string
+	var query, file, stdinVar string
 	var rawVars []string
 	name := inv.app.root.Name()
 	spec := commandspec.APIGraphQL()
@@ -43,12 +43,13 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 		Example: "  " + name + " api graphql --query 'query { __typename }'\n" +
 			"  " + name + " api graphql --file op.graphql --var id=42",
 		RunE: func(cc *cobra.Command, _ []string) error {
-			return inv.runAPI(cc, query, file, rawVars)
+			return inv.runAPI(cc, query, file, stdinVar, rawVars)
 		},
 	}
 	g.Flags().StringVar(&query, commandspec.APIFlagQuery, "", doc(commandspec.APIFlagQuery))
 	g.Flags().StringVar(&file, commandspec.APIFlagFile, "", doc(commandspec.APIFlagFile))
 	g.Flags().StringArrayVar(&rawVars, commandspec.APIFlagVar, nil, doc(commandspec.APIFlagVar))
+	g.Flags().StringVar(&stdinVar, commandspec.APIFlagVarStdin, "", doc(commandspec.APIFlagVarStdin))
 	// The output flags of a generated command (no --select: the document
 	// is the selection).
 	if err := inv.translationFlags(inv.app.root, g, spec); err != nil {
@@ -59,8 +60,8 @@ func (inv *invocation) apiCommand() (*cobra.Command, error) {
 }
 
 // runAPI sends the document of --query or --file with the --var
-// variables, as api graphql.
-func (inv *invocation) runAPI(cc *cobra.Command, query, file string, rawVars []string) error {
+// variables (and the one --var-stdin reads), as api graphql.
+func (inv *invocation) runAPI(cc *cobra.Command, query, file, stdinVar string, rawVars []string) error {
 	inv.cmd = cc
 	out, err := inv.stageFor(nil, false)
 	if err != nil {
@@ -70,7 +71,7 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file string, rawVars []s
 	if err != nil {
 		return err
 	}
-	vars, err := admitVars(rawVars)
+	vars, err := inv.admitVars(inv.list, doc, rawVars, stdinVar, cc.Flags().Changed(commandspec.APIFlagVarStdin))
 	if err != nil {
 		return err
 	}

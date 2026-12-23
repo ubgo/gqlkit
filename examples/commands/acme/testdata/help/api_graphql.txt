@@ -10,15 +10,16 @@ Examples:
   acme api graphql --file op.graphql --var id=42
 
 Flags:
-      --dry-run           print the request and send nothing
-      --file string       file holding the document, or - for stdin
-  -h, --help              help for graphql
-      --jq string         jq expression over the answer
-      --json              compact JSON (same as -o json)
-      --no-headers        tables without a header row
-  -o, --output string     output format: json, table, yaml
-      --query string      GraphQL document
-      --var stringArray   variable NAME=VALUE, repeatable (JSON when it parses, else text)
+      --dry-run            print the request and send nothing
+      --file string        file holding the document, or - for stdin
+  -h, --help               help for graphql
+      --jq string          jq expression over the answer
+      --json               compact JSON (same as -o json)
+      --no-headers         tables without a header row
+  -o, --output string      output format: json, table, yaml
+      --query string       GraphQL document
+      --var stringArray    variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+      --var-stdin string   variable NAME whose value is read from stdin (a secret argument's)
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)

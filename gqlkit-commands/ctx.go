@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -17,7 +18,10 @@ import (
 // generated commands, and output through the selected format.
 type Ctx struct {
 	context.Context
-	// Args are the positional arguments (before --).
+	// Args are the positional arguments (before --). On a replaced or
+	// wrapped command, each positional argument is at its place, given as
+	// the word or as its flag ("" for an optional one left out before a
+	// given one).
 	Args []string
 	// Passthrough is everything after -- for a passthrough command.
 	Passthrough []string
@@ -49,7 +53,7 @@ func (inv *invocation) newCtx(cc *cobra.Command, c *commandspec.Command, args []
 	} else {
 		ctx.Args = args
 	}
-	if c != nil && c.Custom != nil && !c.Custom.Passthrough && len(ctx.Passthrough) > 0 {
+	if (c == nil || c.Custom == nil || !c.Custom.Passthrough) && len(ctx.Passthrough) > 0 {
 		ctx.Args = append(ctx.Args, ctx.Passthrough...)
 		ctx.Passthrough = nil
 	}
@@ -95,10 +99,12 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 // enum in any case where the list allows it, choices, kinds, times, a
 // string read as the flag's text), input-object fields too; a wrong value
 // is an exit-2 usage error. It sends one request: a paged command answers with the
-// page the variables ask for (use CallAll for every item). On the command
-// the handler replaces, --all and --limit page the call as on the
-// generated command, and the items come back as one list. No confirmation
-// is asked: the custom command decides that (Confirm). A query for one
+// page the variables ask for (use CallAll for every item). The command
+// the handler replaces starts from the run's own arguments, which the
+// runner checked and confirmed before the handler ran (vars win over
+// them), and --all and --limit page it as the generated command, the
+// items coming back as one list. No confirmation is asked: the custom
+// command decides that (Confirm). A query for one
 // object that answers null returns the exit-5 not_found error, as the
 // generated command does (errors.As to an *Error with Code
 // commandspec.CodeNotFound tells it apart). A command or an argument the
@@ -159,7 +165,13 @@ func (c *Ctx) prepareCall(what specText, name string, vars map[string]any) (*com
 			return nil, nil, internal(`%s: %s has no argument "%s"`, what, codeName(name), codeName(k))
 		}
 	}
-	v, secret, err := c.inv.buildVars(nil, cmd, nil, vars)
+	var base map[string]any
+	if r := c.inv.replaced; r != nil && r.c == cmd {
+		// The command this handler replaces: the run's own arguments,
+		// checked before the handler ran, unless vars gives them.
+		base = output.Clone(r.vars).(map[string]any)
+	}
+	v, secret, err := c.inv.buildVars(nil, cmd, nil, vars, base)
 	if err != nil {
 		return nil, nil, err
 	}

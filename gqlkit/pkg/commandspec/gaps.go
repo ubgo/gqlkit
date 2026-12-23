@@ -17,6 +17,7 @@ const (
 	APIFlagQuery     = "query"
 	APIFlagFile      = "file"
 	APIFlagVar       = "var"
+	APIFlagVarStdin  = "var-stdin"
 	// BuiltinAPIGraphQL is the full name of the raw API command.
 	BuiltinAPIGraphQL = BuiltinAPI + " graphql"
 )
@@ -122,9 +123,10 @@ func APIGraphQL() *Command {
 		Summary: "Send a GraphQL document; prints the data object",
 		Doc:     "Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.",
 		Custom: &CustomSpec{Mode: ModeAdd, Flags: map[string]*CustomFlag{
-			APIFlagQuery: {Type: CustomFlagString, Doc: "GraphQL document"},
-			APIFlagFile:  {Type: CustomFlagString, Doc: "file holding the document, or - for stdin"},
-			APIFlagVar:   {Type: CustomFlagList, Doc: "variable NAME=VALUE, repeatable (JSON when it parses, else text)"},
+			APIFlagQuery:    {Type: CustomFlagString, Doc: "GraphQL document"},
+			APIFlagFile:     {Type: CustomFlagString, Doc: "file holding the document, or - for stdin"},
+			APIFlagVar:      {Type: CustomFlagList, Doc: "variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument"},
+			APIFlagVarStdin: {Type: CustomFlagString, Doc: "variable NAME whose value is read from stdin (a secret argument's)"},
 		}},
 	}
 }

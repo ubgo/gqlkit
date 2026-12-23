@@ -41,7 +41,7 @@ func (f Flags) String(name string) string {
 	if fl == nil {
 		return ""
 	}
-	if _, ok := fl.Value.(*typedText); ok || fl.Value.Type() == pflagString {
+	if _, ok := flagValueOf(fl).(*typedText); ok || fl.Value.Type() == pflagString {
 		return fl.Value.String()
 	}
 	return ""
@@ -283,3 +283,54 @@ func (t *typedText) String() string { return t.text }
 func (t *typedText) Set(v string) error { t.text = v; return nil }
 
 func (t *typedText) Type() string { return t.kind }
+
+// takeOnce makes every flag of the runner's own commands that takes one
+// value (not a switch, not a list) refuse a second one: pflag keeps the
+// last silently, so `--status DRAFT --status DELIVERED` or a typed-back
+// `--confirm w2 --confirm w1` would run on whichever came last. The
+// app's own flags are left alone. Run starts each run with none given.
+func (inv *invocation) takeOnce(root *cobra.Command) {
+	walkCommands(root, func(cc *cobra.Command) {
+		if inv.specOf[cc] == nil && inv.groupList[cc] == nil && !inv.builtinCmds[cc] && !inv.builtinCmds[cc.Parent()] {
+			return
+		}
+		cc.LocalFlags().VisitAll(func(f *pflag.Flag) {
+			if _, done := f.Value.(*onceValue); done || f.NoOptDefVal != "" || f.Value.Type() == "bool" {
+				return
+			}
+			if _, list := f.Value.(pflag.SliceValue); list {
+				return
+			}
+			o := &onceValue{Value: f.Value}
+			f.Value = o
+			inv.onces = append(inv.onces, o)
+		})
+	})
+}
+
+// onceValue is a flag's value that takes one Set per run (takeOnce).
+type onceValue struct {
+	pflag.Value
+	given bool
+}
+
+func (o *onceValue) Set(s string) error {
+	if o.given {
+		return givenTwice{}
+	}
+	o.given = true
+	return o.Value.Set(s)
+}
+
+// givenTwice is a single-value flag's refusal of a second value.
+type givenTwice struct{}
+
+func (givenTwice) Error() string { return "it is given twice" }
+
+// flagValueOf is a flag's own value, under the once check (takeOnce).
+func flagValueOf(f *pflag.Flag) pflag.Value {
+	if o, ok := f.Value.(*onceValue); ok {
+		return o.Value
+	}
+	return f.Value
+}

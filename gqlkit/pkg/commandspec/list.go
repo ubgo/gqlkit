@@ -8,6 +8,7 @@ package commandspec
 import (
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -275,6 +276,34 @@ type Confirm struct {
 	// read from a file.
 	Match string `json:"match,omitempty"`
 }
+
+// Placeholder is a {name} in a message: Confirm.Message, a lookup's
+// NotFound.
+var Placeholder = regexp.MustCompile(`\{[A-Za-z0-9_:.-]+\}`)
+
+// ConfirmNames are the names Confirm.Message may hold as {name}: each
+// argument's variable (Arg.Var) and name, each input-object field's path
+// (Arg.Field) and each value of the list. The question shows the value
+// sent, else the schema default, else NoValue.
+func ConfirmNames(l *List, c *Command) map[string]bool {
+	names := map[string]bool{}
+	for _, a := range c.Args {
+		names[a.Name] = true
+		if a.Field == "" {
+			names[a.Var] = true
+		} else {
+			names[a.Field] = true
+		}
+	}
+	for v := range l.Values {
+		names[v] = true
+	}
+	return names
+}
+
+// NoValue is what a confirmation question shows for a placeholder whose
+// argument or value is not given and has no default.
+const NoValue = "(none)"
 
 // MatchLabel is how a confirmation with Match names its argument to the
 // person: "ID (or --id)" for a positional with a flag, "ID" for a
