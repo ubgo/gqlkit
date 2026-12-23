@@ -72,7 +72,7 @@ func (inv *invocation) runPaged(c *commandspec.Command, cl *call, out *stage) er
 	if err != nil {
 		return err
 	}
-	return inv.printResult(res)
+	return inv.printResult(p.c, res)
 }
 
 // newPagerTo is the pager of a paged run of c, at its first page,

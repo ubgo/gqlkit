@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"errors"
@@ -213,8 +214,19 @@ func (s *stage) masked(data any, byName bool) any {
 
 // printResult prints a *Result (a generated command's answer, the items a
 // paged run collected, api graphql's data object, a handler's c.Print of
-// a Call), through the stage of its command.
-func (inv *invocation) printResult(r *Result) error {
+// a Call), through the stage of its command. running is the command that
+// runs, whose stage prints a Result the app made. One whose Raw the app
+// wrote prints that (printChanged).
+func (inv *invocation) printResult(running *commandspec.Command, r *Result) error {
+	if r == nil {
+		if inv.g.dryRun {
+			return nil // Ctx.Call gave none: the request is printed
+		}
+		return internal("the app printed a nil Result; Ctx.Call gives one only under --dry-run")
+	}
+	if r.changed() {
+		return inv.printChanged(running, r)
+	}
 	c := r.command
 	s, err := inv.stageFor(c, r.items || c != nil && c.List)
 	if err != nil {
@@ -234,6 +246,31 @@ func (inv *invocation) printResult(r *Result) error {
 		return r.partial
 	}
 	return nil
+}
+
+// printChanged prints the Raw an app wrote into a Result: as any value of
+// the app's, masked by field name, and where the command's secret paths
+// still lead to one, there too. A partial answer keeps its exit 11.
+func (inv *invocation) printChanged(running *commandspec.Command, r *Result) error {
+	if len(bytes.TrimSpace(r.Raw)) == 0 {
+		return internal("the app printed a Result with no answer; set its Raw to JSON (null for none)")
+	}
+	c, field := r.command, ""
+	if c == nil {
+		c = running
+	}
+	if c != nil && c.Field != "" && !r.items && !commandspec.IsTrue(inv.list.Output.Unwrap) {
+		field = c.Field
+	}
+	// The keys the document gave secret fields count by name.
+	inv.written = append(inv.written, r.doc)
+	if c != nil {
+		inv.written = append(inv.written, c.Document)
+	}
+	if err := inv.printAppValue(c, r.Raw, c != nil, field); err != nil || r.partial == nil {
+		return err
+	}
+	return r.partial
 }
 
 func (s *stage) printResult(r *Result) error {
@@ -261,6 +298,12 @@ func (s *stage) printResult(r *Result) error {
 // printValue prints a custom command's raw value (c.Print of anything but
 // a *Result), masked by field name: no document described its shape.
 func (inv *invocation) printValue(c *commandspec.Command, v any) error {
+	return inv.printAppValue(c, v, false, "")
+}
+
+// printAppValue is printValue under a field (print says where it shows);
+// atPaths: masked at the command's secret paths too.
+func (inv *invocation) printAppValue(c *commandspec.Command, v any, atPaths bool, field string) error {
 	inv.seen.answers = append(inv.seen.answers, v)
 	raw, ok := v.(json.RawMessage)
 	if !ok {
@@ -279,7 +322,10 @@ func (inv *invocation) printValue(c *commandspec.Command, v any) error {
 	if err != nil {
 		return inv.outputFailed(err)
 	}
-	return inv.outputFailed(s.print(s.masked(data, true), "", false))
+	if atPaths {
+		data = s.masked(data, false)
+	}
+	return inv.outputFailed(s.print(s.masked(data, true), field, false))
 }
 
 // print writes one masked value through the stage's format, cut to

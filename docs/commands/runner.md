@@ -302,7 +302,7 @@ true
 ```
 <!-- /ds:block hash=721938 -->
 
-A wrapper that returns a nil `*Result` and a nil error prints nothing.
+A wrapper that returns `nil, nil` prints nothing. Set `res.Raw`, or return `&commands.Result{Raw: ...}`, to print that instead, masked by field name.
 
 ## Hooks
 
@@ -670,7 +670,7 @@ ok  	examples/commands/custom/gen	0.205s
 
 - **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` turns it into its own message with `errors.As`.
 - **A dry run fills nothing** (`c.Query`, `c.Call`, `c.CallAll`): check `c.DryRun()` first, as `whereami` and `widget exists` do.
-- **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` without it would measure the 10 characters of `[redacted]` and refuse every key.
+- **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` would measure those 10 characters and refuse every key.
 - **An answer's unselected field is dropped**: a fake `Send` may answer whole rows.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); fewer are the handler's to check (`len(c.Args)`).
 - **`*Ctx` is a `context.Context`, but its `Value(name)` resolves a list value.** Pass `c.Context` to code that reads context values.

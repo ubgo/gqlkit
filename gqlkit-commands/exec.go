@@ -3,6 +3,7 @@ package commands
 import (
 	"encoding/json"
 	"fmt"
+	"hash/maphash"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -12,10 +13,16 @@ import (
 )
 
 // Result is the answer of a generated command: the unwrapped root field.
-// Values are real (never masked).
+// Values are real (never masked). A wrapper or a handler may set Raw, or
+// make a Result of its own (&Result{Raw: ...}, also what a test's next
+// gives a wrapper): what Raw holds is what prints, through the format,
+// --jq and the masks of a value of the app's (Ctx.Print).
 type Result struct {
 	// Raw is the unwrapped answer as JSON.
-	Raw     json.RawMessage
+	Raw json.RawMessage
+	// sum is the hash of Raw as the runner made it (0: the app made the
+	// Result), so a change of Raw, in place too, is seen (changed).
+	sum     uint64
 	data    any
 	command *commandspec.Command
 	partial *Error
@@ -57,8 +64,17 @@ func newResult(c *commandspec.Command, doc string, data any, partial *Error) (*R
 	if err != nil {
 		return nil, err
 	}
-	return &Result{Raw: raw, data: data, command: c, partial: partial, doc: doc}, nil
+	return &Result{Raw: raw, sum: rawSum(raw), data: data, command: c, partial: partial, doc: doc}, nil
 }
+
+// rawSeed is the seed of Result.sum.
+var rawSeed = maphash.MakeSeed()
+
+// rawSum is the hash of a Result's Raw, never 0.
+func rawSum(raw []byte) uint64 { return max(maphash.Bytes(rawSeed, raw), 1) }
+
+// changed reports whether Raw is the app's: not what the runner put there.
+func (r *Result) changed() bool { return r.sum != rawSum(r.Raw) }
 
 // runEntry runs one list entry: a custom handler, a wrapped command, or a
 // generated command, and prints the answer. A replaced or wrapped command
@@ -103,13 +119,13 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 		if res == nil {
 			return nil
 		}
-		return inv.printResult(res)
+		return inv.printResult(c, res)
 	}
 	res, err := inv.sendGenerated(p, true)
 	if err != nil || res == nil {
 		return err
 	}
-	return inv.printResult(res)
+	return inv.printResult(c, res)
 }
 
 // admitted is a generated command's run once its checks passed and its

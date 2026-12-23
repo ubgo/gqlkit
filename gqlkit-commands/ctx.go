@@ -237,7 +237,7 @@ func (c *Ctx) Name() string {
 // does, so `return c.Print(res)` keeps exit 11.
 func (c *Ctx) Print(v any) error {
 	if r, ok := v.(*Result); ok {
-		return c.inv.printResult(r)
+		return c.inv.printResult(c.command, r)
 	}
 	return c.inv.printValue(c.command, v)
 }

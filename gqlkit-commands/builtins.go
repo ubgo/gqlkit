@@ -95,7 +95,7 @@ func (inv *invocation) runAPI(cc *cobra.Command, query, file, stdinVar string, r
 	if err != nil {
 		return err
 	}
-	return inv.printResult(res)
+	return inv.printResult(nil, res)
 }
 
 // apiDocument is the document of --query, or of the --file it names ("-"
