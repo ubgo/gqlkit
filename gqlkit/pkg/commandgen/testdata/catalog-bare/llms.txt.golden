@@ -7,7 +7,7 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 ## Flags of every generated command
 
 - `-o, --output`: output format
-  - `catalog render-document get` takes it as `--cli-output`
+  - `catalog render-document get` takes it as `-o, --cli-output`
 - `--json`: compact JSON (same as -o json)
 - `--jq`: jq expression over the answer
 - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)

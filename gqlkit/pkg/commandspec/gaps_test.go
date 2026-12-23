@@ -27,9 +27,9 @@ func TestBuildTimeNoteFollowsDescribe(t *testing.T) {
 }
 
 // ListFlagGaps lists, sorted by command, every visible list command that
-// takes a flag otherwise: the clash prefix next to an API argument, the
-// long form only where the short is taken, "" where NoFlags drops it; a
-// hidden command is left out.
+// takes a flag otherwise: the clash prefix next to an API argument (the
+// short kept where free), the long form only where the short is taken, ""
+// where NoFlags drops it; a hidden command is left out.
 func TestListFlagGaps(t *testing.T) {
 	t.Parallel()
 	l := &List{App: App{Name: "acme"}, Commands: []*Command{
@@ -40,7 +40,7 @@ func TestListFlagGaps(t *testing.T) {
 	}}
 	FillList(l)
 	got := ListFlagGaps(l, map[string]FlagSetting{FlagYes: {Everywhere: true}}, "x-")[FlagYes]
-	want := []FlagGap{{Command: "acme approve", Flag: "--x-yes"}, {Command: "acme tag", Flag: "--yes"}, {Command: "acme z-last"}}
+	want := []FlagGap{{Command: "acme approve", Flag: "-y, --x-yes"}, {Command: "acme tag", Flag: "--yes"}, {Command: "acme z-last"}}
 	if len(got) != len(want) {
 		t.Fatalf("gaps %v, want %v", got, want)
 	}

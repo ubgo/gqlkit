@@ -9,7 +9,7 @@ The commands below never prompt when stdin is not a terminal: pass --yes (every 
 ## Flags of every generated command
 
 - `-o, --output`: output format
-  - `widgets widget export` takes it as `--x-output`
+  - `widgets widget export` takes it as `-o, --x-output`
 - `--jq`: jq expression over the answer
 - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
 - `--all`: follow every page (paged commands)

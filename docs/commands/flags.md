@@ -30,7 +30,7 @@ The runner adds these to generated commands (and to a bare group that runs its l
 
 ## The API's own arguments keep their names
 
-An argument that takes one of these names (`searchProducts(limit: Int)` as a price cap) keeps the flag and its value is sent as given; the runner adds its own as `--cli-<name>` (no short form) only where it needs one, with a summary note. A paged command whose page-size argument's flag is `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix.
+An argument that takes one of these names (`searchProducts(limit: Int)` as a price cap) keeps the flag and its value is sent as given; the runner adds its own as `--cli-<name>` only where it needs one, with a summary note. The flag keeps its short form (`-o`, `-y` or one the app gave) unless that command uses it too: a script passing `-y` to every command still reaches the runner's flag where only `--yes` clashed. A paged command whose page-size argument's flag is `--limit` has one `--limit`: that argument. `Options.ClashPrefix` changes the `cli-` prefix.
 
 ## Rename, shorten or turn them off
 

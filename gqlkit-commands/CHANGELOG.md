@@ -28,6 +28,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 
 ### Changed
 - A paged command without `--all` gives every format (lines, templates, key-value, Go renderers) its items, as `-o table` does; only JSON and YAML print the page object.
+- A translation flag moved aside by a clash of its long name only (`--x-force` where an API argument owns `--force`) keeps its short form when nothing else on the command uses it, so a script passing `-f` (a renamed `--yes` set `Everywhere`) to every command still reaches it; help, `describe` and `llms.txt` show `-f, --x-force`. It lost the short form before.
 
 ### Fixed
 - A format the answer cannot fill is refused with exit 2 before the request is sent, so a mutation never runs when its answer cannot print: a lines `Path`, key-value `Key`/`Value` or template field the rows lack, a template range over one object or a plain value, a table of rows with no plain field. The check reads the request document (with `--select`, fragments and `api graphql` documents) and is skipped under `--jq`.

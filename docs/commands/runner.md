@@ -554,7 +554,7 @@ exit 2
 
 ### Step 10 — Rename translation flags and keep the API's names
 
-The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command ([`Everywhere`](flags.md#rename-shorten-or-turn-them-off)) and sets `ClashPrefix` to `x-`. `names.Flags` and `names.ClashPrefix` go to `commandgen.Config` too, so `cmdlist/llms.txt` says what `widgets describe --llms` says ([the pattern](flags.md#share-the-flag-settings-with-mount)). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there, with no short form (`-o` is gone too):
+The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command ([`Everywhere`](flags.md#rename-shorten-or-turn-them-off)) and sets `ClashPrefix` to `x-`. `names.Flags` and `names.ClashPrefix` go to `commandgen.Config` too, so `cmdlist/llms.txt` says what `widgets describe --llms` says ([the pattern](flags.md#share-the-flag-settings-with-mount)). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there; `-o` is free on that command, so it stays:
 
 <!-- ds:block id=custom-out-export-help-csbu7dnk title="output" -->
 **output** · [`examples/commands/custom/tryit/export-help.txt:1-15`](../../examples/commands/custom/tryit/export-help.txt#L1-L15)
@@ -573,10 +573,10 @@ Flags:
       --jq string          jq expression over the answer
       --output string      (required)
   -w, --workspace string   workspace id (default: the API key's workspace)
-      --x-output string    output format: json, table, yaml
+  -o, --x-output string    output format: json, table, yaml
   -y, --yes                answer yes to confirmations
 ```
-<!-- /ds:block hash=c94794 -->
+<!-- /ds:block hash=53eaa0 -->
 
 <!-- ds:block id=custom-out-export-hag4uxsw title="output" -->
 **output** · [`examples/commands/custom/tryit/export.txt:1-4`](../../examples/commands/custom/tryit/export.txt#L1-L4)

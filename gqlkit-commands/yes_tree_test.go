@@ -331,7 +331,7 @@ func TestYesEverywhereGaps(t *testing.T) {
 	}
 	page := out.String()
 	for _, want := range []string{
-		"  - not on `acme touch-item`", "  - `acme tag-item` takes it as `--yes`", "  - `acme approve-item` takes it as `--cli-yes`",
+		"  - not on `acme touch-item`", "  - `acme tag-item` takes it as `--yes`", "  - `acme approve-item` takes it as `-y, --cli-yes`",
 		"  - not on `acme yolo`", "  - not on `acme own-yes`",
 		"every command takes it but those listed under it below",
 	} {

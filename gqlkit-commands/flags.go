@@ -119,8 +119,8 @@ func (f Flags) Changed(name string) bool {
 // (custom commands get --yes, --show-secrets and --no-headers, as their
 // code decides; --all and --limit only when paged; never --select). The API's own
 // arguments always keep their flag names: a translation flag whose name a
-// command's argument already takes is added as --cli-<name> (no short
-// form) on that command. --select is added only where the answer has a
+// command's argument already takes is added as --cli-<name> on that
+// command, keeping its short form unless the command uses it. --select is added only where the answer has a
 // selection. A flag in the command's NoFlags is never added. A clash with
 // the app's persistent flags fails.
 func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.Command) error {
@@ -138,8 +138,9 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 			return
 		}
 		if fs.Lookup(name) != nil {
-			// The command's own (API) argument keeps the name.
-			name, short = inv.app.clashPrefix+name, ""
+			// The command's own (API) argument keeps the name; the short
+			// form stays unless the command uses it (below).
+			name = inv.app.clashPrefix + name
 			if fs.Lookup(name) != nil || inApp(name, "") != "" {
 				errs = append(errs, fmt.Sprintf("%s: translation flag --%s and its clash name --%s are both taken; rename it with Options.Flags[%q]", c.Name, strings.TrimPrefix(name, inv.app.clashPrefix), name, flag))
 				return
