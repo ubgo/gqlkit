@@ -186,15 +186,15 @@ func TestHelpGoldenPerKind(t *testing.T) {
 
 // TestDescribeListsClashFlags: describe --json lists a command's
 // translation flags that took the clash name (--cli-output where the API
-// argument owns --output), each with the runner flag it stands for, and
-// no other command gets them. Regression: describe left them out, so an
-// agent could not find --cli-yes on refund approve.
+// argument owns --output) under runnerFlags, each with the key of the
+// runner flag it is, and no other command gets them. Regression: describe
+// left them out, so an agent could not find --cli-yes on refund approve.
 func TestDescribeListsClashFlags(t *testing.T) {
 	t.Parallel()
 	e := fitEnv(t)
 	for _, tc := range []struct {
 		cmd  string
-		want map[string]string // clash flag -> runner flag
+		want map[string]string // clash flag -> the runner flag's key
 	}{
 		{"document render", map[string]string{"cli-output": "output"}},
 		{"refund approve", map[string]string{"cli-yes": "yes"}},
@@ -206,21 +206,16 @@ func TestDescribeListsClashFlags(t *testing.T) {
 		}
 		var d struct {
 			Command struct {
-				Flags []struct {
-					Flag, Runner, Doc string
-				} `json:"flags"`
+				RunnerFlags []struct{ Flag, Key string } `json:"runnerFlags"`
 			} `json:"command"`
 		}
 		if err := json.Unmarshal([]byte(r.stdout), &d); err != nil {
 			t.Fatalf("describe %s: %v", tc.cmd, err)
 		}
 		got := map[string]string{}
-		for _, f := range d.Command.Flags {
-			if f.Runner != "" {
-				if f.Doc == "" {
-					t.Errorf("%s: %s has no doc", tc.cmd, f.Flag)
-				}
-				got[f.Flag] = f.Runner
+		for _, f := range d.Command.RunnerFlags {
+			if strings.HasPrefix(f.Flag, commandspec.ClashPrefix) {
+				got[f.Flag] = f.Key
 			}
 		}
 		if len(got) != len(tc.want) {

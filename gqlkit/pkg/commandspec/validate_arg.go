@@ -62,7 +62,7 @@ func (ck *checker) arg(key string, c *Command, a *Arg) {
 	case len(ways) > 1:
 		ck.bad("%s: %s: each says how the flag is read; keep one", key, strings.Join(ways, " and "))
 	}
-	if a.Secret && len(a.Choices) > 0 && a.Kind != ArgEnum {
+	if a.Secret && len(a.Choices) > 0 && ck.canBeSecret(a) {
 		ck.bad("%s: Secret and Choices: help lists the choices, so the value is no secret; keep one", key)
 	}
 	if a.Bool != nil && a.Variadic {

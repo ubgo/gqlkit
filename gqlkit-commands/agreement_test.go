@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -151,16 +152,15 @@ func TestFlagNamesAgreeAcrossHelpDescribeAndLlms(t *testing.T) {
 				js, _ := run("describe", "--json", c.Name)
 				var d struct {
 					Command struct {
-						Flags []struct {
-							Flag string `json:"flag"`
-						} `json:"flags"`
+						Flags       []describedFlag `json:"flags"`
+						RunnerFlags []describedFlag `json:"runnerFlags"`
 					} `json:"command"`
 				}
 				if err := json.Unmarshal([]byte(js), &d); err != nil {
 					t.Fatal(err)
 				}
 				described := map[string]bool{}
-				for _, f := range d.Command.Flags {
+				for _, f := range slices.Concat(d.Command.Flags, d.Command.RunnerFlags) {
 					described[f.Flag] = true
 					if !have[f.Flag] {
 						t.Errorf("%s: describe names --%s, which the command does not have", c.Name, f.Flag)

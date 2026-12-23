@@ -111,7 +111,7 @@ The runner never retries. A failure after a mutation was sent says so in `messag
 
 ## Discover commands with describe
 
-`describe --json` prints every command (kind, operation, flags, positionals, confirmation, formats, columns, paging), the translation flags as the app named them, values, groups and exit codes. A command's `runnerFlags` are its translation flags (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
+`describe --json` prints every command (kind, operation, confirmation, formats, columns, paging), the app's translation flags, values, groups and exit codes. A command's `flags` are its own, each with a `kind`; `runnerFlags` its translation flags (`key`: the name in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path:
 
 ```console
 $ acme describe --json todo stats
