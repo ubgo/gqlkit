@@ -2,6 +2,7 @@ package commands
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -50,18 +51,29 @@ type Query { a: Int } type Mutation { drop(id: ID!, role: Role, ticket: Ticket, 
 		"ticket.role":    {"field flags": "ADMIN", "role": "ADMIN", "nulls": "(none)", "JSON": "ADMIN"},
 		"ticket.deep.id": {"id only": "(none)", "field flags": "D1", "role": "(none)", "nulls": "(none)", "JSON": "D2"},
 	}
-	for name, by := range wants {
-		list, err := build(name, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for how, want := range by {
-			e := newEnv(t, list)
-			args := append([]string{"drop", "--id", "u1", "--dry-run"}, given[how]...)
-			r := e.run("", args...)
-			var out struct{ Confirm string }
-			if err := json.Unmarshal([]byte(r.stdout), &out); err != nil || out.Confirm != "Drop ["+want+"]?" {
-				t.Errorf("{%s}, %s: %q, want %q: %s", name, how, out.Confirm, want, r.stderr)
+	one := func(_ *commandgen.Model, c *commandspec.Command) { // only ticket has the fields
+		c.Args = slices.DeleteFunc(c.Args, func(a *commandspec.Arg) bool { return a.Var == "other" })
+	}
+	for objects, edit := range map[string]func(m *commandgen.Model, c *commandspec.Command){"two objects": nil, "one object": one} {
+		for name, by := range wants {
+			if edit != nil && strings.HasPrefix(name, "other.") {
+				continue
+			}
+			list, err := build(name, edit)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for how, want := range by {
+				e := newEnv(t, list)
+				args := append([]string{"drop", "--id", "u1", "--dry-run"}, given[how]...)
+				if i := slices.Index(args, "--other-id"); i > 0 && edit != nil {
+					args = slices.Delete(args, i, i+2)
+				}
+				r := e.run("", args...)
+				var out struct{ Confirm string }
+				if err := json.Unmarshal([]byte(r.stdout), &out); err != nil || out.Confirm != "Drop ["+want+"]?" {
+					t.Errorf("%s, {%s}, %s: %q, want %q: %s", objects, name, how, out.Confirm, want, r.stderr)
+				}
 			}
 		}
 	}
@@ -77,15 +89,6 @@ type Query { a: Int } type Mutation { drop(id: ID!, role: Role, ticket: Ticket, 
 		if _, err := build(name, c.edit); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("{%s}: %v, want %q", name, err, c.want)
 		}
-	}
-	one := func(_ *commandgen.Model, c *commandspec.Command) { // only ticket has the field left
-		var args []*commandspec.Arg
-		for _, a := range c.Args {
-			if a.Var != "other" {
-				args = append(args, a)
-			}
-		}
-		c.Args = args
 	}
 	if _, err := build("note", one); err != nil {
 		t.Errorf("a field's own name, which no other has: %v", err)
