@@ -258,7 +258,8 @@ func (g *generator) hintSecretInputs(c *commandspec.Command, hint hintFunc) {
 }
 
 // secretLookingFields are the fields of an input object, at any depth
-// (dotted), named like a secret, or "value" in a type named like one.
+// (dotted), named or described like a secret, or "value" in a type named
+// or described like one.
 // walked counts the objects entered, at most maxInputPaths.
 func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen map[string]bool, walked *int) []string {
 	if seen[def.Name] || *walked >= maxInputPaths {
@@ -277,7 +278,7 @@ func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen
 		if prefix != "" {
 			p = prefix + "." + f.Name
 		}
-		if looksSecret(f.Name) || f.Name == "value" && secretWord(def.Name) {
+		if looksSecret(f.Name) || saysSecret(f.Description) || f.Name == "value" && (secretWord(def.Name) || saysSecret(def.Description)) {
 			out = append(out, p)
 		}
 		if fd := g.schema.Types[f.Type.Name()]; fd != nil && fd.Kind == ast.InputObject {
@@ -285,6 +286,23 @@ func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen
 		}
 	}
 	return out
+}
+
+// saysSecret reports whether a description has a sentence that names one
+// of HintSecretWords (or its plural) and does not deny it ("not secret",
+// "never a token", "no password").
+func saysSecret(desc string) bool {
+	for _, sentence := range strings.FieldsFunc(strings.ToLower(desc), func(r rune) bool { return r == '.' || r == '\n' }) {
+		words := strings.FieldsFunc(sentence, func(r rune) bool { return r < 'a' || r > 'z' })
+		denied := slices.ContainsFunc(words, func(w string) bool { return w == "not" || w == "never" || w == "no" })
+		named := slices.ContainsFunc(words, func(w string) bool {
+			return slices.Contains(commandspec.HintSecretWords, strings.TrimSuffix(w, "s"))
+		})
+		if named && !denied {
+			return true
+		}
+	}
+	return false
 }
 
 // neededNotes name, per whole-object flag, the required fields only its

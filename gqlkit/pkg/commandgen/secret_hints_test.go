@@ -73,3 +73,51 @@ func TestSecretInputFieldHints(t *testing.T) {
 		t.Errorf("the secret object needs %v, required %v", whole.Needs, whole.Required)
 	}
 }
+
+const describedSecretSDL = `
+"""One field's value as a person filled it in. A secret field's value is write-only."""
+input FieldValue { name: String! value: String! }
+input SaveAccess { name: String! values: [FieldValue!]! }
+input Hook {
+  url: String!
+  """The signing key the platform sends back; a secret, write-only."""
+  signing: String!
+}
+"""The values of its fields that are not secret, to fill a form again. Never a secret."""
+input Plain { name: String! value: String! }
+"""A label; never a token."""
+input Label { name: String! value: String! note: String }
+type Session { id: ID! }
+type Query { session: Session }
+type Mutation { saveAccess(input: SaveAccess!): Session! addHook(input: Hook!): Session! fill(input: Plain!): Session! label(input: Label!): Session! }
+`
+
+// TestSecretHintsFromDescriptions (G1): a schema that says a value is
+// secret only in words (the field's description, or for a value field
+// its type's) is hinted like a secret-named field. A sentence that says
+// "not secret" or "never a secret" is not a hint.
+func TestSecretHintsFromDescriptions(t *testing.T) {
+	t.Parallel()
+	res, err := genWith(t, describedSecretSDL, Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	for _, h := range res.Summary.Hints {
+		b.WriteString(h.Text + "\n")
+	}
+	got := b.String()
+	for _, w := range []string{
+		`save-access: --input-json can carry input.values.value, which may be secret; mark the whole object secret in a hook: c.Whole("input").Secret = true`,
+		`add-hook: argument input.signing may be secret; read it only from stdin or a prompt in a hook: c.Arg("input.signing").Secret = true`,
+	} {
+		if !strings.Contains(got, w) {
+			t.Errorf("hints lack %q:\n%s", w, got)
+		}
+	}
+	for _, not := range []string{"fill:", "label:"} {
+		if strings.Contains(got, not) {
+			t.Errorf("a description that says the value is not secret is hinted (%s):\n%s", not, got)
+		}
+	}
+}
