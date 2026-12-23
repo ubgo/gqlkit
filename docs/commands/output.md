@@ -162,7 +162,7 @@ SIGNING_KEY   ••••••                   true    production
 feature.beta  on                       false   staging
 ```
 
-`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes up from an answer has three columns at most; columns a hook set are never cut. A single object is one row; `--no-headers` drops the title row for `cut` or `awk`. A plain value (a scalar answer, a list of strings) prints alone, one per line, with no title row, so such a command has no `--no-headers`. Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
+`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so a table the runner makes up from an answer shows the selection's first three plain fields; columns a hook set are never cut. A single object is one row; `--no-headers` drops the title row. A plain value (a scalar answer, a list of strings) prints alone, one per line, with no title row, so such a command has no `--no-headers`. Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
 
 ```console
 $ acme-env variable get DB_PASSWORD --project widgets -o table

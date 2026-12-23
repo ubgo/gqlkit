@@ -235,6 +235,10 @@ func (inv *invocation) writeOptions(c *commandspec.Command, f format) output.Opt
 		// scalar fields), not the columns of the command's own selection.
 		o.Columns = nil
 	}
+	if c != nil && inv.g.jq == "" {
+		// Columns made from the rows follow the selection that was sent.
+		o.Selection = cmp.Or(inv.g.selectSet, c.SelectPlaceholder)
+	}
 	if o.From == "" && c != nil && c.Paging != nil && inv.g.jq == "" {
 		o.From = c.Paging.Items
 	}

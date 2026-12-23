@@ -54,7 +54,7 @@ func (inv *invocation) readSecretPrompt(what, prompt, stdinFlag string) (string,
 	inv.ask(prompt)
 	f, ok := inv.app.in.(*os.File)
 	if !ok || !term.IsTerminal(int(f.Fd())) {
-		return inv.await(inv.readLine)
+		return inv.answer()
 	}
 	fd := int(f.Fd())
 	before, err := term.GetState(fd)
@@ -76,8 +76,19 @@ func (inv *invocation) readSecretPrompt(what, prompt, stdinFlag string) (string,
 // promptLine asks a question on stderr and reads one line.
 func (inv *invocation) promptLine(prompt string) (string, error) {
 	inv.ask(prompt)
-	line, err := inv.await(inv.readLine)
+	line, err := inv.answer()
 	return strings.TrimSpace(line), err
+}
+
+// answer reads the line a prompt asked for. Ctrl-C leaves the cursor after
+// the question (and the terminal's ^C), so the line is ended there: the
+// error line then starts on its own.
+func (inv *invocation) answer() (string, error) {
+	line, err := inv.await(inv.readLine)
+	if inv.ctx.Err() != nil {
+		_, _ = fmt.Fprintln(inv.app.errOut)
+	}
+	return line, err
 }
 
 func (inv *invocation) ask(prompt string) { _, _ = fmt.Fprint(inv.app.errOut, prompt+" ") }
