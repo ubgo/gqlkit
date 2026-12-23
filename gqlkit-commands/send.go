@@ -101,7 +101,10 @@ func (inv *invocation) send(c *call) (*Response, error) {
 	if resp == nil {
 		return nil, &Error{Code: commandspec.CodeAPIError, Message: "the sender returned no answer", Exit: commandspec.ExitAPIError}
 	}
-	return inv.finish(c, resp)
+	// The after hooks see the variables that were sent.
+	sent := *c
+	sent.vars = vars
+	return inv.finish(&sent, resp)
 }
 
 // call sends cl and unwraps the answer. A partial answer (exit 11) gives
