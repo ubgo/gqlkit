@@ -74,6 +74,14 @@ func round5TwoScenarios() []*scenario {
 			})
 		}
 	}
+	two.probes = append(two.probes, scenProbe{
+		note: "F72: From on a lines format, which reads none",
+		opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error {
+			m.Output.Formats["nl"].From = ".data.items"
+			return nil
+		})},
+		fails: "lines reads no From",
+	})
 	return []*scenario{two, whole}
 }
 
@@ -129,8 +137,8 @@ func round5TwoHook(m *commandgen.Model) error {
 		}),
 		round5Edit(m, "wrap2", func(c *commandspec.Command) {
 			c.Output = &commandspec.CommandOutput{From: from, Define: map[string]*commandspec.Format{
-				"ln": {Kind: commandspec.FormatLines, From: from, Path: ".name"},
-				"tp": {Kind: commandspec.FormatTemplate, From: from, Text: "{{range .}}{{.name}}{{end}}\n"},
+				"ln": {Kind: commandspec.FormatLines, Path: ".name"},
+				"tp": {Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.name}}{{end}}\n"},
 				"kf": pair("", "name", "big"), "kj": pair(commandspec.KVJSON, "name", "big"), "kp": pair("", ".name", ".big"),
 			}}
 		}),
@@ -169,7 +177,8 @@ func round5TwoSteps() []step {
 			ln("F72: every style", "wrap2").answer(wrap2(empty)).exits(0).each(v("-o kf").prints(""), v("-o kj").prints("{}\n"), v("-o kp").prints("")))
 	}
 	// Not of F72, which is about key-value formats: a lines or template
-	// format has no From (output.md, the table of kinds), so these two read
+	// format has no From (the generator refuses one, see the probe), so
+	// these two read
 	// the answer itself, an object without a name, and are refused before
 	// sending whatever the server would answer.
 	steps = append(steps, ln("ok: a lines or template format has no From", "wrap2").exits(2).sends().each(v("-o ln").says("it reads .name, which the rows do not have"), v("-o tp")))

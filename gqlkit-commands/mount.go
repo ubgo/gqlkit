@@ -38,6 +38,12 @@ const (
 	// NeedsSecrets gives a hook the real secrets, in the variables, the
 	// answer's data and its errors, instead of a redacted copy.
 	NeedsSecrets HookOption = iota + 1
+	// AddsFields says an after hook adds fields an output format reads (a
+	// computed column). On the commands it runs for, a format that reads a
+	// field the request lacks is then judged by the answer the hook leaves,
+	// after the request was sent (exit 12 if the field is still missing).
+	// Without it the format is refused before anything is sent (exit 2).
+	AddsFields
 )
 
 // Sender sends one GraphQL request and returns the answer. It is the app's:
@@ -136,6 +142,7 @@ type App struct {
 type hookReg struct {
 	fn      Hook
 	secrets bool
+	adds    bool
 }
 
 // Mount adds the generated commands of list (the List function commandgen
@@ -239,7 +246,7 @@ func (a *App) Wrap(name string, w Wrapper) { a.wrappers[name] = w }
 
 // Hook registers a hook by the name the list's Hooks settings use.
 func (a *App) Hook(name string, h Hook, opts ...HookOption) {
-	a.hooks[name] = hookReg{fn: h, secrets: slices.Contains(opts, NeedsSecrets)}
+	a.hooks[name] = hookReg{fn: h, secrets: slices.Contains(opts, NeedsSecrets), adds: slices.Contains(opts, AddsFields)}
 }
 
 // Format registers the renderer of a FormatGo output format by its Name.

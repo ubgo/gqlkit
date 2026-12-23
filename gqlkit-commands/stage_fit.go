@@ -18,8 +18,8 @@ import (
 // beforeSend refuses, before the request is sent, a format that cannot
 // print what the document asks for. --jq results have shapes of their
 // own, checked as they come; a default table gives way to JSON instead.
-// An after hook of the command may add the field a format lacks, so then
-// the answer decides, once it came.
+// An after hook of the command registered with AddsFields may add the
+// field a format lacks, so then the answer decides, once it came.
 func (s *stage) beforeSend(doc string) error {
 	if s.inv.g.jq != "" {
 		return nil
@@ -27,7 +27,8 @@ func (s *stage) beforeSend(doc string) error {
 	sh := printedShape(s.c, doc)
 	s.decided = sh.known
 	err := s.fit(sh)
-	if (err != nil || s.toJSON) && len(s.inv.hooksFor(s.inv.list.Hooks.After, commandName(s.c))) > 0 {
+	adds := func(h hookReg) bool { return h.adds }
+	if (err != nil || s.toJSON) && slices.ContainsFunc(s.inv.hooksFor(s.inv.list.Hooks.After, commandName(s.c)), adds) {
 		s.decided, s.toJSON = false, false
 		return nil
 	}

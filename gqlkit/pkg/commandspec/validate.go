@@ -163,8 +163,48 @@ func (ck *checker) commandFormats(key string, c *Command) {
 	}
 }
 
+// formatReads are the settings each kind of format reads. Any other one
+// set would be ignored without a word, so it is refused.
+var formatReads = map[string][]string{
+	FormatKeyValue: {"Key", "Value", "From", "Style"},
+	FormatTable:    {"Columns", "From"},
+	FormatLines:    {"Path"},
+	FormatTemplate: {"Text"},
+	FormatGo:       {"Name"},
+}
+
+// formatSettings are the names of the settings f has, but its Kind.
+func formatSettings(f *Format) []string {
+	var out []string
+	for _, s := range []struct {
+		name string
+		set  bool
+	}{
+		{"Columns", len(f.Columns) > 0},
+		{"From", f.From != ""},
+		{"Key", f.Key != ""},
+		{"Value", f.Value != ""},
+		{"Style", f.Style != ""},
+		{"Path", f.Path != ""},
+		{"Text", f.Text != ""},
+		{"Name", f.Name != ""},
+	} {
+		if s.set {
+			out = append(out, s.name)
+		}
+	}
+	return out
+}
+
 func (ck *checker) format(key string, f *Format) {
 	ck.oneOf(key+".Kind", f.Kind, FormatKindValues)
+	if slices.Contains(FormatKindValues, f.Kind) {
+		for _, name := range formatSettings(f) {
+			if !slices.Contains(formatReads[f.Kind], name) {
+				ck.bad("%s: %s reads no %s; remove it", key, f.Kind, name)
+			}
+		}
+	}
 	switch f.Kind {
 	case FormatKeyValue:
 		if f.Key == "" || f.Value == "" {

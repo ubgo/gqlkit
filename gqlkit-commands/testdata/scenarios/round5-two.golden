@@ -44,6 +44,9 @@
   |   filt: filter.range.from is required when filter.range is given and only --filter-json gives it
   |   search: filter.range.from is required when filter.range is given and only --filter-json gives it
 
+## probe F72: From on a lines format, which reads none
+  | error: commandgen: Output.Formats.nl: lines reads no From; remove it ⏎(no newline)
+
 ## F62: a page of numbers as a table
 $ two int-cursor --all -o table
 server answers: {"data":{"intCursor":{"ints":[1,2,3],"next":3}}}

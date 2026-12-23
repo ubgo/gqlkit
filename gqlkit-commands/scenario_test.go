@@ -191,18 +191,6 @@ func (s step) sends(vars ...string) step {
 	})
 }
 
-// notSent expects no request whose document names field.
-func (s step) notSent(field string) step {
-	return s.expect(func(_ result, log []scenLogged, _ func(string) string) error {
-		for _, l := range log {
-			if strings.Contains(l.Document, field) {
-				return fmt.Errorf("%s was sent with %s", field, l.Vars)
-			}
-		}
-		return nil
-	})
-}
-
 // prints expects exactly this on stdout.
 func (s step) prints(text string) step {
 	return s.expect(func(r result, _ []scenLogged, fill func(string) string) error {
@@ -298,21 +286,11 @@ func (s step) answer(bodies ...string) step { s.answers = bodies; return s }
 // full fails stdout after n bytes.
 func (s step) full(n int) step { s.fullAfter = n; return s }
 
-// literal lets an input secret travel in the document.
-func (s step) literal() step { s.inDocument = true; return s }
-
-// types runs the line on a real terminal and types keys ("" types
-// nothing).
-func (s step) types(keys string) step { s.onTerminal, s.keys = true, keys; return s }
-
 // asDryRun compares the request with the line's dry run.
 func (s step) asDryRun() step { s.likeDry = true; return s }
 
 // each runs the line once per variant.
 func (s step) each(variants ...step) step { s.over = variants; return s }
-
-// eachShape runs the line once per shape of the secrets too.
-func (s step) eachShape() step { s.shaped = true; return s }
 
 // v is a variant of a step: words put after its line.
 func v(words string) step { return step{line: words} }
@@ -416,9 +394,6 @@ func scenSecret(shape, name string) string {
 	}
 	return strings.ReplaceAll(shape, "%", name)
 }
-
-// secret is the server's secret of that name.
-func (c *scenCall) secret(name string) string { return scenSecret(c.Shape, name) }
 
 // scenRaw is a whole HTTP answer that replaces the GraphQL one.
 type scenRaw struct {

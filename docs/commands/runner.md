@@ -389,7 +389,7 @@ exit 2
 
 ### Step 8 — Rewrite the answer after it arrives
 
-An after hook gets the answer's `Data` and may change, add or drop fields. `spelling` rewrites the colour `grey` to `gray`:
+An after hook gets the answer's `Data` and may change, add or drop fields. Register one that adds a field a format reads with `commands.AddsFields`, or the format is refused before sending. `spelling` rewrites the colour `grey` to `gray`:
 
 <!-- ds:block id=custom-spelling-bct2jfc5 -->
 **spelling** · [`examples/commands/custom/hooks.go:50-59`](../../examples/commands/custom/hooks.go#L50-L59)
@@ -497,21 +497,21 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | Member | Meaning |
 |---|---|
 | `c.Args` | Positional arguments (before `--`); a replaced or wrapped command's from words or flags. |
-| `c.Passthrough` | Everything after `--`, for a command declared with `Passthrough: true`. |
-| `c.Flags.String(name)`, `.Bool(name)`, `.Int(name)`, `.Strings(name)`, `.Duration(name)`, `.Changed(name)` | Read the command's flags; an unknown name gives the zero value. `.Duration` reads a `duration` flag (`90m`, `7d`, `2w`). |
+| `c.Passthrough` | Everything after `--`, with `Passthrough: true`. |
+| `c.Flags.String(name)`, `.Bool(name)`, `.Int(name)`, `.Strings(name)`, `.Duration(name)`, `.Changed(name)` | Its flags; unknown: zero value. `.Duration` reads a `duration` flag (`90m`, `7d`, `2w`). |
 | `c.Stdin`, `c.Stdout`, `c.Stderr` | The app's streams. |
 | `c.Context` | The run's `context.Context`; cancelled on Ctrl-C. |
-| `c.Name()` | The running command's name. |
-| `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming every source tried. |
+| `c.Name()` | The command's name. |
+| `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming the sources tried. |
 | `c.Call(command, vars) (*Result, error)` | Run a generated command by name. `vars` by argument name, filled ones optional; no confirmation. `--dry-run`: the request, `nil, nil`. A query's `null` object is the exit-5 `not_found` error. Vars are checked as flags (`"overdue"` sends `OVERDUE`); a wrong one is exit 2. A paged command gives one page. The command a handler replaces starts from the run's arguments and pages under `--all` and `--limit`. |
 | `c.CallAll(command, vars) (*Result, error)` | `c.Call` following every page, as `--all` does, up to `Paging.MaxItems` (`Partial()` is `paging_capped` when more follow); one list. `--dry-run`: the first page's request, `nil, nil`. Not paged: exit 1 (`internal`). |
-| `c.Query(doc, vars, &out) error` | Send any document through `Send` and the hooks; decodes `data` into `out` (when not nil). `--dry-run`: prints the request (secrets `[redacted]`), sends nothing. |
+| `c.Query(doc, vars, &out) error` | Send a document through `Send` and the hooks; decodes `data` into `out` (when not nil). `--dry-run`: prints the request (secrets `[redacted]`), sends nothing. |
 | `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name, any case (`c.Query` aliases followed), unless `--show-secrets` or `SecretsShow`; in mask mode always. A partial `*Result` prints, then returns its exit-11 error. A format the value cannot fill is exit 12 naming the field; an empty list prints nothing (JSON: `[]`). |
-| `c.DryRun() bool` | Whether `--dry-run` was given. |
-| `c.IsTerminal() bool` | Whether stdin is a terminal. |
+| `c.DryRun() bool` | `--dry-run` was given. |
+| `c.IsTerminal() bool` | Stdin is a terminal. |
 | `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal (nothing typed, Ctrl-D: exit 2), else exit 2. |
-| `c.Confirm(msg) error` | `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming `--yes` as the app renamed it. |
-| `c.MaskSecrets() bool`, `c.Mask() string` | Whether the app's [mask mode](agents.md#secrets) is on, and the text a masked value prints as. |
+| `c.Confirm(msg) error` | `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming that flag. |
+| `c.MaskSecrets() bool`, `c.Mask() string` | Whether [mask mode](agents.md#secrets) is on, and the text a masked value prints. |
 | `c.Now()` | The app's clock (`Options.Now` in tests). |
 
 `*commands.Result`, from `c.Call` or `c.CallAll`, has `Raw` (the unwrapped answer as JSON, real values), `Decode(&v) error` and `Partial() error` (an answer's exit-11 error: errors, cut pages).

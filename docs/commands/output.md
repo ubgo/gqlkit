@@ -213,7 +213,7 @@ A field `--select` asks for is masked like any other secret field, under an alia
 
 ## Step 5 — Add formats every command can use
 
-`List.Output.Formats` names formats every command gets beside the built-ins (it may not reuse `json`, `yaml` or `table`). A format is a `*commandspec.Format` of one kind:
+`List.Output.Formats` names formats every command gets beside the built-ins (not `json`, `yaml` or `table`). A format is a `*commandspec.Format` of one kind:
 
 | `Kind` | Settings | Writes |
 |---|---|---|
@@ -223,7 +223,7 @@ A field `--select` asks for is masked like any other secret field, under an alia
 | `FormatKeyValue` | `Key`, `Value`, `From`, `Style` | Key-value lines; see [Step 6](#step-6--give-one-command-formats-of-its-own). |
 | `FormatTable` | `Columns`, `From` | A table of its own columns. |
 
-A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value`, `From`, column or template field it lacks, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing; a `--jq` result, `c.Print` value or custom scalar, exit 12.
+A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value`, `From`, column or template field it lacks, a range over one object) is refused with exit 2 before sending, so no mutation runs for nothing; a `--jq` result, `c.Print` value or custom scalar, exit 12, as under an [`AddsFields` hook](runner.md#step-8--rewrite-the-answer-after-it-arrives). Settings of another kind fail generation.
 
 <!-- ds:block id=formats-je8ht9np -->
 **formats** · [`examples/commands/output/gen/main.go:88-96`](../../examples/commands/output/gen/main.go#L88-L96)
@@ -301,7 +301,7 @@ SIGNING_KEY
 
 ## Step 6 — Give one command formats of its own
 
-`CommandOutput` shapes one command's output: `Define` holds formats only it has (may redefine a built-in), `Formats` lists the names it allows, `Default` is its format when none is named, and `FormatFlag` with `FormatShort` add a flag of your naming that sets the format beside `-o` (both naming different formats is exit 2); help, `describe`, `llms.txt` and completion show it. `variable export` prints key-value lines (`FormatKeyValue`): `Key` and `Value` are field names or jq paths over each item, `From` a jq path to the items when they are not the answer itself, and `Style` one of five:
+`CommandOutput` shapes one command's output: `Define` holds formats only it has (may redefine a built-in), `Formats` lists the names it allows, `Default` is its format when none is named, and `FormatFlag` with `FormatShort` add your own flag for it beside `-o` (both naming different formats is exit 2); help, `describe`, `llms.txt` and completion show it. `variable export` prints key-value lines (`FormatKeyValue`): `Key` and `Value` are field names or jq paths over each item, `From` a jq path to the items when they are not the answer itself, and `Style` one of five:
 
 | Style | Writes | For |
 |---|---|---|

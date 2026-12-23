@@ -196,7 +196,7 @@ func TestAfterHookSeesACheckedAnswer(t *testing.T) {
 		a.Format("gofmt", nil)
 		a.Handle("ask", func(*Ctx) error { return nil })
 		a.Handle("calls", func(*Ctx) error { return nil })
-		a.Hook("after", func(h *HookCtx) error { saw = string(h.Data); return tc.hook(h) })
+		a.Hook("after", func(h *HookCtx) error { saw = string(h.Data); return tc.hook(h) }, AddsFields)
 		code := a.Run(tc.args)
 		if all := out.String() + errOut.String(); code != tc.exit || saw != tc.sees || !strings.Contains(all, tc.says) {
 			t.Errorf("%s: exit %d, the hook saw %q, %s; want exit %d, %q, %q", tc.name, code, saw, all, tc.exit, tc.sees, tc.says)

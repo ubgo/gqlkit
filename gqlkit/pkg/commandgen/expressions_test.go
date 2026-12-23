@@ -57,7 +57,7 @@ func exprCases() []exprCase {
 			return listFormat(commandspec.Format{Kind: commandspec.FormatLines, Path: s})(m, s)
 		}, ".id", badJQ, "format x: Path"},
 		{"format From", func(m *Model, s string) error {
-			return listFormat(commandspec.Format{Kind: commandspec.FormatLines, Path: ".id", From: s})(m, s)
+			return listFormat(commandspec.Format{Kind: commandspec.FormatTable, From: s})(m, s)
 		}, ".items", badJQ, "format x: From"},
 		{"format Key", func(m *Model, s string) error {
 			return listFormat(commandspec.Format{Kind: commandspec.FormatKeyValue, Key: s, Value: "id"})(m, s)

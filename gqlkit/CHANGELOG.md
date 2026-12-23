@@ -34,6 +34,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: what a flag is, beside its argument: `Arg.Switch`, `FlagKind`, `Sends`, `FlagDefault`, `LeftOut` and `FalseForm`; `NeedsOf` (a `Need` with the optional object it goes with), `RequiredWhen`, `HasFieldFlags` and `Confirm.Condition`. The mounted flag, help, `describe` and `llms.txt` read these, so none of them speaks of the schema type where a person gives a flag (blind test 5).
 
 ### Changed
+- `pkg/commandspec`: a format setting its kind does not read (`From` on a `FormatLines` or `FormatTemplate` format, `Style` on a table) fails generation and `Mount`, naming it. The runner ignored it without a word, so an app author who set `From` to reach the rows got every row refused with no hint why (blind test 5).
 - `pkg/commandgen`: `Model.Positional` keeps the argument's flag (a second way in, shown in help, describe and `llms.txt`); a list generated before keeps its old behaviour until regenerated.
 - `pkg/commandspec`: `llms.txt` follows the list: the pipe format (`Output.Default.Pipe`), whether `--all` streams, each command's own formats and default, mask mode (`LlmsOptions.MaskAll`) and `SecretsShow`; a command's first sentence is said once.
 - `pkg/commandgen`: a paged command's default selection keeps the page's nested objects beside the items (a total count is in the answer); a page-size argument keeps its own `--limit` flag where the runner's is off.
