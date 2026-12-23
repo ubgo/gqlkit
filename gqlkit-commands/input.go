@@ -77,6 +77,11 @@ func utf8Text(input part, s string) error {
 	return usage("%s is not UTF-8 text; convert it first (text not shown)", input)
 }
 
+// emptyFlag refuses a flag given with no text where empty means nothing.
+func emptyFlag(flag specText) error {
+	return usage("%s is empty: give a value, or leave the flag out", flag)
+}
+
 // utf8Var refuses a variable whose text is not UTF-8.
 func utf8Var(name string, ok bool) error {
 	if ok {

@@ -41,7 +41,7 @@ So a flag always wins, and `Options.Value` beats a value's default and fallback.
 ## Pitfalls
 
 - **`Default` wins over `Fallback`.** A value with both never sends its fallback query; give it one or the other.
-- **An empty string is "not set".** `Options.Value` returning `"", true, nil` passes to the next source.
+- **An empty answer is "not set"; an empty flag is a mistake.** `Options.Value` returning `"", true, nil`, as for an environment variable set to nothing, passes to the next source. `--workspace ""` (a shell variable that was not set) is exit 2: the person named a workspace, so no other may stand in for it.
 - **`commands.Query` needs the context the runner gave `Options.Value`;** any other context fails with exit 1 (`internal`).
 - **Dry runs hand out stand-ins** (`$fallback:<value>`, `$lookup:<value>`) for values a real run looks up; a custom command must not send or store them.
 - **`Pick` must give exactly one value.** A list, an object or `null` leaves a fallback unset. A list lookup exits 5 when its `Pick` finds nothing, `null` or several results; a single list or object it finds is sent as the argument's value.

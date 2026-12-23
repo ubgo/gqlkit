@@ -84,6 +84,9 @@ func (r *Result) changed() bool { return r.sum != rawSum(r.Raw) }
 func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args []string) error {
 	inv.flags = inv.flagsOf(cc, c)
 	inv.cmd, inv.handled = cc, c.Custom != nil
+	if err := inv.admitValueFlags(c); err != nil {
+		return err
+	}
 	if _, err := inv.stageFor(c, c.List); err != nil {
 		return err
 	}

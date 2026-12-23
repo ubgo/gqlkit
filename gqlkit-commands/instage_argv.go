@@ -34,6 +34,27 @@ func (inv *invocation) admitSwitchWords(cc *cobra.Command) error {
 	return nil
 }
 
+// admitValueFlags refuses a value's flag given empty (--workspace "$WS" with
+// WS not set): the person named a value, so the next source (the app, a
+// default, a lookup) must not stand in for it. It runs before anything is
+// asked or sent. A list's flag may hold an empty item beside others.
+func (inv *invocation) admitValueFlags(c *commandspec.Command) error {
+	for _, name := range c.Values {
+		v := inv.list.Values[name]
+		if v == nil || commandspec.OrDefault(v.Flag, "") == "" || !inv.flags.Changed(*v.Flag) {
+			continue
+		}
+		words := inv.flags.Strings(*v.Flag)
+		if words == nil {
+			words = []string{inv.flags.String(*v.Flag)}
+		}
+		if !slices.ContainsFunc(words, func(w string) bool { return strings.TrimSpace(w) != "" }) {
+			return emptyFlag("--" + specText(*v.Flag))
+		}
+	}
+	return nil
+}
+
 // sameSwitch reports whether two texts give a switch the same value.
 func sameSwitch(x, y string) bool {
 	a, aOK := commandspec.ReadWord(commandspec.ArgBool, x)

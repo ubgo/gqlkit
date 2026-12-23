@@ -275,11 +275,11 @@ The [test](../../examples/commands/custom/main_test.go) also checks that a plain
 ## Pitfalls
 
 - **Return `commands.ErrDryRun` as it is.** `Options.Value` that swallows it and returns `ok` false makes a dry run show another source (the default or fallback) than the real run.
-- **`commands.Query` needs the context the runner gave `Options.Value`.** Called with any other context it fails with exit 1 (`internal`).
-- **An empty string is "not set".** `Options.Value` returning `"", true, nil` passes to the next source, as `ok` false does.
+- **`commands.Query` needs the context the runner gave `Options.Value`.** With another: exit 1 (`internal`).
+- **An empty answer is "not set"; an empty flag is exit 2.** `Options.Value` returning `"", true, nil` (an environment variable set to nothing) passes to the next source. `--workspace ""` never does.
 - **Fallbacks may not need each other.** A circle of non-null variables (`$team: ID!`) fails generation and `Mount`; use `ID` where either value may be given.
-- **`Default` wins over `Fallback`.** A value with both never sends its query; give it one.
-- **A value that fills a secret has no flag.** Its flag would take the secret on the command line, so generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. The app's `Options.Value`, a default or a fallback gives it, and `--<argument>-stdin` for one run.
+- **`Default` wins over `Fallback`:** with both, the query is never sent.
+- **A value that fills a secret has no flag.** Its flag would take the secret on the command line, so generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. The app's `Options.Value`, a default or a fallback gives it, `--<argument>-stdin` for one run.
 - **`Fill` takes the argument's flag away.** The value has none unless you give it one (`Flag`), so a value only the app answers cannot be set per command.
 - **Dry runs hand out stand-ins.** In a dry run `c.Value` and `c.RequireValue` return `$fallback:<value>` or `$lookup:<value>` for a value a real run looks up; never send or store them (see `exec -n` in [The runner in Go](runner.md#add-a-command)).
 - **`Pick` must give one value.** A fallback's list, object or `null` leaves the value unset. A list lookup exits 5 (with the `NotFound` message) when it finds nothing, `null` or several results; one list or object is sent as the argument's value.

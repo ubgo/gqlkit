@@ -74,6 +74,9 @@ type format struct {
 // stageFor is the output stage of c (nil for api graphql); list says the
 // printed value is a list (a list command, or a paged run's items).
 func (inv *invocation) stageFor(c *commandspec.Command, list bool) (*stage, error) {
+	if err := inv.printFlagsGiven(c); err != nil {
+		return nil, err
+	}
 	f, err := inv.formatFor(c, list)
 	if err != nil {
 		return nil, err
@@ -87,6 +90,24 @@ func (inv *invocation) stageFor(c *commandspec.Command, list bool) (*stage, erro
 		inv.did.jsonNamed.Store(true)
 	}
 	return &stage{inv: inv, c: c, f: f}, nil
+}
+
+// printFlagsGiven refuses -o, --jq or the command's format flag given empty
+// (-o "$FORMAT" with FORMAT not set), as a value's flag is: the answer would
+// print as if it was left out.
+func (inv *invocation) printFlagsGiven(c *commandspec.Command) error {
+	switch {
+	case inv.g.output == "" && inv.flagGiven(commandspec.FlagOutput):
+		return emptyFlag(inv.withShort(inv.flagName(commandspec.FlagOutput)))
+	case inv.g.jq == "" && inv.flagGiven(commandspec.FlagJQ):
+		return emptyFlag(specText(inv.flagName(commandspec.FlagJQ)))
+	case c == nil:
+		return nil
+	}
+	if f, ok := commandspec.CommandFormatFlag(inv.list, c); ok && inv.flags.Changed(f.Name) && inv.flags.String(f.Name) == "" {
+		return emptyFlag(inv.withShort("--" + f.Name))
+	}
+	return nil
 }
 
 // formatFor resolves the output format: -o / --json / the command's

@@ -406,6 +406,9 @@ func docExits() []docExit {
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(*Ctx) error { return errors.New("boom") }, "", "run", "--size", "s"), claims: []docClaim{
 			{"runner.md", "Any other error from a handler is "},
 		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(func(m *commandgen.Model) {
+			m.Command("run").Values = []string{"workspace"}
+		}, func(*Ctx) error { return nil }, "", "run", "--size", "s", "--workspace", ""), claims: []docClaim{{"values.md", "an empty flag is "}}},
 		{exit: commandspec.ExitAPIError, unsent: true, run: docRun(nil, func(c *Ctx) error {
 			_, err := c.Call("items", map[string]any{"color": make(chan int)})
 			return err
@@ -421,7 +424,7 @@ func docExits() []docExit {
 				_, err := Query(context.Background(), "query { me { id } }", nil)
 				return "", false, err
 			}
-		}, "var", "list"), claims: []docClaim{{"values.md", "Called with any other context it fails with "}}},
+		}, "var", "list"), claims: []docClaim{{"values.md", "With another: "}}},
 		{exit: commandspec.ExitNotFound, run: shopRun(nil, "var", "list", "-e", "staging"), claims: []docClaim{
 			{"values.md", "A list lookup "}, {"values.md", "| `NotFound` | The "},
 		}},
