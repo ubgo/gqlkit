@@ -1,0 +1,96 @@
+# The small schemas of the round's repro program, one type or field per finding.
+scalar JSON
+scalar Dt
+scalar Big
+
+enum Conflict { email name }
+enum Cell { LOW HIGH }
+enum Health { OK DOWN }
+enum Level { low LOW }
+enum Env { DEV PROD }
+enum Color { RED DARK_BLUE }
+enum Role { ADMIN USER }
+
+type Probe { id: ID! cpu: Float! }
+type Person { name: String id: ID }
+type Login { token: String user: String }
+type Setting { env: String! key: String! }
+type Order { id: ID! number: Int }
+type OrderEdge { node: Order! cursor: String }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type OrderPage { edges: [OrderEdge!]! pageInfo: PageInfo! }
+type User { id: ID! }
+type Admin { user(id: ID!): User }
+type Usage { rows: [Int!]! pages: Int! }
+type Thing { id: ID! }
+type Row { id: Int! hidden: Boolean }
+type Line { id: ID! }
+type LinePage { items: [Line!]! next: String }
+type Account { id: ID! token: String }
+
+input OnConflict { constraint: String! update_columns: [Conflict!]! = [] }
+input Money { amount: String! currency: String = "USD" }
+input Product { title: String price: Money replicas: Int = 1 }
+input Port { n: Int! proto: String = "tcp" }
+input Mark { level: Level }
+input Drop { title: String! force: Boolean }
+input Entry { v: Dt n: Big }
+input Draft { title: String! size: Int }
+input Creds { title: String pin: String }
+input NewUser { email: String! api_key: String }
+
+type Query {
+  ok: Int
+  me: ID
+  probes: [Probe!]!
+  person: Person
+  login: Login
+  settings: [Setting!]!
+  orders(first: Int, after: String): OrderPage!
+  services(projectId: ID!): Int
+  admin: Admin
+  usage(page: Int = 1, perPage: Int = 50): Usage!
+  thing: Thing
+  find("Filter by `status:open`" query: String, "Only `archived` ones" old: Boolean): Int
+  serviceList(projectId: ID!): Int
+  widget(id: ID!): Thing
+  widgets: [Thing!]!
+  pane(id: ID!): Thing
+  panes: [Thing!]!
+  rows(limit: Int = 2, offset: Int = 0): [Row!]!
+  lines(limit: Int = 2, after: String): LinePage!
+  old: [Int!]!
+  account: Account
+  by(ids: [Int!]!): Int
+  matrix(rows: [[Int]]): Int
+  docs(items: [JSON]): Int
+  paint(e: Color): Int
+  log(since: Dt, n: Big, in: Entry): Int
+}
+
+type Mutation {
+  insert(email: String!, on_conflict: OnConflict, tags: [String!] = [], m: [[Int!]!] = [[]]): Int
+  setRoles(login: String!, roles: [String!]!): Int
+  create(input: Product!): Int
+  ports(p: [Port!]!): Int
+  purge(ids: [ID!] = []): Int
+  logout: Boolean!
+  scale(projectId: ID!, env: Env!, replicas: Int!): Int
+  label(labels: JSON, m: [[Int!]!], h: [Health!]): Int
+  deploy(env: String = "PROD"): Int
+  release(env: Env!): Int
+  grid(cells: [[Cell!]!]!): Int
+  set(level: Level!, i: Mark): Int
+  drop(id: ID!, force: Boolean, input: Drop): Int
+  sweep(id: ID!): Int
+  clear(id: ID!): Int
+  insertUsers(objects: [NewUser!]!): Int
+  archive(ids: [Int!]!): Int
+  tag(ids: [ID!]!): Int
+  save(input: Draft): Int
+  store(in: Creds, pin: String, creds: JSON): Int
+  invite(role: Role!): Int
+  keep(in: Draft!): Int
+  size(n: Int): Int
+  note(text: String!): Int
+}
