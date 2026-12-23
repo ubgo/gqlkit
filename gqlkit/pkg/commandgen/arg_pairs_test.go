@@ -64,7 +64,7 @@ var notPaired = map[string]string{
 // make nonsense of the other.
 var refusedPairs = map[string]bool{
 	"Secret File": true, "Secret Bool": true, "Secret Invert": true, "Secret Choices": true, "Secret Positional": true, "Secret Variadic": true,
-	"File Bool": true, "File Invert": true, "File Choices": true, "Bool Invert": true, "Bool Variadic": true, "Source Global": true,
+	"File Bool": true, "File Invert": true, "File Choices": true, "Bool Invert": true, "Source Global": true,
 	"Global Short": true, // Global takes the flag away, and a short form needs one
 }
 
@@ -87,7 +87,7 @@ func TestEveryPairOfArgumentSettings(t *testing.T) {
 		}
 	}
 	schema := filepath.Join(t.TempDir(), "s.graphql")
-	const sdl = "enum E { A B } scalar J scalar T input O { a: Int } type Query { q(text: String, int: Int, bool: Boolean, enum: E, time: T, json: J, obj: O, texts: [String!], enums: [E!], ints: [Int!], objs: [O!]): Int }"
+	const sdl = "enum E { A B } scalar J scalar T input O { a: Int } type Query { q(text: String, int: Int, bool: Boolean, enum: E, time: T, json: J, obj: O, texts: [String!], enums: [E!], ints: [Int!], objs: [O!], times: [T!], jsons: [J!], grids: [[Int!]!]): Int }"
 	if err := os.WriteFile(schema, []byte(sdl), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -106,10 +106,14 @@ func TestEveryPairOfArgumentSettings(t *testing.T) {
 		return err
 	}
 	tried := map[string]bool{}
-	for _, arg := range []string{"text", "int", "bool", "enum", "time", "json", "obj", "texts", "enums", "ints", "objs"} {
+	for _, arg := range []string{"text", "int", "bool", "enum", "time", "json", "obj", "texts", "enums", "ints", "objs", "times", "jsons", "grids"} {
 		fits := map[string]bool{}
 		for _, s := range pairSettings {
-			fits[s.name] = try(arg, s) == nil
+			err := try(arg, s)
+			fits[s.name] = err == nil
+			if list := strings.HasSuffix(arg, "s"); err == nil && list && (s.name == "Bool" || s.name == "Invert") {
+				t.Errorf("%s alone is taken on %s: a switch sends one value", s.name, arg)
+			}
 		}
 		for i, a := range pairSettings {
 			for _, b := range pairSettings[i+1:] {

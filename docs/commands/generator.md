@@ -195,7 +195,7 @@ func behaviour(m *commandgen.Model) error {
 | `NoFlags` | none | Translation flags (by default name, `commandspec.FlagJQ`...) the runner does not add here. |
 | `Custom` | nil | Makes it a [custom command](#custom-commands). |
 
-`commandspec.Columns("key", "updatedAt", "USER=.user.name")` builds columns (`commandspec.Column{Title, Path, Func, Width}`) from field names (`updatedAt` is titled `UPDATED`) or jq, with `TITLE=` before either. A computed cell is a Go function: `commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments)` with a `func(row map[string]any) string`. Like `Confirm.If`, it must be an exported top-level function of an importable package (not `main`, not a closure): the generator writes a reference; two packages of one name fail. A replaced `header` template must import `.Imports`.
+`commandspec.Columns("key", "updatedAt", "USER=.user.name")` builds columns (`commandspec.Column{Title, Path, Func, Width}`) from field names (`updatedAt` is titled `UPDATED`) or jq, with `TITLE=` before either. A computed cell is a Go function: `commandspec.ColumnFromFunc("ENVIRONMENTS", columns.Environments)` with a `func(row map[string]any) string`. Like `Confirm.If`, it is an exported top-level function of an importable package (not `main`, no closure), as the generator writes a reference; two packages of one name fail. A replaced `header` template must import `.Imports`.
 
 ## Argument fields
 
@@ -207,7 +207,7 @@ func behaviour(m *commandgen.Model) error {
 | `Var`, `Field` | the variable and the input field path | Where it goes. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | The flag's kind: `string`, `int`, `float`, `bool`, `enum`, `time`, `date`, `json`, `object`. |
 | `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`): the object must be sent, by it or its field flags, unless a required field flag says so. |
-| `Needs` | the required fields no flag of their own gives | On an input object or list of them: paths at every depth, `[]` per list level (`phones[].number`; `[].sku` in a list argument). Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number`). Not an object a required field flag sends. At most 64 are named. |
+| `Needs` | the required fields no flag of their own gives | On an input object or list of them: paths at every depth, `[]` per list level (`phones[].number`; `[].sku` in a list argument). Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number`). Not an object a required field flag sends; at most 64. |
 | `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how its innermost value is read. |
 | `Default`, `SendDefault` | the schema default, not sent | A hook's default is sent without the flag (`SendDefault`), read as its text (`7d` at each run, JSON for a JSON argument); one the flag refuses, or not UTF-8, fails generation. A `Required` argument's is always sent. Help shows both. |
 | `Choices` | enum values | The only values taken, by every way in. Not for a bool, JSON, a file or a secret. |
@@ -215,10 +215,10 @@ func behaviour(m *commandgen.Model) error {
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
 | `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a non-positional string, JSON, input object or list of them. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
 | `File` | false | Takes a path (`-`: stdin), sends the file's text. Not with `Secret`: pipe the file (`--key-stdin < server.pem`). |
-| `Bool` | nil | A switch for two strings of its `Choices`: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
-| `Invert` | nil | A bool flag (alone) sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
+| `Bool` | nil | A switch (not on a list) for two strings of its `Choices`: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
+| `Invert` | nil | A bool flag sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
 | `Source` | nil | A value (`{Value: "workspaceId"}`) or lookup (`{Resolve: "environmentId"}`) that fills it. |
-| `HiddenFlag` | false | The flag is not in help (a lookup's override). |
+| `HiddenFlag` | false | Not in help (a lookup's override). |
 | `Global` | set after the hooks | A paged command's page-size argument whose flag would be `--limit` takes the runner's `--limit`. |
 | `Doc` | the schema description | Flag help. |
 

@@ -133,9 +133,9 @@ func TestWhatAnArgumentSendsFitsItsType(t *testing.T) {
 	}{
 		{"nothing", func(*commandspec.Arg) {}, "id n f mode on text any tags modes in.mode in.count in.text in.on", ""},
 		{"File", func(a *commandspec.Arg) { a.File = true }, "id text any tags in.text", "File: it sends the file's text"},
-		{"Invert", func(a *commandspec.Arg) { a.Invert = &commandspec.Invert{Flag: a.Flag} }, "on any in.on", "Invert: it sends true or false"},
-		{"BoolMap of the enum", boolMap("REPLACE", "MERGE"), "id mode text any tags modes in.mode in.text", "Bool: it sends text"},
-		{"BoolMap of others", boolMap("REPLACES", "MERGE"), "id text any tags in.text", ""},
+		{"Invert", func(a *commandspec.Arg) { a.Invert = &commandspec.Invert{Flag: a.Flag} }, "on any in.on", "Invert: "},
+		{"BoolMap of the enum", boolMap("REPLACE", "MERGE"), "id mode text any in.mode in.text", "Bool: "},
+		{"BoolMap of others", boolMap("REPLACES", "MERGE"), "id text any in.text", ""},
 		{"Kind string", kind(commandspec.ArgString), "id mode text any tags modes in.mode in.text", "Kind string: it sends text"},
 		{"Kind int", kind(commandspec.ArgInt), "id n f any in.count", "Kind int: it sends a number"},
 		{"Kind bool", kind(commandspec.ArgBool), "on any in.on", "Kind bool: it sends true or false"},

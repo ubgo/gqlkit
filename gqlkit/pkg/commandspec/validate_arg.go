@@ -65,8 +65,13 @@ func (ck *checker) arg(key string, c *Command, a *Arg) {
 	if a.Secret && len(a.Choices) > 0 && ck.canBeSecret(a) {
 		ck.bad("%s: Secret and Choices: help lists the choices, so the value is no secret; keep one", key)
 	}
-	if a.Bool != nil && a.Variadic {
-		ck.bad("%s: Bool and Variadic: a switch is one word; keep one", key)
+	for _, name := range ways {
+		switch set := name == "Bool" || name == "Invert"; {
+		case set && (a.List || strings.HasPrefix(a.Type, "[")):
+			ck.bad("%s: %s: a switch sends one value, and the argument takes a list (%s); take %s out", key, name, a.Type, name)
+		case set && a.Variadic:
+			ck.bad("%s: %s and Variadic: a switch is one word; keep one", key, name)
+		}
 	}
 	if a.Global != "" && (a.Kind != ArgInt || a.List) {
 		ck.bad("%s: Global: --%s gives a whole number, and the argument takes %s", key, a.Global, a.Type)
