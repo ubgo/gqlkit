@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -20,7 +22,7 @@ import (
 // its flag too), an input object with a field of every kind and nested
 // lists whose items may not be null, required secrets (an argument, an
 // input field) and a paged query.
-const waysSDL = `
+var waysSDL = `
 scalar DateTime
 scalar Date
 scalar JSON
@@ -51,8 +53,53 @@ type Mutation {
   probeInput(input: ProbeInput!): Out!
   probeToken(input: TokenInput!): Out!
   probeFilter(filter: FilterInput): Out!
-}
+` + waysByKind + `}
 `
+
+// waysKinds are the one-word kinds (field suffix and GraphQL type) that
+// also come in as a named value (its flag, the app's settings) and a
+// resolver's hidden flag; the secret ones (stdin, prompt, Call) are the
+// kinds a secret may have.
+var waysKinds = map[string]string{"S": "String", "I": "Int", "F": "Float", "B": "Boolean", "E": "Genre", "T": "DateTime", "D": "Date", "J": "JSON"}
+
+// waysWays are the ways in that waysByKind has a mutation for, per kind.
+func waysWays(k string) []string {
+	if k == "S" || k == "J" {
+		return []string{"secret", "value", "hidden"}
+	}
+	return []string{"value", "hidden"}
+}
+
+// waysByKind is a mutation per one-word kind for each of those ways:
+// secretS(v: String), valueS(v: String), hiddenS(v: String) and so on.
+var waysByKind = func() string {
+	var b strings.Builder
+	for _, k := range slices.Sorted(maps.Keys(waysKinds)) {
+		for _, way := range waysWays(k) {
+			req := ""
+			if way == "secret" {
+				req = "!" // required: a terminal asks for it
+			}
+			fmt.Fprintf(&b, "  %s%s(v: %s%s): Out!\n", way, k, waysKinds[k], req)
+		}
+	}
+	return b.String()
+}()
+
+// waysAnswer answers every field of waysSDL.
+var waysAnswer = func() json.RawMessage {
+	data := map[string]any{"books": map[string]any{"edges": []any{}, "pageInfo": map[string]any{"hasNextPage": false, "endCursor": nil}}}
+	for _, f := range []string{"probeS", "probeI", "probeF", "probeB", "probeE", "probeL", "probeT", "probeD", "probeJ", "probeSecret", "probeInput", "probeToken", "probeFilter"} {
+		data[f] = map[string]any{"id": "1"}
+	}
+	for k := range waysKinds {
+		for _, way := range waysWays(k) {
+			data[way+k] = map[string]any{"id": "1"}
+		}
+	}
+	b, _ := json.Marshal(data)
+	return b
+}()
 
 // waysList is the list of waysSDL, with a custom command whose handler
 // sends what the test gives it through Ctx.Call or Ctx.CallAll.
@@ -67,6 +114,18 @@ func waysList(t *testing.T) []byte {
 			return err
 		}
 		m.Field("probeSecret").Arg("v").Secret = true
+		for k := range waysKinds {
+			if slices.Contains(waysWays(k), "secret") {
+				m.Field("secret" + k).Arg("v").Secret = true
+			}
+			if err := m.Fill(m.Field("value"+k), "v", "pv"); err != nil {
+				return err
+			}
+			a := m.Field("hidden" + k).Arg("v")
+			a.Source, a.HiddenFlag = &commandspec.ArgSource{Resolve: "rv"}, true
+		}
+		m.Values["pv"].Flag = commandspec.Ptr("pv")
+		m.Arguments["rv"] = &commandspec.ListBinding{Resolve: &commandspec.Resolve{Query: "query { books { pageInfo { endCursor } } }", Pick: ".books.pageInfo.endCursor"}}
 		m.Field("probeToken").Arg("input.token").Secret = true
 		m.Add(&commandspec.Command{Name: "probe call", Kind: commandspec.KindCustom, Summary: "Send through Ctx.Call", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
 		return m.Page(m.Field("books"), commandspec.PagingSpec{Style: commandspec.PagingRelay})
@@ -81,11 +140,14 @@ type waysRun struct {
 	sent   map[string]any
 }
 
-// waysCall is what the "probe call" handler sends.
+// waysCall is what the "probe call" handler sends, and the run's
+// terminal (tty: a prompt asks) and the app's value for pv.
 type waysCall struct {
 	command string
 	vars    map[string]any
 	all     bool
+	tty     bool
+	value   string
 }
 
 func runWays(t *testing.T, list []byte, call *waysCall, stdin string, args ...string) waysRun {
@@ -97,9 +159,12 @@ func runWays(t *testing.T, list []byte, call *waysCall, stdin string, args ...st
 			b, _ := json.Marshal(req.Variables)
 			sent = map[string]any{}
 			_ = json.Unmarshal(b, &sent)
-			return &Response{Data: json.RawMessage(`{"books":{"edges":[],"pageInfo":{"hasNextPage":false,"endCursor":null}},"probeS":{"id":"1"},"probeI":{"id":"1"},"probeF":{"id":"1"},"probeB":{"id":"1"},"probeE":{"id":"1"},"probeL":{"id":"1"},"probeT":{"id":"1"},"probeD":{"id":"1"},"probeJ":{"id":"1"},"probeSecret":{"id":"1"},"probeInput":{"id":"1"},"probeToken":{"id":"1"},"probeFilter":{"id":"1"}}`)}, nil
+			return &Response{Data: waysAnswer}, nil
 		},
-		Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &errOut, Terminal: &Terminal{},
+		Value: func(_ context.Context, _ *cobra.Command, name string) (string, bool, error) {
+			return call.value, name == "pv" && call.value != "", nil
+		},
+		Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &errOut, Terminal: &Terminal{In: call.tty, Err: call.tty},
 		Now: func() time.Time { return time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC) },
 	})
 	if err != nil {
@@ -134,7 +199,10 @@ type wayCase struct {
 // replaced by Max under --all. Every input kind × every way in (flag,
 // positional, a field flag, --input-json inline, @file and stdin, Call
 // vars by argument, by whole object and by field) must accept or refuse
-// the same value alike and send the same variable.
+// the same value alike and send the same variable. The input stage owns
+// every way, so the walk covers a secret's --v-stdin, its prompt and its
+// Call var (for the kinds a secret may have), a named value's flag and
+// the app's value, and a resolver's hidden flag too.
 func TestEveryWayInChecksAlike(t *testing.T) {
 	t.Parallel()
 	list := waysList(t)
@@ -153,6 +221,7 @@ func TestEveryWayInChecksAlike(t *testing.T) {
 		{"b", []string{"true"}, true, `true`},
 		{"b", []string{"false"}, "false", `false`},
 		{"b", []string{"maybe"}, "maybe", ""},
+		{"b", []string{" true"}, " true", `true`},
 		{"e", []string{"fiction"}, "fiction", `"FICTION"`},
 		{"e", []string{"HISTORY"}, "HISTORY", `"HISTORY"`},
 		{"e", []string{"nope"}, "nope", ""},
@@ -223,6 +292,25 @@ func TestEveryWayInChecksAlike(t *testing.T) {
 		add("Call", "", &waysCall{command: cmd, vars: map[string]any{"v": tc.data}}, atV, "probe", "call")
 		add("Call object", "", &waysCall{command: "probe-input", vars: map[string]any{"input": map[string]any{field(tc.kind): tc.data}}}, atField, "probe", "call")
 		add("Call field", "", &waysCall{command: "probe-input", vars: map[string]any{"input." + field(tc.kind): tc.data}}, atField, "probe", "call")
+		if k := strings.ToUpper(tc.kind); waysKinds[k] != "" {
+			// One word of a kind as a secret, a named value and a
+			// resolver's hidden flag.
+			lower := strings.ToLower(k)
+			secret := slices.Contains(waysWays(k), "secret")
+			if secret {
+				add("Call secret", "", &waysCall{command: "secret-" + lower, vars: map[string]any{"v": tc.data}}, atV, "probe", "call")
+			}
+			if len(tc.words) == 1 {
+				w := tc.words[0]
+				if secret {
+					add("--v-stdin", w, nil, atV, "secret-"+lower, "--v-stdin")
+					add("prompt", w+"\n", &waysCall{tty: true}, atV, "secret-"+lower)
+				}
+				add("value flag", "", nil, atV, "value-"+lower, "--pv="+w)
+				add("app value", "", &waysCall{value: w}, atV, "value-"+lower)
+				add("hidden flag", "", nil, atV, "hidden-"+lower, "--v="+w)
+			}
+		}
 		for _, w := range ways {
 			if w.name == "--input-json @file" {
 				// One file per case, written before the run that reads it.
@@ -362,6 +450,31 @@ func TestPageSizeBelowOneRefused(t *testing.T) {
 	} {
 		if r.code != 0 || r.sent["first"] != 2.0 {
 			t.Errorf("first 2 via %s: exit %d, sent %v: %s", name, r.code, r.sent, r.stderr)
+		}
+	}
+}
+
+// A page-size argument the runner's --limit fills (Arg.Global) has no
+// flag, but Call and CallAll vars can give it: 0 there was sent. The
+// input stage refuses it as it refuses --limit 0.
+func TestGlobalPageSizeBelowOneRefused(t *testing.T) {
+	t.Parallel()
+	list := genListWith(t, pagedSDL, commandgen.Config{}, commandgen.Hook(func(m *commandgen.Model) error {
+		m.Add(&commandspec.Command{Name: "probe call", Kind: commandspec.KindCustom, Summary: "Send through Ctx.Call", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
+		return m.Page(m.Field("byOffset"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Max: 50})
+	}))
+	if a := decodeList(t, list).Command("by-offset").Arg("limit"); a == nil || a.Global != commandspec.FlagLimit {
+		t.Fatalf("by-offset's limit is not filled by --limit: %+v", a)
+	}
+	for _, all := range []bool{false, true} {
+		for _, n := range []any{0, -1, "0"} {
+			r := runWays(t, list, &waysCall{command: "by-offset", vars: map[string]any{"limit": n, "offset": 0}, all: all}, "", "probe", "call")
+			if r.code != commandspec.ExitUsage || r.sent != nil || !strings.Contains(r.stderr, "1 or more") {
+				t.Errorf("limit %v (CallAll %v): exit %d, sent %v, want exit 2 (1 or more): %s", n, all, r.code, r.sent, r.stderr)
+			}
+		}
+		if r := runWays(t, list, &waysCall{command: "by-offset", vars: map[string]any{"limit": 3, "offset": 0}, all: all}, "", "probe", "call"); r.sent == nil {
+			t.Errorf("limit 3 (CallAll %v): nothing sent: %s", all, r.stderr)
 		}
 	}
 }

@@ -54,7 +54,7 @@ func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args 
 	if c.Custom != nil && c.Custom.Mode != commandspec.ModeWrap {
 		h := inv.app.handlers[c.Name]
 		ctx := inv.newCtx(cc, c, args)
-		if err := inv.checkCustom(cc, c, ctx); err != nil {
+		if err := inv.admitCustom(cc, c, ctx); err != nil {
 			return err
 		}
 		return h(ctx)

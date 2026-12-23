@@ -52,7 +52,7 @@ func TestEveryKindIsParsed(t *testing.T) {
 		if kind == commandspec.ArgEnum {
 			a.Choices = []string{"A"}
 		}
-		if _, _, err := inv.parse(a, "not a value"); err == nil {
+		if _, err := inv.admit(a, inValue{way: inText, words: []string{"not a value"}}); err == nil {
 			t.Errorf("kind %s took %q", kind, "not a value")
 		}
 	}

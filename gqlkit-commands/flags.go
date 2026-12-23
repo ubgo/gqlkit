@@ -5,9 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
-	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -67,42 +65,6 @@ func (f Flags) Int(name string) int {
 	}
 	v, _ := f.cc.Flags().GetInt(name)
 	return v
-}
-
-// Strings is a list flag's values. They are read from the flag itself:
-// GetStringArray goes through one line of CSV, where a single "" is lost
-// and a line end inside a value changes. A custom command's list flag is
-// split at commas as List.Flags.Lists.Comma says.
-func (f Flags) Strings(name string) []string {
-	fl := f.lookup(name)
-	if fl == nil {
-		return nil
-	}
-	v, ok := fl.Value.(pflag.SliceValue)
-	if !ok {
-		return nil
-	}
-	items := v.GetSlice()
-	d := f.custom[name]
-	if d == nil || f.comma != commandspec.CommaAll && (f.comma != commandspec.CommaEnums || len(d.Choices) == 0) {
-		return items
-	}
-	var out []string
-	for _, it := range items {
-		for _, p := range strings.Split(it, ",") {
-			if p = strings.TrimSpace(p); p != "" {
-				out = append(out, p)
-			}
-		}
-	}
-	return out
-}
-
-// Duration is a duration flag's value (CustomFlagDuration): a Go duration
-// or days and weeks ("7d", "2w"); 0 when not given.
-func (f Flags) Duration(name string) time.Duration {
-	d, _ := parseAge(f.String(name))
-	return d
 }
 
 // Changed reports whether a flag was given.
@@ -275,55 +237,6 @@ func (inv *invocation) customFlags(fs *pflag.FlagSet, c *commandspec.CustomSpec)
 	}
 }
 
-// checkCustom refuses a run of a custom command the handler should never
-// see: words beyond a new command's Positional (unless MoreArgs or
-// Passthrough), a Required flag not given, a value outside a flag's
-// Choices, a duration that does not parse.
-func (inv *invocation) checkCustom(cc *cobra.Command, c *commandspec.Command, ctx *Ctx) error {
-	cu := c.Custom
-	if cu.Mode == commandspec.ModeAdd && !cu.MoreArgs && !cu.Passthrough && len(ctx.Args) > len(cu.Positional) {
-		want := "no arguments"
-		if len(cu.Positional) > 0 {
-			names := make([]string, len(cu.Positional))
-			for i, p := range cu.Positional {
-				names[i] = commandspec.EnvName(p)
-			}
-			want = fmt.Sprintf("%d argument(s): %s", len(cu.Positional), strings.Join(names, " "))
-		}
-		return usage("%s takes %s; got %d", c.Name, want, len(ctx.Args))
-	}
-	for _, name := range sortedKeys(cu.Flags) {
-		d := cu.Flags[name]
-		fl := cc.Flags().Lookup(name)
-		if fl == nil {
-			continue
-		}
-		if !fl.Changed {
-			if d.Required {
-				return usage("%s: --%s is required", c.Name, name)
-			}
-			continue
-		}
-		switch {
-		case d.Type == commandspec.CustomFlagDuration:
-			if _, ok := parseAge(fl.Value.String()); !ok {
-				return usage("--%s takes a length of time (90m, 1h30m, 7d, 2w)", name)
-			}
-		case len(d.Choices) > 0:
-			vals := []string{ctx.Flags.String(name)}
-			if d.Type == commandspec.CustomFlagList {
-				vals = ctx.Flags.Strings(name)
-			}
-			for _, v := range vals {
-				if !slices.Contains(d.Choices, v) {
-					return usage("--%s must be one of %s", name, strings.Join(d.Choices, ", "))
-				}
-			}
-		}
-	}
-	return nil
-}
-
 // argFlags mounts the flags of a generated command's arguments. Under a
 // bare group (group), which takes no words, a positional argument's help
 // names only its flag.
@@ -345,7 +258,10 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command, group
 			fs.String(a.Flag, "", "")
 			_ = fs.MarkHidden(a.Flag)
 		case a.Bool != nil || a.Invert != nil || (a.Kind == commandspec.ArgBool && !a.List):
-			fs.BoolP(a.Flag, a.Short, false, doc)
+			// A switch (--archived alone is true) whose text the input
+			// stage reads, as every other kind's.
+			fs.VarP(&typedText{kind: commandspec.ArgBool}, a.Flag, a.Short, doc)
+			fs.Lookup(a.Flag).NoOptDefVal = "true"
 		case a.List:
 			fs.StringArrayP(a.Flag, a.Short, nil, doc)
 		case a.Kind == commandspec.ArgInt || a.Kind == commandspec.ArgFloat:
@@ -474,26 +390,10 @@ func flagKindNoun(typ string) string {
 	return "a " + typ
 }
 
-// itemCount is the --limit flag: 1 or more, so "--limit 0" is an error and
-// not silently every item.
-type itemCount int
-
-func (n *itemCount) String() string { return strconv.Itoa(int(*n)) }
-
-func (n *itemCount) Set(s string) error {
-	v, err := strconv.Atoi(s)
-	if err != nil || v < 1 {
-		return errors.New("it takes a whole number, 1 or more")
-	}
-	*n = itemCount(v)
-	return nil
-}
-
-func (n *itemCount) Type() string { return commandspec.ArgInt }
-
-// typedText is a string flag whose help names another kind (int, float):
-// the runner parses the text with the rest of the values, so a wrong value
-// is a usage error that names the flag, but help still says "int".
+// typedText is a string flag whose help names another kind (int, float,
+// bool): the input stage parses the text with the rest of the values, so a
+// wrong value is a usage error that names the flag, but help still says
+// "int", and a bool one is still a switch.
 type typedText struct {
 	text string
 	kind string
