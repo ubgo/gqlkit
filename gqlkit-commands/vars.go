@@ -18,6 +18,9 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 	vars := map[string]any{}
 	secret := map[string]bool{}
 	flagged := map[*commandspec.Arg]bool{}
+	// gave are the input-object variables the person (or a Ctx.Call) gave
+	// whole: what the object holds wins over a field's Source and default.
+	gave := map[string]bool{}
 	fs := Flags{cc: cc}
 	positional := positionals(c)
 	variadic := len(positional) > 0 && positional[len(positional)-1].Variadic
@@ -53,16 +56,26 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 				return nil, nil, err
 			}
 			setVar(vars, a, x)
+			gave[a.Var] = gave[a.Var] || a.Field == ""
 			continue
 		}
 		if x, ok := baseValue(base, preset, c, a); ok {
 			setVar(vars, a, x)
 			continue
 		}
-		if _, given := getVar(vars, a); given && a.Secret && a.Field != "" && !fs.Bool(a.Flag+"-stdin") {
-			continue // a secret field the object's JSON (stdin or a file) gave
+		val, has, err := inv.givenValue(fs, a, positional, args)
+		if has && a.Field == "" {
+			gave[a.Var] = true
 		}
-		val, has, err := inv.argValue(fs, a, positional, args)
+		if !has && err == nil {
+			if a.Field != "" && gave[a.Var] && objectSays(vars, a) {
+				continue // the object's JSON gave it: no lookup, no prompt, no default
+			}
+			val, has, err = inv.filledValue(a)
+			if has && a.Field == "" && a.Secret && a.Source == nil {
+				gave[a.Var] = true // typed at the prompt
+			}
+		}
 		if err != nil {
 			return nil, nil, err
 		}
@@ -160,9 +173,36 @@ func argLabel(a *commandspec.Arg) string {
 	return a.Name
 }
 
-// argValue reads one argument from where it comes from, through the input
-// stage (admit); false means it was not given.
-func (inv *invocation) argValue(fs Flags, a *commandspec.Arg, positional []*commandspec.Arg, args []string) (any, bool, error) {
+// givenValue reads one argument the person gave, by its word, its flag (a
+// HiddenFlag one included) or a secret's --<flag>-stdin, through the
+// input stage (admit); false means it was not given. It is asked before
+// filledValue for every kind of argument, so what the person gives always
+// wins over what the app fills in, and no lookup is sent for it.
+func (inv *invocation) givenValue(fs Flags, a *commandspec.Arg, positional []*commandspec.Arg, args []string) (any, bool, error) {
+	byFlag := a.Flag != "" && fs.Changed(a.Flag)
+	switch {
+	case a.Positional > 0:
+		v, has, err := inv.positionalValue(a, slices.Index(positional, a), args)
+		if !byFlag || err != nil {
+			return v, has, err
+		}
+		if has {
+			// Never echo either value (it may be a pasted secret).
+			return nil, false, usage("%s is given twice, as a word and as --%s; give it one way", specText(commandspec.EnvName(a.Name)), specText(a.Flag))
+		}
+	case a.Secret:
+		return inv.pipedSecret(fs, a)
+	}
+	if !byFlag {
+		return nil, false, nil
+	}
+	return inv.flagValue(fs, a)
+}
+
+// filledValue is an argument the person did not give, from where the list
+// says it comes from: a named value, a lookup, the runner's --limit, or,
+// for a secret nothing fills, the prompt; false means nothing gave it.
+func (inv *invocation) filledValue(a *commandspec.Arg) (any, bool, error) {
 	switch {
 	case a.Source != nil && a.Source.Value != "":
 		rv, err := inv.value(a.Source.Value, a.Required)
@@ -174,38 +214,35 @@ func (inv *invocation) argValue(fs Flags, a *commandspec.Arg, positional []*comm
 		}
 		return inv.admitted(a, inValue{way: inText, words: []string{rv.v}})
 	case a.Source != nil && a.Source.Resolve != "":
-		return inv.resolvedValue(fs, a)
+		if !a.Required && !inv.canResolve(a.Source.Resolve) {
+			return nil, false, nil
+		}
+		x, err := inv.resolve(a.Source.Resolve)
+		return x, err == nil, err
 	case a.Global == commandspec.FlagLimit:
 		return inv.g.limit, inv.g.limit > 0, nil
-	case a.Positional > 0:
-		v, has, err := inv.positionalValue(a, slices.Index(positional, a), args)
-		if a.Flag == "" || !fs.Changed(a.Flag) || err != nil {
-			return v, has, err
-		}
-		if has {
-			// Never echo either value (it may be a pasted secret).
-			return nil, false, usage("%s is given twice, as a word and as --%s; give it one way", specText(commandspec.EnvName(a.Name)), specText(a.Flag))
-		}
-		return inv.flagValue(fs, a)
-	case a.Secret:
-		return inv.secretValue(fs, a)
-	case a.Flag == "" || !fs.Changed(a.Flag):
-		return nil, false, nil
+	case a.Secret && a.Needed():
+		return inv.askedSecret(a)
 	}
-	return inv.flagValue(fs, a)
+	return nil, false, nil
 }
 
-// resolvedValue is an argument a lookup fills; its hidden flag, when given,
-// wins.
-func (inv *invocation) resolvedValue(fs Flags, a *commandspec.Arg) (any, bool, error) {
-	if a.HiddenFlag && fs.Changed(a.Flag) {
-		return inv.admitted(a, inValue{way: inText, words: []string{fs.String(a.Flag)}})
+// objectSays reports whether an input object given whole says what field
+// argument a is: it holds the field (null included), or an object on the
+// way to it is null or no object, which a field filled in would replace.
+func objectSays(vars map[string]any, a *commandspec.Arg) bool {
+	v, ok := vars[a.Var]
+	for _, p := range strings.Split(a.Field, ".") {
+		if !ok {
+			return false
+		}
+		obj, isObj := v.(map[string]any)
+		if !isObj {
+			return true
+		}
+		v, ok = obj[p]
 	}
-	if !a.Required && !inv.canResolve(a.Source.Resolve) {
-		return nil, false, nil
-	}
-	x, err := inv.resolve(a.Source.Resolve)
-	return x, err == nil, err
+	return ok
 }
 
 // positionalValue is the positional argument at index i; a variadic one
@@ -230,21 +267,22 @@ func secretLabel(a *commandspec.Arg) string {
 	return strings.ReplaceAll(a.Flag, "-", " ")
 }
 
-// secretValue reads a secret argument from stdin or a prompt, never from
-// argv; the input stage takes its text (admit).
-func (inv *invocation) secretValue(fs Flags, a *commandspec.Arg) (any, bool, error) {
-	stdinFlag := a.Flag + "-stdin"
-	switch {
-	case fs.Bool(stdinFlag):
-		text, err := inv.readStdin(specText("--" + a.Flag + "-stdin"))
-		inv.seen.secret(text)
-		if err != nil {
-			return nil, false, err
-		}
-		return inv.admitted(a, inValue{way: inStdin, words: []string{trimNewline(text)}})
-	case !a.Needed():
+// pipedSecret reads a secret argument from stdin (--<flag>-stdin), never
+// from argv; the input stage takes its text (admit).
+func (inv *invocation) pipedSecret(fs Flags, a *commandspec.Arg) (any, bool, error) {
+	if a.Flag == "" || !fs.Bool(a.Flag+"-stdin") {
 		return nil, false, nil
 	}
+	text, err := inv.readStdin(specText("--" + a.Flag + "-stdin"))
+	inv.seen.secret(text)
+	if err != nil {
+		return nil, false, err
+	}
+	return inv.admitted(a, inValue{way: inStdin, words: []string{trimNewline(text)}})
+}
+
+// askedSecret asks for a secret argument at the no-echo prompt.
+func (inv *invocation) askedSecret(a *commandspec.Arg) (any, bool, error) {
 	text, err := inv.readSecretPrompt(specText(secretLabel(a)), secretLabel(a)+":", specText(a.Flag+"-stdin"))
 	if err != nil {
 		return nil, false, err

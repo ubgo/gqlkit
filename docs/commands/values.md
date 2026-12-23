@@ -213,14 +213,14 @@ $ widgets widget list --project-id prj_docs
 ```
 <!-- /ds:block hash=1ac08f -->
 
-The last run sends no lookup: the id was given.
+The last run sends no lookup: the id was given. That holds for every kind of argument: a secret, a file, JSON, a list, an input object and each of its fields.
 
 ## Precedence
 
 | Setting | 1 (highest) | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
 | value | its flag | the app's `Options.Value` | `Default` | `Fallback` query | missing and required: exit 2 |
-| argument | its position or flag (a `HiddenFlag` one included) | a value or a list lookup (`Source`) | a hook's `Default` | the schema's default (not sent) | missing and required: exit 2 |
+| argument | what the person gives: its word, its flag (a `HiddenFlag` one included), a secret's `--<flag>-stdin`, a field the object's JSON holds (`null` too), or a `Ctx.Call` variable | a value or a list lookup (`Source`) | a hook's `Default` | the schema's default (not sent) | missing and required: exit 2 |
 
 The output format has its own order, in [Output and secrets](output.md). A generated command runs in this order: parse flags, resolve values, run lookups (cached per run), build variables, read secret and file arguments, ask for confirmation, run before hooks, `Send`, run after hooks, map errors, mask secrets, apply `--jq`, write the format.
 

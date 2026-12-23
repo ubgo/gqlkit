@@ -36,6 +36,20 @@ type dryLookup struct {
 // "$resolved:<resolver>".
 const pendingPrefix = "$"
 
+// standIn is a dry run's stand-in for what a real run looks up, recorded
+// so the input stage does not read it as the argument's kind (isPending).
+func (inv *invocation) standIn(what string) string {
+	s := pendingPrefix + what
+	inv.standIns[s] = true
+	return s
+}
+
+// isPending reports whether v is a stand-in this dry run made.
+func (inv *invocation) isPending(v any) bool {
+	s, ok := v.(string)
+	return ok && inv.standIns[s]
+}
+
 // Command names a lookup request carries (Request.Command, HookCtx.Command
 // and the hook globs): a value's fallback or Query is "lookup", a resolver
 // is "resolve <key>".
@@ -94,7 +108,7 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 		switch {
 		case errors.Is(err, ErrDryRun):
 			// The app looked it up with Query: listed, not sent.
-			rv := resolvedValue{v: pendingPrefix + "lookup:" + name, source: ValueFromApp, set: true, pending: true}
+			rv := resolvedValue{v: inv.standIn("lookup:" + name), source: ValueFromApp, set: true, pending: true}
 			inv.values[name] = rv
 			return rv, tried, nil
 		case err != nil:
@@ -110,7 +124,7 @@ func (inv *invocation) findValue(name string, withFallback bool) (rv resolvedVal
 		tried = append(tried, "a lookup")
 		if inv.g.dryRun {
 			inv.lookups = append(inv.lookups, dryLookup{Fallback: name, Document: v.Fallback.Query})
-			rv := resolvedValue{v: pendingPrefix + "fallback:" + name, source: ValueFromFallback, set: true, pending: true}
+			rv := resolvedValue{v: inv.standIn("fallback:" + name), source: ValueFromFallback, set: true, pending: true}
 			inv.values[name] = rv
 			return rv, tried, nil
 		}

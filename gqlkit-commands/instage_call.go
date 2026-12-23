@@ -23,11 +23,11 @@ import (
 // so an error blames that flag and not the object's JSON.
 func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any, flagged map[*commandspec.Arg]bool) error {
 	for _, a := range c.Args {
-		if a.Field == "" || a.Source != nil {
-			continue // a field a lookup or value fills is left to it
+		if a.Field == "" {
+			continue
 		}
 		v, ok := getVar(vars, a)
-		if !ok || v == nil {
+		if !ok || v == nil || inv.isPending(v) {
 			continue
 		}
 		n, err := inv.admit(a, inValue{way: inData, data: v, label: specText(a.Name)})
@@ -97,6 +97,9 @@ func (inv *invocation) admitTyped(f *commandspec.InputField, typ string, v any, 
 			out[i] = n
 		}
 		return out, nil
+	}
+	if inv.isPending(v) {
+		return v, nil // a dry run's stand-in, sent for no one
 	}
 	name := commandspec.NamedType(typ)
 	if it := inv.list.Inputs[name]; it != nil {
