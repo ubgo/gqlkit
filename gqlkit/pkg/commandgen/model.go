@@ -162,6 +162,20 @@ func (m *Model) Select(c *commandspec.Command, selection string) error {
 	return nil
 }
 
+// argOrObject is the argument of that name: also an input object's
+// whole-object argument where it is the object's only one (Flatten 0). An
+// object whose fields are arguments of their own has several.
+func argOrObject(c *commandspec.Command, name string) *commandspec.Arg {
+	if a := c.Arg(name); a != nil {
+		return a
+	}
+	whole := c.Whole(name)
+	if whole != nil && slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool { return a.Var == whole.Var && a.Field != "" }) {
+		return nil
+	}
+	return whole
+}
+
 // Fill makes an argument filled by the app: it gets no flag, and the
 // runner asks for the named value (the app's Options.Value, then the
 // value's default and fallback in List.Values). The value is added to
@@ -170,7 +184,7 @@ func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
 	if c == nil {
 		return errNoCommand("Fill")
 	}
-	a := c.Arg(arg)
+	a := argOrObject(c, arg)
 	if a == nil {
 		return fmt.Errorf("Fill %s: %s", c.Name, c.NoArg(arg))
 	}
@@ -190,7 +204,7 @@ func (m *Model) Fill(c *commandspec.Command, arg, value string) error {
 // that every operation takes, say).
 func (m *Model) FillAll(arg, value string) error {
 	for _, c := range m.Commands {
-		if c.Arg(arg) != nil {
+		if argOrObject(c, arg) != nil {
 			if err := m.Fill(c, arg, value); err != nil {
 				return err
 			}
@@ -208,7 +222,7 @@ func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 	for i, p := range names {
 		variadic := strings.HasSuffix(p, "...")
 		name := strings.TrimSuffix(p, "...")
-		a := c.Arg(name)
+		a := argOrObject(c, name)
 		switch {
 		case a == nil:
 			return fmt.Errorf("Positional %s: %s", c.Name, c.NoArg(name))

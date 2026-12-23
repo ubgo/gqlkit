@@ -82,7 +82,7 @@
     "command widget clash: --name (other.name) clashes with argument filter.name; named --other-name",
     "command widget list: --after (filter.after) clashes with argument after; named --filter-after",
     "command widget page: --limit is the API's argument page.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)",
-    "widget create: input.parts[].label is required and only --input-json gives it",
-    "widget update: input.parts[].label is required and only --input-json gives it"
+    "widget create: input.parts[].label is required when input.parts is given and only --input-json gives it",
+    "widget update: input.parts[].label is required when input.parts is given and only --input-json gives it"
   ]
 }

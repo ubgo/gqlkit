@@ -4,17 +4,17 @@ Usage:
   acme todo page [flags]
 
 Flags:
-      --done                     
+      --done                     (--done=false for false)
       --dry-run                  print the request and send nothing
       --filter-json string       The whole TodoFilter; field flags override its fields (JSON, @file or -)
       --has-tag string           
   -h, --help                     help for page
       --jq string                jq expression over the answer
       --json                     compact JSON (same as -o json)
-      --limit int                
+      --limit int                (default 10)
       --min-priority int         
       --no-headers               tables without a header row
-      --offset int               
+      --offset int               (default 0)
   -o, --output string            output format: json, table, yaml
       --pagination-json string   The whole PaginationInput; field flags override its fields (JSON, @file or -)
       --select string            GraphQL selection that replaces the default

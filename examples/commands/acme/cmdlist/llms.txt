@@ -112,12 +112,12 @@ Scoped runner flags here: `--select`, `--no-headers`.
 List todos
 
 - `--text-contains` string
-- `--open` bool: only todos not done
+- `--open` bool, the opposite of filter.done: --open sends false and --open=false sends true: only todos not done
 - `--min-priority` int
 - `--has-tag` string
 - `--filter-json` JSON, @file or -: The whole TodoFilter; field flags override its fields
 - `--limit` int, page size and stop: API argument pagination.limit, default 10
-- `--offset` int
+- `--offset` int, default 0
 - `--pagination-json` JSON, @file or -: The whole PaginationInput; field flags override its fields
 
 Paged: --all follows every page, --limit N is the page size and gives the first N items.
@@ -129,12 +129,12 @@ Scoped runner flags here: `--select`, `--no-headers`.
 List todos
 
 - `--text-contains` string
-- `--done` bool
+- `--done` bool, --done=false for false
 - `--min-priority` int
 - `--has-tag` string
 - `--filter-json` JSON, @file or -: The whole TodoFilter; field flags override its fields
-- `--limit` int
-- `--offset` int
+- `--limit` int, default 10
+- `--offset` int, default 0
 - `--pagination-json` JSON, @file or -: The whole PaginationInput; field flags override its fields
 
 `--limit` is the API's argument.
@@ -165,7 +165,7 @@ Update a todo
 
 - `ID` (position 1, or `--id`) string, required: the word ID or this flag
 - `--text-file` string, a file path, or - for stdin: the new text, read from a file
-- `--done` bool
+- `--done` bool, --done=false for false
 - `--priority` int
 - `--tags` list of string
 - `--input-json` required: this flag or its field flags, JSON, @file or -: The whole UpdateTodoInput; field flags override its fields
@@ -192,7 +192,7 @@ Upsert a user
 
 - `--name` (-n) string, required
 - `--email` string
-- `--role` enum, one of ADMIN|USER|GUEST
+- `--role` enum, one of ADMIN|USER|GUEST, default GUEST
 
 Scoped runner flags here: `--select`, `--no-headers`.
 
@@ -211,10 +211,10 @@ Scoped runner flags here: `--no-headers`.
 
 ## Output
 
-- Piped (or --json): compact JSON of the answer; lists with --all or --limit are one JSON object per line (with --jq, one list).
+- Piped (or --json): compact JSON of the answer.
 - --output FORMAT: json, table, yaml.
 - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
-- A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --limit N above 10000 reads N.
+- A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items: in a pipe, with or without --json, one JSON item per line (NDJSON); on a terminal, or with --jq, JSON is one array. A run reads at most 10000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 10000 items mean at least 10000; --limit N above 10000 reads N.
 
 ## Errors and exit codes
 

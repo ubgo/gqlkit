@@ -762,7 +762,7 @@ func asJSON(t *testing.T, v any) any {
 	return out
 }
 
-var requiredNote = regexp.MustCompile(`(?m)^.*--([A-Za-z0-9_-]+)[ \n].*\(required`)
+var requiredNote = regexp.MustCompile(`(?m)^.*--([A-Za-z0-9_-]+)[ \n].*\(required[:;)]`)
 
 // checkHelp compares the command's help with the row: every flag a person
 // may give is listed, and "(required)" is on those they must give.
@@ -788,7 +788,7 @@ func (c matrixCase) checkHelp(l *commandspec.List, help string) error {
 	}
 	if c.is("flatten", "0") {
 		// The whole object is one argument, required when the schema says so.
-		for name, a := range map[string]*commandspec.Arg{"createThing": cmd.Arg("input"), "replaceThing": cmd.Arg("other")} {
+		for name, a := range map[string]*commandspec.Arg{"createThing": cmd.Whole("input"), "replaceThing": cmd.Whole("other")} {
 			if c.op.field == name {
 				required[a.Flag] = true
 			}

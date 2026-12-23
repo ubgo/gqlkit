@@ -1,10 +1,10 @@
 # Agents and scripts
 
-What a CI job, a script or an AI agent can rely on from every generated command. Each promise has a named runner test (`agents_test.go`, `security_test.go`) and holds however the app sends requests.
+What a script or an AI agent can rely on from every generated command, however the app sends requests; each promise has a runner test (`agents_test.go`, `security_test.go`).
 
 ## Before you start
 
-The examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acme/README.md)) against mockapi with `ACME_TOKEN=tok_demo` and stdout piped; its `guide_test.go` checks each command here.
+The examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acme/README.md)) against mockapi with `ACME_TOKEN=tok_demo` and stdout piped.
 
 ## Contents
 
@@ -25,12 +25,12 @@ The examples run `acme` ([`examples/commands/acme/`](../../examples/commands/acm
 ## The short version
 
 - Sign in the way the app says (`acme --help`); acme reads its token from `ACME_TOKEN`.
-- Pipe a secret argument on stdin with its `--<flag>-stdin` switch (no value). `--<flag> VALUE` is refused.
-- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. One whose confirmation has a `match` takes `--confirm <value>` instead. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) every command accepts `-y`.
-- Read stdout as JSON (NDJSON with `--all`), and stderr's last line as the JSON error.
+- Pipe a secret argument to its `--<flag>-stdin` switch. `--<flag> VALUE` is refused.
+- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. One whose confirmation has a `match` takes `--confirm <value>` instead; one that asks only `sometimes` may run at once: `--dry-run` first. With [`Everywhere`](flags.md#rename-shorten-or-turn-them-off) every command accepts `-y`.
+- Read stdout as JSON (piped `--all`: NDJSON), stderr's last line as the JSON error.
 - Branch on the [exit code](#exit-codes), not the message.
-- Run `describe --json` to learn every command.
-- Use `--dry-run` to see the request before a change.
+- `describe --json` lists every command.
+- `--dry-run` shows the request before a change.
 
 ## It never waits for input
 
@@ -48,20 +48,20 @@ $ acme todo delete 1 < /dev/null
 {"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
 ```
 
-No colour or spinner in a pipe.
+A pipe gets no colour or spinner.
 
 ## Output is stable JSON
 
 When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
 
-With `--all` or `--limit N` (the first N), a [paged](paging.md) list prints one JSON object per line (NDJSON); with neither, the server's page:
+With `--all` or `--limit N` (the first N), a [paged](paging.md) list prints one JSON item per line (NDJSON) in a pipe, one array on a terminal or with `--jq`; with neither, the server's page:
 
 ```console
 $ acme todo list --limit 1
 {"id":"1","text":"Try the ping query","done":false,"priority":null,"tags":["demo","ping"],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2025-01-15T09:30:00Z","metadata":{"priority_label":"low","source":"seed"}}
 ```
 
-Only the schema or `--select` changes the shape. `--jq` runs once over the answer wherever stdout goes; under `--all` or `--limit` over the collected list (`--all --jq length` counts). A run stopped at `MaxItems` (in `llms.txt`) is exit 11: its count means "at least". Data goes to stdout, notes and warnings to stderr.
+Only the schema or `--select` changes the shape. `--jq` runs once over the answer, under `--all` or `--limit` over the collected list (`--all --jq length` counts). A run stopped at `MaxItems` (in `llms.txt`) is exit 11: its count means "at least". Data goes to stdout, notes and warnings to stderr.
 
 ## Errors are one JSON line
 
@@ -83,11 +83,11 @@ $ acme todo creat --text hello
 {"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
 ```
 
-With `commands.HTTPSender` a proxy's non-GraphQL error keeps its code and message. A panic in the app's code is exit 1, code `internal`, without its stack. A custom command running another program may end with its exit code and no JSON line.
+`commands.HTTPSender` keeps a proxy's non-GraphQL error's code and message. A panic in the app's code is exit 1, code `internal`, without its stack. A custom command running another program may end with its exit code and no JSON line.
 
 ## Exit codes
 
-The same in every app, which maps its error codes to them with [`Errors`](generator.md#errors); `describe --json` and `llms.txt` list them too:
+The codes are the same in every app, which maps its errors to them with [`Errors`](generator.md#errors); `describe --json` and `llms.txt` list them too:
 
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
@@ -119,13 +119,15 @@ $ acme describe --json todo stats
 {"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 ```
 
-A secret argument shows as its `--<flag>-stdin` switch: `kind` `bool`, the value's `valueKind`, `"secret": true`, `requiredWithoutTerminal` (a terminal asks) for `required`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments are only here (`"hidden": true`).
+A secret shows as its `--<flag>-stdin` switch: `valueKind` (the value's), `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments are only here (`"hidden": true`).
 
-COMMAND can be any mounted command: a group (`kind` `group`; `runs`: the list command it runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show their flags (a bare group: its list command's), `runnerFlags` and a group's `commands`. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
+Each flag is described as it is given. A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` says what each value sends (a `BoolMap`, an `Invert`). `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. `needs` are fields its JSON must hold; `needsWhen` and `requiredWhen` count once the optional object they name is given. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
+
+COMMAND can be any mounted command: a group (`kind` `group`; `runs`: its list command), `describe` and `api graphql` (`builtin`), or one of the app's own and cobra's (`app`). Those show their flags, `runnerFlags` and a group's `commands`. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
 
 ## llms.txt
 
-The generator writes `llms.txt` beside the command list, and `describe --llms` prints it: the translation flags, every visible command (and `api graphql`) with its flags, scoped runner flags and examples, the output and error rules and the exit codes. The start of the example's page:
+The generator writes `llms.txt` beside the command list, and `describe --llms` prints it: the translation flags, every visible command (and `api graphql`) with its flags, scoped runner flags and examples, the output and error rules and the exit codes. It starts:
 
 ```console
 $ acme describe --llms | head -n 7
@@ -156,7 +158,7 @@ A skill is a `SKILL.md`: front matter (`name`, `description`), then instructions
 
 `--dry-run` prints the GraphQL request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the question a command would ask; no URL or headers.
 
-Each lookup a real run sends (a value's fallback or `commands.Query` lookup, a list lookup) is under `lookups`, with its `document`; the variable it fills carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
+Each lookup a real run sends is under `lookups`, with its `document`; the variable it fills carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 
 ```console
 $ acme todo complete-all --dry-run
@@ -167,7 +169,7 @@ A dry run runs no hooks and ignores `--jq`.
 
 ## Secrets
 
-Whatever the hooks set:
+Always:
 
 - **No secret argument in argv.** A secret argument, JSON or input object has only `--<flag>-stdin` (or a terminal's hidden prompt); `--<flag> VALUE` is refused, unechoed. An empty or blank required secret or ID is exit 2. Inline JSON may not hold a secret field (give it through `--input-json -`, a file or `--<field>-stdin`):
 
@@ -178,7 +180,7 @@ Whatever the hooks set:
 - **One reader of stdin.** Two stdin readers (`--<flag>-stdin`, `-`) are exit 2 before either reads.
 - **No secret in errors.** None shows ([limits](../choosing/commands-secrets.md#what-an-error-line-hides)).
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's print, unless `--show-secrets` ([settings](output.md#step-7--mark-secret-answer-fields)).
-- **A mask mode for agents.** An app can offer a mode an agent switches on (`ACME_AGENT=1`) through `Options.MaskSecrets`: every secret field then prints masked, over `--show-secrets` and `SecretsShow` (an export's real values) ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
+- **A mask mode for agents.** `Options.MaskSecrets` lets an agent switch on (`ACME_AGENT=1`) masking of every secret field, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
 - **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secrets, [those in a document](input.md#secrets-in-a-document) too, as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
 - **Tokens are the app's.** The runner prints none; errors hide what `HTTPSender` sends.
 
@@ -208,9 +210,8 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 
 ## Pitfalls
 
-- **A pseudo-terminal is a terminal.** A harness's pty gets tables, prompts and a human error line first; pass `--json` (no prompts) and read stderr's last line.
-- **`--jq` with `-o table`.** Results print as JSON unless a format is named; under `-o table` a plain result prints alone, objects go through the columns (exit 12 when unreadable).
-- **Exit 11 still prints data.** On `partial`, stdout holds the data and stderr the error.
+- **A pseudo-terminal is a terminal.** A pty gets tables, prompts and a human error line first; pass `--json` (no prompts), read stderr's last line.
+- **`--jq` with `-o table`.** A plain result prints alone; objects go through the columns (exit 12 when unreadable).
 
 ## Related
 

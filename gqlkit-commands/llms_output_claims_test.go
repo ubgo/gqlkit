@@ -67,7 +67,7 @@ func TestLlmsOutputClaimsMatchPipedRuns(t *testing.T) {
 		if r.code != 0 || strings.Count(strings.TrimSpace(r.stdout), "\n") != 0 || !strings.HasPrefix(r.stdout, "[") {
 			t.Fatalf("with ListStream off --all does not print one JSON array (exit %d): %q", r.code, r.stdout)
 		}
-		if page := e.run("", "describe", "--llms").stdout; strings.Contains(page, "one JSON object per line") {
+		if page := e.run("", "describe", "--llms").stdout; strings.Contains(page, "per line") {
 			t.Errorf("llms.txt says --all streams one object per line with ListStream off:\n%s", page)
 		}
 	})
@@ -78,7 +78,7 @@ func TestLlmsOutputClaimsMatchPipedRuns(t *testing.T) {
 		if r.code != 0 || strings.Count(strings.TrimSpace(r.stdout), "\n") != 1 {
 			t.Fatalf("--all piped is not one object per line (exit %d): %q", r.code, r.stdout)
 		}
-		if page := e.run("", "describe", "--llms").stdout; !strings.Contains(page, "lists with --all or --limit are one JSON object per line") {
+		if page := e.run("", "describe", "--llms").stdout; !strings.Contains(page, "in a pipe, with or without --json, one JSON item per line (NDJSON)") {
 			t.Errorf("llms.txt does not say --all streams:\n%s", page)
 		}
 	})

@@ -70,7 +70,7 @@ func (g *generator) buildArgs(cmd *commandspec.Command, op *Operation) error {
 			continue
 		}
 		def := g.schema.Types[a.Type.Name()]
-		if def != nil && def.Kind == ast.InputObject && a.Type.Elem == nil && g.inputLevels() > 0 {
+		if def != nil && def.Kind == ast.InputObject && a.Type.Elem == nil {
 			cmd.Args = append(cmd.Args, g.flattenInput(a, def)...)
 		} else {
 			arg := g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
@@ -165,7 +165,8 @@ func (g *generator) inputLevels() int {
 }
 
 // flattenInput turns an input-object argument into a whole-object flag plus
-// one flag per field, down to Config.InputObjects.Flatten levels.
+// one flag per field, down to Config.InputObjects.Flatten levels (0: the
+// whole-object flag alone).
 func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition) []*commandspec.Arg {
 	whole := g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
 	whole.Kind = commandspec.ArgObject
@@ -176,14 +177,35 @@ func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition)
 	}
 	whole.Flag = strings.ReplaceAll(cmp.Or(g.cfg.InputObjects.WholeFlag, DefaultWholeFlag), wholeArgPlaceholder, base)
 	if whole.Doc == "" {
-		whole.Doc = "The whole " + def.Name + "; field flags override its fields"
+		whole.Doc = wholeDoc(def.Name) + overridesDoc
 	}
-	out := g.inputFields(a.Name, a.Name, "", def, 1, a.Type.NonNull)
+	var out []*commandspec.Arg
+	if g.inputLevels() > 0 {
+		out = g.inputFields(a.Name, a.Name, "", def, 1, a.Type.NonNull)
+	}
 	// The object must be sent: a required field flag already says so,
 	// else the whole flag is marked (this flag or its field flags).
 	whole.Required = whole.Required && !slices.ContainsFunc(out, func(f *commandspec.Arg) bool { return f.Required })
 	whole.Needs = g.needs(def, "", g.inputLevels())
 	return append(out, whole)
+}
+
+// wholeDoc is the description of a whole-object flag whose argument has
+// none in the schema, and overridesDoc what follows it while the object
+// has field flags (wholeDocs).
+func wholeDoc(typeName string) string { return "The whole " + typeName }
+
+const overridesDoc = "; field flags override its fields"
+
+// wholeDocs drops overridesDoc from a whole-object flag with no field
+// flags beside it: Flatten 0, an object of objects only, a secret object
+// (secretObjects), or field flags a hook took away.
+func wholeDocs(c *commandspec.Command) {
+	for _, w := range c.Args {
+		if generated := wholeDoc(commandspec.NamedType(w.Type)); w.Kind == commandspec.ArgObject && w.Doc == generated+overridesDoc && !commandspec.HasFieldFlags(c, w) {
+			w.Doc = generated
+		}
+	}
 }
 
 // secretObjects settles a whole input object a hook marked secret
@@ -200,8 +222,11 @@ func (g *generator) secretObjects(c *commandspec.Command) {
 			if a.Var != w.Var || a.Field == "" {
 				continue
 			}
-			if a.Required {
+			if a.Required || strings.HasSuffix(a.Type, "!") && a.Default == nil {
+				// Required, or required once its optional object is given.
 				w.Needs = append(w.Needs, a.Field)
+			}
+			if a.Required {
 				a.Required, w.Required = false, true
 			}
 			if a.Flag != "" {

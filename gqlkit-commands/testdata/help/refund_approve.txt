@@ -11,7 +11,7 @@ Flags:
       --jq string       jq expression over the answer
       --json            compact JSON (same as -o json)
   -o, --output string   output format: json, table, yaml
-      --yes             Acknowledge the refund policy.
+      --yes             Acknowledge the refund policy. (--yes=false for false)
 
 Global Flags:
       --host string      server URL (the app's own flag)

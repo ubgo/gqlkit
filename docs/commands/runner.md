@@ -419,7 +419,7 @@ $ widgets widget list
 
 Decoding into `any` sorts the keys (`color` first); a struct keeps their order.
 
-A field added under a secret field's name is masked; a secret under another name shows: your choice. Text replacing an object with secrets is refused (`hook_failed`). A format reading an added field is checked after the answer.
+A field added under a secret field's name is masked; a secret moved to another name shows. Text replacing an object with secrets is refused (`hook_failed`).
 
 A hook sees (`*commands.HookCtx`):
 

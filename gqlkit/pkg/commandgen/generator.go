@@ -112,6 +112,7 @@ func (g *generator) finish() error {
 		g.pagedArgs(c)
 		g.secretObjects(c)
 		dropSentNeeds(c)
+		wholeDocs(c)
 		for _, a := range c.Args {
 			flagFromMapping(a)
 			if err := g.settleDefault(a); err != nil {

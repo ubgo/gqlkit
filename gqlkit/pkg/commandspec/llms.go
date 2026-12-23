@@ -294,8 +294,15 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 	if len(renamed) > 0 {
 		p.w("%s.\n\n", strings.Join(renamed, "; "))
 	}
+	asks, silent := "Asks before running", ""
+	if c.Confirm != nil && c.Confirm.Condition() != "" {
+		asks, silent = "May ask before running ("+conditionText(c.Confirm)+")", " When it does not ask, it runs at once."
+		if dry := here(FlagDryRun); dry != "" {
+			silent += " " + dry + " shows the question, if it asks, and sends nothing."
+		}
+	}
 	if a := c.MatchArg(); a != nil {
-		line := "Asks before running: type the value of " + MatchLabel(a) + " back to confirm; without a terminal "
+		line := asks + ": type the value of " + MatchLabel(a) + " back to confirm; without a terminal "
 		if cf := here(FlagConfirm); cf != "" {
 			line += "pass " + cf + " with that value (else exit 10)."
 		} else {
@@ -304,12 +311,12 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 		if yes := here(FlagYes); yes != "" {
 			line += " " + yes + " does not skip it."
 		}
-		p.w("%s\n\n", line)
+		p.w("%s%s\n\n", line, silent)
 	} else if c.Confirm != nil {
 		if yes := here(FlagYes); yes != "" {
-			p.w("Asks before running; pass %s without a terminal (else exit 10).\n\n", yes)
+			p.w("%s; pass %s without a terminal (else exit 10).%s\n\n", asks, yes, silent)
 		} else {
-			p.w("Asks before running; without a terminal it ends with exit 10.\n\n")
+			p.w("%s; without a terminal it ends with exit 10.%s\n\n", asks, silent)
 		}
 	}
 	var paged []string
@@ -325,6 +332,14 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 		p.w("Paged: %s.\n\n", strings.Join(paged, ", "))
 	}
 	p.scopedFlags(c, here)
+}
+
+// conditionText says when a conditional confirmation asks.
+func conditionText(c *Confirm) string {
+	if c.If != nil {
+		return ConfirmInCode + " decides"
+	}
+	return "only when the jq expression `" + c.When + "` is true of the variables, defaults included"
 }
 
 // scopedFlags lists the runner flags whose scope line cannot say whether
@@ -359,15 +374,6 @@ func (p *llmsPage) output() {
 		line += ": " + p.pipeFormat()
 		if jsonOn {
 			line += "; " + jsonFlag + ": compact JSON of the answer"
-		}
-	}
-	if f, on := p.flag(FlagAll); on && IsTrue(p.l.Output.ListStream) && (p.pipeIsJSON() || jsonOn) {
-		if limit, on := p.flag(FlagLimit); on {
-			f += " or " + limit
-		}
-		line += "; lists with " + f + " are one JSON object per line"
-		if jq, on := p.flag(FlagJQ); on {
-			line += " (with " + jq + ", one list)"
 		}
 	}
 	p.w("%s.\n", line)
@@ -417,8 +423,9 @@ func (p *llmsPage) output() {
 }
 
 // pagedOutput says what a paged command prints with and without --all and
-// --limit, and names the list's MaxItems stop, so a count of that many
-// items reads as "at least".
+// --limit, where those items are one per line and where one array (the
+// output stage's streams), and names the list's MaxItems stop, so a count
+// of that many items reads as "at least".
 func (p *llmsPage) pagedOutput() {
 	if !slices.ContainsFunc(p.l.Commands, func(c *Command) bool { return c.Paging != nil }) {
 		return
@@ -434,7 +441,7 @@ func (p *llmsPage) pagedOutput() {
 	}
 	line := "- A paged command prints the one page the server sent (in JSON and YAML, the page object)"
 	if len(with) > 0 {
-		line += "; with " + strings.Join(with, " or ") + ", the items"
+		line += "; with " + strings.Join(with, " or ") + ", the items" + p.itemsInJSON()
 	}
 	most := strconv.Itoa(p.l.Paging.MaxItems)
 	line += ". A run reads at most " + most + " items: when more follow, it ends with exit 11 (" + CodePagingCapped + ") after printing them, so " + most + " items mean at least " + most
@@ -442,6 +449,30 @@ func (p *llmsPage) pagedOutput() {
 		line += "; " + limit + " N above " + most + " reads N"
 	}
 	p.w("%s.\n", line)
+}
+
+// itemsInJSON says when the JSON items of a paged run are one per line
+// and when one array: ": in a pipe one JSON item per line (NDJSON), ...".
+func (p *llmsPage) itemsInJSON() string {
+	jsonFlag, jsonOn := p.flag(FlagJSON)
+	if !p.pipeIsJSON() && !jsonOn {
+		return ""
+	}
+	if !IsTrue(p.l.Output.ListStream) {
+		return ", in JSON one array"
+	}
+	pipe := "in a pipe"
+	switch {
+	case !p.pipeIsJSON():
+		pipe += " with " + jsonFlag
+	case jsonOn:
+		pipe += ", with or without " + jsonFlag
+	}
+	array := "on a terminal"
+	if jq, on := p.flag(FlagJQ); on {
+		array += ", or with " + jq + ","
+	}
+	return ": " + pipe + ", one JSON item per line (NDJSON); " + array + " JSON is one array"
 }
 
 // pipeIsJSON reports whether a piped run prints JSON (List.Output.Default.Pipe).
@@ -538,15 +569,12 @@ func argDoc(l *List, a *Arg) string {
 	default:
 		s = "`--" + a.Flag + "`" + shortSuffix(a.Short)
 	}
-	kind := a.Kind
-	if a.Bool != nil || a.Invert != nil {
-		kind = ArgBool
-	}
-	if a.List {
+	kind := a.FlagKind()
+	if a.List && !a.Switch() {
 		kind = "list of " + kind
 	}
 	notes := ArgNotes(l, a)
-	if !a.Secret && (a.List || a.Kind != ArgObject && a.Kind != ArgJSON) {
+	if !a.Secret && (a.List || kind != ArgObject && kind != ArgJSON) {
 		// The note on JSON, or on a secret's stdin, says that kind already.
 		notes = append([]string{kind}, notes...)
 	}
