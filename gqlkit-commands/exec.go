@@ -451,8 +451,8 @@ func (inv *invocation) askYes(msg string, noTTY *Error) error {
 }
 
 // confirmMessage is the filled confirmation text and whether one is needed.
-// The condition (When or If) reads the real variables with the schema's
-// default in place of an argument left out, as the server applies it; the
+// The condition (When or If) reads the real variables as the server acts on
+// them, its defaults in place at every depth (asServed); the
 // text shows a secret as [redacted], since it goes to the terminal and
 // into a dry run, and a placeholder of an argument or value not given and
 // with no default as commandspec.NoValue.
@@ -460,7 +460,7 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 	if c.Confirm == nil {
 		return "", false, nil
 	}
-	vars := withDefaults(c, cl.vars)
+	vars := inv.asServed(c, cl)
 	if asks, err := confirmAsks(c, vars); err != nil || !asks {
 		return "", false, err
 	}

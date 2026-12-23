@@ -84,6 +84,8 @@ func plainNumbers(v any) (any, error) {
 	case json.Number:
 		if n, nerr := x.Int64(); nerr == nil && (n > maxExact || n < -maxExact) {
 			return n, nil
+		} else if nerr != nil && !strings.ContainsAny(x.String(), ".eE") {
+			return x.String(), nil // past int64: its digits, which a float64 would round
 		}
 		return x.Float64()
 	case []any:

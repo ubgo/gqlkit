@@ -47,6 +47,8 @@ import (
 //     declares a built-in scalar or an input object of List.Inputs is
 //     admitted as a field of that type, admitVarTypes); admitSelect
 //     checks --select is the contents of one selection set.
+//   - asServed (instage_served.go) is the call as the server acts on it,
+//     its defaults in place at every depth, for a confirmation to judge.
 //   - A replaced or wrapped command's words and variables go through the
 //     same checks as the generated command's, before its Go code runs
 //     (runEntry, admitGenerated).

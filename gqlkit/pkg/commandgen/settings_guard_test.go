@@ -274,6 +274,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"InputField.Kind":       because(computed),
 		"InputField.Choices":    because(computed),
 		"InputField.HasDefault": because(computed),
+		"InputField.Default":    because(computed),
 
 		"Command.Name":              refused(onCommand("other", "-x", func(c *commandspec.Command) { c.Name = "other -x" }), onCommand("other", "also the group", func(c *commandspec.Command) { c.Name = "w" })),
 		"Command.Aliases":           refused(onCommand("ws", "Aliases", func(c *commandspec.Command) { c.Aliases = []string{"a b"} })),

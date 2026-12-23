@@ -197,6 +197,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - A required argument filled by a value with no flag, default, lookup or `Options.Value` says so instead of ending with `give it with ` (blind test 6, H28).
 - A `Confirm.When` that gives several results asks when any of them is true (neither false nor null): `.roles[] == "owner"` never asked, with one role or ten, unless there was exactly one result, so an app author's guard on a grant or a delete let it run without a word. No result is no, and an expression that fails still refuses the run, also after a first result. An app whose `When` gives several results is now asked where it meant to be; its scripts need `--yes` there (blind test 7, I2).
 - A paging path (`HasNext`, `Next`, `TotalPages`) that gives several results is exit 1 naming the setting. It read as "nothing there", which could end `--all` early with exit 0 (blind test 7, I2).
+- `Confirm.When` and `Confirm.If` see the defaults of nested input fields, of the fields of list items and of a document's variables, as the server applies them, with one value for a list as a list and an ID written as a number as text. They saw null, so `.input.opts.force` with `force: Boolean = true` never asked although the server forced. The request is sent as given. Regenerate to get it: the list now holds the defaults (blind test 7, I3).
 
 ## [0.1.2] — 2026-12-23
 

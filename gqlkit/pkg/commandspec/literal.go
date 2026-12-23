@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // How a text is read as a kind. The runner reads what a person gives with
@@ -405,4 +407,34 @@ func SplitItems(comma string, words []string, choices bool) []string {
 		}
 	}
 	return out
+}
+
+// PlainValue is a value written in a schema or a document (a default) as a
+// plain JSON value: an empty list is an empty list, never nil (no value),
+// and a whole number past int64 keeps its digits (json.Number).
+func PlainValue(v *ast.Value) any {
+	if v == nil {
+		return nil
+	}
+	switch v.Kind {
+	case ast.ListValue:
+		out := make([]any, len(v.Children))
+		for i, x := range v.Children {
+			out[i] = PlainValue(x.Value)
+		}
+		return out
+	case ast.ObjectValue:
+		out := make(map[string]any, len(v.Children))
+		for _, x := range v.Children {
+			out[x.Name] = PlainValue(x.Value)
+		}
+		return out
+	}
+	if x, err := v.Value(nil); err == nil {
+		return x
+	}
+	if v.Kind == ast.IntValue {
+		return json.Number(v.Raw)
+	}
+	return v.Raw // a number no float64 holds
 }

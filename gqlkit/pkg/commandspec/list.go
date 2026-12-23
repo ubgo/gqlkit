@@ -64,8 +64,12 @@ type InputField struct {
 	Type    string   `json:"type"`
 	Kind    string   `json:"kind"`
 	Choices []string `json:"choices,omitempty"`
-	// HasDefault says the schema gives the field a default.
+	// HasDefault says the schema gives the field a default, and Default is
+	// it, a plain JSON value (nil for null): the server applies it wherever
+	// the object is sent without the field, and a confirmation's condition
+	// reads it there.
 	HasDefault bool `json:"hasDefault,omitempty"`
+	Default    any  `json:"default,omitempty"`
 }
 
 // Needed reports whether an input object must hold the field: its type is
@@ -358,7 +362,9 @@ type Confirm struct {
 	// When is a jq expression over the request's variables: the question is
 	// asked when any of its results is true as jq says it (neither false
 	// nor null), so `.roles[] == "owner"` asks when one role is owner. No
-	// result is no; one that fails refuses the run (exit 1).
+	// result is no; one that fails refuses the run (exit 1). A variable, an
+	// input field or a field of a list's item left out is there with its
+	// default, as the server acts on it.
 	When string `json:"when,omitempty"`
 	// If is When as a Go function over the request's variables (the
 	// argument names as keys): the question is asked only when it returns

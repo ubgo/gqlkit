@@ -108,9 +108,8 @@ func (g *generator) scalarArg(name, varName, field string, t *ast.Type, def *ast
 		arg.Choices = enumValues(g.schema.Types[named])
 	}
 	if def != nil {
-		if v, err := def.Value(nil); err == nil {
-			arg.Default, g.defaults[arg] = v, v
-		}
+		v := commandspec.PlainValue(def)
+		arg.Default, g.defaults[arg] = v, v
 	}
 	flagBase := name
 	if field != "" && g.cfg.InputObjects.Prefix {
