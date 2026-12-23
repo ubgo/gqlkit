@@ -64,6 +64,11 @@ func TestValidate(t *testing.T) {
 		{"errors: prefix", &List{Errors: Errors{Prefix: map[string]int{"x": 70}}}, "Errors.Prefix.x: exit 70"},
 		{"errors: segment", &List{Errors: Errors{Segment: map[string]int{"x": 70}}}, "Errors.Segment.x: exit 70"},
 		{"errors: http exit", &List{Errors: Errors{HTTP: map[string]int{"404": 70}}}, "Errors.HTTP.404: exit 70"},
+		{"errors: exact 0", &List{Errors: Errors{Exact: map[string]int{"x.y": 0}}}, "Errors.Exact.x.y: exit 0 is success"},
+		{"errors: prefix 0", &List{Errors: Errors{Prefix: map[string]int{"x": 0}}}, "Errors.Prefix.x: exit 0 is success"},
+		{"errors: segment 0", &List{Errors: Errors{Segment: map[string]int{"x": 0}}}, "Errors.Segment.x: exit 0 is success"},
+		{"errors: http 0", &List{Errors: Errors{HTTP: map[string]int{"404": 0}}}, "Errors.HTTP.404: exit 0 is success"},
+		{"errors: exit 0 named", &List{Errors: Errors{Exits: map[string]string{"0": "x"}}}, "64 to 113"},
 		{"errors: http status", &List{Errors: Errors{HTTP: map[string]int{"4xx": 1}}}, "Errors.HTTP.4xx: not an HTTP status"},
 		{"errors: exits range", &List{Errors: Errors{Exits: map[string]string{"12": "x"}}}, "64 to 113"},
 		{"hooks", &List{Hooks: Hooks{After: []HookRef{{}}}}, "hook name is required"},
@@ -126,13 +131,13 @@ func TestValidate(t *testing.T) {
 // TestEveryBaseExitMaps (regression): an error map took only the base
 // exits from 0 to 11, read off the constants' order, and refused
 // ExitInterrupted (130). Every base exit, and only those or the app's own,
-// may be mapped.
+// may be mapped, but 0: an error is no success.
 func TestEveryBaseExitMaps(t *testing.T) {
 	t.Parallel()
 	for exit := range ExitNames {
 		l := &List{Errors: Errors{Exact: map[string]int{"X": exit}}}
 		FillList(l)
-		if err := ValidateList(l); err != nil {
+		if err := ValidateList(l); (err != nil) != (exit == ExitOK) {
 			t.Errorf("exit %d: %v", exit, err)
 		}
 	}

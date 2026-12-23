@@ -522,7 +522,7 @@ A `Ctx` may be used from several goroutines: lookups are shared, prints stay who
 
 | Call | Meaning |
 |---|---|
-| `commands.Exit(code, errCode, message)` | End with that exit and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](agents.md#exit-codes) (`commandspec.ExitUsage`, `ExitNotFound`, with `commandspec.CodeUsage`, `CodeNotFound`) or an app code (64 to 113, named in `Errors.Exits`). A run's value in `message` shows as `(not shown)`. |
+| `commands.Exit(code, errCode, message)` | End with that exit and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](agents.md#exit-codes) (`commandspec.ExitUsage`, `ExitNotFound`, with `commandspec.CodeUsage`, `CodeNotFound`) or an app code (64 to 113, named in `Errors.Exits`), never 0. A run's value in `message` shows as `(not shown)`. |
 | `commands.PassExit(err)` | Pass a child's `*exec.ExitError` code on silently (128+n for signal n); `nil` and other errors pass through. |
 | `commands.SilentExit(code)` | End silently with `code`. Codes outside 0 to 255 are exit 1, in a line. |
 

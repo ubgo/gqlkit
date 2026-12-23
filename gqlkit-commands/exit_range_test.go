@@ -17,7 +17,9 @@ import (
 // SilentExit), from every place the runner takes an error of the app's, ×
 // codes inside and outside 0 to 255. A system keeps the low 8 bits, so 256
 // read as success. One outside ends the run with exit 1 and a line that
-// says so; one inside is as it was.
+// says so; one inside is as it was. So does 0 with an error to report
+// (blind test 8, J8): an *Error whose Exit was left out read as success.
+// SilentExit(0) reports none, and ends with 0.
 func TestAnExitCodeAlwaysFits(t *testing.T) {
 	t.Parallel()
 	list := genListWith(t, resultSDL, commandgen.Config{}, hook(func(m *commandgen.Model) error {
@@ -36,7 +38,7 @@ func TestAnExitCodeAlwaysFits(t *testing.T) {
 		p = p.declared()
 		for way, give := range ways {
 			fits := p.run(t, list, func() error { return give(70) })
-			for _, code := range []int{2, 255, -1, 256, 512, 1000, math.MaxInt32, math.MinInt32} {
+			for _, code := range []int{2, 255, 0, -1, 256, 512, 1000, math.MaxInt32, math.MinInt32} {
 				if code > 255 && runtime.GOOS == "windows" {
 					continue // a program there may exit with 32 bits
 				}
@@ -48,7 +50,7 @@ func TestAnExitCodeAlwaysFits(t *testing.T) {
 					}
 					continue
 				}
-				if code >= 0 && code <= 255 {
+				if code > 0 && code <= 255 || code == 0 && way == "SilentExit" {
 					if want := strings.ReplaceAll(fits.stderr, `"exit":70`, fmt.Sprintf(`"exit":%d`, code)); r.code != code || r.stderr != want {
 						t.Errorf("%s, %s(%d): exit %d %q, want %q", at, way, code, r.code, r.stderr, want)
 					}
