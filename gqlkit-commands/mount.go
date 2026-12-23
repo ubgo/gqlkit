@@ -27,7 +27,8 @@ type Wrapper func(ctx *Ctx, next func() (*Result, error)) (*Result, error)
 // the commands the list's Hooks settings switch it on for.
 type Hook func(ctx *HookCtx) error
 
-// Renderer writes a "go" kind output format.
+// Renderer writes a "go" kind output format to its writer. Ctx.Print inside
+// it is an internal error: the print it draws would wait for itself.
 type Renderer = output.Renderer
 
 // HookOption changes how a hook is registered.

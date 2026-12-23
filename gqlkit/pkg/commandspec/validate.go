@@ -42,6 +42,7 @@ func ValidateList(l *List) error {
 		ck.command(c)
 	}
 	ck.secretLookups()
+	ck.circles()
 	slices.SortFunc(ck.errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
 	return errors.Join(ck.errs...)
 }

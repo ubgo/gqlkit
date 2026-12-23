@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"sync"
+	"sync/atomic"
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -40,9 +41,11 @@ type invocation struct {
 	// shared by the goroutines of a handler (shared.go).
 	did   runFlags
 	cache *runCache
-	// printing keeps a print whole: held for one Print, while a Go format
-	// or a column's Func of the app's draws it.
-	printing sync.Mutex
+	// busy has the lookups on their way and the print being drawn.
+	busy *keyedLock
+	// printInside is the error of a print asked for inside the one being
+	// drawn, which ends with it whatever the app's code made of it.
+	printInside atomic.Pointer[Error]
 	// prompting keeps a question and its answer together, and guards the
 	// three fields under it.
 	prompting  sync.Mutex
@@ -53,7 +56,7 @@ type invocation struct {
 	// line repeats (errors.go).
 	seen seen
 	// printed says a value was printed: the next one is another document
-	// (printing guards it).
+	// (the print's lock guards it).
 	printed bool
 
 	argv  []string // the command line, as given
@@ -111,7 +114,7 @@ func registerCompletion(cmd *cobra.Command, flag string, fn cobra.CompletionFunc
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
-	return &invocation{app: a, ctx: ctx, list: a.list, cache: newRunCache(), ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}, flagMounts: map[*cobra.Command]commandspec.FlagMount{}}
+	return &invocation{app: a, ctx: ctx, list: a.list, cache: newRunCache(), busy: newKeyedLock(), ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}, flagMounts: map[*cobra.Command]commandspec.FlagMount{}}
 }
 
 // flagText is a translation flag as the running command mounted it

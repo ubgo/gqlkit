@@ -334,9 +334,21 @@ func (inv *invocation) printAppValue(c *commandspec.Command, v any, atPaths bool
 
 // print is draw, whole: another goroutine's print waits.
 func (s *stage) print(data any, field string, records bool) error {
-	s.inv.printing.Lock()
-	defer s.inv.printing.Unlock()
-	return s.draw(data, field, records)
+	inv := s.inv
+	unlock, err := inv.busy.lock(inv.ctx, waitKey{kind: waitPrint})
+	if err != nil {
+		var e *Error
+		if errors.As(err, &e) && e.Code == commandspec.CodeInternal {
+			inv.printInside.Store(e)
+		}
+		return err
+	}
+	defer unlock()
+	err = s.draw(data, field, records)
+	if inside := inv.printInside.Swap(nil); inside != nil {
+		return inside
+	}
+	return err
 }
 
 // draw writes one masked value through the stage's format, cut to

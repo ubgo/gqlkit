@@ -533,6 +533,29 @@ func underPrefix(code string, exit int, prefix specText, err error) *Error {
 	return saying(code, exit, own(string(prefix)).then(said))
 }
 
+// waitsForItself is the error of a wait that leads back to itself: a value
+// that needs itself, or a print inside a print. circle is what was asked on
+// the way, the first of it again at the end.
+func waitsForItself(circle []waitKey) *Error {
+	if circle[0].kind == waitPrint {
+		return internal("a Go format or a column's Func called c.Print while c.Print was calling it; write to the writer the format gets")
+	}
+	var names []string
+	for _, k := range circle {
+		name := k.name
+		switch k.kind {
+		case waitResolver:
+			name = resolveCommand + name
+		case waitDocument, waitPrint:
+			continue // on the way, but no name of the list's
+		}
+		if len(names) == 0 || names[len(names)-1] != name || k == circle[len(circle)-1] {
+			names = append(names, name)
+		}
+	}
+	return internal("the lookup of a value needs itself: %s", joined(names, " > "))
+}
+
 // confirmRefused is an exit-10 error: a confirmation was not given.
 func confirmRefused(format string, parts ...part) *Error {
 	return failure(commandspec.CodeConfirmationRequired, commandspec.ExitConfirmationRequired, format, parts...)

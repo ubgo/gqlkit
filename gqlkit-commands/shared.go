@@ -10,8 +10,8 @@ import (
 // at once, so everything a run remembers lives behind a lock of its own:
 // here, in seen (errors_seen.go) and in closedOut. A lock of these is never
 // held while code of the app's runs (Send, a hook, Value) or a request is on
-// its way, so calls stay parallel; the two that are held longer say so
-// (keyedLock, invocation.printing).
+// its way, so calls stay parallel; the ones that are say so (keyedLock,
+// waits.go).
 
 // runFlags are what a run did so far.
 type runFlags struct {
@@ -59,9 +59,6 @@ type runCache struct {
 	lookups []dryLookup // dry-run: requests a real run would make first
 	// standIns are the stand-ins a dry run gave for what it did not look up.
 	standIns map[string]bool
-
-	// asking has the lookups on their way, by what they look up.
-	asking keyedLock
 }
 
 func newRunCache() *runCache {
@@ -81,6 +78,16 @@ func keep[V any](c *runCache, m map[string]V, key string, v V) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	m[key] = v
+}
+
+// keepValue sets a value, unless it is unset and another goroutine found
+// one meanwhile.
+func (c *runCache) keepValue(name string, rv resolvedValue) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if rv.set || !c.values[name].set {
+		c.values[name] = rv
+	}
 }
 
 // list adds a lookup a dry run would make.
@@ -107,31 +114,4 @@ func (c *runCache) known() map[string]any {
 		}
 	}
 	return out
-}
-
-// keyedLock lets one goroutine at a time look a thing up: a second one that
-// needs it waits for the first and finds its answer in the cache, so a
-// lookup is sent once per run however many goroutines need it. It is held
-// while the request is on its way. Locks are taken in the order of the
-// list (a resolver, the value it uses, that value's document), so none
-// waits for itself.
-type keyedLock struct {
-	mu    sync.Mutex
-	locks map[string]*sync.Mutex
-}
-
-// lock takes the lock of key; the result gives it back.
-func (k *keyedLock) lock(key string) (unlock func()) {
-	k.mu.Lock()
-	if k.locks == nil {
-		k.locks = map[string]*sync.Mutex{}
-	}
-	l := k.locks[key]
-	if l == nil {
-		l = &sync.Mutex{}
-		k.locks[key] = l
-	}
-	k.mu.Unlock()
-	l.Lock()
-	return l.Unlock
 }

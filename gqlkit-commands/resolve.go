@@ -34,7 +34,11 @@ func (inv *invocation) resolve(key string) (any, error) {
 	}
 	r := b.Resolve
 	if r.Cache != commandspec.CacheNone || inv.g.dryRun {
-		defer inv.cache.asking.lock("resolver " + key)()
+		unlock, err := inv.busy.lock(inv.ctx, waitKey{waitResolver, key})
+		if err != nil {
+			return nil, err
+		}
+		defer unlock()
 	}
 	if x, ok := kept(inv.cache, inv.cache.resolved, key); ok && r.Cache != commandspec.CacheNone {
 		return x, nil
@@ -79,7 +83,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 
 // docVars returns the variables a document declares, filled from the
 // given map, else from resolved values of the same name.
-func (inv *invocation) docVars(doc string, from map[string]any, under ...string) (map[string]any, error) {
+func (inv *invocation) docVars(doc string, from map[string]any) (map[string]any, error) {
 	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil {
 		return nil, internal("a lookup's document does not parse")
@@ -92,7 +96,7 @@ func (inv *invocation) docVars(doc string, from map[string]any, under ...string)
 				continue
 			}
 			if _, isValue := inv.list.Values[vd.Variable]; isValue {
-				rv, err := inv.value(vd.Variable, vd.Type.NonNull, under...)
+				rv, err := inv.value(vd.Variable, vd.Type.NonNull)
 				if err != nil {
 					return nil, err
 				}
