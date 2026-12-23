@@ -158,6 +158,9 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	if err := commandspec.CheckFlagSettings(opts.Flags); err != nil {
 		return nil, errors.New(errPrefix + err.Error())
 	}
+	if err := checkGlobalArgs(list, opts.Flags); err != nil {
+		return nil, err
+	}
 	a := &App{
 		list: list, root: root, opts: opts,
 		in: opts.Stdin, out: opts.Stdout, errOut: opts.Stderr, now: opts.Now,
@@ -367,3 +370,21 @@ func isOurs(err error) bool {
 
 // sortedKeys is a map's keys in order.
 func sortedKeys[V any](m map[string]V) []string { return slices.Sorted(maps.Keys(m)) }
+
+// checkGlobalArgs refuses an argument the runner's flag fills (a paged
+// command's page size, filled by --limit) where the app turns that flag
+// off or the command drops it: nothing could give the argument. The list
+// was generated without the app's settings (commandgen.Config.Flags).
+func checkGlobalArgs(list *commandspec.List, set map[string]FlagName) error {
+	for _, c := range list.Commands {
+		for _, a := range c.Args {
+			if a.Global == "" {
+				continue
+			}
+			if _, _, on := commandspec.FlagFor(set, a.Global); !on || slices.Contains(c.NoFlags, a.Global) {
+				return fmt.Errorf(errPrefix+"%s: argument %s is given by the runner's --%s, which is off here; regenerate the list with commandgen.Config.Flags set to Options.Flags (the argument then keeps its own flag)", c.Name, a.Name, a.Global)
+			}
+		}
+	}
+	return nil
+}

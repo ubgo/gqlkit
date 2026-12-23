@@ -95,7 +95,7 @@ func TestValidate(t *testing.T) {
 		{"command: define", cmd(Command{Output: &CommandOutput{Define: map[string]*Format{"env": {Kind: "csv"}}}}), "Output.Define.env.Kind"},
 		{"command: paging style", cmd(Command{Paging: &PagingSpec{Style: "pages", Items: "."}}), "Paging.Style"},
 		{"command: paging items", cmd(Command{Paging: &PagingSpec{Style: PagingPage}}), "Paging.Items is required"},
-		{"argument: kind", arg(Arg{Kind: "date"}), `command x: argument v: Kind: "date"`},
+		{"argument: kind", arg(Arg{Kind: "datetime"}), `command x: argument v: Kind: "datetime"`},
 		{"argument: short", arg(Arg{Short: "vv"}), "one letter"},
 		{"argument: secret positional", arg(Arg{Secret: true, Positional: 1}), "cannot be positional"},
 		{"argument: secret int", arg(Arg{Kind: ArgInt, Secret: true}), "single string"},

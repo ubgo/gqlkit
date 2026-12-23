@@ -306,7 +306,8 @@ func (g *generator) clashPrefix() string {
 
 // pagedArgs settles the arguments the runner pages with. The page-size
 // argument whose own flag would be --limit is filled by the runner's: one
-// flag, page size and stop. A required one starts at the first page when
+// flag, page size and stop (unless the app turns the runner's --limit off,
+// or the command drops it with NoFlags). A required one starts at the first page when
 // it is not given, as --all does, so nobody has to type --page 1.
 func (g *generator) pagedArgs(cmd *commandspec.Command) {
 	p := cmd.Paging
@@ -319,8 +320,13 @@ func (g *generator) pagedArgs(cmd *commandspec.Command) {
 	}
 	first := map[string]int{p.Limit: size, p.Offset: 0, p.Page: p.FirstPage()}
 	delete(first, "") // a part the style does not have
+	// The runner's --limit fills the page size only where the app mounts
+	// it (Config.Flags) and the command does not drop it (NoFlags); else
+	// the argument keeps its own flag.
+	_, _, limitOn := commandspec.FlagFor(g.cfg.Flags, commandspec.FlagLimit)
+	limitOn = limitOn && !slices.Contains(cmd.NoFlags, commandspec.FlagLimit)
 	for _, a := range cmd.Args {
-		if a.Name == p.Limit && a.Flag == commandspec.FlagLimit && a.Kind == commandspec.ArgInt && !a.List && a.Source == nil && a.Positional == 0 {
+		if limitOn && a.Name == p.Limit && a.Flag == commandspec.FlagLimit && a.Kind == commandspec.ArgInt && !a.List && a.Source == nil && a.Positional == 0 {
 			a.Flag, a.Short, a.Global = "", "", commandspec.FlagLimit
 		}
 		if start, ok := first[a.Name]; ok && a.Needed() && a.Kind == commandspec.ArgInt {
