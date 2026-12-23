@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"reflect"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -43,7 +43,7 @@ func (inv *invocation) newCtx(cc *cobra.Command, c *commandspec.Command, args []
 		Flags:   inv.flagsOf(cc, c),
 		Stdin:   inv.app.in,
 		Stdout:  inv.app.out,
-		Stderr:  inv.app.errOut,
+		Stderr:  inv.app.handlerStderr(),
 		inv:     inv,
 		command: c,
 		cobra:   cc,
@@ -195,9 +195,13 @@ func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
 // Query runs a raw GraphQL document with the app's auth and errors and
 // decodes the data object into out (when not nil). Under --dry-run it
 // prints the request, sends nothing, leaves out untouched and returns nil,
-// as Call does: a mutation never runs in a dry run.
+// as Call does: a mutation never runs in a dry run. A variable the
+// document passes to a secret argument or input field of the list (at
+// any depth), and any value the run knows is secret (ReadSecret's
+// answer), is [redacted] in the dry run and in hooks without
+// NeedsSecrets, as for a generated command.
 func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
-	cl := &call{command: c.Name(), kind: documentKind(doc), doc: doc, vars: vars}
+	cl := c.inv.admitRaw(c.Name(), documentKind(doc), doc, vars)
 	// Its answer printed with c.Print is masked by field name: aliases
 	// of this document count.
 	c.inv.written = append(c.inv.written, doc)
@@ -249,14 +253,11 @@ func (c *Ctx) Mask() string { return c.inv.list.Secrets.Mask }
 
 // ReadSecret reads a secret: from stdin when the flag named stdinFlag is
 // set, else from a no-echo prompt on a terminal, else exit 2 naming the
-// flag. It never takes a secret from argv.
+// flag. It never takes a secret from argv. The prompt is asked only when
+// it may wait (stdin a terminal, no JSON format named, the mask mode
+// off); an empty answer there (Enter, Ctrl-D) is exit 2.
 func (c *Ctx) ReadSecret(prompt, stdinFlag string) (string, error) {
-	if c.Flags.Bool(stdinFlag) {
-		s, err := c.inv.readStdin(codeName("--" + stdinFlag))
-		c.inv.seen.secret(s)
-		return trimNewline(s), err
-	}
-	return c.inv.readSecretPrompt(codeName(strings.TrimSuffix(strings.TrimSpace(prompt), ":")), prompt, codeName(stdinFlag))
+	return c.inv.admitReadSecret(prompt, stdinFlag, c.Flags.Bool(stdinFlag))
 }
 
 func trimNewline(s string) string {
@@ -278,3 +279,16 @@ func (c *Ctx) Confirm(msg string) error {
 
 // Now is the app's clock.
 func (c *Ctx) Now() time.Time { return c.inv.app.now() }
+
+// handlerStderr is the Stderr a handler gets. An app given one writer
+// for stdout and stderr hands its handlers one writer too (stdout's
+// closedOut): os/exec shares one pipe only when a child's Stdout and
+// Stderr are the same writer, and with two it copies each in its own
+// goroutine into the one buffer, losing output.
+func (a *App) handlerStderr() io.Writer {
+	t := reflect.TypeOf(a.errOut)
+	if t != nil && t == reflect.TypeOf(a.stdout) && t.Comparable() && a.errOut == a.stdout {
+		return a.out
+	}
+	return a.errOut
+}

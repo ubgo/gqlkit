@@ -2,7 +2,6 @@ package commands
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -12,14 +11,16 @@ import (
 // custom commands, wrappers, hooks and go formats declared and not
 // registered, or the other way round, and every jq path and template of
 // the list that does not parse. Call it from a test: Run compares only the
-// registrations (and panics on a mismatch), and a broken path would show
+// registrations (a mismatch ends every run with one exit-1 internal
+// error line, before anything runs), and a broken path would show
 // when its command prints, after the request.
 func (a *App) Check() error {
 	return errors.Join(a.registrations(), a.expressions())
 }
 
 // registrations compares the names the list declares with the ones
-// registered in Go, both ways.
+// registered in Go, both ways: an exit-1 internal error naming each
+// difference, which Run writes as its one error line.
 func (a *App) registrations() error {
 	declared, registered := a.declared(), a.registered()
 	if slices.Equal(declared, registered) {
@@ -36,7 +37,13 @@ func (a *App) registrations() error {
 			extra = append(extra, r)
 		}
 	}
-	return fmt.Errorf(errPrefix+"the command list and the Go registrations differ; declared but not registered: %v; registered but not declared: %v", missing, extra)
+	return internal("the command list and the Go registrations differ; declared but not registered: %s; registered but not declared: %s", bracketed(missing), bracketed(extra))
+}
+
+// bracketed is declared or registered names as a list in brackets
+// ("[add var rotate]"), as Check has always named them.
+func bracketed(names []string) specText {
+	return "[" + joined(names, " ") + "]"
 }
 
 // declared is what the list asks the Go code for, sorted: "add NAME",

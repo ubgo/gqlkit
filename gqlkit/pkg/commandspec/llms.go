@@ -124,7 +124,7 @@ func (p *llmsPage) intro() {
 		pass = append(pass, typed)
 	}
 	pass = append(pass, "secrets through their --<flag>-stdin switch")
-	p.w("The commands below never prompt when stdin is not a terminal: pass %s.\n\n", joinAnd(pass))
+	p.w("The commands below never prompt without a terminal or with JSON output: pass %s.\n\n", joinAnd(pass))
 }
 
 func (p *llmsPage) flags() {

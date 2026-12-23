@@ -68,15 +68,16 @@ func globMatch(glob, name string) bool { return commandspec.GlobMatch(glob, name
 
 // runBeforeHooks runs the before hooks of a call on a copy of its
 // variables and keeps their changes, except to a secret the hook did not
-// see (it got [redacted]): that one keeps its real value, at the top level
-// or inside an input object.
+// see (it got [redacted]): that one keeps its real value, at the top
+// level, inside an input object or in a list's items. A hook without
+// NeedsSecrets sees the variables as --dry-run shows them (shownVars).
 func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.Before, c.command) {
-		hidden := c.secretVars
-		if reg.secrets {
-			hidden = nil
+		hc := &HookCtx{Phase: PhaseBefore, Command: c.command, Document: c.doc, Variables: redactVars(*vars, nil)}
+		var byValue [][]any
+		if !reg.secrets {
+			hc.Variables, byValue = inv.shownVars(*vars, c.secretVars)
 		}
-		hc := &HookCtx{Phase: PhaseBefore, Command: c.command, Document: c.doc, Variables: redactVars(*vars, hidden)}
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)
 		}
@@ -84,14 +85,12 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 		for k, x := range hc.Variables {
 			next[k] = output.Clone(x)
 		}
-		for name := range hidden {
-			from, key, given := varAt(*vars, name)
-			to, _, there := varAt(next, name)
-			switch {
-			case given && there:
-				to[key] = from[key]
-			case there:
-				delete(to, key) // the hook made up a secret nobody gave
+		if !reg.secrets {
+			for name := range c.secretVars {
+				keepHidden(*vars, next, strings.Split(name, "."))
+			}
+			for _, at := range byValue {
+				putBack(*vars, next, at)
 			}
 		}
 		*vars = next
@@ -102,7 +101,7 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 // runAfterHooks runs the after hooks on the answer.
 func (inv *invocation) runAfterHooks(c *call, resp *Response) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.After, c.command) {
-		hc := &HookCtx{Phase: PhaseAfter, Command: c.command, Document: c.doc, Variables: redactVars(c.vars, c.secretVars), Data: resp.Data, Errors: resp.Errors}
+		hc := &HookCtx{Phase: PhaseAfter, Command: c.command, Document: c.doc, Variables: inv.shown(c.vars, c.secretVars), Data: resp.Data, Errors: resp.Errors}
 		if reg.secrets {
 			hc.Variables = redactVars(c.vars, nil)
 		}

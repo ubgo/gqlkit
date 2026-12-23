@@ -220,13 +220,15 @@ func TestCheckBothWays(t *testing.T) {
 	if err := a.Check(); err == nil || !strings.Contains(err.Error(), "registered but not declared: [add order export hook nobody]") {
 		t.Fatalf("extra: %v", err)
 	}
-	// Run panics on a mismatch, before doing anything.
-	defer func() {
-		if recover() == nil {
-			t.Fatal("Run did not panic")
-		}
-	}()
-	New(list).Run([]string{"--help"})
+	// Run ends on a mismatch, before doing anything, with one internal
+	// error line and exit 1 (TestRegistrationDriftIsOneInternalLine
+	// walks every kind of drift).
+	var out, errOut strings.Builder
+	quiet := noSend
+	quiet.Stdout, quiet.Stderr = &out, &errOut
+	if code := MustMount(appRoot(), decodeList(t, list), quiet).Run([]string{"--help"}); code != commandspec.ExitAPIError || out.Len() != 0 || !strings.Contains(errOut.String(), `"code":"internal"`) {
+		t.Fatalf("Run on a mismatch: exit %d out %q err %q", code, out.String(), errOut.String())
+	}
 }
 
 func TestPassExit(t *testing.T) {

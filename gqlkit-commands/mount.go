@@ -117,6 +117,10 @@ type App struct {
 	in     io.Reader
 	out    io.Writer
 	errOut io.Writer
+	// stdout is the app's stdout as given (terminal detection); out
+	// writes to it through pipe.
+	stdout io.Writer
+	pipe   *closedOut
 	now    func() time.Time
 	// clashPrefix is Options.ClashPrefix or its default.
 	clashPrefix string
@@ -174,6 +178,10 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	if a.out == nil {
 		a.out = os.Stdout
 	}
+	// Terminal detection reads the stream as given; every write goes
+	// through closedOut, which notices a reader that stopped.
+	a.stdout, a.pipe = a.out, &closedOut{w: a.out}
+	a.out = a.pipe
 	if a.errOut == nil {
 		a.errOut = os.Stderr
 	}
@@ -252,7 +260,20 @@ func (a *App) tty(s stream) bool {
 	if t := a.opts.Terminal; t != nil {
 		return [...]bool{t.In, t.Out, t.Err}[s]
 	}
-	return isTTY([...]any{a.in, a.out, a.errOut}[s])
+	return isTTY([...]any{a.in, a.stdout, a.errOut}[s])
+}
+
+// drifted writes the error line of a list and Go registrations that
+// differ: a build mistake of the app, not of the person, so one line,
+// exit 1 (internal), before anything runs.
+func (a *App) drifted() (int, bool) {
+	err := a.registrations()
+	if err == nil {
+		return 0, false
+	}
+	e, code := a.inv.errorLine(err)
+	a.writeErrorLine(e, a.tty(stderr))
+	return code, true
 }
 
 // Run runs the app's root command with args (without the program name) and
@@ -261,8 +282,8 @@ func (a *App) tty(s stream) bool {
 // refused command line never echoes its arguments (a pasted secret stays
 // out of logs). Run once per Mount.
 func (a *App) Run(args []string) int {
-	if err := a.registrations(); err != nil {
-		panic(err)
+	if code, drifted := a.drifted(); drifted {
+		return code
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -304,8 +325,11 @@ func (a *App) Run(args []string) int {
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error { return flagFailure(c, err) })
 	started := false
 	markStarted(root, &started)
+	defer catchSigpipe()()
 	cmd, err := execute(ctx, root)
-	if err == nil {
+	if err == nil || a.pipe.closed {
+		// A reader of stdout that stopped reading (| head -1) chose to:
+		// the run ends quietly with exit 0, whatever failed after.
 		return commandspec.ExitOK
 	}
 	if cmd == nil {

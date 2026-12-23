@@ -52,7 +52,7 @@ func TestLlmsWithoutAFlag(t *testing.T) {
 		}
 	}
 	page := LlmsWith(l, LlmsOptions{Flags: everyFlag})
-	for _, want := range []string{"terminal: pass secrets through", "- Piped: compact JSON of the answer.\n", "without a terminal it ends with exit 10"} {
+	for _, want := range []string{"with JSON output: pass secrets through", "- Piped: compact JSON of the answer.\n", "without a terminal it ends with exit 10"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("no %q in\n%s", want, page)
 		}

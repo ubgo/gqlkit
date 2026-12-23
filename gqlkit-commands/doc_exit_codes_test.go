@@ -237,7 +237,7 @@ func docExits() []docExit {
 			{"example-walkthrough.md", "the request is cancelled, and the run "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "", "sign-in"), claims: []docClaim{
-			{"agents.md", "a needed prompt is "},
+			{"agents.md", "a needed secret is "}, {"llms.txt", "a secret not given is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "var", "set", "DB", "--value", "x"), claims: []docClaim{
 			{"llms.txt", "`--<flag> VALUE` is refused with "},
@@ -364,13 +364,19 @@ func docExits() []docExit {
 			{"runner.md", "the first page's request, `nil, nil`. Not paged: "},
 		}},
 		{exit: commandspec.ExitUsage, run: docRun(nil, func(c *Ctx) error { _, err := c.ReadSecret("Secret:", "pw-stdin"); return err }, "", "run", "--size", "s"), claims: []docClaim{
-			{"runner.md", "else a no-echo prompt on a terminal, else "},
+			{"runner.md", "(nothing typed, Ctrl-D: exit 2), else "},
+		}},
+		{exit: commandspec.ExitUsage, file: "prompt_pty_test.go", holds: `{"Ctrl-D", "\x04", commandspec.ExitUsage, "nothing typed for the "}`, claims: []docClaim{
+			{"runner.md", "else a no-echo prompt on a terminal (nothing typed, Ctrl-D: "},
+		}},
+		{exit: commandspec.ExitAPIError, file: "registration_drift_test.go", holds: "el.Code != commandspec.CodeInternal", claims: []docClaim{
+			{"runner.md", "a difference ends every run with "},
 		}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(*Ctx) error { return errors.New("boom") }, "", "run", "--size", "s"), claims: []docClaim{
 			{"runner.md", "Any other error from a handler is "},
 		}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(c *Ctx) error { _, err := c.Call("nope", nil); return err }, "", "run", "--size", "s"), claims: []docClaim{
-			{"runner.md", "an unknown value) is "},
+			{"runner.md", "or argument, a value) is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(func(e *env) { e.appValues = map[string]string{} }, "var", "list"), claims: []docClaim{
 			{"values.md", "(a missing required one is "}, {"values.md", "| `Fallback` query | missing and required: "},

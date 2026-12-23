@@ -14,8 +14,15 @@ import (
 	"golang.org/x/term"
 )
 
-// noInput reports whether prompting is off: stdin is not a terminal.
-func (inv *invocation) noInput() bool { return !inv.app.tty(stdin) }
+// noInput reports whether prompting is off, so no confirmation or secret
+// prompt may wait: stdin is not a terminal, or the run says it is for a
+// program (a flag named JSON: --json, -o json, a command's format flag;
+// the app's mask mode, an agent's mode), as on an agent's pseudo-terminal.
+// A confirmation is then exit 10 and a secret exit 2 naming its
+// --<flag>-stdin, as with no terminal.
+func (inv *invocation) noInput() bool {
+	return !inv.app.tty(stdin) || inv.jsonNamed || inv.g.json || inv.g.output == commandspec.FormatJSON || inv.forceMask()
+}
 
 // reader is the one buffered reader over stdin: a second one would miss
 // what the first had read ahead.
@@ -67,17 +74,69 @@ func (inv *invocation) readSecretPrompt(what part, prompt string, stdinFlag part
 	if err != nil {
 		return "", err
 	}
-	s, err := inv.await(func() (string, error) {
-		b, err := term.ReadPassword(fd)
-		return string(b), err
-	})
+	s, err := inv.await(func() (string, error) { return readHidden(fd, f) })
 	if inv.ctx.Err() != nil {
-		// ReadPassword still waits with echo off, and the program ends.
+		// readHidden still waits in raw mode, and the program ends.
 		_ = term.Restore(fd, before)
 	}
 	_, _ = fmt.Fprintln(inv.app.errOut)
 	inv.seen.secret(s)
 	return s, err
+}
+
+// Keys readHidden acts on (the terminal is raw: none of them is turned
+// into a signal or an end of input by the terminal).
+const (
+	keyCtrlC     = 0x03
+	keyCtrlD     = 0x04
+	keyBackspace = 0x08
+	keyCtrlU     = 0x15
+	keyDelete    = 0x7f
+)
+
+// readHidden reads one line from the terminal fd with nothing shown. In
+// line mode with echo off (term.ReadPassword) Ctrl-D on an empty line
+// gives a read of nothing, which ReadPassword does not take as the end:
+// the prompt kept waiting. Raw mode reads each key: Enter ends the line,
+// Ctrl-D (or the end of input) ends it as typed, so Ctrl-D on an empty
+// line is an empty answer; Ctrl-C is the interrupt (exit 130), as it is
+// everywhere else; Backspace removes the last character and Ctrl-U the
+// line.
+func readHidden(fd int, r io.Reader) (string, error) {
+	old, err := term.MakeRaw(fd)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = term.Restore(fd, old) }()
+	var line []byte
+	var b [1]byte
+	for {
+		n, err := r.Read(b[:])
+		if n == 0 {
+			if err != nil && !errors.Is(err, io.EOF) {
+				return "", err
+			}
+			return string(line), nil
+		}
+		switch b[0] {
+		case '\r', '\n', keyCtrlD:
+			return string(line), nil
+		case keyCtrlC:
+			return "", interrupted()
+		case keyBackspace, keyDelete:
+			for len(line) > 0 {
+				last := line[len(line)-1]
+				line = line[:len(line)-1]
+				if last&0xC0 != 0x80 {
+					break // the first byte of the character
+				}
+			}
+		case keyCtrlU:
+			line = line[:0]
+		default:
+			line = append(line, b[0])
+		}
+	}
 }
 
 // promptLine asks a question on stderr and reads one line.

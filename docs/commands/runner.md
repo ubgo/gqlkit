@@ -503,12 +503,12 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming every source tried. |
 | `c.Call(command, vars) (*Result, error)` | Run a generated command by name, with its `Send`, values, lookups, hooks and errors. `vars` by argument name, filled ones optional; no confirmation. `--dry-run`: the request, `nil, nil`. A query's `null` object is the exit-5 `not_found` error. Vars are checked as flags (`"overdue"` sends `OVERDUE`); a wrong one is exit 2. A paged command gives one page. The command a handler replaces starts from the run's arguments and pages under `--all` and `--limit`. |
 | `c.CallAll(command, vars) (*Result, error)` | `c.Call` following every page through the command's paging, as `--all` does (not `--limit`), up to `Paging.MaxItems`; one list. `--dry-run`: the first page's request, `nil, nil`. Not paged: exit 1 (`internal`). |
-| `c.Query(doc, vars, &out) error` | Send any document through `Send` and the hooks; decodes `data` into `out` (when not nil). `--dry-run`: prints the request, sends nothing. |
+| `c.Query(doc, vars, &out) error` | Send any document through `Send` and the hooks; decodes `data` into `out` (when not nil). `--dry-run`: prints the request (secrets `[redacted]`, as in hooks), sends nothing. |
 | `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name (aliases of `c.Query` documents followed), unless `--show-secrets` or `SecretsShow`; in mask mode always. A partial `*Result` prints, then returns its exit-11 error. A format the value cannot fill is exit 12 naming the field; an empty list prints nothing (JSON: `[]`). |
 | `c.DryRun() bool` | Whether `--dry-run` was given. |
 | `c.IsTerminal() bool` | Whether stdin is a terminal. |
-| `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal, else exit 2. |
-| `c.Confirm(msg) error` | `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error, which names `--yes` as the app renamed it in `Options.Flags`. |
+| `c.ReadSecret(prompt, stdinFlag) (string, error)` | A secret from stdin when the bool flag `stdinFlag` is set, else a no-echo prompt on a terminal (nothing typed, Ctrl-D: exit 2), else exit 2. |
+| `c.Confirm(msg) error` | `[y/N]` on a terminal; `--yes` skips it; with neither, the exit-10 error naming `--yes` as the app renamed it. |
 | `c.MaskSecrets() bool`, `c.Mask() string` | Whether the app's [mask mode](agents.md#secrets) is on, and the text a masked value prints as. |
 | `c.Now()` | The app's clock (`Options.Now` in tests). |
 
@@ -520,9 +520,9 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 |---|---|
 | `commands.Exit(code, errCode, message)` | End with that exit and the error line `{"code": errCode, "message": message, "exit": code}`. Use a [base code](agents.md#exit-codes) (`commandspec.ExitUsage`, `ExitNotFound`, with `commandspec.CodeUsage`, `CodeNotFound`) or an app code (64 to 113, named in `Errors.Exits`). A run's value in `message` shows as `(not shown)`. |
 | `commands.PassExit(err)` | Pass a child's `*exec.ExitError` exit code on silently (128+n for signal n); `nil` and other errors pass through. |
-| `commands.SilentExit(code)` | End with `code`, silently. |
+| `commands.SilentExit(code)` | End silently with `code`. |
 
-Any other error from a handler is exit 1 (`api_error`); a name your code got wrong (`c.Call` of an unknown command or argument, an unknown value) is exit 1 (`internal`). A panic in your code is exit 1 (`internal`), without its stack. Return `c.Call` and `c.Query` errors as they are: they keep their exit.
+Any other error from a handler is exit 1 (`api_error`); a name your code got wrong (`c.Call` of an unknown command or argument, a value) is exit 1 (`internal`). A panic in your code is exit 1 (`internal`), without its stack. Return `c.Call` and `c.Query` errors unchanged: they keep their exit.
 
 <!-- ds:block id=custom-out-exec-missing-9wrmqp9y title="output" -->
 **output** · [`examples/commands/custom/tryit/exec-missing.txt:1-3`](../../examples/commands/custom/tryit/exec-missing.txt#L1-L3)
@@ -611,11 +611,11 @@ gqlkit-commands: widget list: translation flag --jq clashes with a flag of the a
 
 ## The start-up check and the freshness test
 
-Two things can drift: the Go registrations against the list, and the committed generated code against the schema and `gen/main.go`.
+Two things can drift: the Go registrations against the list, and the generated code against the schema and `gen/main.go`.
 
-`app.Run` first compares the custom commands, wrappers, hooks and `go` formats the list declares with what Go registered, and panics on a difference. `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and runs the generator's list checks (jq paths, templates, globs); [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
+`app.Run` first compares the custom commands, wrappers, hooks and `go` formats the list declares with what Go registered; a difference ends every run with exit 1 (`internal`). `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and runs the generator's list checks (jq paths, templates, globs); [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
 
-[`gen/main_test.go`](../../examples/commands/custom/gen/main_test.go) runs `commandgen.Build` with the same settings: the files must match the committed ones, and the compiled `List()` the model the hooks built (`commandspec.Equal` compares Go functions such as a column's `Func` by identity).
+[`gen/main_test.go`](../../examples/commands/custom/gen/main_test.go) runs `commandgen.Build` with the same settings: the files must match the committed ones, and the compiled `List()` the model the hooks built (`commandspec.Equal` compares Go functions (a column's `Func`) by identity).
 
 ### Step 11 — Test the app in-process
 
@@ -646,7 +646,7 @@ func (s *session) run(c call) result {
 ```
 <!-- /ds:block hash=0e580b -->
 
-With `Terminal{In: true}` and `stdin` set to `"the-new-key-1234567\ny\n"`, `rotate-key` prompts for the key and the confirmation on stderr and reads both lines (`TestPromptsOnATerminal`); with a fixed `Now`, `rotatedAt` is the same on every run.
+With every stream a terminal and `stdin` set to `"the-new-key-1234567\ny\n"`, `rotate-key` prompts for the key and the confirmation on stderr and reads both lines (`TestPromptsOnATerminal`); with a fixed `Now`, `rotatedAt` is the same on every run.
 
 ## Try it
 
