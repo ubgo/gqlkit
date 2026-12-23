@@ -386,7 +386,7 @@ The runner adds these flags to each generated command (and to a bare group that 
 | `--dry-run` | every command | Print the request; send nothing ([details](agents.md#preview-with---dry-run)). |
 | `--all` | paged commands | Follow every page. |
 | `--limit N` | paged commands | Stop after N items. |
-| `-y, --yes` | commands that confirm, custom commands | Answer yes to confirmations. |
+| `-y, --yes` | commands that confirm, custom commands; all with [`Everywhere`](runner.md#mount-options) | Answer yes to confirmations. |
 | `--show-secrets` | commands whose answer has, or `--select` can ask for, secret fields; custom commands | Print secret fields unmasked. |
 | `--no-headers` | commands that can print a table, custom commands | Tables without a header row. |
 

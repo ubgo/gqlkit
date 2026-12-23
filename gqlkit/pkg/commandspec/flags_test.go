@@ -83,3 +83,47 @@ func TestUsage(t *testing.T) {
 		t.Errorf("notes without FileRef: %q", got)
 	}
 }
+
+// FlagSetting.Everywhere puts --yes on every command but one whose NoFlags
+// drops it, only for --yes, and the doc says so; RunnerAdds keeps the
+// default.
+func TestRunnerAddsWithEverywhere(t *testing.T) {
+	l := &List{}
+	on := map[string]FlagSetting{FlagYes: {Everywhere: true}}
+	for _, tc := range []struct {
+		name      string
+		c         *Command
+		def, with bool
+	}{
+		{"query", &Command{Name: "q", Kind: KindQuery}, false, true},
+		{"mutation", &Command{Name: "m", Kind: KindMutation}, false, true},
+		{"confirms", &Command{Name: "c", Kind: KindMutation, Confirm: &Confirm{}}, true, true},
+		{"custom", &Command{Name: "x", Kind: KindCustom}, true, true},
+		{"NoFlags", &Command{Name: "n", Kind: KindMutation, Confirm: &Confirm{}, NoFlags: []string{FlagYes}}, false, false},
+	} {
+		if got := RunnerAdds(l, tc.c, FlagYes); got != tc.def {
+			t.Errorf("%s: RunnerAdds %v, want %v", tc.name, got, tc.def)
+		}
+		if got := RunnerAddsWith(l, tc.c, FlagYes, on); got != tc.with {
+			t.Errorf("%s: RunnerAddsWith %v, want %v", tc.name, got, tc.with)
+		}
+		if RunnerAddsWith(l, tc.c, FlagAll, map[string]FlagSetting{FlagAll: {Everywhere: true}}) {
+			t.Errorf("%s: Everywhere put --all on a command that is not paged", tc.name)
+		}
+	}
+	for _, f := range TranslationFlags(on) {
+		if f[0] == "-y, --yes" && f[1] != everywhereDocs[FlagYes] {
+			t.Errorf("--yes doc %q", f[1])
+		}
+	}
+	for set, ok := range map[*map[string]FlagSetting]bool{
+		&on:                                      true,
+		{FlagLimit: {Everywhere: true}}:          false,
+		{FlagYes: {Everywhere: true, Off: true}}: false,
+		{"force": {}}:                            false,
+	} {
+		if err := CheckFlagSettings(*set); (err == nil) != ok {
+			t.Errorf("CheckFlagSettings(%v): %v", *set, err)
+		}
+	}
+}

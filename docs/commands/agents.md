@@ -26,7 +26,7 @@ The examples use `acme`, the app in [`examples/commands/acme/`](../../examples/c
 
 - Sign in the way the app says (`acme --help`); acme reads its token from `ACME_TOKEN`.
 - Pass a secret argument through its `--<flag>-stdin` flag. `--<flag> VALUE` is refused.
-- Pass `--yes` to commands that ask; without it they exit 10 and send nothing.
+- Pass `--yes` to commands that ask; without it they exit 10 and send nothing. An app that sets `Everywhere` on `--yes` ([details](generator.md#translation-flags)) accepts `-y` on every command, so a script can always pass it; `describe --json` says so in the flag's text.
 - Read stdout as JSON (NDJSON with `--all`), and stderr's last line as the JSON error.
 - Branch on the exit code: 0 ok, 2 usage, 3 not signed in, 5 not found, 8 server unreachable, 10 needs `--yes`, and so on ([table](#exit-codes)).
 - Run `describe --json` once to learn every command and flag.

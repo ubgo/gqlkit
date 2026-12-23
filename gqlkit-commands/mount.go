@@ -59,7 +59,8 @@ type Sender func(ctx context.Context, cmd *cobra.Command, req Request) (*Respons
 // run lists the lookup instead of sending it.
 type ValueFunc func(ctx context.Context, cmd *cobra.Command, name string) (value string, ok bool, err error)
 
-// FlagName renames, shortens or turns off one translation flag.
+// FlagName renames, shortens or turns off one translation flag, or (with
+// Everywhere, --yes only) mounts it on every command.
 type FlagName = commandspec.FlagSetting
 
 // clashPrefixPattern keeps a clash name a plain long flag.
@@ -77,7 +78,8 @@ type Options struct {
 	// Flags renames, shortens or turns off translation flags, keyed by
 	// their default names (commandspec.FlagOutput, FlagJSON, FlagJQ,
 	// FlagSelect, FlagDryRun, FlagAll, FlagLimit, FlagYes,
-	// FlagShowSecrets, FlagNoHeaders).
+	// FlagShowSecrets, FlagNoHeaders). Everywhere on FlagYes mounts --yes
+	// (and -y) on every command, so scripts can always pass it.
 	Flags map[string]FlagName
 	// ClashPrefix is put before a translation flag's name on a command
 	// whose own API argument takes that name (the argument keeps it):
@@ -151,10 +153,8 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	if err := commandspec.ValidateList(list); err != nil {
 		return nil, fmt.Errorf(errPrefix+"command list: %w", err)
 	}
-	for k := range opts.Flags {
-		if !slices.Contains(commandspec.GlobalFlagValues, k) {
-			return nil, fmt.Errorf(errPrefix+"Options.Flags[%q] is not a translation flag (one of %s)", k, strings.Join(commandspec.GlobalFlagValues, ", "))
-		}
+	if err := commandspec.CheckFlagSettings(opts.Flags); err != nil {
+		return nil, errors.New(errPrefix + err.Error())
 	}
 	a := &App{
 		list: list, root: root, opts: opts,

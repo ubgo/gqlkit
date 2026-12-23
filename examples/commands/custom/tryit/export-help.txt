@@ -11,3 +11,4 @@ Flags:
       --output string      (required)
   -w, --workspace string   workspace id (default: the API key's workspace)
       --x-output string    output format: json, table, yaml
+  -y, --yes                answer yes to confirmations

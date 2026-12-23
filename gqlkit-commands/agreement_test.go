@@ -101,6 +101,8 @@ func TestFlagNamesAgreeAcrossHelpDescribeAndLlms(t *testing.T) {
 			commandspec.FlagJQ:     {Off: true},
 			commandspec.FlagYes:    {Name: "force"},
 		}},
+		{"yes everywhere", "", map[string]FlagName{commandspec.FlagYes: {Everywhere: true}}},
+		{"yes everywhere renamed", "x-", map[string]FlagName{commandspec.FlagYes: {Name: "force", Everywhere: true}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

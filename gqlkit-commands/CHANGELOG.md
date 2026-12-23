@@ -6,6 +6,13 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-23
+
+Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.3.
+
+### Added
+- `Options.Flags[commandspec.FlagYes] = commands.FlagName{Everywhere: true}` mounts `-y, --yes` on every command, not only on the ones that confirm. An app whose command line runs in scripts and CI can then pass `-y` to any command without knowing which ones ask: on a command that asks nothing the flag is accepted and changes nothing. A renamed or shortened `--yes`, the `--cli-yes` clash name next to an API argument named `yes`, and `NoFlags` work as before; help, `describe --json` and `describe --llms` show the flag on every command from the same rule. `Mount` refuses `Everywhere` on any other flag, together with `Off`, or with a short form the app's own flags take.
+
 ## [0.1.0] — 2026-12-23
 
 First release. Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.2 or newer, the first release with `pkg/commandgen` and `pkg/commandspec`.
@@ -88,4 +95,5 @@ First release. Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.2 or newer, the fi
 - `describe --llms` uses `Options.ClashPrefix` (it always printed `--cli-<name>`), and `describe --json` names a paged command's page-size flag as the app renamed it. `Mount` refuses a `ClashPrefix` that is not a plain flag prefix.
 - `describe --json` now lists a command's translation flags that took the clash name (`--cli-output` where the API's own argument is `--output`), each with the runner flag it stands for (`"runner": "output"`). Before, an agent reading `describe` could not find them.
 
+[0.1.1]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.1/gqlkit-commands
 [0.1.0]: https://github.com/ubgo/gqlkit/tree/gqlkit-commands/v0.1.0/gqlkit-commands

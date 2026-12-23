@@ -80,7 +80,8 @@ func (f Flags) Changed(name string) bool {
 
 // translationFlags adds the translation flags a command needs, under the
 // names the app chose. Each is added only where it fits: --all and --limit
-// on paged commands, --yes on commands that confirm, --show-secrets where
+// on paged commands, --yes on commands that confirm (on every command with
+// Options.Flags[FlagYes].Everywhere), --show-secrets where
 // the answer has secret fields, --no-headers where a table is possible
 // (custom commands get every one, as their code decides). The API's own
 // arguments always keep their flag names: a translation flag whose name a
@@ -124,9 +125,10 @@ func (inv *invocation) translationFlags(root, cc *cobra.Command, c *commandspec.
 	})
 	add(commandspec.FlagJSON, func(n, s string) { fs.BoolVarP(&g.json, n, s, false, "compact JSON (same as -o json)") })
 	add(commandspec.FlagJQ, func(n, s string) { fs.StringVarP(&g.jq, n, s, "", "jq expression over the answer") })
-	// Where each fitting flag goes is commandspec.RunnerAdds, which
-	// llms.txt and describe read too.
-	fits := func(flag string) bool { return commandspec.RunnerAdds(inv.list, c, flag) }
+	// Where each fitting flag goes is commandspec.RunnerAddsWith, which
+	// llms.txt and describe read too (a flag the app set Everywhere goes
+	// on every command).
+	fits := func(flag string) bool { return commandspec.RunnerAddsWith(inv.list, c, flag, inv.app.opts.Flags) }
 	if fits(commandspec.FlagSelect) {
 		add(commandspec.FlagSelect, func(n, s string) {
 			fs.StringVarP(&g.selectSet, n, s, "", "GraphQL selection that replaces the default")

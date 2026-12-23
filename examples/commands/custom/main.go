@@ -53,6 +53,9 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	opts.Flags = map[string]commands.FlagName{
 		commandspec.FlagDryRun: {Short: "n"}, // -n as well as --dry-run
 		commandspec.FlagJSON:   {Off: true},  // -o json is enough
+		// Scripts pass -y to every command; it answers yes where a command
+		// asks and does nothing elsewhere.
+		commandspec.FlagYes: {Everywhere: true},
 	}
 	opts.ClashPrefix = "x-" // widget export keeps --output for the API
 	app := commands.MustMount(root, cmdlist.List(), opts)
