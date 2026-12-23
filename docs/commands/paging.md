@@ -18,7 +18,7 @@ This guide pages every kind of list API, one step at a time, with the [`examples
 
 ## Before you start
 
-You need Go and this repository. The example is its own module; from its folder, start the fake shop server in one terminal (it logs every request as its root field and its variables, so you can see each page the app asks for):
+You need Go and this repository. The example is its own module; from its folder, start the fake shop server in one terminal (it logs every request as its root field and variables, so you can see each page the app asks for):
 
 ```
 $ cd examples/commands/paging
@@ -410,7 +410,7 @@ A page with data and errors keeps its items; the run goes on to the last page an
 
 ```
 $ ./shop invoice list --all > invoices.ndjson; echo "exit $?"
-{"code":"partial","message":"invoice inv12 could not be read","exit":11}
+{"code":"partial","message":"invoice (not shown) could not be read","exit":11}
 exit 11
 $ sed -n 11,13p invoices.ndjson
 {"id":"inv11","number":"INV-0011"}

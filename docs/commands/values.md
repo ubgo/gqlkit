@@ -180,7 +180,7 @@ func lookups(m *commandgen.Model) error {
 | `Uses` | The values the lookup needs; each is resolved first (a missing required one is exit 2). |
 | `Query` | The lookup document, checked against the schema when the list is generated. Its variables are filled from `Uses` by name, else from values of the same name. |
 | `Pick` | jq over the answer, with the used values as `$vars`. It must give exactly one value that is not `null`. |
-| `NotFound` | The exit-5 message when `Pick` gives nothing; `{value}` placeholders are filled from `Uses`, and a value that does not look like a command name shows as `(not shown)` (an error never holds variables). |
+| `NotFound` | The exit-5 message when `Pick` gives nothing; `{value}` placeholders are filled from `Uses`; each value shows as `(not shown)` (an error never holds variables). |
 | `Cache` | `commandspec.CacheRun` (the default): one lookup per run for each key. `commandspec.CacheNone`: every time it is needed. |
 
 With `HiddenFlag`, the argument keeps its flag (`--project-id`) for anyone who has the id, but help leaves it out. A lookup reaches `Send` and the hooks with `Request.Command` set to `resolve <key>`; a fallback or a `Query` from `Options.Value` is `lookup`.
@@ -199,10 +199,10 @@ $ widgets widget list --project docs
 
 ```text
 $ widgets widget list --project nope; echo "exit $?"
-{"code":"not_found","message":"no project nope in workspace (not shown)","exit":5}
+{"code":"not_found","message":"no project (not shown) in workspace (not shown)","exit":5}
 exit 5
 ```
-<!-- /ds:block hash=d99770 -->
+<!-- /ds:block hash=3a28f7 -->
 
 <!-- ds:block id=custom-out-list-project-id-fqzgh9h9 title="output" -->
 **output** · [`examples/commands/custom/tryit/list-project-id.txt:1-2`](../../examples/commands/custom/tryit/list-project-id.txt#L1-L2)

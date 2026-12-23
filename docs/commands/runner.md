@@ -2,7 +2,7 @@
 
 The runner's Go side, the `commands` package: mount the generated list under your own command, then extend it in Go. A command written in Go gets the same `Send`, values, hooks, error mapping, output formats and exit codes as the generated ones. It is declared in a generator hook too, so it shows in `--help`, `describe` and `llms.txt`, and the app checks at start-up that both sides agree.
 
-Every snippet is from [`examples/commands/custom`](../../examples/commands/custom), a `widgets` app that uses every extension point; the outputs are its test files in [`tryit/`](../../examples/commands/custom/tryit). Which extension point fits which job is in [Which extension point?](../choosing/commands-extension-point.md).
+Every snippet is from [`examples/commands/custom`](../../examples/commands/custom), a `widgets` app that uses every extension point; the outputs are its test files in [`tryit/`](../../examples/commands/custom/tryit). [Which extension point?](../choosing/commands-extension-point.md) compares them.
 
 ## Contents
 
@@ -65,7 +65,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 ```
 <!-- /ds:block hash=9714c8 -->
 
-`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root command and returns the exit code; every failure is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile; so are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
+`main` is `os.Exit(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` runs the root and returns the exit code; every failure is one JSON line on stderr. The names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, so a typo does not compile; so are the flag settings ([Step 10](#step-10--rename-translation-flags-and-keep-the-apis-names)).
 
 `Options.Send` sends every request. `commands.HTTPSender(url, prepare)` makes one POST of `{query, variables}` with the run's context; `prepare` adds headers to each `*http.Request` and may refuse it. `commands.HTTPSenderWith(client, url, prepare)` takes an `*http.Client`. A non-GraphQL error body (`{"error":{"code","message"}}`, `{"error":"..."}`, `{"code","message"}`, `{"message"}`) keeps its code and message for the error mapping. Transport errors show the endpoint's host and path only. Retries, timeouts, logging and the app's own flags (acme's `--host` in [`main.go`](../../examples/commands/acme/main.go)) belong in a `Sender` of your own:
 
@@ -259,10 +259,10 @@ $ widgets widget show w2
 
 ```text
 $ widgets widget show w9; echo "exit $?"
-{"code":"not_found","message":"no widget w9","exit":5}
+{"code":"not_found","message":"no widget (not shown)","exit":5}
 exit 5
 ```
-<!-- /ds:block hash=28785a -->
+<!-- /ds:block hash=8f1ba8 -->
 
 ## Wrap a generated command
 
@@ -361,7 +361,7 @@ The first line is the workspace fallback: hooks see lookups too.
 
 ### Step 7 — See real secrets when the hook needs them
 
-`checkkey` refuses a signing key shorter than 16 characters, so it must see the real value: it is registered with `app.Hook(names.HookCheckKey, checkKey, commands.NeedsSecrets)`. A hook that returns an error stops the command with exit 1 (`hook_failed`), or with the exit of a `commands.Exit` error:
+`checkkey` refuses a signing key shorter than 16 characters, so it is registered with `app.Hook(names.HookCheckKey, checkKey, commands.NeedsSecrets)`. A hook that returns an error stops the command with exit 1 (`hook_failed`), or with the exit of a `commands.Exit` error:
 
 <!-- ds:block id=custom-checkkey-ssurm5kx -->
 **checkKey** · [`examples/commands/custom/hooks.go:39-45`](../../examples/commands/custom/hooks.go#L39-L45)
@@ -554,7 +554,7 @@ exit 2
 
 ### Step 10 — Rename translation flags and keep the API's names
 
-The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command ([`Everywhere`](flags.md#rename-shorten-or-turn-them-off)) and sets `ClashPrefix` to `x-`. `names.Flags` and `names.ClashPrefix` go to `commandgen.Config` too, so `cmdlist/llms.txt` says what `widgets describe --llms` says ([the pattern](flags.md#share-the-flag-settings-with-mount)). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there; `-o` is free on that command, so it stays:
+The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command ([`Everywhere`](flags.md#rename-shorten-or-turn-them-off)) and sets `ClashPrefix` to `x-`. `names.Flags` and `names.ClashPrefix` go to `commandgen.Config` too, so `cmdlist/llms.txt` says what `widgets describe --llms` says ([the pattern](flags.md#share-the-flag-settings-with-mount)). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's is `--x-output` there and keeps `-o`:
 
 <!-- ds:block id=custom-out-export-help-csbu7dnk title="output" -->
 **output** · [`examples/commands/custom/tryit/export-help.txt:1-15`](../../examples/commands/custom/tryit/export-help.txt#L1-L15)

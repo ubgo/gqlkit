@@ -59,7 +59,7 @@ func (inv *invocation) readSecretPrompt(what part, prompt string, stdinFlag part
 	f, ok := inv.app.in.(*os.File)
 	if !ok || !term.IsTerminal(int(f.Fd())) {
 		s, err := inv.answer()
-		inv.seen.texts = append(inv.seen.texts, s)
+		inv.seen.secret(s)
 		return s, err
 	}
 	fd := int(f.Fd())
@@ -76,7 +76,7 @@ func (inv *invocation) readSecretPrompt(what part, prompt string, stdinFlag part
 		_ = term.Restore(fd, before)
 	}
 	_, _ = fmt.Fprintln(inv.app.errOut)
-	inv.seen.texts = append(inv.seen.texts, string(s))
+	inv.seen.secret(s)
 	return s, err
 }
 
@@ -186,7 +186,7 @@ func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error)
 	}
 	b, err := os.ReadFile(s)
 	if err != nil {
-		return "", usage("%s: cannot read the file%s", specText(argLabel(a)), userWord(s))
+		return "", usage("%s: cannot read the file", specText(argLabel(a)))
 	}
 	inv.seen.texts = append(inv.seen.texts, string(b))
 	return string(b), nil
@@ -201,7 +201,7 @@ func (inv *invocation) readRef(a *commandspec.Arg, s string) (string, error) {
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" && strings.HasPrefix(s, ref) {
 		b, err := os.ReadFile(strings.TrimPrefix(s, ref))
 		if err != nil {
-			return "", usage("%s: cannot read the file%s", specText(argLabel(a)), userWord(strings.TrimPrefix(s, ref)))
+			return "", usage("%s: cannot read the file", specText(argLabel(a)))
 		}
 		inv.seen.texts = append(inv.seen.texts, string(b))
 		return string(b), nil

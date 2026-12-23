@@ -305,6 +305,12 @@ func (a *App) Run(args []string) int {
 	if err == nil {
 		return commandspec.ExitOK
 	}
+	if cmd == nil {
+		cmd, _, _ = root.Find(args)
+	}
+	for c := cmd; c != nil; c = c.Parent() {
+		inv.seen.path = append([]*cobra.Command{c}, inv.seen.path...)
+	}
 	if !started && !isOurs(err) {
 		// cobra refused the command line before any command ran: an
 		// unknown command or a wrong number of arguments. Its message

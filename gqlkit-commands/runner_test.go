@@ -65,7 +65,8 @@ func TestResolverNotFound(t *testing.T) {
 	if r.code != commandspec.ExitNotFound {
 		t.Fatalf("exit %d: %s", r.code, r.stderr)
 	}
-	if got := r.errLine(t); got.Message != "Project shop-api has no environment staging." || got.Code != commandspec.CodeNotFound {
+	// D1: every value of the run is left out, command-shaped ones too.
+	if got := r.errLine(t); got.Message != "Project (not shown) has no environment (not shown)." || got.Code != commandspec.CodeNotFound {
 		t.Fatalf("error = %+v", got)
 	}
 }

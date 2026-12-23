@@ -187,7 +187,7 @@ func TestTryIt(t *testing.T) {
 		},
 		"partial page": {
 			args: []string{"invoice", "list", "--all"}, exit: 11, lines: 25,
-			stderr:   `{"code":"partial","message":"invoice inv12 could not be read","exit":11}` + "\n",
+			stderr:   `{"code":"partial","message":"invoice (not shown) could not be read","exit":11}` + "\n",
 			requests: []string{"invoices limit=10 offset=0", "invoices limit=10 offset=10", "invoices limit=10 offset=20"},
 		},
 	}

@@ -269,11 +269,11 @@ $ echo s3cret | ACME_TRACE=1 acme echo --message-stdin
 "s3cret"
 ```
 
-The first line went to stderr; the server got the real value. A server that cannot be reached is exit 8; the address from argv is hidden:
+The first line went to stderr; the server got the value. A server that cannot be reached is exit 8; the address from argv is hidden:
 
 ```console
 $ acme --host http://127.0.0.1:1 ping
-{"code":"unavailable","message":"failed to execute request: Post \"(not shown)/query\": dial tcp (not shown):1: connect: connection refused","exit":8}
+{"code":"unavailable","message":"failed to execute request: Post \"(not shown):1/query\": dial tcp (not shown):1: connect: connection refused","exit":8}
 ```
 
 ## A secret argument
@@ -477,7 +477,7 @@ A field the server does not know is exit 9, here through `--select`:
 
 ```console
 $ acme todo list --select 'id nope'
-{"code":"GRAPHQL_VALIDATION_FAILED","message":"Cannot query field \"nope\" on type \"Todo\". Did you mean \"done\"?","exit":9}
+{"code":"GRAPHQL_VALIDATION_FAILED","message":"Cannot query field \"(not shown)\" on type \"Todo\". Did you mean \"done\"?","exit":9}
 ```
 
 ## Confirmations and dry runs

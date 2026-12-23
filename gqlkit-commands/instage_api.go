@@ -29,7 +29,7 @@ func admitVars(raw []string) (map[string]any, error) {
 			return nil, usage("--%s takes NAME=VALUE, NAME a GraphQL variable name (letters, digits and _, not starting with a digit)", specText(commandspec.APIFlagVar))
 		}
 		if _, twice := vars[k]; twice {
-			return nil, usage("--%s gives the variable%s twice; give it once", specText(commandspec.APIFlagVar), userWord(k))
+			return nil, usage("--%s gives a variable twice; give each once", specText(commandspec.APIFlagVar))
 		}
 		if x, err := decodeJSON([]byte(v)); err == nil {
 			vars[k] = x

@@ -1,14 +1,10 @@
 package commands
 
 import (
-	"cmp"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"os/exec"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -27,8 +23,11 @@ import (
 //     failure from a constant format (%s verbs only) and parts: specText (a
 //     name from the command list or the runner's code: a command, flag,
 //     argument or field path, a kind, a format the list defines), figure and
-//     userWord (a word a person typed, named back only when it looks like a
-//     command name: lower-case letters, digits and hyphens, up to 32 long).
+//     the typed names userWord, typedFlag and typedPath (an unknown command,
+//     flag or help topic a person typed, named back only when it looks like
+//     a command name, lower-case letters, digits and hyphens up to 32 long,
+//     and errorLine finds no value of the run of that word: known.mayEcho).
+//     A word typed where a value goes is never a part.
 //     The compiler refuses any other part, and TestErrorsHaveOneSanitiser
 //     refuses an Error built elsewhere, a format that is not a constant, a
 //     specText made from something that is not a name, and a write to
@@ -41,9 +40,15 @@ import (
 //     error of a handler, hook, Sender or Value, a GraphQL error's message,
 //     a resolver's NotFound with its values filled in, an output format's
 //     reason) is kept, but errorLine replaces in it every value the run
-//     saw (seen): each argv word and its pieces, what stdin, a file or a
-//     prompt gave, and every value of the answers the run got or printed,
-//     unless it looks like a command name. Its code is kept as given.
+//     saw (seen), whatever its shape: each argv value and its pieces (not
+//     the command path's names or flag names), what stdin, a file or a
+//     prompt gave, and every value of the variables sent and the answers
+//     got or printed, each also JSON-escaped and URL-encoded. Its code is
+//     kept as given.
+//   - Every line, the runner's own too, loses every secret the run knows
+//     (a secret argument from stdin or a prompt, a secret field of the
+//     variables at any depth, a value under a secret answer field), first
+//     and wherever it stands.
 
 // Error is a failure with its exit code, written as one JSON line on
 // stderr. Message never holds a secret: no variables, headers or bodies.
@@ -56,8 +61,11 @@ type Error struct {
 	Path      []any  `json:"path,omitempty"`
 	RequestID string `json:"requestId,omitempty"`
 	// own marks a message the runner built from parts (usage, internal,
-	// failure): nothing in it is a value, so errorLine leaves it whole.
-	own bool
+	// failure): format and parts, which errorLine builds again, naming a
+	// typed word back only when no value of the run is that word.
+	own    bool
+	format string
+	parts  []part
 }
 
 func (e *Error) Error() string { return e.Message }
@@ -92,9 +100,11 @@ type figure int
 
 func (n figure) partText() string { return strconv.Itoa(int(n)) }
 
-// userWord is a word a person typed where a command (or flag, or format)
-// name goes. It is named back, quoted after a space, only when it looks
-// like a command name; any other word gives "", so it never shows.
+// userWord is a word a person typed where a command name goes (an unknown
+// command, a help topic). It is named back, quoted after a space, only
+// when it looks like a command name, and errorLine withholds it when the
+// run also has it as a value (known.mayEcho); any other word gives "", so
+// it never shows. A word typed where a value goes is never a part.
 type userWord string
 
 func (w userWord) partText() string {
@@ -103,6 +113,10 @@ func (w userWord) partText() string {
 	}
 	return fmt.Sprintf(" %q", string(w))
 }
+
+func (w userWord) typedWords() []string { return []string{string(w)} }
+func (w userWord) withheld() part       { return userWord("") }
+func (w userWord) asValue() int         { return 1 }
 
 // commandWordShape is what a command name looks like: lower-case letters,
 // digits and hyphens, starting with a letter, at most 32 long. Such a
@@ -145,7 +159,7 @@ func failure(code string, exit int, format string, parts ...part) *Error {
 			own = false
 		}
 	}
-	return &Error{Code: code, Message: compose(format, parts), Exit: exit, own: own}
+	return &Error{Code: code, Message: compose(format, parts), Exit: exit, own: own, format: format, parts: parts}
 }
 
 // usage is an exit-2 error.
@@ -200,145 +214,13 @@ func PassExit(err error) error {
 // that ran a program which already reported on stderr.
 func SilentExit(code int) error { return &exitError{code: code} }
 
-// seen is every value a run took in or got back, which no error line may
-// repeat: the argv words, what stdin, a file or a prompt gave, and the
-// answers (sent back or printed). The answers are walked only when an
-// error needs it.
-type seen struct {
-	words   []string
-	texts   []string
-	answers []any
-}
-
-// minPiece is the shortest piece of a word or a text that is replaced on
-// its own: shorter ones ("a", "x") are replaced only as a whole word.
-const minPiece = 3
-
-// pieceSplit splits a word or a text into the pieces a message may quote
-// alone: a flag's value after =, the words of a quoted phrase, the items
-// of a list, the strings of a JSON text.
-var pieceSplit = regexp.MustCompile(`[\s=,;:"'{}\[\]()<>/@?&#]+`)
-
-// values are the texts to replace, longest first, so a value that holds
-// another is replaced whole.
-func (s *seen) values() []string {
-	set := map[string]bool{}
-	add := func(v string, whole bool) {
-		v = strings.TrimLeft(v, "-")
-		if v == "" || commandWordShape.MatchString(v) || !whole && len(v) < minPiece {
-			return
-		}
-		set[v] = true
-	}
-	for _, w := range s.words {
-		add(w, true)
-		if strings.HasPrefix(w, "-") {
-			if _, v, ok := strings.Cut(w, "="); ok {
-				add(v, true) // --flag=VALUE: the value is a whole word
-			}
-		}
-		for _, p := range pieceSplit.Split(w, -1) {
-			add(p, false)
-		}
-	}
-	for _, t := range s.texts {
-		add(strings.TrimSpace(t), true)
-		for _, p := range pieceSplit.Split(t, -1) {
-			add(p, false)
-		}
-	}
-	for _, a := range s.answers {
-		raw, ok := a.(json.RawMessage)
-		if !ok {
-			raw, _ = json.Marshal(a) // a Go value a handler printed
-		}
-		v, err := decodeJSON(raw)
-		if err != nil {
-			continue
-		}
-		walkLeaves(v, func(v string) {
-			add(v, false)
-			for _, p := range pieceSplit.Split(v, -1) {
-				add(p, false)
-			}
-		})
-	}
-	out := slices.Collect(maps.Keys(set))
-	// Longest first; equal lengths in order, so the result is stable.
-	slices.SortFunc(out, func(a, b string) int { return cmp.Or(len(b)-len(a), strings.Compare(a, b)) })
-	return out
-}
-
-// walkLeaves calls fn with the text of every string and number in v.
-func walkLeaves(v any, fn func(string)) {
-	switch x := v.(type) {
-	case map[string]any:
-		for _, e := range x {
-			walkLeaves(e, fn)
-		}
-	case []any:
-		for _, e := range x {
-			walkLeaves(e, fn)
-		}
-	case string:
-		fn(x)
-	case json.Number:
-		fn(x.String())
-	case float64:
-		fn(strconv.FormatFloat(x, 'f', -1, 64))
-	case int64:
-		fn(strconv.FormatInt(x, 10))
-	case int:
-		fn(strconv.Itoa(x))
-	}
-}
-
-// notShown stands for a value an error line leaves out.
-const notShown = "(not shown)"
-
-// scrub replaces each of values in msg where it stands as a word of its
-// own: a value inside a longer run of letters and digits is left, so a
-// short value never cuts a word of the message.
-func scrub(msg string, values []string) string {
-	for _, v := range values {
-		var b strings.Builder
-		i := 0
-		for {
-			j := strings.Index(msg[i:], v)
-			if j < 0 {
-				b.WriteString(msg[i:])
-				break
-			}
-			j += i
-			end := j + len(v)
-			if wordByte(msg, j-1) && wordByte(msg, j) || wordByte(msg, end-1) && wordByte(msg, end) {
-				b.WriteString(msg[i:end]) // inside a longer word
-			} else {
-				b.WriteString(msg[i:j])
-				b.WriteString(notShown)
-			}
-			i = end
-		}
-		msg = b.String()
-	}
-	return msg
-}
-
-// wordByte reports whether s[i] is a letter, a digit, an underscore or
-// part of a non-ASCII letter; out of range is not.
-func wordByte(s string, i int) bool {
-	if i < 0 || i >= len(s) {
-		return false
-	}
-	c := s[i]
-	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= 0x80
-}
-
 // errorLine is the exit point: it turns a run's error into the error line
 // (nil for a silent child exit) and the exit code. A message the runner
-// built from parts stays as it is; any other is scrubbed of the run's
-// values; an error that is no *Error says what the app said, scrubbed
-// too, and a jq failure inside it is said in jqReason's words.
+// built from parts is built again with each typed name named back only
+// when known.mayEcho allows it; any other is the app's, the server's or a
+// library's (an error that is no *Error, a jq failure in it said in
+// jqReason's words) and has every value of the run replaced. Every line
+// has every secret replaced, whatever its shape.
 func (inv *invocation) errorLine(err error) (*Error, int) {
 	var ce *exitError
 	if errors.As(err, &ce) {
@@ -349,9 +231,11 @@ func (inv *invocation) errorLine(err error) (*Error, int) {
 		e = foreign(commandspec.CodeAPIError, commandspec.ExitAPIError, libraryText(err))
 	}
 	line := *e
-	if !line.own {
-		line.Message = scrub(line.Message, inv.seen.values())
+	k := inv.seen.known(inv.secretAnswerKeys(), inv.formatNames())
+	if line.own && line.format != "" {
+		line.Message = compose(line.format, k.named(line.parts))
 	}
+	line.Message = k.scrub(line.Message, line.own)
 	return &line, line.Exit
 }
 
@@ -399,7 +283,11 @@ func interrupted() *Error {
 func underPrefix(code string, exit int, prefix specText, err error) *Error {
 	var e *Error
 	if errors.As(err, &e) {
-		return &Error{Code: code, Exit: exit, Message: string(prefix) + e.Message, own: e.own}
+		out := &Error{Code: code, Exit: exit, Message: string(prefix) + e.Message, own: e.own, parts: e.parts}
+		if e.format != "" {
+			out.format = strings.ReplaceAll(string(prefix), "%", "%%") + e.format
+		}
+		return out
 	}
 	return foreign(code, exit, string(prefix)+libraryText(err))
 }

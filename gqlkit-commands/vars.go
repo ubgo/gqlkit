@@ -69,6 +69,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 			setVar(vars, a, val)
 		}
 	}
+	inv.seen.secretVars(vars, secret)
 	if err := inv.admitCall(c, vars); err != nil {
 		return nil, nil, err
 	}
@@ -188,6 +189,7 @@ func (inv *invocation) secretValue(fs Flags, a *commandspec.Arg) (any, bool, err
 	switch {
 	case fs.Bool(stdinFlag):
 		text, err := inv.readStdin(specText("--" + a.Flag + "-stdin"))
+		inv.seen.secret(text)
 		if err != nil {
 			return nil, false, err
 		}

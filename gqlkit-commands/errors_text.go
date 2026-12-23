@@ -67,7 +67,7 @@ func (e takesError) Error() string { return "it takes " + string(e.noun) }
 func unknownFlag(c *cobra.Command, e *pflag.NotExistError) *Error {
 	if shorts := e.GetSpecifiedShortnames(); shorts != "" {
 		if len(shorts) == 1 && shortNameShape.MatchString(e.GetSpecifiedName()) {
-			return usage("unknown shorthand flag: -%s", typedFlag(e.GetSpecifiedName()))
+			return usage("unknown shorthand flag%s", typedFlag{dashes: "-", name: e.GetSpecifiedName()})
 		}
 		return usage("unknown shorthand flag in a group of short flags (-xyz); pass a flag's value as -x VALUE")
 	}
@@ -84,22 +84,27 @@ func unknownFlag(c *cobra.Command, e *pflag.NotExistError) *Error {
 			return usage("--%s and its value came as one word; pass them as two words or as --%s=VALUE", specText(fl.Name), specText(fl.Name))
 		}
 	}
-	return usage("unknown flag: --%s", typedFlag(name))
+	return usage("unknown flag%s", typedFlag{dashes: "--", name: name})
 }
 
 // shortNameShape is a short flag's letter that may be named back.
 var shortNameShape = regexp.MustCompile(`^[a-zA-Z0-9]$`)
 
-// typedFlag is a flag name a person typed: shown, bare, only when it has a
-// flag name's shape (one letter, or a command name's shape), else "".
-type typedFlag string
+// typedFlag is a flag name a person typed: shown as ": --name" only when
+// it has a flag name's shape (one letter, or a command name's shape) and
+// the run has no value of that name (known.mayEcho), else "".
+type typedFlag struct{ dashes, name string }
 
 func (f typedFlag) partText() string {
-	if !shortNameShape.MatchString(string(f)) && !commandWordShape.MatchString(string(f)) {
+	if !shortNameShape.MatchString(f.name) && !commandWordShape.MatchString(f.name) {
 		return ""
 	}
-	return string(f)
+	return ": " + f.dashes + f.name
 }
+
+func (f typedFlag) typedWords() []string { return []string{f.name} }
+func (f typedFlag) withheld() part       { return typedFlag{} }
+func (f typedFlag) asValue() int         { return 0 }
 
 // flagKindNoun is what a flag of pflag's type takes, in words.
 func flagKindNoun(typ string) specText {
@@ -278,6 +283,10 @@ type typedPath struct {
 	quoted    bool
 	otherwise string
 }
+
+func (p typedPath) typedWords() []string { return p.words }
+func (p typedPath) withheld() part       { return typedPath{otherwise: p.otherwise} }
+func (p typedPath) asValue() int         { return 1 }
 
 func (p typedPath) partText() string {
 	for _, w := range p.words {

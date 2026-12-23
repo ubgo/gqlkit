@@ -239,6 +239,7 @@ func (c *Ctx) Mask() string { return c.inv.list.Secrets.Mask }
 func (c *Ctx) ReadSecret(prompt, stdinFlag string) (string, error) {
 	if c.Flags.Bool(stdinFlag) {
 		s, err := c.inv.readStdin(codeName("--" + stdinFlag))
+		c.inv.seen.secret(s)
 		return trimNewline(s), err
 	}
 	return c.inv.readSecretPrompt(codeName(strings.TrimSuffix(strings.TrimSpace(prompt), ":")), prompt, codeName(stdinFlag))

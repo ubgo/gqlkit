@@ -110,7 +110,7 @@ func (inv *invocation) apiDocument(query, file string) (string, error) {
 			b, err = os.ReadFile(file)
 		}
 		if err != nil {
-			return "", usage("--file: cannot read the file%s", userWord(file))
+			return "", usage("--file: cannot read the file")
 		}
 		doc = string(b)
 	}

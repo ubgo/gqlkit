@@ -97,12 +97,12 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 		}
 	}
 	if c != nil && c.Output != nil && len(c.Output.Formats) > 0 && !jqJSON && !slices.Contains(c.Output.Formats, name) {
-		return format{}, usage("%s: format%s is not one of %s", specText(c.Name), userWord(name), joined(c.Output.Formats, ", "))
+		return format{}, usage("%s: the format given is not one of %s", specText(c.Name), joined(c.Output.Formats, ", "))
 	}
 	if f, ok := commandspec.FormatDef(inv.list, c, name); ok {
 		return format{name: name, def: f, compact: compact || !inv.pretty(), byDefault: byDefault}, nil
 	}
-	return format{}, usage("unknown output format%s; use one of %s", userWord(name), joined(commandspec.FormatNames(inv.list, c), ", "))
+	return format{}, usage("unknown output format; use one of %s", joined(commandspec.FormatNames(inv.list, c), ", "))
 }
 
 // formatFlagsAgree refuses two format flags that name different formats:
@@ -113,7 +113,7 @@ func (inv *invocation) formatFlagsAgree(c *commandspec.Command, named string) er
 		return usage("--%s and %s choose different formats; pass one of them", specText(c.Output.FormatFlag), specText(inv.flagName(commandspec.FlagOutput)))
 	}
 	if picked := cmp.Or(named, inv.g.output); inv.g.json && picked != "" && picked != commandspec.FormatJSON {
-		return usage("%s and format%s choose different formats; pass one of them", specText(inv.flagName(commandspec.FlagJSON)), userWord(picked))
+		return usage("%s and the other format flag choose different formats; pass one of them", specText(inv.flagName(commandspec.FlagJSON)))
 	}
 	return nil
 }

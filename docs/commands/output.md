@@ -106,7 +106,7 @@ $ acme-env variable get API_URL --project widgets -o json
   }
 }
 $ acme-env variable get API_URL --project widgets -o yaml
-{"code":"usage","message":"unknown output format \"yaml\"; use one of json, keys, markdown, report, table","exit":2}
+{"code":"usage","message":"unknown output format; use one of json, keys, markdown, report, table","exit":2}
 ```
 
 With `Unwrap` off, masks, `--all`, `--jq` and table columns work on the field's value; only JSON and YAML put the name back.
@@ -372,7 +372,7 @@ The dotenv style single-quotes `hmac $alt 7`, so `docker compose` does not expan
 $ acme-env variable export --project widgets --environment staging -f shell
 {"code":"output_failed","message":"the request was answered, but printing it failed: a row's key (field key) is not a name the shell style can write; use the json style","exit":12}
 $ acme-env variable export --project widgets --environment staging -o table
-{"code":"usage","message":"variable export: format \"table\" is not one of dotenv, shell, plain, json, yaml","exit":2}
+{"code":"usage","message":"variable export: the format given is not one of dotenv, shell, plain, json, yaml","exit":2}
 ```
 
 ## Step 7 — Mark secret answer fields

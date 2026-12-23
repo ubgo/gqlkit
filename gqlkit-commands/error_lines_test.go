@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -41,13 +42,13 @@ func errLineEnv(t *testing.T, handler func(c *Ctx) error) *env {
 	return e
 }
 
-// echoed answers a field with an error whose message repeats the whole
-// request (its variables), as servers do in validation errors, and data
-// that holds the sentinel when data is set.
-func echoed(e *env, field string, status int, code, data string) {
+// echoedAs answers a field with an error whose message repeats the whole
+// request (its variables), as servers do in validation errors, and the
+// sentinel s, and data when data is set.
+func echoedAs(e *env, s, field string, status int, code, data string) {
 	e.fake.handlers[field] = func(r gqlReq) (int, string, map[string]string) {
 		vars := strings.ReplaceAll(r.Raw, `"`, `'`)
-		body := `{"errors":[{"message":"bad request ` + vars + ` for ` + echoSentinel + `","extensions":{"code":"` + code + `"},"path":["` + field + `"]}]`
+		body := `{"errors":[{"message":"bad request ` + vars + ` for ` + s + `","extensions":{"code":"` + code + `"},"path":["` + field + `"]}]`
 		if data != "" {
 			body += `,"data":{"` + field + `":` + data + `}`
 		}
@@ -55,8 +56,10 @@ func echoed(e *env, field string, status int, code, data string) {
 	}
 }
 
-// sentinelOrder is an order whose every text is the sentinel.
-var sentinelOrder = `{"id":"` + echoSentinel + `","number":"` + echoSentinel + `","status":"PAID","total":1,"customer":{"id":"` + echoSentinel + `","email":"` + echoSentinel + `","name":"` + echoSentinel + `"},"createdAt":"2026-12-19T09:00:00Z"}`
+// orderOf is an order whose every text is s.
+func orderOf(s string) string {
+	return `{"id":"` + s + `","number":"` + s + `","status":"PAID","total":1,"customer":{"id":"` + s + `","email":"` + s + `","name":"` + s + `"},"createdAt":"2026-12-19T09:00:00Z"}`
+}
 
 // The error stage's behaviour guard: the sentinel stands in every argv
 // word a run takes (a whole word, glued `--flag=VALUE`, `"--flag VALUE"`,
@@ -67,9 +70,21 @@ var sentinelOrder = `{"id":"` + echoSentinel + `","number":"` + echoSentinel + `
 // server's (GraphQL and HTTP errors that repeat the request), the app's
 // (Exit, a plain error, a Sender's), and a printing failure. No stderr may
 // hold the sentinel; stdout only where printing it is the command's job.
+//
+// D1 (blind test 3): the sweep runs again with a sentinel shaped like a
+// command name, which the scrub used to keep; only "usage: command" may
+// name it then (an unknown command word that is no other value).
 func TestErrorLinesNeverRepeatAValue(t *testing.T) {
 	t.Parallel()
-	s := echoSentinel
+	errorLineSweep(t, echoSentinel)
+	errorLineSweep(t, "zq9-sentinel-x")
+}
+
+// errorLineSweep is TestErrorLinesNeverRepeatAValue's sweep with the
+// sentinel s.
+func errorLineSweep(t *testing.T, s string) {
+	sentinelOrder := orderOf(s)
+	echoed := func(e *env, field string, status int, code, data string) { echoedAs(e, s, field, status, code, data) }
 	type sweep struct {
 		name  string
 		exit  int
@@ -144,6 +159,9 @@ func TestErrorLinesNeverRepeatAValue(t *testing.T) {
 		if got.code != r.exit {
 			t.Errorf("%s %q: exit %d, want %d: %s", r.name, r.args, got.code, r.exit, got.stderr)
 		}
+		if r.name == "usage: command" && commandWordShape.MatchString(s) {
+			continue // the one word that may be named back
+		}
 		if strings.Contains(got.stderr, s) || strings.Contains(got.stderr, s[1:]) {
 			t.Errorf("%s %q: stderr repeats a value: %s", r.name, r.args, got.stderr)
 		}
@@ -164,27 +182,47 @@ func TestErrorLinesNeverRepeatAValue(t *testing.T) {
 }
 
 // The scrub of an app's or the server's text: a value the run saw is
-// replaced where it stands as a word, a command-shaped word stays, and a
-// value inside a longer word does not cut it.
+// replaced where it stands as a word, whatever its shape (command-shaped
+// ones too), the command path's words and flag names stay, a value inside
+// a longer word does not cut it, a secret goes wherever it stands, and a
+// value's JSON-escaped and URL-encoded forms go too.
 func TestScrubReplacesSeenValues(t *testing.T) {
 	t.Parallel()
+	root := &cobra.Command{Use: "acme"}
+	group := &cobra.Command{Use: "order"}
+	get := &cobra.Command{Use: "get"}
+	root.AddCommand(group)
+	group.AddCommand(get)
 	sn := seen{
-		words:   []string{"order", "get", "o_1", "--note=Hunter_2", "--title", "a b"},
+		words:   []string{"order", "get", "o_1", "--note=Hunter_2", "--title", "a b", "--status", "paid-late", "-o", "shell"},
 		texts:   []string{`{"pw":"Pass_Word9"}`},
-		answers: []any{map[string]any{"name": "Zq9Sentinel_x", "n": 73195731, "short": "ab"}},
+		secrets: []string{"sk-live-abc", "kunjik_ü€"},
+		answers: []any{map[string]any{"name": "Zq9Sentinel_x", "n": 73195731, "short": "ab", "apiKey": "trk-secret-one"}},
+		path:    []*cobra.Command{root, group, get},
 	}
+	k := sn.known(map[string]bool{"apiKey": true}, map[string]bool{"shell": true})
 	for msg, want := range map[string]string{
 		"order o_1 not found":                 "order (not shown) not found",
 		`got "Hunter_2" for note`:             `got "(not shown)" for note`,
 		"pw Pass_Word9 refused":               "pw (not shown) refused",
 		"name Zq9Sentinel_x, n 73195731":      "name (not shown), n (not shown)",
 		"order get failed":                    "order get failed",
+		"--note and --status refused":         "--note and --status refused",
+		"status paid-late refused":            "status (not shown) refused",
 		"xo_1y and o_1z stay":                 "xo_1y and o_1z stay",
 		"title a b is taken":                  "title (not shown) is taken",
-		"ab is short, so it stays inside abc": "ab is short, so it stays inside abc",
+		"ab is short, so it stays inside abc": "(not shown) is short, so it stays inside abc",
+		"key xsk-live-abcx glued":             "key x(not shown)x glued",
+		`{"k":"kunjik_\u00fc\u20ac"}`:         `{"k":"(not shown)"}`,
+		"k=kunjik_%C3%BC%E2%82%AC":            "k=(not shown)",
+		"bad trk-secret-one here":             "bad (not shown) here",
+		"the shell style cannot":              "the shell style cannot",
 	} {
-		if got := scrub(msg, sn.values()); got != want {
+		if got := k.scrub(msg, false); got != want {
 			t.Errorf("scrub(%q) = %q, want %q", msg, got, want)
 		}
+	}
+	if got := k.scrub("own sk-live-abc and o_1", true); got != "own (not shown) and o_1" {
+		t.Errorf("a runner message keeps its parts but loses the secrets: %q", got)
 	}
 }

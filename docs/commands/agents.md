@@ -61,7 +61,7 @@ $ acme todo list --all --limit 1
 {"id":"1","text":"Try the ping query","done":false,"priority":null,"tags":["demo","ping"],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2025-01-15T09:30:00Z","metadata":{"priority_label":"low","source":"seed"}}
 ```
 
-Only the schema or `--select` changes the shape. `--jq` (no `jq` binary needed) runs once over the answer wherever stdout goes; under `--all` over the collected list (`--all --jq length` counts). Data goes to stdout, notes and warnings to stderr.
+Only the schema or `--select` changes the shape. `--jq` runs once over the answer wherever stdout goes; under `--all` over the collected list (`--all --jq length` counts). Data goes to stdout, notes and warnings to stderr.
 
 ## Errors are one JSON line
 
@@ -72,7 +72,7 @@ $ acme fail --code todo.NOT_FOUND
 {"code":"todo.NOT_FOUND","message":"fail called","exit":5,"path":["fail"]}
 ```
 
-A terminal gets a human line first (`acme: fail called`). An error never holds variables, the request body, an answer's value or a secret. Command-line mistakes are exit 2, name the flag or command and repeat no value (only a word shaped like a command name). Server or app messages show such a value as `(not shown)`:
+A terminal gets a human line first (`acme: fail called`). An error never holds variables, the request body, an answer's value or a secret, whatever its shape: each shows as `(not shown)`. Command-line mistakes are exit 2 and name the flag or command, an unknown one only when no value of the run is that word:
 
 ```console
 $ acme ping "--bogus-flag secretvalue"
@@ -108,11 +108,11 @@ The same in every app, which maps its error codes to them with [`Errors`](genera
 | 130 | `interrupted` | Ctrl-C, also at a prompt ([output](example-walkthrough.md#errors-and-exit-codes)). | |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
-The runner never retries; the app's sender may.
+The runner never retries.
 
 ## Discover commands with describe
 
-`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` is the same, indented on a terminal. A command's `runnerFlags` are the translation flags it has (`key`: the default name, as in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
+`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` indents it on a terminal. A command's `runnerFlags` are the translation flags it has (`key`: the default name, as in `Options.Flags`; `flag`, `short`: this app's spelling); any other is refused with exit 2. A flag's `except` lists commands in its scope that take it otherwise (`flag`: how; none: not at all). `describe --json COMMAND` prints one, by any alias path too:
 
 ```console
 $ acme describe --json todo stats
@@ -121,7 +121,7 @@ $ acme describe --json todo stats
 
 A secret argument shows as its `--<flag>-stdin` switch: `kind` `bool`, the value's `valueKind`, `"secret": true`, and `requiredWithoutTerminal` (a terminal asks) for `required`. Positional arguments are under `positional`. Hidden commands and `HiddenFlag` arguments are only here, with `"hidden": true`: help and `llms.txt` leave them out.
 
-COMMAND can be any mounted command: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show name, summary, their own flags (a bare group: its list command's), `runnerFlags`, and a group's `commands`. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
+COMMAND can be any mounted command: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show their own flags (a bare group: its list command's), `runnerFlags` and a group's `commands`. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
 
 ## llms.txt
 
@@ -168,7 +168,7 @@ Whatever the hooks set:
   {"code":"usage","message":"--message is secret and cannot be given on the command line; use --message-stdin or run on a terminal to be asked.","exit":2}
   ```
 - **One reader of stdin.** Two stdin readers (`--<flag>-stdin`, `-`) are exit 2 before either reads.
-- **No secret in errors.** Errors never quote the command line, stdin or answer values.
+- **No secret in errors.** Errors never quote a secret or any other value.
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's printed answer too, unless `--show-secrets` is given ([settings](output.md#step-7--mark-secret-answer-fields)).
 - **A mask mode for agents.** A `SecretsShow` command (an export) prints real values on purpose. An app can offer a mode an agent switches on (an `ACME_AGENT=1` variable) through `Options.MaskSecrets`: then every secret field prints as the mask, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
 - **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
