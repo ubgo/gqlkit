@@ -63,7 +63,7 @@ $ acme-env variable list --project widgets --jq '.[] | select(.secret) | .key' -
 "SIGNING_KEY"
 ```
 
-An unknown format, or a `--jq` that does not parse or fails over every possible answer (`.name` of a list), is exit 2, nothing sent. Under `-o table` a plain `--jq` result (`.[0].id`, a list of values) prints as the text itself, like `jq -r`: no quotes, no ages, line breaks kept (a terminal gets no other control characters); objects go through the columns, and one with none of their fields is exit 12 (`output_failed`). Numbers keep every digit, sent or printed (a template prints `1.10` as `1.1`).
+An unknown format, or a `--jq` that does not parse or fails over every possible answer (`.name` of a list, `test("(")`), is exit 2, nothing sent. Under `-o table` a plain `--jq` result (`.[0].id`, a list of values) prints as the text itself, like `jq -r`: no quotes, no ages, line breaks kept (a terminal gets no other control characters); objects go through the columns, and one with none of their fields is exit 12 (`output_failed`). Numbers keep every digit, sent or printed (a template prints `1.10` as `1.1`).
 
 ## Step 2 — Change how JSON and YAML look
 

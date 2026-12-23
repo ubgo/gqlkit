@@ -246,7 +246,11 @@ func jqReason(je *jqx.Error) specText {
 	if je.Raised() {
 		return "the expression raised an error (not shown: it may hold a value)"
 	}
-	words, kind, cut := valueFree(je.Err.Error())
+	msg := je.Err.Error()
+	if reason := argumentReason(msg); reason != "" {
+		return reason
+	}
+	words, kind, cut := valueFree(msg)
 	var kept []string
 	for _, w := range words {
 		if !commandWordShape.MatchString(strings.TrimRight(w, ":,;")) {
@@ -266,6 +270,46 @@ func jqReason(je *jqx.Error) specText {
 		reason += " (details not shown)"
 	}
 	return specText(reason)
+}
+
+// appliedTo is between a function with its arguments and the value it does
+// not take, in gojq's words.
+const appliedTo = ") cannot be applied to"
+
+// jqFunction matches a function's name before its arguments.
+var jqFunction = regexp.MustCompile(`^([a-z][a-z0-9_]*)\(`)
+
+// argumentReason says the kinds of a function's arguments beside the
+// value's ("startswith(number) cannot be applied to: string"), since either
+// may be the wrong one, or that a pattern or its flags are wrong, which no
+// value is to blame for; "" for any other of gojq's reasons.
+func argumentReason(msg string) specText {
+	switch {
+	case strings.HasPrefix(msg, "invalid regular expression "):
+		return "a pattern is not a regular expression (not shown: it may hold a value)"
+	case strings.HasPrefix(msg, "unsupported regular expression flag"):
+		return "the flags of a pattern are not of g, i and m (not shown: they may hold a value)"
+	}
+	m, at := jqFunction.FindStringSubmatch(msg), strings.LastIndex(msg, appliedTo)
+	if m == nil || at < len(m[0]) {
+		return ""
+	}
+	args := msg[len(m[0]):at]
+	kind := previewKind(args)
+	if i := strings.LastIndex(args, "; "); i >= 0 && kind != "" {
+		if second := previewKind(args[i+2:]); second != "" && second != "null" {
+			kind += "; " + second
+		}
+	}
+	value := strings.TrimPrefix(strings.TrimPrefix(msg[at+len(appliedTo):], ":"), " ")
+	of, _, _ := strings.Cut(value, " ")
+	if !valueKinds[of] {
+		of = previewKind(value)
+	}
+	if kind == "" || of == "" {
+		return ""
+	}
+	return specText(m[1] + "(" + kind + ") cannot be applied to: " + of + " (details not shown)")
 }
 
 // valueKinds are the kinds gojq names before a value's preview.

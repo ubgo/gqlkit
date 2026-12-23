@@ -1,6 +1,7 @@
 package jqshape
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -28,7 +29,14 @@ type check struct {
 	either bool
 	// depth is how many functions of the expression's own are being read.
 	depth int
+	// wrong is the first argument that no value can make right, outside a
+	// try or a `?`: it is a mistake also where a run may never come to it
+	// (wrongArgument).
+	wrong *Reason
 }
+
+// took adds what a part read on its own found wrong.
+func (c *check) took(part *check) { c.wrong = cmp.Or(c.wrong, part.wrong) }
 
 // Misses is what the expression makes of in, and why it can never work
 // ("" when nothing says so). either lets one side of `a // b` name a
@@ -43,11 +51,14 @@ func Misses(text string, in *Value, either bool) (*Value, string) {
 // Reads is what the expression makes of in at a run, and why it fails or
 // finds null at every one (nil when it may find something). An expression
 // that fails says so only for a value that is there: over null, or over a
-// list with no items, it may print nothing. fails tells the two apart.
+// list with no items, it may print nothing; but an argument no value can
+// make right (a pattern that is none) is said wherever it stands. fails
+// tells the two apart.
 func Reads(text string, in *Value) (out *Value, why *Reason, fails bool) {
-	out = (&check{either: true}).expression(text, in)
-	if out.fails != nil {
-		return out, out.fails, true
+	c := &check{either: true}
+	out = c.expression(text, in)
+	if why = cmp.Or(out.fails, c.wrong); why != nil {
+		return out, why, true
 	}
 	return out, out.absent, false
 }
@@ -183,6 +194,7 @@ func (c *check) forEvery(v *Value, read func(*check, *Value) *Value) *Value {
 	for _, one := range v.every {
 		sub := &check{either: c.either, depth: c.depth}
 		outs = append(outs, read(sub, one))
+		c.took(sub)
 		c.reads = append(c.reads, sub.reads...)
 	}
 	return firstFailed(append(outs, &Value{every: outs})...)
@@ -225,6 +237,7 @@ func (c *check) read(q *gojq.Query, in *Value, s scope) *Value {
 	left := &check{depth: c.depth}
 	out := left.query(q.Left, in, s)
 	c.reads = append(c.reads, left.reads...)
+	c.took(left)
 	return firstFailed(out, Any)
 }
 
@@ -310,6 +323,8 @@ func (c *check) alternative(q *gojq.Query, in *Value, s scope) *Value {
 		}
 	}
 	c.reads = append(append(c.reads, left.reads...), right.reads...)
+	c.took(left)
+	c.took(right)
 	if l.fails != nil {
 		// gojq does not go on to the right side after an error, but does
 		// where the left gives no value.

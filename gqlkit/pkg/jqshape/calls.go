@@ -1,6 +1,7 @@
 package jqshape
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"maps"
@@ -144,7 +145,7 @@ func (c *check) call(f *gojq.Func, in *Value, s scope) *Value {
 	if own := s.funcs[f.Name+"/"+strconv.Itoa(len(f.Args))]; own != nil {
 		return c.own(own, f.Args, in, s)
 	}
-	if v := c.refuses(f, in); v != nil {
+	if v := cmp.Or(c.wrongArgument(f, in, s), c.refuses(f, in)); v != nil {
 		return v
 	}
 	arg := func(i int, over *Value) *Value { return c.query(f.Args[i], over, s) }
