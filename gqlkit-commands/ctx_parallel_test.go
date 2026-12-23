@@ -380,23 +380,19 @@ func TestReplacedAndWrappedFromSeveralGoroutines(t *testing.T) {
 	}
 }
 
-// A value whose fallback needs that value itself, directly or through
-// another one, is the list's mistake, said in one line: the run neither
-// recurses until it crashes nor waits for itself.
+// Values whose fallbacks need each other are refused when the list is
+// mounted, as when it is generated (commandspec.ValidateList), naming the
+// circle: no run can look them up.
 func TestFallbackThatNeedsItself(t *testing.T) {
 	t.Parallel()
-	for _, uses := range [][2]string{{"shop", "team"}, {"team", "shop"}} {
+	for want, uses := range map[string][2]string{"shop > shop;": {"shop", "shop"}, "shop > team > shop;": {"team", "shop"}} {
 		l := decodeList(t, parallelList(t))
 		for i, name := range []string{"shop", "team"} {
 			l.Values[name].Fallback.Query = "query($" + uses[i] + ": ID!) { settings(by: $" + uses[i] + ") { shop team } }"
 		}
-		var out, errOut bytes.Buffer
 		var n atomic.Int32
-		a := MustMount(appRoot(), l, Options{Send: parallelSend(&n, &n), Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errOut})
-		registerParallel(a)
-		a.Handle("run", func(c *Ctx) error { _, _, err := c.Value("shop"); return err })
-		if code := a.Run([]string{"run"}); code != commandspec.ExitAPIError || !strings.Contains(errOut.String(), `the fallback of the value \"shop\" needs that value`) || n.Load() != 0 {
-			t.Errorf("%v: exit %d %s", uses, code, errOut.String())
+		if _, err := Mount(appRoot(), l, Options{Send: parallelSend(&n, &n)}); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("Mount gives %v, want %q", err, want)
 		}
 	}
 }

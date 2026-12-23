@@ -21,7 +21,7 @@ func (g *generator) lookupFits() []error {
 		if fb := l.Values[name].Fallback; fb != nil {
 			at := fmt.Sprintf("Values[%q].Fallback.", name)
 			errs = append(errs, g.pickFits(at, fb.Query, fb.Pick, true)...)
-			errs = append(errs, g.lookupVariables(at, fb.Query, name, nil)...)
+			errs = append(errs, g.lookupVariables(at, fb.Query, nil)...)
 		}
 	}
 	for _, name := range sortedKeys(l.Arguments) {
@@ -44,7 +44,7 @@ func (g *generator) lookupFits() []error {
 		}
 		errs = append(errs, g.pickFits(at, r.Query, r.Pick, plain)...)
 		errs = append(errs, g.pickedFits(at, name, r)...)
-		errs = append(errs, g.lookupVariables(at, r.Query, "", r.Uses)...)
+		errs = append(errs, g.lookupVariables(at, r.Query, r.Uses)...)
 		for _, m := range commandspec.Placeholder.FindAllString(r.NotFound, -1) {
 			if u := m[1 : len(m)-1]; !slices.Contains(r.Uses, u) {
 				errs = append(errs, misfit(at+"NotFound", "%s is not in Uses (%s); it would print as typed", m, someNames(r.Uses)))
@@ -88,7 +88,7 @@ func (g *generator) pickedFits(at, name string, r *commandspec.Resolve) []error 
 
 // lookupVariables checks that a value gives each variable of a lookup's
 // query. self is the value the lookup is for.
-func (g *generator) lookupVariables(at, query, self string, uses []string) []error {
+func (g *generator) lookupVariables(at, query string, uses []string) []error {
 	op := g.operationOf(query)
 	if op == nil {
 		return nil
@@ -99,8 +99,6 @@ func (g *generator) lookupVariables(at, query, self string, uses []string) []err
 		needed := v.Type.NonNull && v.DefaultValue == nil
 		_, value := g.list.Values[name]
 		switch {
-		case value && name == self && needed:
-			errs = append(errs, misfit(at+"Query", "it needs $%s, the value it looks up", name))
 		case value || slices.Contains(uses, name):
 		case needed:
 			errs = append(errs, misfit(at+"Query", "it needs $%s, which no value gives; the values are %s", name, someNames(sortedKeys(g.list.Values))))

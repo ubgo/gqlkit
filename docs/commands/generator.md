@@ -1,8 +1,6 @@
 # Generator reference
 
-`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. Call it from your `gen/main.go` (`go run ./gen`).
-
-To learn the hooks, read [Shape the generated commands](hooks.md).
+`commandgen.Generate` (package `github.com/ubgo/gqlkit/gqlkit/pkg/commandgen`) reads a GraphQL schema and writes Go code that builds the command list your app hands to `commands.Mount`. Call it from your `gen/main.go` (`go run ./gen`). To learn the hooks: [Shape the generated commands](hooks.md).
 
 ## Contents
 
@@ -188,7 +186,7 @@ func behaviour(m *commandgen.Model) error {
 | `SelectPlaceholder` | the item selection | What `--select` replaces; set with `m.Select`. |
 | `Args` | one per argument | See [argument fields](#argument-fields). |
 | `Values` | values its arguments use | Values the command reads (their flags are added). |
-| `Confirm` | nil | `&commandspec.Confirm{Message: "Delete todo {id}?"}` asks before running (default `Run <command>?`). `When` (jq over the variables and defaults, [checked](#checks-after-the-hooks); failing when run is exit 1, `internal`) or `If` (a Go `func(vars map[string]any) bool`, wins) asks only when true ("May ask" in `llms.txt`). `{name}`: [placeholders](hooks.md#step-5--ask-before-data-is-lost). `Match: "id"` asks for that argument's value typed back; `--yes` does not skip it, `--confirm <value>` answers it without a terminal (a string, int or enum; no secret, list or file). An added command takes only `Message`, asked before its handler. |
+| `Confirm` | nil | `&commandspec.Confirm{Message: "Delete todo {id}?"}` asks before running (default `Run <command>?`). `When` (jq over the variables and defaults, [checked](#checks-after-the-hooks); failing when run is exit 1, `internal`) or `If` (a Go `func(vars map[string]any) bool`, wins) asks only when true ("May ask" in `llms.txt`). `{name}`: [placeholders](hooks.md#step-5--ask-before-data-is-lost). `Match: "id"` asks for that argument's value; `--yes` does not skip it, `--confirm <value>` answers it without a terminal (a string, int or enum; no secret, list or file). An added command takes only `Message`, asked first. |
 | `Output` | default columns for a list of objects | `Default` (format), `FormatFlag` and `FormatShort` (an extra flag that sets `-o`), `Formats` (allowed names), `Define` (formats for this command only), `Columns`, `From` (jq to the list a table shows). |
 | `Secrets` | `mask` | `commandspec.SecretsMask` or `SecretsShow` for this command's secret answer fields. |
 | `SecretPaths`, `SecretWhen`, `SelectSecrets` | computed after the hooks | From `m.Secrets`. |
@@ -208,14 +206,14 @@ func behaviour(m *commandgen.Model) error {
 | `Name` | the argument (`key`), or `input.title` for a field | Used by `c.Arg`, hooks and `--dry-run`. |
 | `Var`, `Field` | the variable and the input field path | Where it goes. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | The flag's kind: `string`, `int`, `float`, `bool`, `enum`, `time`, `json`, `object`. |
-| `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`): the object must be sent, by it or its field flags ("required: this flag or its field flags"); set only when no required field flag says so. |
-| `Needs` | the required fields no flag of their own gives | On an input object or list of them: paths with `[]` per list level (`owner.name`, `phones[].number`; `[].sku` in a list argument), at every depth. Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number: give it in --input-json`). Not an object a required field flag already sends. At most 64 are named; all are checked. |
+| `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`): the object must be sent, by it or its field flags, unless a required field flag says so. |
+| `Needs` | the required fields no flag of their own gives | On an input object or list of them: paths at every depth, `[]` per list level (`phones[].number`; `[].sku` in a list argument). Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number`). Not an object a required field flag sends. At most 64 are named. |
 | `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how its innermost value is read. |
-| `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`), read as the flag's text (`7d` at each run); one the flag would refuse fails generation. A `Required` argument's is always sent. Help shows both. |
+| `Default`, `SendDefault` | the schema default, not sent | A default a hook sets is sent when the flag is not given (`SendDefault`), read as the flag's text (`7d` at each run); one the flag refuses fails generation. A `Required` argument's is always sent. Help shows both. |
 | `Choices` | enum values | The only values taken, by every way in. Not for a bool, JSON or a file. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
-| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a single, non-positional string, JSON or input-object argument. With `c.Whole("input").Secret = true` a whole object's JSON comes only from `--input-json-stdin`, its field flags are dropped (with a note) and its required fields join `Needs`. An input object with a secret field (`c.Arg("input.password").Secret = true`) refuses that field in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
+| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; one non-positional string, JSON or input-object argument. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
 | `File` | false | The flag takes a path (`-` for stdin) and sends the file's text. |
 | `Bool` | nil | A bool flag mapped to two strings: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
 | `Invert` | nil | A bool flag sending the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |
@@ -224,7 +222,7 @@ func behaviour(m *commandgen.Model) error {
 | `Global` | set after the hooks | On a paged command, the page-size argument whose flag would be `--limit` takes the runner's `--limit`. |
 | `Doc` | the schema description | Flag help. |
 
-Input objects flatten without the argument's prefix (`--text`); a field whose flag would clash keeps it (`--filter-limit`), with a note. Field flags override the whole-object flag. Of two flags with one name the later gets its own or a number. An argument named `help` is `--arg-help`.
+Input objects flatten without the argument's prefix (`--text`); a field whose flag would clash keeps it (`--filter-limit`), with a note. Field flags override the whole-object flag. Of two flags with one name the later is renamed or numbered. An argument named `help` is `--arg-help`.
 
 ## List-wide settings
 
@@ -353,16 +351,16 @@ A failing template, any other block no template calls, text outside a block and 
 
 ## Checks after the hooks
 
-After the last hook the generator fills defaults and checks the list; a problem fails `Generate`, naming the command:
+After the last hook the generator checks the list; a problem fails `Generate`, naming the command:
 
-- names: two commands, aliases or a built-in on one path; a command that is also a group; an alias in another group; a word a shell reads for itself;
-- flags: one a hook named that the command already has (two the generator chose are renamed, with a note), a short form used twice, without its flag or not one letter, `help` or `-h` taken;
+- names: two commands, aliases or built-ins on one path; a command that is also a group; an alias in another group; a word a shell reads for itself;
+- flags: one a hook named that the command has (two the generator chose are renamed, with a note), a short form used twice, flagless or not one letter, `help` or `-h` taken;
 - positions: a gap, a positional or [flag-filled](values.md#pitfalls) secret;
 - documents: every one is valid; a command's answers its `Field`, takes the variable of each argument and needs no other;
-- arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`) fits its type, as does what a lookup picks; `Field` names an input field; a required one can be given (unless `Hidden`);
+- arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`, `Default`) fits its type, as does a lookup's pick; `Field` names an input field; a required one can be given (unless `Hidden`);
 - lookups: `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
-- paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read, each of the right kind, as are the arguments named;
-- what `Confirm.When` reads: a variable, input field or enum value the command lacks, or a comparison with a value of another kind (keys jq builds are not checked);
+- paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read; these and the arguments named are of the right kind;
+- what `Confirm.When` reads: a variable, input field or enum value the command lacks, or a comparison with another kind (keys jq builds are not checked);
 - what `Output` reads: a column, `From`, `Path`, `Key`, `Value` or template field the document does not select (a note where an after hook or a wrapper may add it; for `Output.Formats`, one no command has);
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
 - custom commands: `replace` and `wrap` only on a generated command, no `Positional` or `Passthrough` on a wrap;

@@ -1,6 +1,6 @@
 # Agents and scripts
 
-What scripts and AI agents can rely on, however the app sends requests; each promise has a runner test (`agents_test.go`, `security_test.go`).
+What scripts and AI agents can rely on, however the app sends requests; each promise has a test (`agents_test.go`, `security_test.go`).
 
 ## Before you start
 
@@ -72,7 +72,7 @@ $ acme fail --code todo.NOT_FOUND
 {"code":"todo.NOT_FOUND","message":"fail called","exit":5,"path":["fail"]}
 ```
 
-A terminal first gets `acme: fail called`. `(not shown)` replaces a value of the run in the message, path or request id, and a secret in any field. Command-line mistakes are exit 2 and name the flag or command, an unknown one only when no value of the run is that word:
+A terminal gets `acme: fail called` first. `(not shown)` replaces a value of the run in the message, path or request id, and a secret in any field. Command-line mistakes are exit 2 and name the flag or command, an unknown one only when no value of the run is that word:
 
 ```console
 $ acme ping "--bogus-flag secretvalue"
@@ -83,7 +83,7 @@ $ acme todo creat --text hello
 {"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
 ```
 
-`commands.HTTPSender` keeps the code and message of a proxy's non-GraphQL error (a failed status). A panic in the app's code is exit 1, code `internal`, without its stack. A custom command running another program may end with its exit code and no JSON line.
+`commands.HTTPSender` keeps the code and message of a proxy's non-GraphQL error (a failed status). A panic in the app's code is exit 1, `internal`, without its stack. A custom command running a program may end with its exit code and no JSON line.
 
 ## Exit codes
 
@@ -93,16 +93,16 @@ Every app has the same codes and maps its errors to them with [`Errors`](generat
 |---|---|---|---|
 | 0 | `ok` | Success, or stdout's reader left early. | Read stdout. |
 | 1 | `api_error` | The API refused the request, or the answer is not GraphQL (any 2xx status) or has the wrong shape. Also `hook_failed` (an app hook) and `internal` (an app bug). | Read `message`. |
-| 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, unreadable files or stdin, a prompt needed without a terminal, a secret in argv. | Fix the command line. |
+| 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, unreadable files or stdin, a prompt without a terminal, a secret in argv. | Fix the command line. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
 | 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |
-| 5 | `not_found` | A mapped code, a lookup that found nothing, or a query for a single object answered `null`. | Treat as absent. |
-| 6 | `conflict` | Already exists or version mismatch (HTTP 409 or a mapped code). | Re-read, then retry. |
-| 7 | `rate_limited` | HTTP 429 or a mapped code. | Wait, then retry. |
+| 5 | `not_found` | A mapped code, a lookup that found nothing, or a single object's query answered `null`. | Treat as absent. |
+| 6 | `conflict` | Already exists or version mismatch (HTTP 409 or a mapped code). | Re-read, retry. |
+| 7 | `rate_limited` | HTTP 429 or a mapped code. | Wait, retry. |
 | 8 | `unavailable` | Server unreachable, timeout, HTTP 5xx. | Retry later. |
-| 9 | `schema_mismatch` | The server does not know a field or argument (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
+| 9 | `schema_mismatch` | A field or argument the server lacks (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
 | 10 | `confirmation_required` | No `--yes` (or right `--confirm`) without a terminal, or the answer was no. | Re-run with the flag the message names, if intended. |
-| 11 | `partial` | Data and errors came back; the data is printed. `code` is the server's, if any. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data, report the errors. |
+| 11 | `partial` | Data and errors came; the data is printed. `code` is the server's, if any. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data, report the errors. |
 | 12 | `output_failed` | The request ran, but printing its answer failed (a key the style cannot write, a full disk). `message` says when no request was sent (`describe`, a dry run). | Do not retry a change; read it with `-o json`. |
 | 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
 | 130 | `interrupted` | Ctrl-C, at any time ([output](example-walkthrough.md#errors-and-exit-codes)); outside a shell, SIGINT. | If `message` names a change, check it. |
@@ -123,7 +123,7 @@ A secret shows as its `--<flag>-stdin` switch: `valueKind` (the value's), `"secr
 
 Each flag is described as it is given. A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` says what each value sends (a `BoolMap`, an `Invert`). `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. `needs` are fields its JSON must hold; `needsWhen` and `requiredWhen` count once the optional object they name is given. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
 
-COMMAND can be any mounted command: a group (`kind` `group`; `runs`: its list command), `describe` and `api graphql` (`builtin`), or one of the app's own and cobra's (`app`). Those show their flags, `runnerFlags` and a group's `commands`. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
+COMMAND can be any mounted command: a group (`kind` `group`; `runs`: its list command), `describe` and `api graphql` (`builtin`), or one of the app's own and cobra's (`app`). Those show their flags, `runnerFlags` and a group's `commands`. `describe --llms` prints the page: with COMMAND or `--json` it is exit 2.
 
 ## llms.txt
 

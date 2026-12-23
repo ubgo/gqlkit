@@ -254,7 +254,7 @@ func TestALookupCanAnswer(t *testing.T) {
 		{"fallback, an object", fallback("{ me { id owner { id } } }", ".me.owner"), "Fallback.Pick .me.owner: .me.owner is an object (W), not one plain value", ""},
 		{"fallback, a list", fallback("{ plain { id } }", ".plain"), ".plain is a list ([W!]!), not one plain value", ""},
 		{"fallback, a variable of no value", fallback("query($a: String!) { org(slug: $a) { id } }", ".org.id"), `Values["v"].Fallback.Query: it needs $a, which no value gives; the values are slug, v`, ""},
-		{"fallback, itself", fallback("query($v: String!) { org(slug: $v) { id } }", ".org.id"), "it needs $v, the value it looks up", ""},
+		{"fallback, itself", fallback("query($v: String!) { org(slug: $v) { id } }", ".org.id"), "fallbacks need each other in a circle: v > v", ""},
 		{"fallback, an optional variable of no value", fallback("query($slug: String!, $a: String) { org(slug: $slug, region: $a) { id } }", ".org.id"), "", "Fallback.Query: it has $a, which no value gives; it is never sent"},
 		{"resolver", resolve(commandspec.Resolve{Uses: uses, Query: org, Pick: ".org.id", NotFound: "no org {slug}"}), "", ""},
 		{"resolver, a value it does not name", resolve(commandspec.Resolve{Query: org, Pick: ".org.id"}), "", ""},

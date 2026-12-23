@@ -6,6 +6,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -18,6 +19,12 @@ import (
 // changed no exported slice or map of commandspec: they are shared by every
 // list in a program and read-only.
 func TestMain(m *testing.M) {
+	if signal.Ignored(os.Interrupt) {
+		// A shell that starts the suite in the background (go test &) has
+		// it ignore Ctrl-C, and the programs it starts would too. One it
+		// listens to is given to them as usual.
+		signal.Notify(make(chan os.Signal, 1), os.Interrupt)
+	}
 	before := fmt.Sprint(sharedState())
 	code := m.Run()
 	if after := fmt.Sprint(sharedState()); after != before {

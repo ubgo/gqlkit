@@ -161,8 +161,13 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 			m.Values = map[string]*commandspec.Value{"v": {Flag: commandspec.Ptr("--v")}}
 			m.Field("ws").Values = []string{"v"}
 		})),
-		"Value.Short":    refused(onModel(`Values["v"].Short`, func(m *Model) { m.Values = map[string]*commandspec.Value{"v": {Short: "vv"}} })),
-		"Value.Default":  because("text for the arguments it fills, which may be of any kind; the runner reads it as the flag's own text"),
+		"Value.Short": refused(onModel(`Values["v"].Short`, func(m *Model) { m.Values = map[string]*commandspec.Value{"v": {Short: "vv"}} })),
+		"Value.Default": refused(onModel("Default", func(m *Model) {
+			m.Values = map[string]*commandspec.Value{"v": {Default: commandspec.Ptr("ten")}}
+			c := m.Field("ws")
+			c.Values = append(c.Values, "v")
+			c.Arg("limit").Source = &commandspec.ArgSource{Value: "v"}
+		})),
 		"Value.Doc":      because(freeText),
 		"Fallback.Query": refused(fallback("nope", func(f *commandspec.Fallback) { f.Query = "{ nope { id } }" }), fallback("needs Query", func(f *commandspec.Fallback) { f.Query = "" })),
 		"Fallback.Pick":  refused(fallback(".me.nope", func(f *commandspec.Fallback) { f.Pick = ".me.nope" }), fallback(".me", func(f *commandspec.Fallback) { f.Pick = ".me" })),
@@ -325,15 +330,17 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 			c.Output = &commandspec.CommandOutput{From: ".nope", Columns: commandspec.Columns("id")}
 		})),
 
-		"Arg.Name":          because("how hooks, messages and Go code call it; Var and Field say what is sent"),
-		"Arg.Var":           refused(onArg("ws", "limit", "nope", func(a *commandspec.Arg) { a.Var = "nope" })),
-		"Arg.Field":         refused(onArg("set", "in.count", "nope", func(a *commandspec.Arg) { a.Field = "nope" })),
-		"Arg.Type":          because("what help says and values are read by; what is sent is checked against the type of the document's variable (Arg.Kind)"),
-		"Arg.Kind":          refused(onArg("ws", "limit", "Kind", func(a *commandspec.Arg) { a.Kind = "nope" }), onArg("ws", "limit", "Kind", func(a *commandspec.Arg) { a.Kind = commandspec.ArgBool })),
-		"Arg.List":          refused(onArg("ws", "limit", "List", func(a *commandspec.Arg) { a.List = true })),
-		"Arg.Required":      refused(onArg("set", "text", "it is required, and nothing can give it", func(a *commandspec.Arg) { a.Flag = "" })),
-		"Arg.Needs":         because(computed),
-		"Arg.Default":       because("its kind is the runner's to read (Blind test 6, H2)"),
+		"Arg.Name":     because("how hooks, messages and Go code call it; Var and Field say what is sent"),
+		"Arg.Var":      refused(onArg("ws", "limit", "nope", func(a *commandspec.Arg) { a.Var = "nope" })),
+		"Arg.Field":    refused(onArg("set", "in.count", "nope", func(a *commandspec.Arg) { a.Field = "nope" })),
+		"Arg.Type":     because("what help says and values are read by; what is sent is checked against the type of the document's variable (Arg.Kind)"),
+		"Arg.Kind":     refused(onArg("ws", "limit", "Kind", func(a *commandspec.Arg) { a.Kind = "nope" }), onArg("ws", "limit", "Kind", func(a *commandspec.Arg) { a.Kind = commandspec.ArgBool })),
+		"Arg.List":     refused(onArg("ws", "limit", "List", func(a *commandspec.Arg) { a.List = true })),
+		"Arg.Required": refused(onArg("set", "text", "it is required, and nothing can give it", func(a *commandspec.Arg) { a.Flag = "" })),
+		"Arg.Needs":    because(computed),
+		"Arg.Default": refused(
+			onArg("ws", "limit", "Default", func(a *commandspec.Arg) { a.Default, a.SendDefault = "ten", true }),
+			onArg("set", "mode", "Default", func(a *commandspec.Arg) { a.Default, a.SendDefault = "NOPE", true })),
 		"Arg.SendDefault":   because(anyBool),
 		"Arg.Choices":       refused(onArg("set", "mode", "Choices", func(a *commandspec.Arg) { a.Choices = []string{"NOPE"} })),
 		"Arg.Flag":          refused(onArg("ws", "limit", "flag name", func(a *commandspec.Arg) { a.Flag = "--limit" })),

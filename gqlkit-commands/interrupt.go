@@ -3,10 +3,13 @@ package commands
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"runtime"
 	"sync"
 	"time"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // Ctrl-C while a run works. The request, a prompt and a read from stdin or
@@ -109,9 +112,25 @@ func (g *gate) shut() (mid, stuck bool) {
 // test's t.Fatal in a renderer) in it is the caller's. A print is whole:
 // another goroutine's waits for it, but never for one left behind.
 func (s *stage) printing(print func() error) error {
-	s.inv.printing.Lock()
-	defer s.inv.printing.Unlock()
 	ctx := s.inv.stops()
+	unlock, err := s.inv.busy.lock(ctx, waitKey{kind: waitPrint})
+	if err != nil {
+		var e *Error
+		if errors.As(err, &e) && e.Code == commandspec.CodeInternal {
+			s.inv.printInside.Store(e)
+		}
+		return err
+	}
+	defer unlock()
+	err = s.drawn(ctx, print)
+	if inside := s.inv.printInside.Swap(nil); inside != nil && ctx.Err() == nil {
+		return inside
+	}
+	return err
+}
+
+// drawn is printing without its lock.
+func (s *stage) drawn(ctx context.Context, print func() error) error {
 	g := &gate{ctx: ctx, w: s.inv.app.out}
 	s.ctx, s.out = ctx, g
 	if ctx.Done() == nil {
@@ -121,8 +140,10 @@ func (s *stage) printing(print func() error) error {
 	var panicked any
 	ended := false // print returned, or panicked
 	done := make(chan struct{})
+	me := goroutineID()
 	go func() {
 		defer close(done)
+		defer s.inv.busy.standFor(me)()
 		defer func() {
 			if !ended {
 				panicked = recover()
@@ -139,6 +160,7 @@ func (s *stage) printing(print func() error) error {
 		select {
 		case <-done: // it had just ended
 		default:
+			s.inv.busy.leave(me) // the print goes on alone, if it does
 			if stuck {
 				s.inv.app.pipe.stuck.Store(true)
 			}

@@ -134,6 +134,10 @@ func ReadAge(s string) (time.Duration, bool) {
 // value that fills it. One that no run could send fails here, not on every
 // plain run of every person.
 func (ck *checker) literals(key string, a *Arg) {
+	if a.File && a.Kind == ArgEnum { // its Choices are the enum's, not the app's
+		ck.bad("%s: File: it sends the file's text, which an enum does not take", key)
+		return
+	}
 	if len(a.Choices) > 0 && (a.File || a.Kind == ArgBool || a.Kind == ArgJSON || a.Kind == ArgObject) {
 		ck.bad("%s: Choices are for text, numbers, times and enums; this argument is %s", key, map[bool]string{true: "read from a file", false: a.Kind}[a.File])
 		return

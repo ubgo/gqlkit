@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/url"
 	"os/exec"
 	"regexp"
 	"slices"
@@ -13,7 +12,6 @@ import (
 	"syscall"
 
 	"github.com/spf13/cobra"
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -437,60 +435,6 @@ func (inv *invocation) pathNames() map[string]bool {
 	return names
 }
 
-// ownText is an error whose own text the runner wrote, from parts.
-type ownText interface {
-	error
-	ownText() text
-}
-
-// errorText is an error's text in parts: the runner's own where an error
-// in its chain says so (a jq failure in jqReason's words, a format's
-// reason, a transport failure), foreign around it. So an app's or a
-// library's words wrapped around a runner error stay foreign.
-func errorText(err error) text {
-	said, inner := runnerText(err)
-	if inner == nil {
-		return theirs(err.Error())
-	}
-	before, after, ok := strings.Cut(err.Error(), inner.Error())
-	if !ok {
-		return theirs(err.Error())
-	}
-	if before != "" {
-		said = theirs(before).then(said)
-	}
-	if after != "" {
-		said = said.then(theirs(after))
-	}
-	return said
-}
-
-// runnerText finds the first error of err's chain the runner wrote and
-// its text in parts; nil when there is none.
-func runnerText(err error) (said text, inner error) {
-	var written ownText
-	if errors.As(err, &written) {
-		return written.ownText(), written
-	}
-	var reason *output.Reason
-	if errors.As(err, &reason) {
-		said = own(reason.Text)
-		if reason.Err != nil {
-			said = own(reason.Text + ": ").then(errorText(reason.Err))
-		}
-		return said, reason
-	}
-	var je *jqx.Error
-	if errors.As(err, &je) {
-		return text{format: "jq: %s", parts: []part{jqReason(je)}}, je
-	}
-	var ue *url.Error
-	if errors.As(err, &ue) {
-		return netText(ue), ue
-	}
-	return text{}, nil
-}
-
 // writeErrorLine writes the error line: a short human line first when
 // stderr is a terminal, then always one JSON line.
 func (a *App) writeErrorLine(e *Error, human bool) {
@@ -575,6 +519,29 @@ func notWholeEither(err error, partial *Error) *Error {
 	e.said = e.said.then(own("; the answer is not whole either: ")).then(underPrefix(partial.Code, partial.Exit, "", partial).said)
 	e.Message, e.Path, e.RequestID = e.said.String(), partial.Path, partial.RequestID
 	return e
+}
+
+// waitsForItself is the error of a wait that leads back to itself: a value
+// that needs itself, or a print inside a print. circle is what was asked on
+// the way, the first of it again at the end.
+func waitsForItself(circle []waitKey) *Error {
+	if circle[0].kind == waitPrint {
+		return internal("a Go format or a column's Func called c.Print while c.Print was calling it; write to the writer the format gets")
+	}
+	var names []string
+	for _, k := range circle {
+		name := k.name
+		switch k.kind {
+		case waitResolver:
+			name = resolveCommand + name
+		case waitDocument, waitPrint:
+			continue // on the way, but no name of the list's
+		}
+		if len(names) == 0 || names[len(names)-1] != name || k == circle[len(circle)-1] {
+			names = append(names, name)
+		}
+	}
+	return internal("the lookup of a value needs itself: %s", joined(names, " > "))
 }
 
 // confirmRefused is an exit-10 error: a confirmation was not given.

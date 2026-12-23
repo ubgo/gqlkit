@@ -16,6 +16,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 )
 
 // The error stage's translators (see errors.go for its contract): what a
@@ -467,4 +468,58 @@ func netText(err error) text {
 		return own(err.Error())
 	}
 	return theirs(err.Error())
+}
+
+// ownText is an error whose own text the runner wrote, from parts.
+type ownText interface {
+	error
+	ownText() text
+}
+
+// errorText is an error's text in parts: the runner's own where an error
+// in its chain says so (a jq failure in jqReason's words, a format's
+// reason, a transport failure), foreign around it. So an app's or a
+// library's words wrapped around a runner error stay foreign.
+func errorText(err error) text {
+	said, inner := runnerText(err)
+	if inner == nil {
+		return theirs(err.Error())
+	}
+	before, after, ok := strings.Cut(err.Error(), inner.Error())
+	if !ok {
+		return theirs(err.Error())
+	}
+	if before != "" {
+		said = theirs(before).then(said)
+	}
+	if after != "" {
+		said = said.then(theirs(after))
+	}
+	return said
+}
+
+// runnerText finds the first error of err's chain the runner wrote and
+// its text in parts; nil when there is none.
+func runnerText(err error) (said text, inner error) {
+	var written ownText
+	if errors.As(err, &written) {
+		return written.ownText(), written
+	}
+	var reason *output.Reason
+	if errors.As(err, &reason) {
+		said = own(reason.Text)
+		if reason.Err != nil {
+			said = own(reason.Text + ": ").then(errorText(reason.Err))
+		}
+		return said, reason
+	}
+	var je *jqx.Error
+	if errors.As(err, &je) {
+		return text{format: "jq: %s", parts: []part{jqReason(je)}}, je
+	}
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return netText(ue), ue
+	}
+	return text{}, nil
 }

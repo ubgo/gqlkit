@@ -42,9 +42,11 @@ type invocation struct {
 	did   runFlags
 	cache *runCache
 	now   callTime // the time of the calls being gathered (clock)
-	// printing keeps a print whole: held for one Print, while a Go format
-	// or a column's Func of the app's draws it.
-	printing sync.Mutex
+	// busy has the lookups on their way and the print being drawn.
+	busy *keyedLock
+	// printInside is the error of a print asked for inside the one being
+	// drawn, which ends with it whatever the app's code made of it.
+	printInside atomic.Pointer[Error]
 	// prompting keeps a question and its answer together, and guards the
 	// three fields under it.
 	prompting  sync.Mutex
@@ -58,7 +60,7 @@ type invocation struct {
 	// them (maskHeld).
 	answers heldAnswers
 	// printed says a value was printed: the next one is another document
-	// (printing guards it, but for a print Ctrl-C left behind).
+	// (the print's lock guards it, but for a print Ctrl-C left behind).
 	printed atomic.Bool
 
 	// handled: the app's Go code runs the command (a handler, a wrapper).
@@ -119,7 +121,9 @@ func registerCompletion(cmd *cobra.Command, flag string, fn cobra.CompletionFunc
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
-	return &invocation{app: a, ctx: ctx, list: a.list, cache: newRunCache(), ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}, flagMounts: map[*cobra.Command]commandspec.FlagMount{}}
+	inv := &invocation{app: a, ctx: ctx, list: a.list, cache: newRunCache(), ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, specOf: map[*cobra.Command]*commandspec.Command{}, groupList: map[*cobra.Command]*commandspec.Command{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}, flagMounts: map[*cobra.Command]commandspec.FlagMount{}}
+	inv.busy = newKeyedLock(func() error { return inv.interrupted() })
+	return inv
 }
 
 // flagText is a translation flag as the running command mounted it

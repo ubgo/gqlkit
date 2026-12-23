@@ -25,7 +25,8 @@ import (
 // once; a Print, and a question with its answer, is whole before the next
 // one starts, and so is each Write to Stdout or Stderr. The app's own
 // functions (Send, hooks, Options.Value) then run at once too and guard
-// what they share. The handler waits for its goroutines before it returns.
+// what they share; one that asks for the value it is asked for, by any way
+// round, gets an internal error. The handler waits for its goroutines before it returns.
 // Not covered: reading Stdin directly beside ReadSecret or Confirm, and
 // changing a Result another goroutine prints.
 type Ctx struct {
