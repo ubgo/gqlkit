@@ -53,6 +53,7 @@ type invocation struct {
 	stdin      *bufio.Reader // over the app's stdin, made on first use (reader)
 	stdinTaken part          // the input that read all of stdin, so a second one is refused
 	stdinText  string        // what it read
+	stdinErr   error         // why it did not (tooLong)
 	// seen is every value the run took in or got back, which no error
 	// line repeats (errors.go).
 	seen seen

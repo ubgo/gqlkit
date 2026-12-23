@@ -2,6 +2,7 @@ package commands
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -34,26 +35,67 @@ func (inv *invocation) reader() *bufio.Reader {
 	return inv.stdin
 }
 
+// readLimits are the most bytes a run reads for one input. A wrong stream
+// (/dev/zero, yes) never ends, and would take all the memory there is.
+type readLimits struct {
+	// text is that of a secret that is no JSON and of a prompt's answer,
+	// far above any key; input that of any other input, and of a file.
+	text, input int64
+}
+
+var defaultLimits = readLimits{text: 4 << 20, input: 256 << 20}
+
+// secret is the limit for a secret argument's stdin: JSON may be long, a key is
+// not.
+func (l readLimits) secret(a *commandspec.Arg) int64 {
+	if a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject {
+		return l.input
+	}
+	return l.text
+}
+
+// readUpTo reads r to its end, or fails once it gave more than limit.
+func readUpTo(r io.Reader, limit int64) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, limit+1))
+	if err == nil && int64(len(b)) > limit {
+		return nil, errTooLong
+	}
+	return b, err
+}
+
+// tooLong refuses an input for its length.
+func tooLong(input part, limit int64) error {
+	return usage("%s takes at most %s bytes, and what it reads is longer", input, figure(limit))
+}
+
 // readStdin reads all of stdin for one input, named as the person gives it
-// ("--text", "FILE"). Only one may read stdin per run; asking again for the
-// same one gives the same text.
-func (inv *invocation) readStdin(input part) (string, error) {
+// ("--text", "FILE"), of at most limit bytes. Only one may read stdin per
+// run; asking again for the same one gives the same text, or error.
+func (inv *invocation) readStdin(input part, limit int64) (string, error) {
 	inv.prompting.Lock()
 	defer inv.prompting.Unlock()
 	switch inv.stdinTaken {
 	case input:
-		return inv.stdinText, nil
+		return inv.stdinText, inv.stdinErr
 	case nil:
 	default:
 		return "", usage("%s and %s both read stdin; pass one of them another way", inv.stdinTaken, input)
 	}
 	text, err := inv.await(func() (string, error) {
-		b, err := io.ReadAll(inv.reader())
+		b, err := readUpTo(inv.reader(), limit)
+		if errors.Is(err, errTooLong) {
+			return "", err
+		}
 		if err != nil {
 			return "", usage("%s: cannot read stdin", input)
 		}
 		return string(b), nil
 	})
+	if errors.Is(err, errTooLong) {
+		// Its rest is no other input's.
+		inv.stdinTaken, inv.stdinErr = input, tooLong(input, limit)
+		return "", inv.stdinErr
+	}
 	if err != nil {
 		return "", err
 	}
@@ -106,16 +148,26 @@ func (inv *invocation) askSecret(what part, prompt string, stdinFlag part) (stri
 	if err != nil {
 		return "", err
 	}
-	s, err := inv.await(func() (string, error) { return readHidden(fd, f) })
-	if inv.ctx.Err() != nil {
+	restore := func() { _ = term.Restore(fd, before) }
+	ctx, ended := context.WithCancel(inv.ctx)
+	defer ended()
+	defer whenKilled(restore, ended)()
+	s, err := awaitIn(ctx, func() (string, error) { return readHidden(fd, f, inv.app.limits.text) })
+	if ctx.Err() != nil {
 		// readHidden still waits in raw mode, and the program ends.
-		_ = term.Restore(fd, before)
+		restore()
+		if err != nil {
+			err = inv.interrupted()
+		}
 	}
 	inv.endLine()
 	inv.seen.secret(s)
-	if errors.Is(err, errCtrlC) {
+	switch {
+	case errors.Is(err, errCtrlC):
 		interruptGroup()
 		err = inv.interrupted()
+	case errors.Is(err, errTooLong):
+		err = tooLong(specText("the answer"), inv.app.limits.text)
 	}
 	return s, err
 }
@@ -138,7 +190,7 @@ const (
 // line is an empty answer; Ctrl-C is the interrupt (exit 130), as it is
 // everywhere else; Backspace removes the last character and Ctrl-U the
 // line.
-func readHidden(fd int, r io.Reader) (string, error) {
+func readHidden(fd int, r io.Reader, limit int64) (string, error) {
 	old, err := term.MakeRaw(fd)
 	if err != nil {
 		return "", err
@@ -170,6 +222,9 @@ func readHidden(fd int, r io.Reader) (string, error) {
 		case keyCtrlU:
 			line = line[:0]
 		default:
+			if int64(len(line)) == limit {
+				return "", errTooLong
+			}
 			line = append(line, b[0])
 		}
 	}
@@ -207,11 +262,20 @@ func (inv *invocation) ask(prompt string) {
 
 // readLine reads a line without its end; the end of input ends one too.
 func (inv *invocation) readLine() (string, error) {
-	line, err := inv.reader().ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
-		return "", unreadAnswer()
+	var line []byte
+	for {
+		part, err := inv.reader().ReadSlice('\n')
+		line = append(line, part...)
+		switch {
+		case int64(len(line)) > inv.app.limits.text:
+			return "", tooLong(specText("the answer"), inv.app.limits.text)
+		case errors.Is(err, bufio.ErrBufferFull):
+			continue
+		case err != nil && !errors.Is(err, io.EOF):
+			return "", unreadAnswer()
+		}
+		return trimNewline(string(line)), nil
 	}
-	return trimNewline(line), nil
 }
 
 // unreadAnswer is the error of a prompt whose answer cannot be read: exit
@@ -224,11 +288,15 @@ func unreadAnswer() error {
 // cancelled context, which a read from stdin does not notice: the program
 // would sit there until the person pressed Enter.
 func (inv *invocation) await(read func() (string, error)) (string, error) {
+	return awaitIn(inv.ctx, read)
+}
+
+func awaitIn(ctx context.Context, read func() (string, error)) (string, error) {
 	type answer struct {
 		text string
 		err  error
 	}
-	if err := inv.ctx.Err(); err != nil {
+	if err := ctx.Err(); err != nil {
 		return "", err // the read Ctrl-C ended may still hold stdin
 	}
 	got := make(chan answer, 1)
@@ -239,8 +307,8 @@ func (inv *invocation) await(read func() (string, error)) (string, error) {
 	select {
 	case a := <-got:
 		return a.text, a.err
-	case <-inv.ctx.Done():
-		return "", inv.ctx.Err()
+	case <-ctx.Done():
+		return "", ctx.Err()
 	}
 }
 
@@ -248,9 +316,25 @@ func (inv *invocation) await(read func() (string, error)) (string, error) {
 // (<(command)) nobody writes to.
 func (inv *invocation) readFile(path string) (string, error) {
 	return inv.await(func() (string, error) {
-		b, err := os.ReadFile(path)
+		f, err := os.Open(path)
+		if err != nil {
+			return "", err
+		}
+		defer func() { _ = f.Close() }()
+		b, err := readUpTo(f, inv.app.limits.input)
 		return string(b), err
 	})
+}
+
+// fileError is the error of an input whose file readFile did not read.
+func (inv *invocation) fileError(input part, err error) error {
+	switch {
+	case inv.ctx.Err() != nil:
+		return inv.ctx.Err()
+	case errors.Is(err, errTooLong):
+		return tooLong(input, inv.app.limits.input)
+	}
+	return usage("%s: cannot read the file", input)
 }
 
 // refuseTwoStdinReaders fails when two of a run's inputs would read
@@ -301,14 +385,14 @@ func notJSON(label specText, err error) error {
 // readFileArg reads a file argument: a path, "@path", or "-" for stdin.
 func (inv *invocation) readFileArg(a *commandspec.Arg, s string) (string, error) {
 	if s == stdinPath {
-		return inv.readStdin(specText(argLabel(a)))
+		return inv.readStdin(specText(argLabel(a)), inv.app.limits.input)
 	}
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" {
 		s = strings.TrimPrefix(s, ref)
 	}
 	text, err := inv.readFile(s)
 	if err != nil {
-		return "", usage("%s: cannot read the file", specText(argLabel(a)))
+		return "", inv.fileError(specText(argLabel(a)), err)
 	}
 	inv.seen.text(text)
 	return text, nil
@@ -322,21 +406,25 @@ func (inv *invocation) readRef(a *commandspec.Arg, s string) (string, error) {
 		if err := inv.admitStart(a, label); err != nil {
 			return "", err
 		}
-		return inv.readStdin(label)
+		return inv.readStdin(label, inv.app.limits.input)
 	}
 	if ref := commandspec.OrDefault(inv.list.Flags.FileRef, ""); ref != "" && strings.HasPrefix(s, ref) {
 		text, err := inv.readFile(strings.TrimPrefix(s, ref))
 		if err != nil {
-			return "", usage("%s: cannot read the file", specText(argLabel(a)))
+			return "", inv.fileError(specText(argLabel(a)), err)
 		}
 		inv.seen.text(text)
 		return text, nil
 	}
 	t := strings.TrimSpace(s)
 	if a.Kind == commandspec.ArgObject && t != "" && !strings.HasPrefix(t, "{") {
-		if text, err := inv.readFile(s); err == nil {
+		text, err := inv.readFile(s)
+		switch {
+		case err == nil:
 			inv.seen.text(text)
 			return text, nil
+		case errors.Is(err, errTooLong):
+			return "", inv.fileError(specText(argLabel(a)), err)
 		}
 	}
 	return s, nil

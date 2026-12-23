@@ -441,6 +441,9 @@ func docExits() []docExit {
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, "pw", "sign-in", "--password-stdin", "--input-json", `{"user":"a","tags":[null]}`), claims: []docClaim{
 			{"generator.md", "where the type takes none is "},
 		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, strings.Repeat("x", 4<<20+1), "sign-in", "--password-stdin"), claims: []docClaim{
+			{"input.md", "A longer one is "},
+		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "list", "--first", "-2", "--all"), claims: []docClaim{
 			{"paging.md", "below 1 is "},
 		}},

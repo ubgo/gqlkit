@@ -499,6 +499,9 @@ func (inv *invocation) interrupted() *Error {
 // errCtrlC is Ctrl-C read as a key: the terminal, raw, sent no signal.
 var errCtrlC = errors.New("interrupted")
 
+// errTooLong is a read that met its limit (tooLong says it to a person).
+var errTooLong = errors.New("too long")
+
 // underPrefix is err under a code and exit of the runner's, with the
 // runner's prefix before its message.
 func underPrefix(code string, exit int, prefix specText, err error) *Error {

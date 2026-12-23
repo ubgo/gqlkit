@@ -91,7 +91,7 @@ The limits, so you know what an error line may still show:
 - **Masking happens before `--jq`,** so a filter cannot unmask; and `--show-secrets` exists only on commands with secret fields (custom commands and `api graphql` only when the list declares some).
 - **A hook without `NeedsSecrets` sees `[redacted]`,** so a check on a secret's value written without it refuses every value. In an after hook's data each secret (a secret field, or a text that holds one) is a string of its own, `[redacted:1]`: move it or leave it and the real value prints; a hook that changes a secret value, or reads a secret number, needs `NeedsSecrets`.
 - **Two inputs that read stdin in one run are exit 2,** before either reads it, so a command can take one secret from stdin at a time.
-- **The prompt names a secret by its flag in words** (`admin token:` for `--admin-token-stdin`), and its error without a terminal names the `--<flag>-stdin` to pass, never the internal path (`input.adminToken`).
+- **The prompt names a secret by its flag in words** (`admin token:` for `--admin-token-stdin`), and its error without a terminal names the `--<flag>-stdin` to pass, never the internal path (`input.adminToken`). A signal that ends the program at the prompt (`timeout`, a closed terminal) leaves the terminal with its echo on.
 - **`HiddenFlag` on a secret also hides its `--<flag>-stdin`** from help and `llms.txt`; only `describe --json` lists it (`"hidden": true`).
 - **A misspelt `Type.field` in `Secrets.Fields` fails generation;** a field read through an interface counts for every type behind it, and the root field makes the whole answer secret.
 

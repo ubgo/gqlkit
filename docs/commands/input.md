@@ -43,6 +43,8 @@ Hex (`0x10`) and `1_000` are refused, as is a number past 32 bits where the API'
 
 Text is sent byte for byte, a NUL and a byte order mark in it included; a secret read from stdin loses one last newline, a file argument none. Text that is not UTF-8 is refused from every source (a word, a file, stdin, a prompt, JSON, a document), since JSON cannot carry it and another text would be sent; convert it first (`iconv -f latin1 -t utf-8`). A byte order mark before JSON is skipped. JSON from stdin whose first character starts none is refused there, the rest unread.
 
+A read stops at a limit, so a wrong stream (`/dev/zero`, `yes`) does not fill the memory: 4 MB (4194304 bytes) for a secret that is no JSON and for a typed answer, 256 MB (268435456 bytes) for any other input and for a file. A longer one is exit 2 and nothing is sent.
+
 ## Secrets in a document
 
 A [secret argument](generator.md#argument-fields)'s value written into the text of a GraphQL document (in the argument, a field of its input object, or a variable's default) is refused in `api graphql --query`, as in `--var`: the command line is visible to other users and in the shell's history. Use a variable with `--var-stdin NAME`, or give the document with `--file`. A document from a file, stdin or your handler's `c.Query` is sent as it is; `--dry-run` and hooks without `NeedsSecrets` see each such value as `"[redacted]"`, and so any text in it that holds [a secret the run knows](../choosing/commands-secrets.md#what-a-hook-and-a-dry-run-hide).

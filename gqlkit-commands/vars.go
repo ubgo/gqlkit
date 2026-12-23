@@ -329,7 +329,7 @@ func (inv *invocation) pipedSecret(fs Flags, a *commandspec.Arg) (any, bool, err
 	if err := inv.admitStart(a, specText(argLabel(a))); err != nil {
 		return nil, false, err
 	}
-	text, err := inv.readStdin(specText("--" + a.Flag + "-stdin"))
+	text, err := inv.readStdin(specText("--"+a.Flag+"-stdin"), inv.app.limits.secret(a))
 	inv.seen.secret(text)
 	if err != nil {
 		return nil, false, err

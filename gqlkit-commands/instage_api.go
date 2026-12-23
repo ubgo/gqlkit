@@ -61,7 +61,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	if _, twice := vars[stdinVar]; twice {
 		return nil, usage("--%s and --%s both give the variable%s; give it once", specText(commandspec.APIFlagVar), specText(commandspec.APIFlagVarStdin), userWord(stdinVar))
 	}
-	text, err := inv.readStdin(specText("--" + commandspec.APIFlagVarStdin))
+	text, err := inv.readStdin(specText("--"+commandspec.APIFlagVarStdin), inv.app.limits.input)
 	if err != nil {
 		return nil, err
 	}

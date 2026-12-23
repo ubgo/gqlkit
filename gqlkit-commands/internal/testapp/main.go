@@ -7,7 +7,8 @@
 // declares the added commands "probe secret" (Ctx.ReadSecret, its stdin
 // flag token-stdin), "probe confirm" (Ctx.Confirm) or "probe watch" (runs
 // until Ctrl-C, then prints a summary) gets their handlers, for the prompt
-// and interrupt suites. TESTAPP_EXIT=1 ends it with os.Exit, not End.
+// and interrupt suites. TESTAPP_CATCH=1 has the app catch SIGTERM itself
+// and go on. TESTAPP_EXIT=1 ends it with os.Exit, not End.
 package main
 
 import (
@@ -15,6 +16,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -50,6 +53,9 @@ func main() {
 	probes(app, &l)
 	if _, ok := l.Output.Formats[stuckFormat]; ok {
 		app.Format(stuckFormat, stuck)
+	}
+	if os.Getenv("TESTAPP_CATCH") == "1" {
+		signal.Notify(make(chan os.Signal, 1), syscall.SIGTERM)
 	}
 	code := app.Run(os.Args[1:])
 	if os.Getenv("TESTAPP_EXIT") == "1" {

@@ -430,7 +430,7 @@ A hook sees (`*commands.HookCtx`):
 | `Document` | The document, secrets `[redacted]`. |
 | `Variables` | A copy, [secrets](../choosing/commands-secrets.md#what-a-hook-and-a-dry-run-hide) as `[redacted]`, `[redacted:2]`... (real with `NeedsSecrets`). A before hook's changes are sent, real values where marks stand. |
 | `Data` | After: the answer's `data`; replace it to change what is printed. A secret is a string `[redacted:1]`..., the real value again where the hook leaves it. |
-| `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. |
+| `Errors` | After: a copy of the errors, secrets `[redacted]`. |
 
 A hook sees no headers or token: they are the sender's. A before hook runs for every page and every lookup, and not in a dry run.
 

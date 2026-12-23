@@ -130,6 +130,8 @@ type App struct {
 	stdout io.Writer
 	pipe   *closedOut
 	now    func() time.Time
+	// limits are how much is read for one input (a test makes them small).
+	limits readLimits
 	// clashPrefix is Options.ClashPrefix or its default.
 	clashPrefix string
 
@@ -178,7 +180,8 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 		return nil, errors.New(errPrefix + err.Error())
 	}
 	a := &App{
-		list: list, root: root, opts: opts,
+		limits: defaultLimits,
+		list:   list, root: root, opts: opts,
 		in: opts.Stdin, out: opts.Stdout, errOut: opts.Stderr, now: opts.Now,
 		handlers:  map[string]Handler{},
 		wrappers:  map[string]Wrapper{},

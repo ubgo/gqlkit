@@ -110,7 +110,7 @@ func TestSecretInEveryGoTypeIsHidden(t *testing.T) {
 				label := use.name + ", " + name + ", " + mode
 				vars := map[string]any{use.arg: v, "note": map[string]any{"again": givenWord}}
 				saw, sent := "", ""
-				spy := func(h *HookCtx) error { saw += fmt.Sprint(h.Document, h.Variables, h.Errors); return nil }
+				var spy Hook = func(h *HookCtx) error { saw += fmt.Sprint(h.Document, h.Variables, h.Errors); return nil }
 				args := []string{"run"}
 				if mode == "dry run" {
 					args = append(args, "--dry-run")
