@@ -90,6 +90,7 @@ func bigTexts() map[string]string {
 // multiple of its size; a big answer with an error does too. The bound is
 // on bytes, not on time, which depends on the machine.
 func TestBigInputCostsLittle(t *testing.T) {
+	matrix(t)
 	list := waysList(t)
 	texts := bigTexts()
 	fine := func(_ context.Context, _ *cobra.Command, req Request) (*Response, error) {

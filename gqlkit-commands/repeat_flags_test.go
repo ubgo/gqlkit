@@ -23,6 +23,7 @@ import (
 // refuses a second value with exit 2 before anything runs; a list flag
 // and the app's own flags take a value again.
 func TestSingleValueFlagsRefuseASecondValue(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	lists := map[string][]byte{
 		"ways": waysList(t),

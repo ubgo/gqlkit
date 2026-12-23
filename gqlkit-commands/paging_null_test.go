@@ -180,6 +180,7 @@ func spoil(page map[string]any, field, fault string) any {
 // printed. --all ended with exit 0 and a cut list on a null page and on a
 // null hasNext, totalPages or the object that holds one.
 func TestNoPagingFaultCutsTheListSilently(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	list := pagingNullList(t)
 	for cmd, fields := range nullFields {

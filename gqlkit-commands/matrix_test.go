@@ -1140,6 +1140,7 @@ func matrixCaseOf(row []int, file string) matrixCase {
 }
 
 func TestCombinationMatrix(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	extra := 1500
 	if n, err := strconv.Atoi(os.Getenv("GQLKIT_MATRIX")); err == nil {

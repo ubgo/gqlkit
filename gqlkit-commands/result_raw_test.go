@@ -65,6 +65,7 @@ var rawEdits = map[string]func(r *Result, raw string) *Result{
 // every way a Result comes to the output stage, in every format, masked as
 // a value of the app's; nothing a mask hides shows for it.
 func TestResultRawIsWhatPrints(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	const obj, list = `{"id":"mine","token":"new-secret"}`, `[{"id":"mine","token":"new-secret"}]`
 	for _, way := range []struct {

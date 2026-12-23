@@ -108,6 +108,7 @@ func wholeList(t *testing.T, sh wholeShape, show bool) *commandspec.List {
 // before anything is sent: never exit 12 once a mutation ran, never exit 0
 // with the rows left out, and no part of the secret shows.
 func TestWholeSecretPrintsMaskedOrIsRefused(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	formats := append([]string{"", "json", "yaml", "table"}, sortedKeys(wholeFormats)...)
 	for _, sh := range wholeShapes {

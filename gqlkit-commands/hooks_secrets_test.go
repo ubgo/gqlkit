@@ -35,6 +35,7 @@ func hookList(t *testing.T) []byte {
 // with the secret in the data beside it: the hook without NeedsSecrets sees
 // none, the one with it all of it.
 func TestAfterHookSeesNoSecret(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	list := hookList(t)
 	for form, write := range leakForms {

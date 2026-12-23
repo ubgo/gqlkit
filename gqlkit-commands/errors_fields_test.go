@@ -153,6 +153,7 @@ var leakShows = []string{"Zq9", "Sen", "tin", "Vault55", "ault5"}
 // line, by every way the server fills it, and with the app's own errors;
 // stderr is a pipe and a terminal.
 func TestNoSecretInAnyFieldOfTheErrorLine(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	list := leakFieldsList(t)
 	check := func(what, said string, r result) {

@@ -23,6 +23,7 @@ var waysConfig = commandgen.Config{Scalars: map[string]string{"DateTime": comman
 // the API's own error. One the flag refuses fails generation, naming the
 // setting.
 func TestAppLiteralsAreReadAsFlags(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	for _, tc := range waysCases {
 		K := strings.ToUpper(tc.kind)

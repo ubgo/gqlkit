@@ -119,6 +119,7 @@ func jqMeaningToken(x any) string {
 // fails with exit 12 (the request ran), never exit 0 with nothing or exit
 // 2 after sending.
 func TestJQSeesOneValueEverywhere(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	const total = 7 // two pages of matrixPageSize under --all
 	ids := make([]string, total)

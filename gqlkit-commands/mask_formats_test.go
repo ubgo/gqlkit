@@ -87,6 +87,7 @@ func formatName(kind string) string {
 // both. v0.1.2 printed the value in keyvalue, lines, template and go
 // formats with no flag, and a custom command's raw answer always.
 func TestEveryFormatMasks(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	for _, kind := range commandspec.FormatKindValues {
 		if formatOfKind[kind] == nil {

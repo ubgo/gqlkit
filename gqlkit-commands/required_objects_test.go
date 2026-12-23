@@ -224,6 +224,7 @@ func shapes() []shape {
 // item of a list). A required field inside a list item was sent unchecked
 // and the server refused it (exit 9 or 1 instead of 2).
 func TestRequiredFieldsAtEveryDepth(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	all := shapes()
 	var sdl strings.Builder

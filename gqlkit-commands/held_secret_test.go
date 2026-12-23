@@ -165,6 +165,7 @@ func runHeld(t *testing.T, l *commandspec.List, answers map[string]string, maskM
 // name of what is printed no longer says it is secret; c.Print masked by
 // name alone and printed it.
 func TestHandlerPrintsNoSecretPart(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	for _, p := range heldPlaces {
 		for _, show := range []bool{false, true} {
@@ -321,6 +322,7 @@ func TestHandlerOwnValuesStay(t *testing.T) {
 // index × masked and --show-secrets × with an after hook that adds fields.
 // The run prints and exits 0, or is refused with exit 2 before sending.
 func TestMaskedPartNeverFailsAfterSending(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	formats := map[string]*commandspec.Format{
 		"lines":  {Kind: commandspec.FormatLines, Path: ".owner.mail"},

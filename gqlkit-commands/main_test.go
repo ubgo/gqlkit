@@ -37,6 +37,17 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+// matrix marks a test that walks thousands of runs, one after the other. The
+// race detector makes it five times slower and has nothing to find in it, so
+// the race pass skips it (go test -race -short); the pass without -race, which
+// CI and task check make too, runs it whole.
+func matrix(t *testing.T) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("a matrix of runs: the pass without -short has it")
+	}
+}
+
 // sharedState is every exported slice and map of commandspec by name.
 func sharedState() map[string]any {
 	return map[string]any{

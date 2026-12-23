@@ -202,6 +202,7 @@ func oddPairs(style string, rows []*oddRow, partial bool) (stdout, refused strin
 // 12 and nothing printed; a partial answer prints what it can and ends
 // with exit 11, and its error is said even where the format refuses.
 func TestOddValuesNeverVanish(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	l := oddList(t)
 	p := func(s string) *string { return &s }

@@ -192,6 +192,7 @@ func useEcho(e *env, mode echoMode, secret, ok string, fields ...string) {
 // handler's plain error, Exit and wrapped Exit. No secret, in any form,
 // may reach stderr.
 func TestSecretsNeverInAnErrorLine(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	type source struct {
 		name  string

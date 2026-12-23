@@ -152,6 +152,7 @@ func levelWords(s string) []string {
 // Every encoding of any text has the plain form of the text itself: random
 // texts of the characters encodings change.
 func TestPlainFormIsOneForEveryEncoding(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	const seed = 8
 	rnd := rand.New(rand.NewSource(seed))

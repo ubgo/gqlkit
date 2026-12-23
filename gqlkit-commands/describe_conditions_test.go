@@ -63,6 +63,7 @@ func putPath(obj map[string]any, path string) {
 // Before, a required field of an optional object (auth.tls.privateKey) was
 // in the same "must hold" list as the fields of every call.
 func TestNeedsConditionsFollowed(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	all := append([]shape{nil}, shapes()...)
 	for _, levels := range []int{0, 1, 2, 4} {

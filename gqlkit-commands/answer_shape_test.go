@@ -192,6 +192,7 @@ func runAnswer(t *testing.T, l *commandspec.List, data string, pick bool, after 
 // shape. A string for an object printed raw, with exit 0, its secrets
 // included, in the mask mode too.
 func TestWrongShapedAnswerIsRefused(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	l := wrongShapeList(t)
 	formats := []string{"", "json", "yaml", "table", "self", "text", "gofmt"}
@@ -299,6 +300,7 @@ var extraKeys = []string{"secretKey", "TOKEN", "note", "a b\\n" + shapeSentinel}
 // asked for, so a secret among such keys would print. The after hook does
 // not see it either. Keys inside a custom scalar stay.
 func TestUnselectedFieldIsDropped(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	l := wrongShapeList(t)
 	l.Secrets.Fields = append(l.Secrets.Fields, "Project.secretKey")

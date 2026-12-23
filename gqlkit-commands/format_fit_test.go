@@ -175,6 +175,7 @@ func blankRow(out string) bool {
 // shows it, else with exit 12 and nothing printed, saying why. A default
 // format never fails.
 func TestEveryFormatFitsOrIsRefused(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	l := fitList(t)
 	formats := append([]string{"", "json", "yaml", "table"}, sortedKeys(fitFormats)...)

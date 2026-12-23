@@ -258,6 +258,7 @@ func modelSchema(t testing.TB, sdl string) *ast.Schema {
 // position, --all, --limit, server maximum, number of items and output, and
 // compares the items printed with the ones asked for.
 func TestPagingMatrix(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	schema := modelSchema(t, pagingSDL)
 	outs := []string{"json", "table", "yaml", "jq"}

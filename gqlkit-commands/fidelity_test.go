@@ -134,6 +134,7 @@ func sameNumber(a, b string) bool {
 // format prints the server's digits; a template gets numbers it can
 // compare, so a decimal prints as the same value (1.10 as 1.1).
 func TestEveryFormatKeepsNumbersAndText(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	for _, kind := range commandspec.FormatKindValues {
 		found := kind == commandspec.FormatJSON || kind == commandspec.FormatYAML || kind == commandspec.FormatTable

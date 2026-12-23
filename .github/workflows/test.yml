@@ -29,11 +29,19 @@ jobs:
           cache-dependency-path: ${{ matrix.module }}/go.sum
       # GOWORK=off so each module is tested in isolation, exactly as it ships —
       # the repo's go.work is only for local cross-module development.
+      # gqlkit-commands runs every test once, then all but its big matrices of
+      # runs with the race detector, which would take them past go's limit.
       - name: Test
         working-directory: ${{ matrix.module }}
         env:
           GOWORK: "off"
-        run: go test ./... -race -cover
+        run: go test ./... -cover ${{ matrix.module != 'gqlkit-commands' && '-race' || '' }}
+      - name: Test with the race detector
+        if: matrix.module == 'gqlkit-commands'
+        working-directory: ${{ matrix.module }}
+        env:
+          GOWORK: "off"
+        run: go test ./... -race -short
 
   typescript:
     name: TypeScript (gqlkit-ts)

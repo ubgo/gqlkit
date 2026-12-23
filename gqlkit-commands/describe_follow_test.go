@@ -229,6 +229,7 @@ func fromText(line string) []attempt {
 // wrote `--replace merge` sent "replace"), an Invert flag with its
 // argument's default, and left schema defaults out of help and llms.txt.
 func TestDescriptionsFollowedLiterally(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	for _, k := range followKinds {
 		t.Run(k.name, func(t *testing.T) {

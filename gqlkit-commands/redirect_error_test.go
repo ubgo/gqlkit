@@ -22,6 +22,7 @@ import (
 // Location, and shows nothing of the Location but a host: its path, query
 // and user info may hold a key.
 func TestFailedRedirectNamesTheTrueReason(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	const s = "Zq9Kx7mPw_v2"
 	const notAURL = "it is not a URL"

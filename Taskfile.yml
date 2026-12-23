@@ -209,7 +209,8 @@ tasks:
 
   commands:test:runner:
     cmds:
-      - cd gqlkit-commands && GOWORK=off go test -count=1 -p 2 -race ./...
+      - cd gqlkit-commands && GOWORK=off go test -count=1 -p 2 ./...
+      - cd gqlkit-commands && GOWORK=off go test -count=1 -p 2 -race -short ./...
 
   commands:test:example:
     cmds:
@@ -478,7 +479,7 @@ tasks:
 
   # Twin of check that does the work; hidden (no desc) and not internal, for
   # the same testlock reason as examples:test:run. The Go tests mirror the
-  # test workflow exactly (GOWORK=off, -race), so a green `task check` means
+  # test workflow exactly (GOWORK=off, -race where it does), so a green `task check` means
   # a manual CI run would be green too. examples:test needs mockapi running.
   check:run:
     cmds:
@@ -487,7 +488,8 @@ tasks:
       - cd gqlkit && GOWORK=off go test ./... -race -cover
       - cd gqlkit-sdl && GOWORK=off go test ./... -race -cover
       - cd mockapi && go test ./... -race
-      - cd gqlkit-commands && GOWORK=off go test ./... -race -cover
+      - cd gqlkit-commands && GOWORK=off go test ./... -cover
+      - cd gqlkit-commands && GOWORK=off go test ./... -race -short
       - cd examples/commands/acme && GOWORK=off go test -count=1 ./...
       - cd examples/commands/custom && GOWORK=off go test -count=1 ./...
       - cd examples/commands/output && GOWORK=off go test -count=1 ./...

@@ -75,6 +75,7 @@ func orderOf(s string) string {
 // command name, which the scrub used to keep; only "usage: command" may
 // name it then (an unknown command word that is no other value).
 func TestErrorLinesNeverRepeatAValue(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	errorLineSweep(t, echoSentinel)
 	errorLineSweep(t, "zq9-sentinel-x")

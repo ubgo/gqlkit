@@ -81,6 +81,7 @@ func leakList(t *testing.T) []byte {
 // of a call's *Result, with and without --show-secrets. stderr never holds
 // a sentinel.
 func TestNoAnswerValueInAnError(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	list := leakList(t)
 	commands := [][]string{

@@ -138,6 +138,7 @@ func givenCases(dir string) []givenCase {
 // is hidden, and no lookup is sent for it. With nothing given the
 // argument is filled as before.
 func TestGivenValueWinsOverItsSource(t *testing.T) {
+	matrix(t)
 	t.Parallel()
 	sources := []string{"value default", "value app", "value fallback", "lookup", "hook default"}
 	for _, tc := range givenCases(t.TempDir()) {
