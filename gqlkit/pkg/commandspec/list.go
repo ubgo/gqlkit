@@ -6,6 +6,7 @@
 package commandspec
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -282,6 +283,29 @@ func MatchLabel(a *Arg) string {
 		return "--" + a.Flag
 	}
 	return a.Name
+}
+
+// PageSizeArg is the page-size argument the runner's --limit fills
+// (Arg.Global), or nil.
+func (c *Command) PageSizeArg() *Arg {
+	for _, a := range c.Args {
+		if a.Global == FlagLimit {
+			return a
+		}
+	}
+	return nil
+}
+
+// PageSizeHelp is the help of the runner's --limit where it fills a paged
+// command's page-size argument (PageSizeArg): one flag, the page size and
+// the stop, with the argument's name, default and own text, in help,
+// describe and llms.txt alike.
+func PageSizeHelp(a *Arg) string {
+	s := "page size and stop: API argument " + a.Name
+	if a.Default != nil {
+		s += fmt.Sprintf(", default %v", a.Default)
+	}
+	return s + docSuffix(a.Doc)
 }
 
 // MatchArg is the argument a confirmation with Match asks to be typed

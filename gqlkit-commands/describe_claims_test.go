@@ -22,26 +22,51 @@ type Query {
 }
 `
 
-// describe --json describes a page-size argument the runner's --limit
-// fills with the runner's text, as help and llms.txt do. v0.1.2 gave the
-// API's ("How many rows the page holds") while help said "stop after N
-// items".
-func TestDescribeLimitUsesTheRunnersText(t *testing.T) {
+// TestPageSizeLimitDescribed (B10): where the runner's --limit fills a
+// paged command's page-size argument, help, describe --json and llms.txt
+// say it is the page size and the stop, with the API argument's name,
+// default and own text, and llms.txt lists it among the command's flags
+// as describe does. v0.1.2 gave only the API's text in describe while
+// help said "stop after N items"; then all three said only "stop after N
+// items", so nobody could tell why a plain run stopped at the API's
+// default page of 20.
+func TestPageSizeLimitDescribed(t *testing.T) {
 	t.Parallel()
-	list := genList(t, rowsSDL, commandgen.Hook(func(m *commandgen.Model) error {
-		m.App.Name = "acme"
-		return m.Page(m.Field("rows"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"})
-	}))
-	e := newEnv(t, list)
-	r := e.run("", "describe", "row", "list", "--json")
-	if r.code != 0 {
-		t.Fatalf("describe: exit %d %s", r.code, r.stderr)
-	}
-	if strings.Contains(r.stdout, "How many rows the page holds") || !strings.Contains(r.stdout, `"doc":"stop after N items"`) {
-		t.Errorf("describe --json describes --limit with the API's text:\n%s", r.stdout)
-	}
-	if h := e.run("", "row", "list", "--help"); !strings.Contains(h.stdout, "stop after N items") {
-		t.Errorf("help of --limit:\n%s", h.stdout)
+	for _, tc := range []struct {
+		name, sdl, want string
+		flags           map[string]FlagName
+		cfg             map[string]commandspec.FlagSetting
+		flag            string
+	}{
+		{"no default", rowsSDL, "page size and stop: API argument limit: How many rows the page holds: 1 to 200.", nil, nil, "--limit"},
+		{"default", strings.Replace(rowsSDL, "limit: Int", "limit: Int = 20", 1), "page size and stop: API argument limit, default 20: How many rows the page holds: 1 to 200.", nil, nil, "--limit"},
+		{"renamed", rowsSDL, "page size and stop: API argument limit: How many rows the page holds: 1 to 200.", map[string]FlagName{commandspec.FlagLimit: {Name: "max"}}, map[string]commandspec.FlagSetting{commandspec.FlagLimit: {Name: "max"}}, "--max"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			list := genListWith(t, tc.sdl, commandgen.Config{Flags: tc.cfg, Naming: commandgen.Naming{Command: commandgen.GroupVerb()}}, commandgen.Hook(func(m *commandgen.Model) error {
+				m.App.Name = "acme"
+				return m.Page(m.Field("rows"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"})
+			}))
+			e := newEnv(t, list)
+			e.flags = tc.flags
+			r := e.run("", "describe", "row", "list", "--json")
+			if r.code != 0 {
+				t.Fatalf("describe: exit %d %s", r.code, r.stderr)
+			}
+			if !strings.Contains(r.stdout, `"doc":"`+tc.want+`"`) {
+				t.Errorf("describe --json does not describe %s as %q:\n%s", tc.flag, tc.want, r.stdout)
+			}
+			if h := e.run("", "row", "list", "--help"); !strings.Contains(h.stdout, tc.want) {
+				t.Errorf("help of %s does not say %q:\n%s", tc.flag, tc.want, h.stdout)
+			}
+			page := llmsSection(e.run("", "describe", "--llms").stdout, "acme", "row list")
+			for _, w := range []string{"- `" + tc.flag + "` int, " + tc.want, tc.flag + " N is the page size and stops after N items"} {
+				if !strings.Contains(page, w) {
+					t.Errorf("llms.txt section does not say %q:\n%s", w, page)
+				}
+			}
+		})
 	}
 }
 

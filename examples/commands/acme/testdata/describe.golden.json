@@ -648,7 +648,7 @@
           "type": "Int",
           "kind": "int",
           "default": 10,
-          "doc": "stop after N items"
+          "doc": "page size and stop: API argument pagination.limit, default 10"
         },
         {
           "flag": "offset",

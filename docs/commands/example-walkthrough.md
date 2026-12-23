@@ -137,7 +137,7 @@ Flags:
   -h, --help                     help for list
       --jq string                jq expression over the answer
       --json                     compact JSON (same as -o json)
-      --limit int                stop after N items
+      --limit int                page size and stop: API argument pagination.limit, default 10
       --min-priority int         
       --no-headers               tables without a header row
       --offset int               
@@ -151,7 +151,7 @@ Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)
 ```
 
-`pagination.limit` is the page size, so `--limit` fills it. On `todo page` (not paged) the same field is the API's own `--limit`.
+`--limit` fills `pagination.limit`. On `todo page` (not paged) the same field is the API's own `--limit`.
 
 An enum argument lists its choices in help (`--role string   (one of ADMIN|USER|GUEST)`). `--all` and `--limit` are only on paged commands, `--yes` on commands that confirm, `--show-secrets` where the answer has secret fields, `--select` where the answer has fields and `--no-headers` where a table of rows is possible (`ping` has neither). Every help page is pinned in [`testdata/help/`](../../examples/commands/acme/testdata/help).
 

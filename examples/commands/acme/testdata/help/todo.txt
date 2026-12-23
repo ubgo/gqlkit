@@ -22,7 +22,7 @@ Flags:
   -h, --help                     help for todo
       --jq string                jq expression over the answer
       --json                     compact JSON (same as -o json)
-      --limit int                stop after N items
+      --limit int                page size and stop: API argument pagination.limit, default 10
       --min-priority int         
       --no-headers               tables without a header row
       --offset int               

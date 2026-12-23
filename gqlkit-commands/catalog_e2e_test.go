@@ -523,7 +523,7 @@ func TestCatalogAPIArgumentsKeepTheirNames(t *testing.T) {
 		{[]string{"product", "export"}, "--all", "Include archived products."},
 		{[]string{"document", "render"}, "--output", "Format the server renders: html or text."},
 		{[]string{"refund", "approve"}, "--yes", "Acknowledge the refund policy."},
-		{[]string{"customer", "list"}, "--limit", "stop after N items"},
+		{[]string{"customer", "list"}, "--limit", "page size and stop: API argument limit"},
 	} {
 		r := runBin(t, list, srv.url, append(tc.cmd, "--help")...)
 		if n := strings.Count(r.stdout, tc.flag+" "); n != 1 || !strings.Contains(r.stdout, tc.doc) {

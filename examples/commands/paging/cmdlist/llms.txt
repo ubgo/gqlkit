@@ -38,9 +38,10 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 
 Activity in cursor pages; this fake server repeats a cursor on page 2.
 
+- `--limit` int, page size and stop: API argument limit
 - `--after` string
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 ### `shop collection list`
 
@@ -55,9 +56,10 @@ Paged: --all follows every page, --limit N stops after N items.
 
 Customers in cursor pages.
 
+- `--limit` int, page size and stop: API argument limit
 - `--after` string
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 ### `shop event list`
 
@@ -79,9 +81,10 @@ The three featured products: a Relay connection that is never long.
 
 Invoices in offset pages; this fake server fails one invoice on page 2.
 
+- `--limit` int, page size and stop: API argument limit
 - `--offset` int
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 ### `shop log list`
 
@@ -96,9 +99,10 @@ Paged: --all follows every page, --limit N stops after N items.
 
 Orders in offset pages.
 
+- `--limit` int, page size and stop: API argument limit
 - `--offset` int
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 ### `shop product list`
 

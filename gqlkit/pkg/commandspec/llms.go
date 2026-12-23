@@ -205,6 +205,10 @@ func (p *llmsPage) commandFlags(c *Command) []string {
 		if a.Positional > 0 || a.Flag != "" && !a.HiddenFlag {
 			out = append(out, argDoc(p.l, a))
 		}
+		if name, _, on := FlagFor(p.o.Flags, a.Global); a.Global == FlagLimit && on {
+			// The runner's --limit is this argument: described like describe.
+			out = append(out, fmt.Sprintf("`--%s` %s, %s", name, a.Kind, PageSizeHelp(a)))
+		}
 	}
 	if c.Custom != nil {
 		for _, name := range slices.Sorted(maps.Keys(c.Custom.Flags)) {
@@ -274,7 +278,9 @@ func (p *llmsPage) runnerFlags(c *Command) {
 	if all := here(FlagAll); all != "" {
 		paged = append(paged, all+" follows every page")
 	}
-	if limit := here(FlagLimit); limit != "" {
+	if limit := here(FlagLimit); limit != "" && c.PageSizeArg() != nil {
+		paged = append(paged, limit+" N is the page size and stops after N items")
+	} else if limit != "" {
 		paged = append(paged, limit+" N stops after N items")
 	}
 	if len(paged) > 0 {

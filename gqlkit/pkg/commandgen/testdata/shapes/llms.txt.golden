@@ -42,9 +42,10 @@ List gadgets
 
 List gadget results
 
+- `--limit` int, page size and stop: API argument limit
 - `--cursor` string
 
-Paged: --all follows every page, --limit N stops after N items.
+Paged: --all follows every page, --limit N is the page size and stops after N items.
 
 ### `shapes named list`
 

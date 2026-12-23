@@ -446,7 +446,7 @@ Argument names may be input-object fields (`pagination.limit`). An argument name
 
 ## Arguments named like the runner's flags
 
-The API's own arguments keep their flag names; the runner's becomes `--cli-<name>` where needed (a `searchProducts(limit: Int)` price cap keeps `--limit`, and the runner's stop is `--cli-limit`), as in [translation flags](flags.md#the-apis-own-arguments-keep-their-names). When a paged command's page-size argument's flag is `--limit` (`customer list`, `order list`), `--limit` is that argument: one flag, which sets the page size and the stop.
+The API's own arguments keep their flag names; the runner's becomes `--cli-<name>` where needed (a `searchProducts(limit: Int)` price cap keeps `--limit`, and the runner's stop is `--cli-limit`), as in [translation flags](flags.md#the-apis-own-arguments-keep-their-names). When a paged command's page-size argument's flag is `--limit` (`customer list`, `order list`), `--limit` is that argument, the page size and the stop; help, `describe` and `llms.txt` say so with its name, default and text.
 
 ## Pitfalls
 
