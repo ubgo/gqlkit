@@ -405,7 +405,7 @@ func transportFailure(err error) error {
 // the known kinds is foreign.
 func netText(err error) text {
 	var number syscall.Errno
-	switch e := err.(type) {
+	switch e := err.(type) { //nolint:errorlint // each layer is said on its own; a wrapped one is foreign text
 	case *url.Error:
 		u, perr := url.Parse(e.URL)
 		if perr != nil || u.Host == "" {

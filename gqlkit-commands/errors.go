@@ -421,7 +421,7 @@ type ownText interface {
 // reason, a transport failure), foreign around it. So an app's or a
 // library's words wrapped around a runner error stay foreign.
 func errorText(err error) text {
-	inner, said := runnerText(err)
+	said, inner := runnerText(err)
 	if inner == nil {
 		return theirs(err.Error())
 	}
@@ -440,28 +440,28 @@ func errorText(err error) text {
 
 // runnerText finds the first error of err's chain the runner wrote and
 // its text in parts; nil when there is none.
-func runnerText(err error) (error, text) {
+func runnerText(err error) (said text, inner error) {
 	var written ownText
 	if errors.As(err, &written) {
-		return written, written.ownText()
+		return written.ownText(), written
 	}
 	var reason *output.Reason
 	if errors.As(err, &reason) {
-		said := own(reason.Text)
+		said = own(reason.Text)
 		if reason.Err != nil {
 			said = own(reason.Text + ": ").then(errorText(reason.Err))
 		}
-		return reason, said
+		return said, reason
 	}
 	var je *jqx.Error
 	if errors.As(err, &je) {
-		return je, text{format: "jq: %s", parts: []part{jqReason(je)}}
+		return text{format: "jq: %s", parts: []part{jqReason(je)}}, je
 	}
 	var ue *url.Error
 	if errors.As(err, &ue) {
-		return ue, netText(ue)
+		return netText(ue), ue
 	}
-	return nil, text{}
+	return text{}, nil
 }
 
 // writeErrorLine writes the error line: a short human line first when
@@ -504,7 +504,7 @@ func interrupted() *Error {
 // underPrefix is err under a code and exit of the runner's, with the
 // runner's prefix before its message.
 func underPrefix(code string, exit int, prefix specText, err error) *Error {
-	said := text{}
+	var said text
 	var e *Error
 	switch {
 	case !errors.As(err, &e):

@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -46,7 +47,7 @@ func TestSeveralYAMLValuesAreSeveralDocuments(t *testing.T) {
 		for {
 			var v any
 			err := d.Decode(&v)
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				break
 			}
 			if err != nil {

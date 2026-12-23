@@ -215,8 +215,7 @@ func plainForms(d *plain) (words, letters *plain) {
 	words = &plain{text: make([]byte, 0, n), at: make([]span, 0, n)}
 	letters = &plain{text: make([]byte, 0, n), at: make([]span, 0, n)}
 	for i := 0; i < n; {
-		c, size := d.text[i], 1
-		if c < utf8.RuneSelf {
+		if c := d.text[i]; c < utf8.RuneSelf {
 			switch {
 			case c <= ' ' || c == 0x7F || strings.IndexByte("\"'`\\", c) >= 0:
 			case c == '-':
@@ -241,7 +240,7 @@ func plainForms(d *plain) (words, letters *plain) {
 		at := span{d.at[i].from, d.at[i+size-1].to}
 		switch {
 		case r == utf8.RuneError:
-			words.add(c, at) // no text; compared as it is
+			words.add(d.text[i], at) // no text; compared as it is
 		case unicode.IsSpace(r) || unicode.IsControl(r):
 		default:
 			for _, b := range utf8.AppendRune(nil, unicode.ToLower(unicode.ToUpper(r))) {

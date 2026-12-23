@@ -311,15 +311,9 @@ func (a *App) Run(args []string) int {
 		root.InitDefaultCompletionCmd(args...)
 		inv.mountEverywhere(root)
 	}
-	if len(args) > 0 && (args[0] == cobra.ShellCompRequestCmd || args[0] == cobra.ShellCompNoDescRequestCmd) {
-		for _, register := range inv.completions {
-			register()
-		}
-		inv.completions = nil
-		inv.noFileCompletion(root)
-		for _, o := range inv.onces {
-			o.parsedAgain = true
-		}
+	completing := completionRequest(args)
+	if completing {
+		inv.prepareCompletion(root)
 	}
 	refuseUnknownHelp(root)
 	// cobra adds its completion command when it runs; added here, it and
@@ -335,11 +329,8 @@ func (a *App) Run(args []string) int {
 	started := false
 	markStarted(root, &started)
 	defer catchSigpipe()()
-	if len(args) > 1 && (args[0] == cobra.ShellCompRequestCmd || args[0] == cobra.ShellCompNoDescRequestCmd) {
-		if cmd, err := completionRefusal(root, args[1:]); err != nil {
-			inv.completionFailed(cmd, err)
-			return commandspec.ExitOK
-		}
+	if completing && inv.refuseCompletion(root, args[1:]) {
+		return commandspec.ExitOK
 	}
 	cmd, err := inv.runRoot(ctx, root, args)
 	if err == nil || a.pipe.closed {

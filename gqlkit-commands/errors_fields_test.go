@@ -83,8 +83,7 @@ func leakFieldsList(t *testing.T) []byte {
 		m.Field("seal").Arg("token").Secret = true
 		m.Field("link").Whole("input").Secret = true
 		m.Add(&commandspec.Command{Name: "probe", Kind: commandspec.KindCustom, Summary: "Probe", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{
-			"secret-stdin": {Type: commandspec.CustomFlagBool, Doc: "read the secret from stdin"},
-		}}})
+			"secret-stdin": {Type: commandspec.CustomFlagBool, Doc: "read the secret from stdin"}}}})
 		return do(m.Rename("connect", "connect"), m.Rename("link", "link"), m.Rename("seal", "seal"))
 	})...)
 }
