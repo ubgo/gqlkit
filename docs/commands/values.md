@@ -105,9 +105,9 @@ func appValue(getenv func(string) string) commands.ValueFunc {
 
 ```text
 $ widgets widget paint w2 blue -n
-{"lookups":[{"document":"query { currentAccessKey { workspaceId } }","fallback":"workspaceId"},{"document":"query { me { id } }","value":"me"}],"operation":"paintWidget","kind":"mutation","document":"mutation($workspaceId: ID!, $id: ID!, $color: String!, $paintedBy: ID!) { paintWidget(workspaceId: $workspaceId, id: $id, color: $color, paintedBy: $paintedBy) { id name color paintedBy } }","variables":{"color":"blue","id":"w2","paintedBy":"$lookup:me","workspaceId":"$fallback:workspaceId"}}
+{"lookups":[{"document":"query { me { id } }","value":"me"},{"document":"query { currentAccessKey { workspaceId } }","fallback":"workspaceId"}],"operation":"paintWidget","kind":"mutation","document":"mutation($workspaceId: ID!, $id: ID!, $color: String!, $paintedBy: ID!) { paintWidget(workspaceId: $workspaceId, id: $id, color: $color, paintedBy: $paintedBy) { id name color paintedBy } }","variables":{"color":"blue","id":"w2","paintedBy":"$lookup:me","workspaceId":"$fallback:workspaceId"}}
 ```
-<!-- /ds:block hash=73549d -->
+<!-- /ds:block hash=33a776 -->
 
 ### Step 3 — Read a value and its source in Go
 
@@ -222,7 +222,7 @@ The last run sends no lookup: the id was given. That holds for every kind of arg
 | value | its flag | the app's `Options.Value` | `Default` | `Fallback` query | missing and required: exit 2 |
 | argument | what the person gives: its word, its flag (a `HiddenFlag` one included), a secret's `--<flag>-stdin`, a field the object's JSON holds (`null` too), or a `Ctx.Call` variable | a value or a list lookup (`Source`) | a hook's `Default` | the schema's default (not sent) | missing and required: exit 2 |
 
-The output format has its own order, in [Output and secrets](output.md). A generated command runs in this order: parse flags, resolve values, run lookups (cached per run), build variables, read secret and file arguments, ask for confirmation, run before hooks, `Send`, run after hooks, map errors, mask secrets, apply `--jq`, write the format.
+The output format has its own order, in [Output and secrets](output.md). A generated command runs in this order: check all it is given, prompt for a secret, ask `Options.Value`, run lookups (cached per run), ask for confirmation, run before hooks, `Send`, run after hooks, map errors, mask secrets, apply `--jq`, write the format.
 
 ## Try it
 

@@ -181,7 +181,7 @@ func (w *typeWalk) nullText() specText {
 // takes none or lacks a required field, naming the flag that gives it: the
 // field's own where it has one (for a null, where that flag gave it, in
 // flagged), else the argument's.
-func checkWalk(c *commandspec.Command, a *commandspec.Arg, w *typeWalk, flagged map[*commandspec.Arg]bool) error {
+func (inv *invocation) checkWalk(c *commandspec.Command, a *commandspec.Arg, w *typeWalk, flagged map[*commandspec.Arg]bool) error {
 	flagOf := func(field string) *commandspec.Arg {
 		i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool {
 			return f.Var == a.Var && f.Field == field && field != "" && f.Flag != ""
@@ -192,7 +192,7 @@ func checkWalk(c *commandspec.Command, a *commandspec.Arg, w *typeWalk, flagged 
 		return c.Args[i]
 	}
 	if len(w.nulls) > 0 {
-		give := specText(argLabel(a))
+		give := inv.labelOf(a)
 		if f := flagOf(w.nulls[0].field); f != nil && flagged[f] {
 			give = specText(argLabel(f))
 		}
@@ -211,7 +211,7 @@ func checkWalk(c *commandspec.Command, a *commandspec.Arg, w *typeWalk, flagged 
 	if len(at) > 1 {
 		it = "them"
 	}
-	return usage("%s: needs %s: give %s in %s", specText(c.Name), joinedTexts(at, ", "), it, joinedTexts(append(labels, specText(argLabel(a))), " or "))
+	return usage("%s: needs %s: give %s in %s", specText(c.Name), joinedTexts(at, ", "), it, joinedTexts(append(labels, inv.labelOf(a)), " or "))
 }
 
 // missingAt names the missing fields, sorted by field, a list's by item.

@@ -150,7 +150,8 @@ type admitted struct {
 // own Positional words), the variables (the input stage: kinds, one way
 // per argument, required ones), --select, paging, the output format the
 // answer must fill (not for a replaced command, whose handler prints its
-// own value) and the confirmation.
+// own value) and the confirmation. All but the last run before anything is
+// looked up (gatherInTurns).
 func (inv *invocation) admitGenerated(cc *cobra.Command, c *commandspec.Command, words []string, replaced bool) (*admitted, error) {
 	positional := positionals(c)
 	own := 0
@@ -167,23 +168,25 @@ func (inv *invocation) admitGenerated(cc *cobra.Command, c *commandspec.Command,
 	if len(gen) > len(positional) && (len(positional) == 0 || !positional[len(positional)-1].Variadic) {
 		gen = gen[:len(positional)]
 	}
-	cl, err := inv.prepare(cc, c, gen)
+	p := &admitted{c: c, words: inv.positionalWords(cc, c, words)}
+	doc := ""
+	cl, err := inv.buildVars(cc, c, gen, nil, nil, func() (err error) {
+		if doc, err = inv.document(c); err != nil {
+			return err
+		}
+		if p.paged, err = inv.pages(c); err != nil || replaced {
+			return err
+		}
+		if p.out, err = inv.stageFor(c, c.List || p.paged); err != nil {
+			return err
+		}
+		return p.out.beforeSend(doc)
+	})
 	if err != nil {
 		return nil, err
 	}
-	p := &admitted{c: c, cl: cl, vars: output.Clone(cl.vars).(map[string]any), words: inv.positionalWords(cc, c, words)}
-	if p.paged, err = inv.pages(c, cl); err != nil {
-		return nil, err
-	}
-	if !replaced {
-		if p.out, err = inv.stageFor(c, c.List || p.paged); err != nil {
-			return nil, err
-		}
-		if err := p.out.beforeSend(cl.doc); err != nil {
-			return nil, err
-		}
-	}
-	return p, inv.confirm(c, cl)
+	p.cl, p.vars = cl.asks(c, doc), output.Clone(cl.vars).(map[string]any)
+	return p, inv.confirm(c, p.cl)
 }
 
 // sendGenerated sends an admitted run. With --dry-run it prints the
@@ -205,7 +208,7 @@ func (inv *invocation) sendGenerated(p *admitted, mayStream bool) (*Result, erro
 // follows the pages until N items as --all --limit N does (its pages never
 // ask for more than N). --all on a command that is not paged is a usage
 // error.
-func (inv *invocation) pages(c *commandspec.Command, _ *call) (bool, error) {
+func (inv *invocation) pages(c *commandspec.Command) (bool, error) {
 	if inv.g.all {
 		if c.Paging == nil {
 			return false, usage("%s is not paged; %s applies to paged list commands", specText(c.Name), specText(inv.flagName(commandspec.FlagAll)))
@@ -264,20 +267,6 @@ func (inv *invocation) callResult(c *commandspec.Command, cl *call) (*Result, er
 func foundNothing(c *commandspec.Command) bool {
 	return commandspec.CommandKind(c) == commandspec.KindQuery && !c.List && c.Paging == nil &&
 		c.SelectPlaceholder != "" && !strings.HasSuffix(c.Returns, "!")
-}
-
-// prepare builds the call of a generated command: the document (with
-// --select applied) and the variables.
-func (inv *invocation) prepare(cc *cobra.Command, c *commandspec.Command, args []string) (*call, error) {
-	cl, err := inv.buildVars(cc, c, args, nil, nil)
-	if err != nil {
-		return nil, err
-	}
-	doc, err := inv.document(c)
-	if err != nil {
-		return nil, err
-	}
-	return cl.asks(c, doc), nil
 }
 
 // asks gives the call of a generated command its document. The types below

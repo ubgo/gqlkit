@@ -32,6 +32,8 @@ import (
 //     every depth (admitInputs), every input-object field as its flag
 //     would be, required arguments and fields at every depth, null where
 //     the type takes none, and a page size below 1.
+//     It runs before anything is looked up, and again on what a lookup
+//     adds (gatherInTurns, turns.go).
 //   - admitTyped (instage_walk.go) is the one walk of a value over its
 //     GraphQL type, for an argument, an input object's field and an api
 //     graphql variable alike: list levels, input objects, null, required
@@ -177,7 +179,7 @@ func admitSecret(a *commandspec.Arg, s string, way inWay, label specText) (any, 
 	if err != nil {
 		return nil, secretNotJSON(label)
 	}
-	if err := objectOnly(a, v); err != nil {
+	if err := objectOnly(a, v, label); err != nil {
 		return nil, err
 	}
 	return v, nil
@@ -308,7 +310,7 @@ func (inv *invocation) admitWord(a *commandspec.Arg, s string, label specText) (
 		if err != nil {
 			return nil, notJSON(label, err)
 		}
-		if err := objectOnly(a, v); err != nil {
+		if err := objectOnly(a, v, label); err != nil {
 			return nil, err
 		}
 		return v, nil
@@ -365,11 +367,11 @@ func notAChoice(label specText, choices []string) error {
 
 // objectOnly refuses an input object's JSON that is not an object (null
 // is the object left out).
-func objectOnly(a *commandspec.Arg, v any) error {
+func objectOnly(a *commandspec.Arg, v any, label specText) error {
 	if _, ok := v.(map[string]any); ok || v == nil || a.Kind != commandspec.ArgObject {
 		return nil
 	}
-	return usage("%s takes a JSON object", specText(argLabel(a)))
+	return usage("%s takes a JSON object", label)
 }
 
 // clock is a call's one "now" (buildVars reads it): an age means the same

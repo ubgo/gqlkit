@@ -129,9 +129,9 @@ mayTop(in: Top): Boolean mustTop(in: Top!): Boolean presetTop(in: Top! = {req: {
 						args = append(args, trigger)
 					}
 					for _, f := range need {
-						switch {
-						case f == without:
-						case f == "in-json": // "this flag or its field flags"
+						switch f {
+						case without:
+						case "in-json": // "this flag or its field flags"
 							args = append(args, "--in-json={}")
 						default:
 							args = append(args, "--"+f+"=1")

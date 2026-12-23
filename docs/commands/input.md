@@ -1,6 +1,6 @@
 # How a command reads its input
 
-What a generated command does with the words, flags, files and JSON it is given. A value is read by one set of rules whichever way it comes in: a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`, a default the app's hook sets. A value the rules refuse ends the run with exit 2 before anything is sent, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
+What a generated command does with the words, flags, files and JSON it is given. A value is read by one set of rules whichever way it comes in: a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`, a default the app's hook sets. A value the rules refuse ends the run with exit 2 before anything is sent, lookups included, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
 
 ## Contents
 

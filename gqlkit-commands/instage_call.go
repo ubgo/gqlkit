@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // The input stage's checks of a whole call (see instage.go for the
@@ -44,7 +45,7 @@ func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any, fl
 	}
 	for _, a := range c.Args {
 		if w := walks[a]; w != nil {
-			if err := checkWalk(c, a, w, flagged); err != nil {
+			if err := inv.checkWalk(c, a, w, flagged); err != nil {
 				return err
 			}
 		}
@@ -52,7 +53,7 @@ func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any, fl
 	if err := checkFieldsOfSentObjects(c, vars); err != nil {
 		return err
 	}
-	return checkPageSize(c, vars)
+	return inv.checkPageSize(c, vars)
 }
 
 // admitInputs checks every input object the call sends, whichever way it
@@ -81,6 +82,29 @@ func (inv *invocation) admitInputs(c *commandspec.Command, vars map[string]any) 
 		vars[a.Var], walks[a] = n, w
 	}
 	return walks, nil
+}
+
+// labelOf is argLabel of an argument in this run: one that a named value
+// fills is called by the value's flag where that gave it.
+func (inv *invocation) labelOf(a *commandspec.Arg) specText {
+	if a.Source != nil && a.Source.Value != "" {
+		if v := inv.list.Values[a.Source.Value]; v != nil && v.Flag != nil && *v.Flag != "" && inv.flags.Changed(*v.Flag) {
+			return "--" + specText(*v.Flag)
+		}
+	}
+	return specText(argLabel(a))
+}
+
+// admitLookupVar reads a value as the variable of a lookup's document it
+// fills: one of a built-in type by the rules of a flag of that type, any
+// other as its text.
+func (inv *invocation) admitLookupVar(vd *ast.VariableDefinition, rv resolvedValue) (any, error) {
+	kind, builtin := varKinds[vd.Type.Name()]
+	if rv.pending || !builtin || vd.Type.Elem != nil {
+		return rv.v, nil
+	}
+	a := &commandspec.Arg{Name: vd.Variable, Type: vd.Type.String(), Kind: kind, Required: vd.Type.NonNull, Source: &commandspec.ArgSource{Value: vd.Variable}}
+	return inv.admit(a, inValue{way: inText, words: []string{rv.v}, label: inv.labelOf(a)})
 }
 
 // admitArgv refuses a secret argument, or the JSON of an object that
@@ -199,7 +223,7 @@ func hasWhole(c *commandspec.Command, f *commandspec.Arg) bool {
 // otherwise replace it silently, and one page would send it as given. A
 // page-size argument --limit fills is checked too: Call vars may give it.
 // The generator's default, sent as it is, is not the person's.
-func checkPageSize(c *commandspec.Command, vars map[string]any) error {
+func (inv *invocation) checkPageSize(c *commandspec.Command, vars map[string]any) error {
 	if c.Paging == nil {
 		return nil
 	}
@@ -216,7 +240,7 @@ func checkPageSize(c *commandspec.Command, vars map[string]any) error {
 		return nil
 	}
 	if isInt && !pageSizeOK(n) {
-		return usage("%s takes %s (the page size)", specText(argLabel(a)), specText(pageSizeNoun))
+		return usage("%s takes %s (the page size)", inv.labelOf(a), specText(pageSizeNoun))
 	}
 	return nil
 }
