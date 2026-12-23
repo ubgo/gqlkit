@@ -32,7 +32,7 @@ Snippets are from [`examples/commands/custom`](../../examples/commands/custom) (
 
 ### Step 1 — Mount the list under your root command
 
-The app builds its own cobra root (its flags, sign-in and `version` commands stay its own), mounts the list with `commands.MustMount` and registers its Go code by the names the list declares:
+The app keeps its own cobra root, flags, sign-in and `version` commands, mounts the list with `commands.MustMount` and registers its Go code by the names the list declares:
 
 <!-- ds:block id=custom-newapp-kjz3yan4 -->
 **newApp** · [`examples/commands/custom/main.go:45-68`](../../examples/commands/custom/main.go#L45-L68)
@@ -167,7 +167,7 @@ exit 5
 ```
 <!-- /ds:block hash=e112d8 -->
 
-`exec` runs another program with the workspace and project in its environment, and hands back the program's exit code with `commands.PassExit`. Pass `c.Context` where a `context.Context` is needed: it is cancelled on Ctrl-C.
+`exec` runs another program with the workspace and project in its environment, and hands back the program's exit code with `commands.PassExit`.
 
 <!-- ds:block id=custom-execprogram-une5amye -->
 **execProgram** · [`examples/commands/custom/handlers.go:153-172`](../../examples/commands/custom/handlers.go#L153-L172)
@@ -524,7 +524,7 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `commands.PassExit(err)` | Pass a child's `*exec.ExitError` exit code on silently (128+n for signal n); `nil` and other errors pass through. |
 | `commands.SilentExit(code)` | End silently with `code`. |
 
-Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a name your code got wrong (`c.Call` of an unknown command or argument, a value) is exit 1 (`internal`), as is a panic (no stack shown). Return `c.Call` and `c.Query` errors unchanged: they keep their exit.
+Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a name your code got wrong (`c.Call` of an unknown command or argument, a value) is exit 1 (`internal`), as is a panic (no stack shown). A nil pointer returned as an `error` is no error. Return `c.Call` and `c.Query` errors unchanged: they keep their exit.
 
 <!-- ds:block id=custom-out-exec-missing-9wrmqp9y title="output" -->
 **output** · [`examples/commands/custom/tryit/exec-missing.txt:1-3`](../../examples/commands/custom/tryit/exec-missing.txt#L1-L3)
@@ -615,7 +615,7 @@ gqlkit-commands: widget list: translation flag --jq clashes with a flag of the a
 
 Two things can drift: the Go registrations against the list, and the generated code against the schema and `gen/main.go`.
 
-`app.Run` first compares the custom commands, wrappers, hooks and `go` formats the list declares with what Go registered; a difference ends every run with exit 1 (`internal`). `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and runs the generator's list checks (jq paths, templates, globs); [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
+`app.Run` first compares the custom commands, wrappers, hooks and `go` formats the list declares with what Go registered; a difference, or a nil function, ends every run with exit 1 (`internal`). `app.Check()` returns the same comparison as an error (`declared but not registered: [add whereami]`), and runs the generator's list checks (jq paths, templates, globs); [`main_test.go`](../../examples/commands/custom/main_test.go) calls it in `TestRegistrations`.
 
 [`gen/main_test.go`](../../examples/commands/custom/gen/main_test.go) runs `commandgen.Build` with the same settings: the files must match the committed ones, and the compiled `List()` the model the hooks built (`commandspec.Equal` compares Go functions (a column's `Func`) by identity).
 
@@ -648,7 +648,7 @@ func (s *session) run(c call) result {
 ```
 <!-- /ds:block hash=0e580b -->
 
-With every stream a terminal and `stdin` set to `"the-new-key-1234567\ny\n"`, `rotate-key` prompts for both on stderr (`TestPromptsOnATerminal`); with a fixed `Now`, `rotatedAt` is the same on every run.
+With every stream a terminal and `stdin` set to `"the-new-key-1234567\ny\n"`, `rotate-key` prompts for both on stderr (`TestPromptsOnATerminal`); a fixed `Now` fixes `rotatedAt`.
 
 ## Try it
 

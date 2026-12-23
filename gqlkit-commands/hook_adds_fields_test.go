@@ -3,6 +3,7 @@ package commands
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"strings"
 	"testing"
 
@@ -46,7 +47,7 @@ func TestAfterHookKeepsTheFormatCheck(t *testing.T) {
 						sent++
 						return &Response{Data: picked(req.Document, json.RawMessage(w.data))}, nil
 					}})
-				a.Format("gofmt", nil)
+				a.Format("gofmt", func(io.Writer, any) error { return nil })
 				a.Handle("ask", func(*Ctx) error { return nil })
 				a.Handle("calls", func(*Ctx) error { return nil })
 				a.Hook("log", func(*HookCtx) error { return nil })

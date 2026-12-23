@@ -165,6 +165,7 @@ func Mount(root *cobra.Command, list *commandspec.List, opts Options) (*App, err
 	if opts.Send == nil {
 		return nil, errors.New(errPrefix + "Options.Send is required: the app sends every request")
 	}
+	opts.Send, opts.Value = soundSender(opts.Send), soundValue(opts.Value)
 	list = commandspec.Clone(list)
 	if list.App.Name == "" {
 		list.App.Name = root.Name()
@@ -238,19 +239,19 @@ func (a *App) Root() *cobra.Command { return a.root }
 
 // Handle registers the handler of a custom command (mode add or replace, as
 // the list declares it) by the command's name.
-func (a *App) Handle(name string, h Handler) { a.handlers[name] = h }
+func (a *App) Handle(name string, h Handler) { a.handlers[name] = soundHandler(h) }
 
 // Wrap registers a wrapper around the generated command name, declared
 // with mode "wrap".
-func (a *App) Wrap(name string, w Wrapper) { a.wrappers[name] = w }
+func (a *App) Wrap(name string, w Wrapper) { a.wrappers[name] = soundWrapper(w) }
 
 // Hook registers a hook by the name the list's Hooks settings use.
 func (a *App) Hook(name string, h Hook, opts ...HookOption) {
-	a.hooks[name] = hookReg{fn: h, secrets: slices.Contains(opts, NeedsSecrets), adds: slices.Contains(opts, AddsFields)}
+	a.hooks[name] = hookReg{fn: soundHook(h), secrets: slices.Contains(opts, NeedsSecrets), adds: slices.Contains(opts, AddsFields)}
 }
 
 // Format registers the renderer of a FormatGo output format by its Name.
-func (a *App) Format(name string, r Renderer) { a.renderers[name] = r }
+func (a *App) Format(name string, r Renderer) { a.renderers[name] = soundRenderer(r) }
 
 func isTTY(v any) bool {
 	f, ok := v.(*os.File)
@@ -336,6 +337,7 @@ func (a *App) Run(args []string) int {
 	root.SilenceErrors, root.SilenceUsage = true, true
 	root.SetArgs(args)
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error { return flagFailure(c, err) })
+	soundCommands(root)
 	started := false
 	markStarted(root, &started)
 	defer catchSigpipe()()

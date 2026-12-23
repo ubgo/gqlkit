@@ -26,6 +26,7 @@ func (o *closedOut) Write(p []byte) (int, error) {
 		return 0, io.ErrClosedPipe
 	}
 	n, err := o.w.Write(p)
+	err = appError(err)
 	switch {
 	case err == nil:
 	case readerGone(err):

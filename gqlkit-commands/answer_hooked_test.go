@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -193,7 +194,7 @@ func TestAfterHookSeesACheckedAnswer(t *testing.T) {
 				}
 				return r, nil
 			}})
-		a.Format("gofmt", nil)
+		a.Format("gofmt", func(io.Writer, any) error { return nil })
 		a.Handle("ask", func(*Ctx) error { return nil })
 		a.Handle("calls", func(*Ctx) error { return nil })
 		a.Hook("after", func(h *HookCtx) error { saw = string(h.Data); return tc.hook(h) }, AddsFields)

@@ -322,7 +322,7 @@ const signalExitBase = 128
 // shell); nil stays nil and other errors are returned as they are (a
 // program that could not start is exit 2 by the caller's choice).
 func PassExit(err error) error {
-	if err == nil {
+	if err = appError(err); err == nil {
 		return nil
 	}
 	var ee *exec.ExitError
@@ -345,6 +345,11 @@ func SilentExit(code int) error { return &exitError{code: code} }
 // typed name named back only when known.mayEcho allows it; any other (an
 // *Error the app made or changed, any other error) is foreign text.
 func (inv *invocation) errorLine(err error) (*Error, int) {
+	if err = appError(err); err == nil {
+		// Unreached: every place that takes an error of the app's asks
+		// appError itself. A run that failed never reads as done.
+		err = internal("the run failed with a nil error of the app's")
+	}
 	var ce *exitError
 	if errors.As(err, &ce) {
 		return nil, ce.code

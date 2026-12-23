@@ -39,7 +39,7 @@ func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request)
 		var refused error // what prepare said
 		opts := []graphqlclient.ClientOption{graphqlclient.WithHTTPClient(client), graphqlclient.WithRequestFunc(func(r *http.Request) error {
 			if prepare != nil {
-				refused = prepare(r)
+				refused = appError(prepare(r))
 			}
 			markRequest(r)
 			return refused
@@ -49,7 +49,7 @@ func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request)
 		case refused != nil:
 			return nil, refused
 		case res == nil:
-			return nil, transportFailure(url, err)
+			return nil, transportFailure(url, appError(err))
 		}
 		return senderResponse(res, err)
 	}

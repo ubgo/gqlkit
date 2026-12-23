@@ -374,7 +374,7 @@ func docExits() []docExit {
 			{"runner.md", "else a no-echo prompt on a terminal (nothing typed, Ctrl-D: "},
 		}},
 		{exit: commandspec.ExitAPIError, file: "registration_drift_test.go", holds: "el.Code != commandspec.CodeInternal", claims: []docClaim{
-			{"runner.md", "a difference ends every run with "},
+			{"runner.md", "a difference, or a nil function, ends every run with "},
 		}},
 		{exit: commandspec.ExitAPIError, run: docRun(nil, func(*Ctx) error { return errors.New("boom") }, "", "run", "--size", "s"), claims: []docClaim{
 			{"runner.md", "Any other error from a handler is "},
