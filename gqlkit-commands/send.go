@@ -129,6 +129,7 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	if mutation {
 		inv.did.open.Add(1)
 	}
+	quietAnswers()
 	resp, err := inv.app.opts.Send(inv.ctx, inv.cmd, req)
 	if err != nil {
 		return nil, inv.sendError(err)

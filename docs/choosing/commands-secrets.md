@@ -87,6 +87,7 @@ The limits, so you know what an error line may still show:
 
 - **Every format masks, `lines`, `template`, `keyvalue` and `go` too,** unless `--show-secrets` is given or the command is `SecretsShow`; an export that hands values over in `.env` lines sets `SecretsShow`. Earlier releases printed real values in those formats with no flag.
 - **`Send` sees real variables and raw, unmasked answers.** A debug log of every answer holds every secret; skip `req.Sensitive` and log only while debugging.
+- **Go's own log stays quiet about answers.** `net/http` logs what a server sends beyond its `Content-Length`; the runner takes that line out of the standard logger's output and leaves your own lines alone. `GODEBUG=http2debug=1` still prints headers, tokens too.
 - **`Sensitive` is only a hint.** It changes nothing in the runner; your sender must read it.
 - **Masking happens before `--jq`,** so a filter cannot unmask; and `--show-secrets` exists only on commands with secret fields (custom commands and `api graphql` only when the list declares some).
 - **A hook without `NeedsSecrets` sees `[redacted]`,** so a check on a secret's value written without it refuses every value. In an after hook's data each secret (a secret field, or a text that holds one) is a string of its own, `[redacted:1]`: move it or leave it and the real value prints; a hook that changes a secret value, or reads a secret number, needs `NeedsSecrets`.
