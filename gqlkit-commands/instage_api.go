@@ -62,11 +62,19 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		return nil, err
 	}
 	text = trimNewline(text)
-	inv.seen.secret(text)
+	stdinVars := map[string]any{stdinVar: varValue(q, stdinVar, text)}
+	// A value read as text is the variable's whole value, kept out of
+	// every line as a secret; a JSON object or list keeps its field names
+	// readable and only the leaves the document passes to a secret
+	// argument or field are secret.
+	if _, plain := stdinVars[stdinVar].(string); plain {
+		inv.seen.secret(text)
+	} else {
+		inv.seen.secretVars(stdinVars, secrets.names())
+	}
 	if strings.TrimSpace(text) == "" {
 		return nil, usage("--%s read nothing (or only spaces); give the variable's value on stdin", specText(commandspec.APIFlagVarStdin))
 	}
-	stdinVars := map[string]any{stdinVar: varValue(q, stdinVar, text)}
 	if err := inv.admitVarTypes(q, stdinVars, specText("--"+commandspec.APIFlagVarStdin)); err != nil {
 		return nil, err
 	}
