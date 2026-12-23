@@ -278,45 +278,53 @@ func (inv *invocation) admitCustom(cc *cobra.Command, c *commandspec.Command, ct
 			}
 			continue
 		}
-		switch {
-		case d.Type == commandspec.CustomFlagInt || d.Type == commandspec.CustomFlagBool:
-			if _, err := inv.admitWord(&commandspec.Arg{Kind: customKinds[d.Type]}, fl.Value.String(), label); err != nil {
+		if err := inv.admitCustomFlag(d, fl, ctx.Flags, key, label); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// admitCustomFlag checks the text one custom flag was given.
+func (inv *invocation) admitCustomFlag(d *commandspec.CustomFlag, fl *pflag.Flag, flags Flags, key string, label specText) error {
+	switch {
+	case d.Type == commandspec.CustomFlagInt || d.Type == commandspec.CustomFlagBool:
+		if _, err := inv.admitWord(&commandspec.Arg{Kind: customKinds[d.Type]}, fl.Value.String(), label); err != nil {
+			return err
+		}
+	case d.Type == commandspec.CustomFlagDuration:
+		if _, ok := commandspec.ReadAge(fl.Value.String()); !ok {
+			return usage("%s takes a length of time (90m, 1h30m, 7d, 2w)", label)
+		}
+	case d.Type == commandspec.CustomFlagList && slices.ContainsFunc(flags.Strings(key), func(s string) bool {
+		return commandspec.EmptyItem(inv.list, &commandspec.Arg{List: true, Kind: commandspec.ArgString, Choices: d.Choices}, s)
+	}):
+		return emptyItem(label)
+	case len(d.Choices) > 0:
+		list := d.Type == commandspec.CustomFlagList
+		vals := []string{flags.String(key)}
+		if list {
+			vals = flags.Strings(key)
+		}
+		fold := commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)
+		for i, v := range vals {
+			ch, ok := commandspec.MatchChoice(d.Choices, v, fold)
+			if !ok {
+				return notAChoice(label, d.Choices)
+			}
+			vals[i] = ch
+		}
+		// The handler reads the choice as the list spells it, as an
+		// enum argument sends it.
+		if sv, ok := flagValueOf(fl).(pflag.SliceValue); ok && list {
+			if len(vals) == 0 {
+				return nil // the flag keeps its [], which reads as no items
+			}
+			if err := sv.Replace(vals); err != nil {
 				return err
 			}
-		case d.Type == commandspec.CustomFlagDuration:
-			if _, ok := commandspec.ReadAge(fl.Value.String()); !ok {
-				return usage("%s takes a length of time (90m, 1h30m, 7d, 2w)", label)
-			}
-		case d.Type == commandspec.CustomFlagList && slices.ContainsFunc(ctx.Flags.Strings(key), func(s string) bool {
-			return commandspec.EmptyItem(inv.list, &commandspec.Arg{List: true, Kind: commandspec.ArgString, Choices: d.Choices}, s)
-		}):
-			return emptyItem(label)
-		case len(d.Choices) > 0:
-			list := d.Type == commandspec.CustomFlagList
-			vals := []string{ctx.Flags.String(key)}
-			if list {
-				vals = ctx.Flags.Strings(key)
-			}
-			fold := commandspec.IsTrue(inv.list.Flags.Enums.CaseInsensitive)
-			for i, v := range vals {
-				ch, ok := commandspec.MatchChoice(d.Choices, v, fold)
-				if !ok {
-					return notAChoice(label, d.Choices)
-				}
-				vals[i] = ch
-			}
-			// The handler reads the choice as the list spells it, as an
-			// enum argument sends it.
-			if sv, ok := flagValueOf(fl).(pflag.SliceValue); ok && list {
-				if len(vals) == 0 {
-					continue // the flag keeps its [], which reads as no items
-				}
-				if err := sv.Replace(vals); err != nil {
-					return err
-				}
-			} else if err := flagValueOf(fl).Set(vals[0]); err != nil {
-				return err
-			}
+		} else if err := flagValueOf(fl).Set(vals[0]); err != nil {
+			return err
 		}
 	}
 	return nil

@@ -22,8 +22,8 @@ var graphQLName = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
 // one --var-stdin NAME reads from stdin. NAME is a GraphQL variable name,
 // given once. A value is text where the document declares its variable a
 // String, an ID or a scalar of kind string (so "1234" stays the text it
-// is), else the JSON value it parses as, else text; admitVarTypes checks it against the type. A
-// variable the document passes to a secret argument of the list (or to an
+// is), else the JSON value it parses as, else text; admitVarTypes checks it
+// against the type. A variable the document passes to a secret argument of the list (or to an
 // input object whose secret field its JSON holds) is refused on --var:
 // argv is visible to other users and shell history; --var-stdin takes it.
 func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []string, stdinVar string, fromStdin bool) (map[string]any, error) {
@@ -62,23 +62,10 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	if _, twice := vars[stdinVar]; twice {
 		return nil, usage("--%s and --%s both give the variable%s; give it once", specText(commandspec.APIFlagVar), specText(commandspec.APIFlagVarStdin), userWord(stdinVar))
 	}
-	text, starts := "", true
-	var err error
-	if inv.isInputVar(q, stdinVar) {
-		// One that is no JSON is refused for its start, as it would be whole.
-		if text, starts, err = inv.jsonStart(); err != nil {
-			return nil, err
-		}
-		if err := utf8Text(specText("--"+commandspec.APIFlagVarStdin), text); err != nil {
-			return nil, err
-		}
+	text, err := inv.stdinVarText(inv.isInputVar(q, stdinVar))
+	if err != nil {
+		return nil, err
 	}
-	if starts {
-		if text, err = inv.readStdin(specText("--"+commandspec.APIFlagVarStdin), inv.app.limits.input); err != nil {
-			return nil, err
-		}
-	}
-	text = trimNewline(text)
 	stdinVars := map[string]any{stdinVar: varValue(list, q, stdinVar, text)}
 	// A value read as text is the variable's whole value, kept out of
 	// every line as a secret; a JSON object or list keeps its field names
@@ -97,6 +84,23 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	}
 	vars[stdinVar] = stdinVars[stdinVar]
 	return vars, nil
+}
+
+// stdinVarText is what --var-stdin reads. One of an input object that is no
+// JSON is refused for its start, as it would be whole.
+func (inv *invocation) stdinVarText(object bool) (string, error) {
+	label := specText("--" + commandspec.APIFlagVarStdin)
+	if object {
+		text, starts, err := inv.jsonStart()
+		if err == nil {
+			err = utf8Text(label, text)
+		}
+		if err != nil || !starts {
+			return trimNewline(text), err
+		}
+	}
+	text, err := inv.readStdin(label, inv.app.limits.input)
+	return trimNewline(text), err
 }
 
 // isInputVar reports whether the document declares variable name an input

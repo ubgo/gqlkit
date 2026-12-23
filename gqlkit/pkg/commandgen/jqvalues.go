@@ -260,6 +260,7 @@ func (g *generator) selected(name string, def *ast.Definition, set ast.Selection
 	fields := fieldsUnder(set)
 	return &jqValue{
 		Kind: kindObject, Name: name, Type: def.Name,
+		Keys:  func() []string { return sortedKeys(fields) },
 		Field: func(n string) *jqValue { return g.selectedField(joinPath(name, n), fields[n]) },
 		Lacks: func(n string) string {
 			var names []string
