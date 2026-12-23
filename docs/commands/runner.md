@@ -545,7 +545,7 @@ exit 2
 |---|---|
 | `Send` | Required. `func(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error)`. `cmd` is the running command (nil for a lookup made outside one). |
 | `Value` | Fills a [value](values.md#values) from the app's settings or a `commands.Query` lookup. |
-| `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](generator.md#translation-flags); `Everywhere` on `FlagYes` mounts `-y, --yes` on every command, a no-op where nothing asks (renames, `--cli-yes` and `NoFlags` still apply). |
+| `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](generator.md#translation-flags); `Everywhere` on `FlagYes` puts `-y, --yes` on every command, the app's own and `describe` too, a no-op where nothing asks; a command's flag of that name or short form wins. `Run` repeats it for commands added after `Mount`. `describe` names exceptions. |
 | `ClashPrefix` | Put before a translation flag's name on a command whose API argument takes it (default `cli-`). Lowercase letters, digits and hyphens, starting with a letter. |
 | `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. |
 | `Version` | Shown by `describe`. |

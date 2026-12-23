@@ -6,6 +6,15 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 
 ## [Unreleased]
 
+## [0.1.2] — 2026-12-23
+
+Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.4.
+
+### Fixed
+- `Options.Flags[commandspec.FlagYes].Everywhere` now reaches every command, as it says. In 0.1.1 only the generated commands and `api graphql` took `-y`; the app's own commands (`login`, `version`), groups that are no command themselves (`api`, `catalog`), `describe` (`describe --llms -y` too), `help`, `completion` and the bare root refused it with exit 2, while `describe --json` and `--llms` said every command takes it. An app whose scripts pass `-y` to every command, its own commands and `describe` included, can now do so. `Mount` adds the flag, with the same name, short form and help, to every command under the root it did not generate; `App.Run` adds it once more before it runs, so commands added after `Mount` get it too. A command that already has a flag of that name or short form keeps its own and gets none.
+- `describe --json` and `describe --llms` now say exactly which commands take each translation flag: under the flag (`except` in JSON, a list under it in llms.txt) they name every command that takes it otherwise, read from the mounted commands (what help prints): one whose `NoFlags` drops it, one whose own `-y` leaves it `--yes` only, `--cli-yes` beside an API argument named `yes`, and an app command with its own `-y` or `--yes`.
+- The llms.txt intro no longer says every command prints JSON and never prompts: that holds for the generated commands, not for the app's own.
+
 ## [0.1.1] — 2026-12-23
 
 Requires `github.com/ubgo/gqlkit/gqlkit` v0.14.3.

@@ -4,7 +4,7 @@ go 1.25.5
 
 require (
 	github.com/spf13/cobra v1.10.2
-	github.com/ubgo/gqlkit/gqlkit v0.14.2
+	github.com/ubgo/gqlkit/gqlkit v0.14.4
 	github.com/ubgo/gqlkit/gqlkit-commands v0.0.0-00010101000000-000000000000
 	github.com/vektah/gqlparser/v2 v2.5.32
 )

@@ -29,7 +29,7 @@ func (inv *invocation) describeCommand() *cobra.Command {
 func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	l := inv.list
 	if llms {
-		_, err := io.WriteString(inv.app.out, commandspec.LlmsWith(l, commandspec.LlmsOptions{Flags: inv.app.opts.Flags, ClashPrefix: inv.app.clashPrefix}))
+		_, err := io.WriteString(inv.app.out, commandspec.LlmsWith(l, commandspec.LlmsOptions{Flags: inv.app.opts.Flags, ClashPrefix: inv.app.clashPrefix, Gaps: inv.flagGaps()}))
 		return err
 	}
 	if name != "" {
@@ -49,10 +49,16 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	out.Set("version", inv.app.opts.Version)
 	out.Set("summary", l.App.Summary)
 	var globals []any
-	for _, f := range commandspec.TranslationFlags(inv.app.opts.Flags) {
+	gaps := inv.flagGaps()
+	for _, f := range commandspec.TranslationFlagList(inv.app.opts.Flags) {
 		o := newObject()
-		o.Set("flag", f[0])
-		o.Set("doc", f[1])
+		o.Set("flag", f.Flag)
+		o.Set("doc", f.Doc)
+		if g := gaps[f.Key]; len(g) > 0 {
+			// The commands that take it otherwise: "flag" is how
+			// ("--yes" without -y), absent where they do not take it.
+			o.Set("except", g)
+		}
 		globals = append(globals, o)
 	}
 	out.Set("flags", globals)

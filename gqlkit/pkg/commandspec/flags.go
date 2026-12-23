@@ -15,8 +15,11 @@ type FlagSetting struct {
 	Off   bool
 	// Everywhere mounts the flag on every command, also where it does
 	// nothing, so a script can pass it to any command: --yes on a command
-	// that asks nothing is accepted and changes nothing. Only the flags in
-	// EverywhereFlags take it. The clash rule and NoFlags still apply.
+	// that asks nothing is accepted and changes nothing. With the runner
+	// that is every command under the app's root, the app's own included,
+	// but one that already has a flag of that name or short form. Only the
+	// flags in EverywhereFlags take it. The clash rule and NoFlags still
+	// apply.
 	Everywhere bool
 }
 
@@ -42,8 +45,8 @@ func CheckFlagSettings(set map[string]FlagSetting) error {
 	return nil
 }
 
-// everywhere reports whether set puts flag on every command.
-func everywhere(set map[string]FlagSetting, flag string) bool {
+// Everywhere reports whether set puts flag on every command of the app.
+func Everywhere(set map[string]FlagSetting, flag string) bool {
 	f, ok := set[flag]
 	return ok && f.Everywhere && !f.Off && slices.Contains(EverywhereFlags, flag)
 }
@@ -85,7 +88,7 @@ func RunnerAddsWith(l *List, c *Command, flag string, set map[string]FlagSetting
 	if slices.Contains(c.NoFlags, flag) {
 		return false
 	}
-	if everywhere(set, flag) {
+	if Everywhere(set, flag) {
 		return true
 	}
 	custom := c.Kind == KindCustom
@@ -105,12 +108,45 @@ func RunnerAddsWith(l *List, c *Command, flag string, set map[string]FlagSetting
 	return true
 }
 
+// TranslationFlag is one translation flag as an app mounts it: Key is its
+// default name (FlagYes), Flag how it is shown ("-y, --yes"), Doc where it
+// appears.
+type TranslationFlag struct{ Key, Flag, Doc string }
+
+// FlagGap is a command of a mounted app that takes a translation flag
+// otherwise than TranslationFlag.Flag shows it: Flag is how it takes it
+// ("--yes" when -y is the command's own, "--cli-yes" next to an API
+// argument named yes), "" when it does not take it at all. Command is the
+// command's full path ("acme login").
+type FlagGap struct {
+	Command string `json:"command"`
+	Flag    string `json:"flag,omitempty"`
+}
+
+// ShowFlag is a flag as TranslationFlag.Flag and FlagGap.Flag show it:
+// "-y, --yes", or "--yes" with no short form.
+func ShowFlag(name, short string) string {
+	if short == "" {
+		return "--" + name
+	}
+	return "-" + short + ", --" + name
+}
+
 // TranslationFlags describes the flags the runner adds to generated
 // commands, named as set gives them, as [flag, doc] pairs, each saying
 // where it appears; the runner's describe uses the same list. On a command
 // whose own API argument takes one of these names, the argument keeps it
 // and the runner's flag is --cli-<name> there.
 func TranslationFlags(set map[string]FlagSetting) [][2]string {
+	var out [][2]string
+	for _, f := range TranslationFlagList(set) {
+		out = append(out, [2]string{f.Flag, f.Doc})
+	}
+	return out
+}
+
+// TranslationFlagList is TranslationFlags with each flag's key.
+func TranslationFlagList(set map[string]FlagSetting) []TranslationFlag {
 	docs := map[string]string{
 		FlagOutput:      "output format",
 		FlagJSON:        "compact JSON (same as -o json)",
@@ -123,21 +159,17 @@ func TranslationFlags(set map[string]FlagSetting) [][2]string {
 		FlagShowSecrets: "print secret fields unmasked (commands with secret fields)",
 		FlagNoHeaders:   "tables without a header row (commands with tables)",
 	}
-	var out [][2]string
+	var out []TranslationFlag
 	for _, f := range GlobalFlagValues {
 		name, short, on := FlagFor(set, f)
 		if !on {
 			continue
 		}
-		shown := "--" + name
-		if short != "" {
-			shown = "-" + short + ", " + shown
-		}
 		doc := docs[f]
-		if everywhere(set, f) {
+		if Everywhere(set, f) {
 			doc = everywhereDocs[f]
 		}
-		out = append(out, [2]string{shown, doc})
+		out = append(out, TranslationFlag{Key: f, Flag: ShowFlag(name, short), Doc: doc})
 	}
 	return out
 }

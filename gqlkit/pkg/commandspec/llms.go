@@ -21,6 +21,11 @@ type LlmsOptions struct {
 	Flags map[string]FlagSetting
 	// ClashPrefix is the clash prefix; "" means ClashPrefix.
 	ClashPrefix string
+	// Gaps are, by a translation flag's key, the commands of the mounted
+	// app that take it otherwise than the flags section shows it (the
+	// runner fills them from its command tree); each is listed under the
+	// flag.
+	Gaps map[string][]FlagGap
 }
 
 // LlmsWith is Llms with the translation flags named as o gives them.
@@ -66,21 +71,31 @@ func (p *llmsPage) intro() {
 		p.w("> %s\n\n", strings.TrimSuffix(p.l.App.Summary, ".")+".")
 	}
 	p.w("Sign-in, the server address and the app's own flags are described by `%s --help`.\n", name)
-	p.w("Every command prints JSON when piped; errors are one JSON line on stderr; exit codes are listed at the end.\n")
+	p.w("Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.\n")
 	pass := ""
 	if yes, on := p.flag(FlagYes); on {
 		pass = yes + " for commands that ask, and "
-		if everywhere(p.o.Flags, FlagYes) {
-			pass = yes + " (every command takes it; it does nothing where nothing asks), and "
+		if Everywhere(p.o.Flags, FlagYes) {
+			pass = yes + " (every command takes it but those listed under it below; it does nothing where nothing asks), and "
+			if len(p.o.Gaps[FlagYes]) == 0 {
+				pass = yes + " (every command takes it; it does nothing where nothing asks), and "
+			}
 		}
 	}
-	p.w("Nothing ever prompts when stdin is not a terminal: pass %ssecrets through their --<flag>-stdin flag.\n\n", pass)
+	p.w("The commands below never prompt when stdin is not a terminal: pass %ssecrets through their --<flag>-stdin flag.\n\n", pass)
 }
 
 func (p *llmsPage) flags() {
 	p.w("## Flags of every generated command\n\n")
-	for _, f := range TranslationFlags(p.o.Flags) {
-		p.w("- `%s`: %s\n", f[0], f[1])
+	for _, f := range TranslationFlagList(p.o.Flags) {
+		p.w("- `%s`: %s\n", f.Flag, f.Doc)
+		for _, g := range p.o.Gaps[f.Key] {
+			if g.Flag == "" {
+				p.w("  - not on `%s`\n", g.Command)
+			} else {
+				p.w("  - `%s` takes it as `%s`\n", g.Command, g.Flag)
+			}
+		}
 	}
 	p.w("\n")
 }

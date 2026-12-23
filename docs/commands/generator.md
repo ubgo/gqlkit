@@ -375,18 +375,18 @@ Fix it in the schema (`"A note for people." note: String`) or with `a.Doc` / `Cu
 
 ## Translation flags
 
-The runner adds these flags to each generated command (and to a bare group that runs its list command), never to the app's root. Every other flag is the app's own.
+The runner adds these to each generated command (and to a bare group that runs its list command), not the app's own (but `--yes` with [`Everywhere`](runner.md#mount-options)). Every other flag is the app's own.
 
 | Flag | On which commands | Meaning |
 |---|---|---|
-| `-o, --output FORMAT` | every command | Output format. |
-| `--json` | every command | Compact JSON (`-o json`). |
-| `--jq EXPR` | every command | jq expression over the answer. |
+| `-o, --output FORMAT` | generated commands | Output format. |
+| `--json` | generated commands | Compact JSON (`-o json`). |
+| `--jq EXPR` | generated commands | jq expression over the answer. |
 | `--select FIELDS` | generated commands whose answer has fields | GraphQL selection that replaces the default. |
-| `--dry-run` | every command | Print the request; send nothing ([details](agents.md#preview-with---dry-run)). |
+| `--dry-run` | generated commands | Print the request; send nothing ([details](agents.md#preview-with---dry-run)). |
 | `--all` | paged commands | Follow every page. |
 | `--limit N` | paged commands | Stop after N items. |
-| `-y, --yes` | commands that confirm, custom commands; all with [`Everywhere`](runner.md#mount-options) | Answer yes to confirmations. |
+| `-y, --yes` | commands that confirm, custom commands; with [`Everywhere`](runner.md#mount-options) every command | Answer yes to confirmations. |
 | `--show-secrets` | commands whose answer has, or `--select` can ask for, secret fields; custom commands | Print secret fields unmasked. |
 | `--no-headers` | commands that can print a table, custom commands | Tables without a header row. |
 
