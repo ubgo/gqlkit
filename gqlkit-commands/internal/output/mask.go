@@ -98,21 +98,26 @@ func maskPath(v any, segs []string, when, mask string) {
 // graphql). when maps a key to the Boolean field beside it: a value whose
 // object has that field false is left as it is.
 func MaskKeysWhen(v any, keys map[string]bool, when map[string]string, mask string) {
+	ReplaceKeysWhen(v, keys, when, func(any) any { return mask })
+}
+
+// ReplaceKeysWhen replaces what MaskKeysWhen masks by what fn makes of it.
+func ReplaceKeysWhen(v any, keys map[string]bool, when map[string]string, fn func(any) any) {
 	switch t := v.(type) {
 	case []any:
 		for _, x := range t {
-			MaskKeysWhen(x, keys, when, mask)
+			ReplaceKeysWhen(x, keys, when, fn)
 		}
 	case *Object:
 		for _, k := range t.Keys {
 			x := t.Values[k]
 			if keys[k] {
 				if x != nil && !plainRow(t, when[k]) {
-					t.Values[k] = mask
+					t.Values[k] = fn(x)
 				}
 				continue
 			}
-			MaskKeysWhen(x, keys, when, mask)
+			ReplaceKeysWhen(x, keys, when, fn)
 		}
 	}
 }

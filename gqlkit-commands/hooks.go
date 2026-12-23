@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"strings"
@@ -21,7 +22,11 @@ const (
 // HookCtx is what a hook sees. A before hook runs ahead of the app's Send: it
 // may change Variables (other than redacted secret ones, which stay
 // as they are unless it was registered with NeedsSecrets). An after hook runs on
-// the answer: Data may be replaced and Errors read.
+// the answer: Data may be replaced and Errors read. Without NeedsSecrets it
+// sees no secret there either: each secret field of Data (List.Secrets),
+// and each text that holds a secret, is a string "[redacted:1]",
+// "[redacted:2]"..., which is the real value again wherever the hook
+// leaves it, and Errors hold [redacted] in place of a secret.
 type HookCtx struct {
 	Phase     Phase
 	Command   string
@@ -101,14 +106,16 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 // runAfterHooks runs the after hooks on the answer.
 func (inv *invocation) runAfterHooks(c *call, resp *Response) error {
 	for _, reg := range inv.hooksFor(inv.list.Hooks.After, c.command) {
-		hc := &HookCtx{Phase: PhaseAfter, Command: c.command, Document: c.doc, Variables: inv.shown(c.vars, c.secretVars), Data: resp.Data, Errors: resp.Errors}
-		if reg.secrets {
-			hc.Variables = redactVars(c.vars, nil)
+		hc := &HookCtx{Phase: PhaseAfter, Command: c.command, Document: c.doc, Variables: redactVars(c.vars, nil), Data: resp.Data, Errors: resp.Errors}
+		answer := hiddenAnswer{given: resp.Data, shown: resp.Data}
+		if !reg.secrets {
+			answer = inv.hideAnswer(resp.Data)
+			hc.Variables, hc.Data, hc.Errors = inv.shown(c.vars, c.secretVars), bytes.Clone(answer.shown), inv.hideErrors(resp.Errors)
 		}
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)
 		}
-		resp.Data = hc.Data
+		resp.Data = answer.back(hc.Data)
 	}
 	return nil
 }

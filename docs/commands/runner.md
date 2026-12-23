@@ -427,8 +427,8 @@ What a hook sees (`*commands.HookCtx`):
 | `Command` | The command's name (`widget list`), or `lookup` / `resolve <key>`. |
 | `Document` | The GraphQL document. |
 | `Variables` | A copy with secret ones as `[redacted]` (real with `NeedsSecrets`); a before hook's changes to the others are sent. |
-| `Data` | After: the answer's `data`; replace it to change what is printed. |
-| `Errors` | After: the answer's GraphQL errors (`Message`, `Path`, `Extensions`). |
+| `Data` | After: the answer's `data`; replace it to change what is printed. A secret in it is a string `[redacted:1]`, `[redacted:2]`..., the real value again wherever the hook leaves it (real with `NeedsSecrets`). |
+| `Errors` | After: a copy of the GraphQL errors (`Message`, `Path`, `Extensions`), `[redacted]` for a secret. |
 
 A hook sees no headers or token: they are the sender's. A before hook runs for every page and every lookup, and not in a dry run.
 

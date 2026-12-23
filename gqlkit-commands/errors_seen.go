@@ -122,13 +122,11 @@ func (s *seen) known(secretKeys, names map[string]bool) known {
 		}
 	}
 	for _, v := range s.secrets {
-		if !json.Valid([]byte(v)) || !strings.ContainsAny(v, "{[") {
-			add(secret, pieces, v)
+		if strings.TrimSpace(v) == "" {
 			continue
 		}
-		// A JSON text: its values are the secrets, its field names not.
-		pieces[strings.TrimSpace(v)] = true
-		walkLeaves(plainAnswer(json.RawMessage(v)), func(x string) { add(secret, pieces, x) })
+		pieces[strings.TrimSpace(v)] = true // a JSON text whole, too
+		secretTexts(v, func(x string) { add(secret, pieces, x) })
 	}
 	for _, v := range s.carried.all() {
 		secret[v] = true // a part of a URL or a header is no secret alone
@@ -218,6 +216,16 @@ func namedBy(c *cobra.Command, word string) bool {
 // input, secret or answer holds it. Its part checks its shape.
 func (k known) mayEcho(word string, own int) bool {
 	return word != "" && k.counts[word] <= own && !k.elsewhere[word] && k.hideSecrets(word) == word
+}
+
+// secretTexts calls fn with the secrets of one secret value: the values of
+// a JSON object or list (its field names are no secrets), else the text.
+func secretTexts(v string, fn func(string)) {
+	if strings.ContainsAny(v, "{[") && json.Valid([]byte(v)) {
+		walkLeaves(plainAnswer(json.RawMessage(v)), fn)
+		return
+	}
+	fn(v)
 }
 
 // plainAnswer is an answer as plain JSON values (a Go value a handler

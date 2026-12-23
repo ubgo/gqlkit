@@ -35,8 +35,8 @@ type HookOption int
 
 // Hook options.
 const (
-	// NeedsSecrets gives a hook the real secret variables instead of a
-	// redacted copy.
+	// NeedsSecrets gives a hook the real secrets, in the variables, the
+	// answer's data and its errors, instead of a redacted copy.
 	NeedsSecrets HookOption = iota + 1
 )
 

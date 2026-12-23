@@ -472,7 +472,7 @@ func exactSpans(msg string, values []string, inside bool) []span {
 	var out []span
 	may := quotable(msg)
 	for _, v := range values {
-		if !may(v) {
+		if v == "" || !may(v) {
 			continue
 		}
 		for _, form := range valueForms(v) {

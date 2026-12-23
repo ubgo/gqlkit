@@ -179,7 +179,7 @@ Whatever the hooks set:
 - **No secret in errors.** None shows ([limits](../choosing/commands-secrets.md#what-an-error-line-hides)).
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's print, unless `--show-secrets` ([settings](output.md#step-7--mark-secret-answer-fields)).
 - **A mask mode for agents.** An app can offer a mode an agent switches on (`ACME_AGENT=1`) through `Options.MaskSecrets`: every secret field then prints masked, over `--show-secrets` and `SecretsShow` (an export's real values) ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
-- **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secret variables as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
+- **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secrets as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`, so the app's sender [skips logging the answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
 - **Tokens are the app's.** The runner prints none; errors hide what `HTTPSender` sends.
 
 ## Calls the commands do not cover
