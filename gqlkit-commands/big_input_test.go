@@ -120,7 +120,7 @@ func TestBigInputCostsLittle(t *testing.T) {
 		"document by file":        {"api graphql --file {}", false, doc},
 		"variable by stdin":       {"", true, secret},
 		"secret by stdin":         {"probe-secret --v-stdin", true, secret},
-		"secret JSON by stdin":    {"secret-j --v-stdin", true, text},
+		"secret JSON by stdin":    {"secret-j --v-stdin", true, secret},
 		"secret JSON no terminal": {"secret-j", true, text},
 	}
 	for _, way := range slices.Sorted(maps.Keys(ways)) {

@@ -115,95 +115,100 @@ type known struct {
 	values map[string]bool
 }
 
+// runValues are the values of a run that a text may hold (may), by where
+// they came from: secret and the pieces of one, typed (argv) and rest
+// (stdin, files, prompts, answers). The input and the answers may be big, a
+// message seldom is.
+type runValues struct {
+	may                        func(v string) bool
+	secret, parts, typed, rest map[string]bool
+}
+
+func (r *runValues) keep(set map[string]bool, v string) {
+	if r.may(v) {
+		set[v] = true
+	}
+}
+
+func (r *runValues) pieces(set map[string]bool, v string) {
+	for p := range pieces(v) {
+		if len(p) >= minPiece {
+			r.keep(set, p)
+		}
+	}
+}
+
+// add keeps v and its pieces in set.
+func (r *runValues) add(set map[string]bool, v string) {
+	if trimmed := strings.TrimSpace(v); trimmed != "" {
+		r.keep(set, v)
+		r.keep(set, trimmed)
+		r.pieces(set, v)
+	}
+}
+
+// addSecret keeps a secret whatever the text holds: a cut or an encoding
+// of one is one too.
+func (r *runValues) addSecret(v string) {
+	trimmed := strings.TrimSpace(v)
+	if trimmed == "" {
+		return
+	}
+	if len(v) < bigText {
+		r.secret[v] = true
+	}
+	r.secret[trimmed] = true
+	r.pieces(r.parts, v)
+}
+
 // known collects the values of the run that text, what the error line says
-// in words not the runner's own, may hold (quotable): the input and the
-// answers may be big, a message seldom is. Only the secrets are kept
-// whatever text holds, so with no text they are all there is. secretKeys are the answer keys that
-// hold secret fields: every value under one is a secret. names are the
-// output format names the list defines: an argv value that is one (-o
+// in words not the runner's own, may hold. secretKeys are the answer keys
+// that hold secret fields: every value under one is a secret. names are
+// the output format names the list defines: an argv value that is one (-o
 // shell) names a format of the list, not a person's data, so the list's
 // own text that names it stays whole.
 func (s *seen) known(text string, secretKeys, names map[string]bool) known {
-	may := quotable(text)
 	k := known{counts: map[string]int{}, elsewhere: map[string]bool{}}
-	// secret and the pieces of one, typed (argv) and rest (stdin, files,
-	// prompts, answers).
-	secret, parts, typed, rest := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
-	keep := func(set map[string]bool, v string) {
-		if may(v) {
-			set[v] = true
-		}
-	}
-	addPieces := func(set map[string]bool, v string) {
-		for p := range pieces(v) {
-			if len(p) >= minPiece {
-				keep(set, p)
-			}
-		}
-	}
-	add := func(set map[string]bool, v string) {
-		if trimmed := strings.TrimSpace(v); trimmed != "" {
-			keep(set, v)
-			keep(set, trimmed)
-			addPieces(set, v)
-		}
-	}
-	// A piece of a secret is one too, so a secret is kept whatever text
-	// holds.
-	addSecret := func(v string) {
-		trimmed := strings.TrimSpace(v)
-		if trimmed == "" {
-			return
-		}
-		if len(v) < bigText {
-			secret[v] = true
-		}
-		secret[trimmed] = true
-		addPieces(parts, v)
-	}
+	r := &runValues{may: quotable(text), secret: map[string]bool{}, parts: map[string]bool{}, typed: map[string]bool{}, rest: map[string]bool{}}
 	for _, v := range s.secrets {
 		if strings.TrimSpace(v) == "" {
 			continue
 		}
-		keep(parts, strings.TrimSpace(v)) // a JSON text whole, too
-		secretTexts(v, addSecret)
+		r.keep(r.parts, strings.TrimSpace(v)) // a JSON text whole, too
+		secretTexts(v, r.addSecret)
 	}
 	for _, v := range s.carried.all() {
-		secret[v] = true // a part of a URL or a header is no secret alone
+		r.secret[v] = true // a part of a URL or a header is no secret alone
 	}
 	for _, v := range s.argvValues() {
 		if names[v] {
 			continue
 		}
-		counted := map[string]bool{}
-		count := func(p string) {
-			if !counted[p] {
-				counted[p] = true
-				k.counts[p]++
-			}
-		}
-		count(v)
+		counted := map[string]bool{v: true}
 		for p := range pieces(v) {
-			count(p)
+			counted[p] = true
 		}
-		add(typed, v)
+		for p := range counted {
+			k.counts[p]++
+		}
+		r.add(r.typed, v)
 	}
 	for _, t := range s.texts {
-		add(rest, t)
+		r.add(r.rest, t)
 	}
 	for _, a := range s.answers {
 		v := plainAnswer(a)
-		walkLeaves(v, func(x string) { add(rest, x) })
-		secretLeaves(v, secretKeys, false, addSecret)
+		walkLeaves(v, func(x string) { r.add(r.rest, x) })
+		secretLeaves(v, secretKeys, false, r.addSecret)
 	}
-	for _, set := range []map[string]bool{secret, parts, rest} {
+	for _, set := range []map[string]bool{r.secret, r.parts, r.rest} {
 		maps.Copy(k.elsewhere, set)
 	}
 	k.values = maps.Clone(k.elsewhere)
-	maps.Copy(k.values, typed)
-	k.secrets = newHider(secret, parts)
+	maps.Copy(k.values, r.typed)
+	k.secrets = newHider(r.secret, r.parts)
 	for v := range k.values {
-		if v != "" && !secret[v] && !parts[v] {
+		if v != "" && !r.secret[v] && !r.parts[v] {
 			k.other = append(k.other, v)
 		}
 	}
