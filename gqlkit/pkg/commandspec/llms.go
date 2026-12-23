@@ -158,10 +158,10 @@ func valueSources(v *Value) string {
 
 func (p *llmsPage) command(c *Command) {
 	p.w("### `%s`\n\n", Usage(p.l.App.Name+" "+c.Name, c))
-	if c.Summary != "" {
+	if c.Summary != "" && !startsWithSentence(c.Doc, c.Summary) {
 		p.w("%s\n\n", c.Summary)
 	}
-	if c.Doc != "" && c.Doc != c.Summary {
+	if c.Doc != "" {
 		p.w("%s\n\n", c.Doc)
 	}
 	flags := p.commandFlags(c)
@@ -397,4 +397,17 @@ func argDoc(l *List, a *Arg) string {
 		notes = append(notes, "secret: read from stdin")
 	}
 	return s + " " + strings.Join(notes, ", ") + docSuffix(a.Doc)
+}
+
+// startsWithSentence reports whether doc starts with the sentence s (the
+// generator's summary is the doc's first sentence), its line breaks read as
+// blanks: "List widgets" starts "List widgets. Newest first." but not "List
+// widgets of a project.".
+func startsWithSentence(doc, s string) bool {
+	doc = strings.Join(strings.Fields(doc), " ")
+	s = strings.Join(strings.Fields(s), " ")
+	if s == "" || !strings.HasPrefix(doc, s) {
+		return false
+	}
+	return len(doc) == len(s) || strings.HasSuffix(s, ".") || doc[len(s)] == '.'
 }

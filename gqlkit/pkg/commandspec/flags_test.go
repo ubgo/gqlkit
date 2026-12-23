@@ -171,3 +171,37 @@ func TestCheckFlagSettingsRefusesBrokenNamesAndShorts(t *testing.T) {
 		}
 	}
 }
+
+// A command's section in llms.txt says its first sentence once: the
+// generator takes the summary from the doc's first sentence, and the page
+// printed the summary and then the doc that starts with it.
+func TestLlmsSaysTheSummaryOnce(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, summary, doc string
+		times              int // "List widgets" in the page
+		want               string
+	}{
+		{"doc starts with it", "List widgets.", "List widgets. Newest first,\nfifty a page.", 1, "List widgets. Newest first,\nfifty a page.\n\n"},
+		{"summary without a period", "List widgets", "List widgets. Newest first.", 1, "List widgets. Newest first.\n\n"},
+		{"wrapped doc", "List widgets of a project.", "List widgets of\na project. Newest first.", 1, "List widgets of\na project. Newest first.\n\n"},
+		{"same text", "List widgets.", "List widgets.", 1, "List widgets.\n\n"},
+		{"doc goes on in the sentence", "List widgets", "List widgets of a project.", 2, "List widgets\n\nList widgets of a project.\n\n"},
+		{"another doc", "List widgets.", "Newest first.", 1, "List widgets.\n\nNewest first.\n\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			l := &List{App: App{Name: "acme"}, Commands: []*Command{{
+				Name: "widget list", Kind: KindQuery, Field: "widgets", Document: "x", Summary: tc.summary, Doc: tc.doc,
+			}}}
+			FillList(l)
+			page := LlmsWith(l, LlmsOptions{})
+			if !strings.Contains(page, tc.want) {
+				t.Errorf("no %q in the page:\n%s", tc.want, page)
+			}
+			if n := strings.Count(page, "List widgets"); n != tc.times {
+				t.Errorf("\"List widgets\" is said %d times, want %d:\n%s", n, tc.times, page)
+			}
+		})
+	}
+}
