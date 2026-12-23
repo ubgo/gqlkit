@@ -316,3 +316,145 @@ func TestOptionalObjectsAndTypedFlags(t *testing.T) {
 		}
 	}
 }
+
+// sourcedFieldSDL has each field a value or a lookup fills, needed or not,
+// in an optional input object that has a needed field of its own.
+const sourcedFieldSDL = `
+type P { id: ID! }
+type K { ws: ID }
+input WsNeeded { ws: ID! name: String! note: String }
+input WsMay { ws: ID name: String! note: String }
+input IdNeeded { projectId: ID! name: String! note: String }
+input IdMay { projectId: ID name: String! note: String }
+type Query {
+  key: K
+  proj(ws: ID!, slug: String!): P
+  readWsNeeded(in: WsNeeded): P
+  readWsMay(in: WsMay): P
+  readIdNeeded(in: IdNeeded): P
+  readIdMay(in: IdMay): P
+}
+type Mutation {
+  makeWsNeeded(in: WsNeeded): P
+  makeWsMay(in: WsMay): P
+  makeIdNeeded(in: IdNeeded): P
+  makeIdMay(in: IdMay): P
+}`
+
+// TestSourcedFieldsOfOptionalObjects (blind test 8, J26, J60, J61): a field
+// of an optional object that a value or a lookup fills × needed or not ×
+// query or mutation × where the values come from × the object's JSON kept or
+// hidden × run or dry run, once the person sends the object. It is filled,
+// left out where nothing gives it, or refused before the call with the
+// flags of the values that are not set.
+func TestSourcedFieldsOfOptionalObjects(t *testing.T) {
+	matrix(t)
+	t.Parallel()
+	for _, whole := range []bool{true, false} {
+		for _, ws := range []string{"flag", "fallback", "fallback of nothing", "none"} {
+			for _, project := range []string{"flag", "none"} {
+				list := genListWith(t, sourcedFieldSDL, commandgen.Config{}, hook(func(m *commandgen.Model) error {
+					m.App.Name = "acme"
+					m.Values = map[string]*commandspec.Value{"ws": {Flag: commandspec.Ptr("ws")}, "project": {Flag: commandspec.Ptr("project")}}
+					if strings.HasPrefix(ws, "fallback") {
+						m.Values["ws"].Fallback = &commandspec.Fallback{Query: "query { key { ws } }", Pick: ".key.ws"}
+					}
+					m.Arguments = map[string]*commandspec.ListBinding{"byslug": {Resolve: &commandspec.Resolve{
+						Uses: []string{"ws", "project"}, Query: "query($ws: ID!, $project: String!) { proj(ws: $ws, slug: $project) { id } }", Pick: ".proj.id",
+					}}}
+					for _, c := range m.Commands {
+						if c.Field == "key" || c.Field == "proj" {
+							continue
+						}
+						if err := m.Rename(c.Field, c.Field); err != nil {
+							return err
+						}
+						c.Values = []string{"ws", "project"}
+						if a := c.Arg("in.projectId"); a != nil {
+							a.Source, a.Flag = &commandspec.ArgSource{Resolve: "byslug"}, ""
+						} else if err := m.Fill(c, "in.ws", "ws"); err != nil {
+							return err
+						}
+						if !whole {
+							c.Args = slices.DeleteFunc(c.Args, func(a *commandspec.Arg) bool { return a.Name == "in" })
+						}
+					}
+					return nil
+				}))
+				for _, kind := range []string{"read", "make"} {
+					for _, field := range []string{"WsNeeded", "WsMay", "IdNeeded", "IdMay"} {
+						for _, dry := range []bool{false, true} {
+							checkSourcedField(t, list, kind+field, ws, project, whole, dry)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func checkSourcedField(t *testing.T, list []byte, field, ws, project string, whole, dry bool) {
+	t.Helper()
+	at := fmt.Sprintf("%s, ws from %s, project from %s, whole object %v, dry run %v", field, ws, project, whole, dry)
+	e := newEnv(t, list)
+	e.fake.on("key", map[bool]string{true: `{"ws":null}`, false: `{"ws":"wk"}`}[ws == "fallback of nothing"])
+	e.fake.on("proj", `{"id":"p1"}`)
+	e.fake.on(field, `{"id":"ok"}`)
+	args := []string{field, "--name", "n"}
+	wsIs := map[string]string{"flag": "wf", "fallback": "wk"}[ws]
+	if ws == "flag" {
+		args = append(args, "--ws", "wf")
+	}
+	byID := strings.Contains(field, "Id")
+	if project == "flag" && byID {
+		args = append(args, "--project", "docs")
+	}
+	if dry {
+		if args = append(args, "--dry-run"); strings.HasPrefix(ws, "fallback") {
+			wsIs = "$fallback:ws"
+		}
+	}
+	var lacks []string // the flags that would give what is not set
+	if wsIs == "" {
+		lacks = append(lacks, "--ws")
+	}
+	in := map[string]any{"name": "n"}
+	if !byID {
+		if wsIs != "" {
+			in["ws"] = wsIs
+		}
+	} else {
+		if project == "none" {
+			lacks = append(lacks, "--project")
+		}
+		if len(lacks) == 0 {
+			in["projectId"] = map[bool]string{true: "$resolved:byslug", false: "p1"}[dry]
+		}
+	}
+	typed := byID && (project == "flag" || ws == "flag")
+	r := e.run("", args...)
+	reqs := e.fake.requests()
+	if len(lacks) > 0 && (typed || strings.HasSuffix(field, "Needed")) {
+		if r.code != commandspec.ExitUsage || !slices.ContainsFunc(lacks, func(f string) bool { return strings.Contains(r.stderr, f) }) || ws != "fallback of nothing" && len(reqs) > 0 {
+			t.Errorf("%s: exit %d after %d requests, want 2 naming %v: %s", at, r.code, len(reqs), lacks, r.stderr)
+		}
+		return
+	}
+	if r.code != 0 {
+		t.Errorf("%s: exit %d: %s", at, r.code, r.stderr)
+		return
+	}
+	var got map[string]any
+	if dry {
+		var out struct{ Variables map[string]any }
+		if err := json.Unmarshal([]byte(r.stdout), &out); err != nil {
+			t.Fatal(err)
+		}
+		got = out.Variables
+	} else {
+		got = reqs[len(reqs)-1].Variables
+	}
+	if a, b := sentJSON(got), sentJSON(map[string]any{"in": in}); a != b {
+		t.Errorf("%s: sent %s, want %s", at, a, b)
+	}
+}

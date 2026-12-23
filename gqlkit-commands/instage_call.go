@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"cmp"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -50,7 +51,7 @@ func (inv *invocation) admitCall(c *commandspec.Command, vars map[string]any, fl
 			}
 		}
 	}
-	if err := checkFieldsOfSentObjects(c, vars); err != nil {
+	if err := inv.checkFieldsOfSentObjects(c, vars); err != nil {
 		return err
 	}
 	return inv.checkPageSize(c, vars)
@@ -190,9 +191,9 @@ func checkRequired(c *commandspec.Command, vars map[string]any) error {
 // whole-object argument a hook took out, so List.Inputs may not hold its
 // type: the object must not be sent without a required field that has an
 // argument. A field is needed only where its parent object is sent.
-func checkFieldsOfSentObjects(c *commandspec.Command, vars map[string]any) error {
+func (inv *invocation) checkFieldsOfSentObjects(c *commandspec.Command, vars map[string]any) error {
 	for _, a := range c.Args {
-		if a.Field == "" || a.Default != nil || a.Source != nil || !strings.HasSuffix(a.Type, "!") || hasWhole(c, a) {
+		if a.Field == "" || a.Default != nil || !strings.HasSuffix(a.Type, "!") || hasWhole(c, a) {
 			continue
 		}
 		parent, ok := vars[a.Var].(map[string]any)
@@ -207,7 +208,7 @@ func checkFieldsOfSentObjects(c *commandspec.Command, vars map[string]any) error
 			continue // the parent is not sent: nothing is needed of it
 		}
 		if v, has := parent[parts[len(parts)-1]]; !has || v == nil {
-			return usage("%s: needs %s: give it in %s", specText(c.Name), specText(a.Name), specText(argLabel(a)))
+			return usage("%s: needs %s: give it in %s", specText(c.Name), specText(a.Name), cmp.Or(inv.flagsFor(a), specText(argLabel(a))))
 		}
 	}
 	return nil

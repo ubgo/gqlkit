@@ -281,3 +281,30 @@ func (inv *invocation) refuseTwice(g *gathered, c *commandspec.Command, pending 
 	}
 	return nil
 }
+
+// flagsFor are the flags of the values that argument a's source still lacks
+// ("--ws with --project"), "" when it has none: those nothing else gives,
+// else those whose lookup found nothing.
+func (inv *invocation) flagsFor(a *commandspec.Arg) specText {
+	var open, asked []specText
+	for _, name := range inv.sourceValues(a) {
+		v := inv.list.Values[name]
+		if v == nil || commandspec.OrDefault(v.Flag, "") == "" {
+			continue
+		}
+		if rv, _, err := inv.findValue(name, false); err != nil || rv.set {
+			continue
+		}
+		into := &open
+		if v.Fallback != nil {
+			into = &asked
+		}
+		if flag := "--" + specText(*v.Flag); !slices.Contains(*into, flag) {
+			*into = append(*into, flag)
+		}
+	}
+	if len(open) == 0 {
+		open = asked
+	}
+	return joinedTexts(open, " with ")
+}
