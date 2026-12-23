@@ -96,14 +96,14 @@ func (inv *invocation) labelOf(a *commandspec.Arg) specText {
 }
 
 // admitLookupVar reads a value as the variable of a lookup's document it
-// fills: one of a built-in type by the rules of a flag of that type, any
-// other as its text.
+// fills: one of a type the list knows (varLeaf) by the rules of a flag of
+// that type, a JSON value, an object, a list or an unknown type as its text.
 func (inv *invocation) admitLookupVar(vd *ast.VariableDefinition, rv resolvedValue) (any, error) {
-	kind, builtin := varKinds[vd.Type.Name()]
-	if rv.pending || !builtin || vd.Type.Elem != nil {
+	leaf := inv.varLeaf(vd)
+	if rv.pending || takesJSON(leaf) || vd.Type.Elem != nil {
 		return rv.v, nil
 	}
-	a := &commandspec.Arg{Name: vd.Variable, Type: vd.Type.String(), Kind: kind, Required: vd.Type.NonNull, Source: &commandspec.ArgSource{Value: vd.Variable}}
+	a := &commandspec.Arg{Name: vd.Variable, Type: vd.Type.String(), Kind: leaf.Kind, Choices: leaf.Choices, Required: vd.Type.NonNull, Source: &commandspec.ArgSource{Value: vd.Variable}}
 	return inv.admit(a, inValue{way: inText, words: []string{rv.v}, label: inv.labelOf(a)})
 }
 

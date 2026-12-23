@@ -141,12 +141,13 @@ func requiredNotes(l *List, a *Arg) []string {
 			word = "the words " + EnvName(a.Name) + "..."
 		}
 	}
+	needed := AlwaysNeeded(l, a)
 	switch {
-	case a.Needed() && a.Secret:
+	case needed && a.Secret:
 		return []string{"required without a terminal", "a terminal asks for it"}
-	case a.Needed() && a.Kind == ArgObject && HasFieldFlags(commandOf(l, a), a):
+	case needed && a.Kind == ArgObject && HasFieldFlags(commandOf(l, a), a):
 		return []string{"required: this flag or its field flags"}
-	case a.Needed() && word != "":
+	case needed && word != "":
 		return []string{"required: " + word + " or this flag"}
 	case word != "":
 		note := "or " + word
@@ -154,7 +155,7 @@ func requiredNotes(l *List, a *Arg) []string {
 			note = "required when " + when + " is given: " + word + " or this flag"
 		}
 		return []string{note}
-	case a.Needed():
+	case needed:
 		return []string{"required"}
 	}
 	if when := RequiredWhen(l, a); when != "" {

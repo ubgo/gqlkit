@@ -61,7 +61,7 @@ func TestConfirmMatch(t *testing.T) {
 		{"right value and yes", nil, []string{"widget", "delete", "--id", "w1", "--confirm=w1", "--yes"}, 0, ""},
 		{"typed", tty("w1\n"), []string{"widget", "delete", "--id", "w1"}, 0, "Type w1 to confirm"},
 		{"typed with spaces around", tty("  w1 \n"), []string{"widget", "delete", "--id", " w1"}, 0, "Type w1 to confirm"},
-		{"a value of two lines cannot be typed", tty("w1\n"), []string{"widget", "delete", "--id", "w1\nw2"}, commandspec.ExitConfirmationRequired, "cannot be typed on one line; pass --confirm"},
+		{"a value of two lines cannot be typed", tty("w1\n"), []string{"widget", "delete", "--id", "w1\nw2"}, commandspec.ExitConfirmationRequired, "cannot be typed (it holds a line break or a control character); pass --confirm"},
 		{"typed y", tty("y\n"), []string{"widget", "delete", "--id", "w1"}, commandspec.ExitConfirmationRequired, "not confirmed"},
 		{"yes on a terminal still asks", tty("w2\n"), []string{"widget", "delete", "--id", "w1", "-y"}, commandspec.ExitConfirmationRequired, "not confirmed"},
 		{"renamed", with(map[string]FlagName{commandspec.FlagConfirm: {Name: "really"}}), []string{"widget", "delete", "--id", "w1"}, commandspec.ExitConfirmationRequired, "pass --really with that value"},

@@ -284,7 +284,7 @@ func (inv *invocation) filledValue(a *commandspec.Arg) (any, bool, error) {
 			return nil, false, nil
 		}
 		return inv.admitted(a, inValue{way: inData, data: inv.g.limit, label: specText(inv.flagName(commandspec.FlagLimit))})
-	case a.Secret && a.Needed():
+	case a.Secret && commandspec.AlwaysNeeded(inv.list, a):
 		return inv.askedSecret(a)
 	}
 	return nil, false, nil
@@ -309,7 +309,7 @@ func objectSays(vars map[string]any, a *commandspec.Arg) bool {
 }
 
 // positionalValue is the positional argument at index i; a variadic one
-// takes the rest.
+// takes the rest. A list's word is an item, as each use of its flag is.
 func (inv *invocation) positionalValue(a *commandspec.Arg, i int, args []string) (any, bool, error) {
 	if i >= len(args) {
 		return nil, false, nil
@@ -317,7 +317,7 @@ func (inv *invocation) positionalValue(a *commandspec.Arg, i int, args []string)
 	if a.Variadic {
 		return inv.admitted(a, inValue{way: inText, words: args[i:], items: true})
 	}
-	return inv.admitted(a, inValue{way: inText, words: []string{args[i]}})
+	return inv.admitted(a, inValue{way: inText, words: []string{args[i]}, items: a.List})
 }
 
 // secretLabel names a secret argument for a prompt and its errors in
@@ -397,7 +397,7 @@ func setVar(vars map[string]any, a *commandspec.Arg, v any) {
 		return
 	}
 	obj, ok := vars[a.Var].(map[string]any)
-	if !ok {
+	if !ok || obj == nil {
 		obj = map[string]any{}
 		vars[a.Var] = obj
 	}

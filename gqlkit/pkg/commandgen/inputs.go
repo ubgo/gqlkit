@@ -1,6 +1,8 @@
 package commandgen
 
 import (
+	"slices"
+
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -47,5 +49,34 @@ func (g *generator) fillInputs() {
 	g.list.Inputs = nil
 	if len(inputs) > 0 {
 		g.list.Inputs = inputs
+	}
+	g.fillTypes()
+}
+
+// fillTypes fills List.Types: every enum and custom scalar an argument of a
+// generated command has in the schema, where the list says nothing of it
+// or something else.
+func (g *generator) fillTypes() {
+	g.list.Types = nil
+	for _, c := range g.list.Commands {
+		op := g.operationOf(c.Document)
+		if op == nil {
+			continue
+		}
+		for _, v := range op.VariableDefinitions {
+			name := v.Type.Name()
+			d := g.schema.Types[name]
+			if d == nil || d.Kind != ast.Enum && d.Kind != ast.Scalar || slices.Contains(builtinScalars, name) {
+				continue
+			}
+			want := &commandspec.InputField{Name: name, Type: name, Kind: g.typeKind(name), Choices: enumValues(d)}
+			if has := g.list.TypeNamed(name); has != nil && has.Kind == want.Kind && slices.Equal(has.Choices, want.Choices) {
+				continue
+			}
+			if g.list.Types == nil {
+				g.list.Types = map[string]*commandspec.InputField{}
+			}
+			g.list.Types[name] = want
+		}
 	}
 }

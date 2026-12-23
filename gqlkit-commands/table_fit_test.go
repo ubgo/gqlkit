@@ -1,9 +1,12 @@
 package commands
 
 import (
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -105,5 +108,59 @@ func TestJQResultNotFittingTheTable(t *testing.T) {
 	// Results that are rows still print as a table.
 	if r := e.run("", "widget", "list", "-o", "table", "--jq", "[.[] | select(.id == \"w2\")]"); r.code != 0 || r.stdout != "ID  NAME\nw2  Gear\n" {
 		t.Errorf("rows through --jq: exit %d %q %s", r.code, r.stdout, r.stderr)
+	}
+}
+
+// TestListOfListsHintPrints (blind test 7, I21 follow-up): the line the
+// summary gives for a list of lists prints a row per item, at any depth,
+// past a list that is null.
+func TestListOfListsHintPrints(t *testing.T) {
+	t.Parallel()
+	const sdl = `type W { id: ID! } type Query { grid: [[W!]!]! cube: [[[W!]!]!]! holes: [[W]] deep: [[[W]!]] }`
+	config := commandgen.Config{Naming: commandgen.Naming{Command: commandgen.GroupVerb()}}
+	name := func(m *commandgen.Model) error { m.App.Name = "acme"; return nil }
+	res, err := buildWith(t, sdl, config, hook(name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := regexp.MustCompile(`make every item a row, with columns, a jq path each, in a hook: c\.Output = &commandspec\.CommandOutput\{From: "([^"]+)", Columns: commandspec\.Columns\("([^"]+)"\)\}$`)
+	from := map[string][]string{}
+	for _, h := range res.Summary.Hints {
+		if s := line.FindStringSubmatch(h.Text); s != nil {
+			from[h.Command] = s[1:]
+		}
+	}
+	list := genListWith(t, sdl, config, hook(name), hook(func(m *commandgen.Model) error {
+		for command, s := range from {
+			m.Command(command).Output = &commandspec.CommandOutput{From: s[0], Columns: commandspec.Columns(s[1])}
+		}
+		return nil
+	}))
+	for field, data := range map[string]string{
+		"grid": `[[{"id":"w1"}],[{"id":"w2"},{"id":"w3"}]]`, "cube": `[[[{"id":"w1"}]],[[{"id":"w2"}],[{"id":"w3"}]]]`,
+		"holes": `[[{"id":"w1"}],null,[{"id":"w2"},{"id":"w3"}]]`, "deep": `[null,[[{"id":"w1"}],[{"id":"w2"},{"id":"w3"}]]]`,
+	} {
+		command := ""
+		for _, c := range res.Model.Commands {
+			if c.Field == field {
+				command = c.Name
+			}
+		}
+		if from[command] == nil {
+			t.Errorf("%s: no line to paste in %v", field, res.Summary.Hints)
+			continue
+		}
+		for _, answer := range []string{data, "[]", "[[]]"} {
+			e := newEnv(t, list)
+			e.fake.on(field, answer)
+			r := e.run("", append(strings.Fields(command), "-o", "table")...)
+			want := []string{}
+			if answer == data {
+				want = []string{"w1", "w2", "w3"}
+			}
+			if got := strings.Fields(r.stdout); r.code != 0 || !slices.Equal(got[min(1, len(got)):], want) {
+				t.Errorf("%s of %s: exit %d %s\n%s", field, answer, r.code, r.stderr, r.stdout)
+			}
+		}
 	}
 }

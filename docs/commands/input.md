@@ -2,18 +2,21 @@
 
 What a generated command does with the words, flags, files and JSON it is given. A value is read by one set of rules whichever way it comes in: a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`, a default the app's hook sets. A value the rules refuse ends the run with exit 2 before anything is sent, lookups included, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
 
+A `Ctx.Call` variable may be any Go value: a struct, a pointer, a named type, a slice, a `json.RawMessage` such as another call's `Result.Raw`. It is read as the JSON `encoding/json` writes for it, then checked as above. But a nil slice is an empty list where a list goes, a `[]byte` is refused where text or a number goes (its JSON is base64), and a value that is no JSON (a channel) is exit 1, `internal`.
+
 ## Contents
 
 - [Words and switches](#words-and-switches)
 - [Numbers](#numbers)
 - [Text](#text)
+- [What the JSON of an input object holds](#what-the-json-of-an-input-object-holds)
 - [Secrets in a document](#secrets-in-a-document)
 - [Values the type does not take](#values-the-type-does-not-take)
 - [Related](#related)
 
 ## Words and switches
 
-A positional argument is a word or its flag, not both; a list takes every word left. Flags and words mix in any order, and `--` ends the flags: every word after it is a word.
+A positional argument is a word or its flag, not both; a list takes every word left. Flags and words mix in any order, before the command's name too (`app --json widget list`), and `--` ends the flags: every word after it is a word.
 
 A switch (a Boolean, one [mapped to two strings](generator.md#argument-fields), an inverted one, `--json`, `--<flag>-stdin`) is on when given and takes a value with `=` only. A word right after it that is `true`, `false` or one of its two strings is refused, since it would otherwise be taken as a positional word:
 
@@ -45,7 +48,11 @@ Text is sent byte for byte, a NUL and a byte order mark in it included; a secret
 
 An enum value or a choice is taken in any case (`--role admin` is `ADMIN`), unless the app turned that off. Written exactly it is always that value; `Low`, where the enum has both `low` and `LOW`, is refused.
 
-A read stops at a limit, so a wrong stream (`/dev/zero`, `yes`) does not fill the memory: 4 MB (4194304 bytes) for a secret that is no JSON and for a typed answer, 256 MB (268435456 bytes) for any other input and for a file. A longer one is exit 2 and nothing is sent.
+Reading stops at a limit, so a wrong stream (`/dev/zero`) cannot fill the memory: 4 MB (4194304 bytes) for a secret that is no JSON and for a typed answer, 256 MB (268435456 bytes) for other input and files. Longer input is exit 2, nothing sent.
+
+## What the JSON of an input object holds
+
+Help and `llms.txt` name, on the JSON's flag, the fields it must hold and the values of the enums in it that no other flag gives: `Color at style.color, other.color and 1 more: one of RED|BLUE`. A later flag with the same enum points there: `Color at cut: as --input-json`. At most 8 enums of a flag and 3 places of each are named; write the JSON from [`describe --json`](agents.md#discover-commands-with-describe), which has every field and value.
 
 ## Secrets in a document
 
@@ -54,6 +61,8 @@ A [secret argument](generator.md#argument-fields)'s value written into the text 
 ## Values the type does not take
 
 An argument is checked as an input object's field of the same type is, at every depth and in every item of a list: a wrong kind, a field the type does not have, a required field left out, `null` where the type takes none and an empty required ID are refused. The server checks what only it knows: the format of a custom scalar with no [kind](generator.md#config).
+
+A variable of `api graphql`, and a value a lookup's document takes, is read by its type in the document likewise: `--var state=open` sends `OPEN` for an enum, `--var since=7d` a time for a scalar of kind `time`. A hook that changes an argument's choices or kind does not change it. A variable of a custom scalar with no kind is sent as the JSON it is, else as text.
 
 ## Related
 

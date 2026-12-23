@@ -33,7 +33,7 @@ func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) fl
 		splits: a.PlainList() && l.Flags.Lists.Comma == commandspec.CommaAll,
 	}
 	switch when := commandspec.RequiredWhen(l, a); {
-	case a.Needed():
+	case commandspec.AlwaysNeeded(l, a):
 		f.needed = always
 	case when != "":
 		f.needed = need(" when " + when + " is given")

@@ -168,11 +168,12 @@ func sendable(doc string, vars map[string]any) error {
 		return err
 	}
 	for _, k := range sortedKeys(vars) {
-		if !utf8Value(vars[k]) {
-			return usage("the variable %s is not UTF-8 text; convert it first (text not shown)", codeName(k))
-		}
+		// First, as it ends for a value that holds itself.
 		if _, err := json.Marshal(vars[k]); err != nil {
 			return internal("the variable %s the app's code gave cannot be written as JSON", codeName(k))
+		}
+		if err := utf8Var(k, utf8Value(vars[k])); err != nil {
+			return err
 		}
 	}
 	return nil

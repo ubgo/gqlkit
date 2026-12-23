@@ -3,7 +3,6 @@ package commands
 import (
 	"bytes"
 	"cmp"
-	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -48,8 +47,8 @@ import (
 //     --var-stdin NAME (text where the document declares the variable a
 //     String or ID, else JSON when it parses, else text; a variable passed
 //     to a secret argument of the list only from stdin; one the document
-//     declares a built-in scalar or an input object of List.Inputs is
-//     admitted as a field of that type, admitVarTypes); admitSelect
+//     declares of a type the list knows is admitted as a field of that
+//     type, admitVarTypes); admitSelect
 //     checks --select is the contents of one selection set.
 //   - asServed (instage_served.go) is the call as the server acts on it,
 //     its defaults in place at every depth, for a confirmation to judge.
@@ -72,8 +71,9 @@ const (
 	inStdin
 	// inPrompt is a secret's text typed at the no-echo prompt.
 	inPrompt
-	// inData is a value given as data: a Ctx.Call or CallAll variable, or
-	// a field of an input object's JSON.
+	// inData is a value given as data: a Ctx.Call or CallAll variable, a
+	// field of an input object's JSON, a default. Go code may have made it
+	// (goValue).
 	inData
 )
 
@@ -101,7 +101,10 @@ func (inv *invocation) admit(a *commandspec.Arg, in inValue) (any, error) {
 	var err error
 	switch in.way {
 	case inData:
-		return inv.admitData(a, in.data, label)
+		if v, err = goValue(a.Name, in.data, 0); err != nil {
+			return nil, err
+		}
+		return inv.admitData(a, v, label)
 	case inStdin, inPrompt:
 		v, err = admitSecret(a, in.words[0], in.way, label)
 	default:
@@ -427,23 +430,6 @@ func (inv *invocation) admitData(a *commandspec.Arg, v any, label specText) (any
 // is a list of lists.
 func (inv *invocation) walkedLater(a *commandspec.Arg) bool {
 	return inv.isInput(a) || a.Field != "" && a.List && a.Kind == commandspec.ArgJSON
-}
-
-// asList is any Go slice or array as []any ([]string from a handler,
-// []any from JSON).
-func asList(v any) ([]any, bool) {
-	if l, ok := v.([]any); ok {
-		return l, true
-	}
-	rv := reflect.ValueOf(v)
-	if rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array {
-		return nil, false
-	}
-	out := make([]any, rv.Len())
-	for i := range out {
-		out[i] = rv.Index(i).Interface()
-	}
-	return out, true
 }
 
 // itemCount is the runner's --limit: 1 or more, so "--limit 0" is an

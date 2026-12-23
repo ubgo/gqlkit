@@ -53,7 +53,7 @@ func (inv *invocation) admitTyped(w *typeWalk, leaf *commandspec.Arg, typ string
 		return v, nil // a dry run's stand-in, sent for no one
 	case strings.HasPrefix(inner, "["):
 		item := itemType(inner)
-		items, ok := asList(v)
+		items, ok := v.([]any)
 		if !ok {
 			n, err := inv.admitTyped(w, leaf, item, v, p)
 			return []any{n}, err
@@ -72,7 +72,7 @@ func (inv *invocation) admitTyped(w *typeWalk, leaf *commandspec.Arg, typ string
 		return inv.admitObject(w, it, inner, v, p)
 	}
 	if leaf == nil || leaf.Kind == commandspec.ArgJSON {
-		return v, nil // JSON a scalar takes as it is
+		return asJSONText(v), nil // JSON a scalar takes as it is
 	}
 	a := &commandspec.Arg{Name: leaf.Name, Type: typ, Kind: leaf.Kind, Choices: leaf.Choices, Required: required}
 	if s, ok := v.(string); ok {

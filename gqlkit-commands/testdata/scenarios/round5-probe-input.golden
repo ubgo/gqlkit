@@ -23,7 +23,7 @@
   |   times (times)
   | hints (nothing changed; a hook can switch these on):
   |   scalar Slug: arguments take it as a string; set Config.Scalars["Slug"] (one of string, int, float, bool, time, date, json) to parse it
-  |   item-grid: itemGrid answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns (Output.Columns, a jq path each) or other rows (Output.From) in a hook
+  |   item-grid: itemGrid answers rows with no plain field, so a terminal prints JSON and -o table is refused; make every item a row, with columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{From: "[.[] | values | .[]]", Columns: commandspec.Columns(".id")}
   | notes:
   |   find: filter.size.w is required when filter.size is given and only --filter-json gives it
   |   find: filter.sizes[].w is required when filter.sizes is given and only --filter-json gives it
@@ -487,7 +487,7 @@ $ probe api graphql --query
 + 'query($v: [Color!]) { opt(ee: $v) }' --var 'v=["red"]'
   exit 0
   | {"opt":true}
-  request 1 variables: {"v":["red"]}
+  request 1 variables: {"v":["RED"]}
 + 'query($v: BigInt) { opt(big: $v) }' --var v=99999999999999999999
   exit 0
   | {"opt":true}

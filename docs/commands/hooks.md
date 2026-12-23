@@ -182,7 +182,7 @@ $ ./shop widget list --jq length
 
 ## Step 4 — Take arguments by position
 
-`m.Positional(c, names...)` takes arguments by position, in that order, each still a flag too (`widget get w1` or `widget get --id w1`; both at once is exit 2). A name ending in `...` takes every remaining word as a list and must come last; its list flag works too (`--ids w1 --ids w2`):
+`m.Positional(c, names...)` takes arguments by position, in that order, each still a flag too (`widget get w1` or `widget get --id w1`; both at once is exit 2). A list that comes last takes every remaining word (`...` says so); its flag works too (`--ids w1 --ids w2`):
 
 <!-- ds:block id=shaping-positions-meudztve -->
 **Positions** · [`examples/commands/shaping/shape/hooks.go:50-56`](../../examples/commands/shaping/shape/hooks.go#L50-L56)
@@ -208,7 +208,7 @@ $ ./shop widget tag sale w1 w2 --jq 'map({id, tags})'
 
 ## Step 5 — Ask before data is lost
 
-`Command.Confirm` asks a question before the request is sent. Both ask only when the call loses data: `When` is jq over the variables, `If` the same test as a Go function (it wins). Both see what the server acts on: anything left out, at any depth, as its default (`olderThanDays` 30). `When` asks if any result is neither false nor null (`.roles[] == "owner"`: one owner is enough). A `{name}` in `Message` (an argument, an input field with a flag, or a value; else generation fails) shows its value, default or `(none)`:
+`Command.Confirm` asks a question before the request is sent. Both ask only when the call loses data: `When` is jq over the variables, `If` the same test as a Go function (it wins). Both see what the server acts on: anything left out, at any depth, as its default (`olderThanDays` 30). `When` asks if any result is neither false nor null (`.roles[] == "owner"`: one owner is enough). A `{name}` in `Message` (an argument, an input field with a flag, or a value; else generation fails) shows its value (escape codes as `\x1b`), default or `(none)`:
 
 <!-- ds:block id=shaping-safety-stpyuqf6 -->
 **Safety** · [`examples/commands/shaping/shape/hooks.go:62-73`](../../examples/commands/shaping/shape/hooks.go#L62-L73)

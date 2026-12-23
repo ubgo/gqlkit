@@ -85,6 +85,9 @@ func (r *Result) changed() bool { return r.sum != rawSum(r.Raw) }
 func (inv *invocation) runEntry(cc *cobra.Command, c *commandspec.Command, args []string) error {
 	inv.flags = inv.flagsOf(cc, c)
 	inv.cmd, inv.handled = cc, c.Custom != nil
+	if err := inv.admitValueFlags(c); err != nil {
+		return err
+	}
 	if _, err := inv.stageFor(c, c.List); err != nil {
 		return err
 	}
@@ -375,7 +378,8 @@ func (inv *invocation) typedBack(a *commandspec.Arg, text, want string) bool {
 // where it is left out), which a confirmation asks to be typed back.
 func (inv *invocation) matchValue(c *commandspec.Command, a *commandspec.Arg, cl *call) (string, error) {
 	label := specText(commandspec.MatchLabel(a))
-	v, ok := getVar(inv.asServed(c, cl), a)
+	vars, _ := inv.asServed(c, cl)
+	v, ok := getVar(vars, a)
 	if !ok || v == nil {
 		return "", usage("%s asks for the value of %s typed back to confirm, and it has none", specText(c.Name), label)
 	}
@@ -408,13 +412,13 @@ func (inv *invocation) confirmMatch(c *commandspec.Command, a *commandspec.Arg, 
 		return confirmRefused("%s%s asks for the value of %s typed back; run it on a terminal.", yes, specText(c.Name), label)
 	}
 	// The typed line loses the spaces around it, so the value does too;
-	// a value of two lines cannot be typed on one.
+	// one with a line break or a control character cannot be typed.
 	typed := strings.TrimSpace(want)
-	if strings.ContainsAny(typed, "\r\n") {
+	if output.Visible(typed) != typed {
 		if !mounted {
-			return confirmRefused("%s cannot be typed on one line, and the confirm flag is off; %s", label, inv.unsent())
+			return confirmRefused("%s cannot be typed (it holds a line break or a control character), and the confirm flag is off; %s", label, inv.unsent())
 		}
-		return confirmRefused("%s cannot be typed on one line; pass %s with its value; %s", label, specText(flag), inv.unsent())
+		return confirmRefused("%s cannot be typed (it holds a line break or a control character); pass %s with its value; %s", label, specText(flag), inv.unsent())
 	}
 	ans, err := inv.promptLine(msg + "\nType " + typed + " to confirm:")
 	if err != nil {
@@ -470,7 +474,8 @@ func (inv *invocation) askYes(msg string, noTTY *Error) error {
 
 // confirmMessage is the filled confirmation text and whether one is needed.
 // The condition (When or If) reads the real variables as the server acts on
-// them, its defaults in place at every depth (asServed); the
+// them, its defaults in place at every depth (asServed; with too many to
+// fill in, a condition that is not true asks too); the
 // text shows a secret as [redacted], since it goes to the terminal and
 // into a dry run, and a placeholder of an argument or value not given and
 // with no default as commandspec.NoValue.
@@ -478,8 +483,8 @@ func (inv *invocation) confirmMessage(c *commandspec.Command, cl *call) (string,
 	if c.Confirm == nil {
 		return "", false, nil
 	}
-	vars := inv.asServed(c, cl)
-	if asks, err := confirmAsks(c, vars); err != nil || !asks {
+	vars, whole := inv.asServed(c, cl)
+	if asks, err := confirmAsks(c, vars); err != nil || !asks && whole {
 		return "", false, err
 	}
 	msg := c.Confirm.Message

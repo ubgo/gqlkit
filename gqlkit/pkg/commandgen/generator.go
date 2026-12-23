@@ -115,6 +115,7 @@ func (g *generator) finish() error {
 		slices.Sort(c.Values)
 		c.Values = slices.Compact(c.Values)
 		g.pagedArgs(c)
+		lastListTakesTheRest(c)
 		g.secretObjects(c)
 		dropSentNeeds(c)
 		wholeDocs(c)

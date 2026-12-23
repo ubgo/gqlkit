@@ -118,7 +118,9 @@ func leavesAt(v any, path []string, fn func(string)) {
 		return
 	}
 	if obj, ok := v.(map[string]any); ok {
-		leavesAt(obj[path[0]], path[1:], fn)
+		for _, k := range output.KeysNamed(obj, path[0]) {
+			leavesAt(obj[k], path[1:], fn)
+		}
 	}
 }
 

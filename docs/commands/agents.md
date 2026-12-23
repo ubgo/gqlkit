@@ -120,13 +120,13 @@ $ acme describe --json todo stats
 
 A secret shows as its `--<flag>-stdin` switch: `valueKind`, `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments are only here (`"hidden": true`).
 
-A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` says what each value sends (a `BoolMap`, an `Invert`). `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. `needs` are fields its JSON must hold; `needsWhen` and `requiredWhen` count once the optional object they name is given. `items` is what a list of lists holds. A `required` value must come from its flag or the app's settings; `orFlags` give what it fills instead. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
+A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` says what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. `needs` are fields its JSON needs; `needsWhen` and `requiredWhen` count once the object they name is given or filled. `items` is what a list of lists holds. `inputs` holds each input type's fields and `enums` their enums' values: enough for the JSON (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value must come from its flag or the app's settings; `orFlags` give what it fills instead. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
 
-COMMAND is any mounted command: a group (`kind` `group`; `runs`: its list command), `describe` and `api graphql` (`builtin`), or one of the app's own and cobra's (`app`). Those show flags, `runnerFlags` and a group's `commands`, with the `values`, `confirm`, `output` and `paging` of the command it runs. `describe --llms` prints the page: with COMMAND or `--json` it is exit 2.
+COMMAND is a generated command, a group (`kind` `group`; `runs`: its list), `describe` and `api graphql` (`builtin`), or the app's own and cobra's (`app`). A group shows its `commands` and what its list command takes.
 
 ## llms.txt
 
-The generator writes `llms.txt` beside the command list, and `describe --llms` prints it: the translation flags, every visible command (and `api graphql`) with its flags, scoped runner flags and examples, the output and error rules and the exit codes. It starts:
+The generator writes `llms.txt` beside the command list, and `describe --llms` prints it (with COMMAND or `--json`: exit 2): the translation flags, every visible command (and `api graphql`) with its flags, scoped runner flags and examples, the output and error rules and the exit codes. It starts:
 
 ```console
 $ acme describe --llms | head -n 7
@@ -190,7 +190,7 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` repeats (each name once; text for a `String` or `ID` variable, else JSON if it parses; built-in and input types are checked); a secret argument's takes `--var-stdin NAME`, never `--query`. `--file` reads it from a file or `-`. A mutation runs unconfirmed.
+`--var NAME=VALUE` repeats (each name once; text for a `String` or `ID` variable, else JSON if it parses; known types are read as flags are); a secret argument's takes `--var-stdin NAME`, never `--query`. `--file` reads it from a file or `-`. A mutation runs unconfirmed.
 
 An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 

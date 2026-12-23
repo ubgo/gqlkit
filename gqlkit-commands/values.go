@@ -186,7 +186,8 @@ func (inv *invocation) appValue(name string) (resolvedValue, error) {
 }
 
 // valueOfFlag is a value given with its flag, which repeats where the value
-// fills a list (commandspec.Command.ValueRepeats); an empty one is not set.
+// fills a list (commandspec.Command.ValueRepeats); admitValueFlags refused
+// an empty one.
 func (inv *invocation) valueOfFlag(v *commandspec.Value) (resolvedValue, error) {
 	flag := *v.Flag
 	words := inv.flags.Strings(flag)
@@ -194,7 +195,7 @@ func (inv *invocation) valueOfFlag(v *commandspec.Value) (resolvedValue, error) 
 		words = []string{inv.flags.String(flag)}
 	}
 	s := strings.Join(words, ",")
-	if s == "" || !inv.flags.Changed(flag) {
+	if !inv.flags.Changed(flag) {
 		return resolvedValue{}, nil
 	}
 	if err := utf8Text("--"+specText(*v.Flag), s); err != nil {

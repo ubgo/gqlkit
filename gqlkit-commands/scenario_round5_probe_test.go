@@ -538,7 +538,7 @@ func round5ProbeInput() []step {
 			v("--pin-stdin").input("«password»").exits(2).sends(), v("x").input("«password»").exits(2).sends(), v("--dry-run").input("«password»").exits(0).sends().shows("[redacted]")),
 		ln("ok: --var", "api graphql --query").each(
 			ok("'query($v: Int) { opt(i: $v) }' --var v=007", `{"v":7}`), bad("'query($v: Int) { opt(i: $v) }' --var v=x"), bad("'query($v: Int) { opt(i: $v) }' --var v=2147483648"), ok("'query($v: String) { opt(s: $v) }' --var v=a=b", `{"v":"a=b"}`),
-			ok(`'query($v: [Color!]) { opt(ee: $v) }' --var 'v=["red"]'`, `{"v":["red"]}`), ok("'query($v: BigInt) { opt(big: $v) }' --var v=99999999999999999999", `{"v":99999999999999999999}`),
+			ok(`'query($v: [Color!]) { opt(ee: $v) }' --var 'v=["red"]'`, `{"v":["RED"]}`), ok("'query($v: BigInt) { opt(big: $v) }' --var v=99999999999999999999", `{"v":99999999999999999999}`),
 			bad("'query($a: Int){ opt(i:$a) }' --var a=1 --var a=2"), v("'query($v: ID!) { posId(ident: $v) }' --var w=1").exits(9), bad("'query($v: ID!) { posId(ident: $v) }' --var v"),
 			v("'query($v: String!) { posStr(s: $v) }' --var-stdin v").input("line\n").exits(0).sends(`{"v":"line"}`)),
 		ln("ok: an added command's flags", "echo-print").each(v("--num 0x10").exits(2), v("--dur 7d").exits(0).shows(`"dur":"168h0m0s"`), v("--str a --str b").exits(2), v("--strs a --strs c").exits(0), v("--dur x").exits(2)),

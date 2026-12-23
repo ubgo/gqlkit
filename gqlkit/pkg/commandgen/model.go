@@ -226,8 +226,9 @@ func (m *Model) FillAll(arg, value string) error {
 
 // Positional makes arguments positional, in order. Each keeps its flag as
 // a second way in (`run-job abc` or `run-job --id abc`, not both); set
-// Arg.Flag to "" to take it away. A name ending in "..." is a variadic list
-// and must be last.
+// Arg.Flag to "" to take it away. A list that comes last takes every word
+// left; "..." after its name says so, and fails for anything else. A list
+// before another argument takes one word, one item.
 func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 	if c == nil {
 		return errNoCommand("Positional")
@@ -248,6 +249,20 @@ func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 		a.Positional, a.Variadic = i+1, variadic
 	}
 	return nil
+}
+
+// lastListTakesTheRest makes a list that is the last positional argument
+// variadic, whether or not the hook wrote "..." (m.Positional), as its flag
+// takes any number of items. A command whose own words follow
+// (CustomSpec.Positional) keeps one word for it.
+func lastListTakesTheRest(c *commandspec.Command) {
+	words := commandspec.PositionalArgs(c)
+	if len(words) == 0 || c.Custom != nil && len(c.Custom.Positional) > 0 {
+		return
+	}
+	if last := words[len(words)-1]; last.List {
+		last.Variadic = true
+	}
 }
 
 // sourceText names what fills an argument: "value widget" or "resolver

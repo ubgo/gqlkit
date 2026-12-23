@@ -55,6 +55,8 @@ func fullList(t testing.TB) *commandspec.List {
 		&commandspec.Arg{Name: "who", Var: "who", Type: "BuyerInput", Kind: commandspec.ArgObject, Flag: "who-json", Needs: []string{"name"}})
 	l.Inputs["BuyerInput"] = &commandspec.InputType{Fields: []*commandspec.InputField{{Name: "name", Type: "String!", Kind: commandspec.ArgString}, {Name: "role", Type: "Role", Kind: commandspec.ArgEnum, Choices: []string{"ADMIN"}, HasDefault: true, Default: "ADMIN"}}}
 
+	l.Types = map[string]*commandspec.InputField{"Tone": {Name: "Tone", Type: "Tone", Kind: commandspec.ArgEnum, Choices: []string{"LOUD"}}}
+
 	l.Commands = append(l.Commands,
 		&commandspec.Command{Name: "tail", Kind: commandspec.KindCustom, Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Positional: []string{"file"}, Flags: map[string]*commandspec.CustomFlag{"level": {Type: commandspec.CustomFlagString, Doc: "the level", Short: "l", Choices: []string{"info"}}}}},
 		&commandspec.Command{Name: "page", Kind: commandspec.KindQuery, Field: "things", Returns: "[Thing]", List: true, Document: "query($p: Int, $o: Int, $c: String, $n: Int) { things(p: $p, o: $o, c: $c, n: $n) { id } }", SelectPlaceholder: "id",

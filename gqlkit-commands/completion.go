@@ -116,15 +116,20 @@ func fileKind(a *commandspec.Arg) bool {
 }
 
 // completeWords is a list command's completion of its positional words:
-// file names only where the word at that place takes a file, so none
-// after a command that takes no word.
+// its choices (an enum's values) as its flag's completion offers them, and
+// file names only where the word at that place takes a file, so none after
+// a command that takes no word.
 func completeWords(c *commandspec.Command) cobra.CompletionFunc {
 	positional := positionals(c)
 	return func(_ *cobra.Command, args []string, _ string) ([]cobra.Completion, cobra.ShellCompDirective) {
 		if len(positional) > 0 {
 			a := positional[min(len(args), len(positional)-1)]
-			if (len(args) < len(positional) || a.Variadic) && fileKind(a) {
+			switch {
+			case len(args) >= len(positional) && !a.Variadic:
+			case fileKind(a):
 				return nil, cobra.ShellCompDirectiveDefault
+			case !a.Switch():
+				return a.Choices, cobra.ShellCompDirectiveNoFileComp
 			}
 		}
 		return nil, cobra.ShellCompDirectiveNoFileComp

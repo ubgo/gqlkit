@@ -1216,6 +1216,30 @@
       "returns": "User!"
     }
   ],
+  "inputs": {
+    "NewTodo": {
+      "text": "String!",
+      "userId": "ID!",
+      "priority": "Int",
+      "tags": "[String!]"
+    },
+    "PaginationInput": {
+      "limit": "Int! = 10",
+      "offset": "Int! = 0"
+    },
+    "TodoFilter": {
+      "textContains": "String",
+      "done": "Boolean",
+      "minPriority": "Int",
+      "hasTag": "String"
+    },
+    "UpdateTodoInput": {
+      "text": "String",
+      "done": "Boolean",
+      "priority": "Int",
+      "tags": "[String!]"
+    }
+  },
   "exitCodes": {
     "0": "ok",
     "1": "api_error",

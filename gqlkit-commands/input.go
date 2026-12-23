@@ -12,6 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"golang.org/x/term"
 )
@@ -117,6 +118,19 @@ func utf8Text(input part, s string) error {
 		return nil
 	}
 	return usage("%s is not UTF-8 text; convert it first (text not shown)", input)
+}
+
+// emptyFlag refuses a flag given with no text where empty means nothing.
+func emptyFlag(flag specText) error {
+	return usage("%s is empty: give a value, or leave the flag out", flag)
+}
+
+// utf8Var refuses a variable whose text is not UTF-8.
+func utf8Var(name string, ok bool) error {
+	if ok {
+		return nil
+	}
+	return usage("the variable %s is not UTF-8 text; convert it first (text not shown)", codeName(name))
 }
 
 // readSecretPrompt is askSecret, refusing an answer that is not UTF-8.
@@ -256,7 +270,11 @@ func (inv *invocation) endLine() {
 	inv.app.toStderr(func(w io.Writer) { _, _ = fmt.Fprintln(w) })
 }
 
+// ask writes a question on the terminal. Its text may hold what the person
+// or the API gave (Ctx.Confirm("Delete " + id + "?")), so no character in it
+// acts on the terminal.
 func (inv *invocation) ask(prompt string) {
+	prompt = output.VisibleText(prompt)
 	inv.app.toStderr(func(w io.Writer) { _, _ = fmt.Fprint(w, prompt+" ") })
 }
 

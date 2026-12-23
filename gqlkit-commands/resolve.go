@@ -110,11 +110,12 @@ func (inv *invocation) docVars(doc string, uses []string) (map[string]any, error
 	return vars, nil
 }
 
-// fill replaces {name} placeholders from vars.
+// fill replaces {name} placeholders from vars, each value so that it cannot
+// act on the terminal or pass for the text around it (output.Visible).
 func fill(msg string, vars map[string]any) string {
 	return commandspec.Placeholder.ReplaceAllStringFunc(msg, func(m string) string {
 		if x, ok := vars[m[1:len(m)-1]]; ok {
-			return textOf(x)
+			return output.Visible(textOf(x))
 		}
 		return m
 	})

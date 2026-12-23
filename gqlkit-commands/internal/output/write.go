@@ -132,6 +132,27 @@ func Write(w io.Writer, data any, o Options) error {
 // WriteJSONLine writes one compact JSON value and a newline.
 func WriteJSONLine(w io.Writer, v any) error { return writeJSON(w, v, false) }
 
+// WriteShownJSON is WriteJSONLine for a line a terminal may show (an error, a
+// dry run): the control characters JSON leaves as they are (DEL and U+0080 to
+// U+009F, one of which starts a terminal command) are written \u009b, which is
+// the same JSON.
+func WriteShownJSON(w io.Writer, v any) error {
+	b, err := marshal(v)
+	if err != nil {
+		return err
+	}
+	var out strings.Builder
+	for _, r := range string(b) {
+		if unicode.IsControl(r) {
+			_, _ = fmt.Fprintf(&out, `\u%04x`, r)
+			continue
+		}
+		out.WriteRune(r)
+	}
+	_, err = io.WriteString(w, out.String()+"\n")
+	return err
+}
+
 func writeJSON(w io.Writer, v any, pretty bool) error {
 	b, err := marshal(v)
 	if err != nil {
