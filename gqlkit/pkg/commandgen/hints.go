@@ -61,8 +61,9 @@ func (g *generator) rowsLine(c *commandspec.Command, from string) (line string, 
 
 // columnsLine is the line of a hook that gives the rows of a command one
 // column: the first plain field of an object in its selection, or a list of
-// plain values; ok is false where there is none.
-func (g *generator) columnsLine(c *commandspec.Command) (line string, ok bool) {
+// plain values. from is Output.From where the rows need one (itemRows).
+// ok is false where there is none.
+func (g *generator) columnsLine(c *commandspec.Command, from string) (line string, ok bool) {
 	q, err := parser.ParseQuery(&ast.Source{Input: c.SelectionText()})
 	if err != nil || len(q.Operations) == 0 {
 		return "", false
@@ -82,20 +83,44 @@ func (g *generator) columnsLine(c *commandspec.Command) (line string, ok bool) {
 	walk("", q.Operations[0].SelectionSet)
 	for _, path := range paths {
 		columns := fmt.Sprintf("commandspec.Columns(%q)", path)
-		line = "c.Output = &commandspec.CommandOutput{Columns: " + columns + "}"
-		if c.Output != nil {
+		switch {
+		case c.Output == nil && from == "":
+			line = "c.Output = &commandspec.CommandOutput{Columns: " + columns + "}"
+		case c.Output == nil:
+			line = fmt.Sprintf("c.Output = &commandspec.CommandOutput{From: %q, Columns: %s}", from, columns)
+		case from == "":
 			line = "c.Output.Columns = " + columns
+		default:
+			line = fmt.Sprintf("c.Output.From, c.Output.Columns = %q, %s", from, columns)
 		}
 		if g.refuses(c, func(x *commandspec.Command) {
 			if x.Output == nil {
 				x.Output = &commandspec.CommandOutput{}
 			}
-			x.Output.Columns = commandspec.Columns(path)
+			x.Output.From, x.Output.Columns = from, commandspec.Columns(path)
 		}) == "" {
 			return line, true
 		}
 	}
 	return "", false
+}
+
+// itemRows is the Output.From that makes every item of a list of lists a
+// row, "" for any other answer: its rows are lists, which no column path
+// reads. A list inside that may be null is passed over.
+func itemRows(c *commandspec.Command, t *ast.Type) string {
+	if c.Paging != nil || t.Elem == nil || t.Elem.Elem == nil {
+		return ""
+	}
+	from := ".[]"
+	for t = t.Elem; t.Elem != nil; t = t.Elem {
+		if t.NonNull {
+			from += "[]"
+		} else {
+			from += " | values | .[]"
+		}
+	}
+	return "[" + from + "]"
 }
 
 // refuses says why generation would refuse a command a hook set further
@@ -172,8 +197,12 @@ func (g *generator) hintRows(op *Operation, c *commandspec.Command, hint hintFun
 	}
 	if rows {
 		how := "give them columns (Output.Columns, a jq path each) or other rows (Output.From) in a hook"
-		if line, ok := g.columnsLine(c); ok {
-			how = "give them columns, a jq path each, in a hook: " + line
+		from, give := itemRows(c, op.Field.Type), "give them columns, a jq path each"
+		if from != "" {
+			give = "make every item a row, with columns, a jq path each"
+		}
+		if line, ok := g.columnsLine(c, from); ok {
+			how = give + ", in a hook: " + line
 		}
 		hint(c, HintTable, op.Name+" answers rows with no plain field, so a terminal prints JSON and -o table is refused; "+how)
 	}

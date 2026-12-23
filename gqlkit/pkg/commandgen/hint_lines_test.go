@@ -50,6 +50,8 @@ type Query {
   deep: [Deep!]!
   grid: [[T!]!]!
   grids: [[Bare!]!]!
+  cube: [[[T!]!]!]!
+  holes: [[[T]]]
 }
 type Mutation {
   login(input: Login!): T
@@ -90,6 +92,14 @@ var hintLines = []struct {
 	}},
 	{regexp.MustCompile(`^c\.Output = &commandspec\.CommandOutput\{Columns: commandspec\.Columns\((".*")\)\}$`), func(_ *Model, c *commandspec.Command, s []string) error {
 		c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(unquote(s[1]))}
+		return nil
+	}},
+	{regexp.MustCompile(`^c\.Output = &commandspec\.CommandOutput\{From: (".*"), Columns: commandspec\.Columns\((".*")\)\}$`), func(_ *Model, c *commandspec.Command, s []string) error {
+		c.Output = &commandspec.CommandOutput{From: unquote(s[1]), Columns: commandspec.Columns(unquote(s[2]))}
+		return nil
+	}},
+	{regexp.MustCompile(`^c\.Output\.From, c\.Output\.Columns = (".*"), commandspec\.Columns\((".*")\)$`), func(_ *Model, c *commandspec.Command, s []string) error {
+		c.Output.From, c.Output.Columns = unquote(s[1]), commandspec.Columns(unquote(s[2]))
 		return nil
 	}},
 	{regexp.MustCompile(`^c\.Output\.Columns = commandspec\.Columns\((".*")\)$`), func(_ *Model, c *commandspec.Command, s []string) error {
@@ -172,6 +182,9 @@ func TestEveryHintIsALineThatGenerates(t *testing.T) {
 				if line == "" {
 					if regexp.MustCompile(`\b[cm]\.[A-Z]`).MatchString(h.Text) {
 						t.Errorf("%s: a line the test does not find", where)
+					}
+					if h.Kind == HintTable {
+						t.Errorf("%s: no line to paste", where)
 					}
 					continue
 				}
