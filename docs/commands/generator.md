@@ -361,7 +361,7 @@ After the last hook the generator fills defaults and checks the whole list; ever
 - paging: the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read;
 - the closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags` names, exit codes, secrets modes, custom modes and flag types;
 - custom commands: `replace` and `wrap` only on a generated command, no `Positional` or `Passthrough` on a wrap;
-- every jq path and template parses (`commandspec.CheckExpressions`); every `Hooks` glob and `ListVerb` names a command (`CheckGlobs`); file names have no folder.
+- jq paths and templates parse (`commandspec.CheckExpressions`; `choices` is hinted `.choices`); `Hooks` globs and `ListVerb` name a command (`CheckGlobs`); file names have no folder.
 
 A misspelt `NoFlags` name in the shaping example ([`go run ./gen -mistake bad-noflag`](hooks.md#try-it)):
 

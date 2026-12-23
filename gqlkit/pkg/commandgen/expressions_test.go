@@ -175,3 +175,40 @@ func TestEveryExpressionAndGlobFailsGenerationWhenBroken(t *testing.T) {
 		}
 	}
 }
+
+// A field name written without its dot (From: "choices") is a jq function
+// call that does not exist; generation fails at every jq place and the
+// error says which field path was meant. An app replayed after blind
+// test 3: a command's Output.From "choices" made every -o table run exit
+// 12; the D10 check then failed generation with "function not defined:
+// choices/0" and no pointer to the fix.
+func TestBareFieldNameNamesTheDottedPath(t *testing.T) {
+	t.Parallel()
+	n := 0
+	for _, tc := range exprCases() {
+		if strings.Contains(tc.name, "glob") || strings.Contains(tc.name, "template") || strings.Contains(tc.name, "Key") || strings.Contains(tc.name, "Value") || tc.name == "ListVerb" {
+			continue // not jq, or a field name on purpose
+		}
+		n++
+		for _, word := range []string{"items", "next_page", "itemsList"} {
+			_, err := gen(t, exprSDL, Hook(named), Hook(func(m *Model) error { return tc.set(m, word) }))
+			if err == nil {
+				t.Errorf("%s: %q passes generation", tc.name, word)
+				continue
+			}
+			if !strings.Contains(err.Error(), `field is "`+"."+word+`"`) {
+				t.Errorf("%s: %q: error %q does not name .%s", tc.name, word, err, word)
+			}
+		}
+	}
+	if n < 12 {
+		t.Fatalf("only %d jq places walked", n)
+	}
+	// A real jq function stays a function: no hint, and it passes.
+	if _, err := gen(t, exprSDL, Hook(named), Hook(func(m *Model) error {
+		m.Field("ws").Output = &commandspec.CommandOutput{From: "[.items[]] | reverse"}
+		return nil
+	})); err != nil {
+		t.Errorf("a jq function call fails: %v", err)
+	}
+}

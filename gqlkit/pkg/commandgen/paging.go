@@ -202,7 +202,7 @@ func checkPagingParts(cmd *commandspec.Command, field string, spec *commandspec.
 	}
 	for _, p := range []string{spec.Next, spec.HasNext, spec.TotalPages, spec.Items} {
 		if p != "" && !strings.HasPrefix(p, ".") && !strings.HasPrefix(p, "[") {
-			return fmt.Errorf("Page %s: %q is not a jq path (it starts with . or [)", field, p)
+			return fmt.Errorf("Page %s: %q is not a jq path (it starts with . or [)%s", field, p, commandspec.FieldHint(p))
 		}
 	}
 	switch spec.Style {

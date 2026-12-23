@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"text/template"
@@ -128,9 +129,23 @@ func CheckExpression(e Expression) error {
 		dollar[i] = "$" + n
 	}
 	if _, err := gojq.Compile(q, gojq.WithVariables(dollar)); err != nil {
-		return fmt.Errorf("jq %q does not compile: %w", e.Text, err)
+		return fmt.Errorf("jq %q does not compile: %w%s", e.Text, err, FieldHint(e.Text))
 	}
 	return nil
+}
+
+// bareName is a jq text that is one word: a function call to jq, though
+// it reads as a field name.
+var bareName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// FieldHint is the pointer to the dotted path (`; a field is ".name"`) for
+// a jq text that is one bare word (From: "choices" calls a function named
+// choices), else "".
+func FieldHint(text string) string {
+	if !bareName.MatchString(text) {
+		return ""
+	}
+	return fmt.Sprintf("; a field is %q", "."+text)
 }
 
 // CheckGlobs refuses the command-name settings that name no command, a
