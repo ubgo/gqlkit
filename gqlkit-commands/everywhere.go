@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -72,12 +73,18 @@ func walkCommands(c *cobra.Command, fn func(*cobra.Command)) {
 // flagGaps are, by translation flag key, the visible commands that take
 // the flag otherwise than describe's flags list shows it, read from the
 // mounted tree (what help prints). The commands a flag claims are every
-// command for a flag set Everywhere, else the list's commands it fits
-// (commandspec.RunnerAddsWith). Each flag's gaps are sorted by command,
-// as commandspec.ListFlagGaps sorts them for the generated llms.txt.
+// command for a flag set Everywhere, else the list's commands and api
+// graphql its scope covers (commandspec.FlagInScope), with the bare group
+// that runs a list command: a NoFlags drop is a gap too. Each flag's gaps
+// are sorted by command, as commandspec.ListFlagGaps sorts them for the
+// generated llms.txt.
 func (inv *invocation) flagGaps() map[string][]commandspec.FlagGap {
 	root := inv.app.root
 	gaps := map[string][]commandspec.FlagGap{}
+	scoped := slices.Clone(inv.list.Commands)
+	if commandspec.IsTrue(inv.list.Agents.RawAPI) {
+		scoped = append(scoped, commandspec.APIGraphQL())
+	}
 	for _, key := range commandspec.GlobalFlagValues {
 		name, short, on := inv.flag(key)
 		if !on {
@@ -103,12 +110,17 @@ func (inv *invocation) flagGaps() map[string][]commandspec.FlagGap {
 			})
 			continue
 		}
-		for _, c := range inv.list.Commands {
-			if c.Hidden || !commandspec.RunnerAddsWith(inv.list, c, key, inv.app.opts.Flags) {
+		for _, c := range scoped {
+			if c.Hidden || !commandspec.FlagInScope(inv.list, c, key, inv.app.opts.Flags) {
 				continue
 			}
-			if cc, rest, err := root.Find(strings.Fields(c.Name)); err == nil && len(rest) == 0 && cc != root {
-				check(cc)
+			cc, rest, err := root.Find(strings.Fields(c.Name))
+			if err != nil || len(rest) > 0 || cc == root {
+				continue
+			}
+			check(cc)
+			if group := cc.Parent(); inv.groupList[group] != nil && inv.groupList[group].Name == c.Name {
+				check(group)
 			}
 		}
 	}

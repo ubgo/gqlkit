@@ -10,7 +10,9 @@ The commands below never prompt when stdin is not a terminal: pass --yes for com
 
 - `-o, --output`: output format
 - `--json`: compact JSON (same as -o json)
+  - not on `shop report sales`
 - `--jq`: jq expression over the answer
+  - not on `shop report sales`
 - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
 - `--all`: follow every page (paged commands)
 - `--limit`: stop after N items (paged commands)

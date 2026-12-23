@@ -51,6 +51,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - Help, `describe` and `llms.txt` name every form a time or date flag takes: a bare day on a time flag is UTC midnight, a date flag takes a full time (its day), and ages use s, m, h, d or w; the docs add that an age is the past (`+7d` for an expiry).
 - Where `--limit` fills a paged command's page-size argument, help and `describe` say it is the page size and the stop, with the API argument's name, default and own text (`page size and stop: API argument limit, default 20: Most users per page.`), so a plain run stopping at the API's default page is explained; they said only "stop after N items".
 - `describe --json COMMAND` reached through a group alias, a command alias or both (`widgets ls`) describes the list's command as its own name does; it gave a generated or custom command as the app's own (`kind` `app`, cobra's flag types, no positional, required or confirmation).
+- `describe --json` (`except`) and `describe --llms` list under each translation flag every command its scope covers that does not take it as shown: a `NoFlags` drop of any flag (`NoFlags: [jq]`), a bare group that runs such a list command, and `api graphql` beside a clash. Only a flag set `Everywhere` listed its `NoFlags` drops before.
 
 ## [0.1.2] — 2026-12-23
 

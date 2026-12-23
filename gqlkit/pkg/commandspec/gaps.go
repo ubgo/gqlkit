@@ -34,13 +34,15 @@ func CheckClashPrefix(prefix string) error {
 }
 
 // ListFlagGaps are the FlagGaps a mounted app has on the commands the list
-// knows: every visible generated or custom command of the list, and the
-// runner's describe and api graphql when the list turns them on. It is
-// what the runner's describe finds by reading its mounted command tree,
-// less the commands only the app knows (its own commands, cobra's help
-// and completion, the root). The generator writes llms.txt with it, so the
-// generated page and `describe --llms` agree on every command the list
-// has. Each flag's gaps are sorted by command.
+// knows: every visible generated or custom command of the list whose
+// flag's scope covers it (FlagInScope; a NoFlags drop is a gap), the bare
+// group that runs a list command, api graphql when the list turns it on,
+// and describe for a flag set Everywhere. It is what the runner's describe
+// finds by reading its mounted command tree, less the commands only the
+// app knows (its own commands, cobra's help and completion, the root).
+// The generator writes llms.txt with it, so the generated page and
+// `describe --llms` agree on every command the list has. Each flag's gaps
+// are sorted by command.
 func ListFlagGaps(l *List, set map[string]FlagSetting, clashPrefix string) map[string][]FlagGap {
 	if clashPrefix == "" {
 		clashPrefix = ClashPrefix
@@ -52,22 +54,38 @@ func ListFlagGaps(l *List, set map[string]FlagSetting, clashPrefix string) map[s
 			hidden[c.Name] = true
 		}
 	}
-	for _, c := range l.Commands {
+	listVerb := l.ListVerb
+	if listVerb == "" {
+		listVerb = DefaultQueryList
+	}
+	scoped := slices.Clone(l.Commands)
+	if IsTrue(l.Agents.RawAPI) {
+		scoped = append(scoped, APIGraphQL())
+	}
+	for _, c := range scoped {
 		if hiddenName(c.Name, hidden) {
 			continue
 		}
 		mounted := mountedTranslationFlags(l, c, set, clashPrefix, ownFlags(l, c))
+		// A bare group runs its list command with that command's flags.
+		group := ""
+		if i := strings.LastIndex(c.Name, " "); i > 0 && c.Name[i+1:] == listVerb && c.Name != BuiltinAPIGraphQL {
+			group = c.Name[:i]
+		}
 		for _, key := range GlobalFlagValues {
 			name, short, on := FlagFor(set, key)
-			if !on || !Everywhere(set, key) && !RunnerAddsWith(l, c, key, set) {
+			if !on || !FlagInScope(l, c, key, set) {
 				continue
 			}
 			if got := mounted[key]; got != ShowFlag(name, short) {
 				gaps[key] = append(gaps[key], FlagGap{Command: l.App.Name + " " + c.Name, Flag: got})
+				if group != "" {
+					gaps[key] = append(gaps[key], FlagGap{Command: l.App.Name + " " + group, Flag: got})
+				}
 			}
 		}
 	}
-	for _, b := range builtinFlagGaps(l, set, clashPrefix) {
+	for _, b := range describeFlagGaps(l, set) {
 		gaps[b.key] = append(gaps[b.key], b.gap)
 	}
 	for k := range gaps {
@@ -159,26 +177,18 @@ type builtinGap struct {
 	gap FlagGap
 }
 
-// builtinFlagGaps are the gaps of a flag set Everywhere on describe and
-// api graphql. api graphql mounts the translation flags as a custom command
-// does (clash prefix); describe gets an Everywhere flag only where neither
-// its name nor its short form is taken.
-func builtinFlagGaps(l *List, set map[string]FlagSetting, clashPrefix string) []builtinGap {
+// describeFlagGaps are describe's gaps of a flag set Everywhere: describe
+// gets it only where neither its name nor its short form is taken (api
+// graphql is checked with the list's commands).
+func describeFlagGaps(l *List, set map[string]FlagSetting) []builtinGap {
 	var out []builtinGap
 	for _, key := range EverywhereFlags {
 		if !Everywhere(set, key) {
 			continue
 		}
-		name, short, _ := FlagFor(set, key)
-		want := ShowFlag(name, short)
+		name, _, _ := FlagFor(set, key)
 		if IsTrue(l.Agents.Describe) && (name == DescribeFlagJSON || name == DescribeFlagLlms) {
 			out = append(out, builtinGap{key, FlagGap{Command: l.App.Name + " " + BuiltinDescribe}})
-		}
-		if IsTrue(l.Agents.RawAPI) {
-			api := APIGraphQL()
-			if got := mountedTranslationFlags(l, api, set, clashPrefix, ownFlags(l, api))[key]; got != want {
-				out = append(out, builtinGap{key, FlagGap{Command: l.App.Name + " " + BuiltinAPIGraphQL, Flag: got}})
-			}
 		}
 	}
 	return out

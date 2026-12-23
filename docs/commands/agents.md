@@ -112,7 +112,7 @@ The runner never retries; the app's sender may.
 
 ## Discover commands with describe
 
-`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` prints the same JSON, indented on a terminal. A command's `runnerFlags` are the translation flags it has: `key` is the default name (as in `Options.Flags`), `flag` and `short` how this app spells it there. A flag missing there is refused with exit 2. `describe --json COMMAND` prints one:
+`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` prints the same JSON, indented on a terminal. A command's `runnerFlags` are the translation flags it has: `key` is the default name (as in `Options.Flags`), `flag` and `short` how this app spells it there. A flag missing there is refused with exit 2. Each translation flag's `except` lists the commands its scope covers that take it otherwise: `flag` says how (`--cli-output` beside an API argument), and no `flag` means it is not there (`NoFlags`). `describe --json COMMAND` prints one, by its name or any alias path (`todos ls` is `todo list`):
 
 ```console
 $ acme describe --json todo stats

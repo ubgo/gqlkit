@@ -121,9 +121,15 @@ func RunnerAdds(l *List, c *Command, flag string) bool { return RunnerAddsWith(l
 // RunnerAddsWith is RunnerAdds with the app's flag settings: a flag set
 // Everywhere is added to every command but one whose NoFlags names it.
 func RunnerAddsWith(l *List, c *Command, flag string, set map[string]FlagSetting) bool {
-	if slices.Contains(c.NoFlags, flag) {
-		return false
-	}
+	return !slices.Contains(c.NoFlags, flag) && FlagInScope(l, c, flag, set)
+}
+
+// FlagInScope reports whether a translation flag's scope covers a command:
+// RunnerAddsWith before the command's NoFlags. A command in scope that
+// does not take the flag as the flag list shows it (NoFlags drops it, or
+// a clash renames it) is listed under the flag in describe and llms.txt
+// (FlagGap), so the scope line stays true.
+func FlagInScope(l *List, c *Command, flag string, set map[string]FlagSetting) bool {
 	if Everywhere(set, flag) {
 		return true
 	}

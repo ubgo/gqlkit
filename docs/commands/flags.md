@@ -12,7 +12,7 @@ The runner's own flags on the generated commands: where each appears, how an API
 
 ## The flags
 
-The runner adds these to generated commands (and to a bare group that runs its list command), each only where it fits and never where the command's `NoFlags` names it. The app's own commands get none, but `--yes` with `Everywhere`.
+The runner adds these to generated commands (and to a bare group that runs its list command), each only where it fits and never where the command's `NoFlags` names it. The app's own commands get none, but `--yes` with `Everywhere`. `describe` and `llms.txt` list under each flag every command in its scope that takes it otherwise, a `NoFlags` drop included.
 
 | Flag | On | Meaning |
 |---|---|---|

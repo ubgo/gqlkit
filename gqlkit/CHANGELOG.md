@@ -37,6 +37,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandgen`: `Arg.Needs` lists the required fields at every depth: inside list items (`phones[].number`, a list inside an item, lists of lists) and under an optional object (checked only where the object is sent, with its field flags too); before, list items and optional objects were not walked, so a create without a required field of an item was sent and refused by the server. The walk stays bounded (64 paths, 1024 objects).
 - `pkg/commandgen`: a flag name a hook sets that another flag of the command has (an argument's, a secret's `-stdin`, a value's, cobra's `--help`) fails generation naming both, as the hooks guide says; it was renamed back with only a summary note, so the hook's choice was lost. Only names the generator chose are renamed.
 - Docs: the generator reference's `Scalars` row names `ArgDate` (a `Date` scalar mapped to `ArgTime` sent timestamps the server refused), and a new guide, [Time or date argument](../docs/choosing/commands-time-arguments.md), says which kind a time scalar gets and what each form sends.
+- `pkg/commandspec`: `ListFlagGaps` lists a `NoFlags` drop of any translation flag (it listed only a flag set `Everywhere`), the bare group that runs such a list command, and `api graphql` for every flag; `FlagInScope` is a flag's scope before `NoFlags` (`RunnerAddsWith` is it less `NoFlags`), so the generated `llms.txt` names every command that takes a flag otherwise.
 
 ## [0.14.4] — 2026-12-23
 
