@@ -45,28 +45,7 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 		return err
 	}
 	if name != "" {
-		// The path is looked up as cobra runs it, so a group alias, a
-		// command alias or both reach the same command.
-		var one *output.Object
-		var spec *commandspec.Command
-		cc := inv.mountedCommand(name)
-		if c := inv.specOf[cc]; c != nil {
-			one, spec = inv.describeOne(c), c
-		} else if cc != nil {
-			one, spec = inv.describeTree(cc), inv.groupList[cc]
-		} else {
-			return usage("no command%s; run `%s describe` for the list", describeWords(name), specText(l.App.Name))
-		}
-		out := newObject()
-		out.Set("app", l.App.Name)
-		out.Set("version", inv.app.opts.Version)
-		out.Set("command", one)
-		if spec != nil {
-			types := commandspec.InputTypesOf(l, spec)
-			inv.describeInputs(out, types[:min(len(types), maxTypesShown)], len(types))
-		}
-		inv.setExitCodes(out)
-		return inv.describeWrite(out, asJSON)
+		return inv.describeNamed(name, asJSON)
 	}
 	out := newObject()
 	out.Set("app", l.App.Name)
@@ -102,6 +81,33 @@ func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	out.Set("commands", cmds)
 	types := sortedKeys(l.Inputs)
 	inv.describeInputs(out, types, len(types))
+	inv.setExitCodes(out)
+	return inv.describeWrite(out, asJSON)
+}
+
+// describeNamed prints one command: exit 2 when there is none of the name.
+func (inv *invocation) describeNamed(name string, asJSON bool) error {
+	l := inv.list
+	// The path is looked up as cobra runs it, so a group alias, a
+	// command alias or both reach the same command.
+	var one *output.Object
+	var spec *commandspec.Command
+	cc := inv.mountedCommand(name)
+	if c := inv.specOf[cc]; c != nil {
+		one, spec = inv.describeOne(c), c
+	} else if cc != nil {
+		one, spec = inv.describeTree(cc), inv.groupList[cc]
+	} else {
+		return usage("no command%s; run `%s describe` for the list", describeWords(name), specText(l.App.Name))
+	}
+	out := newObject()
+	out.Set("app", l.App.Name)
+	out.Set("version", inv.app.opts.Version)
+	out.Set("command", one)
+	if spec != nil {
+		types := commandspec.InputTypesOf(l, spec)
+		inv.describeInputs(out, types[:min(len(types), maxTypesShown)], len(types))
+	}
 	inv.setExitCodes(out)
 	return inv.describeWrite(out, asJSON)
 }
