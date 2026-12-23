@@ -307,7 +307,7 @@ SIGNING_KEY
 |---|---|---|
 | `KVDotenv` (default) | `KEY=value`, quoted if needed | `.env` files, `docker compose` `env_file` |
 | `KVShell` | `export KEY='value'` | `eval "$(acme-env ...)"` |
-| `KVPlain` | `KEY=value`, never quoted | tools that read raw lines |
+| `KVPlain` | `KEY=value`, unquoted | tools that read raw lines |
 | `KVJSON` | one JSON object | programs |
 | `KVYAML` | `KEY: "value"` | YAML config |
 
