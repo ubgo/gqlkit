@@ -128,7 +128,7 @@ A name `Naming` gives that is taken (by another command, a group or a built-in) 
 | `m.Select(c, "id key value")` | Set the item selection (printed by default, replaced by `--select`); for a paged or connection answer, one item's selection. `""` restores the default. |
 | `m.Fill(c, arg, value)` | The argument is filled by the app: no flag; its value comes from the named [value](#values-and-lookups), which is added to `m.Values` with no flag when missing. |
 | `m.FillAll(arg, value)` | `Fill` on every command that has the argument. |
-| `m.Positional(c, "key", "files...")` | Take arguments by position, in order; they lose their flag. A name ending in `...` is a list and must be last. |
+| `m.Positional(c, "key", "files...")` | Take arguments by position, in order; each keeps its flag as a second way in (the word or the flag, not both: exit 2). A name ending in `...` is a list and must be last. |
 | `c.Arg(name)` | A command's argument (a flattened input field is `"input.title"`), or nil. |
 | `c.Whole(name)` | The whole-object flag of an input argument (`--input-json`), or nil; `c.Whole("input").Secret = true` makes the whole object secret. |
 
@@ -402,7 +402,7 @@ $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
 80:				NoFlags: []string{"jq", "json"},
 89:				Hidden:   true,
 125:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-248:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete},
+249:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete},
 ```
 
 Every setting a hook made is a plain field in the generated code, and a Go function (`shape.ForcedDelete`) is a reference the generated file imports. `go run ./gen -bare` prints the summary of the config alone, before any hook.

@@ -54,7 +54,7 @@ Formats: `dotenv`, `json`, `plain`, `shell`, `yaml`; default `dotenv`, piped too
 Get one variable of a project.
 
 - `--project` string, required
-- `KEY` (position 1) string, required
+- `KEY` (position 1, or `--key`) string, required: the word KEY or this flag
 
 ### `acme-env variable list`
 

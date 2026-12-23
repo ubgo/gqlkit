@@ -33,7 +33,7 @@ Create a note
 
 Delete a note
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
 Asks before running; pass --yes without a terminal (else exit 10).
 
@@ -41,7 +41,7 @@ Asks before running; pass --yes without a terminal (else exit 10).
 
 Get a note
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
 ### `notes note list`
 

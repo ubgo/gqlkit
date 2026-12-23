@@ -215,8 +215,8 @@ func (m *Model) Positional(c *commandspec.Command, names ...string) error {
 		if variadic && (i != len(names)-1 || !a.List) {
 			return fmt.Errorf("Positional %s: %q... must be a list and the last positional", c.Name, name)
 		}
+		// The flag stays as a second way in (`run-job --id abc`).
 		a.Positional, a.Variadic = i+1, variadic
-		a.Flag, a.Short = "", ""
 	}
 	return nil
 }

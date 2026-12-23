@@ -208,6 +208,8 @@ func boolInt(b bool) int {
 // argLabel names an argument the way the person gives it.
 func argLabel(a *commandspec.Arg) string {
 	switch {
+	case a.Positional > 0 && a.Flag != "":
+		return commandspec.EnvName(a.Name) + " (or --" + a.Flag + ")"
 	case a.Positional > 0:
 		return commandspec.EnvName(a.Name)
 	case a.Secret:
@@ -238,7 +240,15 @@ func (inv *invocation) argValue(fs Flags, a *commandspec.Arg, positional []*comm
 	case a.Global == commandspec.FlagLimit:
 		return inv.g.limit, inv.g.limit > 0, nil
 	case a.Positional > 0:
-		return inv.positionalValue(a, slices.Index(positional, a), args)
+		v, has, err := inv.positionalValue(a, slices.Index(positional, a), args)
+		if a.Flag == "" || !fs.Changed(a.Flag) || err != nil {
+			return v, has, err
+		}
+		if has {
+			// Never echo either value (it may be a pasted secret).
+			return nil, false, usage("%s is given twice, as a word and as --%s; give it one way", commandspec.EnvName(a.Name), a.Flag)
+		}
+		return inv.flagValue(fs, a)
 	case a.Secret:
 		return inv.secretValue(fs, a)
 	case a.Flag == "" || !fs.Changed(a.Flag):

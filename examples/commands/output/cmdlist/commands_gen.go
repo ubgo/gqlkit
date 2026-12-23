@@ -127,6 +127,7 @@ func List() *commandspec.List {
 						Type:       "String!",
 						Kind:       "string",
 						Required:   true,
+						Flag:       "key",
 						Positional: 1,
 					},
 				},

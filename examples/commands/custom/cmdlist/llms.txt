@@ -51,7 +51,7 @@ Show the workspace and project, and where each came from
 
 Delete a widget.
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 - `--workspace` value workspaceId
 
 ### `widgets widget exists id`
@@ -64,7 +64,7 @@ Exit 0 when the widget exists, 5 when it does not; print nothing
 
 A widget's data in a file format (csv or json).
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 - `--output` string, required
 - `--workspace` value workspaceId
 
@@ -81,8 +81,8 @@ Every widget of a project.
 
 Paint a widget.
 
-- `ID` (position 1) string, required
-- `COLOR` (position 2) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
+- `COLOR` (position 2, or `--color`) string, required: the word COLOR or this flag
 - `--workspace` value workspaceId
 
 ### `widgets widget rotate-key id`
@@ -96,7 +96,7 @@ Set a new signing key on a widget, asking first
 
 Set the key a widget signs its reports with.
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 - `--key-stdin` string, required, secret: read from stdin
 - `--workspace` value workspaceId
 
@@ -106,7 +106,7 @@ Show a widget with its web address
 
 One widget.
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 - `--workspace` value workspaceId
 
 ## Output

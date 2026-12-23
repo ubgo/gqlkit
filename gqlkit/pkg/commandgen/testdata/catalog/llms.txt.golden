@@ -91,7 +91,7 @@ Paged: --all follows every page, --limit N stops after N items.
 
 Delete a product.
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
 Asks before running; pass --yes without a terminal (else exit 10).
 
@@ -134,7 +134,7 @@ A quota by name: limit is the quota's name filter.
 
 Approve a refund; yes is the API's own acknowledgement flag.
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 - `--yes` bool: Acknowledge the refund policy.
 
 `--yes` is the API's argument; the runner's is `--cli-yes` here.

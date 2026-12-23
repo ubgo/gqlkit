@@ -128,10 +128,10 @@ func (g *generator) finish() error {
 // flagFromMapping makes the flag of an argument with an Invert or a Bool
 // mapping the one the mapping names: m.Arg("done").Invert =
 // &commandspec.Invert{Flag: "open"} gives the flag --open, which sends
-// done: false. An argument with no flag of its own (filled, or
-// positional) keeps none; ValidateList reports the mismatch.
+// done: false. An argument with no flag of its own (filled) keeps none;
+// ValidateList reports the mismatch.
 func flagFromMapping(a *commandspec.Arg) {
-	if a.Source != nil || a.Positional > 0 {
+	if a.Source != nil {
 		return
 	}
 	switch {

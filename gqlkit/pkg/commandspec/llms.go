@@ -398,6 +398,8 @@ func shortSuffix(short string) string {
 func argDoc(l *List, a *Arg) string {
 	var s string
 	switch {
+	case a.Positional > 0 && a.Flag != "":
+		s = "`" + EnvName(a.Name) + "` (position " + strconv.Itoa(a.Positional) + ", or `--" + a.Flag + "`" + shortSuffix(a.Short) + ")"
 	case a.Positional > 0:
 		s = "`" + EnvName(a.Name) + "` (position " + strconv.Itoa(a.Positional) + ")"
 	case a.Secret:

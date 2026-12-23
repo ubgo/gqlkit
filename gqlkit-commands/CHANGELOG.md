@@ -16,6 +16,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `--show-secrets` is mounted on custom commands and `api graphql` only when the app declares secret fields.
 
 ### Added
+- A positional argument keeps its flag as a second way in: `run-job abc` and `run-job --id abc` send the same, and giving both is exit 2 naming the argument; a variadic list keeps its list flag. Help, `describe --json` (the flag with `positional`) and `llms.txt` show both. Before, `m.Positional` dropped the flag, so a script that passed `--id` was refused.
 - `describe --json` lists each command's `runnerFlags` and the groups; `describe --json COMMAND` describes any mounted command (a group, a built-in, the app's own).
 - A group shows its `List.GroupSummaries` line in help.
 - Custom flags: `Required`, `Choices` (completed in the shell), the `duration` type (`Flags.Duration`) and the list's comma rule for strings.

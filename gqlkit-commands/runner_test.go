@@ -411,7 +411,7 @@ func TestDescribe(t *testing.T) {
 		}
 		flags = append(flags, f["flag"].(string))
 	}
-	if strings.Join(flags, ",") != "value-stdin,secret,note" {
+	if strings.Join(flags, ",") != "key,value-stdin,secret,note" {
 		t.Fatalf("flags %v", flags)
 	}
 	if r = e.run("", "describe", "--llms"); !strings.HasPrefix(r.stdout, "# acme\n") || strings.Contains(r.stdout, "key current") {

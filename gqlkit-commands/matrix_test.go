@@ -160,7 +160,7 @@ var matrixDims = []struct {
 	{"flatten", []string{"1", "0", "2"}},
 	{"prefix", []string{"off", "on"}},
 	{"scalars", []string{"typed", "none"}},
-	{"arg", []string{"plain", "positional", "secret", "filled", "resolved", "resolved-hidden", "default", "file", "short", "flag", "hidden"}},
+	{"arg", []string{"plain", "positional", "positional-flag", "secret", "filled", "resolved", "resolved-hidden", "default", "file", "short", "flag", "hidden"}},
 	{"confirm", []string{"none", "always", "when-true", "when-false", "if-false"}},
 	{"hidden", []string{"no", "yes"}},
 	{"output", []string{"none", "columns", "func", "format-flag", "default-yaml", "define"}},
@@ -375,7 +375,8 @@ func (c matrixCase) editTarget(m *commandgen.Model, cmd *commandspec.Command) er
 		return nil // no such argument, or only in the whole-object flag
 	}
 	switch c.at["arg"] {
-	case "positional":
+	case "positional", "positional-flag":
+		// positional-flag gives it through the flag it keeps (G52).
 		return m.Positional(cmd, a.Name)
 	case "secret":
 		a.Secret = true
@@ -458,6 +459,11 @@ func (c matrixCase) line(l *commandspec.List) (args []string, stdin string, vars
 				positional = append(positional, lf.text...)
 				set(vars, lf.path, want)
 				continue
+			case "positional-flag":
+				if !lf.required && c.is("given", "required") {
+					continue
+				}
+				// Given below through its flag, as any other argument.
 			case "filled":
 				set(vars, lf.path, fromApp)
 				continue

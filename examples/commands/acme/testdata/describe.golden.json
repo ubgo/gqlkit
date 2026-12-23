@@ -190,7 +190,16 @@
       "positional": [
         "name"
       ],
-      "flags": [],
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
       "runnerFlags": [
         {
           "key": "output",
@@ -228,7 +237,16 @@
       "positional": [
         "term"
       ],
-      "flags": [],
+      "flags": [
+        {
+          "flag": "term",
+          "arg": "term",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
       "runnerFlags": [
         {
           "key": "output",
@@ -310,7 +328,24 @@
         "a",
         "b"
       ],
-      "flags": [],
+      "flags": [
+        {
+          "flag": "a",
+          "arg": "a",
+          "type": "Int",
+          "kind": "int",
+          "required": true,
+          "positional": 1
+        },
+        {
+          "flag": "b",
+          "arg": "b",
+          "type": "Int",
+          "kind": "int",
+          "required": true,
+          "positional": 2
+        }
+      ],
       "runnerFlags": [
         {
           "key": "output",
@@ -468,7 +503,16 @@
       "positional": [
         "id"
       ],
-      "flags": [],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
       "runnerFlags": [
         {
           "key": "output",
@@ -513,7 +557,16 @@
       "positional": [
         "id"
       ],
-      "flags": [],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
       "runnerFlags": [
         {
           "key": "output",
@@ -879,6 +932,14 @@
       ],
       "flags": [
         {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        },
+        {
           "flag": "text-file",
           "arg": "input.text",
           "type": "String",
@@ -959,7 +1020,16 @@
       "positional": [
         "id"
       ],
-      "flags": [],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
       "runnerFlags": [
         {
           "key": "output",

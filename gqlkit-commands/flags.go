@@ -310,7 +310,7 @@ func (inv *invocation) checkCustom(cc *cobra.Command, c *commandspec.Command, ct
 // argFlags mounts the flags of a generated command's arguments.
 func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 	for _, a := range c.Args {
-		if a.Flag == "" || a.Positional > 0 || fs.Lookup(a.Flag) != nil {
+		if a.Flag == "" || fs.Lookup(a.Flag) != nil {
 			continue
 		}
 		doc := inv.argHelp(a)

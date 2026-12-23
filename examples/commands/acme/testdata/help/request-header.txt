@@ -10,6 +10,7 @@ Flags:
   -h, --help            help for request-header
       --jq string       jq expression over the answer
       --json            compact JSON (same as -o json)
+      --name string     (required: the word NAME or this flag)
   -o, --output string   output format: json, table, yaml
 
 Global Flags:

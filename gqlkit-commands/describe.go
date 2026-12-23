@@ -206,7 +206,12 @@ func (inv *invocation) describeInput(c *commandspec.Command) (positional, flags 
 	for _, a := range c.Args {
 		if a.Positional > 0 {
 			positional = append(positional, a.Name)
-		} else if f := inv.describeArg(a); f != nil {
+		}
+		if f := inv.describeArg(a); f != nil {
+			if a.Positional > 0 {
+				// The flag is the second way in: the word at that position.
+				f.Set("positional", a.Positional)
+			}
 			flags = append(flags, f)
 		}
 	}

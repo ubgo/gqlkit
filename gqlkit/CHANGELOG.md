@@ -18,6 +18,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandgen`: `Model.Query(name)` and `Model.Mutation(name)` tell a query and a mutation of one name apart.
 
 ### Changed
+- `pkg/commandgen`: `Model.Positional` keeps the argument's flag (a second way in, shown in help, describe and `llms.txt`); a list generated before keeps its old behaviour until regenerated.
 - `pkg/commandspec`: `llms.txt` follows the list: the pipe format (`Output.Default.Pipe`), whether `--all` streams, each command's own formats and default, mask mode (`LlmsOptions.MaskAll`) and `SecretsShow`; a command's first sentence is said once.
 - `pkg/commandgen`: a paged command's default selection keeps the page's nested objects beside the items (a total count is in the answer); a page-size argument keeps its own `--limit` flag where the runner's is off.
 - `pkg/commandgen`: the summary hints at rows with no plain field, input fields that look secret, and required object fields.

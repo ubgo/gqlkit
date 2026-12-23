@@ -31,7 +31,7 @@ Echoes the named HTTP request header (case-insensitive), or null when the
 request did not send it. requestHeader(name: "Authorization") shows the
 auth header a client sent.
 
-- `NAME` (position 1) string, required
+- `NAME` (position 1, or `--name`) string, required: the word NAME or this flag
 
 ### `acme todo create`
 
@@ -47,7 +47,7 @@ Create a todo
 
 Delete a todo
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
 Asks before running; pass --yes without a terminal (else exit 10).
 
@@ -55,7 +55,7 @@ Asks before running; pass --yes without a terminal (else exit 10).
 
 Get a todo
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
 ### `acme todo list`
 
@@ -75,7 +75,7 @@ Paged: --all follows every page, --limit N stops after N items.
 
 Update a todo
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 - `--text` string
 - `--done` bool
 - `--priority` int

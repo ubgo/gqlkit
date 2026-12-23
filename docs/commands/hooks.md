@@ -175,7 +175,7 @@ $ go run . widget list --jq length
 
 ## Step 4 — Take arguments by position
 
-`m.Positional(c, names...)` takes arguments by position, in order, and removes their flags. A name ending in `...` takes every remaining word as a list and must come last:
+`m.Positional(c, names...)` takes arguments by position, in order. Each keeps its flag as a second way in (`widget get w1` or `widget get --id w1`; both at once is exit 2), and help, `describe --json` and `llms.txt` show both. A name ending in `...` takes every remaining word as a list and must come last; its list flag works too (`--ids w1 --ids w2`):
 
 <!-- ds:block id=shaping-positions-meudztve -->
 **Positions** · [`examples/commands/shaping/shape/hooks.go:50-56`](../../examples/commands/shaping/shape/hooks.go#L50-L56)

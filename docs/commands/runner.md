@@ -501,7 +501,7 @@ What a handler (`func(c *commands.Ctx) error`) gets:
 | `c.Context` | The run's `context.Context`; cancelled on Ctrl-C. |
 | `c.Name()` | The running command's name. |
 | `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming every source tried. |
-| `c.Call(command, vars) (*Result, error)` | Run a generated command by name, with the same `Send`, values, lookups, hooks and error mapping. `vars` are keyed by argument name and may leave out filled arguments. No confirmation. Under `--dry-run` it prints the request and returns `nil, nil`. A query for one object that answers `null` returns the exit-5 `not_found` error, as the generated command does. Called for the command the handler replaces, `--all` and `--limit` page it as they page the generated command, and the items come back as one list. |
+| `c.Call(command, vars) (*Result, error)` | Run a generated command by name, with the same `Send`, values, lookups, hooks and error mapping. `vars` are keyed by argument name and may leave out filled arguments. No confirmation. Under `--dry-run` it prints the request and returns `nil, nil`. A query for one object that answers `null` returns the exit-5 `not_found` error, as the generated command does. For the command the handler replaces, `--all` and `--limit` page it as usual, the items as one list. |
 | `c.Query(doc, vars, &out) error` | Send any document through `Send` and the hooks; decodes `data` into `out` (when not nil). Under `--dry-run` it prints the request, sends nothing and leaves `out` untouched. |
 | `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name (every field named like a `List.Secrets` field, aliases of the `c.Query` documents followed), unless `--show-secrets` is given or the command's `Secrets` is `SecretsShow`; in mask mode always. A `*Result` of a partial answer prints its data and returns the exit-11 error. |
 | `c.DryRun() bool` | Whether `--dry-run` was given. |
@@ -556,7 +556,7 @@ exit 2
 The example adds `-n` to `--dry-run`, turns `--json` off, puts `-y, --yes` on every command ([`Everywhere`](flags.md#rename-shorten-or-turn-them-off); `widget export` asks nothing, so `-y` does nothing there) and sets `ClashPrefix` to `x-`. `names.Flags` and `names.ClashPrefix` go to `commandgen.Config` too, so `cmdlist/llms.txt` says what `widgets describe --llms` says ([the pattern](flags.md#share-the-flag-settings-with-mount)). The API's `exportWidget(output: String!)` keeps `--output`, so the runner's output flag is `--x-output` there, with no short form (`-o` is gone too):
 
 <!-- ds:block id=custom-out-export-help-csbu7dnk title="output" -->
-**output** · [`examples/commands/custom/tryit/export-help.txt:1-14`](../../examples/commands/custom/tryit/export-help.txt#L1-L14)
+**output** · [`examples/commands/custom/tryit/export-help.txt:1-15`](../../examples/commands/custom/tryit/export-help.txt#L1-L15)
 
 ```text
 $ widgets widget export --help
@@ -568,13 +568,14 @@ Usage:
 Flags:
   -n, --dry-run            print the request and send nothing
   -h, --help               help for export
+      --id string          (required: the word ID or this flag)
       --jq string          jq expression over the answer
       --output string      (required)
   -w, --workspace string   workspace id (default: the API key's workspace)
       --x-output string    output format: json, table, yaml
   -y, --yes                answer yes to confirmations
 ```
-<!-- /ds:block hash=4d6e39 -->
+<!-- /ds:block hash=c94794 -->
 
 <!-- ds:block id=custom-out-export-hag4uxsw title="output" -->
 **output** · [`examples/commands/custom/tryit/export.txt:1-4`](../../examples/commands/custom/tryit/export.txt#L1-L4)

@@ -11,6 +11,7 @@ Flags:
       --no-headers      tables without a header row
   -o, --output string   output format: json, table, yaml
       --select string   GraphQL selection that replaces the default
+      --term string     (required: the word TERM or this flag)
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)

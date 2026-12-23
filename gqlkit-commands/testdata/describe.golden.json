@@ -267,6 +267,15 @@
           }
         },
         {
+          "flag": "text",
+          "arg": "text",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "file": true,
+          "positional": 1
+        },
+        {
           "flag": "replace",
           "arg": "mode",
           "type": "String",
@@ -394,7 +403,16 @@
       "positional": [
         "id"
       ],
-      "flags": [],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
       "runnerFlags": [
         {
           "key": "output",
@@ -450,7 +468,16 @@
       "positional": [
         "id"
       ],
-      "flags": [],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "positional": 1
+        }
+      ],
       "runnerFlags": [
         {
           "key": "output",
@@ -835,6 +862,14 @@
           "source": {
             "resolve": "environmentId"
           }
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "positional": 1
         }
       ],
       "runnerFlags": [
@@ -1023,6 +1058,14 @@
           "source": {
             "resolve": "environmentId"
           }
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "positional": 1
         },
         {
           "flag": "value-stdin",

@@ -54,7 +54,7 @@ List named results
 
 Get a node
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
 ### `shapes old-widget list`
 
@@ -83,7 +83,7 @@ Run the settings query
 
 List things
 
-- `TERM` (position 1) string, required
+- `TERM` (position 1, or `--term`) string, required: the word TERM or this flag
 
 ### `shapes viewer`
 

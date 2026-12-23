@@ -4,6 +4,8 @@ Usage:
   acme sum A B [flags]
 
 Flags:
+      --a int           (required: the word A or this flag)
+      --b int           (required: the word B or this flag)
       --dry-run         print the request and send nothing
   -h, --help            help for sum
       --jq string       jq expression over the answer

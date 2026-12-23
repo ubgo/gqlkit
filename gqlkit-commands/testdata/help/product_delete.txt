@@ -6,6 +6,7 @@ Usage:
 Flags:
       --dry-run         print the request and send nothing
   -h, --help            help for delete
+      --id string       (required: the word ID or this flag)
       --jq string       jq expression over the answer
       --json            compact JSON (same as -o json)
   -o, --output string   output format: json, table, yaml

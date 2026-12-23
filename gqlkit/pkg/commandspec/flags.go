@@ -248,7 +248,7 @@ func ownFlags(l *List, c *Command) []ownFlag {
 	if c.Custom == nil || c.Custom.Mode != ModeAdd {
 		for _, a := range c.Args {
 			switch {
-			case a.Positional > 0 || a.Flag == "":
+			case a.Flag == "":
 			case a.Secret:
 				out = append(out, ownFlag{"argument " + a.Name, a.Flag, ""}, ownFlag{"argument " + a.Name, a.Flag + "-stdin", a.Short})
 			default:

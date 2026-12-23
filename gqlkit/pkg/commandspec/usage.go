@@ -30,9 +30,20 @@ func Usage(name string, c *Command) string {
 // file or JSON is given. The help and llms.txt print the same notes.
 func ArgNotes(l *List, a *Arg) []string {
 	var notes []string
+	word := ""
+	if a.Positional > 0 && a.Flag != "" {
+		word = "the word " + EnvName(a.Name)
+		if a.Variadic {
+			word = "the words " + EnvName(a.Name) + "..."
+		}
+	}
 	switch {
 	case a.Needed() && a.Kind == ArgObject && !a.Secret:
 		notes = append(notes, "required: this flag or its field flags")
+	case a.Needed() && word != "":
+		notes = append(notes, "required: "+word+" or this flag")
+	case word != "":
+		notes = append(notes, "or "+word)
 	case a.Needed():
 		notes = append(notes, "required")
 	}

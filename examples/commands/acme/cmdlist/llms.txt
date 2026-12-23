@@ -50,13 +50,13 @@ Echoes the named HTTP request header (case-insensitive), or null when the
 request did not send it. requestHeader(name: "Authorization") shows the
 auth header a client sent.
 
-- `NAME` (position 1) string, required
+- `NAME` (position 1, or `--name`) string, required: the word NAME or this flag
 
 ### `acme search TERM`
 
 List search results
 
-- `TERM` (position 1) string, required
+- `TERM` (position 1, or `--term`) string, required: the word TERM or this flag
 
 ### `acme server-info`
 
@@ -66,8 +66,8 @@ Run the server info query
 
 Run the sum query
 
-- `A` (position 1) int, required
-- `B` (position 2) int, required
+- `A` (position 1, or `--a`) int, required: the word A or this flag
+- `B` (position 2, or `--b`) int, required: the word B or this flag
 
 ### `acme todo complete-all`
 
@@ -89,7 +89,7 @@ Create a todo
 
 Delete a todo
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
 Asks before running; pass --yes without a terminal (else exit 10).
 
@@ -97,7 +97,7 @@ Asks before running; pass --yes without a terminal (else exit 10).
 
 Get a todo
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
 ### `acme todo list`
 
@@ -148,7 +148,7 @@ acme todo stats --by-user -o yaml
 
 Update a todo
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 - `--text-file` string, a file path, or - for stdin: the new text, read from a file
 - `--done` bool
 - `--priority` int
@@ -159,7 +159,7 @@ Update a todo
 
 Get a user
 
-- `ID` (position 1) string, required
+- `ID` (position 1, or `--id`) string, required: the word ID or this flag
 
 ### `acme user list`
 
