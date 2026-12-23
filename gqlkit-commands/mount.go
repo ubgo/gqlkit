@@ -298,6 +298,7 @@ func (a *App) Run(args []string) int {
 	for _, o := range inv.onces {
 		o.given = false
 	}
+	inv.argv = args
 	inv.seen.words = append(inv.seen.words, args...)
 	root := a.root
 	if a.everywhere() {

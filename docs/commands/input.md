@@ -1,12 +1,28 @@
 # How a command reads its input
 
-What a generated command does with the words, flags, files and JSON it is given. A value is read by one set of rules whichever way it comes in: a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`. A value the rules refuse ends the run before anything is sent, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
+What a generated command does with the words, flags, files and JSON it is given. A value is read by one set of rules whichever way it comes in: a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`. A value the rules refuse ends the run with exit 2 before anything is sent, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
 
 ## Contents
 
+- [Words and switches](#words-and-switches)
 - [Numbers](#numbers)
 - [Values the type does not take](#values-the-type-does-not-take)
 - [Related](#related)
+
+## Words and switches
+
+A positional argument is a word or its flag, not both; a list takes every word left. Flags and words mix in any order, and `--` ends the flags: every word after it is a word.
+
+A switch (a Boolean, one [mapped to two strings](generator.md#argument-fields), an inverted one, `--json`, `--<flag>-stdin`) is on when given and takes a value with `=` only. A word right after it that is `true`, `false` or one of its two strings is refused, since it would otherwise be taken as a positional word:
+
+```console
+$ shop tag vip p1 --replace merge
+{"code":"usage","message":"--replace takes no word after it: give --replace=false, or put the word after -- if it is one of its own","exit":2}
+$ shop tag vip p1 --replace=false
+$ shop tag vip --replace -- p1 merge
+```
+
+The last line tags a product whose id is `merge`. Any other word after a switch is an ordinary word (`--replace p1`).
 
 ## Numbers
 

@@ -176,6 +176,9 @@ func (inv *invocation) unknownVerb(root *cobra.Command, args []string) (*cobra.C
 		return nil, nil
 	}
 	if w := firstWord(g, rest); w != "" {
+		if err := inv.admitSwitchWords(g); err != nil {
+			return g, err // `todo --json false`: no command's name
+		}
 		return g, unknownCommand(specText(g.CommandPath()), userWord(w))
 	}
 	return nil, nil

@@ -46,7 +46,8 @@ type invocation struct {
 	// line repeats (errors.go).
 	seen seen
 
-	flags Flags // the running command's flags
+	argv  []string // the command line, as given
+	flags Flags    // the running command's flags
 	// onces are the runner's single-value flags, which refuse a second
 	// value in one run (takeOnce).
 	onces []*onceValue
