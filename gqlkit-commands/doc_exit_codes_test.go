@@ -334,7 +334,7 @@ func docExits() []docExit {
 			{"output.md", "is refused before anything is printed, with "},
 		}},
 		{exit: commandspec.ExitPartial, run: pageAll(`{"items":[{"id":"i1","name":"a"}],"next":"same"}`), claims: []docClaim{{"paging.md", "ends the run with `paging_loop`, "}}},
-		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "or a non-numeric `TotalPages` are "}}},
+		{exit: commandspec.ExitAPIError, run: pageAll(`{"items":"oops","next":"c2"}`), claims: []docClaim{{"paging.md", "or a fractional `TotalPages` are "}}},
 		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
 			e := docEnv(t, nil, func(c *Ctx) error {
 				r, err := c.CallAll("page", nil)

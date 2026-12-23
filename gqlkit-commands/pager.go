@@ -1,9 +1,12 @@
 package commands
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
+	"math/big"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -40,6 +43,8 @@ type pager struct {
 	// read counts the pages read; total is the most total pages a page
 	// said (the page style's TotalPages).
 	read, total int
+	// claimed: the page before said, in HasNext, that another follows.
+	claimed bool
 	// items are the kept items (real values), pages the pages they came
 	// from: the stage masks a page, whose secret paths lead from it.
 	items []any
@@ -191,17 +196,18 @@ func (p *pager) next() (bool, error) {
 		p.partial = partial
 	}
 	p.read++
-	items, err := output.PageItems(data, p.c.Paging.Items)
+	items, got, err := output.PageItems(data, p.c.Paging.Items)
 	if errors.Is(err, output.ErrNotList) {
 		return false, failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "%s: page %s's items (%s) are not a list", specText(p.c.Name), figure(p.read), specText(p.spec.Items))
 	}
 	if err != nil {
 		return false, err
 	}
-	end, err := p.nextPage(data, len(items), size)
+	end, err := p.nextPage(data, got, size)
 	if err != nil {
 		return false, err
 	}
+	p.claimed = end.claimed
 	left := len(items) > p.max-p.count
 	if err := p.take(data, items); err != nil {
 		return false, err
@@ -219,7 +225,7 @@ func (p *pager) next() (bool, error) {
 	if !end.more {
 		return false, nil
 	}
-	return p.advance(end.next, len(items))
+	return p.advance(end.next, got)
 }
 
 // stop ends the run where the server's pages cannot be followed: the
@@ -251,6 +257,11 @@ func (p *pager) cutError(end pageEnd) *Error {
 	switch end.cut {
 	case cutNoCursor:
 		return failure(commandspec.CodePagingCut, commandspec.ExitPartial, "%s: page %s gave no next cursor (%s) though %s said more pages follow; stopped after %s items", name, page, specText(p.spec.Next), specText(p.spec.HasNext), kept)
+	case cutNull:
+		return failure(commandspec.CodePagingCut, commandspec.ExitPartial, "%s: page %s is null where a page was due; stopped after %s items", name, page, kept)
+	case cutUnsaid:
+		says := cmp.Or(p.spec.HasNext, p.spec.TotalPages)
+		return failure(commandspec.CodePagingCut, commandspec.ExitPartial, "%s: page %s does not say whether more pages follow (%s is null); stopped after %s items", name, page, specText(says), kept)
 	case cutShrunk:
 		return failure(commandspec.CodePagingCut, commandspec.ExitPartial, "%s: page %s says %s pages where an earlier page said %s; stopped after %s items", name, page, figure(end.total), figure(end.said), kept)
 	}
@@ -319,10 +330,12 @@ func (p *pager) advance(next any, got int) (bool, error) {
 // pageEnd is what a page says of the pages after it: whether another
 // follows and where it starts (next), or why the run cannot go on though
 // the server says more pages follow (cut; with the total pages a page
-// said and the most an earlier page said).
+// said and the most an earlier page said). claimed: HasNext said so (more
+// may also be read from a full page or a cursor).
 type pageEnd struct {
 	next        any
 	more        bool
+	claimed     bool
 	cut         cutKind
 	total, said int
 }
@@ -335,6 +348,8 @@ const (
 	cutEmpty            // an empty page that says more follow
 	cutNoCursor         // more pages said, no next cursor given
 	cutShrunk           // fewer total pages than an earlier page said
+	cutNull             // a page that is null, after the first
+	cutUnsaid           // its end marker is null, and nothing else tells
 )
 
 // nextPage reads what a page that gave got of size items says of the
@@ -344,8 +359,15 @@ const (
 // no next cursor or an empty page. A page that says more pages follow
 // but is empty, gives no next cursor, or says fewer total pages than an
 // earlier page said is cut (exit 11); hasNext that is not a boolean and
-// total pages that are not a number are a wrong-shaped page (exit 1).
+// total pages that are not a whole number are a wrong-shaped page (exit
+// 1). A marker that is null or missing says nothing, so the style's other
+// signs decide: an earlier page's total, a full page, a cursor. Where none
+// can, and where a page after the first is null, the list is cut (exit
+// 11): a run never ends with exit 0 because the server left the end out.
 func (p *pager) nextPage(data any, got, size int) (pageEnd, error) {
+	if p.read > 1 && output.PageGone(data, p.spec.Items) {
+		return pageEnd{cut: cutNull}, nil
+	}
 	plain := output.Plain(data)
 	switch p.spec.Style {
 	case commandspec.PagingOffset:
@@ -360,96 +382,130 @@ func (p *pager) nextPage(data any, got, size int) (pageEnd, error) {
 var emptyCut = pageEnd{cut: cutEmpty}
 
 // readPath reads a paging path of a page. A path that fails would read
-// as "no more pages" and cut the list short without a word.
-func readPath(plain any, name, path string) (any, error) {
+// as "no more pages" and cut the list short without a word: a path of field
+// names fails only on an answer of the wrong shape (exit 1, api_error), any
+// other jq may be the app's mistake.
+func (p *pager) readPath(plain any, name, path string) (any, error) {
 	v, _, err := jqx.One(path, plain, nil)
-	if err != nil {
-		return nil, internal("Paging.%s %s: %s", specText(name), specText(path), jqFailure(err))
+	switch {
+	case err == nil:
+		return v, nil
+	case simplePath.MatchString(path):
+		return nil, p.wrongShape(path, "there: a list or a plain value stands where the page has an object")
 	}
-	return v, nil
+	return nil, internal("Paging.%s %s: %s", specText(name), specText(path), jqFailure(err))
 }
 
-// hasNext reads the page's HasNext, which must be a boolean (or null).
-func (p *pager) hasNext(plain any) (bool, error) {
-	v, err := readPath(plain, "HasNext", p.spec.HasNext)
-	if err != nil {
-		return false, err
+// hasNext reads the page's HasNext, which must be a boolean; said is false
+// where it is null or missing (or the paging names none).
+func (p *pager) hasNext(plain any) (more, said bool, err error) {
+	if p.spec.HasNext == "" {
+		return false, false, nil
 	}
-	b, ok := v.(bool)
-	if v != nil && !ok {
-		return false, p.wrongShape(p.spec.HasNext, "true or false")
+	v, err := p.readPath(plain, "HasNext", p.spec.HasNext)
+	if err != nil || v == nil {
+		return false, false, err
 	}
-	return b, nil
+	more, said = v.(bool)
+	if !said {
+		return false, false, p.wrongShape(p.spec.HasNext, "true or false")
+	}
+	return more, true, nil
+}
+
+// totalPages reads the most total pages the pages so far said (0: none
+// did) and what this page said (said is false where it is null or missing).
+func (p *pager) totalPages(plain any) (total int, said bool, err error) {
+	if p.spec.TotalPages == "" {
+		return 0, false, nil
+	}
+	v, err := p.readPath(plain, "TotalPages", p.spec.TotalPages)
+	if err != nil || v == nil {
+		return p.total, false, err
+	}
+	total, said = toInt(v)
+	if !said || total < 0 {
+		return 0, false, p.wrongShape(p.spec.TotalPages, "a whole number")
+	}
+	return total, true, nil
 }
 
 // numberedEnd is pageEnd for the page style.
 func (p *pager) numberedEnd(plain any, got, size int) (pageEnd, error) {
 	spec := p.spec
-	switch {
-	case spec.HasNext != "":
-		more, err := p.hasNext(plain)
+	more, said, err := p.hasNext(plain)
+	if err != nil {
+		return pageEnd{}, err
+	}
+	if said {
 		if more && got == 0 {
-			return emptyCut, err
+			return emptyCut, nil
 		}
-		return pageEnd{more: more}, err
-	case spec.TotalPages != "":
-		v, err := readPath(plain, "TotalPages", spec.TotalPages)
-		if err != nil {
-			return pageEnd{}, err
-		}
-		total, isNum := toInt(v)
-		if v != nil && !isNum {
-			return pageEnd{}, p.wrongShape(spec.TotalPages, "a whole number")
-		}
-		said := p.total
+		return pageEnd{more: more, claimed: more}, nil
+	}
+	total, said, err := p.totalPages(plain)
+	if err != nil {
+		return pageEnd{}, err
+	}
+	if said || total > 0 {
+		earlier := p.total
 		p.total = max(p.total, total)
 		// Pages count from FirstPage: the last one is FirstPage+total-1.
 		more := p.page < spec.FirstPage()+total-1
 		switch {
 		case more && got == 0:
 			return emptyCut, nil
-		case !more && p.page < spec.FirstPage()+said-1:
-			return pageEnd{cut: cutShrunk, total: total, said: said}, nil
+		case !more && p.page < spec.FirstPage()+earlier-1:
+			return pageEnd{cut: cutShrunk, total: total, said: earlier}, nil
 		}
 		return pageEnd{more: more}, nil
 	}
-	return pageEnd{more: spec.Limit != "" && got > 0 && got >= size}, nil
+	switch {
+	case got == 0 && p.claimed:
+		return emptyCut, nil
+	case got == 0:
+		return pageEnd{}, nil
+	case spec.Limit == "":
+		// No page size, so a short page cannot tell either.
+		return pageEnd{cut: cutUnsaid}, nil
+	}
+	return pageEnd{more: got >= size}, nil
 }
 
 // cursorEnd is pageEnd for the relay and cursor styles.
 func (p *pager) cursorEnd(plain any, got int) (pageEnd, error) {
 	spec := p.spec
-	claims := spec.HasNext != ""
-	if claims {
-		more, err := p.hasNext(plain)
-		if err != nil || !more {
-			return pageEnd{}, err
-		}
+	more, said, err := p.hasNext(plain)
+	if err != nil || said && !more {
+		return pageEnd{}, err
 	}
-	v, err := readPath(plain, "Next", spec.Next)
+	v, err := p.readPath(plain, "Next", spec.Next)
 	if err != nil {
 		return pageEnd{}, err
 	}
 	switch v.(type) {
-	case nil, string, json.Number, float64, int:
+	case nil, string, json.Number, float64, int, *big.Int:
 	default:
 		return pageEnd{}, p.wrongShape(spec.Next, "a string")
 	}
 	none := v == nil || v == ""
 	switch {
-	case claims && got == 0:
+	case got == 0 && (more || !said && p.claimed):
 		return emptyCut, nil
-	case claims && none:
+	case more && none:
 		return pageEnd{cut: cutNoCursor}, nil
+	case got > 0 && none && spec.HasNext != "":
+		// The page has a hasNext, left null, and no cursor to try.
+		return pageEnd{cut: cutUnsaid}, nil
 	case none || got == 0:
 		// Without hasNext, no cursor or an empty page is the end: an API
 		// may give a cursor on its last page too.
 		return pageEnd{}, nil
 	}
-	return pageEnd{next: v, more: true}, nil
+	return pageEnd{next: v, more: true, claimed: more}, nil
 }
 
-// toInt reads a JSON number as an int.
+// toInt reads a JSON number as an int; false for one that is not whole.
 func toInt(v any) (int, bool) {
 	switch n := v.(type) {
 	case int:
@@ -457,7 +513,7 @@ func toInt(v any) (int, bool) {
 	case int64:
 		return int(n), true
 	case float64:
-		return int(n), true
+		return int(n), n == math.Trunc(n) && math.Abs(n) <= jqx.MaxExact
 	case json.Number:
 		i, err := n.Int64()
 		return int(i), err == nil
