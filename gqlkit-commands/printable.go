@@ -362,6 +362,16 @@ func pipeMisfit(p *parse.PipeNode, d tdot) string {
 	return ""
 }
 
+// checkValue refuses a format that cannot print a value in hand. A table
+// is left to the writer, which lays out the rows it gets (one object of
+// objects is a row per key) and refuses rows with nothing to show.
+func (inv *invocation) checkValue(c *commandspec.Command, f format, v any) error {
+	if f.def.Kind == commandspec.FormatTable {
+		return nil
+	}
+	return inv.checkShape(c, f, valueShape(v))
+}
+
 // valueShape is the shape of a value in hand (a custom command's c.Print,
 // a --jq result), for the checks a request document gets before sending:
 // its fields are the keys it has, a list's merged over its rows. An empty

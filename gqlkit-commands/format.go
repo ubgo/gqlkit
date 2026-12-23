@@ -179,7 +179,7 @@ func (inv *invocation) print(c *commandspec.Command, data any, isList bool, fiel
 func (inv *invocation) printAs(c *commandspec.Command, data any, f format, check bool) error {
 	if inv.g.jq == "" {
 		if check {
-			if err := inv.checkShape(c, f, valueShape(data)); err != nil {
+			if err := inv.checkValue(c, f, data); err != nil {
 				return err
 			}
 		}
@@ -190,7 +190,7 @@ func (inv *invocation) printAs(c *commandspec.Command, data any, f format, check
 		return inv.jqError(err)
 	}
 	for _, x := range res {
-		if err := inv.checkShape(c, f, valueShape(x)); err != nil {
+		if err := inv.checkValue(c, f, x); err != nil {
 			return err
 		}
 	}

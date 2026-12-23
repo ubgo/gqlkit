@@ -31,6 +31,8 @@ var ctxPrintValues = map[string]any{
 	"plain":  7,
 	"words":  []any{"a", "b"},
 	"empty":  []any{},
+	// one row per key in a table (KEY, then the inner fields)
+	"keyed": map[string]any{"alice": map[string]any{"open": 1}, "bob": map[string]any{"open": 2}},
 }
 
 // ctxPrintFits is which formats can print which value: the others must be
@@ -40,6 +42,7 @@ var ctxPrintFits = map[string]map[string]bool{
 	"object": {"json": true, "yaml": true, "table": true, "gofmt": true, "keys": true, "card": true, "env": true},
 	"plain":  {"json": true, "yaml": true, "table": true, "gofmt": true},
 	"words":  {"json": true, "yaml": true, "table": true, "gofmt": true},
+	"keyed":  {"json": true, "yaml": true, "table": true, "gofmt": true},
 }
 
 // TestCtxPrintChecksTheFormat (C6): a custom command's c.Print goes
