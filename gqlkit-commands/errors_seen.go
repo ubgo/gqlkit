@@ -98,7 +98,7 @@ func (s *seen) secretVars(vars map[string]any, names map[string]bool) {
 	if len(names) == 0 {
 		return
 	}
-	plain := plainValue(vars)
+	plain := jsonValue(vars)
 	for name := range names {
 		leavesAt(plain, strings.Split(name, "."), func(v string) { s.secret(v) })
 	}

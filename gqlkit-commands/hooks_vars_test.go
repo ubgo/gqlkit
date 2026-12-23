@@ -100,7 +100,8 @@ func TestAMovedSecretKeepsItsValue(t *testing.T) {
 		{"a list by name, cut", byName(), func(h *HookCtx) { h.Variables["in"] = named(h)[1:] }, `{"in":[{"email":"b","password":"pw-b"},{"email":"c"}]}`},
 		{"a list by name, repeated", byName(), func(h *HookCtx) { h.Variables["in"] = append(named(h)[:2:2], named(h)[1]) }, `{"in":[{"email":"a","password":"pw-a"},{"email":"b","password":"pw-b"},{"email":"b","password":"pw-b"}]}`},
 		{"the app's own [redacted]", m{"key": "pw-a", "note": "[redacted] and [redacted:2]"}, func(h *HookCtx) { h.Variables["in"] = m{"again": h.Variables["key"]} }, `{"in":{"again":"pw-a"},"key":"pw-a","note":"[redacted] and [redacted:2]"}`},
-		{"written over", m{"key": "pw-a", "in": m{"email": "e"}}, func(h *HookCtx) { h.Variables["key"], in(h)["password"] = "mine", "made up" }, `{"in":{"email":"e"},"key":"pw-a"}`},
+		{"removed", m{"key": "pw-a", "in": m{"password": "pw-b", "email": "e"}}, func(h *HookCtx) { delete(h.Variables, "key"); delete(in(h), "password") }, `{"in":{"email":"e"}}`},
+		{"one of its own", m{"in": m{"email": "e"}}, func(h *HookCtx) { in(h)["password"] = "mine" }, `{"in":{"email":"e","password":"mine"}}`},
 	} {
 		saw := ""
 		r, sent := runMoved(t, l, tc.vars, func(h *HookCtx) error {
@@ -118,7 +119,7 @@ func TestAMovedSecretKeepsItsValue(t *testing.T) {
 	}
 }
 
-// A mark nothing stands for ends the run before anything is sent, and the
+// A mark nothing stands for, or a secret written over, ends the run before anything is sent, and the
 // error names the way out.
 func TestAMarkOfNothingIsNeverSent(t *testing.T) {
 	t.Parallel()
@@ -129,6 +130,9 @@ func TestAMarkOfNothingIsNeverSent(t *testing.T) {
 	}{
 		"no secret here":            {nil, func(h *HookCtx) { h.Variables["note"] = "[redacted]" }},
 		"a mark of another request": {map[string]any{"key": "pw-a"}, func(h *HookCtx) { h.Variables["note"] = map[string]any{"x": []string{"was [redacted:9]"}} }},
+		"a secret written over":     {map[string]any{"key": "pw-a"}, func(h *HookCtx) { h.Variables["key"] = "mine" }},
+		"one in a map made anew":    {map[string]any{"in": map[string]any{"password": "pw-a"}}, func(h *HookCtx) { h.Variables["in"] = map[string]any{"password": "mine"} }},
+		"one in a list":             {map[string]any{"note": []any{"marked-one", "b"}}, func(h *HookCtx) { h.Variables["note"].([]any)[0] = "mine" }},
 		"a key":                     {nil, func(h *HookCtx) { h.Variables["note"] = map[string]any{"[redacted:1]": 1} }},
 		"no text in a longer one":   {map[string]any{"key": map[string]any{"a": 1}}, func(h *HookCtx) { h.Variables["note"] = "key " + h.Variables["key"].(string) }},
 	} {

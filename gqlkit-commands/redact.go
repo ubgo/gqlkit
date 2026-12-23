@@ -93,24 +93,24 @@ func searched(v any) string {
 	return key
 }
 
-// plainValue is v as plain JSON values: a copy whose objects are maps and
+// jsonValue is v as plain JSON values: a copy whose objects are maps and
 // whose lists are slices, with what Go types the app's code gave (a
 // struct, a []string, raw JSON) read as the JSON they are sent as. What
 // cannot be written as JSON stays (sendable refuses it).
-func plainValue(v any) any {
+func jsonValue(v any) any {
 	switch x := v.(type) {
 	case nil, bool, string, json.Number, int, int64, float64:
 		return v
 	case map[string]any:
 		out := make(map[string]any, len(x))
 		for k, item := range x {
-			out[k] = plainValue(item)
+			out[k] = jsonValue(item)
 		}
 		return out
 	case []any:
 		out := make([]any, len(x))
 		for i, item := range x {
-			out[i] = plainValue(item)
+			out[i] = jsonValue(item)
 		}
 		return out
 	}

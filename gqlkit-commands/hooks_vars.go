@@ -3,19 +3,22 @@ package commands
 import (
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // What a hook without NeedsSecrets and a dry run see of the variables: no
 // secret. A before hook may change them, so each hidden value has a mark of
 // its own for it, and stands again wherever the hook left the mark, moved it
-// or copied it. A mark never reaches the API as a value.
+// or copied it. A mark never reaches the API as a value. What the hook leaves
+// is what is sent: one it removed is gone, but one it wrote over is refused.
 
 // hiddenVars is what shownVars hid, which back puts in again.
 type hiddenVars struct {
-	// given are the variables as plain JSON values (plainValue) and names
+	// given are the variables as plain JSON values (jsonValue) and names
 	// the secret ones.
 	given map[string]any
 	names map[string]bool
@@ -27,6 +30,7 @@ type hiddenVars struct {
 	theirs map[string]bool
 	last   int
 	one    bool
+	places []hiddenPlace
 	// made are the Go values of the app's that hold a secret: the hook got
 	// plain JSON in place of each.
 	made map[string]any
@@ -45,7 +49,9 @@ func (inv *invocation) shown(vars map[string]any, names map[string]bool, work *e
 func (inv *invocation) shownVars(vars map[string]any, names map[string]bool, doc string, work *effort) (map[string]any, *hiddenVars) {
 	h := &hiddenVars{names: names, theirs: map[string]bool{}}
 	h.addTheirs(doc)
-	return inv.hideVars(h, vars, work), h
+	shown := inv.hideVars(h, vars, work)
+	h.placed(shown, hiddenPlace{})
+	return shown, h
 }
 
 func (inv *invocation) hideVars(hidden *hiddenVars, vars map[string]any, work *effort) map[string]any {
@@ -54,7 +60,7 @@ func (inv *invocation) hideVars(hidden *hiddenVars, vars map[string]any, work *e
 	hidden.given, hidden.values, hidden.made = map[string]any{}, map[string]any{}, map[string]any{}
 	shown := make(map[string]any, len(vars))
 	for k, v := range vars {
-		hidden.given[k] = plainValue(v)
+		hidden.given[k] = jsonValue(v)
 		shown[k] = output.Clone(hidden.given[k])
 	}
 	if !hidden.one {
@@ -153,29 +159,61 @@ func (h *hiddenVars) isMark(v any) bool {
 	return ok || h.one && text == redacted
 }
 
-// back puts the real values in next, the variables a hook left, wherever it
-// left, moved or copied the mark of one, in a longer text and as a key too.
-// A secret argument stays as it was given, whatever the hook wrote over it.
-// A Go value it did not change is the app's own again. ok is false for a
-// mark that stands for nothing here (one of another request, an object's in
-// a longer text): the API would take it for the value.
-func (h *hiddenVars) back(next map[string]any) (ok bool) {
-	was, now := map[string]any{}, map[string]any{}
-	for k, v := range next {
-		was[k] = plainValue(v)
-		now[k] = output.Clone(was[k])
+// hiddenPlace is where the hook got a mark: its path, and the object it is
+// a field of (nil in a list), which the hook may have moved.
+type hiddenPlace struct {
+	mark  string
+	path  []any
+	of    map[string]any
+	lists []int // the length of each list on the path
+}
+
+// placed records the place of each mark in v.
+func (h *hiddenVars) placed(v any, at hiddenPlace) {
+	under := func(step any) hiddenPlace {
+		return hiddenPlace{path: append(slices.Clip(at.path), step), lists: at.lists}
 	}
-	for name := range h.names {
-		h.keep(h.given, now, strings.Split(name, "."))
-	}
-	ok = true
-	for k := range next {
-		v, there := now[k]
-		if !there {
-			delete(next, k)
-			continue
+	switch x := v.(type) {
+	case map[string]any:
+		for k, item := range x {
+			next := under(k)
+			next.of = x
+			h.placed(item, next)
 		}
-		v = mapTexts(v, func(x any, text string) any {
+	case []any:
+		for i, item := range x {
+			next := under(i)
+			next.lists = append(slices.Clip(at.lists), len(x))
+			h.placed(item, next)
+		}
+	case string:
+		if h.isMark(x) {
+			at.mark = x
+			h.places = append(h.places, at)
+		}
+	}
+}
+
+// back is what the hook left, with the real value wherever it left, moved or
+// copied the mark of one, in a longer text and as a key too. A Go value of
+// the app's it did not change is that value again.
+func (h *hiddenVars) back(left map[string]any) (next map[string]any, err error) {
+	next = make(map[string]any, len(left))
+	was, marks := map[string]any{}, map[string]bool{}
+	for k, v := range left {
+		was[k] = jsonValue(v)
+		eachText(was[k], func(text string) {
+			for _, m := range anyMark.FindAllString(text, -1) {
+				marks[m] = true
+			}
+		})
+	}
+	if h.wrote(was, marks) {
+		return nil, failure(commandspec.CodeHook, commandspec.ExitAPIError, "a before hook wrote over a secret it was not shown (%s); nothing was sent (a hook that sets secrets needs commands.NeedsSecrets)", specText(redacted))
+	}
+	ok := true
+	for k, v := range left {
+		now := mapTexts(output.Clone(was[k]), func(x any, text string) any {
 			if real, hidden := h.values[text]; hidden {
 				return output.Clone(real)
 			}
@@ -185,13 +223,65 @@ func (h *hiddenVars) back(next map[string]any) (ok bool) {
 			return x
 		}, func(key string) string { return h.realText(key, &ok) })
 		switch made, isMade := h.made[k]; {
-		case isMade && reflect.DeepEqual(v, h.given[k]):
+		case isMade && reflect.DeepEqual(now, h.given[k]):
 			next[k] = made
-		case !reflect.DeepEqual(v, was[k]):
-			next[k] = v
+		case reflect.DeepEqual(now, was[k]):
+			next[k] = output.Clone(v)
+		default:
+			next[k] = now
 		}
 	}
-	return ok
+	if !ok {
+		return nil, failure(commandspec.CodeHook, commandspec.ExitAPIError, "a before hook left %s where it stands for no secret of the request; nothing was sent (a hook that reads secrets needs commands.NeedsSecrets)", specText(redacted))
+	}
+	return next, nil
+}
+
+// wrote reports whether the hook put something else over a mark: in the
+// object it got the mark in, wherever that is now, or at the mark's place in
+// an object it made anew; in a list, whose items may have moved, only where
+// marks (those it left) has the mark no more. Removing one is no such write.
+func (h *hiddenVars) wrote(left map[string]any, marks map[string]bool) bool {
+	for _, p := range h.places {
+		if p.of != nil && len(p.path) > 1 {
+			if v, there := p.of[p.path[len(p.path)-1].(string)]; there && !holdsMark(v) {
+				return true
+			}
+		}
+		if v, there := p.in(left); there && !holdsMark(v) && (len(p.lists) == 0 || !marks[p.mark]) {
+			return true
+		}
+	}
+	return false
+}
+
+// holdsMark reports whether v is a text with a mark.
+func holdsMark(v any) bool {
+	text, ok := v.(string)
+	return ok && anyMark.MatchString(text)
+}
+
+// in is the value at p's place in what a hook left, unless a list on the way
+// has another length: its items are others then.
+func (p hiddenPlace) in(left map[string]any) (v any, there bool) {
+	v = left
+	lists := p.lists
+	for _, step := range p.path {
+		switch k := step.(type) {
+		case string:
+			obj, _ := v.(map[string]any)
+			if v, there = obj[k]; !there {
+				return nil, false
+			}
+		case int:
+			items, _ := v.([]any)
+			if len(items) != lists[0] {
+				return nil, false
+			}
+			v, lists = items[k], lists[1:]
+		}
+	}
+	return v, true
 }
 
 // realText is text with each mark in it replaced by its text or number; ok
@@ -206,42 +296,6 @@ func (h *hiddenVars) realText(text string, ok *bool) string {
 			return textOf(real)
 		}
 	})
-}
-
-// keep gives back, in next, the real value of each secret at path the hook
-// wrote something else over than a mark: it may not change what it does
-// not see. A secret it made up where none was given is dropped.
-func (h *hiddenVars) keep(given, next any, path []string) {
-	if items, ok := next.([]any); ok {
-		was, _ := given.([]any)
-		for i, item := range items {
-			var g any
-			if i < len(was) {
-				g = was[i]
-			}
-			h.keep(g, item, path)
-		}
-		return
-	}
-	n, ok := next.(map[string]any)
-	if !ok {
-		return
-	}
-	g, _ := given.(map[string]any)
-	k := path[0]
-	if len(path) > 1 {
-		h.keep(g[k], n[k], path[1:])
-		return
-	}
-	left, there := n[k]
-	if text, isText := left.(string); !there || isText && anyMark.MatchString(text) {
-		return
-	}
-	if v, wasGiven := g[k]; wasGiven {
-		n[k] = output.Clone(v)
-		return
-	}
-	delete(n, k)
 }
 
 // copyVars is a copy a hook may change.

@@ -218,10 +218,10 @@ func (inv *invocation) hideErrors(errs []GraphQLError, work *effort) []GraphQLEr
 		for i, e := range errs {
 			out[i] = GraphQLError{Message: text(e.Message)}
 			if e.Path != nil {
-				out[i].Path, _ = mapTexts(plainValue(e.Path), value, text).([]any)
+				out[i].Path, _ = mapTexts(jsonValue(e.Path), value, text).([]any)
 			}
 			if e.Extensions != nil {
-				out[i].Extensions, _ = mapTexts(plainValue(e.Extensions), value, text).(map[string]any)
+				out[i].Extensions, _ = mapTexts(jsonValue(e.Extensions), value, text).(map[string]any)
 			}
 		}
 		return out

@@ -1024,15 +1024,13 @@ stdout:
 request 1: query { me { id name email pin } }
   variables: null
 
-## ok: a redacted secret stays as it is
+## ok: a redacted secret written over is refused
 $ harbor pin set --person-id 1 --pin-stdin
 stdin: "«heron»"
 env: HOOK=pin
-exit: 0
-stdout:
-  | true
-request 1: mutation($personId: ID!, $pin: String!) { setPin(personId: $personId, pin: $pin) }
-  variables: {"personId":"1","pin":"«heron»"}
+exit: 1
+stderr:
+  | {"code":"hook_failed","message":"a before hook wrote over a secret it was not shown ([redacted]); nothing was sent (a hook that sets secrets needs commands.NeedsSecrets)","exit":1}
 
 ## ok: with NeedsSecrets it changes
 $ harbor pin set --person-id 1 --pin-stdin

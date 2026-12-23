@@ -143,7 +143,7 @@ func (h *heldSecrets) start(inv *invocation) {
 
 // readAnswer adds the secrets of one answer, and what is open in it.
 func (inv *invocation) readAnswer(h *heldSecrets, got heldAnswer) {
-	walkPlain(plainValue(got.call.vars), "", func(v any, _ string) { h.showValue(v) }, nil)
+	walkPlain(jsonValue(got.call.vars), "", func(v any, _ string) { h.showValue(v) }, nil)
 	v, err := output.Decode(got.data)
 	if err != nil {
 		return

@@ -119,7 +119,7 @@ func (inv *invocation) send(c *call) (*answer, error) {
 		return nil, err
 	}
 	req := Request{Command: c.command, Operation: c.field, Kind: c.kind, Document: c.doc, Variables: nonNil(vars), Sensitive: c.sensitive}
-	inv.seen.answer(plainValue(req.Variables))
+	inv.seen.answer(jsonValue(req.Variables))
 	inv.seen.docs.add(req.Document)
 	if inv.stops().Err() != nil {
 		return nil, inv.interrupted() // before a Send that may not look at the context

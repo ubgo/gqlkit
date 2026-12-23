@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -18,10 +17,12 @@ const (
 	PhaseAfter
 )
 
-// HookCtx is what a hook sees. A before hook runs ahead of the app's Send: it
-// may change Variables, and move or copy the [redacted] a secret shows as (a
-// second one is [redacted:2]): the real value is sent there. A secret
-// argument itself changes only with NeedsSecrets. Document is for
+// HookCtx is what a hook sees. A before hook runs ahead of the app's Send: what
+// it leaves in Variables is what is sent. A secret shows as [redacted] (a
+// second one as [redacted:2]) unless the hook was registered with
+// NeedsSecrets: it may leave, move, copy or remove that text, and the real
+// value is sent where it stands; one it writes over is refused (hook_failed,
+// nothing sent). Document is for
 // reading, its secrets redacted the same way: marked arguments, what
 // ReadSecret read or MarkSecret named, and the secrets of earlier answers,
 // also inside a text or as a key. An after hook runs on the
@@ -55,8 +56,8 @@ func (inv *invocation) hooksFor(refs []commandspec.HookRef, command string) []ho
 }
 
 // runBeforeHooks runs the before hooks of a call on a copy of its
-// variables and keeps their changes, with the real value of each secret the
-// hook did not see where it left its mark (hiddenVars.back). A hook without
+// variables, which are then what the hook left, with the real value of each
+// secret it did not see where it left its mark (hiddenVars.back). A hook without
 // NeedsSecrets sees the document and the variables as --dry-run shows them
 // (shownDocument, shownVars). Ctrl-C ends the search for secrets too.
 func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
@@ -72,12 +73,12 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 		if err := reg.fn(hc); err != nil {
 			return hookError(err)
 		}
-		next := copyVars(*vars)
-		for k, x := range hc.Variables {
-			next[k] = output.Clone(x)
-		}
-		if hidden != nil && !hidden.back(next) {
-			return failure(commandspec.CodeHook, commandspec.ExitAPIError, "a before hook left %s in the variables where no secret can be put back; register it with commands.NeedsSecrets", specText(redacted))
+		next := copyVars(hc.Variables)
+		if hidden != nil {
+			var err error
+			if next, err = hidden.back(hc.Variables); err != nil {
+				return err
+			}
 		}
 		*vars = next
 		inv.seen.secretVars(next, c.secretVars) // one the hook gave: no later hook sees it
