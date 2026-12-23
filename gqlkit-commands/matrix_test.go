@@ -293,6 +293,16 @@ func (c matrixCase) options() []commandgen.Option {
 	case "file":
 		opts = append(opts, commandgen.Templates(matrixFile))
 	}
+	if c.is("help", "required") {
+		// Last, after every rename: each group says what it holds.
+		opts = append(opts, commandgen.Hook(func(m *commandgen.Model) error {
+			m.GroupSummaries = map[string]string{}
+			for _, g := range m.GroupPaths() {
+				m.GroupSummaries[g] = "Commands on " + g
+			}
+			return nil
+		}))
+	}
 	return opts
 }
 

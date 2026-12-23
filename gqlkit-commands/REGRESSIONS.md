@@ -123,3 +123,4 @@ Every bug found in the generator or the runner, and the test that rebuilds it fr
 | `llms.txt` repeated the summary as the doc's first sentence (G18). | Said once. | `TestLlmsSaysTheSummaryOnce` |
 | `help nope` exited 0 with no error line (G19). | Exit 2 with the JSON error line. | `TestHelpOfAnUnknownTopic` |
 | Flag settings were not validated: a rename onto `--dry-run`, shared shorts, a two-letter short (a panic at start-up), `--q` (G31). | `CheckFlagSettings` refuses each, in `Mount` and `Generate`. | `TestCheckFlagSettingsRefusesBrokenNamesAndShorts`, `TestMountRefusesClashes` |
+| Input objects that reach one type twice, nested deep (a fuzzed schema), made `Arg.Needs` and the secret-field hints walk 2^depth paths: the fuzz runs were killed for memory. | Both walks stop at 64 paths (`maxInputPaths`). | `TestNeedsOfNestedDiamondsStaySmall` |

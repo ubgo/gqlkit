@@ -23,6 +23,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandgen`: the summary hints at rows with no plain field, input fields that look secret, and required object fields.
 
 ### Fixed
+- `pkg/commandgen`: `Arg.Needs` and the secret-field hints stop at 64 paths, so input objects that reach one type twice, nested deep, no longer run generation out of memory.
 - `pkg/commandgen`: the generated code now writes every field of the list; a test fails when a field of `List`, `Command` or `Arg` is missing from the template.
 
 ## [0.14.4] — 2026-12-23

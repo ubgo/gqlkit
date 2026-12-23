@@ -235,7 +235,7 @@ func (g *generator) hintSecretInputs(c *commandspec.Command, hint hintFunc) {
 			continue
 		}
 		var paths []string
-		for _, p := range g.secretLookingFields(def, "", map[string]bool{}) {
+		for _, p := range g.secretLookingFields(def, "", map[string]bool{}, new(int)) {
 			i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p && f.Flag != "" })
 			switch {
 			case i < 0:
@@ -259,10 +259,12 @@ func (g *generator) hintSecretInputs(c *commandspec.Command, hint hintFunc) {
 
 // secretLookingFields are the fields of an input object, at any depth
 // (dotted), named like a secret, or "value" in a type named like one.
-func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen map[string]bool) []string {
-	if seen[def.Name] {
+// walked counts the objects entered, at most maxInputPaths.
+func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen map[string]bool, walked *int) []string {
+	if seen[def.Name] || *walked >= maxInputPaths {
 		return nil
 	}
+	*walked++
 	seen[def.Name] = true
 	defer delete(seen, def.Name)
 	secretWord := func(name string) bool {
@@ -279,7 +281,7 @@ func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen
 			out = append(out, p)
 		}
 		if fd := g.schema.Types[f.Type.Name()]; fd != nil && fd.Kind == ast.InputObject {
-			out = append(out, g.secretLookingFields(fd, p, seen)...)
+			out = append(out, g.secretLookingFields(fd, p, seen, walked)...)
 		}
 	}
 	return out

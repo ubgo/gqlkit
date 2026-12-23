@@ -67,7 +67,7 @@ func (g *generator) buildArgs(cmd *commandspec.Command, op *Operation) error {
 		} else {
 			arg := g.scalarArg(a.Name, a.Name, "", a.Type, a.DefaultValue, a.Description)
 			if def != nil && def.Kind == ast.InputObject && a.Type.Elem == nil {
-				arg.Needs = g.neededFields(def, "", 1, 0, map[string]bool{})
+				arg.Needs = g.needs(def, 0)
 			}
 			cmd.Args = append(cmd.Args, arg)
 		}
@@ -161,7 +161,7 @@ func (g *generator) flattenInput(a *ast.ArgumentDefinition, def *ast.Definition)
 	// The object must be sent: a required field flag already says so,
 	// else the whole flag is marked (this flag or its field flags).
 	whole.Required = whole.Required && !slices.ContainsFunc(out, func(f *commandspec.Arg) bool { return f.Required })
-	whole.Needs = g.neededFields(def, "", 1, g.inputLevels(), map[string]bool{})
+	whole.Needs = g.needs(def, g.inputLevels())
 	return append(out, whole)
 }
 
@@ -202,9 +202,9 @@ func (g *generator) secretObjects(c *commandspec.Command) {
 // level <= flagLevels has its own flag). A required object is walked for
 // its own required fields; an optional one is not (it need not be sent),
 // nor a list (its items are the server's to check). seen stops a type
-// that holds itself.
-func (g *generator) neededFields(def *ast.Definition, prefix string, level, flagLevels int, seen map[string]bool) []string {
-	if seen[def.Name] {
+// that holds itself; left caps the paths (maxInputPaths).
+func (g *generator) neededFields(def *ast.Definition, prefix string, level, flagLevels int, seen map[string]bool, left *int) []string {
+	if seen[def.Name] || *left <= 0 {
 		return nil
 	}
 	seen[def.Name] = true
@@ -218,6 +218,9 @@ func (g *generator) neededFields(def *ast.Definition, prefix string, level, flag
 		if prefix != "" {
 			p = prefix + "." + fl.Name
 		}
+		if *left <= 0 {
+			break
+		}
 		fd := g.schema.Types[fl.Type.Name()]
 		object := fd != nil && fd.Kind == ast.InputObject
 		switch {
@@ -226,9 +229,11 @@ func (g *generator) neededFields(def *ast.Definition, prefix string, level, flag
 		case object && fl.Type.Elem == nil:
 			// The object has no flag (its fields may, when flattened).
 			out = append(out, p)
-			out = append(out, g.neededFields(fd, p, level+1, flagLevels, seen)...)
+			*left--
+			out = append(out, g.neededFields(fd, p, level+1, flagLevels, seen, left)...)
 		default:
 			out = append(out, p)
+			*left--
 		}
 	}
 	slices.Sort(out)
@@ -420,4 +425,16 @@ func (g *generator) customScalar(def *ast.Definition) {
 			g.scalarsSeen[def.Name] = true
 		}
 	}
+}
+
+// maxInputPaths caps a walk over the fields of nested input objects
+// (Arg.Needs, the secret-field hints): types that reach one type twice
+// give 2^depth paths, and a schema can nest them deep. Past it the server
+// checks the rest, and the hints stop.
+const maxInputPaths = 64
+
+// needs is Arg.Needs of an input object, at most maxInputPaths paths.
+func (g *generator) needs(def *ast.Definition, flagLevels int) []string {
+	left := maxInputPaths
+	return g.neededFields(def, "", 1, flagLevels, map[string]bool{}, &left)
 }
