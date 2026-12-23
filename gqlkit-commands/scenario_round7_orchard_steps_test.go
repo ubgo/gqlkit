@@ -60,11 +60,27 @@ func round7OrchardFindings() []step {
 		ln("I76: and an error of the sender", "tag list --orchard-id o").env("SEND", "blank-error").says("an error without a message").never(`"message":""`),
 		ln("I77: a reader of the app's that panics", "setting set K --value-stdin").env("STDIN", "panic").exits(1).sends().says(`"code":"internal"`),
 		ln("I81: Tab after a command that takes no word", "__complete").exits(0).sends().each(v("tree list ''").shows(":4\n"), v("grid ''").shows(":4\n"), v("harvest list --all ''").shows(":4\n")),
+		// A script's variable that was not set names no orchard, not the usual one.
+		ln("I82: a value's flag given empty", "tree prune --older-than-days 40 --yes").exits(2).sends().says("--orchard-id is empty").each(v("--orchard-id ''"), v("--orchard-id ' '"), v("--orchard-id=")),
+		ln("I82: a format, a jq", "tag list").exits(2).sends().each(v("-o ''"), v("--jq ''")),
+		round7Dates(),
 		ln("I84: a command without a name", "tag list").edited(func(l *commandspec.List) { l.Commands = append(l.Commands, &commandspec.Command{}) }).exits(-1).says("mount: ").never("PANIC"),
 		ln("I84: a nil field of an input", "tag list").edited(func(l *commandspec.List) {
 			l.Inputs["AddressInput"].Fields = append(l.Inputs["AddressInput"].Fields, nil)
 		}).exits(-1).says("mount: ").never("PANIC"),
 	}
+}
+
+// round7Dates are trees planted in years a duration cannot reach.
+func round7Dates() step {
+	var years []step
+	for _, x := range [][2]string{
+		{"9999-12-31T23:59:59Z", "in 7973y"}, {"3000-01-01T00:00:00Z", "in 973y"}, {"2319-06-01T00:00:00Z", "in 292y"}, {"2318-01-01T00:00:00Z", "in 291y"},
+		{"1700-01-01T00:00:00Z", "326y ago"}, {"0001-01-01T00:00:00Z", "2025y ago"},
+	} {
+		years = append(years, v("").mode("on=trees,n=1,at="+x[0]).shows(x[1]))
+	}
+	return ln("I83: a date far away in a table", "tree list -o table --select 'id plantedAt'").exits(0).each(years...)
 }
 
 // round7IDs are the lines of the items from a to b.
@@ -85,6 +101,7 @@ func round7OrchardChanges() []step {
 		plant  = "tree plant --orchard-id o --name n --species apple -o dump"
 		set    = "setting set K --value-stdin"
 		had    = "(the change had run)"
+		wipes  = "h1\x1b[2K\rDelete harvest demo"
 	)
 	hook := func(note, line, h string) step { return ln(note, line).env("HOOK", h) }
 	return []step{
@@ -100,6 +117,10 @@ func round7OrchardChanges() []step {
 		hook("I69: a secret of an answer sent on", "probe reused", "log").exits(0).says(`"id":"[redacted]"`).sends(`{"id":"v1"}`, "null", `{"id":"«vault»","orchardId":"o_main"}`),
 		hook("I69: a secret the app looks up", "tree get t1", "log").env("VALUE", "vault").exits(0).says(`"orchardId":"[redacted]"`),
 		hook("I69: a marked one it looks up", "tree get t1", "log").env("VALUE", "marked").exits(0).says(`"orchardId":"[redacted]"`).sends(`{"id":"t1","orchardId":"«marked»"}`),
+		// The id holds the codes that wipe the line and write another question.
+		ln("I78: control characters in a question", "harvest delete '"+wipes+"'").term("in,out,err").input("n\n").exits(10).sends().says(`h1\x1b[2K\rDelete harvest demo`).never("\x1b"),
+		ln("I78: and in a dry run's", "harvest delete '"+wipes+"' --dry-run").exits(0).sends().never("\x1b"),
+		ln("I78: one to type back", "tree remove '"+wipes+"' --orchard-id o").term("in,out,err").input("h1\n").exits(10).sends().says("cannot be typed").never("\x1b"),
 		hook("I79: the hook failed before", remove, "fail").exits(1).sends().says("hook says no").never("change"),
 		hook("I79: and after the change", remove, "failafter").exits(1).sends(`{"id":"h1"}`).says("after says no", had),
 		hook("I79: it left no JSON", remove, "garbage").exits(1).sends(`{"id":"h1"}`).says(had),

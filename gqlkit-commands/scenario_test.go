@@ -1065,6 +1065,9 @@ func shorten(s string) string {
 	return fmt.Sprintf("%s... (%d bytes)", s[:60], len(s))
 }
 
+// controlCodes keeps a transcript readable in a terminal.
+var controlCodes = strings.NewReplacer("\x1b", `\x1b`, "\r", `\r`)
+
 // folder is the app's folder under testdata/scenarios.
 func (sc *scenario) folder() string {
 	if sc.dir != "" {
@@ -1328,7 +1331,7 @@ func (sc *scenario) cleaner(srv *scenServer, work string) func(string) string {
 
 // writeHead appends a step's note, line and setting to the transcript.
 func (sc *scenario) writeHead(tx *strings.Builder, st step) {
-	fmt.Fprintf(tx, "## %s\n$ %s %s\n", st.note, sc.app, shorten(st.line))
+	fmt.Fprintf(tx, "## %s\n$ %s %s\n", st.note, sc.app, shorten(controlCodes.Replace(st.line)))
 	if st.stdin != "" {
 		fmt.Fprintf(tx, "stdin: %s\n", shorten(strconv.Quote(st.stdin)))
 	}

@@ -30,7 +30,7 @@ func round7Contract(id string) obj {
 }
 
 // round7Modes are a step's mode, comma separated: on=FIELD (only there),
-// page=N (only the field's Nth request), n=ROWS, serial=NUMBER, empty, null,
+// page=N (only the field's Nth request), n=ROWS, serial=NUMBER, at=TIME (a tree's), empty, null,
 // partial (data with an error), error, gone, hangup, quote (data with
 // an error that quotes the variables and the data's secrets).
 func round7Modes(c *scenCall) map[string]string {
@@ -98,7 +98,13 @@ func round7OrchardData(c *scenCall, total int, modes map[string]string) any {
 	after, _ := strconv.Atoi(strings.TrimPrefix(str("after"), "c"))
 	switch c.Field {
 	case "trees":
-		edges := round7Rows(total, after, argInt(c.Args, "first", 5), func(i int) obj { return obj{"cursor": fmt.Sprintf("c%d", i), "node": round7Tree(i)} })
+		edges := round7Rows(total, after, argInt(c.Args, "first", 5), func(i int) obj {
+			tree := round7Tree(i)
+			if at := modes["at"]; at != "" {
+				tree["plantedAt"] = at
+			}
+			return obj{"cursor": fmt.Sprintf("c%d", i), "node": tree}
+		})
 		end := after + len(edges)
 		return obj{"edges": edges, "pageInfo": obj{"hasNextPage": end < total, "endCursor": fmt.Sprintf("c%d", end)}, "totalCount": total}
 	case "tree", "treeCard":

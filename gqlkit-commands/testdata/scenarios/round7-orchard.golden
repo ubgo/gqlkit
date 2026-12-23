@@ -471,6 +471,71 @@ $ orchard __complete
   stderr:
   | Completion ended with directive: ShellCompDirectiveNoFileComp
 
+## I82: a value's flag given empty
+$ orchard tree prune --older-than-days 40 --yes
++ --orchard-id ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--orchard-id is empty: give a value, or leave the flag out","exit":2}
++ --orchard-id ' '
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--orchard-id is empty: give a value, or leave the flag out","exit":2}
++ --orchard-id=
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--orchard-id is empty: give a value, or leave the flag out","exit":2}
+
+## I82: a format, a jq
+$ orchard tag list
++ -o ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--output (-o) is empty: give a value, or leave the flag out","exit":2}
++ --jq ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq is empty: give a value, or leave the flag out","exit":2}
+
+## I83: a date far away in a table
+$ orchard tree list -o table --select 'id plantedAt'
++ (server mode on=trees,n=1,at=9999-12-31T23:59:59Z)
+  exit 0
+  | ID  PLANTED
+  | t1  in 7973y
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ (server mode on=trees,n=1,at=3000-01-01T00:00:00Z)
+  exit 0
+  | ID  PLANTED
+  | t1  in 973y
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ (server mode on=trees,n=1,at=2319-06-01T00:00:00Z)
+  exit 0
+  | ID  PLANTED
+  | t1  in 292y
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ (server mode on=trees,n=1,at=2318-01-01T00:00:00Z)
+  exit 0
+  | ID  PLANTED
+  | t1  in 291y
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ (server mode on=trees,n=1,at=1700-01-01T00:00:00Z)
+  exit 0
+  | ID  PLANTED
+  | t1  326y ago
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ (server mode on=trees,n=1,at=0001-01-01T00:00:00Z)
+  exit 0
+  | ID  PLANTED
+  | t1  2025y ago
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
+
 ## I84: a command without a name
 $ orchard tag list
 exit: (mount refused)
@@ -627,6 +692,30 @@ stderr:
   | after tree get {"tree":{"id":"t1","name":"Tree 1","species":"PEAR","heightCm":101,"price":12.3400,"plantedAt":"2025-01-15T09:30:00Z","note":null,"pin":"[redacted:1]","sensor":{"id":"s1","label":"Sensor 1","key":"[redacted:2]","code":"[redacted:3]","online":false},"tags":["a","b c"],"meta":{"x":1}}}
 request 1: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
   variables: {"id":"t1","orchardId":"«marked»"}
+
+## I78: control characters in a question
+$ orchard harvest delete 'h1\x1b[2K\rDelete harvest demo'
+stdin: "n\n"
+tty: in,out,err
+exit: 10
+stderr:
+  | Delete harvest h1\x1b[2K\rDelete harvest demo? [y/N] orchard: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
+
+## I78: and in a dry run's
+$ orchard harvest delete 'h1\x1b[2K\rDelete harvest demo' --dry-run
+exit: 0
+stdout:
+  | {"operation":"deleteHarvest","kind":"mutation","document":"mutation($id: ID!) { deleteHarvest(id: $id) }","variables":{"id":"h1\u001b[2K\rDelete harvest demo"},"confirm":"Delete harvest h1\\x1b[2K\\rDelete harvest demo?"}
+
+## I78: one to type back
+$ orchard tree remove 'h1\x1b[2K\rDelete harvest demo' --orchard-id o
+stdin: "h1\n"
+tty: in,out,err
+exit: 10
+stderr:
+  | orchard: ID (or --id) cannot be typed (it holds a line break or a control character); pass --confirm with its value; nothing was sent
+  | {"code":"confirmation_required","message":"ID (or --id) cannot be typed (it holds a line break or a control character); pass --confirm with its value; nothing was sent","exit":10}
 
 ## I79: the hook failed before
 $ orchard harvest delete h1 --yes

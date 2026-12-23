@@ -35,6 +35,32 @@ func round7ReproProbes() []scenProbe {
 	}
 }
 
+// round7ReproInputs are the findings about how a value reaches a request.
+func round7ReproInputs() []step {
+	const enum, own, inside = `api graphql --query 'query($e: Color) { paint(e: $e) }'`, `api graphql --query 'query($s: Dt, $n: Big) { log(since: $s, n: $n) }'`, `api graphql --query 'query($i: Entry) { log(in: $i) }'`
+	const week = "2026-12-16T12:00:00Z"
+	return []step{
+		// A default sends the object on every run, so its other field is needed.
+		ln("I41: a field every run needs", "save").each(v("--help").exits(0).shows("(required)").never("required when"), v("").exits(2).sends(), v("--title t").exits(0).sends(`{"input":{"size":5,"title":"t"}}`)),
+		ln("I41: in describe", "describe --json save").exits(0).shows(`"required":true`).never("requiredWhen"),
+		ln("I42: a list given by its words", "").exits(0).each(
+			v("by 1").sends(`{"ids":[1]}`), v("by 1 2").sends(`{"ids":[1,2]}`), v("by --ids 1").sends(`{"ids":[1]}`),
+			v("docs [1,2]").sends(`{"items":[[1,2]]}`), v("docs --items [1,2]").sends(`{"items":[[1,2]]}`), v("matrix [1,2]").sends(`{"rows":[[1,2]]}`), v("matrix --rows [1,2]").sends(`{"rows":[[1,2]]}`)),
+		ln("I43: an enum by its flag", "paint --e").each(v("red").exits(0).sends(`{"e":"RED"}`), v("nope").exits(2).sends()),
+		ln("I43: and in a document of one's own", enum+" --var").each(v("e=red").exits(0).sends(`{"e":"RED"}`), v("e=nope").exits(2).sends(), v("e=5").exits(2).sends()),
+		ln("I43: scalars with a kind", "").exits(0).each(
+			v("log --since 7d --n 007").sends(`{"n":7,"since":"`+week+`"}`), v(own+" --var s=7d --var n=007").sends(`{"n":7,"s":"`+week+`"}`), v(inside+` --var 'i={"v":"7d"}'`).sends(`{"i":{"v":"`+week+`"}}`)),
+		ln("I45: one answer's bytes as the next call's list", "tidy").answer(`{"data":{"old":[11,12]}}`, `{"data":{"archive":1}}`, `{"data":{"tag":1}}`).exits(0).sends("null", `{"ids":[11,12]}`, `{"ids":["11","12"]}`),
+		ln("I46: a Go SDK's types in a call", "go-types").exits(0).each(
+			v("named").sends(`{"role":"ADMIN"}`), v("pointer").sends(`{"n":5}`), v("struct").sends(`{"in":{"title":"a"}}`), v("map-of-text").sends(`{"in":{"title":"a"}}`), v("named-text").sends(`{"text":"ADMIN"}`)),
+		ln("I46: what is still refused", "go-types").exits(2).sends().each(v("wrong"), v("bytes")),
+		ln("I48: flags before the command's words", "").exits(0).each(
+			v("--json widget list").sends("null"), v("-o table widget list").sends("null").shows("ID\nid-1\n"), v("--jq . widget list").sends("null"), v("--dry-run widget get --id 1").sends().shows(`"operation":"widget"`),
+			v("widget --json get --id 1").sends(`{"id":"1"}`)),
+		ln("I48: one no command has", "").exits(2).sends().says("unknown flag: --nope").each(v("--nope widget list"), v("widget --nope get --id 1"), v("widget list --nope")),
+	}
+}
+
 func round7ReproSteps() []step {
 	hooked := func(before bool, name string) func(l *commandspec.List) {
 		return func(l *commandspec.List) {

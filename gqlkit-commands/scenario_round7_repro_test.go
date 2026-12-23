@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -39,7 +40,7 @@ func round7ReproScenarios() []*scenario {
 		inSecrets: map[string]string{"pin": round7Pin}, outSecrets: map[string]string{"account": round7Account},
 		token:  "tok-sentinel-r7p",
 		probes: round7ReproProbes(),
-		steps:  round7ReproSteps(),
+		steps:  slices.Concat(round7ReproSteps(), round7ReproInputs()),
 	}}
 }
 
@@ -55,6 +56,7 @@ func round7ReproHook(m *commandgen.Model) error {
 	m.Field("settings").Output.Define = map[string]*commandspec.Format{"env": {Kind: commandspec.FormatKeyValue, Key: `"P_" + .key`, Value: ".env"}}
 	c := m.Field("label")
 	c.Arg("labels").Default, c.Arg("m").Default, c.Arg("h").Default = `{"by":"cli"}`, `[1,2]`, "OK,DOWN"
+	m.Field("save").Arg("input.size").Default = 5
 	m.Field("deploy").Confirm = &commandspec.Confirm{Message: "Deploy to {env}?", When: `.env == "PROD"`, Match: "env"}
 	m.Field("release").Confirm = &commandspec.Confirm{Match: "env"}
 	m.Hooks.Before = []commandspec.HookRef{{Hook: "noforce", Commands: []string{"drop"}}, {Hook: "trace", Commands: []string{"scale", "lookup"}}, {Hook: "audit", Commands: []string{"keep-pin", "store"}}}
@@ -67,10 +69,11 @@ func round7ReproHook(m *commandgen.Model) error {
 	}
 	m.Field("sweep").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap, Flags: flags}
 	m.Field("clear").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace, Flags: flags}
-	for name, words := range map[string][]string{"report": {"key"}, "late": nil, "uses": nil, "keep-pin": {"way"}} {
+	for name, words := range map[string][]string{"report": {"key"}, "late": nil, "uses": nil, "tidy": nil, "go-types": {"way"}, "keep-pin": {"way"}} {
 		m.Add(&commandspec.Command{Name: name, Kind: commandspec.KindCustom, Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Positional: words}})
 	}
 	return errors.Join(
+		m.Positional(m.Field("by"), "ids"), m.Positional(m.Field("matrix"), "rows"), m.Positional(m.Field("docs"), "items"),
 		m.Rename("serviceList", "service list"), m.Rename("widget", "widget get"), m.Rename("widgets", "widget list"),
 		m.Fill(m.Field("serviceList"), "projectId", "project"), m.Fill(m.Field("services"), "projectId", "project"), m.Fill(m.Field("scale"), "projectId", "mine"),
 		m.Page(m.Field("orders"), commandspec.PagingSpec{
@@ -117,6 +120,8 @@ func round7ReproSetup(a *App, r *scenRun) {
 	})
 	a.Handle("uses", round7Uses)
 	a.Handle("keep-pin", round7KeepPin)
+	a.Handle("tidy", round7Tidy)
+	a.Handle("go-types", round7GoTypes)
 	a.Handle("late", func(c *Ctx) error {
 		var none []string
 		return errors.Join(c.Print(none), c.Print(map[string]any{"late": none}), c.Print([]string{}))
@@ -208,4 +213,42 @@ func round7KeepPin(c *Ctx) error {
 		"call-struct": func() error { _, err := c.Call("store", map[string]any{"creds": creds{"t", pin}}); return err },
 	}
 	return ways[c.Args[0]]()
+}
+
+// round7Tidy hands the bytes of one answer to the next calls.
+func round7Tidy(c *Ctx) error {
+	old, err := c.Call("old", nil)
+	if err != nil {
+		return err
+	}
+	for _, name := range []string{"archive", "tag"} {
+		if _, err := c.Call(name, map[string]any{"ids": old.Raw}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// round7GoTypes calls a command with the types a Go SDK of the same API has.
+func round7GoTypes(c *Ctx) error {
+	type role string
+	type draft struct {
+		Title string `json:"title"`
+	}
+	five := 5
+	calls := map[string]struct {
+		command string
+		vars    map[string]any
+	}{
+		"named":       {"invite", map[string]any{"role": role("ADMIN")}},
+		"wrong":       {"invite", map[string]any{"role": role("OWNER")}},
+		"pointer":     {"size", map[string]any{"n": &five}},
+		"struct":      {"keep", map[string]any{"in": draft{"a"}}},
+		"map-of-text": {"keep", map[string]any{"in": map[string]string{"title": "a"}}},
+		"named-text":  {"note", map[string]any{"text": role("ADMIN")}},
+		"bytes":       {"archive", map[string]any{"ids": []byte{1, 2}}},
+	}
+	call := calls[c.Args[0]]
+	_, err := c.Call(call.command, call.vars)
+	return err
 }

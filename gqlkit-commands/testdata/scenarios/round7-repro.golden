@@ -741,3 +741,189 @@ $ repro thing
   | {"id":"id-1"}
   request 1 variables: null
 
+## I41: a field every run needs
+$ repro save
++ --help
+  exit 0
+  | Run the save mutation
+  | 
+  | Usage:
+  |   repro save [flags]
+  | 
+  | Flags:
+  |       --dry-run             print the request and send nothing
+  |   -h, --help                help for save
+  |       --input-json string   The whole Draft; field flags override its fields (JSON, @file or -)
+  |       --jq string           jq expression over the answer
+  |       --json                compact JSON (-o json on one line)
+  |   -o, --output string       output format: json, line, table, yaml
+  |       --size int            (default 5)
+  |       --title string        (required)
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"save: needs input.title: give it in --title or --input-json","exit":2}
++ --title t
+  exit 0
+  | 1
+  request 1 variables: {"input":{"size":5,"title":"t"}}
+
+## I41: in describe
+$ repro describe --json save
+exit: 0
+stdout:
+  | {"app":"repro","version":"v1.0.0","command":{"name":"save","kind":"mutation","operation":"save","summary":"Run the save mutation","flags":[{"flag":"title","arg":"input.title","type":"String","kind":"string","required":true},{"flag":"size","arg":"input.size","type":"Int","kind":"int","default":5},{"flag":"input-json","arg":"input","type":"Draft","kind":"object","doc":"The whole Draft; field flags override its fields"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","line","table","yaml"]},"returns":"Int"},"inputs":{"Draft":{"title":"String!","size":"Int"}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## I42: a list given by its words
+$ repro 
++ by 1
+  exit 0
+  | 1
+  request 1 variables: {"ids":[1]}
++ by 1 2
+  exit 0
+  | 1
+  request 1 variables: {"ids":[1,2]}
++ by --ids 1
+  exit 0
+  | 1
+  request 1 variables: {"ids":[1]}
++ docs [1,2]
+  exit 0
+  | 1
+  request 1 variables: {"items":[[1,2]]}
++ docs --items [1,2]
+  exit 0
+  | 1
+  request 1 variables: {"items":[[1,2]]}
++ matrix [1,2]
+  exit 0
+  | 1
+  request 1 variables: {"rows":[[1,2]]}
++ matrix --rows [1,2]
+  exit 0
+  | 1
+  request 1 variables: {"rows":[[1,2]]}
+
+## I43: an enum by its flag
+$ repro paint --e
++ red
+  exit 0
+  | 1
+  request 1 variables: {"e":"RED"}
++ nope
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--e must be one of RED, DARK_BLUE","exit":2}
+
+## I43: and in a document of one's own
+$ repro api graphql --query 'query($e: Color) { paint(e: $e) }' --var
++ e=red
+  exit 0
+  | {"paint":1}
+  request 1 variables: {"e":"RED"}
++ e=nope
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var e must be one of RED, DARK_BLUE","exit":2}
++ e=5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var e must be one of RED, DARK_BLUE","exit":2}
+
+## I43: scalars with a kind
+$ repro 
++ log --since 7d --n 007
+  exit 0
+  | 1
+  request 1 variables: {"n":7,"since":"2026-12-16T12:00:00Z"}
++ api graphql --query 'query($s: Dt, $n: Big) { log(since: $s, n: $n) }' --var s=7d --var n=007
+  exit 0
+  | {"log":1}
+  request 1 variables: {"n":7,"s":"2026-12-16T12:00:00Z"}
++ api graphql --query 'query($i: Entry) { log(in: $i) }' --var 'i={"v":"7d"}'
+  exit 0
+  | {"log":1}
+  request 1 variables: {"i":{"v":"2026-12-16T12:00:00Z"}}
+
+## I45: one answer's bytes as the next call's list
+$ repro tidy
+server answers: {"data":{"old":[11,12]}}
+server answers: {"data":{"archive":1}}
+server answers: {"data":{"tag":1}}
+exit: 0
+request 1: query { old }
+  variables: null
+request 2: mutation($ids: [Int!]!) { archive(ids: $ids) }
+  variables: {"ids":[11,12]}
+request 3: mutation($ids: [ID!]!) { tag(ids: $ids) }
+  variables: {"ids":["11","12"]}
+
+## I46: a Go SDK's types in a call
+$ repro go-types
++ named
+  exit 0
+  request 1 variables: {"role":"ADMIN"}
++ pointer
+  exit 0
+  request 1 variables: {"n":5}
++ struct
+  exit 0
+  request 1 variables: {"in":{"title":"a"}}
++ map-of-text
+  exit 0
+  request 1 variables: {"in":{"title":"a"}}
++ named-text
+  exit 0
+  request 1 variables: {"text":"ADMIN"}
+
+## I46: what is still refused
+$ repro go-types
++ wrong
+  exit 2
+  stderr:
+  | {"code":"usage","message":"role must be one of ADMIN, USER","exit":2}
++ bytes
+  exit 2
+  stderr:
+  | {"code":"usage","message":"ids takes a whole number","exit":2}
+
+## I48: flags before the command's words
+$ repro 
++ --json widget list
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
++ -o table widget list
+  exit 0
+  | ID
+  | id-1
+  | id-2
+  request 1 variables: null
++ --jq . widget list
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
++ --dry-run widget get --id 1
+  exit 0
+  | {"operation":"widget","kind":"query","document":"query($id: ID!) { widget(id: $id) { id } }","variables":{"id":"1"}}
++ widget --json get --id 1
+  exit 0
+  | {"id":"id-1"}
+  request 1 variables: {"id":"1"}
+
+## I48: one no command has
+$ repro 
++ --nope widget list
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown flag: --nope","exit":2}
++ widget --nope get --id 1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown flag: --nope","exit":2}
++ widget list --nope
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown flag: --nope","exit":2}
+

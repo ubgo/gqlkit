@@ -19,10 +19,9 @@ import (
 // of A. Tester B (combinations, state and size, I51 to I85) built orchard.
 // Reports: docsi/reviews/2026-12-23-blind-test-7-a.md and -7-b.md (private).
 //
-// I5, I11 to I14, I18, I35, I50, I52, I56, I57, I71, I72 and I85 have no
-// line: only generation, a signal, a raw socket, an endless input or the
-// time a big answer takes can show them. REGRESSIONS.md names the test of
-// each.
+// I5, I11 to I14, I18, I35, I44, I50, I52, I56, I57, I71, I72 and I85 have
+// no line: only generation, a signal, a raw socket, an endless input or the
+// time a run takes can show them. REGRESSIONS.md names the test of each.
 //
 // Beside its golden, every finding's line says what the report expects of
 // it, as in round 5. A "checked and right" line starts with "ok".
