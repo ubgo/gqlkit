@@ -61,12 +61,16 @@ func typedObjects() map[string]any {
 	in := typedIn{"t", givenWord}
 	p := &in
 	return map[string]any{
+		"a struct with no tags": untagged{givenWord}, "a key in capitals": map[string]any{"PASSWORD": givenWord},
 		"map": map[string]any{"password": givenWord}, "struct": in, "*struct": p, "**struct": &p, "map of text": map[string]string{"password": givenWord},
 		"map of a named text": map[sentText]sentText{"password": givenWord}, "raw JSON": json.RawMessage(`{"password":"` + givenWord + `"}`),
 		"marshaler": typedMarshal{givenWord}, "a struct in a map": map[string]any{"deep": in}, "a struct in a struct": typedDeep{p},
 		"a map in a map": map[string]map[string]any{"deep": {"password": givenWord}}, "a pointer in a map": map[string]*string{"password": &in.Password},
 	}
 }
+
+// untagged is a struct whose field has no json tag: it is sent as Password.
+type untagged struct{ Password string }
 
 // typedUse is a request with a secret at one of the places the list marks.
 type typedUse struct {
@@ -157,8 +161,12 @@ func TestSecretInEveryGoTypeIsHidden(t *testing.T) {
 					}
 					continue
 				}
-				want, _ := json.Marshal(v)
-				if !strings.Contains(sent, string(want)) {
+				// Call reads a value as its JSON, whose keys have no order.
+				var plain any
+				given, _ := json.Marshal(v)
+				_ = json.Unmarshal(given, &plain)
+				want, _ := json.Marshal(plain)
+				if !strings.Contains(sent, string(want)) && !strings.Contains(sent, string(given)) {
 					t.Errorf("%s: sent %s, want %s in it; exit %d %s", label, sent, want, r.code, r.stderr)
 				}
 			}

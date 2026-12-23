@@ -85,7 +85,7 @@ WORD_BUDGET = {
     "getting-started.md": 2300,
     "generator.md": 4600,
     "flags.md": 750,
-    "input.md": 900,
+    "input.md": 1050,
     "hooks.md": 3200,
     "output.md": 3400,
     "runner.md": 4300,

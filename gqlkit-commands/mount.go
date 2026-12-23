@@ -314,7 +314,8 @@ func (a *App) Run(args []string) int {
 	root, completing := a.root, completionRequest(args)
 	a.prepareRoot(args, completing)
 	args = inv.commandFirst(root, args)
-	root.SetArgs(args)
+	root.SetArgs(append([]string{}, args...)) // never nil: cobra then reads os.Args
+	inv.noteJSONEnums(root, args)
 	soundCommands(root)
 	started := false
 	markStarted(root, &started)

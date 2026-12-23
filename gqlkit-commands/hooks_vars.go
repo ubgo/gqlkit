@@ -326,13 +326,12 @@ func hideAt(v any, path []string, hide func(any) any) {
 			hideAt(item, path, hide)
 		}
 	case map[string]any:
-		if _, ok := x[path[0]]; !ok {
-			return
+		for _, k := range output.KeysNamed(x, path[0]) {
+			if len(path) == 1 {
+				x[k] = hide(x[k])
+			} else {
+				hideAt(x[k], path[1:], hide)
+			}
 		}
-		if len(path) == 1 {
-			x[path[0]] = hide(x[path[0]])
-			return
-		}
-		hideAt(x[path[0]], path[1:], hide)
 	}
 }

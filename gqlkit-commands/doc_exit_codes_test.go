@@ -256,7 +256,7 @@ func docExits() []docExit {
 			{"agents.md", "any other is refused with "},
 		}},
 		{exit: commandspec.ExitUsage, run: shopRun(nil, "describe", "--llms", "--json"), claims: []docClaim{
-			{"agents.md", "with COMMAND or `--json` it is "},
+			{"agents.md", "with COMMAND or `--json`: "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, `{"user":"alice"}`, "sign-in", "--password-stdin", "--input-json", "-"), claims: []docClaim{
 			{"agents.md", "Two stdin readers (`--<flag>-stdin`, `-`) are "},
@@ -424,7 +424,7 @@ func docExits() []docExit {
 				_, err := Query(context.Background(), "query { me { id } }", nil)
 				return "", false, err
 			}
-		}, "var", "list"), claims: []docClaim{{"values.md", "With another: "}}},
+		}, "var", "list"), claims: []docClaim{{"values.md", "Another: "}}},
 		{exit: commandspec.ExitNotFound, run: shopRun(nil, "var", "list", "-e", "staging"), claims: []docClaim{
 			{"values.md", "A list lookup "}, {"values.md", "| `NotFound` | The "},
 		}},
@@ -455,7 +455,7 @@ func docExits() []docExit {
 			return runIn(newEnv(t, keepList(t, "conn", commandspec.PagingSpec{Style: commandspec.PagingCursor, Cursor: "after", Next: ".nodes[-1].id", Items: ".nodes"})), "", "conn", "list", "--all", "--select", "name")
 		}, claims: []docClaim{{"paging.md", "must stay, else "}}},
 		{exit: commandspec.ExitUsage, unsent: true, run: docRun(nil, nil, strings.Repeat("x", 4<<20+1), "sign-in", "--password-stdin"), claims: []docClaim{
-			{"input.md", "A longer one is "},
+			{"input.md", "Longer input is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "list", "--first", "-2", "--all"), claims: []docClaim{
 			{"paging.md", "below 1 is "},

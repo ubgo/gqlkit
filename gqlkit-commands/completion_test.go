@@ -3,6 +3,7 @@ package commands
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -76,5 +77,39 @@ func TestCompletionOnlyThroughCompleteValues(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Errorf("RegisterFlagCompletionFunc is called %d times; call it only in registerCompletion", calls)
+	}
+}
+
+// TestCompletionOffersAWordsChoices: a word that takes an enum, or the
+// Choices a hook set, completes to them as its flag does, at each place
+// and for each further word of a list, and never to file names.
+func TestCompletionOffersAWordsChoices(t *testing.T) {
+	t.Parallel()
+	list := genListWith(t, `enum Color { RED BLUE } type W { id: ID! }
+type Query { widget(id: ID!, color: Color, level: Int, tags: [Color!]): W }`, commandgen.Config{Naming: commandgen.Naming{Command: commandgen.GroupVerb()}},
+		commandgen.Hook(func(m *commandgen.Model) error {
+			m.App.Name = "acme"
+			c := m.Field("widget")
+			c.Arg("level").Choices = []string{"1", "2"}
+			if err := m.Positional(c, "id", "color", "level", "tags"); err != nil {
+				return err
+			}
+			for _, a := range c.Args {
+				a.Flag = a.Name
+			}
+			c.Arg("tags").Variadic = true
+			return nil
+		}))
+	e := newEnv(t, list)
+	words := func(args ...string) string {
+		return e.run("", append([]string{"__complete", "widget", "get"}, args...)...).stdout
+	}
+	typed := []string{"w1", "RED", "1", "BLUE", "RED"}
+	want := map[string]string{"id": ":4\n", "color": "RED\nBLUE\n:4\n", "level": "1\n2\n:4\n", "tags": "RED\nBLUE\n:4\n"} // 4: no file names
+	for n, arg := range []string{"id", "color", "level", "tags", "tags"} {
+		word, flag := words(append(slices.Clone(typed[:n]), "")...), words("--"+arg, "")
+		if word != want[arg] || flag != want[arg] {
+			t.Errorf("word %d (%s) completes to %q, its flag to %q, want %q", n+1, arg, word, flag, want[arg])
+		}
 	}
 }

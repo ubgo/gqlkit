@@ -84,5 +84,10 @@ func withoutNil(l *List) *List {
 	}
 	l = Clone(l)
 	dropNil(l)
+	for _, t := range l.Inputs {
+		if t != nil {
+			t.Fields = slices.DeleteFunc(t.Fields, func(f *InputField) bool { return f == nil })
+		}
+	}
 	return l
 }

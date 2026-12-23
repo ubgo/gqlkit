@@ -2,13 +2,14 @@
 
 What a generated command does with the words, flags, files and JSON it is given. A value is read by one set of rules whichever way it comes in: a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`, a default the app's hook sets. A value the rules refuse ends the run with exit 2 before anything is sent, lookups included, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
 
-A `Ctx.Call` variable may be any Go value: a struct, a pointer, a named type, a slice, a `json.RawMessage` such as another call's `Result.Raw`. It is read as the JSON `encoding/json` writes for it, then checked as above. Three rules differ: a nil slice is a list with no items where a list goes, a `[]byte` is refused where text or a number goes (its JSON is base64), and a value that is no JSON (a channel) is exit 1, code `internal`.
+A `Ctx.Call` variable may be any Go value: a struct, a pointer, a named type, a slice, a `json.RawMessage` such as another call's `Result.Raw`. It is read as the JSON `encoding/json` writes for it, then checked as above. But a nil slice is an empty list where a list goes, a `[]byte` is refused where text or a number goes (its JSON is base64), and a value that is no JSON (a channel) is exit 1, `internal`.
 
 ## Contents
 
 - [Words and switches](#words-and-switches)
 - [Numbers](#numbers)
 - [Text](#text)
+- [What the JSON of an input object holds](#what-the-json-of-an-input-object-holds)
 - [Secrets in a document](#secrets-in-a-document)
 - [Values the type does not take](#values-the-type-does-not-take)
 - [Related](#related)
@@ -47,7 +48,11 @@ Text is sent byte for byte, a NUL and a byte order mark in it included; a secret
 
 An enum value or a choice is taken in any case (`--role admin` is `ADMIN`), unless the app turned that off. Written exactly it is always that value; `Low`, where the enum has both `low` and `LOW`, is refused.
 
-A read stops at a limit, so a wrong stream (`/dev/zero`, `yes`) does not fill the memory: 4 MB (4194304 bytes) for a secret that is no JSON and for a typed answer, 256 MB (268435456 bytes) for any other input and for a file. A longer one is exit 2 and nothing is sent.
+Reading stops at a limit, so a wrong stream (`/dev/zero`) cannot fill the memory: 4 MB (4194304 bytes) for a secret that is no JSON and for a typed answer, 256 MB (268435456 bytes) for other input and files. Longer input is exit 2, nothing sent.
+
+## What the JSON of an input object holds
+
+Help and `llms.txt` name, on the JSON's flag, the fields it must hold and the values of the enums in it that no other flag gives: `Color at style.color, other.color and 1 more: one of RED|BLUE`. A later flag with the same enum points there: `Color at cut: as --input-json`. At most 8 enums of a flag and 3 places of each are named; write the JSON from [`describe --json`](agents.md#discover-commands-with-describe), which has every field and value.
 
 ## Secrets in a document
 
