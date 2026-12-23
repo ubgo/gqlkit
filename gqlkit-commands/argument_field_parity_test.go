@@ -24,6 +24,10 @@ var parityLeaves = []struct {
 	{"Float", map[string]string{`1.5`: `1.5`, `"2"`: `2`, `"x"`: "", `true`: ""}},
 	{"Boolean", map[string]string{`true`: `true`, `"maybe"`: "", `1`: ""}},
 	{"Genre", map[string]string{`"fiction"`: `"FICTION"`, `"nope"`: "", `1`: ""}},
+	{"Big", map[string]string{`5`: `5`, `"007"`: `7`, `2147483648`: `2147483648`, `"x"`: "", `1.5`: ""}},
+	{"Dec", map[string]string{`1.5`: `1.5`, `"2"`: `2`, `"x"`: "", `true`: ""}},
+	{"When", map[string]string{`"2030-01-02T03:04:05Z"`: `"2030-01-02T03:04:05Z"`, `"x"`: "", `5`: ""}},
+	{"Day", map[string]string{`"2030-01-02"`: `"2030-01-02"`, `"x"`: "", `5`: ""}},
 	{"JSON", map[string]string{`{"a":[null]}`: `{"a":[null]}`, `5`: `5`}},
 	{"Size", map[string]string{ // keys in order, as JSON writes them
 		`{"tag":"a","w":1}`:               `{"tag":"a","w":1}`,
@@ -146,7 +150,7 @@ func parityWords(typ, leaf string, v any) (words []string, ok bool) {
 // values and send the same, by every way in: the argument's flag, its
 // words, Ctx.Call, api graphql's --var; the field's flag, the object's
 // JSON (inline, @file, stdin) and Ctx.Call by object and by field. It
-// walks every built-in scalar, an enum, a JSON scalar and an input object
+// walks every built-in scalar, an enum, custom scalars of each kind and an input object
 // through every shape of parityShapes, with a good and a bad value, null
 // and a blank ID at every level: a list of lists was sent unchecked where
 // it was an argument, a list of objects did not say which fields it must
@@ -239,12 +243,12 @@ func parityOfType(t *testing.T, leaf, typ string, values map[string]string) {
 }
 
 // parityVar is a value as api graphql's --var takes it; ok is false where
-// the server alone knows the type (an enum) or text cannot say it.
+// text cannot say it.
 func parityVar(typ, leaf string, v any) (string, bool) {
 	s, isText := v.(string)
 	b, _ := json.Marshal(v)
 	switch one := !strings.HasPrefix(typ, "["); {
-	case leaf == "Genre", one && isText && strings.TrimSpace(s) == "":
+	case one && isText && strings.TrimSpace(s) == "":
 		return "", false
 	case one && (leaf == "String" || leaf == "ID"):
 		return s, isText
@@ -258,6 +262,10 @@ func parityList(t *testing.T, leaf, typ string) []byte {
 	t.Helper()
 	sdl := `
 scalar JSON
+scalar Big
+scalar Dec
+scalar When
+scalar Day
 enum Genre { FICTION HISTORY }
 input Size { w: Int! h: Int = 1 tag: String! = "x" in: [Size!] }
 input In { v: ` + typ + ` other: String }
@@ -265,7 +273,7 @@ type Out { id: ID! }
 type Query { ping: String }
 type Mutation { arg(v: ` + typ + `): Out! word(v: ` + typ + `): Out! field(input: In!): Out! }
 `
-	return genListWith(t, sdl, commandgen.Config{Scalars: map[string]string{"JSON": commandspec.ArgJSON}}, hook(func(m *commandgen.Model) error {
+	return genListWith(t, sdl, commandgen.Config{Scalars: map[string]string{"JSON": commandspec.ArgJSON, "Big": commandspec.ArgInt, "Dec": commandspec.ArgFloat, "When": commandspec.ArgTime, "Day": commandspec.ArgDate}}, hook(func(m *commandgen.Model) error {
 		m.App.Name = "acme"
 		m.Add(&commandspec.Command{Name: "probe call", Kind: commandspec.KindCustom, Summary: "Send through Ctx.Call", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
 		switch {

@@ -55,6 +55,8 @@ A [secret argument](generator.md#argument-fields)'s value written into the text 
 
 An argument is checked as an input object's field of the same type is, at every depth and in every item of a list: a wrong kind, a field the type does not have, a required field left out, `null` where the type takes none and an empty required ID are refused. The server checks what only it knows: the format of a custom scalar with no [kind](generator.md#config).
 
+A variable of `api graphql`, and a value a lookup's document takes, is read by its type in the document likewise: `--var state=open` sends `OPEN` for an enum, `--var since=7d` a time for a scalar of kind `time`. A hook that changes an argument's choices or kind does not change it. A variable of a custom scalar with no kind is sent as the JSON it is, else as text.
+
 ## Related
 
 - [Values and lookups](values.md): where a value comes from when nobody types it.

@@ -45,8 +45,8 @@ import (
 //     --var-stdin NAME (text where the document declares the variable a
 //     String or ID, else JSON when it parses, else text; a variable passed
 //     to a secret argument of the list only from stdin; one the document
-//     declares a built-in scalar or an input object of List.Inputs is
-//     admitted as a field of that type, admitVarTypes); admitSelect
+//     declares of a type the list knows is admitted as a field of that
+//     type, admitVarTypes); admitSelect
 //     checks --select is the contents of one selection set.
 //   - asServed (instage_served.go) is the call as the server acts on it,
 //     its defaults in place at every depth, for a confirmation to judge.

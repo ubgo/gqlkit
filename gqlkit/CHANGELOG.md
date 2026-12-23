@@ -43,6 +43,7 @@ Why: an app that mounts with its own flag settings published an `llms.txt` that 
 - `pkg/commandspec`: `IsFieldName` and `FieldPath`, the one rule that tells a field's name (`key`, `owner.name`) from jq where a setting takes either; `NamesVariables` (the key-value styles whose keys are variable names); `AnswerTypes.Scalars`, the Int, Float and Boolean fields of an answer, which the generator fills. Regenerate to get them: a list without them works as before, with less told before sending.
 - `pkg/jqshape`: reads jq, or a Go template, over what a document's types say of an answer, and tells what can never print. The generator's checks and the runner's refusals before sending share it.
 - `pkg/commandspec`: `ColumnFromKey` makes the column of a key of the data, which may be no plain name (`p.95`).
+- **`List.Types`: the enums and scalars a hook hid.** Where a hook changed the kind or the choices of every argument of a type, or removed them, the list keeps what the schema says of the type, so the runner still reads a variable of `api graphql` as the schema has it (blind test 7, I43). It is empty in most lists.
 
 ### Changed
 - The generated `llms.txt` says what an error line's `code` is: the server's when it gave one, beside data too (exit 11), else a name of the exit list.

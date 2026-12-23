@@ -21,7 +21,7 @@ var graphQLName = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
 // one --var-stdin NAME reads from stdin. NAME is a GraphQL variable name,
 // given once. A value is text where the document declares its variable a
 // String or an ID (so "1234" stays the text it is), else the JSON value it
-// parses as, else text; the server checks it against the type. A
+// parses as, else text; admitVarTypes checks it against the type. A
 // variable the document passes to a secret argument of the list (or to an
 // input object whose secret field its JSON holds) is refused on --var:
 // argv is visible to other users and shell history; --var-stdin takes it.
@@ -91,12 +91,12 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 var varKinds = map[string]string{"String": commandspec.ArgString, idType: commandspec.ArgString, intType: commandspec.ArgInt, "Float": commandspec.ArgFloat, "Boolean": commandspec.ArgBool}
 
 // admitVarTypes admits each of vars whose type the document declares as
-// a built-in scalar or an input object of List.Inputs (or a list of one)
-// as a field of that type is admitted (admitTyped): an Int past 32 bits,
-// a value of the wrong kind or a field the input type does not have is
-// exit 2 before sending, naming the flag and the variable. Of a variable
-// of another type (an enum, a custom scalar) only null is checked here;
-// the rest is the server's.
+// a type the list knows (a built-in scalar, an enum, a custom scalar with
+// a kind, an input object of List.Inputs, or a list of one) as a field of
+// that type is admitted (admitTyped): an Int past 32 bits, an enum value
+// its type has not, or a field the input type does not have is exit 2
+// before sending, naming the flag and the variable. Of a variable of
+// another type only null is checked here; the rest is the server's.
 func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, flag specText) error {
 	if q == nil {
 		return nil
@@ -108,7 +108,7 @@ func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, 
 				continue
 			}
 			name := vd.Variable
-			leaf := &commandspec.Arg{Name: name, Kind: cmp.Or(varKinds[vd.Type.Name()], commandspec.ArgJSON)}
+			leaf := inv.varLeaf(vd)
 			w := &typeWalk{}
 			n, err := inv.admitTyped(w, leaf, vd.Type.String(), vars[k], place{at: flag + " " + specText(name)})
 			switch {
@@ -124,6 +124,20 @@ func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, 
 		}
 	}
 	return nil
+}
+
+// varLeaf is how the innermost value of a document's variable is read: by
+// its built-in scalar's kind, else as the list says of its type
+// (List.TypeNamed), else as JSON, for the server to check.
+func (inv *invocation) varLeaf(vd *ast.VariableDefinition) *commandspec.Arg {
+	leaf := &commandspec.Arg{Name: vd.Variable, Kind: varKinds[vd.Type.Name()]}
+	if leaf.Kind == "" {
+		if t := inv.list.TypeNamed(vd.Type.Name()); t != nil {
+			leaf.Kind, leaf.Choices = t.Kind, t.Choices
+		}
+	}
+	leaf.Kind = cmp.Or(leaf.Kind, commandspec.ArgJSON)
+	return leaf
 }
 
 // varValue is api graphql's value of variable name from its text: text
