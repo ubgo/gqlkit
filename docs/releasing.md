@@ -6,8 +6,8 @@ This monorepo contains two independently versioned CLI tools, `gqlkit` and `gqlk
 
 | Tool       | Tag format      | Example              | GitHub Release tag   | Release title        |
 |------------|-----------------|----------------------|----------------------|----------------------|
-| gqlkit     | `gqlkit@v*`     | `gqlkit@v0.2.0`     | `gqlkit@v0.2.0`     | gqlkit v0.2.0       |
-| gqlkit-sdl | `gqlkit-sdl@v*` | `gqlkit-sdl@v0.1.0` | `gqlkit-sdl@v0.1.0` | gqlkit-sdl v0.1.0   |
+| gqlkit     | `gqlkit@v*`     | `gqlkit@v0.2.0`     | `gqlkit@v0.2.0`     | gqlkit@v0.2.0       |
+| gqlkit-sdl | `gqlkit-sdl@v*` | `gqlkit-sdl@v0.1.0` | `gqlkit-sdl@v0.1.0` | gqlkit-sdl@v0.1.0   |
 
 Both tools can use the same version number (e.g., both at `v0.1.0`) without conflicts because each GitHub Release is tied to its own prefixed tag.
 
@@ -87,7 +87,7 @@ The workflow reads the tag from `GITHUB_REF`, so it must be dispatched on the ta
     VERSION="${{ steps.version.outputs.version }}"     # "v0.1.0"
     gh release create "$TAG" \
       --repo ubgo/gqlkit \
-      --title "gqlkit-sdl $VERSION" \
+      --title "gqlkit-sdl@$VERSION" \
       --generate-notes \
       gqlkit-sdl/dist/*.tar.gz gqlkit-sdl/dist/*.zip gqlkit-sdl/dist/gqlkit-sdl_checksums.txt
 ```
