@@ -105,10 +105,11 @@ func TestSecretNamesMatchWithoutCase(t *testing.T) {
 	if !strings.Contains(r.stdout, "open") || strings.Contains(r.stdout, caseSentinel) {
 		t.Errorf("a conditional secret: %q %s", r.stdout, r.stderr)
 	}
-	// An error line that quotes a printed secret loses it, in any case.
+	// An error line that holds a printed secret inside a word loses it too:
+	// only a value known as secret is cut out there.
 	r = runShapeWith(t, l, `{}`, false, func(c *Ctx) error {
 		_ = c.Print(u)
-		return fmt.Errorf("cannot use %s", caseSentinel)
+		return fmt.Errorf("cannot use key_%s_v2", caseSentinel)
 	}, "show", "-o", "json")
 	if strings.Contains(r.stderr, caseSentinel) {
 		t.Errorf("the error line holds the secret: %s", r.stderr)
