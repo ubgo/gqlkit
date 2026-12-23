@@ -542,7 +542,7 @@ exit 2
 |---|---|
 | `Send` | Required. `func(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error)`. `cmd` is the running command (nil for a lookup made outside one). |
 | `Value` | Fills a [value](values.md#values) from the app's settings or a `commands.Query` lookup. |
-| `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](flags.md), where `Everywhere` and what `Mount` refuses are. Pass the same variable to `commandgen.Config.Flags` ([the pattern](flags.md#share-the-flag-settings-with-mount)). |
+| `Flags` | `map[string]commands.FlagName{Name, Short, Off, Everywhere}`, keyed by the default name (`commandspec.FlagOutput`, `FlagJSON`, `FlagJQ`, `FlagSelect`, `FlagDryRun`, `FlagAll`, `FlagLimit`, `FlagYes`, `FlagConfirm`, `FlagShowSecrets`, `FlagNoHeaders`): rename, shorten or turn off [translation flags](flags.md), where `Everywhere` and what `Mount` refuses are. Pass the same variable to `commandgen.Config.Flags` ([the pattern](flags.md#share-the-flag-settings-with-mount)). |
 | `ClashPrefix` | Put before a translation flag's name on a command whose API argument takes it (default `cli-`). Lowercase letters, digits and hyphens, starting with a letter. Give `commandgen.Config.ClashPrefix` the same value. |
 | `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. `describe --llms` of a run with it on says secret fields stay masked even with `--show-secrets`. |
 | `Version` | Shown by `describe`. |

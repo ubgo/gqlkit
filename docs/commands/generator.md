@@ -381,7 +381,7 @@ Fix it in the schema (`"A note for people." note: String`) or with `a.Doc` / `Cu
 
 ## Translation flags
 
-The flags the runner adds (`-o`, `--json`, `--jq`, `--select`, `--dry-run`, `--all`, `--limit`, `--yes`, `--show-secrets`, `--no-headers`), where each appears, the API arguments that keep their names, and renaming them with `Options.Flags` and the same `Config.Flags`: [Translation flags](flags.md).
+The flags the runner adds (`-o`, `--json`, `--jq`, `--select`, `--dry-run`, `--all`, `--limit`, `--yes`, `--confirm`, `--show-secrets`, `--no-headers`), where each appears, the API arguments that keep their names, and renaming them with `Options.Flags` and the same `Config.Flags`: [Translation flags](flags.md).
 
 ## Precedence
 
