@@ -61,15 +61,15 @@ func values(m *commandgen.Model) error {
 |---|---|
 | `Flag` | The flag added to every command that uses the value. `nil` is the kebab case of the name; `commandspec.Ptr("")` is no flag (what `Fill` creates), and is needed where the value fills a [secret](#pitfalls). |
 | `Short` | A one-letter alias. |
-| `Default` | A fixed value when neither the flag nor the app gave one; what an argument it fills refuses fails generation. |
+| `Default` | A fixed value when neither the flag nor the app gave one; what an argument it fills refuses fails generation (`""` for a required ID). |
 | `Fallback` | `&commandspec.Fallback{Query, Pick}`: a query sent when nothing else gave a value. `Pick` is jq over the answer and must give one value. Values whose fallbacks share a query send it once per run. |
 | `Doc` | The flag's help text. |
 
-A custom command lists the values it reads in `Command.Values`, so their flags are added to it. `describe` and the generated `llms.txt` list every value with its sources.
+A custom command lists the values it reads in `Command.Values`, for their flags. Help, `describe` and `llms.txt` say what a run without the flag uses, or that it is `required`.
 
 ### Step 2 — Answer a value from the app
 
-The app answers values from its own settings with `Options.Value`, a `commands.ValueFunc`. It is asked after the value's flag and before its default and fallback; `ok` false passes to the next source. `commands.Query(ctx, document, vars)` looks a value up through the runner: the app's `Send`, the hooks, the error mapping, and one request per document and variables per run, shared with the list's fallbacks:
+The app answers values from its own settings with `Options.Value`, a `commands.ValueFunc`. It is asked after the flag and before the default and fallback; `ok` false passes on. `commands.Query(ctx, document, vars)` looks a value up through the runner: the app's `Send`, the hooks, the error mapping, and one request per document and variables per run, shared with the list's fallbacks:
 
 <!-- ds:block id=custom-appvalue-v4vahuf8 -->
 **appValue** · [`examples/commands/custom/main.go:75-94`](../../examples/commands/custom/main.go#L75-L94)
@@ -278,7 +278,7 @@ The [test](../../examples/commands/custom/main_test.go) also checks that a plain
 - **`commands.Query` needs the context the runner gave `Options.Value`.** Called with any other context it fails with exit 1 (`internal`).
 - **An empty string is "not set".** `Options.Value` returning `"", true, nil` passes to the next source, as `ok` false does.
 - **Fallbacks may not need each other.** A circle of non-null variables (`$team: ID!`) fails generation and `Mount`; use `ID` where either value may be given.
-- **`Default` wins over `Fallback`.** A value with both never sends its query; give it one.
+- **`Default` wins over `Fallback`.** A value with both never sends its query.
 - **A value that fills a secret has no flag.** Its flag would take the secret on the command line, so generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. The app's `Options.Value`, a default or a fallback gives it, and `--<argument>-stdin` for one run.
 - **`Fill` takes the argument's flag away.** The value has none unless you give it one (`Flag`), so a value only the app answers cannot be set per command.
 - **Dry runs hand out stand-ins.** In a dry run `c.Value` and `c.RequireValue` return `$fallback:<value>` or `$lookup:<value>` for a value a real run looks up; never send or store them (see `exec -n` in [The runner in Go](runner.md#add-a-command)).

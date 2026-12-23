@@ -180,12 +180,28 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 	}
 	o.Set("flags", flags)
 	o.Set("runnerFlags", inv.runnerFlags(inv.mountedCommand(c.Name)))
+	inv.describeRun(o, c)
+	return o
+}
+
+// describeRun sets what a run of c takes and gives beside its flags: its
+// values, confirmation, output, paging and the answer's type. The command
+// and the bare group that runs it are described with the same.
+func (inv *invocation) describeRun(o *output.Object, c *commandspec.Command) {
 	var values []any
 	for _, v := range c.Values {
 		if inv.list.Values[v] != nil {
 			d := inv.describeValue(v)
 			if c.ValueRepeats(v) {
 				d.Set("list", true)
+			}
+			if needed, orFlags := commandspec.ValueNeeded(inv.list, c, v); needed {
+				// A run fails without it, unless the app's settings give it
+				// or one of orFlags gives what it fills.
+				d.Set("required", true)
+				if orFlags != nil {
+					d.Set("orFlags", orFlags)
+				}
 			}
 			values = append(values, d)
 		}
@@ -201,7 +217,6 @@ func (inv *invocation) describeOne(c *commandspec.Command) *output.Object {
 	if c.Returns != "" {
 		o.Set("returns", c.Returns)
 	}
-	return o
 }
 
 // describeConfirm is a command's confirmation, nil when it has none: asks
@@ -350,6 +365,12 @@ func (inv *invocation) describeTree(cc *cobra.Command) *output.Object {
 	}
 	o.Set("flags", inv.treeFlags(cc))
 	o.Set("runnerFlags", inv.runnerFlags(cc))
+	if c := inv.groupList[cc]; c != nil {
+		inv.describeRun(o, c)
+	}
+	if cc == inv.rawAPI {
+		o.Set("output", inv.describeOutput(inv.rawSpec))
+	}
 	return o
 }
 

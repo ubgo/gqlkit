@@ -165,7 +165,7 @@ func (ck *checker) literals(key string, a *Arg) {
 			ck.bad("%s: Default %s", key, why)
 		}
 	}
-	if s := a.Source; s != nil && ck.list.Values[s.Value] != nil && ck.list.Values[s.Value].Default != nil && *ck.list.Values[s.Value].Default != "" {
+	if s := a.Source; s != nil && ck.list.Values[s.Value] != nil && ck.list.Values[s.Value].Default != nil {
 		if why := ck.valueText(a, *ck.list.Values[s.Value].Default); why != "" {
 			ck.bad("Values[%q].Default %s (it fills %s)", s.Value, why, key)
 		}

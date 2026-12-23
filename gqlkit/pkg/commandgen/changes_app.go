@@ -133,13 +133,10 @@ const lookedUp = "looked up"
 // needs it and nothing in the list gives it, a script must.
 func valueFacts(l *commandspec.List, c *commandspec.Command, name string) flagFacts {
 	v, f := l.Values[name], flagFacts{appFills: true}
-	needed := slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool {
-		if a.Source == nil || !a.Required {
-			return false
-		}
-		b := l.Arguments[a.Source.Resolve]
-		return a.Source.Value == name || b != nil && b.Resolve != nil && slices.Contains(b.Resolve.Uses, name)
-	})
+	// Whether a run needs it, were nothing in the list to give it.
+	bare := *l
+	bare.Values = map[string]*commandspec.Value{name: {}}
+	needed, _ := commandspec.ValueNeeded(&bare, c, name)
 	switch {
 	case v.Default != nil:
 		f.def = jsonOf(*v.Default)

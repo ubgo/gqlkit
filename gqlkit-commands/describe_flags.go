@@ -101,6 +101,16 @@ func (inv *invocation) describeArg(a *commandspec.Arg, m commandspec.FlagMount) 
 	if len(a.Choices) > 0 && !a.Switch() {
 		f.Set("choices", a.Choices)
 	}
+	if a.Items != nil {
+		// What the innermost values of a list of lists are.
+		o := newObject()
+		o.Set("type", strings.TrimSuffix(a.Items.Type, "!"))
+		o.Set("kind", a.Items.Kind)
+		if len(a.Items.Choices) > 0 {
+			o.Set("choices", a.Items.Choices)
+		}
+		f.Set("items", o)
+	}
 	describeSends(f, a)
 	if v, ok := a.FlagDefault(); ok {
 		f.Set("default", v)

@@ -186,25 +186,6 @@ func (p *llmsPage) groups() {
 	p.w("\n")
 }
 
-// valueSources is where a value comes from, in the order tried:
-// " (--team (-t), a lookup)".
-func valueSources(v *Value) string {
-	var src []string
-	if f := OrDefault(v.Flag, ""); f != "" {
-		src = append(src, "--"+f+shortSuffix(v.Short))
-	}
-	if v.Default != nil {
-		src = append(src, "default "+strconv.Quote(*v.Default))
-	}
-	if v.Fallback != nil {
-		src = append(src, "a lookup")
-	}
-	if len(src) == 0 {
-		return ""
-	}
-	return " (" + strings.Join(src, ", ") + ")"
-}
-
 func (p *llmsPage) command(c *Command) {
 	p.w("### `%s`\n\n", Usage(p.l.App.Name+" "+c.Name, c))
 	if c.Summary != "" && !startsWithSentence(c.Doc, c.Summary) {
@@ -263,7 +244,11 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 	}
 	for _, v := range c.Values {
 		if val := p.l.Values[v]; val != nil && OrDefault(val.Flag, "") != "" {
-			out = append(out, fmt.Sprintf("`--%s` value %s%s", *val.Flag, v, map[bool]string{true: ", repeatable"}[c.ValueRepeats(v)]))
+			notes := []string{"value " + v}
+			if c.ValueRepeats(v) {
+				notes = append(notes, "repeatable")
+			}
+			out = append(out, fmt.Sprintf("`--%s` %s", *val.Flag, strings.Join(append(notes, ValueNotes(p.l, c, v)...), ", ")))
 		}
 	}
 	return out
