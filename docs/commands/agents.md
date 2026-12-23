@@ -160,7 +160,7 @@ Hooks do not run on a dry run. `--dry-run` ignores `--jq`: filter the line with 
 
 These hold whatever the generator hooks set:
 
-- **No secret argument in argv.** A secret argument, JSON or input object has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused without echoing the value. An input object with a secret field refuses its JSON inline (`--input-json -` or a file gives it):
+- **No secret argument in argv.** A secret argument, JSON or input object has only `--<flag>-stdin` (or a hidden prompt on a terminal); `--<flag> VALUE` is refused without echoing the value. Inline JSON may not hold a secret field (give it through `--input-json -`, a file or `--<field>-stdin`):
 
   ```
   $ acme echo --message "in argv"

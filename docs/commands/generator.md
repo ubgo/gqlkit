@@ -215,7 +215,7 @@ Every field is written into the generated code.
 | `Choices` | enum values | Allowed values. |
 | `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` means no flag. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
-| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a single, non-positional string, JSON or input-object argument. A whole input object is marked with `c.Whole("input").Secret = true`: its JSON comes only from `--input-json-stdin`, its field flags are dropped (with a note) and its required fields join `Needs`. An input object with a secret field (`c.Arg("input.password").Secret = true`) refuses its JSON inline on the command line: `--input-json -` (stdin) or a file gives it. |
+| `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a single, non-positional string, JSON or input-object argument. A whole input object is marked with `c.Whole("input").Secret = true`: its JSON comes only from `--input-json-stdin`, its field flags are dropped (with a note) and its required fields join `Needs`. An input object with a secret field (`c.Arg("input.password").Secret = true`) refuses inline JSON that holds that field: `--input-json -` (stdin) or a file gives it, or the field's own `--password-stdin`. |
 | `File` | false | The flag takes a path (`-` for stdin) and sends the file's text. |
 | `Bool` | nil | A bool flag mapped to two strings: `&commandspec.BoolMap{Flag: "replace", True: "replace", False: "merge"}`. |
 | `Invert` | nil | A bool flag that sends the opposite: `&commandspec.Invert{Flag: "preview"}` sends `apply: false`. |

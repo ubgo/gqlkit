@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"math"
 	"os"
 	"slices"
@@ -24,18 +25,36 @@ func secretFieldInArgv(whole, field *commandspec.Arg) error {
 	return usage("--%s holds the secret %s and cannot be given inline on the command line; use --%s - (stdin) or a file, or --%s-stdin for the field.", whole.Flag, field.Name, whole.Flag, field.Flag)
 }
 
-// secretField is a secret field argument of a whole-object argument, or
-// nil.
-func secretField(c *commandspec.Command, whole *commandspec.Arg) *commandspec.Arg {
+// heldSecret is the secret field argument of a whole-object argument that
+// the object's JSON text holds (null included), or nil. JSON that is not
+// an object cannot be read for it, so any secret field counts.
+func heldSecret(c *commandspec.Command, whole *commandspec.Arg, text string) *commandspec.Arg {
 	if whole.Kind != commandspec.ArgObject || whole.Field != "" || whole.Secret {
 		return nil
 	}
+	var obj map[string]any
+	parsed := json.Unmarshal([]byte(text), &obj) == nil
 	for _, a := range c.Args {
-		if a.Var == whole.Var && a.Field != "" && a.Secret {
+		if a.Var != whole.Var || a.Field == "" || !a.Secret {
+			continue
+		}
+		if !parsed || holdsPath(obj, a.Field) {
 			return a
 		}
 	}
 	return nil
+}
+
+// holdsPath says whether a JSON object has a value, null included, at a
+// dotted path.
+func holdsPath(obj map[string]any, path string) bool {
+	head, rest, nested := strings.Cut(path, ".")
+	v, ok := obj[head]
+	if !ok || !nested {
+		return ok
+	}
+	inner, isObj := v.(map[string]any)
+	return isObj && holdsPath(inner, rest)
 }
 
 // buildVars turns flags, positionals, values and resolvers into variables.
@@ -94,7 +113,7 @@ func (inv *invocation) buildVars(cc *cobra.Command, c *commandspec.Command, args
 }
 
 // refuseSecretsInArgv fails when a secret argument, or the JSON of an
-// object with a secret field, was given on the command line.
+// object that holds a secret field, was given on the command line.
 func (inv *invocation) refuseSecretsInArgv(fs Flags, c *commandspec.Command, preset map[string]any) error {
 	for _, a := range c.Args {
 		if _, ok := preset[a.Name]; ok || a.Positional > 0 || a.Flag == "" || !fs.Changed(a.Flag) {
@@ -103,8 +122,10 @@ func (inv *invocation) refuseSecretsInArgv(fs Flags, c *commandspec.Command, pre
 		if a.Secret {
 			return secretInArgv(a)
 		}
-		if f := secretField(c, a); f != nil && inv.inlineJSON(a, fs.String(a.Flag)) {
-			return secretFieldInArgv(a, f)
+		if text := fs.String(a.Flag); inv.inlineJSON(a, text) {
+			if f := heldSecret(c, a, text); f != nil {
+				return secretFieldInArgv(a, f)
+			}
 		}
 	}
 	return nil

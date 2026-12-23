@@ -165,5 +165,16 @@ func TestSecretObjectNeverInArgv(t *testing.T) {
 		if r = e.run("hunter2\n", "sign-in", "--user", "alice", "--password-stdin", "--yes"); r.code != 0 {
 			t.Fatalf("field flags: exit %d %s", r.code, r.stderr)
 		}
+		// The JSON without the secret, which comes from its own stdin
+		// flag, is fine inline (the combination matrix found it refused).
+		if r = e.run("hunter2\n", "sign-in", "--input-json", `{"user":"alice"}`, "--password-stdin", "--yes"); r.code != 0 {
+			t.Fatalf("inline JSON without the secret: exit %d %s", r.code, r.stderr)
+		}
+		reqs := e.fake.requests()
+		if in := reqs[len(reqs)-1].Variables["input"].(map[string]any); in["user"] != "alice" || in["password"] != "hunter2" {
+			t.Errorf("sent %v", in)
+		}
+		// A secret field anywhere in the inline JSON, even null, is refused.
+		refusedQuietly(t, e, "", "sign-in", "--input-json", `{"user":"alice","password":null}`, "--yes")
 	})
 }
