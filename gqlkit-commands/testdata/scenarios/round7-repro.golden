@@ -686,7 +686,7 @@ $ repro keep-pin
   stderr:
   | audit: {"creds":"[redacted]"}
   | {"code":"REFUSED","message":"refused: {\"creds\":{\"pin\":\"(not shown)\",\"title\":\"(not shown)\"}}","exit":1}
-  request 1 variables: {"creds":{"title":"t","pin":"«pin»"}}
+  request 1 variables: {"creds":{"pin":"«pin»","title":"t"}}
 
 ## I74: a secret field a hook copies into another
 $ repro store --in-pin-stdin
