@@ -109,14 +109,16 @@ The runner itself does not retry; retries belong to the app's sender.
 
 ## Discover commands with describe
 
-`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags (as the app named them), values and exit codes. `describe --json COMMAND` prints one:
+`describe --json` prints every command with its kind, operation, flags, positional arguments, the runner flags it takes, confirmation, output formats, columns and paging, plus the translation flags (as the app named them), values and exit codes. A command's `runnerFlags` are the translation flags it has as they are mounted: `key` is the flag's default name (as in `Options.Flags`), `flag` and `short` how this app spells it on this command (`cli-output` beside an API argument named `output`). A flag missing there is refused on that command with exit 2: a command whose answer is a plain value has no `select`. `describe --json COMMAND` prints one:
 
 ```console
 $ acme describe --json todo stats
-{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","130":"interrupted","70":"wrong_endpoint"}}
+{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","130":"interrupted","70":"wrong_endpoint"}}
 ```
 
 A secret argument shows as its `--<flag>-stdin` flag with `"secret": true`. Positional arguments are under `positional`; hidden commands have `"hidden": true`.
+
+COMMAND can be any command under the app's root, not only one of the list: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those are read from the command tree: name, summary, their own flags with type, default and help, `runnerFlags`, and `commands` under a group. `describe --llms` always prints the whole page, so `describe --llms COMMAND` is refused with exit 2.
 
 ## llms.txt
 

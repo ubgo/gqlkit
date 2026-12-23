@@ -57,6 +57,7 @@ func (inv *invocation) mount(root *cobra.Command) error {
 			continue
 		}
 		root.AddCommand(b)
+		inv.builtinCmds[b] = true
 	}
 	groupsRefuseArgs(root)
 	inv.hideEmptyGroups(root)

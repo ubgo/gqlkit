@@ -55,10 +55,12 @@ type invocation struct {
 	// generated are the commands of the list, where translationFlags
 	// decided every translation flag (NoFlags included).
 	generated map[*cobra.Command]bool
+	// builtinCmds are the runner's describe and api commands.
+	builtinCmds map[*cobra.Command]bool
 }
 
 func newInvocation(a *App, ctx context.Context) *invocation {
-	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}}
+	return &invocation{app: a, ctx: ctx, list: a.list, values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, ours: map[*cobra.Command]bool{}, generated: map[*cobra.Command]bool{}, builtinCmds: map[*cobra.Command]bool{}, mounted: map[*cobra.Command]map[string]string{}}
 }
 
 // flag is a translation flag's name and short form; on is false when the
