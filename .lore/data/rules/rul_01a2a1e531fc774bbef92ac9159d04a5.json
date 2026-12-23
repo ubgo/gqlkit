@@ -1,0 +1,32 @@
+{
+  "_hlc": "2026-12-23T07:54:42.388Z/0000/act_7b6e2727126b7bbb9f3a5a9cefc0022f",
+  "_o": {
+    "cmd": "rule add",
+    "git": {
+      "branch": "llms-flag-settings",
+      "commit": "d9119af1754b87dba832af01b9b26703fef0e014",
+      "state": "branch"
+    },
+    "project": "prj_01a1346ce1c872b386a5de312e37c4ea",
+    "store": "repo"
+  },
+  "_table": "rules",
+  "_v": 2,
+  "_w": {
+    "v": "0.1.112"
+  },
+  "activation": "always",
+  "body": "A gqlkit-commands release ships only after a blind-test round comes back with zero findings. In a blind-test round, a fresh agent with no history builds an app from the public docs alone and uses it as an app author, a user and an AI agent. Each fix is tested as a whole class, every format × shape × kind, not the one reported case. Why: on 2026-12-23 blind test round 1 found 21 findings (B1-B21) after the gap hunt had closed every gap, two of them reopening earlier fixes (G5, G2) that had covered only part of their class.",
+  "created_at": "2026-12-23T07:54:42.388000000Z",
+  "created_by": "act_7b6e2727126b7bbb9f3a5a9cefc0022f",
+  "created_by_actor_id": "act_7b6e2727126b7bbb9f3a5a9cefc0022f",
+  "id": "rul_01a2a1e531fc774bbef92ac9159d04a5",
+  "project_id": "prj_01a1346ce1c872b386a5de312e37c4ea",
+  "severity": "must",
+  "source_kind": "manual",
+  "source_ref": "branch llms-flag-settings, blind test round 1 2026-12-23",
+  "summary": "A gqlkit-commands release ships only after a blind-test round with zero findings",
+  "trust_score": 0.25,
+  "updated_at": "2026-12-23T07:54:42.388000000Z",
+  "updated_by": "act_7b6e2727126b7bbb9f3a5a9cefc0022f"
+}
