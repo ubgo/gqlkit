@@ -181,7 +181,7 @@ When the rows are not the answer itself (a connection's `edges[].node`, a report
 
 ## Step 4 — Choose the fields a command prints
 
-A command asks for its item type's scalar fields and, two levels deep, the scalar fields of the objects it holds, and prints them. `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows the fields it asked for (`""` restores the default). `acme-env` keeps the token out of `token list`, so it is not fetched unless asked:
+A command asks for its item type's scalar fields and, two levels deep, the scalar fields of the objects it holds, and prints them. `Model.Select(c, "...")` sets that selection, and the table's default columns with it; `--select` replaces it for one run, and a table then shows the fields it asked for (`""` restores the default). `acme-env` keeps the token out of `token list`:
 
 <!-- ds:block id=tokens-82rkm42g -->
 **tokens** · [`examples/commands/output/gen/main.go:144-153`](../../examples/commands/output/gen/main.go#L144-L153)
@@ -241,7 +241,7 @@ func formats(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=4eaeb9 -->
 
-The Go format is a `commands.Renderer`, `func(w io.Writer, data any) error`. `data` is the answer after `--jq`; its objects are the runner's own ordered type, so marshal it and decode into a type of yours:
+The Go format is a `commands.Renderer`, `func(w io.Writer, data any) error`; its error is exit 12, its text not shown. `data` is the answer after `--jq`; its objects are the runner's ordered type, so marshal it and decode into a type of yours:
 
 <!-- ds:block id=markdown-px5bxrqp -->
 **markdown** · [`examples/commands/output/main.go:106-126`](../../examples/commands/output/main.go#L106-L126)
@@ -366,11 +366,11 @@ LOG_LEVEL: "info"
 SIGNING_KEY: "hmac $alt 7"
 ```
 
-The dotenv style single-quotes `hmac $alt 7`, so `docker compose` does not expand `$alt`. A key a style cannot write is refused before anything is printed, with exit 12 (the request ran): under `eval`, a key such as `feature.beta` would not be a variable name, and a crafted one could be a command. A format the command does not allow is refused too:
+The dotenv style single-quotes `hmac $alt 7`, so `docker compose` does not expand `$alt`. A key a style cannot write is refused before anything is printed, with exit 12 (the request ran): under `eval`, `feature.beta` would not be a variable name, and a crafted key could be a command. A format the command lacks is refused too:
 
 ```console
 $ acme-env variable export --project widgets --environment staging -f shell
-{"code":"output_failed","message":"the request was answered, but printing it failed: \"feature.beta\" is not a name the shell style can write; use the json style","exit":12}
+{"code":"output_failed","message":"the request was answered, but printing it failed: a row's key (field key) is not a name the shell style can write; use the json style","exit":12}
 $ acme-env variable export --project widgets --environment staging -o table
 {"code":"usage","message":"variable export: format \"table\" is not one of dotenv, shell, plain, json, yaml","exit":2}
 ```

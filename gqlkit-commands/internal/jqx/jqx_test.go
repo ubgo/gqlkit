@@ -2,6 +2,7 @@ package jqx
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/big"
 	"reflect"
@@ -100,5 +101,54 @@ func TestNumber(t *testing.T) {
 	got := Normalize([]row{{9007199254740993}, {1}})
 	if want := []any{map[string]any{"id": 9007199254740993}, map[string]any{"id": 1.0}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("Normalize = %v, want %v", got, want)
+	}
+}
+
+// TestRunErrorsHoldNoValue (C2): an expression that fails over a value
+// says what failed and the value's kind, never the value, in Error and in
+// Safe: gojq quotes it after a colon, in parentheses, quoted, or bare
+// after "to".
+func TestRunErrorsHoldNoValue(t *testing.T) {
+	t.Parallel()
+	in := map[string]any{"s": "zq-sent-s", "num": "73195731", "n": float64(73195732), "o": map[string]any{"s": "zq-sent-o"}, "l": []any{"zq-sent-l", "73195733"}, "t": true}
+	for expr, want := range map[string]string{
+		".s | tonumber":              "tonumber cannot be applied to: string (details not shown)",
+		".s.y":                       "expected an object but got: string (details not shown)",
+		".l.y":                       "expected an object but got: array (details not shown)",
+		".s | keys":                  "keys cannot be applied to: string (details not shown)",
+		".s + 1":                     "cannot add: string (details not shown)",
+		".n / 0":                     "cannot divide number (details not shown)",
+		".s | .[]":                   "cannot iterate over: string (details not shown)",
+		". as $x | .s | split($x.n)": "split cannot be applied to: number (details not shown)",
+		".s | fromjson":              "fromjson cannot be applied to: string (details not shown)",
+		"error(.s)":                  "the expression raised an error (not shown: it may hold a value)",
+		".s | halt_error":            "the expression raised an error (not shown: it may hold a value)",
+		"{(.n): 1}":                  "expected a string for object key but got: number (details not shown)",
+		".t | ascii_downcase":        "ascii_downcase cannot be applied to: boolean (details not shown)",
+		".o | implode":               "implode cannot be applied to: object (details not shown)",
+		".s * 1e12":                  "repeat string result too large: string (details not shown)",
+		"[.l[] | tonumber]":          "tonumber cannot be applied to: string (details not shown)",
+	} {
+		_, err := Run(expr, in, nil)
+		var je *Error
+		if !errors.As(err, &je) {
+			t.Fatalf("%s: %v", expr, err)
+		}
+		if got := je.Safe(); got != want {
+			t.Errorf("%s: Safe %q, want %q", expr, got, want)
+		}
+		if full := je.Error(); strings.Contains(full, "zq-sent") || strings.Contains(full, "7319573") || !strings.Contains(full, want) {
+			t.Errorf("%s: Error %q", expr, full)
+		}
+	}
+}
+
+// TestValueFreeKeepsPlainText: a reason with no value stays whole.
+func TestValueFreeKeepsPlainText(t *testing.T) {
+	t.Parallel()
+	for _, msg := range []string{"length mismatch", "too many variable values provided", "expected an array of 8 numbers"} {
+		if got := ValueFree(msg); got != msg {
+			t.Errorf("%q became %q", msg, got)
+		}
 	}
 }

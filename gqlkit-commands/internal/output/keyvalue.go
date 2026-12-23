@@ -38,6 +38,15 @@ func field(item any, name string) (string, error) {
 	return string(b), err
 }
 
+// source names where a key-value format reads a key or value: a field or
+// a jq path of the format's settings.
+func source(name string) string {
+	if strings.HasPrefix(name, ".") {
+		return "path " + name
+	}
+	return "field " + name
+}
+
 // Names a key may have. A shell runs what an export prints
 // (eval "$(acme env export --format shell)"), so any other name could be a
 // command.
@@ -47,8 +56,9 @@ var (
 )
 
 // checkKey refuses a key the style cannot write so that it is read back as
-// the same key and nothing else.
-func checkKey(style, key string) error {
+// the same key and nothing else. The key is a value of the answer, so the
+// error names where it was read from (from), not the key.
+func checkKey(style, key, from string) error {
 	ok := true
 	switch style {
 	case commandspec.KVJSON, commandspec.KVYAML:
@@ -60,7 +70,11 @@ func checkKey(style, key string) error {
 		ok = dotenvKey.MatchString(key)
 	}
 	if !ok {
-		return fmt.Errorf("%w: %q is not a name the %s style can write; use the json style", ErrUsage, key, style)
+		what := "a row's key"
+		if key == "" {
+			what = "a row's empty key"
+		}
+		return fmt.Errorf("%w: %s (%s) is not a name the %s style can write; use the json style", ErrUsage, what, source(from), style)
 	}
 	return nil
 }
@@ -84,7 +98,7 @@ func writeKeyValue(w io.Writer, data any, f commandspec.Format) error {
 		pairs = append(pairs, kv{k, v})
 	}
 	for _, p := range pairs {
-		if err := checkKey(f.Style, p.k); err != nil {
+		if err := checkKey(f.Style, p.k, f.Key); err != nil {
 			return err
 		}
 	}
@@ -99,7 +113,7 @@ func writeKeyValue(w io.Writer, data any, f commandspec.Format) error {
 	case commandspec.KVPlain:
 		for _, p := range pairs {
 			if strings.ContainsAny(p.v, "\r\n") {
-				return fmt.Errorf("%w: %s has a line break, which the plain style cannot hold; use the dotenv style", ErrUsage, p.k)
+				return fmt.Errorf("%w: a row's value (%s) has a line break, which the plain style cannot hold; use the dotenv style", ErrUsage, source(f.Value))
 			}
 			b.WriteString(p.k + "=" + p.v + "\n")
 		}
