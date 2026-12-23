@@ -46,6 +46,7 @@ func CheckClashPrefix(prefix string) error {
 // llms.txt with it, so the generated page and `describe --llms` agree on
 // every command the list has. Each flag's gaps are sorted by command.
 func ListFlagGaps(l *List, set map[string]FlagSetting, clashPrefix string) map[string][]FlagGap {
+	l = withoutNil(l)
 	gaps := map[string][]FlagGap{}
 	add := func(m FlagMount, commands ...string) {
 		for _, f := range m.Flags {

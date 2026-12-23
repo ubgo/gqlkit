@@ -81,6 +81,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - Shell completion offers no enum values or file names after a switch (`BoolMap`), which takes none; a missing input object with no field flags no longer tells the person to give "its field flags".
 
 ### Fixed
+- `commands.Mount` returns an error for a command without a name and for a nil field of an input type; it panicked. Who hits it: an app that adds a `commandspec.Command` to the list in Go before mounting. A nil command, argument, flag, value or format is dropped as before (blind test 7, I84).
 - A refused `--select` says why, without the text: `leave out the outer braces, as in 'id name'` for `--select "{ id }"`, which is how GraphQL writes a selection; braces that do not match, a comment, a named fragment, no field. All read "is not a GraphQL selection" alone (blind test 7, I26).
 - Shell completion offers no file names after a command, a group or a built-in that takes no word: `shop product list <Tab>` put a file of the folder on the line, a usage error (blind test 7, I81).
 - Help of `--json`, `describe`, `llms.txt` and the errors that name a way to JSON speak of the output flag by the name the app chose (`-F json`), and of none where it is off; they said `-o json`, which was exit 2 in an app that renamed `-o` (blind test 7, I70).

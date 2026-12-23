@@ -54,6 +54,7 @@ type LlmsOptions struct {
 
 // LlmsWith is Llms with the translation flags named as o gives them.
 func LlmsWith(l *List, o LlmsOptions) string {
+	l = withoutNil(l)
 	if o.ClashPrefix == "" {
 		o.ClashPrefix = ClashPrefix
 	}
