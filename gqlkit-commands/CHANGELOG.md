@@ -31,6 +31,7 @@ Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its be
 - `--all --dry-run` shows the first page's real variables; `Ctx.Call` of a replaced command pages and limits; a wrapper sees the items under `--all`; after hooks see the variables that were sent.
 - `Mount` refuses flag settings that cannot be mounted as written, and a page-size argument filled by `--limit` where that flag is off.
 - An unknown word under any command with subcommands, cobra's `completion` and a group the app adds after `Mount` included, is exit 2 with the JSON error line, not help with exit 0.
+- `describe --help` says it prints JSON by default (indented on a terminal, one line with `--json`). Flags that exclude each other are exit 2 before anything is sent instead of one being dropped: `describe --json --llms`, `api graphql --query` with `--file`, and `--json` with another `-o` format (or a command's format flag with a different `-o`).
 
 ## [0.1.2] — 2026-12-23
 

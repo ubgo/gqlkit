@@ -3,6 +3,8 @@ package commands
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -125,5 +127,45 @@ func TestDescribeListsRunnerFlags(t *testing.T) {
 	}
 	if _, ok := got[commandspec.FlagAll]; ok {
 		t.Errorf("item remove is not paged and lists --all: %v", got)
+	}
+}
+
+// B13: describe's help promised a machine-readable form with --json, so a
+// plain describe read as one for people, yet both printed the same JSON;
+// and `describe --json --llms` printed the llms page as if --json were not
+// there. Help says JSON is the default (indented on a terminal), and two
+// flags of a built-in that each choose what is printed or read are a usage
+// error together, never one of them silently.
+func TestBuiltinsRefuseFlagsThatExcludeEachOther(t *testing.T) {
+	t.Parallel()
+	e := shopEnv(t)
+	dir := t.TempDir()
+	doc := filepath.Join(dir, "op.graphql")
+	if err := os.WriteFile(doc, []byte("query { me { id } }"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"describe", "--json", "--llms"},
+		{"api", "graphql", "--query", "query { me { id } }", "--file", doc},
+		// The output flags of api graphql and every generated command:
+		// --json is -o json, so another -o beside it is a contradiction.
+		{"api", "graphql", "--query", "query { me { id } }", "--json", "-o", "yaml"},
+		{"order", "get", "o_1", "--json", "-o", "table"},
+	} {
+		r := e.run("", args...)
+		if r.code != commandspec.ExitUsage || r.stdout != "" {
+			t.Errorf("%v: exit %d, stdout %q", args, r.code, r.stdout)
+			continue
+		}
+		if el := r.errLine(t); el.Code != commandspec.CodeUsage {
+			t.Errorf("%v: error %+v", args, el)
+		}
+	}
+	if e.sent != 0 {
+		t.Errorf("%d requests sent", e.sent)
+	}
+	r := e.run("", "describe", "--help")
+	if !strings.Contains(r.stdout, "JSON by default") {
+		t.Errorf("describe --help does not say JSON is the default:\n%s", r.stdout)
 	}
 }

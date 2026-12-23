@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -31,6 +32,9 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 	if c != nil && c.Output != nil && c.Output.FormatFlag != "" {
 		name = inv.flags.String(c.Output.FormatFlag)
 	}
+	if err := inv.formatFlagsAgree(c, name); err != nil {
+		return format{}, err
+	}
 	switch {
 	case name != "":
 	case inv.g.output != "":
@@ -53,6 +57,19 @@ func (inv *invocation) formatFor(c *commandspec.Command, isList bool) (format, e
 		return format{name: name, def: f, compact: compact || !inv.pretty(), byDefault: byDefault}, nil
 	}
 	return format{}, usage("unknown output format %q; use one of %s", name, strings.Join(commandspec.FormatNames(inv.list, c), ", "))
+}
+
+// formatFlagsAgree refuses two format flags that name different formats:
+// the command's own format flag (named, its value) and -o, or either and
+// --json, which is -o json. One of them would be dropped silently.
+func (inv *invocation) formatFlagsAgree(c *commandspec.Command, named string) error {
+	if named != "" && inv.g.output != "" && named != inv.g.output {
+		return usage("--%s and %s choose different formats; pass one of them", c.Output.FormatFlag, inv.flagName(commandspec.FlagOutput))
+	}
+	if picked := cmp.Or(named, inv.g.output); inv.g.json && picked != "" && picked != commandspec.FormatJSON {
+		return usage("%s and format %q choose different formats; pass one of them", inv.flagName(commandspec.FlagJSON), picked)
+	}
+	return nil
 }
 
 // checkOutput refuses an unknown format or a broken --jq before anything is

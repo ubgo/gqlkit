@@ -16,7 +16,7 @@ func (inv *invocation) describeCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "describe [COMMAND]",
 		Short: "Describe every command (or one) for people and AI agents",
-		Long:  "Describe every command, or one: a command of the list, a group, describe, api graphql or one of the app's own. --json prints a machine-readable description (flags, the runner flags each command takes, values, output, paging, exit codes); --llms prints the whole llms.txt page.",
+		Long:  "Describe every command, or one: a command of the list, a group, describe, api graphql or one of the app's own: flags, the runner flags each command takes, values, output, paging, exit codes. It prints JSON by default, indented on a terminal; --json prints it on one line. --llms prints the whole llms.txt page instead.",
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(cc *cobra.Command, args []string) error {
 			return inv.describe(strings.Join(args, " "), asJSON || inv.g.json, llms)
@@ -29,6 +29,9 @@ func (inv *invocation) describeCommand() *cobra.Command {
 
 func (inv *invocation) describe(name string, asJSON, llms bool) error {
 	l := inv.list
+	if llms && asJSON {
+		return usage("--json and --llms choose different pages; pass one of them")
+	}
 	if llms && name != "" {
 		return usage("--llms prints the whole page; run `%s describe --json %s` to describe one command", l.App.Name, name)
 	}

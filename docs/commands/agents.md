@@ -111,7 +111,7 @@ The runner never retries; the app's sender may.
 
 ## Discover commands with describe
 
-`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, the groups (name, other names, summary) and exit codes. A command's `runnerFlags` are the translation flags it has: `key` is the default name (as in `Options.Flags`), `flag` and `short` how this app spells it there (`cli-output` beside an API argument named `output`). A flag missing there is refused with exit 2 (a command whose answer is a plain value has no `select`). `describe --json COMMAND` prints one:
+`describe --json` prints every command with its kind, operation, flags, positional arguments, confirmation, output formats, columns and paging, plus the translation flags as the app named them, values, groups and exit codes. Plain `describe` prints the same JSON, indented on a terminal. A command's `runnerFlags` are the translation flags it has: `key` is the default name (as in `Options.Flags`), `flag` and `short` how this app spells it there (`cli-output` beside an API argument named `output`). A flag missing there is refused with exit 2 (a command whose answer is a plain value has no `select`). `describe --json COMMAND` prints one:
 
 ```console
 $ acme describe --json todo stats
@@ -120,7 +120,7 @@ $ acme describe --json todo stats
 
 A secret argument shows as its `--<flag>-stdin` flag with `"secret": true`. Positional arguments are under `positional`. Hidden commands and `HiddenFlag` arguments are only here, with `"hidden": true`: help and `llms.txt` leave them out.
 
-COMMAND can be any command under the app's root: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show name, summary, their own flags with type, default and help, `runnerFlags`, and `commands` under a group. `describe --llms` always prints the whole page, so `describe --llms COMMAND` is refused with exit 2.
+COMMAND can be any command under the app's root: a group (`kind` `group`, with `runs` naming the list command a bare group runs), the runner's `describe` and `api graphql` (`builtin`), or one of the app's own commands and cobra's `help` and `completion` (`app`). Those show name, summary, their own flags with type, default and help, `runnerFlags`, and `commands` under a group. `describe --llms` prints the whole page: with COMMAND or `--json` it is exit 2.
 
 ## llms.txt
 
@@ -137,7 +137,7 @@ Every command below prints JSON when piped; every error, the app's own commands'
 The commands below never prompt when stdin is not a terminal: pass --yes for commands that ask, and secrets through their --<flag>-stdin flag.
 ```
 
-The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` is built from the compiled list and the `Mount` options, so it matches the installed version.
+The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` comes from the compiled list and `Mount` options: it matches the binary.
 
 ### Which llms.txt to publish
 
@@ -182,13 +182,13 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` repeats (JSON when it parses, else text); `--file` reads the document from a file or `-`.
+`--var NAME=VALUE` repeats (JSON when it parses, else text); `--file` reads the document from a file or `-` (not with `--query`).
 
 An app can turn off `describe` and `api graphql` (`List.Agents.Describe`, `List.Agents.RawAPI`); both are then unknown commands, exit 2 ([the hook and its output](example-walkthrough.md#for-agents)).
 
 ## Try it
 
-Ask for something that is not there, and branch on the exit code (5), not on the message:
+Ask for something that is not there; branch on the exit code (5), not the message:
 
 ```console
 $ acme user get 7
