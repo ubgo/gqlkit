@@ -118,6 +118,16 @@ func TestRegressionExits(t *testing.T) {
 			t.Errorf("exit %d: %s", code, errs.String())
 		}
 	})
+	t.Run("B11: an unknown word of a group added after Mount", func(t *testing.T) {
+		t.Parallel()
+		app, errs := mount(&cobra.Command{Use: "acme"}, io.Discard)
+		group := &cobra.Command{Use: "cache", Short: "The cache"}
+		group.AddCommand(&cobra.Command{Use: "clear", Run: func(*cobra.Command, []string) {}})
+		app.Root().AddCommand(group)
+		if code := app.Execute([]string{"cache", "nope"}); code != 2 {
+			t.Errorf("exit %d: %s", code, errs.String())
+		}
+	})
 	t.Run("I61: --version on a full disk", func(t *testing.T) {
 		t.Parallel()
 		app, errs := mount(&cobra.Command{Use: "acme", Version: "1.0"}, failingWriter{syscall.ENOSPC})

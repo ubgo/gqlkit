@@ -11,16 +11,18 @@ import (
 // What cobra brings itself, held to the rules of the other commands.
 
 // cobraBuiltins adds cobra's help and completion now, so that --yes on every
-// command is on them too, and makes both refuse a word that is no command:
-// cobra prints a help page for it and exits 0.
+// command is on them too, and makes them and every group refuse a word that is no
+// command: cobra prints a help page for it and exits 0.
 func (a *App) cobraBuiltins() {
 	a.root.InitDefaultHelpCmd()
 	a.root.InitDefaultCompletionCmd(a.run.args...)
 	for _, c := range a.root.Commands() {
-		switch {
-		case c.Name() == "completion" && c.RunE == nil && c.Run == nil:
-			c.Args, c.RunE = Words(0), func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
-		case c.Name() == "help" && c.Run != nil && c.RunE == nil:
+		each(c, func(c *cobra.Command) { // a group, completion or one the app added after Mount
+			if !c.Runnable() && c.HasSubCommands() {
+				c.Args, c.RunE = Words(0), func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
+			}
+		})
+		if c.Name() == "help" && c.Run != nil && c.RunE == nil {
 			show := c.Run
 			c.RunE = func(cmd *cobra.Command, words []string) error {
 				if _, rest, err := a.root.Find(words); err != nil || len(rest) > 0 {

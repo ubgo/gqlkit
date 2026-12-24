@@ -54,6 +54,7 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - `--jq` that gives plain values prints them with `-o table`; it was exit 1.
 - `api graphql --var` of an enum takes a value of the schema in any case, and refuses any other before sending.
 - JSON that can hold a secret field below a type that holds itself is taken from a file or stdin only, and what is in it is hidden at every depth.
+- An unknown word after a group the app adds to `App.Root()` once the commands are mounted is exit 2; it printed help with exit 0.
 
 ## [0.1.2] — 2026-12-23
 

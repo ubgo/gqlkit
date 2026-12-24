@@ -184,7 +184,7 @@ func Flags(m *commandgen.Model) error {
 | `Invert` | A switch that sends the opposite: `--open` for `done: false`. |
 | `File` | The flag names a file, or `-` for stdin, and its text is sent. |
 | `Secret` | The value is read from stdin (`--key-stdin`) or a prompt, never from the command line. |
-| `SecretFields` | The secret fields inside an argument given as JSON: the JSON is then taken from a file or stdin only. |
+| `SecretFields` | The secret fields inside an argument given as JSON: the JSON is then taken from a file or stdin only. A field that one command marks, here or with `Secret`, is secret in every command that takes its type, at every depth. |
 
 `Choices` limit the flag and the word. The same field inside `--input-json` is checked against the schema's type only.
 

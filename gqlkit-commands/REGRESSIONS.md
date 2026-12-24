@@ -204,6 +204,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test 7, I43: `api graphql --var` sent an enum in the wrong case, a value the enum has not, and `7d` for a time as text. Only built-in scalars and input objects were known; a comment left the rest to the server. | `TestRegressionEnumOfAVariable` |
 | Blind test 8, J82: of `enum E { low Low HIGH }` with `Choices` `low` and `HIGH`, `--e Low` sent `low`. The word was matched against the `Choices` alone, where `Low` is `low` in another case; no test had an enum with two such values and `Choices`. | `TestRegressionChoiceOfAnotherCase`, `commandgen` `TestRegressionGeneratedCode` |
 | Blind test 8, J45: with `input Step { password: String next: Step }` and the hint for `step.password` applied, `next.password` was still taken inline and shown in a dry run, and no hint said so; the required fields and the enum values that only the JSON gives were left out of help the same way. Each walk stopped at a type it had met, also where the first one had flags of its own; the guards' self-holding types had their first level alone. | `TestRegressionSecretAtEveryDepth`, `commandgen` `TestRegressionGeneratedCode` |
+| An unknown word under cobra's `completion` (and under a group the app added after `Mount`) printed help and exited 0 (B11). | `TestRegressionExits`, `TestCobrasOwnCommands` |
 
 ## Bugs replayed by a scenario app
 
@@ -472,7 +473,6 @@ The owner chose not to write tests for wording and layout, so most of these rows
 | `llms.txt` repeated the summary as the doc's first sentence (G18). |
 | Value completion registered each flag in cobra's process-wide map at `Mount`; the map keeps the flag, whose value points into the app, so every mounted app stayed in memory (125 KB a mount) and the fuzz runs ran out of memory (G51). |
 | The G5 fix refused `-o table` on rows with no plain field only for generated commands with default columns; `api graphql` and a `--select` that picked only objects still sent the request, then failed (B3). |
-| An unknown word under cobra's `completion` (and under a group the app added after `Mount`) printed help and exited 0 (B11). |
 | `describe --json` of a bare group built its flags from cobra's flag set: an enum or time flag was `"type": "string"` with no `arg`, `kind`, `choices` or `forms`, unlike the list command it runs (B17). |
 | A guide dated a change by the runner version expected next, not yet tagged, which is wrong the day the tag gets another number (B20). |
 | Ctrl-C at a prompt printed the error on the prompt's line (`^Cacme: interrupted`); a table the runner makes from the rows (a single object, a list under `--select`) took its columns in the answer's key order, unlike the generated list columns (B21). |
