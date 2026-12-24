@@ -82,13 +82,18 @@ func (g *generator) oneOperation(setting, doc string) []error {
 // alwaysSent checks that every run sends the variable v, which the
 // document requires: that the command requires an argument of it, or
 // something other than the person gives one. What a value or a lookup
-// finds, and what paging sends, only a run knows. One the schema itself
-// requires is not the document's doing: a hook left its object to the field
-// flags, and a run with any of them works.
+// finds, and what paging sends, only a run knows. An object the schema
+// itself requires, whose own argument a hook took out, is left to the field
+// flags: a run with any of them works.
 func (g *generator) alwaysSent(c *commandspec.Command, v *ast.VariableDefinition) []error {
+	do := "take the ! out, or set the argument's Required"
+	whole := slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool { return a.Var == v.Variable && a.Field == "" })
 	if op := g.ops[c]; op != nil {
 		if a := op.Field.Arguments.ForName(v.Variable); a != nil && a.Type.NonNull && a.DefaultValue == nil {
-			return nil
+			if !whole {
+				return nil
+			}
+			do = "set the argument's Required: the API takes no call without it"
 		}
 	}
 	flag := ""
@@ -110,7 +115,7 @@ func (g *generator) alwaysSent(c *commandspec.Command, v *ast.VariableDefinition
 	if flag != "" {
 		way = "a run without --" + flag + " sends none"
 	}
-	err := misfit("Document", "it needs $%s (%s), and %s: take the ! out, or set the argument's Required", v.Variable, v.Type.String(), way)
+	err := misfit("Document", "it needs $%s (%s), and %s: %s", v.Variable, v.Type.String(), way, do)
 	if c.Hidden || c.Custom != nil {
 		err = softError{err, "Go code must give it"}
 	}
@@ -303,11 +308,16 @@ func (g *generator) sentType(c *commandspec.Command, a *commandspec.Arg) *ast.Ty
 	if v == nil {
 		return nil
 	}
-	t := v.Type
 	if a.Field == "" {
-		return t
+		return v.Type
 	}
-	for _, name := range strings.Split(a.Field, ".") {
+	return g.inputFieldType(v.Type, strings.Split(a.Field, "."))
+}
+
+// inputFieldType is the type of a field path of an input type; nil when the
+// type has no such field.
+func (g *generator) inputFieldType(t *ast.Type, path []string) *ast.Type {
+	for _, name := range path {
 		def := g.schema.Types[t.Name()]
 		if def == nil || def.Kind != ast.InputObject {
 			return nil

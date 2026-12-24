@@ -46,6 +46,9 @@ func fillsPaging(c *commandspec.Command, p *commandspec.PagingSpec) bool {
 // the answer has one list, and no Relay edges, whose items are the nodes.
 // Else the items are what the command's Output.From already reads.
 func (g *generator) pageHint(op *Operation, c *commandspec.Command, found shape) string {
+	if severalArgs(found.args) != "" {
+		return g.argsToName(op, c, found)
+	}
 	style := commandspec.PagingSpec{Style: op.Paging}
 	var specs []commandspec.PagingSpec
 	nodes, _ := g.connectionItems(g.schema.Types[op.Field.Type.Name()])

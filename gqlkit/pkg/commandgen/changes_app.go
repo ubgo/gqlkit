@@ -345,7 +345,8 @@ func valueFacts(l *commandspec.List, c *commandspec.Command, name string) flagFa
 	v, f := l.Values[name], flagFacts{appFills: true}
 	// Whether a run needs it, were nothing in the list to give it.
 	bare := *l
-	bare.Values = map[string]*commandspec.Value{name: {}}
+	bare.Values = maps.Clone(l.Values)
+	bare.Values[name] = &commandspec.Value{}
 	needed, _ := commandspec.ValueNeeded(&bare, c, name)
 	switch {
 	case v.Default != nil:

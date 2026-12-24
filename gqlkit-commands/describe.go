@@ -219,6 +219,11 @@ func (inv *invocation) describeRun(o *output.Object, c *commandspec.Command) {
 				if orFlags != nil {
 					d.Set("orFlags", orFlags)
 				}
+			} else if when := commandspec.ValueRequiredWhen(inv.list, c, v); when != "" {
+				d.Set("requiredWhen", when)
+			}
+			if defaults := commandspec.ArgDefaults(inv.list, c, v); defaults != nil {
+				d.Set("argDefaults", defaults)
 			}
 			values = append(values, d)
 		}

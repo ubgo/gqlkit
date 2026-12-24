@@ -121,7 +121,9 @@ func (m *Model) Remove(c *commandspec.Command) {
 // Page pages a generated command: --limit and --all follow its pages. A
 // style alone (relay, cursor, offset; Max allowed) finds the parts by the
 // style's names in List.Paging and fails when the answer does not have
-// that shape, or has more than one list that may be the items; naming the parts (Limit, Cursor, Offset, Page, Next,
+// that shape, has more than one list that may be the items, or the command
+// more than one argument that may carry a part, in different objects of one
+// depth; naming the parts (Limit, Cursor, Offset, Page, Next,
 // HasNext, TotalPages, Items) states them all, and the page style needs
 // them. A zero PagingSpec turns paging off. The document, the item
 // selection and the default columns follow the new shape.
@@ -151,6 +153,9 @@ func (m *Model) Page(c *commandspec.Command, p commandspec.PagingSpec) error {
 		got := g.shapeOf(p.Style, c, f, def)
 		if got == nil {
 			return fmt.Errorf("Page %s: %s does not have the %s shape (%s); name its parts (Limit, Cursor, Next, HasNext, Items)", c.Name, f.Name, p.Style, g.shapeNeeds(p.Style))
+		}
+		if severalArgs(got.args) != "" {
+			return fmt.Errorf("Page %s: %s", c.Name, g.argsToName(op, c, *got))
 		}
 		if len(got.lists) > 1 {
 			return m.g.severalLists(c.Name, f, p.Style, *got)

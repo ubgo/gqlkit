@@ -76,7 +76,7 @@ func (inv *invocation) newCtx(cc *cobra.Command, c *commandspec.Command, args []
 // flagsOf reads cc's flags; a custom command's declared list flags are
 // split at commas as the list says.
 func (inv *invocation) flagsOf(cc *cobra.Command, c *commandspec.Command) Flags {
-	f := Flags{cc: cc, comma: inv.list.Flags.Lists.Comma}
+	f := Flags{cc: cc, comma: inv.list.Flags.Lists.Comma, command: c}
 	if c != nil && c.Custom != nil {
 		f.custom = c.Custom.Flags
 	}

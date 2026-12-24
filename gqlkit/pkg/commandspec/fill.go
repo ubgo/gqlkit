@@ -205,6 +205,9 @@ func fillCommand(c *Command) {
 	}
 	setDefault(&c.Secrets, SecretsMask)
 	for _, a := range c.Args {
+		if a.Default == nil {
+			a.SendDefault = false // there is none to send, and null is a value
+		}
 		// The schema requires it, so the server has no default for it:
 		// a default a hook gave is sent, else the call is refused.
 		if a.Required && a.Default != nil {

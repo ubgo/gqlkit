@@ -132,7 +132,7 @@ func (g *generator) pagingArgsFit(c *commandspec.Command) []error {
 		}
 		taken[part.text] = part.name
 		if t := g.sentType(c, a); t != nil {
-			if v := g.namedValue("", t, nil); v.Kind != kindAny && (!slices.Contains(part.takes, v.Kind) || v.Enum != nil) {
+			if !g.carries(t, slices.Equal(part.takes, pagingNumber)) {
 				errs = append(errs, misfit(part.name, "argument %s is %s, not %s", part.text, t.String(), part.says))
 			}
 		}

@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"cmp"
+	"errors"
 	"slices"
 	"strings"
 
@@ -121,9 +123,13 @@ func (inv *invocation) switchValue(cc *cobra.Command, f *pflag.Flag, word string
 func (inv *invocation) commandFirst(root *cobra.Command, args []string) []string {
 	if completionRequest(args) && len(args) > 1 {
 		last := len(args) - 1
-		return slices.Concat(args[:1], inv.commandFirst(root, args[1:last]), args[last:])
+		words := inv.commandFirst(root, args[1:last])
+		inv.doubt = nil // nobody reads why a shell got no words
+		return slices.Concat(args[:1], words, args[last:])
 	}
-	out, c := inv.wordsFirst(root, args)
+	r := &lineReader{inv: inv, read: map[wordAt]wordTaken{}}
+	out, c := r.wordsFirst(root, args)
+	inv.doubt = r.doubt
 	if (inv.ours[c] || inv.generated[c] || inv.builtinCmds[c] || inv.specOf[c] != nil) && !c.DisableFlagParsing {
 		return inv.longEmpty(c, out)
 	}
@@ -136,12 +142,13 @@ func (inv *invocation) commandFirst(root *cobra.Command, args []string) []string
 // keep a word of their own.
 func (inv *invocation) longEmpty(c *cobra.Command, args []string) []string {
 	var out []string
+	r := &lineReader{inv: inv, read: map[wordAt]wordTaken{}}
 	for i := 0; i < len(args); i++ {
 		word := args[i]
 		if word == "--" {
 			return append(out, args[i:]...)
 		}
-		if len(word) > 1 && word[0] == '-' && inv.takesWord(c, args[i:]) && i+1 < len(args) {
+		if len(word) > 1 && word[0] == '-' && r.takesWord(c, args[i:]).takes && i+1 < len(args) {
 			out = append(out, word, args[i+1])
 			i++
 			continue
@@ -174,8 +181,65 @@ func shortEmpty(c *cobra.Command, word string) (f *pflag.Flag, before string) {
 	return f, letters[:last]
 }
 
+// lineReader finds the command a line names before cobra reads the line.
+type lineReader struct {
+	inv *invocation
+	// read are the flags read so far: one that may take the next word is
+	// read twice from there on, and so is each such flag behind it.
+	read map[wordAt]wordTaken
+	// doubt is the first flag wordsFirst did not know how to read.
+	doubt *flagDoubt
+}
+
+// wordAt is a place in a line: the command so far and the words left.
+type wordAt struct {
+	c    *cobra.Command
+	left int
+}
+
+// wordTaken is whether the flag there takes the next word.
+type wordTaken struct {
+	takes bool
+	doubt *flagDoubt
+}
+
+// flagDoubt is a flag before the command's name that is a switch on one
+// command and takes a value on another, where the line does not say which:
+// each reading of it names a command that has the flag so (on and valued),
+// or none does (both nil).
+type flagDoubt struct {
+	flag       specText // with its dashes
+	on, valued *cobra.Command
+}
+
+// refuseBothWays is the usage error of a line two commands could be meant by, nil
+// for another.
+func (d *flagDoubt) refuseBothWays() error {
+	if d == nil || d.on == nil {
+		return nil
+	}
+	return usage("%s is a switch of `%s` and takes a value on `%s`, and the line reads both ways; write %s=true (or %s=VALUE), or put it after the command", d.flag, specText(d.on.CommandPath()), specText(d.valued.CommandPath()), d.flag, d.flag)
+}
+
+// explainWord adds the flag to the error of an unknown command, whose word
+// may be the flag's value, and of the flag itself, which may have taken the
+// command's name.
+func (d *flagDoubt) explainWord(err error) error {
+	var e *Error
+	if d == nil || !errors.As(err, &e) {
+		return err
+	}
+	switch parts := e.said.parts; {
+	case strings.HasPrefix(e.said.format, "unknown command") && len(parts) == 3:
+		return usage("unknown command%s for %s; run `%s --help` to list them; %s is a switch on some commands and takes a value on others: write %s=true (or %s=VALUE), or put it after the command", parts[0], parts[1], parts[2], d.flag, d.flag, d.flag)
+	case strings.HasPrefix(e.said.format, "unknown ") && strings.HasSuffix(e.Message, ": "+string(d.flag)):
+		return usage("no command found; %s is a switch on some commands and takes a value on others: write %s=true (or %s=VALUE), or put it after the command", d.flag, d.flag, d.flag)
+	}
+	return err
+}
+
 // wordsFirst is commandFirst from command c on, and the command found.
-func (inv *invocation) wordsFirst(c *cobra.Command, args []string) ([]string, *cobra.Command) {
+func (r *lineReader) wordsFirst(c *cobra.Command, args []string) ([]string, *cobra.Command) {
 	var out, moved []string // up to the last command word, and behind it
 	var stay, move []string // since that word
 	next := 0               // the index after it
@@ -190,10 +254,12 @@ func (inv *invocation) wordsFirst(c *cobra.Command, args []string) ([]string, *c
 			continue
 		}
 		end := i + 1
-		if inv.takesWord(c, args[i:]) {
+		taken := r.takesWord(c, args[i:])
+		if taken.takes {
 			end = min(i+2, len(args))
 		}
-		if !inv.ours[c] && cobraReads(c, args[i], end-i == 2) {
+		r.doubt = cmp.Or(r.doubt, taken.doubt)
+		if !r.inv.ours[c] && cobraReads(c, args[i], end-i == 2) {
 			stay = append(stay, args[i:end]...)
 		} else {
 			move = append(move, args[i:end]...)
@@ -224,38 +290,85 @@ func cobraReads(c *cobra.Command, word string, takes bool) bool {
 // takesWord reports whether the flag args start with takes the next word
 // for its value: as every command from c down reads the flag, and where
 // they differ, or none has it, as the command the words name does.
-func (inv *invocation) takesWord(c *cobra.Command, args []string) bool {
-	word := args[0]
-	if name, long := strings.CutPrefix(word, "--"); long {
-		return !strings.Contains(name, "=") && inv.flagTakesWord(c, name, "", args[1:])
+func (r *lineReader) takesWord(c *cobra.Command, args []string) wordTaken {
+	at := wordAt{c, len(args)}
+	taken, known := r.read[at]
+	if !known {
+		taken = r.wordTaken(c, args)
+		r.read[at] = taken
 	}
-	for i := 1; i < len(word); i++ {
-		if i+1 < len(word) && word[i+1] == '=' {
-			return false
-		}
-		if inv.flagTakesWord(c, "", word[i:i+1], args[1:]) {
-			return i == len(word)-1 // else the rest is its value
-		}
-	}
-	return false
+	return taken
 }
 
-func (inv *invocation) flagTakesWord(c *cobra.Command, name, short string, rest []string) bool {
+func (r *lineReader) wordTaken(c *cobra.Command, args []string) wordTaken {
+	word := args[0]
+	if name, long := strings.CutPrefix(word, "--"); long {
+		if strings.Contains(name, "=") {
+			return wordTaken{}
+		}
+		return r.flagTakesWord(c, name, "", args[1:])
+	}
+	var taken wordTaken
+	for i := 1; i < len(word); i++ {
+		if i+1 < len(word) && word[i+1] == '=' {
+			return wordTaken{}
+		}
+		if taken = r.flagTakesWord(c, "", word[i:i+1], args[1:]); taken.takes && i < len(word)-1 {
+			return wordTaken{} // the rest is its value
+		}
+	}
+	return taken
+}
+
+// flagTakesWord reads a flag that is a switch on one command and takes a
+// value on another both ways, and takes the reading that names a command:
+// first one that has the flag so, then any.
+func (r *lineReader) flagTakesWord(c *cobra.Command, name, short string, rest []string) wordTaken {
 	valued, on := false, false
+	var flag specText
 	walkCommands(c, func(cc *cobra.Command) {
 		if f := lookupFlag(cc, name, short); f != nil {
 			valued, on = valued || f.NoOptDefVal == "", on || f.NoOptDefVal != ""
+			if flag = "--" + specText(f.Name); short != "" {
+				flag = "-" + specText(f.Shorthand)
+			}
 		}
 	})
 	if valued != on {
-		return valued
+		return wordTaken{takes: valued}
+	}
+	const none, names, has = 0, 1, 2
+	reads := func(args []string, takes bool) (*cobra.Command, int) {
+		_, named := (&lineReader{inv: r.inv, read: r.read}).wordsFirst(c, args)
+		f := lookupFlag(named, name, short)
+		switch {
+		case named == c:
+			return nil, none
+		case f != nil && takes == (f.NoOptDefVal == ""):
+			return named, has
+		}
+		return named, names
+	}
+	asSwitch, s := reads(rest, false)
+	var asValued *cobra.Command
+	v := none
+	if len(rest) > 0 {
+		asValued, v = reads(rest[1:], true)
+	}
+	switch {
+	case s != v:
+		return wordTaken{takes: v > s}
+	case !on: // no command has it: its name is what is wrong
+	case s == has:
+		return wordTaken{doubt: &flagDoubt{flag, asSwitch, asValued}}
+	case s == none && lookupFlag(c, name, short) == nil:
+		return wordTaken{takes: true, doubt: &flagDoubt{flag: flag}} // as cobra reads it
 	}
 	if len(rest) == 0 || childNamed(c, rest[0]) == nil {
-		return true // no command's word: as cobra reads it
+		return wordTaken{takes: true} // no command's word: as cobra reads it
 	}
-	_, named := inv.wordsFirst(c, rest)
-	f := lookupFlag(named, name, short)
-	return f != nil && f.NoOptDefVal == ""
+	f := lookupFlag(asSwitch, name, short)
+	return wordTaken{takes: f != nil && f.NoOptDefVal == ""}
 }
 
 // refuseTwoStdinReaders fails when a run would read stdin twice: a secret's
