@@ -11,6 +11,7 @@ import (
 func envGroup(app *commands.App, code Code) *cobra.Command {
 	group := envListCommand(app, code)
 	group.Use, group.Short = "env", "Environments"
+	group.Long = "Environments\n\nAlone it runs `vault env list`."
 	group.AddCommand(
 		envDeleteCommand(app, code),
 		envListCommand(app, code),

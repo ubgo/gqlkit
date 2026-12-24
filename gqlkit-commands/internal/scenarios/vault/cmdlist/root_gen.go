@@ -99,7 +99,7 @@ var HistoryOp = &commands.Operation[HistoryVars, []HistoryRow]{
 
 func historyCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "history", Short: "What was changed, newest first.", Args: commands.Words(0)}
-	sinceFlag := commands.TimeFlag(cmd, "since", "no older ones. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "no older ones. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	firstFlag := commands.IntFlag(cmd, "first", "how many (default 20)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,

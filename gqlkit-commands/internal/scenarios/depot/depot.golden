@@ -444,22 +444,22 @@ $ depot
 + widget delete w1
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Delete widget w1? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Delete widget w1? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: null
 + order cancel o1 --reason late
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Cancel order o1 (late)? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Cancel order o1 (late)? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: null
 + order cancel o1
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Cancel order o1 ((none))? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Cancel order o1 ((none))? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: null
 + bin tidy --older-than-days 3
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Empty every bin older than 3 days? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Empty every bin older than 3 days? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: null
 
 ## an operator goes, with the workspace's name
@@ -467,12 +467,12 @@ $ depot operator remove p1
 + 
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Remove operator p1 from North? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Remove operator p1 from North? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: null
 + -w ws9
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Remove operator p1 from ws9? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Remove operator p1 from ws9? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: null
 + -y
   exit 0
@@ -906,7 +906,7 @@ $ depot bin list
 server mode: two
 exit: 2
 stderr:
-  | {"code":"usage","message":"missing --workspace: the key has several","exit":2}
+  | {"code":"usage","message":"missing --workspace: the key has several (only lookups were sent)","exit":2}
 request 1: query { workspaces { id name } }
   variables: null
 

@@ -1,0 +1,219 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## vault
+The vault app
+Available Commands:
+  api  Call the API directly
+  compose  Run a service with the variables
+  describe  Describe the commands for programs and agents
+  env  Environments
+  export  Every variable, for a program to read.
+  history  What was changed, newest first.
+  key  Access keys
+  me  You
+  project  Projects
+  run  Run a program with the variables
+  status  Show the project and environment in use
+  var  The variables of an environment
+  whoami  Who is signed in.
+  -e, --env string  the environment (also VAULT_ENV; default dev)
+  -p, --project string  the project (also VAULT_PROJECT)
+
+## vault api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+
+## vault api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --show-secrets
+
+## vault compose
+Run a service with the variables
+  vault compose FILE [SERVICE] [flags] -- COMMAND...
+  -d, --detach  do not wait
+  + --dry-run
+
+## vault describe
+Describe the commands for programs and agents
+  vault describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+
+## vault env
+Environments
+Alone it runs `vault env list`.
+Available Commands:
+  delete  Delete an environment and all it holds.
+  list  The environments of a project.
+  + --dry-run --jq --json --no-headers --output --select
+
+## vault env delete
+Delete an environment and all it holds.
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+## vault env list
+The environments of a project.
+  + --dry-run --jq --json --no-headers --output --select
+
+## vault export
+Every variable, for a program to read.
+  -f, --format string  output format: dotenv, json, shell, table, yaml
+  -o, --output string  output format: dotenv, json, shell, table, yaml
+  + --dry-run --jq --json --no-headers --select --show-secrets
+
+## vault history
+What was changed, newest first.
+  --first int  how many (default 20)
+  --since time  no older ones. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --jq --json --no-headers --output --select
+
+## vault key
+Access keys
+Alone it runs `vault key list`.
+Available Commands:
+  create  Make an access key.
+  list  The access keys of a project.
+  revoke  Revoke an access key.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## vault key create
+Make an access key.
+  vault key create NAME [flags]
+  --name string  (required: the word NAME or this flag) what it is for
+  --role string  what it may do. one of READER|WRITER (default READER)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## vault key list
+The access keys of a project.
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## vault key revoke
+Revoke an access key.
+  vault key revoke ID [flags]
+  --id string  (required: the word ID or this flag) the id of the key
+  + --dry-run --jq --json --output
+
+## vault me
+You
+Available Commands:
+  rename  Change the name shown for you.
+
+## vault me rename
+Change the name shown for you.
+  vault me rename NAME [flags]
+  --name string  (required: the word NAME or this flag) the new name
+  + --dry-run --jq --json --no-headers --output --select
+
+## vault project
+Projects
+Alone it runs `vault project list`.
+Available Commands:
+  archive  Archive a project, or bring it back.
+  create  Create a project.
+  get  A project by its slug.
+  list  Your projects.
+  + --dry-run --jq --json --no-headers --output --select
+
+## vault project archive
+Archive a project, or bring it back.
+  --restore  bring it back. sends the opposite of archived (default false)
+  + --dry-run --jq --json --no-headers --output --select
+
+## vault project create
+Create a project.
+  vault project create INPUT_SLUG [flags]
+  --color string  the color of its first environment. one of GRAY|GREEN|ORANGE|PURPLE (default GREEN)
+  --input-json json  the whole ProjectInput: JSON, @file or - for stdin
+  --name string  the long name
+  --slug string  (required: the word INPUT_SLUG or this flag) the short name
+  + --dry-run --jq --json --no-headers --output --select
+
+## vault project get
+A project by its slug.
+  vault project get SLUG [flags]
+  --slug string  (required: the word SLUG or this flag) the short name
+  + --dry-run --jq --json --no-headers --output --select
+
+## vault project list
+Your projects.
+  + --dry-run --jq --json --no-headers --output --select
+
+## vault run
+Run a program with the variables
+  vault run [flags] -- COMMAND...
+  --only string  give it only these keys (repeat it)
+
+## vault status
+Show the project and environment in use
+  + --jq --json --no-headers --output
+
+## vault var
+The variables of an environment
+Alone it runs `vault var list`.
+Aliases:
+  var, vars
+Available Commands:
+  get  One variable.
+  import  Import a file of variables.
+  list  The variables of an environment.
+  set  Set a variable.
+  unset  Remove variables.
+  --prefix string  keys that start so
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## vault var get
+One variable.
+  vault var get KEY [flags]
+  --key string  (required: the word KEY or this flag) the key
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## vault var import
+Import a file of variables.
+  vault var import TEXT [flags]
+  --replace  remove what the file has not. --replace is REPLACE, --replace=false is MERGE (default MERGE)
+  --report  say what was changed. sends the opposite of quiet (default true)
+  --text file  (required: the word TEXT or this flag) a dotenv file. a file, or - for stdin
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --no-headers --output --select
+
+## vault var list
+The variables of an environment.
+  --prefix string  keys that start so
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## vault var set
+Set a variable.
+  vault var set KEY [flags]
+  --key string  (required: the word KEY or this flag) the key
+  --secret  hide the value (default true)
+  --value-stdin  (required) the value (secret: read from stdin)
+  + --dry-run --jq --json --no-headers --output --select --show-secrets
+
+## vault var unset
+Remove variables.
+  vault var unset KEYS... [flags]
+  --keys string  (required: the words KEYS or this flag, repeated) the keys
+  -y, --yes  answer yes to confirmations
+  + --dry-run --jq --json --output
+
+## vault whoami
+Who is signed in.
+  + --dry-run --jq --json --no-headers --output --select
+
+# On many pages
+  --dry-run  print the request and send nothing
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --no-headers  tables without a header row
+  --select string  GraphQL selection that replaces the default
+  --show-secrets  print secret fields unmasked
+  -o, --output string  output format: json, table, yaml

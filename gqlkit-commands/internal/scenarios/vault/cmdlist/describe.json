@@ -221,7 +221,7 @@
           "arg": "since",
           "type": "DateTime",
           "kind": "time",
-          "doc": "no older ones. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "no older ones. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "first",
@@ -863,10 +863,11 @@
           "flag": "value-stdin",
           "arg": "value",
           "type": "String!",
-          "kind": "string",
+          "kind": "bool",
           "doc": "(required) the value",
           "secret": true,
-          "required": true
+          "stdin": "string",
+          "requiredWithoutTerminal": true
         },
         {
           "flag": "secret",

@@ -11,6 +11,7 @@ import (
 func returnGroup(app *commands.App, code Code) *cobra.Command {
 	group := returnListCommand(app, code)
 	group.Use, group.Short = "return", "Commands for return"
+	group.Long = "Commands for return\n\nAlone it runs `depot return list`."
 	group.AddCommand(
 		returnApproveCommand(app, code),
 		returnCreateCommand(app, code),
@@ -193,7 +194,7 @@ var ReturnListOp = &commands.Operation[ReturnListVars, ReturnListResult]{
 func returnListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "The returns of the depot.", Args: commands.Words(0)}
 	listJSONFlag := commands.JSONFlag(cmd, "list-json", "the whole ListInput: JSON, @file or - for stdin")
-	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
+	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages. The API's own limit: how many rows")
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "rows to skip")
 	sortFlag := commands.EnumFlag(cmd, "sort", "the order of the rows. one of NEWEST|OLDEST|NAME", SortByNewest, SortByOldest, SortByName)

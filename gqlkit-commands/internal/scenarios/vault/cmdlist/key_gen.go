@@ -11,6 +11,7 @@ import (
 func keyGroup(app *commands.App, code Code) *cobra.Command {
 	group := keyListCommand(app, code)
 	group.Use, group.Short = "key", "Access keys"
+	group.Long = "Access keys\n\nAlone it runs `vault key list`."
 	group.AddCommand(
 		keyCreateCommand(app, code),
 		keyListCommand(app, code),

@@ -11,6 +11,7 @@ import (
 func projectGroup(app *commands.App, code Code) *cobra.Command {
 	group := projectListCommand(app, code)
 	group.Use, group.Short = "project", "Projects"
+	group.Long = "Projects\n\nAlone it runs `vault project list`."
 	group.AddCommand(
 		projectArchiveCommand(app, code),
 		projectCreateCommand(app, code),

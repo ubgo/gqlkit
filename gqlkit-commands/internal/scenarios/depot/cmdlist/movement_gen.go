@@ -11,6 +11,7 @@ import (
 func movementGroup(app *commands.App, code Code) *cobra.Command {
 	group := movementListCommand(app, code)
 	group.Use, group.Short = "movement", "Commands for movement"
+	group.Long = "Commands for movement\n\nAlone it runs `depot movement list`."
 	group.AddCommand(
 		movementGetCommand(app, code),
 		movementListCommand(app, code),
@@ -71,7 +72,7 @@ var MovementListOp = &commands.Operation[MovementListVars, MovementListResult]{
 func movementListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "The movements of the depot.", Args: commands.Words(0)}
 	listJSONFlag := commands.JSONFlag(cmd, "list-json", "the whole ListInput: JSON, @file or - for stdin")
-	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
+	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages. The API's own limit: how many rows")
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "rows to skip")
 	sortFlag := commands.EnumFlag(cmd, "sort", "the order of the rows. one of NEWEST|OLDEST|NAME", SortByNewest, SortByOldest, SortByName)

@@ -11,6 +11,7 @@ import (
 func workspaceGroup(app *commands.App, code Code) *cobra.Command {
 	group := workspaceListCommand(app, code)
 	group.Use, group.Short = "workspace", "Commands for workspace"
+	group.Long = "Commands for workspace\n\nAlone it runs `depot workspace list`."
 	group.AddCommand(
 		workspaceListCommand(app, code),
 	)

@@ -11,6 +11,7 @@ import (
 func supplierGroup(app *commands.App, code Code) *cobra.Command {
 	group := supplierListCommand(app, code)
 	group.Use, group.Short, group.Aliases = "supplier", "Commands for supplier", []string{"sup"}
+	group.Long = "Commands for supplier\n\nAlone it runs `depot supplier list`."
 	group.AddCommand(
 		supplierCreateCommand(app, code),
 		supplierDeleteCommand(app, code),
@@ -190,7 +191,7 @@ var SupplierListOp = &commands.Operation[SupplierListVars, SupplierListResult]{
 func supplierListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "The suppliers of the depot.", Args: commands.Words(0)}
 	listJSONFlag := commands.JSONFlag(cmd, "list-json", "the whole ListInput: JSON, @file or - for stdin")
-	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
+	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages. The API's own limit: how many rows")
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "rows to skip")
 	sortFlag := commands.EnumFlag(cmd, "sort", "the order of the rows. one of NEWEST|OLDEST|NAME", SortByNewest, SortByOldest, SortByName)

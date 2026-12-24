@@ -213,7 +213,7 @@ $ vault env delete -p web -e prod
 + 
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Delete prod of Web shop? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Delete prod of Web shop? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: {"slug":"web"}
 + --yes
   exit 0
@@ -267,7 +267,7 @@ $ vault var unset -p web -e prod A B
 + 
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Remove [\"A\",\"B\"] from prod? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Remove [\"A\",\"B\"] from prod? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: {"slug":"web"}
 + --yes
   exit 0
@@ -295,7 +295,7 @@ $ vault var import -p web «tmp»/vars.env
 + --replace
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Replace every variable of dev in Web shop? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | {"code":"confirmation_required","message":"Replace every variable of dev in Web shop? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: {"slug":"web"}
 + --replace --yes
   exit 0
@@ -608,7 +608,7 @@ $ vault
 + env list -p web -e prod
   exit 2
   stderr:
-  | {"code":"usage","message":"env list does not use --env","exit":2}
+  | {"code":"usage","message":"env list does not use --env (only lookups were sent)","exit":2}
   request 1 variables: {"slug":"web"}
 + key revoke k1 -e prod
   exit 2

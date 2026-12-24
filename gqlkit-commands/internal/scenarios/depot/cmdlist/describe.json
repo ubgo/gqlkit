@@ -317,7 +317,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "AlertPage!"
     },
@@ -536,7 +537,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "BinPage!"
     },
@@ -793,7 +795,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "CarrierPage!"
     },
@@ -1013,7 +1016,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "LabelPage!"
     },
@@ -1189,7 +1193,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "MovementPage!"
     },
@@ -1372,7 +1377,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "OperatorPage!"
     },
@@ -1782,7 +1788,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "OrderPage!"
     },
@@ -2017,7 +2024,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "ReturnPage!"
     },
@@ -2237,7 +2245,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "ShelfPage!"
     },
@@ -2337,7 +2346,7 @@
           "arg": "input.dueAt",
           "type": "DateTime",
           "kind": "time",
-          "doc": "its dueAt. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "its dueAt. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "filled": [
@@ -2482,7 +2491,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "ShipmentPage!"
     },
@@ -2513,7 +2523,7 @@
           "arg": "at",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "filled": [
@@ -2875,7 +2885,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "SupplierPage!"
     },
@@ -3198,7 +3209,8 @@
         "items": "rows",
         "pageSize": 4,
         "max": 200,
-        "maxItems": 20
+        "maxItems": 20,
+        "limit": "the first N items, following the pages. The API's own limit: how many rows"
       },
       "returns": "WidgetPage!"
     },

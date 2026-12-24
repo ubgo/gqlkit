@@ -72,6 +72,8 @@ The alerts of the depot.
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages. The API's own limit: how many rows
+
 Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
@@ -119,6 +121,8 @@ The bins of the depot.
 - `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+--limit: the first N items, following the pages. The API's own limit: how many rows
 
 Formats: json, table, yaml.
 
@@ -180,6 +184,8 @@ The carriers of the depot.
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages. The API's own limit: how many rows
+
 Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
@@ -228,6 +234,8 @@ The labels of the depot.
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages. The API's own limit: how many rows
+
 Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
@@ -263,6 +271,8 @@ The movements of the depot.
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages. The API's own limit: how many rows
+
 Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
@@ -297,6 +307,8 @@ The operators of the depot.
 - `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+--limit: the first N items, following the pages. The API's own limit: how many rows
 
 Formats: json, table, yaml.
 
@@ -380,6 +392,8 @@ The orders of the depot.
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages. The API's own limit: how many rows
+
 Formats: ids, json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
@@ -426,6 +440,8 @@ The returns of the depot.
 - `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+--limit: the first N items, following the pages. The API's own limit: how many rows
 
 Formats: json, table, yaml.
 
@@ -475,6 +491,8 @@ The shelves of the depot.
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages. The API's own limit: how many rows
+
 Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
@@ -497,7 +515,7 @@ Add a shipment.
 - `--input-json` object: the whole ShipmentInput: JSON, @file or - for stdin
 - `--order-id` string, required: (required) its order
 - `--carrier-id` string: its carrier
-- `--due-at` time: its dueAt. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--due-at` time: its dueAt. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -523,6 +541,8 @@ The shipments of the depot.
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages. The API's own limit: how many rows
+
 Formats: ids, json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
@@ -532,7 +552,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--y
 Book a shipment in.
 
 - `ID` or `--id` string: (required: the word ID or this flag)
-- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--at` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -612,6 +632,8 @@ The suppliers of the depot.
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
+--limit: the first N items, following the pages. The API's own limit: how many rows
+
 Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
@@ -674,6 +696,8 @@ The widgets of the depot.
 - `--low-stock` bool: (default false)
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+--limit: the first N items, following the pages. The API's own limit: how many rows
 
 Formats: ids, json, table, yaml.
 

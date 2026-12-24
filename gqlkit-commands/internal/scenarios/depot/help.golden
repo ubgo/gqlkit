@@ -1,0 +1,532 @@
+# The --help of every command and group: rewritten by go test -update; read every change as a person would.
+# Not here: -h, the root's flags on other pages, cobra's own help and completion, headings, columns, and a
+# usage line that is only the command's name with [flags] or [command].
+# "+ --jq" is a flag whose line stands under "On many pages" at the end.
+
+## depot
+The depot app
+Available Commands:
+  alert  Commands for alert
+  api  Call the API directly
+  bin  Commands for bin
+  carrier  Commands for carrier
+  describe  Describe the commands for programs and agents
+  label  Commands for label
+  movement  Commands for movement
+  operator  Commands for operator
+  order  Commands for order
+  return  Commands for return
+  shelf  Commands for shelf
+  shipment  Commands for shipment
+  stock  Commands for stock
+  supplier  Commands for supplier
+  whoami  Who the key belongs to.
+  widget  Commands for widget
+  workspace  Commands for workspace
+  -w, --workspace string  the workspace (also DEPOT_WORKSPACE)
+  + --yes
+
+## depot alert
+Commands for alert
+Alone it runs `depot alert list`.
+Available Commands:
+  ack  Mark alerts as seen.
+  get  One alert.
+  list  The alerts of the depot.
+  --filter-json json  the whole AlertFilter: JSON, @file or - for stdin
+  --level string  one of INFO|WARNING|URGENT
+  --seen
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot alert ack
+Mark alerts as seen.
+  depot alert ack IDS... [flags]
+  --ids string  (required: the words IDS or this flag, repeated)
+  + --dry-run --jq --json --output --yes
+
+## depot alert get
+One alert.
+  depot alert get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot alert list
+The alerts of the depot.
+  --filter-json json  the whole AlertFilter: JSON, @file or - for stdin
+  --level string  one of INFO|WARNING|URGENT
+  --seen
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot api
+Call the API directly
+Available Commands:
+  graphql  Send a GraphQL document; prints the data object
+  + --yes
+
+## depot api graphql
+Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  --file string  a file with the document, or - for stdin
+  --query string  the document
+  --var stringArray  NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)
+  --var-stdin string  the NAME of a variable whose value is read from stdin
+  + --dry-run --jq --json --no-headers --output --yes
+
+## depot bin
+Commands for bin
+Alone it runs `depot bin list`.
+Available Commands:
+  create  Add a bin.
+  delete  Delete a bin.
+  get  One bin.
+  list  The bins of the depot.
+  tidy  Empty the bins nobody uses.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot bin create
+Add a bin.
+  --code string  (required) its code
+  --input-json json  the whole BinInput: JSON, @file or - for stdin
+  --shelf-id string  its shelf
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot bin delete
+Delete a bin.
+  depot bin delete ID [flags]
+  + --dry-run --id --jq --json --output --yes
+
+## depot bin get
+One bin.
+  depot bin get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot bin list
+The bins of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot bin tidy
+Empty the bins nobody uses.
+  --older-than-days int  (default 30)
+  + --dry-run --jq --json --output --yes
+
+## depot carrier
+Commands for carrier
+Alone it runs `depot carrier list`.
+Available Commands:
+  create  Add a carrier.
+  delete  Delete a carrier.
+  get  One carrier.
+  list  The carriers of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot carrier create
+Add a carrier.
+  --input-json json  the whole CarrierInput: JSON, @file or - for stdin
+  --name string  (required) its name
+  --phone string  its phone
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot carrier delete
+Delete a carrier.
+  depot carrier delete ID [flags]
+  + --dry-run --id --jq --json --output --yes
+
+## depot carrier get
+One carrier.
+  depot carrier get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot carrier list
+The carriers of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot describe
+Describe the commands for programs and agents
+  depot describe [COMMAND] [flags]
+  --json  compact JSON
+  --llms  the llms.txt page
+  + --yes
+
+## depot label
+Commands for label
+Alone it runs `depot label list`.
+Available Commands:
+  create  Add a label.
+  delete  Delete a label.
+  get  One label.
+  list  The labels of the depot.
+  print  Print a label.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot label create
+Add a label.
+  --copies int  its copies (default 2)
+  --input-json json  the whole LabelInput: JSON, @file or - for stdin
+  --text string  (required) its text
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot label delete
+Delete a label.
+  depot label delete ID [flags]
+  + --dry-run --id --jq --json --output --yes
+
+## depot label get
+One label.
+  depot label get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot label list
+The labels of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot label print
+Print a label.
+  depot label print ID [flags]
+  --copies int  (default 1)
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot movement
+Commands for movement
+Alone it runs `depot movement list`.
+Available Commands:
+  get  One movement.
+  list  The movements of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot movement get
+One movement.
+  depot movement get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot movement list
+The movements of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot operator
+Commands for operator
+Alone it runs `depot operator list`.
+Available Commands:
+  get  One operator.
+  invite  Invite an operator.
+  list  The operators of the depot.
+  remove  Remove an operator.
+  role  Change what an operator may do.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot operator get
+One operator.
+  depot operator get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot operator invite
+Invite an operator.
+  depot operator invite EMAIL [flags]
+  --email string  (required: the word EMAIL or this flag)
+  --role string  one of VIEWER|PACKER|MANAGER (default VIEWER)
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot operator list
+The operators of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot operator remove
+Remove an operator.
+  depot operator remove ID [flags]
+  + --dry-run --id --jq --json --output --yes
+
+## depot operator role
+Change what an operator may do.
+  depot operator role ID ROLE [flags]
+  --role string  (required: the word ROLE or this flag) one of VIEWER|PACKER|MANAGER
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot order
+Commands for order
+Alone it runs `depot order list`.
+Available Commands:
+  cancel  Cancel an order.
+  close  Close an order.
+  create  Add a order.
+  get  One order.
+  list  The orders of the depot.
+  -o, --output string  output format: ids, json, table, yaml
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --select --sort --yes
+
+## depot order cancel
+Cancel an order.
+  depot order cancel ID [flags]
+  --reason string
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot order close
+Close an order.
+  depot order close ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot order create
+Add a order.
+  --input-json json  the whole OrderInput: JSON, @file or - for stdin
+  --lines json  (required) its lines. an OrderLineInput or a list of them (must hold sku): JSON, @file or - for stdin (repeat it)
+  --supplier-id string  (required) its supplier
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot order get
+One order.
+  depot order get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot order list
+The orders of the depot.
+  -o, --output string  output format: ids, json, table, yaml
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --select --sort --yes
+
+## depot return
+Commands for return
+Alone it runs `depot return list`.
+Available Commands:
+  approve  Approve a return.
+  create  Add a return.
+  get  One return.
+  list  The returns of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot return approve
+Approve a return.
+  depot return approve ID [flags]
+  --reject  sends the opposite of approved (default false)
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot return create
+Add a return.
+  --input-json json  the whole ReturnInput: JSON, @file or - for stdin
+  --reason string  (required) its reason
+  --widget-id string  (required) its widget
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot return get
+One return.
+  depot return get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot return list
+The returns of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot shelf
+Commands for shelf
+Alone it runs `depot shelf list`.
+Available Commands:
+  create  Add a shelf.
+  delete  Delete a shelf.
+  get  One shelf.
+  list  The shelves of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot shelf create
+Add a shelf.
+  --code string  (required) its code
+  --input-json json  the whole ShelfInput: JSON, @file or - for stdin
+  --rows int  its rows (default 4)
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot shelf delete
+Delete a shelf.
+  depot shelf delete ID [flags]
+  + --dry-run --id --jq --json --output --yes
+
+## depot shelf get
+One shelf.
+  depot shelf get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot shelf list
+The shelves of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot shipment
+Commands for shipment
+Alone it runs `depot shipment list`.
+Available Commands:
+  assign  Give a shipment to a carrier.
+  create  Add a shipment.
+  get  One shipment.
+  list  The shipments of the depot.
+  receive  Book a shipment in.
+  track  Where a shipment is.
+  -o, --output string  output format: ids, json, table, yaml
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --select --sort --yes
+
+## depot shipment assign
+Give a shipment to a carrier.
+  depot shipment assign ID CARRIER_ID [flags]
+  --carrier-id string  (required: the word CARRIER_ID or this flag)
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot shipment create
+Add a shipment.
+  --carrier-id string  its carrier
+  --due-at time  its dueAt. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  --input-json json  the whole ShipmentInput: JSON, @file or - for stdin
+  --order-id string  (required) its order
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot shipment get
+One shipment.
+  depot shipment get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot shipment list
+The shipments of the depot.
+  -o, --output string  output format: ids, json, table, yaml
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --select --sort --yes
+
+## depot shipment receive
+Book a shipment in.
+  depot shipment receive ID [flags]
+  --at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot shipment track
+Where a shipment is.
+  depot shipment track ID [flags]
+  + --dry-run --id --jq --json --output --yes
+
+## depot stock
+Commands for stock
+Available Commands:
+  count  Count the stock and wait for the result
+  summary  What is in stock.
+  + --yes
+
+## depot stock count
+Count the stock and wait for the result
+  --bin string  count one bin only
+  --every duration  how often to look. a length of time: 90m, 1h30m, 7d or 2w
+  + --dry-run --jq --json --no-headers --output --yes
+
+## depot stock summary
+What is in stock.
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot supplier
+Commands for supplier
+Alone it runs `depot supplier list`.
+Aliases:
+  supplier, sup
+Available Commands:
+  create  Add a supplier.
+  delete  Delete a supplier.
+  get  One supplier.
+  list  The suppliers of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot supplier create
+Add a supplier.
+  --country string  (required) its country
+  --email string  its email
+  --input-json json  the whole SupplierInput: JSON, @file or - for stdin
+  --name string  (required) its name
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot supplier delete
+Delete a supplier.
+  depot supplier delete ID [flags]
+  + --dry-run --id --jq --json --output --yes
+
+## depot supplier get
+One supplier.
+  depot supplier get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot supplier list
+The suppliers of the depot.
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --output --select --sort --yes
+
+## depot whoami
+Who the key belongs to.
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot widget
+Commands for widget
+Alone it runs `depot widget list`.
+Aliases:
+  widget, w
+Available Commands:
+  create  Add a widget.
+  delete  Delete a widget.
+  get  One widget.
+  list  The widgets of the depot.
+  move  Put widgets into another bin.
+  tag  Change the tags of a widget.
+  --bin-id string
+  --color string  one of RED|GREEN|BLUE
+  --filter-json json  the whole WidgetFilter: JSON, @file or - for stdin
+  --low-stock  (default false)
+  -o, --output string  output format: ids, json, table, yaml
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --select --sort --yes
+
+## depot widget create
+Add a widget.
+  --color string  its color. one of RED|GREEN|BLUE (default RED)
+  --grams int  (required) its grams
+  --input-json json  the whole WidgetInput: JSON, @file or - for stdin
+  --name string  (required) its name
+  --sku string  (required) its sku
+  --tags string  its tags (repeat it)
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot widget delete
+Delete a widget.
+  depot widget delete ID [flags]
+  + --dry-run --id --jq --json --output --yes
+
+## depot widget get
+One widget.
+  depot widget get ID [flags]
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot widget list
+The widgets of the depot.
+  --bin-id string
+  --color string  one of RED|GREEN|BLUE
+  --filter-json json  the whole WidgetFilter: JSON, @file or - for stdin
+  --low-stock  (default false)
+  -o, --output string  output format: ids, json, table, yaml
+  + --all --dry-run --jq --json --limit --list-json --no-headers --offset --select --sort --yes
+
+## depot widget move
+Put widgets into another bin.
+  depot widget move ID TO_BIN_ID [flags]
+  --quantity int  (default 1)
+  --to-bin-id string  (required: the word TO_BIN_ID or this flag)
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot widget tag
+Change the tags of a widget.
+  depot widget tag ID TAGS... [flags]
+  --tags string  (required: the words TAGS or this flag, repeated)
+  + --dry-run --id --jq --json --no-headers --output --select --yes
+
+## depot workspace
+Commands for workspace
+Alone it runs `depot workspace list`.
+Available Commands:
+  list  The workspaces of your key.
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+## depot workspace list
+The workspaces of your key.
+  + --dry-run --jq --json --no-headers --output --select --yes
+
+# On many pages
+  --all  follow every page
+  --dry-run  print the request and send nothing
+  --id string  (required: the word ID or this flag)
+  --jq string  jq expression over the answer
+  --json  compact JSON (-o json on one line)
+  --limit int  the first N items, following the pages. The API's own limit: how many rows
+  --list-json json  the whole ListInput: JSON, @file or - for stdin
+  --no-headers  tables without a header row
+  --offset int  rows to skip
+  --select string  GraphQL selection that replaces the default
+  --sort string  the order of the rows. one of NEWEST|OLDEST|NAME
+  -o, --output string  output format: json, table, yaml
+  -y, --yes  answer yes to confirmations

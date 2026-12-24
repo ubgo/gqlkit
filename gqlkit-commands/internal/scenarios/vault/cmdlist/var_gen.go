@@ -11,6 +11,7 @@ import (
 func varGroup(app *commands.App, code Code) *cobra.Command {
 	group := varListCommand(app, code)
 	group.Use, group.Short, group.Aliases = "var", "The variables of an environment", []string{"vars"}
+	group.Long = "The variables of an environment\n\nAlone it runs `vault var list`."
 	group.AddCommand(
 		varGetCommand(app, code),
 		varImportCommand(app, code),

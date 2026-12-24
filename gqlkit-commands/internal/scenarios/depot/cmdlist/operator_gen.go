@@ -11,6 +11,7 @@ import (
 func operatorGroup(app *commands.App, code Code) *cobra.Command {
 	group := operatorListCommand(app, code)
 	group.Use, group.Short = "operator", "Commands for operator"
+	group.Long = "Commands for operator\n\nAlone it runs `depot operator list`."
 	group.AddCommand(
 		operatorGetCommand(app, code),
 		operatorInviteCommand(app, code),
@@ -129,7 +130,7 @@ var OperatorListOp = &commands.Operation[OperatorListVars, OperatorListResult]{
 func operatorListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "The operators of the depot.", Args: commands.Words(0)}
 	listJSONFlag := commands.JSONFlag(cmd, "list-json", "the whole ListInput: JSON, @file or - for stdin")
-	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
+	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages. The API's own limit: how many rows")
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "rows to skip")
 	sortFlag := commands.EnumFlag(cmd, "sort", "the order of the rows. one of NEWEST|OLDEST|NAME", SortByNewest, SortByOldest, SortByName)

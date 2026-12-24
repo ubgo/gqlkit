@@ -11,6 +11,7 @@ import (
 func shipmentGroup(app *commands.App, code Code) *cobra.Command {
 	group := shipmentListCommand(app, code)
 	group.Use, group.Short = "shipment", "Commands for shipment"
+	group.Long = "Commands for shipment\n\nAlone it runs `depot shipment list`."
 	group.AddCommand(
 		shipmentAssignCommand(app, code),
 		shipmentCreateCommand(app, code),
@@ -98,7 +99,7 @@ func shipmentCreateCommand(app *commands.App, code Code) *cobra.Command {
 	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole ShipmentInput: JSON, @file or - for stdin")
 	orderIDFlag := commands.IDFlag(cmd, "order-id", "(required) its order")
 	carrierIDFlag := commands.IDFlag(cmd, "carrier-id", "its carrier")
-	dueAtFlag := commands.TimeFlag(cmd, "due-at", "its dueAt. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	dueAtFlag := commands.TimeFlag(cmd, "due-at", "its dueAt. a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
@@ -201,7 +202,7 @@ var ShipmentListOp = &commands.Operation[ShipmentListVars, ShipmentListResult]{
 func shipmentListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "The shipments of the depot.", Args: commands.Words(0)}
 	listJSONFlag := commands.JSONFlag(cmd, "list-json", "the whole ListInput: JSON, @file or - for stdin")
-	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
+	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages. The API's own limit: how many rows")
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "rows to skip")
 	sortFlag := commands.EnumFlag(cmd, "sort", "the order of the rows. one of NEWEST|OLDEST|NAME", SortByNewest, SortByOldest, SortByName)
@@ -270,7 +271,7 @@ var ShipmentReceiveOp = &commands.Operation[ShipmentReceiveVars, ShipmentReceive
 func shipmentReceiveCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "receive ID", Short: "Book a shipment in.", Args: commands.Words(1)}
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
