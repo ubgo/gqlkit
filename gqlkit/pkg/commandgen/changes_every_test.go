@@ -105,7 +105,7 @@ func everySetting() *commandspec.List {
 				Define: map[string]*commandspec.Format{"one": {Kind: commandspec.FormatLines, Path: ".id"}, "env": {Kind: commandspec.FormatKeyValue, Key: ".id", Value: ".label", Style: commandspec.KVShell}}, From: ".", Columns: []commandspec.Column{{Title: "ID", Path: ".id"}, {Title: "LABEL", Path: ".label"}},
 			},
 		},
-		{Name: "boat get", Kind: commandspec.KindQuery, Field: "boat", Returns: "Boat", Document: "{ boat { id label key } }", SelectPlaceholder: "id label key", SecretPaths: []string{".key"}, SelectSecrets: []string{"Boat.key"}, Confirm: &commandspec.Confirm{When: ".id"}},
+		{Name: "boat get", Kind: commandspec.KindQuery, Field: "boat", Returns: "Boat", Document: "{ boat { id label key } }", SelectPlaceholder: "id label key", SecretPaths: []string{".key"}, SelectSecrets: []string{"Boat.key"}, Confirm: &commandspec.Confirm{When: ".id"}, Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace, Select: true}},
 		{Name: "boat sail", Kind: commandspec.KindCustom, Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Positional: []string{"to"}, MoreArgs: true, Passthrough: true, Flags: map[string]*commandspec.CustomFlag{
 			"speed": {Type: commandspec.CustomFlagString, Doc: "How fast.", Short: "s", Required: true, Choices: []string{"slow", "fast"}},
 		}}},

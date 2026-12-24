@@ -169,14 +169,23 @@ func TestHintRowsWithNoPlainField(t *testing.T) {
 		type Line { price: Money! tax: Money! }
 		type Order { lines: [Line!]! total: Money! }
 		type Widget { id: ID! price: Money! }
-		type Query { lines: [Line!]! line: Line widgets: [Widget!]! order: Order }`
+		type Fault { message: String }
+		type Placed { total: Money! orderErrors: [Fault!]! }
+		type Deal { total: Money! wins: [Widget!]! losses: [Widget!]! }
+		type Query { lines: [Line!]! line: Line widgets: [Widget!]! order: Order deal: Deal }
+		type Mutation { orderPlace: Placed }`
 	o, err := gen(t, sdl, Hook(named))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `answers rows with no plain field, so a terminal prints JSON and -o table is refused; give them columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(`
-	for name, column := range map[string]string{"line list": `".price.amount")}`, "order get": `".total.amount")}`} {
-		if !hasHint(o, HintTable, name, want+column) {
+	const refused = " with no plain field, so a terminal prints JSON and -o table is refused; "
+	for name, want := range map[string]string{
+		"line list":   `answers rows` + refused + `give them columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(".price.amount")}`,
+		"order get":   `answers one object` + refused + `table its items in a hook: c.Output = &commandspec.CommandOutput{From: ".lines", Columns: commandspec.Columns(".price.amount")}`,
+		"order-place": `answers one object` + refused + `give it columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns(".total.amount")}`,
+		"deal get":    `answers one object` + refused + `in a hook, make the one of its lists (.wins, .losses) that holds the items its rows (Output.From), with columns (Output.Columns, a jq path each) where they have no plain field`,
+	} {
+		if !hasHint(o, HintTable, name, want) {
 			t.Errorf("%s: no table hint: %+v", name, o.Summary.Hints)
 		}
 	}

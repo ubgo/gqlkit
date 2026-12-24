@@ -1151,7 +1151,7 @@ stdout:
   | 
   | Run the archive mutation
   | 
-  | - `--before` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--before` date, required, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
   | - `--older-than-days` int, default 30
   | 
   | May ask before running (only when the jq expression `.olderThanDays < 7` is true of the variables, defaults included); pass --assume-yes without a terminal (else exit 10). When it does not ask, it runs at once. --preview shows the question, if it asks, and sends nothing.

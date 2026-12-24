@@ -868,8 +868,8 @@ stdout:
   | - `--height` float
   | - `--price` string
   | - `--count` int
-  | - `--planted-at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
-  | - `--harvest-on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--planted-at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
+  | - `--harvest-on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
   | - `--labels` list of string, repeat the flag
   | - `--meta` JSON, @file or -
   | - `--bed-id` string
@@ -922,9 +922,9 @@ stdout:
   | Read a device's temperatures.
   | 
   | - `DEVICE_ID` (position 1, or `--device-id`) string, required: the word DEVICE_ID or this flag
-  | - `--since` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
-  | - `--until` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
-  | - `--on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--since` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
+  | - `--until` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
+  | - `--on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d (a week ago), +7d (a week ahead), units s, m, h, d, w
   | - `--min` float
   | 
   | Scoped runner flags here: `--select`, `--no-headers`.

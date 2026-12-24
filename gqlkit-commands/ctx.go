@@ -2,7 +2,6 @@ package commands
 
 import (
 	"context"
-	"encoding/json"
 	"io"
 	"os"
 	"reflect"
@@ -126,6 +125,11 @@ func (c *Ctx) RequireValue(name string) (string, error) {
 // generated command does (errors.As to an *Error with Code
 // commandspec.CodeNotFound tells it apart). A command or an argument the
 // list does not have is an "internal" error.
+//
+// An answer with data and errors is a Result, with no error here: a Print of
+// the Result returns its exit-11 error, Result.Partial gives it. When the
+// handler did neither and returns no error of its own, the run still ends with
+// it: the first such answer's, whichever goroutine asked.
 func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	cmd, cl, err := c.prepareCall("Ctx.Call", name, vars, nil)
 	if err != nil {
@@ -142,7 +146,7 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 	if c.inv.g.dryRun {
 		return nil, c.inv.dryRunCall(cmd, cl, paged)
 	}
-	return c.inv.fetch(cmd, cl, paged)
+	return c.inv.hand(c.inv.fetch(cmd, cl, paged))
 }
 
 // CallAll runs a paged generated command as Call does and follows every
@@ -154,8 +158,8 @@ func (c *Ctx) Call(name string, vars map[string]any) (*Result, error) {
 // returns a nil Result. A command that is not paged is an "internal"
 // error. Pages the server said go on but that could not be followed (no
 // next cursor, a page the server calls not the last though it is empty, a
-// cursor given twice, 100 pages in a row without an item) keep the items read,
-// and Result.Partial reports the exit-11 error.
+// cursor given twice, 100 pages in a row without an item) keep the items read:
+// the Result is not whole, which ends the run with exit 11 as in Call.
 func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 	cmd, cl, err := c.prepareCall("Ctx.CallAll", name, vars, &pageRun{})
 	if err != nil {
@@ -173,7 +177,7 @@ func (c *Ctx) CallAll(name string, vars map[string]any) (*Result, error) {
 		first.vars = p.firstVars()
 		return nil, c.inv.printDryRun(cmd, &first)
 	}
-	return collect(p)
+	return c.inv.hand(collect(p))
 }
 
 // prepareCall finds a generated command by name and builds its call from
@@ -221,14 +225,18 @@ func (c *Ctx) prepareCall(what specText, name string, vars map[string]any, pages
 func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
 
 // Query runs a raw GraphQL document with the app's auth and errors and
-// decodes the data object into out (when not nil). Under --dry-run it
+// decodes the data object into out (when not nil) as Result.Decode does: a
+// number in an any is a json.Number. Under --dry-run it
 // prints the request, sends nothing, leaves out untouched and returns nil,
 // as Call does: a mutation never runs in a dry run. A document with two
 // operations is refused, since a request names none. A variable the
 // document passes to a secret argument or input field of the list (at
 // any depth), and any value the run knows is secret (what ReadSecret
 // read, MarkSecret named or an earlier answer held), is [redacted] in the
-// dry run and in hooks without NeedsSecrets, as for a generated command.
+// dry run and in hooks without NeedsSecrets, as for a generated command. An
+// answer with data and errors is an error and leaves out untouched: exit 11
+// for a mutation, which may have run, and for a query, whose data nobody
+// gets, the exit the error's code has.
 func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 	cl := c.inv.admitRaw(c.Name(), doc, vars)
 	// Its answer printed with c.Print is masked by field name: aliases
@@ -238,13 +246,16 @@ func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 		return c.inv.printDryRun(&commandspec.Command{}, cl)
 	}
 	ans, err := c.inv.send(cl)
+	if err != nil && cl.kind == commandspec.KindQuery {
+		return withoutData(err)
+	}
 	if err != nil {
 		return err
 	}
 	if out == nil {
 		return nil
 	}
-	return json.Unmarshal(ans.Data, out)
+	return decodeInto(ans.Data, out)
 }
 
 // Name is the running command's name.

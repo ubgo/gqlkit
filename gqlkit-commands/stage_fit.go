@@ -217,6 +217,8 @@ func (s *stage) misfit(sh rowShape) error {
 		return reads(rows, specText(f.def.Value), true)
 	case commandspec.FormatLines:
 		return reads(sh, specText(f.def.Path), false)
+	case commandspec.FormatGo:
+		return s.goMisfit(sh)
 	case commandspec.FormatTemplate:
 		rows, _ := sh.value.([]any)
 		if mask := any(s.inv.list.Secrets.Mask); sh.held && (sh.value == mask || slices.Contains(rows, mask)) {
@@ -227,6 +229,48 @@ func (s *stage) misfit(sh rowShape) error {
 		}
 	}
 	return nil
+}
+
+// goMisfit refuses rows without a field a renderer in Go reads (the format's
+// Columns). The runner cannot see what the renderer prints, so it asks for
+// every one of them, of every row, also below a list (.envs[].name).
+func (s *stage) goMisfit(sh rowShape) error {
+	if sh.held && sh.records && s.decided {
+		return nil
+	}
+	for _, rows := range s.eachRow(sh) {
+		for _, col := range s.f.def.Columns {
+			path := specText(col.Path)
+			if names := fieldsPath(strings.ReplaceAll(col.Path, "[]", ""), false); names != "" && rows.fields != nil && rows.lacks(names) {
+				return s.refused("it reads " + path + ", which the rows do not have")
+			}
+			if why := unread(rows, path, false); why != "" {
+				return s.refused(why)
+			}
+		}
+	}
+	return nil
+}
+
+// eachRow is the shape of each row of a value in hand, so that a field one of
+// them lacks is missing; a null or a masked row is none. A document has one
+// shape for all rows.
+func (s *stage) eachRow(sh rowShape) []rowShape {
+	if !sh.held {
+		return []rowShape{sh}
+	}
+	value := output.Plain(sh.value)
+	rows, list := value.([]any)
+	if !list {
+		rows = []any{value}
+	}
+	var out []rowShape
+	for _, r := range rows {
+		if r != nil && r != any(s.inv.list.Secrets.Mask) {
+			out = append(out, heldShape([]any{r}))
+		}
+	}
+	return out
 }
 
 // keyMisfit refuses a key-value format whose key is, or may be, masked:

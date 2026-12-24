@@ -27,6 +27,9 @@ func (inv *invocation) printResult(running *commandspec.Command, r *Result) erro
 		}
 		return internal("the app printed a nil Result; Ctx.Call gives one only under --dry-run")
 	}
+	if r.held != nil {
+		r.held.given.Store(true) // its error is returned below
+	}
 	if r.changed() {
 		return inv.printChanged(running, r)
 	}

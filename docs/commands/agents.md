@@ -1,6 +1,6 @@
 # Agents and scripts
 
-What scripts and AI agents can rely on, whatever the sender; each promise has a test (`agents_test.go`, `security_test.go`).
+What scripts and AI agents can rely on, whatever the sender; each promise is tested (`agents_test.go`, `security_test.go`).
 
 ## Before you start
 
@@ -50,7 +50,7 @@ Pipes get no colour or spinner.
 
 ## Output is stable JSON
 
-When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the root field unwrapped (the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
+Piped or redirected, a generated command prints compact JSON of the answer (or the pipe format `describe --json` names), with the root field unwrapped (the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
 
 With `--all` or `--limit N` (the first N), a [paged](paging.md) list prints one JSON item per line (NDJSON) in a pipe, one array on a terminal or with `--jq`; with neither, the server's page:
 
@@ -63,14 +63,14 @@ Only the schema or `--select` changes it. `--jq` runs over the answer, under `--
 
 ## Errors are one JSON line
 
-Every failure, an app command's too, ends stderr with: `{"code","message","exit","path","requestId"}` (the last two when known). `code` is the server's when there is one, else the runner's own (`usage`, ...):
+Every failure, app commands' too, ends stderr with: `{"code","message","exit","path","requestId"}` (the last two when known). `code` is the server's when there is one, else the runner's own (`usage`, ...):
 
 ```console
 $ acme fail --code todo.NOT_FOUND
 {"code":"todo.NOT_FOUND","message":"fail called","exit":5,"path":["fail"]}
 ```
 
-A terminal gets `acme: fail called` first. `(not shown)` replaces a value of the run in the message, path or request id, and a secret in any field. Command-line mistakes are exit 2, naming the flag or command (an unknown one unless a value of the run is that word):
+A terminal gets `acme: fail called` first. `(not shown)` replaces a value of the run in the message, path or request id, and a secret in any field. Command-line mistakes are exit 2, naming the flag or command (unless the run has that word as a value):
 
 ```console
 $ acme ping "--bogus-flag secretvalue"
@@ -81,7 +81,7 @@ $ acme todo creat --text hello
 {"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
 ```
 
-`commands.HTTPSender` keeps a proxy's non-GraphQL code and message. A panic in the app's code is exit 1, `internal`, no stack. A command running a program may end with its exit code alone.
+`commands.HTTPSender` keeps a proxy's non-GraphQL code and message. An app's panic is exit 1, `internal`, no stack. A command running a program may end with its exit code alone.
 
 ## Exit codes
 
@@ -89,7 +89,7 @@ Every app maps its errors to these codes with [`Errors`](generator.md#errors); `
 
 | Exit | Name | When | What a caller does |
 |---|---|---|---|
-| 0 | `ok` | Success, or stdout's reader left. | Read stdout. |
+| 0 | `ok` | Success, stdout's reader left, or a change refused inside the answer (`userErrors`), if [not mapped](runner.md#step-9--fail-on-a-change-refused-inside-the-answer). | Read stdout. |
 | 1 | `api_error` | The API refused the request, or the answer is not GraphQL (any 2xx status) or has the wrong shape. Also `hook_failed` (an app hook) and `internal` (an app bug). | Read `message`. |
 | 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, unreadable files or stdin, a prompt without a terminal, a secret in argv. | Fix it. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
@@ -100,13 +100,13 @@ Every app maps its errors to these codes with [`Errors`](generator.md#errors); `
 | 8 | `unavailable` | Server unreachable, timeout, HTTP 5xx or a mapped code. | Retry later; check a change first. |
 | 9 | `schema_mismatch` | A field or argument the server lacks (`GRAPHQL_VALIDATION_FAILED`). | Update the binary or fix `--select`. |
 | 10 | `confirmation_required` | No `--yes` (or right `--confirm`) without a terminal, or the answer was no. | Re-run with the flag it names, if intended. |
-| 11 | `partial` | Data and errors came; the data is printed. `code` is the server's, if any. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data; report it. |
+| 11 | `partial` | Data and errors came; the data is printed (an app's own command may not). `code` is the server's, if any. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data; report it. |
 | 12 | `output_failed` | Printing the answer failed (a key the style cannot write, a full disk). `message` says when nothing was sent (`describe`, a dry run). | Do not retry a change; read it with `-o json`. |
 | 64 to 113 | app | The app's own ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | `describe --json`. |
 | 130 | `interrupted` | Ctrl-C, at any time ([output](example-walkthrough.md#errors-and-exit-codes)); outside a shell, SIGINT. | Check a change `message` names. |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
-The runner never retries. A failure after a mutation says `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before rerunning.
+The runner never retries. A failure after a mutation was sent says `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before a rerun. A failed [lookup](values.md) adds `(the lookup of projectId failed; only lookups were sent)`.
 
 ## Discover commands with describe
 
@@ -138,11 +138,11 @@ Every command below prints JSON when piped; every error, the app's own commands'
 The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 ```
 
-[Full page](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary. A description with Markdown (headings, fences) is quoted, so `### ` lines are commands.
+[Full page](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary. Markdown in a description is quoted: each `### ` line is a command.
 
 ### Which llms.txt to publish
 
-Publish `cmdlist/llms.txt`: it is `describe --llms` when `gen/main.go` gets the flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its commands and mask mode.
+Publish `cmdlist/llms.txt`: `describe --llms`, when `gen/main.go` gets the [flag settings](flags.md#share-the-flag-settings-with-mount). Only the mounted app knows its commands and mask mode.
 
 ### Ship it as an agent skill
 
@@ -178,7 +178,7 @@ No hooks run; `--jq` is ignored.
 - **Masked by default.** Secret answer fields print as `••••••` in every format, under any `--select` or alias, in `api graphql` and a custom command's print, unless `--show-secrets` ([settings](output.md#step-7--mark-secret-answer-fields)).
 - **A mask mode for agents.** `Options.MaskSecrets` lets an agent (`ACME_AGENT=1`) mask every secret field, over `--show-secrets` and `SecretsShow` ([how](output.md#step-8--mask-every-secret-in-an-agents-mode)).
 - **Redacted in dry runs and hooks.** `--dry-run` and Go hooks see secrets, [those in a document](input.md#secrets-in-a-document) too, as `[redacted]`, unless a hook has `commands.NeedsSecrets`. A `Sensitive` command sets `Request.Sensitive`: the app's sender [logs no answer](output.md#step-9--keep-secret-answers-out-of-your-logs).
-- **Tokens are the app's.** The runner prints none, errors hide them.
+- **Tokens are the app's,** never printed.
 
 ## Calls the commands do not cover
 
@@ -206,8 +206,8 @@ $ acme todo list --select 'id text' --jq 'map(.id)'
 
 ## Pitfalls
 
-- **A pseudo-terminal is a terminal:** tables, prompts and a human error line first; pass `--json` (no prompts), read stderr's last line.
-- **`--jq` with `-o table`.** A plain result prints as unquoted text; objects with other fields than the columns show those.
+- **A pseudo-terminal is a terminal:** tables, prompts, a human error line first; pass `--json`.
+- **`--jq` with `-o table`.** A plain result prints as unquoted text; objects without the columns' fields show their own.
 
 ## Related
 

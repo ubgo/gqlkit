@@ -16,7 +16,7 @@ import (
 func TestFormatSettingsAreReadOrRefused(t *testing.T) {
 	reads := map[string]string{
 		FormatJSON: "", FormatYAML: "", FormatTable: "Columns From", FormatKeyValue: "Key Value From Style",
-		FormatLines: "Path", FormatTemplate: "Text", FormatGo: "Name",
+		FormatLines: "Path", FormatTemplate: "Text", FormatGo: "Name Columns",
 	}
 	typ := reflect.TypeFor[Format]()
 	for _, kind := range FormatKindValues {

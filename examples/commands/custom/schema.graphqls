@@ -31,6 +31,17 @@ type Widget {
   paintedBy: ID
 }
 
+"Why a change was refused."
+type UserError {
+  message: String!
+}
+
+"What renaming a widget gave: the widget, or why it was refused."
+type RenamePayload {
+  widget: Widget
+  userErrors: [UserError!]!
+}
+
 type Query {
   "The key of this request."
   currentAccessKey: AccessKey!
@@ -51,6 +62,8 @@ type Query {
 type Mutation {
   "Paint a widget."
   paintWidget(workspaceId: ID!, id: ID!, color: String!, paintedBy: ID!): Widget!
+  "Give a widget another name, one no other widget has."
+  renameWidget(workspaceId: ID!, id: ID!, name: String!): RenamePayload!
   "Delete a widget."
   deleteWidget(workspaceId: ID!, id: ID!): Boolean!
   "Set the key a widget signs its reports with."

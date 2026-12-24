@@ -170,6 +170,23 @@ func oddRun(rows string, partial bool, format string) func(t *testing.T) (int, i
 	}
 }
 
+// docPartial runs a handler over an answer with data and an error.
+func docPartial(do func(*Ctx, *Result) error) func(t *testing.T) (int, int) {
+	return func(t *testing.T) (int, int) {
+		e := docEnv(t, nil, func(c *Ctx) error {
+			res, err := c.Call("items", nil)
+			if err != nil || res == nil {
+				return err
+			}
+			return do(c, res)
+		})
+		e.fake.handlers["items"] = func(gqlReq) (int, string, map[string]string) {
+			return 200, `{"data":{"items":[{"id":"i1","name":"a"}]},"errors":[{"message":"one hidden","path":["items",0,"name"]}]}`, nil
+		}
+		return runIn(e, "", "run", "--size", "s")
+	}
+}
+
 func docExits() []docExit {
 	shopRun := func(edit func(e *env), args ...string) func(t *testing.T) (int, int) {
 		return func(t *testing.T) (int, int) {
@@ -496,19 +513,20 @@ func docExits() []docExit {
 			{"llms.txt", "A pattern matching nothing "},
 		}},
 		{exit: 0, file: "../gqlkit/cmd/gqlkit/root.go", holds: "os.Exit(1)", claims: []docClaim{{"llms.txt", "Both CLIs "}}},
-		{exit: commandspec.ExitPartial, run: func(t *testing.T) (int, int) {
-			e := docEnv(t, nil, func(c *Ctx) error {
-				res, err := c.Call("items", nil)
-				if err != nil || res == nil {
-					return err
-				}
-				return c.Print(res)
-			})
-			e.fake.handlers["items"] = func(gqlReq) (int, string, map[string]string) {
-				return 200, `{"data":{"items":[{"id":"i1","name":"a"}]},"errors":[{"message":"one hidden","path":["items",0,"name"]}]}`, nil
-			}
-			return runIn(e, "", "run", "--size", "s")
-		}, claims: []docClaim{{"runner.md", "A partial `*Result` prints, then returns its "}}},
+		{exit: commandspec.ExitPartial, run: docPartial(func(*Ctx, *Result) error { return nil }), claims: []docClaim{
+			{"runner.md", "returns `nil` | the answer's error line, "},
+		}},
+		{exit: commandspec.ExitOK, run: docPartial(func(_ *Ctx, r *Result) error { _ = r.Partial(); return nil }), claims: []docClaim{
+			{"runner.md", "| asked either, but returns `nil` | "},
+		}},
+		{exit: commandspec.ExitOK, run: func(t *testing.T) (int, int) {
+			e := newEnv(t, genListWith(t, "type Fault { message: String } type Paid { userErrors: [Fault!] } type Mutation { pay: Paid }", commandgen.Config{},
+				hook(func(m *commandgen.Model) error { m.App.Name = "acme"; return nil })))
+			e.fake.on("pay", `{"userErrors":[{"message":"no"}]}`)
+			return runIn(e, "", "pay")
+		}, claims: []docClaim{
+			{"runner.md", "without a GraphQL error. The runner cannot know: that is "},
+		}},
 	}
 }
 

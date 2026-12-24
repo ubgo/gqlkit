@@ -75,7 +75,7 @@ func TestValueLooksUpWithQuery(t *testing.T) {
 	refused.fake.handlers["key"] = func(gqlReq) (int, string, map[string]string) {
 		return 200, `{"errors":[{"message":"key revoked","extensions":{"code":"auth.revoked"}}]}`, nil
 	}
-	if r := refused.run("", "item", "list"); r.code != commandspec.ExitUnauthenticated || r.errLine(t).Message != "key revoked" {
+	if r := refused.run("", "item", "list"); r.code != commandspec.ExitUnauthenticated || r.errLine(t).Message != "key revoked (the lookup of ws failed; only lookups were sent)" {
 		t.Fatalf("mapped lookup error: exit %d %s", r.code, r.stderr)
 	}
 
