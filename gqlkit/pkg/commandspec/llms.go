@@ -96,8 +96,11 @@ func (p *llmsPage) flag(flag string) (shown string, on bool) {
 func (p *llmsPage) intro() {
 	name := p.l.App.Name
 	p.w("# %s\n\n", name)
-	if p.l.App.Summary != "" {
-		p.w("> %s\n\n", strings.TrimSuffix(lineText(p.l.App.Summary), ".")+".")
+	if s := lineText(p.l.App.Summary); s != "" {
+		if !endsSentence(s) {
+			s += "."
+		}
+		p.w("> %s\n\n", s)
 	}
 	p.w(llmsSignIn+"`%s --help`.\n", name)
 	own := ""
@@ -581,5 +584,5 @@ func startsWithSentence(doc, s string) bool {
 	if s == "" || !strings.HasPrefix(doc, s) {
 		return false
 	}
-	return len(doc) == len(s) || strings.HasSuffix(s, ".") || doc[len(s)] == '.'
+	return len(doc) == len(s) || endsSentence(s) || doc[len(s)] == '.'
 }

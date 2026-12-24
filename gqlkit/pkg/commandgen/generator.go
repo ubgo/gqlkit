@@ -307,7 +307,7 @@ func (g *generator) command(rf rootField, op *Operation) (*commandspec.Command, 
 		Secrets: commandspec.SecretsMask,
 		Args:    []*commandspec.Arg{},
 	}
-	cmd.Summary = firstSentence(cmd.Doc)
+	cmd.Summary = commandspec.FirstSentence(cmd.Doc)
 	if err := g.buildArgs(cmd, op); err != nil {
 		return nil, err
 	}

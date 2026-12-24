@@ -87,21 +87,6 @@ func anyPlural(words []string) bool {
 	return false
 }
 
-// firstSentence is the first paragraph up to its first ". ".
-func firstSentence(s string) string {
-	s = strings.TrimSpace(s)
-	// The first paragraph, with its wrapped lines joined: a description
-	// wrapped mid-sentence keeps the whole sentence.
-	if i := strings.Index(s, "\n\n"); i >= 0 {
-		s = s[:i]
-	}
-	s = strings.Join(strings.Fields(s), " ")
-	if i := strings.Index(s, ". "); i >= 0 {
-		return s[:i+1]
-	}
-	return s
-}
-
 // fieldWords splits a field name into lower-case words; a name with no
 // letters or digits of its own ("_", a federation placeholder) is one word.
 func fieldWords(name string) []string {
