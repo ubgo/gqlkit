@@ -1,0 +1,26 @@
+{{ define "arg/flag@Fill" }}{{ end }}
+
+{{ define "arg/value@Fill" }}{
+		value, err := c.fill.{{ .Annotations.Fill.Method }}(cmd)
+		if err != nil {
+			return err
+		}
+		request.Variables[{{ go .Name }}] = value
+	}
+{{- end }}
+
+{{ define "cli/field/fill" }}{{ if .Annotations.FillMethods }}fill Fill{{ end }}{{ end }}
+
+{{ define "file/fill" }}
+{{- if .Annotations.FillMethods }}
+{{- $cobra := import "github.com/spf13/cobra" }}
+// Fill gives the arguments that have no flag their values.
+type Fill interface {
+	{{- range .Annotations.FillMethods }}
+	{{- if eq .GoType "json.RawMessage" }}{{ $_ := import "encoding/json" }}{{ end }}
+	// {{ .Name }} is the value of {{ .For }}.
+	{{ .Name }}(cmd *{{ $cobra }}.Command) ({{ .GoType }}, error)
+	{{- end }}
+}
+{{- end }}
+{{ end }}

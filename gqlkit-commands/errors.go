@@ -1,100 +1,96 @@
 package commands
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"os/exec"
-	"syscall"
 
-	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
-	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/spf13/cobra"
 )
 
-// Error is a failure with its exit code, written as one JSON line on
-// stderr. Message never holds a secret: no variables, headers or bodies.
+// The error codes of this package. App.ExitCodes may give each an exit code.
+const (
+	// CodeError is a failure without a code of its own: exit 1.
+	CodeError = "error"
+	// CodeUsage is a command used wrongly: exit 2.
+	CodeUsage = "usage"
+	// CodeUnavailable is a server that could not be reached: exit 1.
+	CodeUnavailable = "unavailable"
+	// CodeConfirm is a question nobody could be asked (contrib/confirm): exit 2.
+	CodeConfirm = "confirmation_required"
+)
+
+// Error is a failure of a command. Run writes it to stderr as one JSON line.
 type Error struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
-	Exit    int    `json:"exit"`
-	// Path is the GraphQL error's path to the field that failed: field
-	// names (string) and list indexes (float64 as decoded from JSON).
-	Path      []any  `json:"path,omitempty"`
-	RequestID string `json:"requestId,omitempty"`
+	// Exit is the exit code.
+	Exit int `json:"exit"`
 }
 
+// Error is the message.
 func (e *Error) Error() string { return e.Message }
 
-// Exit returns an error with an exit code, a code and a message, for a
-// custom command's handler.
-func Exit(code int, errCode, msg string) error {
-	return &Error{Code: errCode, Message: msg, Exit: code}
+// Exit is an error with an exit code; 0 takes the code's from
+// App.ExitCodes. One with no message ends the program without a word, for a
+// command that ran another program.
+func Exit(exit int, code, message string) error {
+	return &Error{Code: code, Message: message, Exit: exit}
 }
 
-// usage is an exit-2 error.
-func usage(format string, args ...any) *Error {
-	return &Error{Code: commandspec.CodeUsage, Message: fmt.Sprintf(format, args...), Exit: commandspec.ExitUsage}
-}
+// Usage is an error of the person using the command.
+func Usage(format string, args ...any) error { return Exit(0, CodeUsage, fmt.Sprintf(format, args...)) }
 
-// internal is a mistake in the app's Go code, not in what the person typed:
-// a command, value or variable name the list does not have.
-func internal(format string, args ...any) *Error {
-	return &Error{Code: commandspec.CodeInternal, Message: errPrefix + fmt.Sprintf(format, args...), Exit: commandspec.ExitAPIError}
-}
+// ErrDryRun is what Send returns after it printed the request.
+var ErrDryRun = errors.New("dry run: nothing was sent")
 
-// errPrefix starts the messages meant for the app's author.
-const errPrefix = "gqlkit-commands: "
-
-// exitError is returned by PassExit: it carries a child's exit code and
-// prints nothing, since the child already spoke on stderr.
-type exitError struct{ code int }
-
-func (e *exitError) Error() string { return fmt.Sprintf("exit status %d", e.code) }
-
-// signalExitBase is what a shell adds to the number of the signal that
-// ended a program.
-const signalExitBase = 128
-
-// PassExit turns a child process's *exec.ExitError into the same exit code
-// of the app, silently (a child killed by signal n gives 128+n, as in a
-// shell); nil stays nil and other errors are returned as they are (a
-// program that could not start is exit 2 by the caller's choice).
-func PassExit(err error) error {
-	if err == nil {
-		return nil
-	}
-	var ee *exec.ExitError
-	if errors.As(err, &ee) {
-		if ws, ok := ee.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
-			return &exitError{code: signalExitBase + int(ws.Signal())}
+// Run runs the command line and returns the program's exit code.
+func (a *App) Run(root *cobra.Command, args []string) int {
+	root.SetArgs(args)
+	root.SetIn(a.In())
+	root.SetOut(a.Out())
+	root.SetErr(a.Err())
+	root.SilenceErrors, root.SilenceUsage = true, true
+	// What cobra refuses before a command starts is wrong use.
+	started := false
+	var watch func(c *cobra.Command)
+	watch = func(c *cobra.Command) {
+		if run := c.RunE; run != nil {
+			c.RunE = func(cmd *cobra.Command, args []string) error { started = true; return run(cmd, args) }
 		}
-		return &exitError{code: ee.ExitCode()}
+		for _, sub := range c.Commands() {
+			watch(sub)
+		}
 	}
-	return err
-}
-
-// SilentExit ends the command with code and prints nothing: for a command
-// that ran a program which already reported on stderr.
-func SilentExit(code int) error { return &exitError{code: code} }
-
-// toError turns any error into an *Error (or the silent child exit).
-func toError(err error) (*Error, int) {
-	var ce *exitError
-	if errors.As(err, &ce) {
-		return nil, ce.code
+	watch(root)
+	err := root.Execute()
+	if err == nil || errors.Is(err, ErrDryRun) {
+		return 0
 	}
 	var e *Error
-	if errors.As(err, &e) {
-		return e, e.Exit
+	if !errors.As(err, &e) {
+		e = &Error{Code: CodeError, Message: err.Error()}
+		if !started {
+			e.Code = CodeUsage
+		}
 	}
-	return &Error{Code: commandspec.CodeAPIError, Message: err.Error(), Exit: commandspec.ExitAPIError}, commandspec.ExitAPIError
+	shown := *e
+	if shown.Exit == 0 {
+		shown.Exit = a.exitCode(shown.Code)
+	}
+	if shown.Message != "" {
+		line, _ := json.Marshal(shown)
+		_, _ = fmt.Fprintln(a.Err(), string(line))
+	}
+	return shown.Exit
 }
 
-// writeError writes the error: a short human line first when stderr is a
-// terminal, then always one JSON line.
-func writeError(w io.Writer, appName string, e *Error, human bool) {
-	if human {
-		_, _ = fmt.Fprintf(w, "%s: %s\n", appName, output.Printable(e.Message))
+func (a *App) exitCode(code string) int {
+	if exit := a.ExitCodes[code]; exit != 0 {
+		return exit
 	}
-	_ = output.WriteJSONLine(w, e)
+	if code == CodeUsage || code == CodeConfirm {
+		return 2
+	}
+	return 1
 }

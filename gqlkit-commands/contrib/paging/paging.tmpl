@@ -1,0 +1,6 @@
+{{ define "command/flags+Paged" }}all := flags.Bool("all", false, "read every page and print all the rows")
+{{ end }}
+
+{{ define "command/send@Paged" }}{{ with .Annotations.Paged -}}
+	data, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/paging/pagingrun" }}.Send(c.app, cmd, request, *all, {{ go .Arg.Name }}, {{ .Size }})
+{{- end }}{{ end }}

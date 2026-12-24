@@ -1,0 +1,28 @@
+type Owner {
+  name: String!
+}
+
+type Environment {
+  slug: String!
+}
+
+type Project {
+  id: ID!
+  name: String!
+  size: Float
+  owner: Owner
+  environments: [Environment!]!
+}
+
+type Found {
+  hits: [Project!]!
+}
+
+type Query {
+  "The projects."
+  projects: [Project!]!
+  "One project."
+  project(id: ID!): Project
+  "Search the projects."
+  search(text: String!): Found!
+}

@@ -1,0 +1,13 @@
+{{ define "command/flags+Confirm" }}yes := flags.BoolP("yes", "y", false, "answer yes to the question")
+{{ end }}
+
+{{ define "command/before+Confirm" }}
+	{{- $run := import "github.com/ubgo/gqlkit/gqlkit-commands/contrib/confirm/confirmrun" }}
+	{{- with .Annotations.Confirm }}
+	if {{ with .Condition }}({{ . }}) && {{ end }}!*yes {
+		if err := {{ $run }}.Ask(c.app, cmd, {{ go .Question }}, request.Shown()); err != nil {
+			return err
+		}
+	}
+	{{- end }}
+{{ end }}

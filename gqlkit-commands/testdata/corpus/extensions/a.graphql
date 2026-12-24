@@ -1,3 +1,0 @@
-# Types and root fields spread across files and extended.
-type Widget { id: ID! name: String! }
-type Query { widget(id: ID!): Widget }

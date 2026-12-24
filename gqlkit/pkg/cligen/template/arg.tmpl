@@ -1,0 +1,31 @@
+{{/* Declares the flag of one argument. The dot is the *Arg. */}}
+{{ define "arg/flag" }}
+	{{- if .IsJSON }}
+	{{ .GoName }} := flags.String({{ go .Flag }}, "", {{ go .FlagHelp }})
+	{{- else }}
+	{{ .GoName }} := flags.{{ .FlagFunc }}({{ go .Flag }}, {{ .Zero }}, {{ go .FlagHelp }})
+	{{- end }}
+	{{- if .Required }}
+	_ = cmd.MarkFlagRequired({{ go .Flag }})
+	{{- end }}
+{{- end }}
+
+{{/* Puts the flag's value into request.Variables, when it was given. */}}
+{{ define "arg/value" }}if flags.Changed({{ go .Flag }}) {
+		{{- if .IsJSON }}
+		value, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.ReadJSON({{ go .Flag }}, *{{ .GoName }})
+		if err != nil {
+			return err
+		}
+		request.Variables[{{ go .Name }}] = value
+		{{- else if .Enum }}
+		value, err := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.{{ if .IsList }}Enums{{ else }}Enum{{ end }}({{ go .Flag }}, *{{ .GoName }}{{ range .Enum }}, {{ go . }}{{ end }})
+		if err != nil {
+			return err
+		}
+		request.Variables[{{ go .Name }}] = value
+		{{- else }}
+		request.Variables[{{ go .Name }}] = *{{ .GoName }}
+		{{- end }}
+	}
+{{- end }}

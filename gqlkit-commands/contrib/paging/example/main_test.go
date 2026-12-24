@@ -1,0 +1,57 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"testing"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/fake"
+)
+
+// pages answers a list of total rows, at most most of them a page.
+func pages(total, most int) map[string]func(map[string]any) string {
+	return map[string]func(map[string]any) string{"projects": func(vars map[string]any) string {
+		list, _ := vars["list"].(map[string]any)
+		offset, _ := list["offset"].(float64)
+		rows := []map[string]string{}
+		for i := int(offset); i < total && len(rows) < most; i++ {
+			rows = append(rows, map[string]string{"id": fmt.Sprint(i)})
+		}
+		b, _ := json.Marshal(map[string]any{"data": map[string]any{"projects": map[string]any{"rows": rows, "page": map[string]int{"offset": int(offset), "limit": most, "total": total}}}})
+		return string(b)
+	}}
+}
+
+func TestPaging(t *testing.T) {
+	for _, c := range []struct{ total, most, sent int }{{0, 2, 1}, {1, 2, 1}, {2, 2, 1}, {5, 2, 3}, {3, 1, 3}} {
+		s := fake.New(t, pages(c.total, c.most))
+		r := s.Run(run, false, "", "projects", "list", "--all", "--list-json", `{"search":"x"}`)
+		var got struct{ Rows []struct{ ID string } }
+		if err := json.Unmarshal([]byte(r.Out), &got); err != nil || r.Code != 0 || len(got.Rows) != c.total || len(s.Requests) != c.sent {
+			t.Errorf("%+v: exit %d, %d rows, %d requests: %s", c, r.Code, len(got.Rows), len(s.Requests), r.Err)
+		}
+		for i, row := range got.Rows {
+			if row.ID != fmt.Sprint(i) {
+				t.Errorf("%+v: row %d is %s", c, i, row.ID)
+			}
+		}
+		if list := s.Requests[0].Variables["list"].(map[string]any); list["search"] != "x" || list["limit"] != 2.0 {
+			t.Errorf("%+v: sent %v", c, list)
+		}
+	}
+	s := fake.New(t, pages(5, 2))
+	if r := s.Run(run, false, "", "projects", "list"); r.Code != 0 || len(s.Requests) != 1 || len(s.Requests[0].Variables) != 0 {
+		t.Errorf("one page: exit %d, %v", r.Code, s.Requests)
+	}
+	if r := s.Run(run, false, "", "projects", "list", "--all", "--list-json", `{"limit":1}`); r.Code != 2 || len(s.Requests) != 1 {
+		t.Errorf("--all with a limit: exit %d", r.Code)
+	}
+	if r := s.Run(run, false, "", "projects", "list", "--all", "--dry-run"); r.Code != 0 || len(s.Requests) != 1 {
+		t.Errorf("--all --dry-run: exit %d", r.Code)
+	}
+	// Rows that vanish while the list is read end the command, not the list.
+	s = fake.New(t, map[string]func(map[string]any) string{"projects": fake.Data(`{"projects":{"rows":[],"page":{"offset":0,"limit":2,"total":3}}}`)})
+	if r := s.Run(run, false, "", "projects", "list", "--all"); r.Code != 1 || r.Out != "" {
+		t.Errorf("a list that shrank: exit %d %q", r.Code, r.Out)
+	}
+}

@@ -1,0 +1,11 @@
+type Project {
+  id: ID!
+  name: String!
+}
+
+type Query {
+  "The projects of a workspace."
+  projects(workspaceId: ID!, search: String): [Project!]!
+  "Everything in a project, as text."
+  exportProject(workspaceId: ID!, project: String!): String!
+}

@@ -1,4 +1,0 @@
-extend type Mutation { deleteWidget(id: ID!): Boolean! }
-enum Shade { LIGHT DARK }
-extend enum Shade { MID }
-extend type Query { shades: [Shade!]! }

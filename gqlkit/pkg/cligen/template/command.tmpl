@@ -1,0 +1,65 @@
+{{/* The file of one operation. The dot is the *Operation. */}}
+{{ define "command" }}
+{{- $cobra := import "github.com/spf13/cobra" -}}
+// {{ .GoName }} is the GraphQL that "{{ .Command }}" sends.
+const {{ .GoName }} = {{ go .Query }}
+
+// {{ camel .GoName }} is the command "{{ .Command }}".
+func (c *cli) {{ camel .GoName }}() *{{ $cobra }}.Command {
+	cmd := &{{ $cobra }}.Command{
+		{{ render "command/use" . }}
+		Short: {{ go .Short }},
+		{{- if and .Long (ne .Long .Short) }}
+		Long: {{ go .Long }},
+		{{- end }}
+		{{- with .Example }}
+		Example: {{ go . }},
+		{{- end }}
+	}
+	flags := cmd.Flags()
+	{{ render "command/flags" . }}
+	cmd.RunE = func(cmd *{{ $cobra }}.Command, args []string) error {
+		{{ render "command/run" . }}
+	}
+	return cmd
+}
+{{ end }}
+
+{{/* How the command is called: its last word, and which plain words it takes. */}}
+{{ define "command/use" }}Use: {{ go (last (fields .Command)) }},
+		Args: {{ import "github.com/spf13/cobra" }}.NoArgs,{{ end }}
+
+{{/* Every flag: one per argument, then --dry-run. */}}
+{{ define "command/flags" }}
+	{{- range .Args }}{{ render "arg/flag" . }}{{ end }}
+	{{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.DryRunFlag(flags)
+{{ end }}
+
+{{/* What the command does: fill request, send it, print the answer. */}}
+{{ define "command/run" }}request := {{ import "github.com/ubgo/gqlkit/gqlkit-commands" }}.Request{Document: {{ .GoName }}, Answer: {{ go .AnswerKey }}, Variables: map[string]any{}}
+	{{- range .Args }}
+	{{ render "arg/value" . }}
+	{{- end }}
+	{{ render "command/before" . }}
+	{{ render "command/send" . }}
+	if err != nil {
+		return err
+	}
+	{{ render "command/answer" . }}
+	{{ render "command/print" . }}
+{{ end }}
+
+{{/* Runs when request is complete and nothing is sent yet. */}}
+{{ define "command/before" }}{{ end }}
+
+{{/* Sets data (json.RawMessage) and err. */}}
+{{ define "command/send" }}data, err := c.app.Send(cmd, request){{ end }}
+
+{{/* May change data before it is printed. */}}
+{{ define "command/answer" }}{{ end }}
+
+{{/* Prints data and returns. */}}
+{{ define "command/print" }}return c.app.Print(data){{ end }}
+
+{{/* The GraphQL text itself. */}}
+{{ define "query" }}{{ .Query }}{{ end }}

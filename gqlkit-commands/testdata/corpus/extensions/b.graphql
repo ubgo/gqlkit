@@ -1,3 +1,0 @@
-extend type Widget { color: String }
-extend type Query { widgets: [Widget!]! }
-type Mutation { createWidget(name: String!): Widget! }

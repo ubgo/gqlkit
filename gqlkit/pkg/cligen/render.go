@@ -1,0 +1,289 @@
+package cligen
+
+import (
+	"bytes"
+	"embed"
+	"fmt"
+	"go/format"
+	"maps"
+	"path"
+	"slices"
+	"strconv"
+	"strings"
+	"text/template"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/templater"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/util"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/writer"
+)
+
+//go:embed template/*.tmpl
+var templateFS embed.FS
+
+// NewTemplate is an empty template with the functions of the default ones,
+// for a project's or an extension's blocks:
+//
+//	templater.MustParse(cligen.NewTemplate("acme").ParseGlob("templates/*.tmpl"))
+func NewTemplate(name string) *templater.Template {
+	return templater.NewTemplate(name).Funcs((&renderer{}).funcs())
+}
+
+// renderer runs the templates; imports are those of the file being rendered.
+type renderer struct {
+	templates *template.Template
+	defaults  map[string]bool // the names of the default blocks
+	project   map[string]bool // the names of the project's blocks
+	imports   map[string]string
+}
+
+func (r *renderer) funcs() template.FuncMap {
+	return template.FuncMap{
+		"import": r.importPath,
+		"render": r.render,
+		"blocks": r.blocks,
+		"go":     goLiteral,
+		"camel":  func(s string) string { return strings.ToLower(s[:1]) + s[1:] },
+		"fields": strings.Fields,
+		"last":   func(words []string) string { return words[len(words)-1] },
+	}
+}
+
+// goLiteral is a value as Go source: %#v, and a multi-line text in backquotes.
+func goLiteral(v any) string {
+	if s, ok := v.(string); ok && strings.Contains(s, "\n") && strconv.CanBackquote(strings.ReplaceAll(s, "\n", "")) {
+		return "`" + s + "`"
+	}
+	return fmt.Sprintf("%#v", v)
+}
+
+// importPath imports a package into the file being rendered and returns the
+// name to call it by: the last word of its path ("gqlkit-commands" is
+// commands), with a number behind it when another package has that name.
+func (r *renderer) importPath(p string) string {
+	if name, ok := r.imports[p]; ok {
+		return name
+	}
+	base := path.Base(p)
+	if len(base) > 1 && base[0] == 'v' && strings.Trim(base[1:], "0123456789") == "" {
+		base = path.Base(path.Dir(p))
+	}
+	base = strings.ReplaceAll(base[strings.LastIndex(base, "-")+1:], ".", "")
+	name := base
+	taken := slices.Collect(maps.Values(r.imports))
+	for i := 2; slices.Contains(taken, name); i++ {
+		name = base + strconv.Itoa(i)
+	}
+	r.imports[p] = name
+	return name
+}
+
+// blocks are the names of the defined blocks "<prefix>/<name>", sorted.
+func (r *renderer) blocks(prefix string) []string {
+	var names []string
+	for _, t := range r.templates.Templates() {
+		if strings.HasPrefix(t.Name(), prefix+"/") {
+			names = append(names, t.Name())
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
+// render runs a block for a node (*Graph, *Operation or *Arg). The first of
+// these that is defined is the block:
+//
+//  1. "<block>/<node>": the project's, for this node alone
+//     ("command/deleteProject", "arg/value/deleteProject.id")
+//  2. "<block>@<Annotation>": an extension's, for the nodes it annotates
+//  3. "<block>": the project's, else the default
+//
+// After 2 or 3 come the "<block>+<Annotation>" blocks of the node's
+// annotations, by name; 1 is alone. Two of kind 2 on one node are an error:
+// extensions do not know each other, so the project decides, with 1.
+func (r *renderer) render(block string, node any) (string, error) {
+	name, annotations := "", Annotations(nil)
+	switch n := node.(type) {
+	case *Operation:
+		name, annotations = n.Name, n.Annotations
+	case *Arg:
+		name, annotations = n.Op.Name+"."+n.Name, n.Annotations
+	}
+	if own := block + "/" + name; r.project[own] && !r.defaults[own] {
+		return r.execute(own, node)
+	}
+	run, added := []string(nil), []string(nil)
+	for _, a := range slices.Sorted(maps.Keys(annotations)) {
+		if r.templates.Lookup(block+"@"+a) != nil {
+			run = append(run, block+"@"+a)
+		}
+		if r.templates.Lookup(block+"+"+a) != nil {
+			added = append(added, block+"+"+a)
+		}
+	}
+	if len(run) > 1 {
+		return "", fmt.Errorf("%s: both %s: define %q in a template of your own to say what happens", name, strings.Join(run, " and "), block+"/"+name)
+	}
+	if len(run) == 0 {
+		run = []string{block}
+	}
+	var out strings.Builder
+	for _, b := range append(run, added...) {
+		text, err := r.execute(b, node)
+		if err != nil {
+			return "", err
+		}
+		out.WriteString(text)
+	}
+	return out.String(), nil
+}
+
+func (r *renderer) execute(block string, node any) (string, error) {
+	var b bytes.Buffer
+	err := r.templates.ExecuteTemplate(&b, block, node)
+	return b.String(), err
+}
+
+// file renders one block as a whole Go file; no text, no file.
+func (r *renderer) file(files Files, name, block string, g *Graph, node any) error {
+	r.imports = map[string]string{}
+	body, err := r.render(block, node)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(body) == "" {
+		return nil
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%spackage %s\n\nimport (\n", writer.GeneratedHeader, g.Package)
+	for _, p := range slices.Sorted(maps.Keys(r.imports)) {
+		if alias := r.imports[p]; alias != path.Base(p) {
+			b.WriteString(alias + " ")
+		}
+		fmt.Fprintf(&b, "%q\n", p)
+	}
+	b.WriteString(")\n\n" + body)
+	src, err := format.Source([]byte(b.String()))
+	if err != nil {
+		return fmt.Errorf("%s: block %q renders no valid Go: %w", name, block, err)
+	}
+	files[name] = src
+	return nil
+}
+
+// load puts the templates together: the default ones, the extensions', then
+// the project's, so a later block of the same name wins.
+func (g *generator) load() (*renderer, error) {
+	base, err := NewTemplate("cligen").ParseFS(templateFS, "template/*.tmpl")
+	if err != nil {
+		return nil, err
+	}
+	r := &renderer{templates: base.Template, defaults: map[string]bool{}, project: map[string]bool{}}
+	for _, b := range defined(base) {
+		r.defaults[b.Name()] = true
+	}
+	extension := map[string]bool{}
+	for _, t := range g.extensions {
+		base.Funcs(t.FuncMap)
+		for _, b := range defined(t) {
+			if extension[b.Name()] {
+				return nil, fmt.Errorf("two extensions define the block %q", b.Name())
+			}
+			extension[b.Name()] = true
+			if _, err := base.AddParseTree(b.Name(), b.Tree); err != nil {
+				return nil, err
+			}
+		}
+	}
+	for _, t := range g.templates {
+		base.Funcs(t.FuncMap)
+		for _, b := range defined(t) {
+			r.project[b.Name()] = true
+			if _, err := base.AddParseTree(b.Name(), b.Tree); err != nil {
+				return nil, err
+			}
+		}
+	}
+	base.Funcs(r.funcs())
+	return r, nil
+}
+
+// defined are the blocks a template defines, without the file they are in.
+func defined(t *templater.Template) []*template.Template {
+	return slices.DeleteFunc(t.Templates(), func(b *template.Template) bool {
+		return b.Tree == nil || b.Name() == t.Name() || strings.HasSuffix(b.Name(), ".tmpl")
+	})
+}
+
+// render is the innermost Generator: the templates.
+func (g *generator) render(graph *Graph) (Files, error) {
+	r, err := g.load()
+	if err != nil {
+		return nil, err
+	}
+	if err := graph.check(); err != nil {
+		return nil, err
+	}
+	if err := r.checkBlocks(graph); err != nil {
+		return nil, err
+	}
+	files := Files{}
+	for _, op := range graph.Operations {
+		if op.Query, err = r.render("query", op); err != nil {
+			return nil, err
+		}
+		if err := op.checkQuery(); err != nil {
+			return nil, err
+		}
+		if err := r.file(files, op.Kind+"_"+util.ToSnakeCase(op.Name)+"_gen.go", "command", graph, op); err != nil {
+			return nil, err
+		}
+	}
+	if err := r.file(files, "root_gen.go", "root", graph, graph); err != nil {
+		return nil, err
+	}
+	for _, block := range r.blocks("file") {
+		if err := r.file(files, strings.TrimPrefix(block, "file/")+"_gen.go", block, graph, graph); err != nil {
+			return nil, err
+		}
+	}
+	return files, nil
+}
+
+// checkBlocks refuses what would be ignored in silence: an annotation no
+// template reads (its extension was not added), and a block of the project's
+// for an operation or argument the graph does not have.
+func (r *renderer) checkBlocks(g *Graph) error {
+	var text strings.Builder
+	for _, t := range r.templates.Templates() {
+		if t.Tree != nil {
+			text.WriteString("\n" + t.Name() + " " + t.Root.String())
+		}
+	}
+	nodes := map[string]bool{}
+	add := func(node string, annotations Annotations) error {
+		nodes[node] = true
+		for name := range annotations {
+			if !strings.Contains(text.String(), name) {
+				return fmt.Errorf("%s has the annotation %s, and no template reads it: add its extension", node, name)
+			}
+		}
+		return nil
+	}
+	for _, op := range g.Operations {
+		if err := add(op.Name, op.Annotations); err != nil {
+			return err
+		}
+		for _, a := range op.Args {
+			if err := add(op.Name+"."+a.Name, a.Annotations); err != nil {
+				return err
+			}
+		}
+	}
+	for name := range r.project {
+		i := strings.LastIndex(name, "/")
+		if i > 0 && r.defaults[name[:i]] && !r.defaults[name] && !strings.ContainsAny(name[i:], "@+") && !nodes[name[i+1:]] {
+			return fmt.Errorf("the block %q is for %q, which the graph does not have", name, name[i+1:])
+		}
+	}
+	return nil
+}

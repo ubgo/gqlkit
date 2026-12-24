@@ -1,8 +1,0 @@
-# Names that collide once in kebab case.
-type User { id: ID! user_id: ID userId: ID }
-input UserInput { user_id: ID first_name: String firstName: String }
-type Query {
-  user(user_id: ID, userId: ID, USER_ID: ID): User
-  user_list(first_name: String, firstName: String): [User!]!
-}
-type Mutation { createUser(input: UserInput!, user_id: ID, userId: ID): User! }

@@ -1,4 +1,0 @@
-type Note { id: ID! title: String! body: String! createdAt: Time! }
-scalar Time
-type Query { notes(limit: Int): [Note!]! note(id: ID!): Note! }
-type Mutation { createNote(title: String!, body: String!): Note! deleteNote(id: ID!): Boolean! }

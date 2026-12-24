@@ -1,5 +1,0 @@
-# Subscriptions are skipped with a note.
-type Message { id: ID! text: String! }
-type Query { messages: [Message!]! }
-type Mutation { sendMessage(text: String!): Message! }
-type Subscription { messageAdded: Message! messageRemoved(id: ID!): ID! }

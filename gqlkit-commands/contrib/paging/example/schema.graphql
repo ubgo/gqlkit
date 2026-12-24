@@ -1,0 +1,28 @@
+input ListQuery {
+  offset: Int
+  limit: Int
+  search: String
+}
+
+type Project {
+  id: ID!
+}
+
+type PageInfo {
+  offset: Int!
+  limit: Int!
+  total: Int!
+}
+
+type ProjectPage {
+  rows: [Project!]!
+  page: PageInfo!
+}
+
+type Query {
+  "The projects, a page at a time."
+  projects(
+    "Which page, and what to search"
+    list: ListQuery
+  ): ProjectPage!
+}

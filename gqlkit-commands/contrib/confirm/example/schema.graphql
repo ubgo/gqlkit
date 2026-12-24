@@ -1,0 +1,10 @@
+type Query {
+  ping: String!
+}
+
+type Mutation {
+  "Delete a project."
+  deleteProject(id: ID!): Boolean!
+  "Move a project to another workspace."
+  moveProject(id: ID!, to: String, drop: Boolean): Boolean!
+}

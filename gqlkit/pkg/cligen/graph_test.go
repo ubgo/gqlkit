@@ -1,0 +1,78 @@
+package cligen
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/ubgo/gqlkit/gqlkit/pkg/schemagql"
+)
+
+func graphOf(t *testing.T, sdl string) *Graph {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "schema.graphql")
+	if err := os.WriteFile(file, []byte(sdl), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	schema, err := schemagql.GetSchema([]string{file})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newGraph(schema, "p")
+}
+
+func TestCommandNames(t *testing.T) {
+	g := graphOf(t, `
+type Box { id: ID! }
+type Query { ping: String! viewer: Box box(id: ID!): Box boxes: [Box!]! openBox: Box category(id: ID!): Box }
+type Mutation { ping: String! createBox: Box deleteOldBoxes: Int archiveCategory: Box }`)
+	want := map[string]string{
+		"ping": "ping", "viewer": "viewer", "box": "boxes get", "boxes": "boxes list", "openBox": "open-boxes get", "category": "categories get",
+		"createBox": "boxes create", "deleteOldBoxes": "old-boxes delete", "archiveCategory": "categories archive",
+	}
+	for _, op := range g.Operations {
+		if op.Command != want[op.Name] {
+			t.Errorf("%s: %q, want %q", op.Name, op.Command, want[op.Name])
+		}
+	}
+}
+
+// TestDefaultFields: the scalars; where there are none, the objects' own; a
+// type that only holds itself, and a union, still give a valid query.
+func TestDefaultFields(t *testing.T) {
+	g := graphOf(t, `
+type Box { id: ID! made(zone: String!): String lid: Lid }
+type Lid { box: Box }
+type Loop { loop: Loop }
+type Deep { a: Loop b: Lid }
+union Any = Box | Lid
+type Query { count: Int box: Box lid: Lid loop: Loop deep: Deep any: Any }`)
+	want := map[string]string{"count": "", "box": "id", "lid": "box { id }", "loop": "loop { __typename }", "deep": "a { loop { __typename } } b { box { id } }", "any": "__typename"}
+	for _, op := range g.Operations {
+		if got := defaultFields(g.Schema, op.field.Type, nil); got != want[op.Name] {
+			t.Errorf("%s: %q, want %q", op.Name, got, want[op.Name])
+		}
+		if _, err := op.parse(); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+func TestArgTypes(t *testing.T) {
+	g := graphOf(t, `
+scalar Time scalar JSON scalar Money
+enum Kind { A B }
+input In { x: Int }
+type Query { f(a: String b: ID! c: Int = 3 d: Float! = 1.5 e: Boolean g: Kind h: [Kind!] i: [Int!]! j: In k: [In!] l: JSON m: Time n: Money o: [[Int]] p: [Money]): Int }`)
+	want := map[string]string{"a": "string", "b": "string", "c": "int", "d": "float64", "e": "bool", "g": "string", "h": "[]string", "i": "[]int",
+		"j": GoJSON, "k": GoJSON, "l": GoJSON, "m": "string", "n": "string", "o": GoJSON, "p": "[]string"}
+	for _, a := range g.Op("f").Args {
+		required := a.Name == "b" || a.Name == "i"
+		if a.GoType != want[a.Name] || a.Required != required {
+			t.Errorf("%s: %s, required %v", a.Name, a.GoType, a.Required)
+		}
+	}
+	if a := g.Op("f").Arg("j"); a.Flag != "j-json" {
+		t.Errorf("--%s", a.Flag)
+	}
+}
