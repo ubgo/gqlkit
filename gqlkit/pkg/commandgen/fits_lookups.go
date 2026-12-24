@@ -121,8 +121,6 @@ func textFits(l *commandspec.List, a *commandspec.Arg, _ string, v *jqValue) boo
 // variable is: a text as its flag's, true or false only as a Boolean, and a
 // number not as a time, a Boolean or an enum.
 func dataFits(l *commandspec.List, a *commandspec.Arg, typ string, v *jqValue) bool {
-	b := *a
-	b.Bool, b.Invert = nil, nil
 	builtin := slices.Contains(builtinScalars, typ)
 	switch {
 	case v.Kind == kindObject:
@@ -132,7 +130,7 @@ func dataFits(l *commandspec.List, a *commandspec.Arg, typ string, v *jqValue) b
 	case a.Kind == commandspec.ArgJSON:
 		return !builtin || v.Kind != kindBool || typ == "Boolean"
 	case len(v.Enum) > 0:
-		return slices.ContainsFunc(v.Enum, func(s string) bool { return commandspec.TextFits(l, &b, s) })
+		return slices.ContainsFunc(v.Enum, func(s string) bool { return commandspec.TextFits(l, a, s) })
 	case v.Kind == kindBool:
 		return a.Kind == commandspec.ArgBool || a.Kind == commandspec.ArgString && !builtin
 	case v.Kind == kindNumber:

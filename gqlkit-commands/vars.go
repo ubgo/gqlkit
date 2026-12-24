@@ -306,7 +306,7 @@ func (sc *valueScope) filledValue(g *gathered, a *commandspec.Arg) (any, bool, e
 		}
 		// A list's items follow the rules of its own flag; a list of JSON
 		// is given whole.
-		return sc.admitted(a, inValue{way: way, words: words, items: a.PlainList(), label: sc.labelOf(a)})
+		return sc.admitted(a.AsValue(), inValue{way: way, words: words, items: a.PlainList(), label: sc.labelOf(a)})
 	case a.Source != nil && a.Source.Resolve != "":
 		key := a.Source.Resolve
 		x, err := sc.resolve(key)

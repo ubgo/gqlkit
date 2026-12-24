@@ -390,9 +390,8 @@ func TextFits(l *List, a *Arg, text string) bool { return (&checker{list: l}).va
 // Default) can not fill a ("" when it can): it is read as the argument's
 // flag would be, but is the value itself, never a file's name or "-".
 func (ck *checker) valueText(a *Arg, s string) string {
+	a = a.AsValue()
 	switch {
-	case a.Bool != nil || a.Invert != nil:
-		return ck.word(&Arg{Kind: ArgBool}, s)
 	case a.Kind == ArgJSON || a.Kind == ArgObject:
 		var v any
 		if json.Unmarshal([]byte(s), &v) != nil {
@@ -417,6 +416,18 @@ func (ck *checker) valueText(a *Arg, s string) string {
 		}
 	}
 	return ""
+}
+
+// AsValue is the argument as what fills it is read: a switch's own flag
+// says true or false for two texts (Bool) or for the opposite (Invert), a
+// value and a lookup give what the argument itself takes.
+func (a *Arg) AsValue() *Arg {
+	if a.Bool == nil && a.Invert == nil {
+		return a
+	}
+	b := *a
+	b.Bool, b.Invert = nil, nil
+	return &b
 }
 
 // PlainList reports whether an argument is a list whose items are words,
