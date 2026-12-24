@@ -17,6 +17,8 @@ type Query {
   things: [Thing!]
   names: [String!]!
   text: String
+  raw: JSON
+  hard: JSON!
   grid: [[Int!]!]!
   put(j: JSON!): Int!
   may(j: JSON): Int!
@@ -24,7 +26,7 @@ type Query {
 `
 
 // TestWhatNullMeans: null is "no such thing" only for one object, an answer for
-// a list that may be null, and refused for JSON the API needs. Rows that are
+// a list or JSON that may be null, and refused for JSON the API needs. Rows that are
 // lists make no table on a terminal.
 func TestWhatNullMeans(t *testing.T) {
 	t.Parallel()
@@ -36,7 +38,7 @@ func TestWhatNullMeans(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	marks := []string{"Nullable: true", "NullList: true", ".NotNull()", "Terminal: "}
+	marks := []string{"Nullable: true", "NullAnswer: true", ".NotNull()", "Terminal: "}
 	// The commands without a group are in one file, each a request and a function.
 	parts := map[string]string{}
 	for _, part := range strings.Split(string(res.Files["root_gen.go"]), " is the request of `acme ")[1:] {
@@ -44,7 +46,7 @@ func TestWhatNullMeans(t *testing.T) {
 		parts[name] = strings.Join(strings.Fields(part), " ")
 	}
 	for name, want := range map[string]string{
-		"one": marks[0], "things": marks[1] + marks[3], "names": marks[3], "text": "", "grid": "", "put": marks[2], "may": "",
+		"one": marks[0], "things": marks[1] + marks[3], "names": marks[3], "text": "", "raw": marks[1], "hard": "", "grid": "", "put": marks[2], "may": "",
 	} {
 		text, ok := parts[name]
 		if !ok {

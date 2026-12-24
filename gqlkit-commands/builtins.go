@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 	"github.com/vektah/gqlparser/v2/parser"
@@ -30,6 +31,12 @@ func (a *App) apiCommand() *cobra.Command {
 	addOwn(cmd, &file, file.name, "", "a file with the document, or - for stdin")
 	cmd.Flags().StringArrayVar(&vars, "var", nil, "NAME=VALUE: text for a String or ID variable, else JSON when it is some (repeat it)")
 	addOwn(cmd, &secret, secret.name, "", "the NAME of a variable whose value is read from stdin")
+	// The app may have named one of the runner's flags as one of these.
+	for key := range ownDocs {
+		if name, short := a.nameOn(cmd, key); name != "" && cmd.Flags().Lookup(name) != nil {
+			a.Rename(cmd, key, commandspec.ClashPrefix+name+","+short)
+		}
+	}
 	a.Output(cmd, OutputSpec{Secrets: len(a.set.Secrets) > 0, Formats: []Format{JSON, Table(), YAML}})
 	a.DryRun(cmd)
 	a.Run(cmd, func(c *Ctx, _ []string) error {

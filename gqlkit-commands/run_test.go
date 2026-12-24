@@ -30,6 +30,7 @@ func TestExitCodes(t *testing.T) {
 		status int
 		exit   int
 		code   string
+		says   string
 	}{
 		"the app's code":       {body: failed("WIDGET_LOCKED"), exit: 70, code: "WIDGET_LOCKED"},
 		"a prefix":             {body: failed("AUTH_EXPIRED"), exit: 3, code: "AUTH_EXPIRED"},
@@ -48,12 +49,13 @@ func TestExitCodes(t *testing.T) {
 		"another field":        {body: data("gadget", `{}`), exit: 1, code: "api_error"},
 		"partial":              {body: `{"data":{"widget":` + widgetJSON + `},"errors":[{"message":"no owner"}]}`, exit: 11, code: "partial"},
 		"partial, HTTP 500":    {body: `{"data":{"widget":` + widgetJSON + `},"errors":[{"message":"no owner"}]}`, status: 500, exit: 11, code: "partial"},
+		"no message":           {body: `{"errors":[{"message":""}]}`, exit: 1, code: "api_error", says: "the server gave an error without a message"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			s := &session{t: t, status: c.status, answer: func(asked) string { return c.body }}
 			code := s.run("widget", "get", "w1", "--workspace", "w")
-			if e := s.failure(); code != c.exit || e.Code != c.code {
+			if e := s.failure(); code != c.exit || e.Code != c.code || !strings.Contains(e.Message, c.says) {
 				t.Errorf("exit %d: %s; want %d %s", code, s.stderr.String(), c.exit, c.code)
 			}
 			if printed := s.stdout.Len() > 0; printed != (c.exit == 11) {
@@ -391,6 +393,10 @@ func TestStdoutThatFails(t *testing.T) {
 		}}
 		if code := s.run("run", "--", "x"); code != want {
 			t.Errorf("%v, dropped: exit %d %s", err, code, s.stderr.String())
+		}
+		s = &session{t: t, stdoutTo: failingWriter{err}}
+		if code := s.run("widget", "get", "w1", "--dry-run"); code != want || want != 0 && !strings.Contains(s.stderr.String(), "no request was sent") {
+			t.Errorf("%v, dry run: exit %d %s", err, code, s.stderr.String())
 		}
 	}
 }

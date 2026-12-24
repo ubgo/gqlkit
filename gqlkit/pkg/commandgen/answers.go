@@ -151,11 +151,11 @@ func (p *plan) nullable(c *commandspec.Command) bool {
 	return !t.NonNull && t.Elem == nil && c.Kind == commandspec.KindQuery && c.Selection != ""
 }
 
-// nullList is whether a command's answer is a list that may be null. Its Go type
-// does not say so, as a pointer does for any other answer.
-func (p *plan) nullList(c *commandspec.Command) bool {
+// nullAnswer is whether a command's answer is a list or any JSON that may be
+// null. Their Go types do not say so, as a pointer does for any other answer.
+func (p *plan) nullAnswer(c *commandspec.Command) bool {
 	t := p.g.ops[c].Field.Type
-	return !t.NonNull && t.Elem != nil
+	return !t.NonNull && (t.Elem != nil || p.results[c] == "json.RawMessage")
 }
 
 func boolInt(b bool) int {

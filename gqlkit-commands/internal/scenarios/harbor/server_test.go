@@ -98,6 +98,8 @@ func Resolve(c *harness.Call) any {
 		return vessel(id, 1)
 	case "moveVessel", "assignCaptain":
 		return vessel(fake.Str(c.Args, "vesselId"), 1)
+	case "oldSearch":
+		return []any{Door, Bridge}
 	case "scrapVessels":
 		ids, _ := c.Args["ids"].([]any)
 		return many(len(ids), func(i int) harness.Obj { return vessel(fmt.Sprint(ids[i-1]), i) })

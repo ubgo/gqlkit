@@ -264,6 +264,14 @@ func checkColumns(columns []commandspec.Column) []error {
 func checkFormat(name string, f *commandspec.Format) []error {
 	var errs []error
 	bad := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
+	for _, x := range []struct{ what, value, kind string }{
+		{"Style", f.Style, commandspec.FormatKeyValue}, {"Key", f.Key, commandspec.FormatKeyValue}, {"Value", f.Value, commandspec.FormatKeyValue},
+		{"Text", f.Text, commandspec.FormatTemplate}, {"Code", f.Code, commandspec.FormatGo},
+	} {
+		if x.value != "" && x.kind != f.Kind {
+			bad("Output.Define[%q].%s is for the kind %s, and this one's is %q", name, x.what, x.kind, f.Kind)
+		}
+	}
 	switch f.Kind {
 	case commandspec.FormatKeyValue:
 		setDefault(&f.Style, commandspec.KVDotenv)

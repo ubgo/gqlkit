@@ -41,6 +41,15 @@ func misfit(v any, t reflect.Type, at string) string {
 	return misfitKind(v, t, at, wrong)
 }
 
+// misfitAnswer is misfit of a whole answer. JSON of any shape may be null inside
+// a list; where the answer itself may be, Operation.NullAnswer says so.
+func misfitAnswer(v any, t reflect.Type) string {
+	if v == nil && t == rawType {
+		return "data is null, and must not be"
+	}
+	return misfit(v, t, "data")
+}
+
 // misfitKind is misfit of a value that is there, by the kind of its Go type.
 func misfitKind(v any, t reflect.Type, at string, wrong func(kind string) string) string {
 	switch t.Kind() {
@@ -91,6 +100,8 @@ func misfitField(o *output.Object, t reflect.Type, at string) string {
 			continue
 		case !has:
 			return at + " has no field " + name
+		case x == nil && f.Type == rawType:
+			return at + "." + name + " is null, and must not be"
 		}
 		if why := misfit(x, f.Type, at+"."+name); why != "" {
 			return why
@@ -118,7 +129,7 @@ func kindOf(v any) string {
 // readInto is a decoded answer as its Go type, its secret fields sealed with
 // whether they may be shown.
 func readInto[R any](v any, secrets []SecretField, show bool) (out R, err error) {
-	if why := misfit(v, reflect.TypeFor[R](), "data"); why != "" {
+	if why := misfitAnswer(v, reflect.TypeFor[R]()); why != "" {
 		return out, wrongAnswer(why)
 	}
 	for _, f := range secrets {

@@ -27,7 +27,12 @@ type Error struct {
 	own bool
 }
 
-func (e *Error) Error() string { return e.Message }
+func (e *Error) Error() string {
+	if e == nil {
+		return "" // an app's `var e *Error; return e`, which is no error
+	}
+	return e.Message
+}
 
 // Exit is an error that ends the program with an exit code: one every app has
 // (ExitNotFound with CodeNotFound) or one of the app's own, 64 to 113. The
@@ -83,7 +88,11 @@ func (r *run) finish(err error) int {
 		return ExitOK // the reader of stdout has what it wanted (| head)
 	}
 	if failed := r.out.failed.Load(); failed != nil && r.ctx.Err() == nil {
-		err = &Error{Code: CodeOutputFailed, Message: "the output could not be written: " + (*failed).Error(), Exit: ExitOutputFailed}
+		text := "the output could not be written: " + (*failed).Error()
+		if r.dry {
+			text += "; no request was sent"
+		}
+		err = &Error{Code: CodeOutputFailed, Message: text, Exit: ExitOutputFailed}
 	}
 	e := r.asError(err)
 	if e == nil {

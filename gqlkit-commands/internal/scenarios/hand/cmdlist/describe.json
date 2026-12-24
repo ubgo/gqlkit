@@ -1,0 +1,2834 @@
+{
+  "app": "hand",
+  "summary": "Projects and services of a small cloud",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "json",
+      "flag": "json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "key": "jq",
+      "flag": "jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "show-secrets",
+      "flag": "show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "key": "no-headers",
+      "flag": "no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "alert",
+      "summary": "Commands for alert"
+    },
+    {
+      "name": "backup",
+      "summary": "Commands for backup",
+      "runs": "backup list"
+    },
+    {
+      "name": "certificate",
+      "summary": "Commands for certificate"
+    },
+    {
+      "name": "config",
+      "summary": "Commands for config"
+    },
+    {
+      "name": "deploy",
+      "summary": "Commands for deploy",
+      "runs": "deploy list"
+    },
+    {
+      "name": "incident",
+      "summary": "Commands for incident",
+      "runs": "incident list"
+    },
+    {
+      "name": "log",
+      "summary": "Commands for log"
+    },
+    {
+      "name": "note",
+      "summary": "Commands for note"
+    },
+    {
+      "name": "port",
+      "summary": "Commands for port"
+    },
+    {
+      "name": "project",
+      "summary": "Commands for project"
+    },
+    {
+      "name": "service",
+      "summary": "Commands for service",
+      "runs": "service list"
+    },
+    {
+      "name": "team",
+      "summary": "Commands for team",
+      "runs": "team list"
+    },
+    {
+      "name": "user",
+      "summary": "Commands for user",
+      "runs": "user list"
+    },
+    {
+      "name": "variable",
+      "summary": "Commands for variable",
+      "runs": "variable list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "activity",
+      "kind": "query",
+      "operation": "activity",
+      "summary": "List activity results",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "last",
+          "arg": "last",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 10)",
+          "default": 10
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[Activity!]!"
+    },
+    {
+      "name": "alert ack",
+      "kind": "mutation",
+      "operation": "ackAlerts",
+      "summary": "Ack alerts",
+      "positional": [
+        {
+          "word": "IDS",
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "kind": "string",
+          "doc": "(required: the words IDS or this flag, repeated)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "TITLE",
+          "SINCE"
+        ]
+      },
+      "returns": "[Alert!]!"
+    },
+    {
+      "name": "archive-project",
+      "kind": "mutation",
+      "operation": "archiveProject",
+      "summary": "Archive a project",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "restore",
+          "arg": "archived",
+          "type": "Boolean!",
+          "kind": "bool",
+          "doc": "sends the opposite of archived (default false)",
+          "sends": {
+            "true": false,
+            "false": true
+          },
+          "default": false
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "backup list",
+      "kind": "query",
+      "operation": "backups",
+      "summary": "List backups",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "SIZE",
+          "AT",
+          "KEPT"
+        ]
+      },
+      "returns": "[Backup!]"
+    },
+    {
+      "name": "backup restore",
+      "kind": "mutation",
+      "operation": "restoreBackup",
+      "summary": "Restore a backup",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "dry-run",
+          "arg": "dryRun",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "(default false)",
+          "default": false
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "cli-dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "certificate set",
+      "kind": "mutation",
+      "operation": "setCertificate",
+      "summary": "Set a certificate",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "tls-json",
+          "arg": "tls",
+          "type": "TLSInput!",
+          "kind": "object",
+          "doc": "the whole TLSInput: JSON, @file or - for stdin",
+          "secret": true
+        },
+        {
+          "flag": "cert",
+          "arg": "tls.cert",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) a file, or - for stdin",
+          "required": true,
+          "file": true
+        },
+        {
+          "flag": "key-stdin",
+          "arg": "tls.key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "secret": true,
+          "required": true
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "close-incident",
+      "kind": "mutation",
+      "operation": "closeIncident",
+      "summary": "Close an incident",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "at",
+          "arg": "at",
+          "type": "Time",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "config upload",
+      "kind": "mutation",
+      "operation": "uploadConfig",
+      "summary": "Upload a config",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "path",
+          "arg": "path",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "file",
+          "short": "f",
+          "arg": "content",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) a file, or - for stdin",
+          "required": true,
+          "file": true
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "deploy list",
+      "kind": "query",
+      "operation": "deploys",
+      "summary": "List deploys",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "service",
+          "arg": "service",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "since",
+          "arg": "since",
+          "type": "Time",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d) (from the app when left out)"
+        },
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int!",
+          "kind": "int",
+          "doc": "(default 5)",
+          "default": 5
+        }
+      ],
+      "filled": [
+        "projectId",
+        "since"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "VERSION",
+          "AT",
+          "TOOK",
+          "OK",
+          "LOG BYTES"
+        ]
+      },
+      "returns": "[Deploy!]!"
+    },
+    {
+      "name": "deploy rollback",
+      "kind": "mutation",
+      "operation": "rollback",
+      "summary": "Run the rollback mutation",
+      "positional": [
+        {
+          "word": "DEPLOY_ID",
+          "flag": "deploy-id",
+          "arg": "deployId",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "deploy-id",
+          "arg": "deployId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word DEPLOY_ID or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "confirm": {
+        "message": "Roll back {deployId}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "VERSION",
+          "AT",
+          "TOOK",
+          "OK",
+          "LOG BYTES"
+        ]
+      },
+      "returns": "Deploy"
+    },
+    {
+      "name": "find",
+      "kind": "query",
+      "operation": "find",
+      "summary": "List find results",
+      "positional": [
+        {
+          "word": "TEXT",
+          "flag": "text",
+          "arg": "text",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "text",
+          "arg": "text",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word TEXT or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[Target]"
+    },
+    {
+      "name": "health",
+      "kind": "query",
+      "operation": "healthMatrix",
+      "summary": "List health matrix results",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "[[Health!]!]!"
+    },
+    {
+      "name": "incident list",
+      "kind": "query",
+      "operation": "incidents",
+      "summary": "List incidents",
+      "flags": [
+        {
+          "flag": "open",
+          "arg": "open",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "TITLE",
+          "SEVERITY",
+          "OPENED",
+          "CLOSED"
+        ]
+      },
+      "returns": "[Incident!]!"
+    },
+    {
+      "name": "invite",
+      "kind": "mutation",
+      "operation": "invite",
+      "summary": "Run the invite mutation",
+      "flags": [
+        {
+          "flag": "login",
+          "arg": "login",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "role",
+          "arg": "role",
+          "type": "Role!",
+          "kind": "enum",
+          "doc": "one of owner|admin|member|guest (default guest)",
+          "choices": [
+            "owner",
+            "admin",
+            "member",
+            "guest"
+          ],
+          "default": "guest"
+        },
+        {
+          "flag": "team",
+          "arg": "team",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "latest",
+      "kind": "query",
+      "operation": "latest",
+      "summary": "Get a latest",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Activity"
+    },
+    {
+      "name": "log list",
+      "kind": "query",
+      "operation": "logs",
+      "summary": "List logs",
+      "positional": [
+        {
+          "word": "SERVICE",
+          "flag": "service",
+          "arg": "service",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "service",
+          "arg": "service",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word SERVICE or this flag)"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        },
+        {
+          "flag": "grep",
+          "arg": "grep",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "AT",
+          "LINE",
+          "LEVEL"
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "items": "lines",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "LogPage!"
+    },
+    {
+      "name": "logout",
+      "kind": "mutation",
+      "operation": "logout",
+      "summary": "Run the logout mutation",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "note add",
+      "kind": "mutation",
+      "operation": "addNote",
+      "summary": "Add a note",
+      "flags": [
+        {
+          "flag": "incident-id",
+          "arg": "incidentId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "body",
+          "arg": "body",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "BODY",
+          "AT"
+        ]
+      },
+      "returns": "Note!"
+    },
+    {
+      "name": "now",
+      "kind": "query",
+      "operation": "now",
+      "summary": "Run the now query",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Time!"
+    },
+    {
+      "name": "port set",
+      "kind": "mutation",
+      "operation": "setPorts",
+      "summary": "Set ports",
+      "flags": [
+        {
+          "flag": "service",
+          "arg": "service",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "ports",
+          "arg": "ports",
+          "type": "[PortInput!]!",
+          "kind": "object",
+          "doc": "(required) a PortInput (must hold container): JSON, @file or - for stdin (repeat it)",
+          "required": true,
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Open {ports}?",
+        "asks": "sometimes"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "project create",
+      "kind": "mutation",
+      "operation": "createProject",
+      "summary": "Create a project",
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "team",
+          "arg": "team",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "labels",
+          "arg": "labels",
+          "type": "Labels",
+          "kind": "json",
+          "doc": "JSON, @file or - for stdin"
+        },
+        {
+          "flag": "budget",
+          "arg": "budget",
+          "type": "Money",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "SLUG",
+          "NAME",
+          "LABELS",
+          "ARCHIVED",
+          "CREATED",
+          "BUDGET"
+        ]
+      },
+      "returns": "Project!"
+    },
+    {
+      "name": "project delete",
+      "kind": "mutation",
+      "operation": "deleteProject",
+      "summary": "Delete a project",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "purge",
+          "arg": "purge",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "(default false)",
+          "default": false
+        },
+        {
+          "flag": "keep-backups-days",
+          "arg": "keepBackupsDays",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 7)",
+          "default": 7
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete {id}, keep backups {keepBackupsDays} days?",
+        "asks": "sometimes"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "project find",
+      "kind": "query",
+      "operation": "projectBySlug",
+      "summary": "Get a project by slug",
+      "positional": [
+        {
+          "word": "SLUG",
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word SLUG or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "SLUG",
+          "NAME",
+          "LABELS",
+          "ARCHIVED",
+          "CREATED",
+          "BUDGET"
+        ]
+      },
+      "returns": "Project"
+    },
+    {
+      "name": "project free",
+      "kind": "query",
+      "operation": "isFree",
+      "summary": "Run the is free query",
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "project get",
+      "kind": "query",
+      "operation": "project",
+      "summary": "Get a project",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "SLUG",
+          "NAME",
+          "LABELS",
+          "ARCHIVED",
+          "CREATED",
+          "BUDGET"
+        ]
+      },
+      "returns": "Project"
+    },
+    {
+      "name": "project list",
+      "kind": "query",
+      "operation": "projects",
+      "summary": "List projects",
+      "positional": [
+        {
+          "word": "TEAM_SLUG",
+          "flag": "team-slug",
+          "arg": "teamSlug",
+          "type": "String"
+        }
+      ],
+      "flags": [
+        {
+          "flag": "team-slug",
+          "arg": "teamSlug",
+          "type": "String",
+          "kind": "string",
+          "doc": "(the word TEAM_SLUG or this flag)"
+        },
+        {
+          "flag": "archived",
+          "arg": "archived",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "(default false)",
+          "default": false
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "SLUG",
+          "NAME",
+          "LABELS",
+          "ARCHIVED",
+          "CREATED",
+          "BUDGET"
+        ]
+      },
+      "returns": "[Project!]!"
+    },
+    {
+      "name": "project result",
+      "kind": "query",
+      "operation": "projectResult",
+      "summary": "Get a project result",
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "ProjectResult!"
+    },
+    {
+      "name": "quota",
+      "kind": "query",
+      "operation": "quota",
+      "summary": "Run the quota query",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Money"
+    },
+    {
+      "name": "rename-project",
+      "kind": "mutation",
+      "operation": "renameProject",
+      "summary": "Rename a project",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "service create",
+      "kind": "mutation",
+      "operation": "createService",
+      "summary": "Create a service",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "spec-json",
+          "arg": "spec",
+          "type": "ServiceSpec!",
+          "kind": "object",
+          "doc": "the whole ServiceSpec: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "name",
+          "arg": "spec.name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "env",
+          "arg": "spec.env",
+          "type": "Env!",
+          "kind": "enum",
+          "doc": "(required) one of DEV|STAG|PROD",
+          "required": true,
+          "choices": [
+            "DEV",
+            "STAG",
+            "PROD"
+          ]
+        },
+        {
+          "flag": "image",
+          "arg": "spec.image",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "replicas",
+          "arg": "spec.replicas",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 1)",
+          "default": 1
+        },
+        {
+          "flag": "ports",
+          "arg": "spec.ports",
+          "type": "[PortInput!]",
+          "kind": "object",
+          "doc": "a PortInput (must hold container): JSON, @file or - for stdin (repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "health-check-json",
+          "arg": "spec.healthCheck",
+          "type": "HealthCheck",
+          "kind": "object",
+          "doc": "the whole HealthCheck: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "health-check-path",
+          "arg": "spec.healthCheck.path",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required with another field of healthCheck)"
+        },
+        {
+          "flag": "health-check-interval",
+          "arg": "spec.healthCheck.interval",
+          "type": "Duration",
+          "kind": "string",
+          "doc": "(default 10s)",
+          "default": "10s"
+        },
+        {
+          "flag": "health-check-tls-json",
+          "arg": "spec.healthCheck.tls",
+          "type": "TLSInput",
+          "kind": "object",
+          "doc": "the whole TLSInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "health-check-tls-cert",
+          "arg": "spec.healthCheck.tls.cert",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required with another field of healthCheck.tls)"
+        },
+        {
+          "flag": "health-check-tls-key",
+          "arg": "spec.healthCheck.tls.key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required with another field of healthCheck.tls)"
+        },
+        {
+          "flag": "labels",
+          "arg": "spec.labels",
+          "type": "Labels",
+          "kind": "json",
+          "doc": "JSON, @file or - for stdin"
+        },
+        {
+          "flag": "cpu",
+          "arg": "spec.cpu",
+          "type": "Float",
+          "kind": "float",
+          "doc": ""
+        },
+        {
+          "flag": "matrix",
+          "arg": "spec.matrix",
+          "type": "[[Int!]!]",
+          "kind": "json",
+          "doc": "the whole list as JSON, @file or - for stdin"
+        },
+        {
+          "flag": "wait",
+          "arg": "wait",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "(default true)",
+          "default": true
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "ENV",
+          "HEALTH",
+          "REPLICAS",
+          "CPU",
+          "IMAGE",
+          "VERSION"
+        ]
+      },
+      "returns": "Service!"
+    },
+    {
+      "name": "service deploy",
+      "kind": "mutation",
+      "operation": "deploy",
+      "summary": "Run the deploy mutation",
+      "positional": [
+        {
+          "word": "SERVICE",
+          "flag": "service",
+          "arg": "service",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "VERSION",
+          "flag": "version",
+          "arg": "version",
+          "type": "SemVer!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "service",
+          "arg": "service",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word SERVICE or this flag)"
+        },
+        {
+          "flag": "version",
+          "arg": "version",
+          "type": "SemVer!",
+          "kind": "string",
+          "doc": "(required: the word VERSION or this flag)"
+        },
+        {
+          "flag": "env",
+          "arg": "env",
+          "type": "Env!",
+          "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
+          "choices": [
+            "DEV",
+            "STAG",
+            "PROD"
+          ],
+          "default": "PROD"
+        },
+        {
+          "flag": "strategy",
+          "arg": "strategy",
+          "type": "String",
+          "kind": "string",
+          "doc": "(default rolling)",
+          "default": "rolling"
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "VERSION",
+          "AT",
+          "TOOK",
+          "OK",
+          "LOG BYTES"
+        ]
+      },
+      "returns": "Deploy!"
+    },
+    {
+      "name": "service get",
+      "kind": "query",
+      "operation": "service",
+      "summary": "Get a service",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "env",
+          "arg": "env",
+          "type": "Env!",
+          "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
+          "choices": [
+            "DEV",
+            "STAG",
+            "PROD"
+          ],
+          "default": "PROD"
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "ENV",
+          "HEALTH",
+          "REPLICAS",
+          "CPU",
+          "IMAGE",
+          "VERSION"
+        ]
+      },
+      "returns": "Service"
+    },
+    {
+      "name": "service list",
+      "kind": "query",
+      "operation": "services",
+      "summary": "List services",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "env",
+          "arg": "env",
+          "type": "Env",
+          "kind": "enum",
+          "doc": "one of DEV|STAG|PROD",
+          "choices": [
+            "DEV",
+            "STAG",
+            "PROD"
+          ]
+        },
+        {
+          "flag": "health",
+          "arg": "health",
+          "type": "[Health!]",
+          "kind": "enum",
+          "doc": "of OK|DEGRADED|DOWN|UNKNOWN (repeat it, or split at commas)",
+          "repeat": true,
+          "choices": [
+            "OK",
+            "DEGRADED",
+            "DOWN",
+            "UNKNOWN"
+          ]
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "names",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "NAME",
+          "ENV",
+          "UP",
+          "CPU",
+          "PORTS"
+        ]
+      },
+      "returns": "[Service!]!"
+    },
+    {
+      "name": "service restart",
+      "kind": "mutation",
+      "operation": "restart",
+      "summary": "Run the restart mutation",
+      "positional": [
+        {
+          "word": "SERVICES",
+          "flag": "services",
+          "arg": "services",
+          "type": "[String!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "services",
+          "arg": "services",
+          "type": "[String!]!",
+          "kind": "string",
+          "doc": "(required: the words SERVICES or this flag, repeated)",
+          "repeat": true
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "service scale",
+      "kind": "mutation",
+      "operation": "scale",
+      "summary": "Run the scale mutation",
+      "positional": [
+        {
+          "word": "SERVICE",
+          "flag": "service",
+          "arg": "service",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "REPLICAS",
+          "flag": "replicas",
+          "arg": "replicas",
+          "type": "Int!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "service",
+          "arg": "service",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word SERVICE or this flag)"
+        },
+        {
+          "flag": "replicas",
+          "arg": "replicas",
+          "type": "Int!",
+          "kind": "int",
+          "doc": "(required: the word REPLICAS or this flag)"
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "service top",
+      "kind": "custom",
+      "summary": "Show the busiest services",
+      "positional": [
+        {
+          "word": "SORT",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "every",
+          "short": "e",
+          "kind": "duration",
+          "doc": "refresh time. a length of time: 90m, 1h30m, 7d or 2w"
+        },
+        {
+          "flag": "kind",
+          "kind": "string",
+          "doc": "what to show. one of cpu|ram (repeat it, or split at commas)",
+          "repeat": true,
+          "choices": [
+            "cpu",
+            "ram"
+          ]
+        },
+        {
+          "flag": "n",
+          "kind": "int",
+          "doc": "(required) how many",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "set-variables",
+      "kind": "mutation",
+      "operation": "setVariables",
+      "summary": "Set variables",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "variables",
+          "arg": "variables",
+          "type": "[VariableInput!]!",
+          "kind": "object",
+          "doc": "(required) a VariableInput (must hold key, value): JSON, @file or - for stdin (repeat it)",
+          "required": true,
+          "repeat": true
+        },
+        {
+          "flag": "replace",
+          "arg": "mode",
+          "type": "String",
+          "kind": "bool",
+          "doc": "--replace is replace, --replace=false is merge (default merge)",
+          "sends": {
+            "true": "replace",
+            "false": "merge"
+          },
+          "default": false
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Replace all variables ({mode})?",
+        "asks": "sometimes"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "tags",
+      "kind": "query",
+      "operation": "tags",
+      "summary": "List tags",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[String]"
+    },
+    {
+      "name": "team get",
+      "kind": "query",
+      "operation": "team",
+      "summary": "Get a team",
+      "positional": [
+        {
+          "word": "SLUG",
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word SLUG or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "SLUG",
+          "TITLE"
+        ]
+      },
+      "returns": "Team"
+    },
+    {
+      "name": "team list",
+      "kind": "query",
+      "operation": "teams",
+      "summary": "List teams",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "SLUG",
+          "TITLE"
+        ]
+      },
+      "returns": "[Team!]!"
+    },
+    {
+      "name": "unset-variables",
+      "kind": "mutation",
+      "operation": "unsetVariables",
+      "summary": "Unset variables",
+      "positional": [
+        {
+          "word": "KEYS",
+          "flag": "keys",
+          "arg": "keys",
+          "type": "[String!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "keys",
+          "arg": "keys",
+          "type": "[String!]!",
+          "kind": "string",
+          "doc": "(required: the words KEYS or this flag, repeated)",
+          "repeat": true
+        },
+        {
+          "flag": "env",
+          "arg": "env",
+          "type": "Env!",
+          "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
+          "choices": [
+            "DEV",
+            "STAG",
+            "PROD"
+          ],
+          "default": "PROD"
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "usage",
+      "kind": "query",
+      "operation": "usage",
+      "summary": "List usage results",
+      "flags": [
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "UsageFilter!",
+          "kind": "object",
+          "doc": "the whole UsageFilter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "from",
+          "arg": "filter.from",
+          "type": "Day!",
+          "kind": "date",
+          "doc": "(required) a day (YYYY-MM-DD) or an age (7d)",
+          "required": true
+        },
+        {
+          "flag": "to",
+          "arg": "filter.to",
+          "type": "Day",
+          "kind": "date",
+          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+        },
+        {
+          "flag": "of-project",
+          "arg": "filter.project",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "page",
+          "arg": "page",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page (default 1)",
+          "default": 1
+        },
+        {
+          "flag": "per-page",
+          "arg": "perPage",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size (default 50)",
+          "default": 50
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "PROJECT",
+          "CPU HOURS",
+          "COST",
+          "DAY"
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "items": "rows",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "UsageReport!"
+    },
+    {
+      "name": "user get",
+      "kind": "query",
+      "operation": "user",
+      "summary": "Get a user",
+      "positional": [
+        {
+          "word": "LOGIN",
+          "flag": "login",
+          "arg": "login",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "login",
+          "arg": "login",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word LOGIN or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "names",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "LOGIN",
+          "NAME",
+          "ROLE",
+          "LAST SEEN"
+        ]
+      },
+      "returns": "User"
+    },
+    {
+      "name": "user list",
+      "kind": "query",
+      "operation": "users",
+      "summary": "List users",
+      "flags": [
+        {
+          "flag": "role",
+          "arg": "role",
+          "type": "Role",
+          "kind": "enum",
+          "doc": "one of owner|admin|member|guest",
+          "choices": [
+            "owner",
+            "admin",
+            "member",
+            "guest"
+          ]
+        },
+        {
+          "flag": "active",
+          "arg": "active",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "LOGIN",
+          "NAME",
+          "ROLE",
+          "LAST SEEN"
+        ]
+      },
+      "returns": "[User!]!"
+    },
+    {
+      "name": "user roles",
+      "kind": "mutation",
+      "operation": "setRoles",
+      "summary": "Set roles",
+      "positional": [
+        {
+          "word": "LOGIN",
+          "flag": "login",
+          "arg": "login",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "ROLES",
+          "flag": "roles",
+          "arg": "roles",
+          "type": "[Role!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "login",
+          "arg": "login",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word LOGIN or this flag)"
+        },
+        {
+          "flag": "roles",
+          "arg": "roles",
+          "type": "[Role!]!",
+          "kind": "enum",
+          "doc": "(required: the words ROLES or this flag, repeated) of owner|admin|member|guest",
+          "repeat": true,
+          "choices": [
+            "owner",
+            "admin",
+            "member",
+            "guest"
+          ]
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Give {login} the roles {roles}?",
+        "asks": "sometimes"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "variable get",
+      "kind": "query",
+      "operation": "variable",
+      "summary": "Get a variable",
+      "positional": [
+        {
+          "word": "KEY",
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word KEY or this flag)"
+        },
+        {
+          "flag": "env",
+          "arg": "env",
+          "type": "Env!",
+          "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
+          "choices": [
+            "DEV",
+            "STAG",
+            "PROD"
+          ],
+          "default": "PROD"
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "ENV"
+        ]
+      },
+      "returns": "Variable"
+    },
+    {
+      "name": "variable list",
+      "kind": "query",
+      "operation": "variables",
+      "summary": "List variables",
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "env",
+          "arg": "env",
+          "type": "Env!",
+          "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
+          "choices": [
+            "DEV",
+            "STAG",
+            "PROD"
+          ],
+          "default": "PROD"
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "dotenv",
+          "json",
+          "shell",
+          "table"
+        ],
+        "terminal": "table",
+        "formatFlag": "format",
+        "formatShort": "F",
+        "columns": [
+          "KEY",
+          "VALUE"
+        ]
+      },
+      "returns": "[Variable!]!"
+    },
+    {
+      "name": "variable set",
+      "kind": "mutation",
+      "operation": "setVariable",
+      "summary": "Set a variable",
+      "positional": [
+        {
+          "word": "KEY",
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "VALUE",
+          "flag": "value",
+          "arg": "value",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "project-id",
+          "arg": "projectId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word KEY or this flag)"
+        },
+        {
+          "flag": "value",
+          "arg": "value",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word VALUE or this flag)"
+        },
+        {
+          "flag": "env",
+          "arg": "env",
+          "type": "Env!",
+          "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
+          "choices": [
+            "DEV",
+            "STAG",
+            "PROD"
+          ],
+          "default": "PROD"
+        },
+        {
+          "flag": "secret",
+          "arg": "secret",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "(default false)",
+          "default": false
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "version",
+      "kind": "query",
+      "operation": "version",
+      "summary": "Run the version query",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "SemVer!"
+    },
+    {
+      "name": "whoami",
+      "kind": "query",
+      "operation": "me",
+      "summary": "Show me",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "TOKEN"
+        ]
+      },
+      "returns": "Whoami!"
+    }
+  ],
+  "inputs": {
+    "HealthCheck": {
+      "path": "String!",
+      "interval": "Duration = \"10s\"",
+      "tls": "TLSInput"
+    },
+    "PortInput": {
+      "container": "Int!",
+      "public": "Int",
+      "protocol": "String = \"tcp\""
+    },
+    "ServiceSpec": {
+      "name": "String!",
+      "env": "Env!",
+      "image": "String!",
+      "replicas": "Int = 1",
+      "ports": "[PortInput!]",
+      "healthCheck": "HealthCheck",
+      "labels": "Labels",
+      "cpu": "Float",
+      "matrix": "[[Int!]!]"
+    },
+    "TLSInput": {
+      "cert": "String!",
+      "key": "String!"
+    },
+    "UsageFilter": {
+      "from": "Day!",
+      "to": "Day",
+      "project": "String"
+    },
+    "VariableInput": {
+      "key": "String!",
+      "value": "String!",
+      "secret": "Boolean = false"
+    }
+  },
+  "enums": {
+    "Env": [
+      "DEV",
+      "STAG",
+      "PROD"
+    ],
+    "Health": [
+      "OK",
+      "DEGRADED",
+      "DOWN",
+      "UNKNOWN"
+    ],
+    "Role": [
+      "owner",
+      "admin",
+      "member",
+      "guest"
+    ]
+  },
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
+}

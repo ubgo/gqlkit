@@ -146,7 +146,7 @@ func (m *Model) Page(c *commandspec.Command, p commandspec.PagingSpec) error {
 	}
 	c.Paging = &p
 	if err := m.g.checkPaging(c); err != nil {
-		return err
+		return inCommand(c, err)
 	}
 	m.g.ask(c)
 	return nil

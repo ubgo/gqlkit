@@ -20,6 +20,8 @@ type run struct {
 	secrets secretSet
 	// change is what became of the run's last mutation (changeNone, ...).
 	change atomic.Int32
+	// holes: an answer came with errors, so a row of it may be null.
+	holes atomic.Bool
 
 	// asking keeps one question, and one reader of stdin, at a time.
 	asking  sync.Mutex

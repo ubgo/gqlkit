@@ -37,8 +37,8 @@ func bigCommand(app *commands.App, _ Code) *cobra.Command {
 // ColorsOp is the request of `probe colors`.
 var ColorsOp = &commands.Operation[ColorsVars, []*Color]{
 	Command: "colors", Field: "colors", Kind: commands.KindQuery,
-	Document: "query { colors }",
-	NullList: true,
+	Document:   "query { colors }",
+	NullAnswer: true,
 }
 
 func colorsCommand(app *commands.App, _ Code) *cobra.Command {
@@ -717,9 +717,9 @@ func hitCommand(app *commands.App, _ Code) *cobra.Command {
 // HitsOp is the request of `probe hits`.
 var HitsOp = &commands.Operation[HitsVars, []*HitsRow]{
 	Command: "hits", Field: "hits", Kind: commands.KindQuery,
-	Document:  "query { hits { __typename ... on Item { id name price big at day tags active meta color } ... on Other { code label } } }",
-	Selection: "__typename ... on Item { id name price big at day tags active meta color } ... on Other { code label }",
-	NullList:  true,
+	Document:   "query { hits { __typename ... on Item { id name price big at day tags active meta color } ... on Other { code label } } }",
+	Selection:  "__typename ... on Item { id name price big at day tags active meta color } ... on Other { code label }",
+	NullAnswer: true,
 }
 
 func hitsCommand(app *commands.App, _ Code) *cobra.Command {
@@ -815,9 +815,9 @@ func itemCommand(app *commands.App, _ Code) *cobra.Command {
 // ItemGridOp is the request of `probe item-grid`.
 var ItemGridOp = &commands.Operation[ItemGridVars, [][]*ItemGridRow]{
 	Command: "item-grid", Field: "itemGrid", Kind: commands.KindQuery,
-	Document:  "query { itemGrid { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }",
-	Selection: "id name price big at day tags dim { w h } owner { id name } active meta color owners { id name }",
-	NullList:  true,
+	Document:   "query { itemGrid { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }",
+	Selection:  "id name price big at day tags dim { w h } owner { id name } active meta color owners { id name }",
+	NullAnswer: true,
 }
 
 func itemGridCommand(app *commands.App, _ Code) *cobra.Command {
@@ -842,9 +842,9 @@ func itemGridCommand(app *commands.App, _ Code) *cobra.Command {
 // ItemsOp is the request of `probe items`.
 var ItemsOp = &commands.Operation[ItemsVars, []*ItemsRow]{
 	Command: "items", Field: "items", Kind: commands.KindQuery,
-	Document:  "query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }",
-	Selection: "id name price big at day tags dim { w h } owner { id name } active meta color owners { id name }",
-	NullList:  true,
+	Document:   "query { items { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }",
+	Selection:  "id name price big at day tags dim { w h } owner { id name } active meta color owners { id name }",
+	NullAnswer: true,
 }
 
 func itemsCommand(app *commands.App, _ Code) *cobra.Command {
@@ -885,7 +885,8 @@ func itemsCommand(app *commands.App, _ Code) *cobra.Command {
 // JSONOp is the request of `probe json`.
 var JSONOp = &commands.Operation[JSONVars, json.RawMessage]{
 	Command: "json", Field: "json", Kind: commands.KindQuery,
-	Document: "query { json }",
+	Document:   "query { json }",
+	NullAnswer: true,
 }
 
 func jsonCommand(app *commands.App, _ Code) *cobra.Command {
@@ -961,8 +962,8 @@ func loginCommand(app *commands.App, _ Code) *cobra.Command {
 // MatrixOp is the request of `probe matrix`.
 var MatrixOp = &commands.Operation[MatrixVars, [][]*int]{
 	Command: "matrix", Field: "matrix", Kind: commands.KindQuery,
-	Document: "query { matrix }",
-	NullList: true,
+	Document:   "query { matrix }",
+	NullAnswer: true,
 }
 
 func matrixCommand(app *commands.App, _ Code) *cobra.Command {
@@ -1017,9 +1018,9 @@ func nodeCommand(app *commands.App, _ Code) *cobra.Command {
 // NodesOp is the request of `probe nodes`.
 var NodesOp = &commands.Operation[NodesVars, []*NodesRow]{
 	Command: "nodes", Field: "nodes", Kind: commands.KindQuery,
-	Document:  "query { nodes { __typename id } }",
-	Selection: "__typename id",
-	NullList:  true,
+	Document:   "query { nodes { __typename id } }",
+	Selection:  "__typename id",
+	NullAnswer: true,
 }
 
 func nodesCommand(app *commands.App, _ Code) *cobra.Command {
@@ -1241,9 +1242,9 @@ func numStrCommand(app *commands.App, _ Code) *cobra.Command {
 // OffOp is the request of `probe off`.
 var OffOp = &commands.Operation[OffVars, []OffRow]{
 	Command: "off", Field: "off", Kind: commands.KindQuery,
-	Document:  "query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }",
-	Selection: "id name price big at day tags dim { w h } owner { id name } active meta color owners { id name }",
-	NullList:  true,
+	Document:   "query($limit: Int, $offset: Int) { off(limit: $limit, offset: $offset) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }",
+	Selection:  "id name price big at day tags dim { w h } owner { id name } active meta color owners { id name }",
+	NullAnswer: true,
 }
 
 func offCommand(app *commands.App, _ Code) *cobra.Command {
@@ -1289,9 +1290,9 @@ func offCommand(app *commands.App, _ Code) *cobra.Command {
 // OffInOp is the request of `probe off-in`.
 var OffInOp = &commands.Operation[OffInVars, []OffInRow]{
 	Command: "off-in", Field: "offIn", Kind: commands.KindQuery,
-	Document:  "query($page: PageIn) { offIn(page: $page) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }",
-	Selection: "id name price big at day tags dim { w h } owner { id name } active meta color owners { id name }",
-	NullList:  true,
+	Document:   "query($page: PageIn) { offIn(page: $page) { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } }",
+	Selection:  "id name price big at day tags dim { w h } owner { id name } active meta color owners { id name }",
+	NullAnswer: true,
 }
 
 func offInCommand(app *commands.App, _ Code) *cobra.Command {
@@ -2888,8 +2889,8 @@ func strCommand(app *commands.App, _ Code) *cobra.Command {
 // StrsOp is the request of `probe strs`.
 var StrsOp = &commands.Operation[StrsVars, []*string]{
 	Command: "strs", Field: "strs", Kind: commands.KindQuery,
-	Document: "query { strs }",
-	NullList: true,
+	Document:   "query { strs }",
+	NullAnswer: true,
 }
 
 func strsCommand(app *commands.App, _ Code) *cobra.Command {
@@ -2952,8 +2953,8 @@ func textFileCommand(app *commands.App, _ Code) *cobra.Command {
 // TimesOp is the request of `probe times`.
 var TimesOp = &commands.Operation[TimesVars, []*commands.Time]{
 	Command: "times", Field: "times", Kind: commands.KindQuery,
-	Document: "query { times }",
-	NullList: true,
+	Document:   "query { times }",
+	NullAnswer: true,
 }
 
 func timesCommand(app *commands.App, _ Code) *cobra.Command {

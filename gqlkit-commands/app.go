@@ -77,16 +77,20 @@ func (a *App) Add(cmds ...*cobra.Command) error {
 		cmds = append(cmds, a.apiCommand())
 	}
 	var faults []error
-	taken := map[string]bool{}
+	taken := map[string]*cobra.Command{}
 	for _, c := range a.root.Commands() {
 		for _, name := range append(c.Aliases, c.Name()) {
-			taken[name] = true
+			taken[name] = c
 		}
 	}
 	for _, c := range cmds {
 		for _, name := range append(c.Aliases, c.Name()) {
-			if taken[name] {
+			switch own := taken[name]; {
+			case own == nil:
+			case own.Name() == name:
 				faults = append(faults, fmt.Errorf("commands: the app has a command %s of its own; rename one", name))
+			default:
+				faults = append(faults, fmt.Errorf("commands: the app's own command %s is called %s too; rename one", own.Name(), name))
 			}
 		}
 		each(c, func(c *cobra.Command) { faults = append(faults, a.clashes(c)...) })

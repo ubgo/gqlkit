@@ -25,8 +25,8 @@ type answer struct {
 	secrets []SecretField
 	// partial is the exit-11 error of an answer that came with errors.
 	partial *Error
-	// nullList says that v is a list that may be null.
-	nullList bool
+	// mayBeNull is Operation.NullAnswer.
+	mayBeNull bool
 }
 
 // ask sends an operation. selectable says that --select applies to it.
@@ -72,7 +72,10 @@ func (c *Ctx) answerOf(op *operation, resp *Response, fields []SecretField) (*an
 		return nil, wrongAnswer("its data is no JSON")
 	}
 	c.run.secrets.keepSecrets(v, fields)
-	return &answer{v: v, secrets: fields, partial: partial, nullList: op.NullList}, nil
+	if partial != nil {
+		c.run.holes.Store(true)
+	}
+	return &answer{v: v, secrets: fields, partial: partial, mayBeNull: op.NullAnswer}, nil
 }
 
 // lookup is ask for a query that is sent once a run.
@@ -220,7 +223,7 @@ func (a *App) answerError(resp *Response) *Error {
 		}
 	} else {
 		first := resp.Errors[0]
-		e.Message, e.Path = first.Message, first.Path
+		e.Message, e.Path = cmpText(first.Message, "the server gave an error without a message"), first.Path
 		e.Code = first.Code
 		if more := len(resp.Errors) - 1; more > 0 {
 			e.Message += fmt.Sprintf(" (and %d more)", more)

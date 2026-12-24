@@ -25,9 +25,9 @@ type operation struct {
 	Selection, SelectAt string
 	// Nullable says that null means there is no such thing: exit 5.
 	Nullable bool
-	// NullList says that the answer is a list that may be null, which is an
-	// empty one.
-	NullList bool
+	// NullAnswer says that the answer is a list or JSON of any shape that may be
+	// null, which their Go types do not say.
+	NullAnswer bool
 	// Secrets are the secret fields Document asks for.
 	Secrets []SecretField
 	// ShowSecrets prints them unmasked (but in a table): the command is made
@@ -80,7 +80,7 @@ func Lookup[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 }
 
 func read[R any](a *answer, op *operation) (out R, err error) {
-	if a.v == nil && a.nullList {
+	if a.v == nil && a.mayBeNull {
 		return out, orNil(a.partial)
 	}
 	out, err = readInto[R](a.v, op.Secrets, op.ShowSecrets)
@@ -130,10 +130,10 @@ func (c *Ctx) runOnce(op *operation, vars map[string]any, answer reflect.Type) e
 // fits refuses an answer with a hole where the schema allows none. One that
 // came with errors says itself what it lacks, and --select has no type.
 func (c *Ctx) fits(a *answer, t reflect.Type) error {
-	if a.partial != nil || c.flags.sel.given || a.v == nil && a.nullList {
+	if a.partial != nil || c.flags.sel.given || a.v == nil && a.mayBeNull {
 		return nil
 	}
-	if why := misfit(a.v, t, "data"); why != "" {
+	if why := misfitAnswer(a.v, t); why != "" {
 		return wrongAnswer(why)
 	}
 	return nil

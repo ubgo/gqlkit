@@ -22,10 +22,10 @@
   | error: commandgen: ListVerb is "ls", and no command of a group has that name, so no bare group would run one ⏎(no newline)
 
 ## probe relay on an offset list
-  | error: commandgen: hook: Paging of style relay names no Cursor argument; the command has limit Int, offset Int
-  | Paging.Items is empty, and the answer is no list itself; the answer's lists are items [Warehouse!]!
-  | Paging.Style relay pageInfo.hasNextPage: WarehousePage! has no field "pageInfo"; the answer has total Int!
-  | Paging.Style relay pageInfo.endCursor: WarehousePage! has no field "pageInfo"; the answer has total Int! ⏎(no newline)
+  | error: commandgen: hook: command warehouse list: Paging of style relay names no Cursor argument; the command has limit Int, offset Int
+  | command warehouse list: Paging.Items is empty, and the answer is no list itself; the answer's lists are items [Warehouse!]!
+  | command warehouse list: Paging.Style relay pageInfo.hasNextPage: WarehousePage! has no field "pageInfo"; the answer has total Int!
+  | command warehouse list: Paging.Style relay pageInfo.endCursor: WarehousePage! has no field "pageInfo"; the answer has total Int! ⏎(no newline)
 
 ## probe a misspelt Secrets.Fields entry
   | error: commandgen: Secrets.Fields: the schema has no output field "Shipment.trackingSecrets" (Type.field) ⏎(no newline)

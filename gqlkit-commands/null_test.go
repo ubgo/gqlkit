@@ -57,18 +57,26 @@ func TestNullAnswers(t *testing.T) {
 	type item struct {
 		ID string `json:"id"`
 	}
+	type odd struct {
+		J json.RawMessage `json:"j"`
+	}
 	const null = `{"x":null}`
+	if code, _, errs, _ := oneCommand(t, plain(&commands.Operation[noVars, odd]{}), "x", `{"x":{"j":null}}`); code != commands.ExitAPIError || !strings.Contains(errs, "data.j is null") {
+		t.Errorf("a needed field of any JSON: exit %d: %s", code, errs)
+	}
 	for name, c := range map[string]struct {
 		build func(app *commands.App) *cobra.Command
 		code  int
 		out   string
 	}{
-		"an object":       {plain(&commands.Operation[noVars, item]{Nullable: true}), commands.ExitNotFound, ""},
-		"a list":          {plain(&commands.Operation[noVars, []item]{NullList: true}), 0, "null\n"},
-		"a text":          {plain(&commands.Operation[noVars, *string]{}), 0, "null\n"},
-		"a list, needed":  {plain(&commands.Operation[noVars, []item]{}), commands.ExitAPIError, ""},
-		"a text, needed":  {plain(&commands.Operation[noVars, string]{}), commands.ExitAPIError, ""},
-		"an object, that": {plain(&commands.Operation[noVars, item]{}), commands.ExitAPIError, ""},
+		"an object":        {plain(&commands.Operation[noVars, item]{Nullable: true}), commands.ExitNotFound, ""},
+		"a list":           {plain(&commands.Operation[noVars, []item]{NullAnswer: true}), 0, "null\n"},
+		"any JSON":         {plain(&commands.Operation[noVars, json.RawMessage]{NullAnswer: true}), 0, "null\n"},
+		"any JSON, needed": {plain(&commands.Operation[noVars, json.RawMessage]{}), commands.ExitAPIError, ""},
+		"a text":           {plain(&commands.Operation[noVars, *string]{}), 0, "null\n"},
+		"a list, needed":   {plain(&commands.Operation[noVars, []item]{}), commands.ExitAPIError, ""},
+		"a text, needed":   {plain(&commands.Operation[noVars, string]{}), commands.ExitAPIError, ""},
+		"an object, that":  {plain(&commands.Operation[noVars, item]{}), commands.ExitAPIError, ""},
 	} {
 		if code, out, errs, _ := oneCommand(t, c.build, "x", null); code != c.code || out != c.out {
 			t.Errorf("%s: exit %d, printed %q, want %d and %q: %s", name, code, out, c.code, c.out, errs)
@@ -127,5 +135,37 @@ func TestNullForNeededJSON(t *testing.T) {
 	}
 	if code, _, errs, sent := oneCommand(t, build, "x --the-j null", `{"x":true}`); code != 2 || len(sent) > 0 || !strings.Contains(errs, "--the-j is null") {
 		t.Errorf("exit %d, %d requests: %s", code, len(sent), errs)
+	}
+}
+
+// A row the server could not give is null beside an error. The pairs of the
+// others print, and the error says what is missing.
+func TestPairsOfAPartialAnswer(t *testing.T) {
+	t.Parallel()
+	type pair struct {
+		Key   string `json:"key"`
+		Value string `json:"value"`
+	}
+	for style, want := range map[string]string{commands.Dotenv: "A=1\n", commands.JSONObject: `{"A":"1"}` + "\n"} {
+		var out, errs strings.Builder
+		app, err := commands.New(&cobra.Command{Use: "acme"}, commands.Settings{}, commands.Options{
+			Stdout: &out, Stderr: &errs, Terminal: &commands.Terminal{},
+			Send: func(context.Context, *cobra.Command, commands.Request) (*commands.Response, error) {
+				return &commands.Response{Status: 200, Data: json.RawMessage(`{"x":[{"key":"A","value":"1"},null]}`), Errors: []commands.GraphQLError{{Message: "no access"}}}, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		op := &commands.Operation[noVars, []pair]{Command: "x", Field: "x", Kind: commands.KindQuery, Document: "{ x { key value } }"}
+		cmd := &cobra.Command{Use: "x", Args: commands.Words(0)}
+		format := app.Output(cmd, commands.OutputSpec{Formats: []commands.Format{commands.KeyValue("env", style, "key", "value")}, Default: "env"})
+		app.Run(cmd, func(c *commands.Ctx, _ []string) error { return commands.Run(c, format, op, noVars{}) })
+		if err := app.Add(cmd); err != nil {
+			t.Fatal(err)
+		}
+		if code := app.Execute([]string{"x"}); code != commands.ExitPartial || out.String() != want || !strings.Contains(errs.String(), "no access") {
+			t.Errorf("%s: exit %d, printed %q: %s", style, code, out.String(), errs.String())
+		}
 	}
 }

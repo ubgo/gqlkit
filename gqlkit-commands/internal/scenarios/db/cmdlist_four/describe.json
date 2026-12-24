@@ -1,0 +1,236 @@
+{
+  "app": "db",
+  "summary": "Rows of the billing database",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "json",
+      "flag": "json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "key": "jq",
+      "flag": "jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "no-headers",
+      "flag": "no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "events",
+      "summary": "Commands for events",
+      "runs": "events list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "events list",
+      "kind": "query",
+      "operation": "events",
+      "summary": "List events",
+      "flags": [
+        {
+          "flag": "where-json",
+          "arg": "where",
+          "type": "events_bool_exp",
+          "kind": "object",
+          "doc": "the whole events_bool_exp: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "where-id-json",
+          "arg": "where.id",
+          "type": "bigint_comparison_exp",
+          "kind": "object",
+          "doc": "the whole bigint_comparison_exp: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "where-kind-json",
+          "arg": "where.kind",
+          "type": "String_comparison_exp",
+          "kind": "object",
+          "doc": "the whole String_comparison_exp: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "order-by",
+          "arg": "order_by",
+          "type": "[events_order_by!]",
+          "kind": "object",
+          "doc": "an events_order_by: JSON, @file or - for stdin (repeat it; default [{\"id\":\"desc\"}])",
+          "repeat": true,
+          "default": [
+            {
+              "id": "desc"
+            }
+          ]
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "KIND",
+          "PAYLOAD",
+          "AT"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "pageSize": 2,
+        "max": 1000,
+        "maxItems": 4
+      },
+      "returns": "[events!]!"
+    }
+  ],
+  "inputs": {
+    "String_comparison_exp": {
+      "_eq": "String",
+      "_ilike": "String",
+      "_in": "[String!]",
+      "_is_null": "Boolean"
+    },
+    "bigint_comparison_exp": {
+      "_eq": "bigint",
+      "_gt": "bigint",
+      "_in": "[bigint!]"
+    },
+    "events_bool_exp": {
+      "id": "bigint_comparison_exp",
+      "kind": "String_comparison_exp"
+    },
+    "events_order_by": {
+      "id": "order_by",
+      "at": "order_by"
+    }
+  },
+  "enums": {
+    "order_by": [
+      "asc",
+      "asc_nulls_first",
+      "asc_nulls_last",
+      "desc",
+      "desc_nulls_first",
+      "desc_nulls_last"
+    ]
+  },
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
+}
