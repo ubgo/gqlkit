@@ -53,9 +53,11 @@ Why: a program that reads a command line needs to know what it takes, what it se
 
 ### Fixed
 
+- The shell offers the choices of a word (`user roles ada <Tab>`), as it does those of its flag, and `describe <Tab>` the names of commands and groups, one word at a time. `CompleteWords` is what the generated code calls.
 - `commands.ErrNotSet` that a command written in Go returns is exit 2, as it is where the same function fills an argument; it was exit 1.
 - A question shows a typed `null` as `null` and an empty text as `""`; both looked like the default, which is not what was sent. The question of `--dry-run` is the run's where only a lookup gives an object.
 - `--jq` that calls a function with an argument no value makes right (`splits(1)`, `ltrimstr(1)`, `test("(")`) is exit 2 before anything is sent, also in a query, and the line names the call. It blamed the answer, or ended in cut text, after the request. An error after the answer is a whole sentence: `cannot divide number by: number`.
+- JSON on stdin (`--input-json -`) that starts wrong is refused at its first character. It was read to its end first, so a wrong program that never ends was waited for.
 - A nil list or nil JSON from a function of `Code` is "no value" in an input object too, as it is for an argument.
 - A secret that an optional object requires is asked for on a terminal once the object is given, and a missing field of such an object is named with its flag.
 - A total, or a number of pages, that is smaller than what already came no longer ends a paged run with a cut list and exit 0: the run goes on until an empty page.

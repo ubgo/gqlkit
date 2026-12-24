@@ -115,6 +115,23 @@ exit: 1
 stderr:
   | {"code":"internal","message":"the program failed: its Go code panicked, with a value that is not shown since it may hold a secret","exit":1}
 
+## I21: choices of the first word alone
+$ freight __complete relabel
++ ''
+  exit 0
+  | FASTCO
+  | SLOWCO
+  | AIRCO
+  | SEACO
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ FASTCO ''
+  exit 0
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
 ## D4: positional order in help
 $ freight relabel --help
 exit: 0

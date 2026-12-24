@@ -261,6 +261,7 @@ func operatorRoleCommand(app *commands.App, code Code) *cobra.Command {
 		},
 	})
 	app.DryRun(cmd)
+	cmd.ValidArgsFunction = commands.CompleteWords(idFlag, roleFlag)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
 		var vars OperatorRoleVars
 		idValue, given, err := idFlag.Word(words, 0)

@@ -19,6 +19,7 @@ func freightSteps() []h.Step {
 		h.Ln("D2", "shipment get s1 extra"),
 		h.Ln("D2", "shipment get s1 -- extra"),
 		h.Ln("D3: a panic in a handler is exit 1 internal", "shipment explode"),
+		h.Ln("I21: choices of the first word alone", "__complete relabel").Exits(0).Sends().Each(h.V("''").Shows("FASTCO\nSLOWCO\nAIRCO\nSEACO\n:4\n"), h.V("FASTCO ''").Shows(":4\n").Never("FASTCO")),
 		h.Ln("D4: positional order in help", "relabel --help"),
 		h.Ln("D4: in describe", "describe --json relabel"),
 		h.Ln("D4: the order taken", "relabel s1 s2 FASTCO -Y"),

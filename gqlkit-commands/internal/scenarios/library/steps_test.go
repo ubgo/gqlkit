@@ -34,7 +34,8 @@ func steps() []h.Step {
 		h.Ln("C13: the secret prompt names the flag", "branch create --name W --input-json @«tmp»/in.json").File("in.json", branch).Input("«admintoken»\n").Term(ty),
 		h.Ln("C14: an odd page size under --all", "book list --first -2 --all"),
 		h.Ln("C14", "book list --first -2 --dry-run"),
-		h.Ln("C15: describe completes command paths", "__complete describe ''"),
+		h.Ln("C15: describe completes command paths", "__complete describe").Exits(0).Sends().Each(
+			h.V("''").Shows("book\nbranch\ncatalog\nloan\nmember\n:4\n"), h.V("b li").Shows(":4\n"), h.V("books ''").Shows("by-ids\ncard\nget\nlist\n:4\n"), h.V("loan list ''").Shows(":4\n").Never("list"), h.V("nope ''").Shows(":4\n")),
 		h.Ln("C15: a time flag does not complete files", "__complete loan list --since ''"),
 		h.Ln("ok: --yes is unknown", "loan delete l1 --yes"),
 		h.Ln("ok: -y is unknown", "loan delete l1 -y"),
