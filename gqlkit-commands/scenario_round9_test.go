@@ -10,7 +10,8 @@ import "slices"
 // The programs' schemas are joined here by what they are about: fills
 // (values and lookups, shop's too), kinds (how a value is read), asks
 // (questions and defaults), pages (paging and tables), code (handlers,
-// hooks and senders) and tells (what the pages say of a flag).
+// hooks and senders), tells (what the pages say of a flag) and wholes (an
+// object with a default or a value, and its fields).
 // Reports: docsi/reviews/2026-12-23-blind-test-9-a.md and -9-b.md (private).
 //
 // K31 and K63 have no line: only the time a run takes shows them. K19, K60,
@@ -20,5 +21,5 @@ import "slices"
 // Beside its golden, every finding's line says what the report expects of
 // it, as in round 5. A "checked and right" line starts with "ok".
 func round9Scenarios() []*scenario {
-	return slices.Concat(round9AirScenarios(), round9FillsScenarios(), round9KindsScenarios(), round9AsksScenarios(), round9PagesScenarios(), round9CodeScenarios(), round9TellsScenarios())
+	return slices.Concat(round9AirScenarios(), round9FillsScenarios(), round9KindsScenarios(), round9AsksScenarios(), round9PagesScenarios(), round9CodeScenarios(), round9TellsScenarios(), round9WholesScenarios())
 }
