@@ -1,6 +1,9 @@
 package commands_test
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -127,7 +130,7 @@ func TestMountRefuses(t *testing.T) {
 	if _, err := commands.New(root(), commands.Settings{RootFlags: []string{"nope"}}, commands.Options{Send: send}); err == nil {
 		t.Error("a root flag that is not there is taken")
 	}
-	for name, cmd := range map[string]*cobra.Command{"--host": {Use: "a"}, "--x": {Use: "b"}, "my": {Use: "my"}} {
+	for name, cmd := range map[string]*cobra.Command{"--host": {Use: "a"}, "--x": {Use: "b"}, "mine is called my": {Use: "my"}, "mine of its own": {Use: "mine"}} {
 		app, err := commands.New(root(), commands.Settings{}, commands.Options{Send: send})
 		if err != nil {
 			t.Fatal(err)
@@ -182,6 +185,45 @@ func TestReaders(t *testing.T) {
 		})
 		if want == "" && code != 2 || want != "" && (code != 0 || got != want) {
 			t.Errorf("%s: exit %d %s, read %s, want %s", args, code, stderr, got, want)
+		}
+	}
+}
+
+// A runner's flag that the app names as a flag of `api graphql` steps aside
+// there: two of one name panicked at mount.
+func TestRunnerFlagNamedAsOneOfTheRawCommand(t *testing.T) {
+	t.Parallel()
+	for _, flag := range []string{"--cli-query", "-q"} {
+		var out, errs strings.Builder
+		app, err := commands.New(&cobra.Command{Use: "acme"}, commands.Settings{RawAPI: true, Flags: commands.FlagNames{commands.FlagJQ: {Name: "query", Short: "q"}}}, commands.Options{
+			Stdout: &out, Stderr: &errs, Terminal: &commands.Terminal{},
+			Send: func(context.Context, *cobra.Command, commands.Request) (*commands.Response, error) {
+				return &commands.Response{Status: 200, Data: json.RawMessage(`{"x":7}`)}, nil
+			},
+		})
+		if err == nil {
+			err = app.Add()
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if code := app.Execute([]string{"api", "graphql", "--query", "{ x }", flag, ".x"}); code != 0 || out.String() != "7\n" {
+			t.Errorf("%s: exit %d, printed %q: %s", flag, code, out.String(), errs.String())
+		}
+	}
+}
+
+// A nil *Error returned as an error is no error, as an app's own function that
+// has one makes it.
+func TestNilErrorOfTheApp(t *testing.T) {
+	t.Parallel()
+	var none *commands.Error
+	for name, err := range map[string]error{"alone": none, "joined": errors.Join(nil, none)} {
+		code, stderr, _ := one(t, "", func(app *commands.App, cmd *cobra.Command) {
+			app.Run(cmd, func(*commands.Ctx, []string) error { return err })
+		})
+		if code != 0 || stderr != "" {
+			t.Errorf("%s: exit %d: %s", name, code, stderr)
 		}
 	}
 }

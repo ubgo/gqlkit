@@ -9,10 +9,6 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
-// clashPrefix is put before a runner flag's name on a command whose own API
-// argument has it: --cli-output beside the API's --output.
-const clashPrefix = "cli-"
-
 // stdinSuffix ends the flag of a secret argument.
 const stdinSuffix = "-stdin"
 
@@ -105,7 +101,7 @@ func (g *generator) nameFlags(c *commandspec.Command) error {
 		if t.names[f.name].runner == f.key {
 			continue
 		}
-		name := freeName(t, clashPrefix+f.name)
+		name := freeName(t, commandspec.ClashPrefix+f.name)
 		t.names[name] = flagOwner{runner: f.key}
 		g.renamed[c][f.key] = name
 		g.note(c, "--%s is the API's %s; the runner's flag is --%s here", f.name, t.names[f.name].what, name)

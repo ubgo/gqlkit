@@ -27,7 +27,12 @@ type Error struct {
 	own bool
 }
 
-func (e *Error) Error() string { return e.Message }
+func (e *Error) Error() string {
+	if e == nil {
+		return "" // an app's `var e *Error; return e`, which is no error
+	}
+	return e.Message
+}
 
 // Exit is an error that ends the program with an exit code: one every app has
 // (ExitNotFound with CodeNotFound) or one of the app's own, 64 to 113. The

@@ -21,6 +21,10 @@ type FlagSetting struct {
 	Everywhere bool
 }
 
+// ClashPrefix is put before a runner flag's name on a command that has a flag of
+// that name itself: --cli-output beside the API's argument --output.
+const ClashPrefix = "cli-"
+
 // EverywhereFlags are the runner flags FlagSetting.Everywhere can put
 // on every command: the ones that do nothing where they do not fit.
 var EverywhereFlags = []string{FlagYes}
