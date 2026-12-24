@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/hex"
+	"html"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"unicode"
@@ -45,7 +47,7 @@ func (s *secretSet) add(values ...string) {
 		if len(v) >= wholeWord {
 			quoted, _ := output.Marshal(v)
 			raw := []byte(v)
-			forms = append(forms, strings.Trim(string(quoted), `"`), url.QueryEscape(v), url.PathEscape(v), hex.EncodeToString(raw),
+			forms = append(forms, unquoted(string(quoted)), unquoted(strconv.Quote(v)), unquoted(strconv.QuoteToASCII(v)), html.EscapeString(v), url.QueryEscape(v), url.PathEscape(v), hex.EncodeToString(raw),
 				base64.RawStdEncoding.EncodeToString(raw), base64.RawURLEncoding.EncodeToString(raw))
 		}
 		for _, f := range forms {
@@ -56,6 +58,9 @@ func (s *secretSet) add(values ...string) {
 	}
 	slices.SortStableFunc(s.forms, func(a, b string) int { return len(b) - len(a) })
 }
+
+// unquoted is a quoted text without its quotes.
+func unquoted(s string) string { return s[1 : len(s)-1] }
 
 // lower is s with its ASCII letters in lower case: every byte keeps its place.
 func lower(s string) string {

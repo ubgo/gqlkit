@@ -7,9 +7,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
 )
@@ -68,10 +70,16 @@ func Marshal(v any) ([]byte, error) {
 
 // Decode reads one JSON value: *Object, []any, string, bool, nil and
 // json.Number.
-func Decode(raw []byte) (any, error) {
+func Decode(raw []byte) (any, error) { return decodeAll(raw, false) }
+
+// DecodeOnce is Decode that refuses an object with a key twice: one of its two
+// values would be lost without a word.
+func DecodeOnce(raw []byte) (any, error) { return decodeAll(raw, true) }
+
+func decodeAll(raw []byte, once bool) (any, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
-	v, err := decode(dec)
+	v, err := decode(dec, once)
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +89,7 @@ func Decode(raw []byte) (any, error) {
 	return v, nil
 }
 
-func decode(dec *json.Decoder) (any, error) {
+func decode(dec *json.Decoder, once bool) (any, error) {
 	tok, err := dec.Token()
 	if err != nil {
 		return nil, err
@@ -94,18 +102,22 @@ func decode(dec *json.Decoder) (any, error) {
 			if err != nil {
 				return nil, err
 			}
-			v, err := decode(dec)
+			v, err := decode(dec, once)
 			if err != nil {
 				return nil, err
 			}
-			o.Set(k.(string), v)
+			name, _ := k.(string)
+			if _, has := o.Values[name]; has && once {
+				return nil, fmt.Errorf("the key %q stands twice in one object", name)
+			}
+			o.Set(name, v)
 		}
 		_, err := dec.Token()
 		return o, err
 	case json.Delim('['):
 		list := []any{}
 		for dec.More() {
-			v, err := decode(dec)
+			v, err := decode(dec, once)
 			if err != nil {
 				return nil, err
 			}
@@ -154,4 +166,43 @@ func asObject(v any) (*Object, bool) {
 		return &Object{Keys: slices.Sorted(maps.Keys(t)), Values: t}, true
 	}
 	return nil, false
+}
+
+// At is what stands at a path of fields in an object; v itself for "" and nil
+// where nothing does.
+func At(v any, path string) any {
+	for name := range strings.SplitSeq(path, ".") {
+		if path == "" {
+			return v
+		}
+		obj, ok := asObject(v)
+		if !ok {
+			return nil
+		}
+		v = obj.Values[name]
+	}
+	return v
+}
+
+// ListAt are the items at a path of fields that goes through lists
+// ("edges.node"). A null list has none; ok is false where there is no list.
+func ListAt(v any, path string) (items []any, ok bool) {
+	name, rest, _ := strings.Cut(path, ".")
+	switch t := v.(type) {
+	case nil:
+		return nil, true
+	case []any:
+		if path == "" {
+			return t, true
+		}
+		for _, x := range t {
+			items = append(items, At(x, path)) // a null on the way is a null item
+		}
+		return items, true
+	}
+	obj, is := asObject(v)
+	if !is || path == "" {
+		return nil, false
+	}
+	return ListAt(obj.Values[name], rest)
 }

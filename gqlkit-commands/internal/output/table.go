@@ -30,7 +30,7 @@ func writeTable(w io.Writer, v any, cols []Column, o Options) error {
 	if len(rows) > 0 && !slices.ContainsFunc(rows, isObject) {
 		return writePlain(w, rows)
 	}
-	if o.PlainColumns || len(cols) == 0 || !fits(rows, o.ColumnKeys) {
+	if o.PlainColumns || len(cols) == 0 {
 		cols = plainColumns(rows)
 		if len(cols) == 0 && len(rows) > 0 {
 			return ErrNoColumns
@@ -89,43 +89,6 @@ func writeLines(w io.Writer, lines [][]string, cols int) error {
 		}
 	}
 	return nil
-}
-
-// fits is whether every row has the fields the columns were made for.
-func fits(rows []any, keys []string) bool {
-	for _, r := range rows {
-		obj, ok := asObject(r)
-		if !ok {
-			return r == nil
-		}
-		for _, k := range keys {
-			if _, has := obj.Values[k]; !has {
-				return false
-			}
-		}
-	}
-	return true
-}
-
-// SharedKeys are the fields every row of an answer has.
-func SharedKeys(v any, o Options) []string {
-	v, err := under(v, o)
-	if err != nil {
-		return nil
-	}
-	var shared []string
-	first := true
-	for _, r := range rowsOf(v) {
-		obj, ok := asObject(r)
-		switch {
-		case !ok:
-		case first:
-			shared, first = slices.Clone(obj.Keys), false
-		default:
-			shared = slices.DeleteFunc(shared, func(k string) bool { _, has := obj.Values[k]; return !has })
-		}
-	}
-	return shared
 }
 
 // plainColumns are the fields of the rows that hold no object and no list, in

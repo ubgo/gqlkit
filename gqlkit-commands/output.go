@@ -86,6 +86,9 @@ func (o *Output) Print(c *Ctx, res *Result, err error) error {
 // Print writes v in the chosen format, after --jq. A *Result is masked as its
 // operation says; any other value is printed as it is, so the handler masks.
 func (c *Ctx) Print(v any) error {
+	if err := c.ready(); err != nil {
+		return err
+	}
 	res, isResult := v.(*Result)
 	if !isResult {
 		raw, err := output.Marshal(v)
@@ -136,7 +139,6 @@ func (c *Ctx) show(v any, f Format) error {
 	o := c.writeOptions()
 	values := []any{v}
 	if c.flags.jq.given {
-		o.ColumnKeys = output.SharedKeys(v, o)
 		var err error
 		if values, err = jqx.Run(r.ctx, c.flags.jq.text, output.Plain(v)); err != nil {
 			return c.printError(err)
@@ -165,7 +167,7 @@ func (c *Ctx) writeOptions() output.Options {
 	tty := c.app.terminal().Out
 	o := output.Options{
 		Context: c.run.ctx, Pretty: tty && !c.flags.json.on(), NoHeaders: c.flags.noHeaders.on(), Terminal: tty,
-		PlainColumns: c.flags.sel.given, Mask: c.app.set.Mask, Now: c.Now(), Note: c.run.note,
+		PlainColumns: c.flags.reshapes() != "", Mask: c.app.set.Mask, Now: c.Now(), Note: c.run.note,
 	}
 	if c.flags.out != nil {
 		o.Rows = c.flags.out.spec.Rows
@@ -208,7 +210,7 @@ func (o *Output) format(a *App, f *runnerFlags) (Format, error) {
 		if name == "" && a.terminal().Out {
 			name = o.spec.Terminal
 		}
-		if name == "" {
+		if name == "" || f.reshapes() != "" && name != commandspec.FormatYAML && name != commandspec.FormatTable {
 			name = commandspec.FormatJSON
 		}
 	}
@@ -216,22 +218,38 @@ func (o *Output) format(a *App, f *runnerFlags) (Format, error) {
 	for i, x := range o.spec.Formats {
 		names[i] = x.f.Name
 		if x.f.Name == name {
-			return x, f.fitsSelect(x)
+			return x, f.fits(x)
 		}
+	}
+	if by == "" {
+		return JSON, nil // --jq or --select where the command has no format json
 	}
 	return Format{}, usage("there is no format %q here; use one of %s", name, strings.Join(names, ", "))
 }
 
-// fitsSelect refuses --select with a format that reads fields of its own.
-func (f *runnerFlags) fitsSelect(x Format) error {
+// reshapes is the flag that gives the answer other fields than the command asks
+// for, "" when there is none.
+func (f *runnerFlags) reshapes() string {
+	switch {
+	case f.sel.given:
+		return f.sel.name
+	case f.jq.given:
+		return f.jq.name
+	}
+	return ""
+}
+
+// fits refuses --select and --jq with a format that reads fields of its own.
+func (f *runnerFlags) fits(x Format) error {
+	by := f.reshapes()
 	switch x.f.Kind {
 	case commandspec.FormatJSON, commandspec.FormatYAML, commandspec.FormatTable:
 		return nil
 	}
-	if !f.sel.given {
+	if by == "" {
 		return nil
 	}
-	return usage("--%s changes the fields, and the format %s reads fields of its own; add -o json", f.sel.name, x.f.Name)
+	return usage("--%s changes the fields, and the format %s reads its own; use it with -o json, yaml or table", by, x.f.Name)
 }
 
 // Format is one output format.
@@ -256,8 +274,8 @@ func ColFunc(title string, cell func(row map[string]any) string) Column {
 	return Column{output.Column{Title: title, Cell: cell}}
 }
 
-// Table is the format "table". Under --select, and where --jq leaves rows
-// without some of their fields, the rows' plain fields are the columns.
+// Table is the format "table". Under --select and --jq the plain fields of the
+// rows are its columns.
 func Table(columns ...Column) Format {
 	f := output.Format{Name: "table", Kind: commandspec.FormatTable}
 	for _, c := range columns {

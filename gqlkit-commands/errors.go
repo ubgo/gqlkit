@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"regexp"
 	"strings"
 	"syscall"
 
@@ -189,12 +190,22 @@ const (
 	changeRan
 )
 
-// flagError is pflag's error for a flag as exit 2. A cluster of short flags is
-// not repeated: a value may stand in it.
+// flagError is pflag's error for a flag as exit 2, without the value it may
+// quote.
 func flagError(_ *cobra.Command, err error) error {
-	text, _, _ := strings.Cut(err.Error(), " in -")
+	text := err.Error()
+	if m := badValue.FindStringSubmatch(text); m != nil {
+		return usage("the value of %s does not fit it", m[1])
+	}
+	if strings.HasPrefix(text, "bad flag syntax") {
+		return usage("a flag without a name")
+	}
+	text, _, _ = strings.Cut(text, " in -") // a value may stand in a cluster of short flags
 	return usage("%s", text)
 }
+
+// badValue is pflag's error for a value; the flag is "-n, --name" in it.
+var badValue = regexp.MustCompile(`(?s)^invalid argument .* for "([^"]*)" flag: `)
 
 // GraphQLError is one error of an answer.
 type GraphQLError struct {

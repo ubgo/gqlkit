@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -32,6 +33,15 @@ func (c *Ctx) Do(op *Operation, vars map[string]any) (*Result, error) {
 			return nil, usage("--%s: %v", c.flags.sel.name, err)
 		}
 		fields = below(fields, op.Field)
+	}
+	for _, path := range op.SecretVars {
+		c.run.secrets.add(textsAt(vars, path)...)
+	}
+	if err := c.ready(); err != nil {
+		return nil, err
+	}
+	if err := fitsDocument(req); err != nil {
+		return nil, err
 	}
 	if c.DryRun() {
 		return nil, c.printRequest(req)
@@ -118,6 +128,9 @@ func (c *Ctx) send(req Request) (*Response, error) {
 		r.change.Store(changeSent)
 	}
 	resp, err := c.app.opts.Send(r.ctx, c.Cmd, req)
+	if err == nil && resp == nil {
+		err = internal("Options.Send gave no answer and no error")
+	}
 	var unsent *notSent
 	switch {
 	case err != nil && errors.As(err, &unsent):
@@ -134,10 +147,7 @@ func (c *Ctx) send(req Request) (*Response, error) {
 		}
 		return nil, &Error{Code: CodeUnavailable, Message: err.Error(), Exit: ExitUnavailable}
 	}
-	if resp == nil {
-		return nil, internal("Options.Send gave no answer and no error")
-	}
-	return resp, nil
+	return resp, asAsked(req.Document, resp)
 }
 
 // hasData is whether an answer has a root field that is not null.
@@ -237,10 +247,14 @@ func (a *App) rootValue(op *Operation, resp *Response) (raw json.RawMessage, par
 }
 
 // Query sends a document of the app's own and decodes the answer's data into
-// out (when not nil). A dry run prints the request and leaves out as it is.
+// out (when not nil), with every digit and with the fields that are secret by
+// their name masked, unless --show-secrets was given. A dry run prints the request and leaves out as it is.
 func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 	req, err := c.ownRequest(doc, vars)
 	if err != nil {
+		return err
+	}
+	if err := c.ready(); err != nil {
 		return err
 	}
 	req.Command = c.app.nameOf(c.Cmd)
@@ -251,10 +265,10 @@ func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 	if err != nil {
 		return err
 	}
-	return c.decode(req, resp, out)
+	return c.decode(req, resp, out, c.masks(false, JSON))
 }
 
-// Lookup is Query for a value a command needs: one query, sent once a run for
+// Lookup is Query for a value a command needs, with real values: one query, sent once a run for
 // the same document and variables. A dry run lists it and returns ErrDryRun.
 func (c *Ctx) Lookup(doc string, vars map[string]any, out any) error {
 	req, err := c.ownRequest(doc, vars)
@@ -265,15 +279,20 @@ func (c *Ctx) Lookup(doc string, vars map[string]any, out any) error {
 		return internal("a lookup only reads, and this document holds a mutation")
 	}
 	req.Command = "lookup"
+	if vars == nil {
+		vars = map[string]any{}
+	}
+	key, err := output.Marshal(map[string]any{"document": doc, "variables": vars})
+	if err != nil {
+		return internal("the variables of a lookup are no JSON: %v", err)
+	}
 	if c.DryRun() {
 		c.run.planning.Lock()
 		defer c.run.planning.Unlock()
-		c.run.planned = append(c.run.planned, map[string]any{"document": req.Document, "variables": req.Variables})
+		if !slices.Contains(c.run.planned, string(key)) {
+			c.run.planned = append(c.run.planned, string(key))
+		}
 		return ErrDryRun
-	}
-	key, err := output.Marshal([]any{doc, vars})
-	if err != nil {
-		return internal("the variables of a lookup are no JSON: %v", err)
 	}
 	c.run.looking.Lock()
 	defer c.run.looking.Unlock()
@@ -284,7 +303,7 @@ func (c *Ctx) Lookup(doc string, vars map[string]any, out any) error {
 		}
 		c.run.lookups[string(key)] = resp
 	}
-	return c.decode(req, resp, out)
+	return c.decode(req, resp, out, false)
 }
 
 // ownRequest is a request with a document of the app's own.
@@ -296,23 +315,35 @@ func (c *Ctx) ownRequest(doc string, vars map[string]any) (Request, error) {
 	if len(q.Operations) != 1 {
 		return Request{}, internal("a document of the app holds %d operations, and a request is one", len(q.Operations))
 	}
-	return Request{Kind: string(q.Operations[0].Operation), Document: doc, Variables: vars}, nil
+	req := Request{Kind: string(q.Operations[0].Operation), Document: doc, Variables: vars}
+	return req, fitsDocument(req)
 }
 
-// decode reads the data of an answer, whose secret fields are secrets of the
-// run.
-func (c *Ctx) decode(req Request, resp *Response, out any) error {
+// decode reads the data of an answer into out, its secret fields as the mask
+// when masked. They are secrets of the run either way.
+func (c *Ctx) decode(req Request, resp *Response, out any, masked bool) error {
 	failed := c.app.answerError(resp)
 	if failed != nil && !hasData(resp) {
 		return failed
 	}
-	fields, _ := c.app.set.secretsOf(req.Document)
-	if v, err := output.Decode(resp.Data); err == nil {
-		c.run.secrets.keepSecrets(v, fields)
+	fields, err := c.app.set.secretsOf(req.Document)
+	if err != nil {
+		return internal("a document of the app cannot be read: %v", err)
+	}
+	v, err := output.Decode(resp.Data)
+	if err != nil {
+		return internal("the answer is no JSON: %v", err)
+	}
+	c.run.secrets.keepSecrets(v, fields)
+	raw := resp.Data
+	if masked && len(fields) > 0 {
+		if raw, err = output.Marshal(maskIn(v, fields, c.app.set.Mask)); err != nil {
+			return internal("the answer is no JSON: %v", err)
+		}
 	}
 	if out != nil {
-		if err := json.Unmarshal(resp.Data, out); err != nil {
-			return internal("the answer does not fit the Go value it is read into: %v", err)
+		if err := decodeInto(raw, out); err != nil {
+			return err
 		}
 	}
 	if failed != nil {
@@ -331,7 +362,11 @@ func (c *Ctx) printRequest(req Request) error {
 	line := &output.Object{}
 	c.run.planning.Lock()
 	if len(c.run.planned) > 0 {
-		line.Set("lookups", c.run.planned)
+		lookups := make([]json.RawMessage, len(c.run.planned))
+		for i, p := range c.run.planned {
+			lookups[i] = json.RawMessage(p)
+		}
+		line.Set("lookups", lookups)
 	}
 	if req.Operation != "" {
 		line.Set("operation", req.Operation)
@@ -341,6 +376,9 @@ func (c *Ctx) printRequest(req Request) error {
 	line.Set("variables", vars)
 	if c.run.question != "" {
 		line.Set("confirm", c.run.question)
+	}
+	if c.run.unsure {
+		line.Set("confirmUnsure", true)
 	}
 	c.run.planning.Unlock()
 	raw, err := output.Marshal(line)

@@ -3,6 +3,7 @@ package commands
 import (
 	"context"
 	"io"
+	"sync/atomic"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -41,10 +42,6 @@ func (c *Ctx) IsTerminal() bool { return c.app.terminal().In }
 // Now is the app's clock.
 func (c *Ctx) Now() time.Time { return c.app.opts.Now() }
 
-// RootFlag is the value of a flag of the app's root, which is read from then on
-// (Settings.RootFlags).
-func (c *Ctx) RootFlag(name string) string { return "" }
-
 // SplitCommand splits the words of a command with WordsThenCommand at "--".
 func (c *Ctx) SplitCommand(words []string) (before, command []string) {
 	at := c.Cmd.ArgsLenAtDash()
@@ -55,11 +52,25 @@ func (c *Ctx) SplitCommand(words []string) (before, command []string) {
 }
 
 // Handle runs a command written in Go, once every flag typed was read.
-func Handle[In any](c *Ctx, f func(*Ctx, In) error, in In) error { return f(c, in) }
+func Handle[In any](c *Ctx, f func(*Ctx, In) error, in In) error {
+	if err := c.allRead(); err != nil {
+		return err
+	}
+	return f(c, in)
+}
 
 // Wrap runs the app's Go around a generated command, once every flag typed
 // was read. next sends the request; a second call is an error, so a change is
 // never sent twice.
 func Wrap(c *Ctx, f func(*Ctx, func() (*Result, error)) (*Result, error), next func() (*Result, error)) (*Result, error) {
-	return f(c, next)
+	if err := c.allRead(); err != nil {
+		return nil, err
+	}
+	var sent atomic.Bool
+	return f(c, func() (*Result, error) {
+		if sent.Swap(true) {
+			return nil, internal("the wrapper of %s calls next a second time, which would send the request again", c.app.nameOf(c.Cmd))
+		}
+		return next()
+	})
 }

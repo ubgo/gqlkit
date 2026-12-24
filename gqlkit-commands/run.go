@@ -14,6 +14,7 @@ import (
 type run struct {
 	app     *App
 	ctx     context.Context
+	args    []string
 	out     *stdout
 	secrets secretSet
 	// change is what became of the run's last mutation (changeNone, ...).
@@ -30,15 +31,19 @@ type run struct {
 
 	// plan is what a dry run has to say beside the request.
 	planning sync.Mutex
-	planned  []any
+	planned  []string // the lookups a real run sends, as JSON
 	question string
+	// unsure: the app could not say whether the question is asked.
+	unsure bool
+	// rootRead are the root flags the app's Go has read.
+	rootRead map[string]bool
 
 	printing sync.Mutex
 	printed  bool
 }
 
-func newRun(ctx context.Context, a *App) *run {
-	r := &run{app: a, lookups: map[string]*Response{}, in: bufio.NewReader(a.opts.Stdin)}
+func newRun(ctx context.Context, a *App, args []string) *run {
+	r := &run{app: a, args: args, lookups: map[string]*Response{}, rootRead: map[string]bool{}, in: bufio.NewReader(a.opts.Stdin)}
 	r.ctx = context.WithValue(ctx, runKey{}, r)
 	r.out = &stdout{ctx: r.ctx, w: a.opts.Stdout}
 	return r

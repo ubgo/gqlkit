@@ -24,8 +24,8 @@ type Format struct {
 	Columns    []Column
 	// Template is a template's text.
 	Template string
-	// Style, Key and Value are a key-value format's: Key and Value are jq over
-	// a row.
+	// Style, Key and Value are a key-value format's: Key and Value are paths of
+	// fields in a row.
 	Style, Key, Value string
 	Render            func(w io.Writer, data any) error
 }
@@ -38,11 +38,8 @@ type Options struct {
 	// taken the rows out already.
 	Rows string
 	// PlainColumns makes a table's columns from its rows' plain fields: --select
-	// asked for other fields than the columns read.
+	// or --jq gave them other fields than the columns read.
 	PlainColumns bool
-	// ColumnKeys are the fields a row had before --jq. Rows that lack one of
-	// them have other fields than the columns read, as with PlainColumns.
-	ColumnKeys []string
 	// Pretty indents JSON.
 	Pretty    bool
 	NoHeaders bool
