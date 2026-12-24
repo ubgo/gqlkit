@@ -591,6 +591,7 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 | An argument called `_` had the flag `--_-json`. | `gqlkit/pkg/commandgen` `TestWhatIsSaidIsSo`; `bits/help.golden`: `--arg-json` |
 | Blind test 8, J69: a `--jq` that fails over every answer (`.name \| @tvs`, `. \| @csv`, `.name - "a"`, `-.name`, `1/0`, `.name \| todate`) was sent, the change ran and its answer was lost to exit 12; `.b \| length` of a nullable boolean was refused. The check had a hand-written list of a few functions, took a `String` for any plain value and knew nothing of null. | `gqlkit/pkg/commandgen` `TestJQIsTriedBeforeAChange` |
 | A run that a failed lookup ended before its change did not say that nothing else was sent (v1: K7). | `internal/scenarios/air` steps K7 |
+| Blind test 8, J70: `test("(")`, `splits(1)`, `ltrimstr(1)`, a wrong flag were blamed on the answer's value, or with no cause, and after the rewrite some lines ended in cut text (`match(1;`, `cannot divide number`). | `internal/jqx` `TestCheckNamesAWrongArgument`, `TestReasonIsWhole`; `TestAWrongArgumentOfJQIsNotSent` |
 
 ## Promises that are broken
 
@@ -603,7 +604,6 @@ What the first version had fixed and the rewrite does not do. They are known and
 | Blind test 7, I21 (follow-up): completion offered an enum's values for its flag and nothing for its positional word. | Completion offers nothing for a positional word with choices (`hand user roles bob <Tab>`); its flag has them. |
 | Blind test 8, J6: JSON on stdin that starts wrong was refused only after 512 bytes or the end. `TestStdinThatIsNoJSONIsRefusedAtOnce` gave 2 MB in one piece. | JSON on stdin is read to its end before a wrong start is refused; from a program that never ends, only at 256 MiB. |
 | Blind test 8, J42: the paging page said a paging path whose field a filter dropped fails generation; a nested one was asked for and printed without a word, and only a top-level one failed. No test filtered a field that paging reads. | A field the paging reads is asked for and printed though `FilterFields` drops it, and neither the summary nor a page says so. |
-| Blind test 8, J70: `test("(")`, `splits(1)`, `ltrimstr(1)`, a wrong flag were blamed on the answer's value, or with no cause. | `ltrimstr(1)` is "cannot be applied to: string" and `splits(1)` ends in the cut text `match(1;`. A wrong pattern and a wrong flag of a pattern are named as what they are. |
 | Shell completion: `__complete describe ''` offered nothing; date and time flags and `--confirm` fell back to file names (blind test 2, C15). | `__complete describe ''` offers nothing. Times and dates offer no files any more, and `--confirm` is gone. |
 | A summary made from the operation's name reads the first word as a verb. | "Sign an in" of `signIn`, "Access a token create" of `accessTokenCreate`. A description in the schema or a hook's `Summary` replaces it. |
 

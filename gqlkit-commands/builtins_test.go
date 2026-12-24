@@ -56,6 +56,18 @@ func TestJQOnATerminal(t *testing.T) {
 	}
 }
 
+// A --jq that calls a function with an argument no value makes right sends
+// nothing, a query neither.
+func TestAWrongArgumentOfJQIsNotSent(t *testing.T) {
+	t.Parallel()
+	for expr, says := range map[string]string{".nodes[].name | splits(1)": "splits(1): it fails", ".nodes[].name | ltrimstr(1)": "ltrimstr(1): it fails", `.nodes[].name | test("(")`: "missing closing )"} {
+		s := &session{t: t}
+		if code := s.run("widget", "list", "--jq", expr); code != 2 || len(s.sent()) > 0 || !strings.Contains(s.failure().Message, says) {
+			t.Errorf("%s: exit %d, sent %d: %s", expr, code, len(s.sent()), s.stderr.String())
+		}
+	}
+}
+
 // A document from stdin or a file may hold a secret: no error quotes it, and
 // stdin has one reader.
 func TestRawDocumentIsNotQuoted(t *testing.T) {

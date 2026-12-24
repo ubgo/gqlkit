@@ -265,7 +265,7 @@ server answers: {"data":{"createWidget":{"id":"x1","s":"bad key=\n","j":null,"n"
 + --jq '.s | tonumber'
   exit 12
   stderr:
-  | {"code":"output_failed","message":"the answer came, but printing it failed: tonumber cannot be applied to (the change had run)","exit":12}
+  | {"code":"output_failed","message":"the answer came, but printing it failed: tonumber cannot be applied to this value (the change had run)","exit":12}
   request 1 variables: {"name":"a"}
 + -o env
   exit 12

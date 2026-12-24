@@ -195,7 +195,7 @@ func (f *runnerFlags) check(a *App) error {
 		return err
 	}
 	if f.jq.given {
-		if err := jqx.Check(f.jq.text); err != nil {
+		if err := jqx.Check(a.run.ctx, f.jq.text); err != nil {
 			return usage("--%s: %v", f.jq.name, err)
 		}
 	}
