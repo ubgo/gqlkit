@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -212,22 +213,37 @@ func (w wideRun) cost(t *testing.T, list []byte, n int) time.Duration {
 // the arguments, input fields and enum items: 2000 fields took seconds. For
 // each thing a command line or a list has many of, eight times as many take
 // about eight times as long, to generate and to run, never 24 (a square is
-// 64). A busy machine gets more tries, and
-// the least time of them all counts.
+// 64). A few are measured at a time, since many at once share one garbage
+// collector, which made linear ones look like squares. A busy machine gets
+// more tries, the later ones alone, and the least time of them all counts.
 func TestARunCostsItsSize(t *testing.T) {
 	matrix(t)
-	const few, many, most, tries = 250, 2000, 24, 6
+	const few, many, most, tries, atOnce = 250, 2000, 24, 6, 6
+	places, alone := make(chan struct{}, atOnce), sync.RWMutex{}
 	for name, w := range wideRuns() {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			made, ran := [2]time.Duration{1 << 62, 1 << 62}, [2]time.Duration{1 << 62, 1 << 62}
-			for range tries {
-				for i, n := range []int{few, many} {
-					start := time.Now()
-					list := w.list(t, n)
-					made[i] = min(made[i], time.Since(start))
-					ran[i] = min(ran[i], w.cost(t, list, n))
-				}
+			measure := func(i, n int) {
+				start := time.Now()
+				list := w.list(t, n)
+				made[i] = min(made[i], time.Since(start))
+				ran[i] = min(ran[i], w.cost(t, list, n))
+			}
+			for try := range tries {
+				func() {
+					if try > 0 {
+						alone.Lock()
+						defer alone.Unlock()
+					} else {
+						places <- struct{}{}
+						defer func() { <-places }()
+						alone.RLock()
+						defer alone.RUnlock()
+					}
+					measure(0, few)
+					measure(1, many)
+				}()
 				if made[1] < most*made[0] && ran[1] < most*ran[0] {
 					return
 				}

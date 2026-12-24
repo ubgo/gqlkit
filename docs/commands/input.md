@@ -2,7 +2,7 @@
 
 One set of rules reads a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`, a hook's default. A value they refuse is exit 2 before anything is sent, lookups included, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
 
-A `Ctx.Call` variable may be any Go value: a struct, a pointer, a slice, a `json.RawMessage` (another `Result.Raw`). It is read as `encoding/json` writes it, then checked as above. A nil slice is an empty list, a `[]byte` (its JSON is base64) is refused for a `String`, an `ID` or a number, and a value that is no JSON (a channel) is exit 1, `internal`.
+A `Ctx.Call` variable may be any Go value (a struct, a pointer, a slice, a `json.RawMessage` such as `Result.Raw`), read as `encoding/json` writes it, then checked as above. A nil slice is an empty list, a `[]byte` (its JSON is base64) is refused for a `String`, an `ID` or a number, and a value that is no JSON (a channel) is exit 1, `internal`.
 
 ## Contents
 
@@ -17,9 +17,9 @@ A `Ctx.Call` variable may be any Go value: a struct, a pointer, a slice, a `json
 
 ## Words and switches
 
-A positional argument is a word or its flag, not both; a list takes all words left. Flags and words mix in any order, before the command's name too (`app --json widget list`), and `--` ends the flags: every word after it is a word. Before the name, a flag that takes a value on another command may need `=` (`--archived=true`): the error says so.
+A positional argument is a word or its flag, not both; a list takes all words left. Flags and words mix in any order, before the command's name too (`app --json widget list`), and after `--` every word is a word. Before the name, a flag that takes a value on another command may need `=` (`--archived=true`): the error says so.
 
-A switch (a Boolean, one [mapped to two strings](generator.md#argument-fields), an inverted one, `--json`, `--<flag>-stdin`) is on when given and takes a value with `=` only. A word right after it that is `true`, `false` or one of its two strings is refused, since it would be a positional word:
+A switch (a Boolean, one [mapped to two strings](generator.md#argument-fields), an inverted one, `--json`, `--<flag>-stdin`) is on when given and takes a value with `=` only. A word right after it that is `true`, `false` or one of its two strings is refused, not taken as positional:
 
 ```console
 $ acme todo get 1 --json true
@@ -30,7 +30,7 @@ After `--` it is a word: `--replace -- p1 merge` passes `merge`. Any other word 
 
 A flag that takes one value is given once: a second is refused. A switch may come twice, not with two values (`--all --all=false`). A list flag repeats, once per item; [`Flags.Lists.Comma`](generator.md#list-wide-settings) says which split at commas too, as help, `describe` (`listForm`) and `llms.txt` do. A JSON list as one `ID` (`--ids '["a","b"]'`) is refused. JSON never splits (`--sizes '{"w":1,"h":2}'`). A list of input objects takes JSON lists too, adding their items (`--sizes @sizes.json`); a list of lists or of any JSON takes one item each time.
 
-An empty item is refused, never dropped (`--levels "$UNSET"`, `a,,b`, `a,`), where the list splits at commas or takes enum values, `Choices`, numbers, switches or times: an empty filter may mean every row. `[]` alone (`--levels '[]'`) sends an empty list. A list of text that does not split takes both as text; `--input-json` or `api graphql --var 'tags=[]'` sends it none.
+An empty item is refused (`--levels "$UNSET"`, `a,,b`, `a,`), where the list splits at commas or takes enum values, `Choices`, numbers, switches or times: an empty filter may mean every row. `[]` alone (`--levels '[]'`) sends an empty list. A list of text that does not split takes both as text; `--input-json` or `api graphql --var 'tags=[]'` sends it none.
 
 ## Numbers
 
@@ -59,7 +59,7 @@ Help and `llms.txt` name, on the JSON's flag, the fields it must hold and the va
 
 ## What a flag left out means
 
-The server applies the schema's defaults (or your own document's). Of `purge(opts: Opts = {days: 0})` with `days: Int = 30` in `Opts`, the first field flag drops the whole default object: `purge` uses days 0, `purge --force` 30. Help says so: `default 0, or 30 once another field of opts is given`, and `which any field flag replaces` on `--opts-json`. Without a default object, a field's default counts once its object is given.
+The server applies the schema's defaults (or your own document's). Of `purge(opts: Opts = {days: 0})` with `days: Int = 30` in `Opts`, the first field flag typed drops the whole default object: `purge` uses days 0, `purge --force` 30. A field that a value, a lookup, the app, a hook's default or paging fills drops nothing, at any depth: the default is sent under it. Help says so: `default 0, or 30 once another field of opts is given`, and `which any field flag replaces` on `--opts-json`. Without a default object, a field's default counts once its object is given.
 
 ## Secrets in a document
 
@@ -67,12 +67,12 @@ A [secret argument](generator.md#argument-fields)'s value written into the text 
 
 ## Values the type does not take
 
-An argument is checked as an input object's field of the same type is, at every depth and in every item of a list: a wrong kind, a field the type does not have, a required field left out, `null` where the type takes none and an empty required ID are refused. A custom scalar with a [kind](generator.md#config) takes that kind only (`ArgString` takes text, no number and no object); with none it takes any JSON (`describe` says `(any JSON)`), which the server checks.
+An argument is checked as an input object's field of the same type is, at every depth and list item: a wrong kind, an unknown field, a required field left out, `null` where the type takes none and an empty required ID are refused. A custom scalar with a [kind](generator.md#config) takes that kind only (`ArgString` takes text, no number and no object); with none it takes any JSON (`describe` says `(any JSON)`), which the server checks.
 
-A variable of `api graphql`, and a value a lookup's document takes, is read likewise by its type there: `--var state=open` sends `OPEN` for an enum, `--var since=7d` a time for a scalar of kind `time`, `--var zip=12345` the text `"12345"` for one of kind `string`, broken JSON is refused for kind `json`. `null` and a JSON list stay so. A hook that changes an argument's choices or kind does not change it. With no kind, it is sent as the JSON it is, else as text.
+A variable of `api graphql`, and a value a lookup's document takes, is read likewise by its type there: `--var state=open` sends `OPEN` for an enum, `--var since=7d` a time for a scalar of kind `time`, `--var zip=12345` the text `"12345"` for one of kind `string`, broken JSON is refused for kind `json`. `null` and a JSON list stay so. A hook that changes an argument's choices or kind does not change it. With no kind, it is sent as JSON, else text.
 
 ## Related
 
-- [Values and lookups](values.md): where a value comes from when nobody types it.
+- [Values and lookups](values.md): values nobody types.
 - [Agents and scripts](agents.md#secrets): secrets in input.
-- [Generator reference](generator.md#argument-fields): what each argument setting does.
+- [Generator reference](generator.md#argument-fields): the argument settings.

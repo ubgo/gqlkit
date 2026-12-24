@@ -234,7 +234,7 @@ func (inv *invocation) describeRun(o *output.Object, c *commandspec.Command) {
 	if values != nil {
 		o.Set("values", values)
 	}
-	o.Set("confirm", describeConfirm(c.Confirm))
+	o.Set("confirm", describeConfirm(facts))
 	o.Set("output", inv.describeOutput(c))
 	if c.Paging != nil {
 		o.Set("paging", c.Paging)
@@ -247,8 +247,10 @@ func (inv *invocation) describeRun(o *output.Object, c *commandspec.Command) {
 // describeConfirm is a command's confirmation, nil when it has none: asks
 // is confirmAlways, or confirmSometimes with when (a jq expression over
 // the variables) or if (the app's Go code decides, Confirm.If, which wins
-// over When).
-func describeConfirm(c *commandspec.Confirm) any {
+// over When). matchNeeded says that the argument to type back may be left out,
+// and that a run which asks is then refused (commandspec.OpenMatch).
+func describeConfirm(cmd *commandspec.CommandFacts) any {
+	c := cmd.Confirm
 	if c == nil {
 		return nil
 	}
@@ -258,6 +260,9 @@ func describeConfirm(c *commandspec.Confirm) any {
 	}
 	if c.Match != "" {
 		o.Set("match", c.Match)
+		if commandspec.OpenMatch(cmd) != nil {
+			o.Set("matchNeeded", true)
+		}
 	}
 	switch {
 	case c.If != nil:

@@ -15,7 +15,8 @@ const (
 	unsureAsks = "asks"
 	// unsureText: the question shows a stand-in.
 	unsureText = "text"
-	// unsureMatch: the value to type back, so --confirm is not compared.
+	// unsureMatch: the value to type back, so --confirm is not compared; or
+	// there is none, and a run that asks is refused.
 	unsureMatch = "match"
 )
 
@@ -34,16 +35,23 @@ func (inv *invocation) dryConfirm(c *commandspec.Command, cl *call, named bool) 
 	} else if asks, err = confirmAsks(c, vars); err != nil {
 		return err // the real run fails there too
 	}
+	var noValue error // to type back: a run that asks ends with it, unasked
+	a, pendingMatch := c.MatchArg(), false
+	if a != nil {
+		if v, _ := getVar(vars, a); inv.isPending(v) {
+			pendingMatch = true
+		} else if _, noValue = inv.matchValue(c, a, cl); noValue != nil && asks && len(inv.unsure) == 0 {
+			return noValue
+		}
+	}
 	if asks || !whole {
 		var stand bool
 		if inv.question, stand = inv.confirmText(c, cl, vars); stand {
 			inv.unsure = append(inv.unsure, unsureText)
 		}
 	}
-	if a := c.MatchArg(); a != nil && (inv.question != "" || named) {
-		if v, _ := getVar(vars, a); inv.isPending(v) {
-			inv.unsure = append(inv.unsure, unsureMatch)
-		}
+	if (pendingMatch || noValue != nil) && (inv.question != "" || named) {
+		inv.unsure = append(inv.unsure, unsureMatch)
 	}
 	return nil
 }

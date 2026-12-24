@@ -89,7 +89,7 @@ Read the notes first. `help` is cobra's, so the `help` query fell back to its fi
 
 ## Step 2 — Drop arguments and fields
 
-`traceId` is filled by the shop's proxy; nobody should type it. `internalCostCents` is for staff and should not be in the default output. Filters run before the hooks:
+`traceId` is filled by the shop's proxy, `internalCostCents` is staff-only and not default output. Filters run before the hooks:
 
 <!-- ds:block id=shaping-dropproxyargs-dunbngwb -->
 **dropProxyArgs** · [`examples/commands/shaping/shape/shape.go:78-80`](../../examples/commands/shaping/shape/shape.go#L78-L80)
@@ -208,7 +208,7 @@ $ ./shop widget tag sale w1 w2 --jq 'map({id, tags})'
 
 ## Step 5 — Ask before data is lost
 
-`Command.Confirm` asks a question before the request is sent. Both ask only when it loses data: `When` is jq over the variables, `If` the same in Go (it wins). Both see what the server acts on: what is left out, at any depth, as its default (`olderThanDays` 30). `When` asks if any result is neither false nor null (`.roles[] == "owner"`: one owner is enough). A `{name}` in `Message` (an argument, else an input field with a flag, or a value; one that fits two fails generation: `{ticket.id}` says which) shows its value (escape codes as `\x1b`), default or `(none)`:
+`Command.Confirm` asks before the request is sent. Both ask only when it loses data: `When` is jq over the variables, `If` the same in Go (it wins). Both see what the server acts on: what is left out, at any depth, as its default (`olderThanDays` 30). `When` asks if any result is neither false nor null (`.roles[] == "owner"`: one is enough). A `{name}` in `Message` (an argument, else an input field with a flag, or a value; one that fits two fails generation: `{ticket.id}` says which) shows its value (escape codes as `\x1b`), default or `(none)`:
 
 <!-- ds:block id=shaping-safety-stpyuqf6 -->
 **Safety** · [`examples/commands/shaping/shape/hooks.go:62-73`](../../examples/commands/shaping/shape/hooks.go#L62-L73)
@@ -240,7 +240,7 @@ func ForcedDelete(vars map[string]any) bool {
 ```
 <!-- /ds:block hash=e16691 -->
 
-`Match: "id"` asks for the id (or its default) typed back, read as its flag, which `--yes` does not skip; without a terminal [`--confirm`](flags.md) gives it, and another value is always exit 10:
+`Match: "id"` asks for the id (or its default) typed back, read as its flag, which `--yes` does not skip; without a terminal [`--confirm`](flags.md) gives it, and another value is always exit 10. With no such value, a run that asks is exit 2:
 
 ```console
 $ ./shop widget delete w2
@@ -259,7 +259,7 @@ $ ./shop widget archive --color BLUE --older_than_days 0 --dry-run
 
 ## Step 6 — Hide, remove and trim
 
-Hide a command, remove it, or drop a needless flag:
+Hide or remove a command, drop a flag:
 
 <!-- ds:block id=shaping-trim-s8f9bu74 -->
 **Trim** · [`examples/commands/shaping/shape/hooks.go:88-108`](../../examples/commands/shaping/shape/hooks.go#L88-L108)

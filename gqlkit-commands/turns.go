@@ -33,6 +33,7 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 	if args, err = inv.gatherAll(g, c, args); err != nil {
 		return err
 	}
+	g.openTyped(args)
 	g.scope = g.scopeOf(inv, c)
 	if err := g.scope.admitTypedValues(g, c, args); err != nil {
 		return err
@@ -44,7 +45,7 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 		inv.seen.secretVars(g.vars, secret)
 		known := g.vars
 		if len(g.later) > 0 {
-			known = withAwaited(g.vars, g.later)
+			known = g.withAwaited(g.later)
 		}
 		if g.turn == turnGiven || len(g.later) < len(args) {
 			if err := g.scope.admitGathered(g, c, known, g.later); err != nil {
@@ -130,15 +131,15 @@ func (sc *valueScope) valueAtHand(name string, v *commandspec.Value) bool {
 // awaited stands in a check of a call for a value still to be asked for.
 type awaited struct{}
 
-// withAwaited is a copy of a call's variables with every argument that
+// withAwaited is a copy of the call's variables with every argument that
 // will have a value, but has not yet, awaited. An optional one with no
 // default counts only where its object is sent anyway: it alone may never
 // send the object.
-func withAwaited(vars map[string]any, later []*commandspec.Arg) map[string]any {
-	out := output.Clone(vars).(map[string]any)
+func (g *gathered) withAwaited(later []*commandspec.Arg) map[string]any {
+	out := output.Clone(g.vars).(map[string]any)
 	for _, a := range later {
 		if a.Required || hasDefault(a) || parentSent(out, a) && a.Field != "" {
-			setVar(out, a, awaited{})
+			g.facts.FillField(out, a, awaited{})
 		}
 	}
 	return out

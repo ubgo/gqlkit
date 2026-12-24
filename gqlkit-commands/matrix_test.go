@@ -658,11 +658,12 @@ var errMatrix = errors.New("no route to the server")
 // exit is the exit code the row must end with.
 func (c matrixCase) exit(r matrixRun) int {
 	if r.dry {
-		// It asks nothing, but a value given with --confirm is compared,
+		// It asks nothing, but a value given with --confirm is compared, and
+		// a question for a value that is not there ends it as the run,
 		// unless a real run looks the argument up.
 		switch {
 		case c.arg("resolved"):
-		case r.named && !r.matchHas:
+		case (r.named || c.matching()) && !r.matchHas:
 			return commandspec.ExitUsage
 		case r.named && !r.matchOK:
 			return commandspec.ExitConfirmationRequired

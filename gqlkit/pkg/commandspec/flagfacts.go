@@ -190,14 +190,37 @@ func (c *CommandFacts) neededWhen(a *Arg) (when string, needed bool) {
 }
 
 // whenNeeded is the object that has to be given for its field at path to be
-// needed, by its full path from the argument: the nearest one not always sent (sentWhen), or the argument where
-// its own default holds the field, since JSON given in its place does not.
+// needed, by its full path from the argument: the nearest one not always sent
+// (sentWhen), or the first below that one whose default, which holds the
+// field, goes once a field of it is typed (startedBy); where the app sends the
+// default, once JSON takes its place.
 func (c *CommandFacts) whenNeeded(whole *Arg, path string) string {
 	when := c.sentWhen(whole, path)
-	if when == "" && at(whole.sentDefault(), path) != nil {
-		return whole.Name
+	if strings.Contains(path, "[") {
+		return when // a list's items hold what they hold
 	}
-	return when
+	holds := func(how givenBy, above string) bool {
+		return c.holds(whole.Type, c.startedBy(whole, how, above), path)
+	}
+	parts := strings.Split(path, ".")
+	from := 0
+	switch when {
+	case "":
+		if !holds(byNobody, "") {
+			return ""
+		}
+	case whole.Name:
+	default:
+		from = strings.Count(strings.TrimPrefix(when, whole.Name), ".")
+	}
+	for _, how := range []givenBy{byField, byJSON} {
+		for i := from; i < len(parts); i++ {
+			if above := strings.Join(parts[:i], "."); !holds(how, above) {
+				return strings.TrimSuffix(whole.Name+"."+above, ".")
+			}
+		}
+	}
+	return whole.Name
 }
 
 // sentWhen is the nearest object above a field path that is not always

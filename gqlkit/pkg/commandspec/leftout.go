@@ -2,6 +2,7 @@ package commandspec
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 )
 
@@ -47,8 +48,8 @@ func (d Default) text() string {
 
 // LeftOut are the defaults of an argument of c, each from the moment its
 // object is given; nil when there is none to tell (a secret's never is).
-// Those no run can meet are left out: an object the app sends on every run
-// is never the server's default.
+// Those no run can meet are left out: the default of an object with a field
+// that every run has the person type is never used.
 func LeftOut(c *CommandFacts, a *Arg) []Default {
 	switch {
 	case a.Secret, c.list.sourceGives(a, a.SendDefault):
@@ -57,7 +58,7 @@ func LeftOut(c *CommandFacts, a *Arg) []Default {
 		return c.fieldDefaults(a)
 	case ServerDefault(c, a) == nil:
 		return nil
-	case a.Kind == ArgObject && a.Field == "" && !a.SendDefault && c.Command != nil && c.sent(a, ""):
+	case a.Kind == ArgObject && a.Field == "" && !a.SendDefault && slices.ContainsFunc(c.object(a.Var).fields, func(f *Arg) bool { return alwaysTyped(a, f) }):
 		return nil
 	}
 	return []Default{a.asFlag(ServerDefault(c, a))}
@@ -80,7 +81,8 @@ func ServerDefault(c *CommandFacts, a *Arg) any {
 // ReplacedByFields reports whether a whole object's default is the server's
 // and goes, all of it, with the first field flag given: the run then sends
 // an object with that field alone. A default a hook set is sent, and the
-// field flags change it.
+// field flags change it. A field that nobody typed changes neither
+// (StartObject).
 func ReplacedByFields(c *CommandFacts, whole *Arg) bool {
 	return whole.Kind == ArgObject && whole.Field == "" && !whole.SendDefault && HasFieldFlags(c, whole) && len(LeftOut(c, whole)) > 0
 }
@@ -112,22 +114,11 @@ type fieldPath struct {
 // to the field's.
 func (c *CommandFacts) fieldDefaults(a *Arg) []Default {
 	whole := c.wholeOf(a)
-	own, typ := ServerDefault(c, whole), whole.Type
-	if own == nil || typ == "" {
-		// A hook took the default from the help, or the object's argument:
-		// the document still has both, and the server uses it.
-		var def any
-		if typ, def, _ = c.variable(a.Var); own == nil {
-			own = def
-		}
-	}
-	p := fieldPath{arg: a, names: strings.Split(a.Field, ".")}
+	p, own := c.pathOf(a)
 	var f *InputField
 	above := own != nil // an object above the field has a default
 	for i, name := range p.names {
-		p.types = append(p.types, c.list.Inputs[NamedType(typ)])
-		if f, typ = c.inputs.Field(p.types[i], name), ""; f != nil {
-			typ = f.Type
+		if f = c.inputs.Field(p.types[i], name); f != nil {
 			above = above || i < len(p.names)-1 && f.Default != nil
 		}
 	}
@@ -140,6 +131,37 @@ func (c *CommandFacts) fieldDefaults(a *Arg) []Default {
 	return p.told(p.steps(c, whole, own), own != nil)
 }
 
+// pathOf is the way to field argument a, and the default of its argument.
+func (c *CommandFacts) pathOf(a *Arg) (p fieldPath, own any) {
+	typ, own := c.serverObject(a)
+	if whole := c.wholeOf(a); whole.SendDefault {
+		own = whole.Default
+	}
+	p = fieldPath{arg: a, names: strings.Split(a.Field, ".")}
+	for i, name := range p.names {
+		p.types = append(p.types, c.list.Inputs[NamedType(typ)])
+		if f := c.inputs.Field(p.types[i], name); f != nil {
+			typ = f.Type
+		} else {
+			typ = ""
+		}
+	}
+	return p, own
+}
+
+// mayLack reports whether a run may have no value for field argument a, given
+// nothing or another field of an object above it: neither its default nor
+// that of the object holds it then.
+func (c *CommandFacts) mayLack(a *Arg) bool {
+	whole := c.wholeOf(a)
+	p, own := c.pathOf(a)
+	steps := p.steps(c, whole, own)
+	if AlwaysNeeded(c, whole) {
+		steps = steps[1:] // no run leaves the object out
+	}
+	return slices.ContainsFunc(steps, func(s step) bool { return !s.there || s.d.None || s.d.Value == nil })
+}
+
 // step is what the server uses for a field left out once the object when is
 // in the request. there is false where nothing gives an object that could
 // hold the field.
@@ -149,31 +171,23 @@ type step struct {
 	there bool
 }
 
-// steps are a field's, the object nearest to the root first. An object the
-// app always sends starts them: what is above it never counts.
+// steps are a field's, the object nearest to the root first: a run with
+// nothing given, then with another field of each object above it, then with
+// that object as JSON. Each is what the run sends then (startedBy).
 func (p fieldPath) steps(c *CommandFacts, whole *Arg, own any) []step {
 	path := func(i int) string { return strings.Join(p.names[:i], ".") }
 	when := func(i int) string { return strings.TrimSuffix(p.arg.Var+"."+path(i), ".") }
-	from := -1
+	bare := c.startedBy(whole, byNobody, "")
+	if bare == nil {
+		bare = own // nothing is sent: the server has its default
+	}
+	out := []step{p.in(c, "", bare)}
 	for i := range p.names {
-		if c.sent(whole, path(i)) {
-			from = i
-		}
-	}
-	var out []step
-	if from < 0 {
-		out = append(out, p.in(c, "", own, 0))
-	}
-	for i := max(from, 0); i < len(p.names); i++ {
-		obj, _ := at(whole.sentDefault(), path(i)).(map[string]any)
-		if obj == nil {
-			obj = map[string]any{}
-		}
-		out = append(out, p.in(c, when(i), obj, i))
+		out = append(out, p.in(c, when(i), c.startedBy(whole, byField, path(i))))
 	}
 	if whole.sentDefault() != nil && whole.Flag != "" {
 		for i := range p.names {
-			s := p.in(c, when(i), map[string]any{}, i)
+			s := p.in(c, when(i), c.startedBy(whole, byJSON, path(i)))
 			s.d.ByJSON = true
 			out = append(out, s)
 		}
@@ -181,10 +195,9 @@ func (p fieldPath) steps(c *CommandFacts, whole *Arg, own any) []step {
 	return out
 }
 
-// in is the step where v, the object that holds the name at i, is in the
-// request.
-func (p fieldPath) in(c *CommandFacts, when string, v any, i int) step {
-	for ; i < len(p.names); i++ {
+// in is the step where v is what the argument is.
+func (p fieldPath) in(c *CommandFacts, when string, v any) step {
+	for i := range p.names {
 		obj, isObject := v.(map[string]any)
 		if !isObject {
 			return step{when: when, d: Default{None: true}}
@@ -235,12 +248,6 @@ func (p fieldPath) told(steps []step, own bool) []Default {
 		return nil
 	}
 	return out
-}
-
-// sent reports whether every run sends the object at path ("" for the
-// argument), whatever else is given.
-func (c *CommandFacts) sent(whole *Arg, path string) bool {
-	return c.alwaysSends(whole, path) || c.object(whole.Var).byFlag[path]
 }
 
 // likeType is a value written in an object's default as the server reads it

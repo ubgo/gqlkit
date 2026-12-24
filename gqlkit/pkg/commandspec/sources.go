@@ -89,14 +89,17 @@ func (c *CommandFacts) objectFilled(whole *Arg) bool {
 	if c.alwaysSends(whole, "") {
 		return true
 	}
-	fill := filling{c: c, fields: map[string]bool{}, above: map[string]bool{}, complete: map[string]bool{}}
+	fill := filling{c: c, complete: map[string]bool{}}
+	vars := map[string]any{}
+	var filled []string
 	for _, f := range c.object(whole.Var).fields {
 		if f.sentDefault() != nil || c.list.sourceGives(f, true) {
-			fill.fields[f.Field] = true
-			addAbove(fill.above, f.Field)
+			filled = append(filled, f.Field)
+			c.FillField(vars, f, filledIn{})
 		}
 	}
-	for path := range fill.fields {
+	fill.sent = vars[whole.Var]
+	for _, path := range filled {
 		if fill.sends(whole.Type, path) {
 			return true
 		}
@@ -104,27 +107,27 @@ func (c *CommandFacts) objectFilled(whole *Arg) bool {
 	return false
 }
 
-// filling is what a run with nothing given fills of an input object: the
-// paths of its fields, the objects above them ("" for the whole), and which
-// of these objects lack nothing.
+// filling is what a run with nothing given sends of an input object
+// (FillField), and which of the objects in it, by path, lack nothing.
 type filling struct {
-	c                       *CommandFacts
-	fields, above, complete map[string]bool
+	c        *CommandFacts
+	sent     any
+	complete map[string]bool
 }
 
 // sends reports whether every object above the field at path has all it needs.
 func (f *filling) sends(typ, path string) bool {
 	for path != "" {
-		path = path[:max(strings.LastIndex(path, "."), 0)]
-		at := typ
+		path = parentPath(path)
+		of := typ
 		if path != "" {
 			in := f.c.fieldAt(typ, path)
 			if in == nil {
 				continue // List.Inputs does not say
 			}
-			at = in.Type
+			of = in.Type
 		}
-		if !f.whole(at, path) {
+		if !f.whole(of, path) {
 			return false
 		}
 	}
@@ -132,11 +135,12 @@ func (f *filling) sends(typ, path string) bool {
 }
 
 // whole reports whether the object at path, of the input object type typ, has
-// each field it needs filled, in the objects it needs too. A type List.Inputs
+// each field it needs, and the objects it needs theirs. A type List.Inputs
 // does not hold lacks nothing that is known.
 func (f *filling) whole(typ, path string) bool {
 	t := f.c.list.Inputs[NamedType(typ)]
-	if t == nil {
+	obj, isObject := at(f.sent, path).(map[string]any)
+	if t == nil || !isObject {
 		return true
 	}
 	all, known := f.complete[path]
@@ -144,8 +148,7 @@ func (f *filling) whole(typ, path string) bool {
 		return all
 	}
 	all = !slices.ContainsFunc(t.Fields, func(in *InputField) bool {
-		at := strings.TrimPrefix(path+"."+in.Name, ".")
-		return in.Needed() && !f.fields[at] && (!f.above[at] || !f.whole(in.Type, at))
+		return in.Needed() && (obj[in.Name] == nil || !f.whole(in.Type, strings.TrimPrefix(path+"."+in.Name, ".")))
 	})
 	f.complete[path] = all
 	return all
@@ -203,6 +206,51 @@ func FlagNeeded(c *CommandFacts, a *Arg) (when string, needed, unlessApp bool) {
 	}
 	when = RequiredWhen(c, a)
 	return when, when != "", false
+}
+
+// OpenMatch is the argument that c's confirmation asks to be typed back
+// (Confirm.Match) where a run may have no value for it, nil otherwise: nothing
+// requires it, and no default always gives it (a lookup may find nothing). A
+// run that asks is then refused, so the pages say that the confirmation needs
+// it.
+func OpenMatch(c *CommandFacts) *Arg {
+	if c.Command == nil {
+		return nil
+	}
+	a := c.MatchArg()
+	switch {
+	case a == nil || AlwaysNeeded(c, a) || c.list.alwaysFills(a):
+		return nil
+	case a.Field == "":
+		if a.Required || ServerDefault(c, a) != nil {
+			return nil
+		}
+	default:
+		if when, needed := c.neededWhen(a); needed && when == "" || !c.mayLack(a) {
+			return nil
+		}
+	}
+	return a
+}
+
+// matchNote says of argument a that c's confirmation needs it (OpenMatch), ""
+// where it does not.
+func matchNote(c *CommandFacts, a *Arg) string {
+	if c.Command == nil || a != c.MatchArg() || OpenMatch(c) == nil {
+		return ""
+	}
+	note := "needed to confirm"
+	if c.Confirm.Condition() != "" {
+		note = "needed when it asks to confirm"
+	}
+	switch {
+	case a.Source == nil:
+	case c.list.sourceGives(a, true):
+		note += " where the lookup finds nothing"
+	default:
+		note += ", unless the app's settings give it"
+	}
+	return note
 }
 
 // fillers are the fields of an input object that a source fills once the

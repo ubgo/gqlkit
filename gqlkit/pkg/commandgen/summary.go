@@ -148,6 +148,11 @@ func (g *generator) finishSummary() {
 			s.Notes = append(s.Notes, neededNotes(g.list, c)...)
 		}
 	}
+	for _, c := range g.list.Commands {
+		if a := commandspec.OpenMatch(commandspec.FactsOf(g.list, c)); a != nil {
+			s.Notes = append(s.Notes, fmt.Sprintf("%s: Confirm.Match: a run may have no value for argument %s, and one that asks is then exit 2; make it Required or give it a Default", c.Name, a.Name))
+		}
+	}
 	slices.SortFunc(s.Unpaged, func(a, b SummaryCommand) int { return strings.Compare(a.Command, b.Command) })
 	for _, name := range slices.Sorted(maps.Keys(g.scalarsSeen)) {
 		s.Hints = append(s.Hints, SummaryHint{Kind: HintScalar, Text: fmt.Sprintf("scalar %s: arguments take it as a string; set Config.Scalars[%q] (one of %s) to parse it", name, name, strings.Join(commandspec.ScalarKinds, ", "))})

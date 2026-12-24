@@ -256,7 +256,7 @@ func (sc *valueScope) needless(g *gathered, c *commandspec.Command, name string,
 	flag := specText(*sc.list.Values[name].Flag)
 	behind := func(names []string) bool { return slices.Contains(sc.list.ValuesBehind(names...), name) }
 	for _, a := range c.Args {
-		_, given := getVar(g.vars, a)
+		_, given := g.given(a)
 		given = given || a.Field != "" && g.gave[a.Var] && objectSays(g.vars, a)
 		if given && !g.sourced[a] && behind(sc.list.SourceReads(a)) {
 			return usage("--%s has nothing to fill: %s is given itself; give one of the two", flag, specText(a.Name))

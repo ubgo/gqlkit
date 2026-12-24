@@ -28,10 +28,12 @@ func (inv *invocation) pageRun(c *commandspec.Command) *pageRun {
 // may still get a value.
 func (sc *valueScope) admitGathered(g *gathered, c *commandspec.Command, vars map[string]any, later []*commandspec.Arg) error {
 	if g.pages == nil || c.Paging == nil {
-		return sc.admitCall(g.facts, vars, g.flagged, later)
+		return sc.admitCall(g, vars, later)
 	}
-	p := sc.newPagerTo(c, &call{vars: vars, sized: g.sized, secretVars: g.secret}, nil, g.pages.limit)
+	p := sc.newPagerTo(c, &call{vars: vars, sized: g.sized, typed: g.typed, filled: g.filled, secretVars: g.secret}, nil, g.pages.limit)
 	first, added := p.firstVars(), []*commandspec.Arg(nil)
+	g.paged = map[*commandspec.Arg]bool{p.limitArg: true, p.offsetArg: true, p.pageArg: true, p.cursorArg: true}
+	defer func() { g.paged = nil }()
 	sent := output.Clone(vars).(map[string]any)
 	for _, a := range []*commandspec.Arg{p.limitArg, p.offsetArg, p.pageArg, p.cursorArg} {
 		if a == nil {
@@ -47,7 +49,7 @@ func (sc *valueScope) admitGathered(g *gathered, c *commandspec.Command, vars ma
 			added = append(added, a)
 		}
 	}
-	if err := sc.admitCall(g.facts, sent, g.flagged, later); err != nil {
+	if err := sc.admitCall(g, sent, later); err != nil {
 		return err
 	}
 	for _, a := range added {
