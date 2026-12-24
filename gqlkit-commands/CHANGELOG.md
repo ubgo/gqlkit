@@ -60,6 +60,7 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - A secret that an error quotes as HTML entities is hidden, by name or number, and escaped twice too.
 - `-o table` with a `--select`, or a document of `api graphql`, that asks for objects and lists alone is exit 2 before anything is sent; the request ran and then failed to print, a change too. A field that is an object in one row is no column for a null in another.
 - An answer with thousands of secrets takes a time that grows with their number, not with its square, and Ctrl-C ends the run while they are read.
+- A page that lacks a field the paging reads (`pageInfo`, the next cursor, has-next, the total, the list itself) is exit 1 under `--select` too. It was taken for the last page: a cut list with exit 0.
 
 ## [0.1.2] — 2026-12-23
 

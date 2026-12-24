@@ -2,6 +2,7 @@ package commands
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -35,6 +36,8 @@ type pages struct {
 	step     func(page any, rows int, position any) (next any, more moreState, err error)
 	// total is the path of the count that ends the run, "" for none.
 	total string
+	// reads are the paths step reads.
+	reads []string
 }
 
 // moreState is whether more items follow a page.
@@ -85,7 +88,7 @@ type NumberPages struct {
 
 func (p OffsetPages) pager() pages {
 	return pages{
-		limitVar: p.LimitVar, positionVar: p.OffsetVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, start: p.Start, total: p.Total,
+		limitVar: p.LimitVar, positionVar: p.OffsetVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, start: p.Start, total: p.Total, reads: []string{p.Total},
 		step: func(page any, rows int, position any) (any, moreState, error) {
 			at, err := wholeAt(position, "")
 			if err != nil {
@@ -108,14 +111,14 @@ func (p OffsetPages) pager() pages {
 
 func (p CursorPages) pager() pages {
 	return pages{
-		limitVar: p.LimitVar, positionVar: p.CursorVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems,
+		limitVar: p.LimitVar, positionVar: p.CursorVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, reads: []string{p.Next},
 		step: func(page any, _ int, _ any) (any, moreState, error) { return cursorAt(page, p.Next, ended) },
 	}
 }
 
 func (p RelayPages) pager() pages {
 	return pages{
-		limitVar: p.FirstVar, positionVar: p.AfterVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems,
+		limitVar: p.FirstVar, positionVar: p.AfterVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, reads: []string{"pageInfo.hasNextPage", "pageInfo.endCursor"},
 		step: func(page any, _ int, _ any) (any, moreState, error) {
 			more, err := boolAt(page, "pageInfo.hasNextPage")
 			if err != nil || more != nil && !*more {
@@ -132,7 +135,7 @@ func (p RelayPages) pager() pages {
 
 func (p NumberPages) pager() pages {
 	return pages{
-		limitVar: p.LimitVar, positionVar: p.PageVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, start: p.Start, sameSize: true, total: p.TotalPages,
+		limitVar: p.LimitVar, positionVar: p.PageVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, start: p.Start, sameSize: true, total: p.TotalPages, reads: []string{p.HasNext, p.TotalPages},
 		step: func(page any, rows int, position any) (any, moreState, error) {
 			at, err := wholeAt(position, "")
 			if err != nil {
@@ -385,10 +388,45 @@ func (w *walk) next() (*answer, error) {
 		return nil, err
 	}
 	w.seen[output.Text(w.position)] = true
-	if a.partial != nil && w.partial == nil {
-		w.partial = a.partial
+	if a.partial != nil {
+		w.partial = cmp.Or(w.partial, error(a.partial))
+		return a, nil
+	}
+	for _, path := range append(w.reads, w.items) {
+		if why := lacks(a.v, w.answer, path, "data"); why != "" {
+			return nil, wrongAnswer(why)
+		}
 	}
 	return a, w.c.fits(a, w.answer)
+}
+
+// lacks says which field on a path the paging reads is missing from a page, or
+// null where t allows none. --select leaves these fields in the document and
+// takes the type off the answer, and without them a cut list looks whole.
+func lacks(v any, t reflect.Type, path, at string) string {
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	o, is := v.(*output.Object)
+	if path == "" || !is || t.Kind() != reflect.Struct {
+		return "" // the end, a null that may be, or the items
+	}
+	name, rest, _ := strings.Cut(path, ".")
+	for i := range t.NumField() {
+		f := t.Field(i)
+		key, options, _ := strings.Cut(f.Tag.Get("json"), ",")
+		x, has := o.Values[name]
+		switch {
+		case key != name:
+			continue
+		case !has:
+			return at + " has no field " + name
+		case x == nil && f.Type.Kind() != reflect.Pointer && !strings.Contains(options, "omitzero"):
+			return at + "." + name + " is null, and must not be"
+		}
+		return lacks(x, f.Type, rest, at+"."+name)
+	}
+	return ""
 }
 
 // withAt is vars with v at a path; what is on the way is copied.

@@ -210,6 +210,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test 8, J75: a secret written as HTML twice by an encoder that writes every symbol as a number showed in an error line. `entity` took a result that ends in `;` for an entity read in part (`&ampfoo;`), the semicolon itself too. | `TestRegressionSecretInHTMLTwice` |
 | Blind test 7, I56: Ctrl-C waited for the search for secrets, and the run could end with the server's exit. | `TestRegressionCtrlCWhileSecretsAreRead`, `TestRegressionManySecrets` |
 | The G5 fix refused `-o table` on rows with no plain field only for generated commands with default columns; `api graphql` and a `--select` that picked only objects still sent the request, then failed (B3). | `TestRegressionTableOfObjects`, app `users` (B3) |
+| Blind test of the rewrite, M4: with `--all --select` a page without its end mark (`pageInfo`, the next cursor, the total) was the last one: a cut list and exit 0. `--select` takes the type off the answer, and the paging relied on that check for its own fields; no server of a test left one out. | `TestRegressionPageWithoutItsEndMark` |
 
 ## Bugs replayed by a scenario app
 

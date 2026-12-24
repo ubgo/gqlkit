@@ -206,7 +206,7 @@ func TestPagesStop(t *testing.T) {
 		"a total too high":     {"job list --all", calls(data("jobs", `{"rows":[{"id":"1"}],"page":{"total":9}}`), data("jobs", `{"rows":[],"page":{"total":9}}`)), "paging_cut", "1", 11},
 		"a total that shrinks": {"job list --all", calls(data("jobs", `{"rows":[{"id":"1"}],"page":{"total":3}}`), data("jobs", `{"rows":[{"id":"2"}],"page":{"total":2}}`)), "paging_cut", "1 2", 11},
 		"an empty page":        {"event list --all", calls(events(`[]`, `"a"`), events(`[{"id":"1"}]`, `null`)), "", "1", 0},
-		"a null list":          {"event list --all", calls(events(`null`, `null`)), "", "", 0},
+		"a null list":          {"event list --all", calls(events(`null`, `null`)), "api_error", "", 1},
 		"a partial page":       {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), `{"data":{"events":{"items":[null],"next":"b"}},"errors":[{"message":"bad row","extensions":{"code":"ROW"}}]}`, events(`[{"id":"3"}]`, `null`)), "ROW", "1 null 3", 11},
 		"a failing page":       {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), `{"data":null,"errors":[{"message":"gone","extensions":{"code":"x.NOT_FOUND"}}]}`), "x.NOT_FOUND", "1", 5},
 		"items are no list":    {"event list --all", calls(events(`{"id":"1"}`, `null`)), "api_error", "", 1},
