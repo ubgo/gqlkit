@@ -21,7 +21,7 @@ func round9AirFindings() []step {
 		ln("K7: a lookup answered with data and an error stops the change", "station mute -s north -w net1").answer(station).exits(1).sends(`"station":"north"`).prints("").says(`"code":"api_error"`, "slow replica", "only lookups were sent"),
 		ln("K7: with the exit of the error's code", "station mute -s north -w net1").answer(coded).exits(4).sends(`"station":"north"`).prints("").says("only lookups were sent"),
 		ln("K7: a fallback too", "show delete sh1 --yes").answer(`{"data":{"currentNetwork":{"id":"net1"}},`+round9Slow+`}`).exits(1).sends("null").prints("").says(`"code":"api_error"`, "only lookups were sent"),
-		ln("K7: beside the change's own answer it is partial", "station mute --station-id st_9").answer(`{"data":{"setMuted":true},` + round9Slow + `}`).exits(11).sends(`"stationId":"st_9"`).prints("true\n").says(`"code":"partial"`, "(the change had run)").never(missing),
+		ln("K7: beside the change's own answer it is partial", "station mute --station-id st_9").answer(`{"data":{"setMuted":true},`+round9Slow+`}`).exits(11).sends(`"stationId":"st_9"`).prints("true\n").says(`"code":"partial"`, "(the change had run)").never(missing),
 		ln("K9: an age is shown as it is typed", "").exits(2).sends().says("7d (a week ago), +7d (a week ahead)").never("7d ago", "+7d ahead").each(
 			v(`show list --since "7d ago"`), v(`episode schedule -s north --show-id s --day "+7d ahead" --start 20:00`), v("station mute -s south --until soon")),
 		ln("K9: in help and describe", "").exits(0).shows("7d (a week ago)", "+7d (a week ahead)").never("7d ago", "+7d ahead").each(v("episode schedule --help"), v("show list --help"), v("describe --json episode schedule")),
@@ -76,7 +76,9 @@ func round9AirJobs() []step {
 // round9AirRuns are lines of "Checked and right".
 func round9AirRuns() []step {
 	failed := func(status int, body string) step { return v("").mode("raw " + strconv.Itoa(status) + " " + body) }
-	coded := func(code string) step { return failed(200, `{"errors":[{"message":"no","extensions":{"code":"`+code+`"}}]}`) }
+	coded := func(code string) step {
+		return failed(200, `{"errors":[{"message":"no","extensions":{"code":"`+code+`"}}]}`)
+	}
 	return []step{
 		ln("ok: where each value came from", "whereami").exits(0).each(
 			v("").shows(`"network":["net1","fallback"]`, `"season":["2026","default"]`), v("-s north --season 2020").shows(`"station":["north","flag"]`, `"season":["2020","flag"]`)),
