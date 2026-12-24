@@ -37,6 +37,8 @@ type invocation struct {
 	// graphql, --select, a custom command's c.Query. Masking follows
 	// their aliases.
 	written docSet
+	// picked is where the secrets of the --select document are.
+	picked atomic.Pointer[askedSecrets]
 	// did is what the run did so far, cache what it looked up; both are
 	// shared by the goroutines of a handler (shared.go).
 	did   runFlags

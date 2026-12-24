@@ -94,9 +94,9 @@ type call struct {
 	returns string
 	leaf    bool
 	types   *commandspec.AnswerTypes
-	// own: doc is the command's own document, whose secret fields are at
-	// secretPaths (Command.SecretPaths), each with its condition in
-	// secretWhen.
+	// own: the secret fields doc asks for are at secretPaths, each with its
+	// condition in secretWhen (secretsAsked); false for a document written
+	// by hand, whose secrets are found by name.
 	own bool
 	// asked is the generated command whose field the document asks for
 	// (--select may have changed the rest); nil for any other document.

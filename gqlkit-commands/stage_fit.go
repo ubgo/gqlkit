@@ -180,7 +180,7 @@ func (s *stage) keyMisfit() error {
 		return slices.Contains(to, secret[len(secret)-1])
 	}
 	byName, _ := s.inv.namedSecrets(s.c)
-	if s.c != nil && slices.ContainsFunc(s.c.SecretPaths, masks) || slices.ContainsFunc(to, func(n string) bool { return byName[output.Fold(n)] }) {
+	if s.c != nil && slices.ContainsFunc(s.inv.secretsOf(s.c).paths, masks) || slices.ContainsFunc(to, func(n string) bool { return byName[output.Fold(n)] }) {
 		return s.refused("a row's key (" + specText(f.Key) + ") is or may be a secret, which is masked")
 	}
 	return nil
