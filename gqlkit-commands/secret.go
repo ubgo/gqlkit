@@ -17,8 +17,9 @@ type Secret struct {
 	// raw says that the server knows it as other JSON than a text: a number, a
 	// switch, or an object of a JSON scalar. text is that JSON then.
 	raw bool
-	// open: the command may show it, or it is no secret beside its When field.
-	open bool
+	// open: the command is made to show it. public: the field beside it (When)
+	// says that it is no secret.
+	open, public bool
 }
 
 // Reveal is the real text.
@@ -48,8 +49,9 @@ func (Secret) LogValue() slog.Value { return slog.StringValue(redacted) }
 // sealed is how a secret of an answer is given to its Go type: with what the
 // answer beside it says.
 type sealed struct {
-	Value json.RawMessage `json:"$secret"`
-	Open  bool            `json:"$open"`
+	Value  json.RawMessage `json:"$secret"`
+	Open   bool            `json:"$open"`
+	Public bool            `json:"$public"`
 }
 
 // UnmarshalJSON reads a text, or any other JSON as it is.
@@ -67,44 +69,45 @@ func (s *Secret) UnmarshalJSON(b []byte) error {
 		*s = Secret{}
 		return nil
 	case []any: // of a scalar that holds a list
-		list, open := unsealed(v)
+		list, open, public := unsealed(v)
 		raw, err := output.Marshal(list)
-		*s = Secret{text: string(raw), raw: true, open: open}
+		*s = Secret{text: string(raw), raw: true, open: open, public: public}
 		return err
 	case *output.Object:
-		*s = Secret{text: string(b), raw: true, open: in.Open}
+		*s = Secret{text: string(b), raw: true, open: in.Open, public: in.Public}
 		return nil
 	}
 	_, isText := v.(string)
-	*s = Secret{text: output.Text(v), raw: !isText, open: in.Open}
+	*s = Secret{text: output.Text(v), raw: !isText, open: in.Open, public: in.Public}
 	return nil
 }
 
-// unsealed is a list whose items seal has sealed, and whether they may be shown.
-func unsealed(v any) (any, bool) {
+// unsealed is a list whose items seal has sealed, and what was said of them.
+func unsealed(v any) (plain any, open, public bool) {
 	switch t := v.(type) {
 	case []any:
-		out, open := make([]any, len(t)), false
+		out := make([]any, len(t))
 		for i, x := range t {
-			out[i], open = unsealed(x)
+			out[i], open, public = unsealed(x)
 		}
-		return out, open
+		return out, open, public
 	case *output.Object:
 		if inner, ok := t.Values["$secret"]; ok {
-			return inner, t.Values["$open"] == true
+			return inner, t.Values["$open"] == true, t.Values["$public"] == true
 		}
 	}
-	return v, false
+	return v, false, false
 }
 
 // Show is the text of a secret this command may print: the real one when its
-// operation shows its secrets, when the answer says that it is none, or with
-// --show-secrets; else the mask. In the mask mode it is always the mask.
+// operation shows its secrets or with --show-secrets, but never in the mask
+// mode; else the mask. One that the answer says is none always shows, as it does
+// where the library prints it.
 func (c *Ctx) Show(s Secret) string {
-	if c.MaskSecrets() || !s.open && !c.flags.showSecrets.on() {
-		return c.Mask()
+	if s.public || !c.MaskSecrets() && (s.open || c.flags.showSecrets.on()) {
+		return s.Reveal()
 	}
-	return s.Reveal()
+	return c.Mask()
 }
 
 // MarkSecret hides text in everything this run prints but answers, and gives it

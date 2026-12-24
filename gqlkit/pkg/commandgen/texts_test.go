@@ -54,7 +54,7 @@ func TestWhatTextsSay(t *testing.T) {
 		// "default": true would say that a run without --really purges.
 		"an inverted switch's default": {describe, `"sends": { "true": false, "false": true }, "default": false`, nil},
 		"a switch of two words":        {describe, `"sends": { "true": "REPLACE", "false": "MERGE" }, "default": false`, []string{`"default": "MERGE"`}},
-		"its help":                     {all.String(), "sends the opposite of dryRun (dryRun is true without this flag)", []string{"dryRun (default true)"}},
+		"its help":                     {all.String(), "sends the opposite of dryRun (default false)", []string{"dryRun (default true)"}},
 		"the fields of an item":        {all.String(), "a Dose (must hold drug, mg): JSON", nil},
 		"of an object below the flags": {all.String(), "the whole Lid (must hold color): JSON", []string{"the whole Box (must hold"}},
 		"the server's page size":       {all.String(), "the first N items, following the pages; one page without it (default 25)", nil},

@@ -26,7 +26,9 @@ type entry struct {
 	name, kind string
 	texts      []string
 	typed      bool
-	read       bool
+	// word says that there is no flag, though cmd is known.
+	word bool
+	read bool
 	// list may be given more than once; plain takes any text as an item, "[]"
 	// and "" too.
 	list, plain bool
@@ -46,7 +48,8 @@ func newEntry(cmd *cobra.Command, name, doc, kind string) *entry {
 	name, short, _ := strings.Cut(name, ",")
 	e := &entry{cmd: cmd, name: name, kind: kind}
 	if cmd != nil {
-		cmd.Flags().VarP(e, name, short, doc)
+		// pflag would take a text in backquotes for the name of the value.
+		cmd.Flags().VarP(e, name, short, strings.ReplaceAll(doc, "`", "'"))
 	}
 	return e
 }
@@ -61,7 +64,7 @@ func (e *entry) Set(text string) error {
 
 // label is how a message names the flag.
 func (e *entry) label() string {
-	if e.cmd == nil {
+	if e.cmd == nil || e.word {
 		return e.name
 	}
 	return "--" + e.name
@@ -293,12 +296,22 @@ func timeFlag[T ~string](cmd *cobra.Command, name, doc, layout string) *Flag[T] 
 	})
 }
 
-// FileFlag is the path of a file whose text is sent; "-" is stdin.
+// FileFlag is the path of a file whose text is sent; "-" is stdin. "@path" is
+// the path too, as for a flag that takes JSON; a file whose name starts with @
+// is "./@name".
 func FileFlag(cmd *cobra.Command, name, doc string) *Flag[string] {
-	e := newEntry(cmd, name, doc, "file")
+	return fileFlag(newEntry(cmd, name, doc, "file"))
+}
+
+// FileWord is FileFlag for a value given by its word alone.
+func FileWord(cmd *cobra.Command, name string) *Flag[string] {
+	return fileFlag(&entry{cmd: cmd, name: name, kind: "file", word: true})
+}
+
+func fileFlag(e *entry) *Flag[string] {
 	e.stdin = func(text string) bool { return text == "-" }
 	f := newFlag[string](e, nil)
-	f.all = func(texts []string) (string, error) { return e.run().readFile(texts[0]) }
+	f.all = func(texts []string) (string, error) { return e.run().readFile(strings.TrimPrefix(texts[0], "@")) }
 	return f
 }
 

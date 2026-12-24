@@ -1,7 +1,6 @@
 package output
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -124,9 +123,9 @@ func checkPair(p pair, f Format) error {
 	case !ok:
 		return fmt.Errorf("a row's key (%s) is not a name the %s style can write; use the json style", f.Key, f.Style)
 	case strings.ContainsRune(p.value, 0):
-		return errors.New("a row's value has a zero byte, which no environment variable can hold; use the json style")
+		return fmt.Errorf("the value of %s has a zero byte, which no environment variable can hold; use the json style", p.key)
 	case f.Style == commandspec.KVPlain && strings.ContainsAny(p.value, "\r\n"):
-		return errors.New("a row's value has a line break, which the plain style cannot hold; use the dotenv style")
+		return fmt.Errorf("the value of %s has a line break, which the plain style cannot hold; use the dotenv style", p.key)
 	}
 	return nil
 }

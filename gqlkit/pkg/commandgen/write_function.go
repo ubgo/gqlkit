@@ -180,6 +180,8 @@ func (w *fn) flag(a *commandspec.Arg) string {
 	switch {
 	case a.Secret:
 		return "commands.SecretFlag" + at + ")"
+	case a.File && a.Flag == "":
+		return fmt.Sprintf("commands.FileWord(cmd, %q)", name) // reading a file needs the run
 	case a.File:
 		return "commands.FileFlag" + at + ")"
 	case a.Bool != nil:

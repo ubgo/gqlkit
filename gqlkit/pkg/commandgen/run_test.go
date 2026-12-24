@@ -26,9 +26,13 @@ type Mutation {
   make(input: Make!, level: Level = LOW): Boolean!
   move(at: [[Int!]!]!, price: Money, prices: [Money!], extra: JSON, tags: [String!], on: Day, n: Int! = 4): Boolean!
   drop(input: Drop!): Boolean!
+  load(text: String!, note: String): Boolean!
+  loadBox(text: String!): Boolean!
+  keep(key: String!, value: String): Kept!
 }
 type Page { rows: [Item!]! more: Boolean! }
 type Item { id: ID! }
+type Kept { added: [String!]! }
 input Make { title: String! box: Box! note: String style: Style count: Int! }
 input Drop { reason: String note: String }
 input Box { team: ID size: Int! = 1 }
@@ -55,6 +59,14 @@ func runHook(m *Model) error {
 	move.Arg("tags").Default = []string{"a", "b"}
 	move.Arg("extra").Default = map[string]any{"k": 1}
 	drop.Arg("input.note").Flag = ""
+	// A file as a word, with its flag beside it and without one.
+	load, loadBox := m.Field("load"), m.Field("loadBox")
+	if err := steps(m.Positional(load, "text", "note"), m.Positional(loadBox, "text")); err != nil {
+		return err
+	}
+	load.Arg("text").File, load.Arg("note").File = true, true
+	m.Field("keep").Arg("value").Secret = true
+	loadBox.Arg("text").File, loadBox.Arg("text").Flag = true, ""
 	return nil
 }
 
@@ -115,6 +127,10 @@ func TestGeneratedRuns(t *testing.T) {
 	if err := res.vet(filepath.Join(dir, "list")); err != nil {
 		t.Error(err)
 	}
+	file := filepath.Join(t.TempDir(), "values.env")
+	if err := os.WriteFile(file, []byte("A=1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct{ name, args, sent, says string }{
 		{"required paging starts at the first page", "pages", `{"page":1,"size":100}`, ""},
 		{"a page of the person's", "pages --page 3 --size 5 --q x", `{"page":3,"size":5,"q":"x"}`, ""},
@@ -136,12 +152,23 @@ func TestGeneratedRuns(t *testing.T) {
 		{"a fill with its object", "boxes --size 2", `{"box":{"team":"t1","size":2}}`, ""},
 		{"an empty required object", "drop", "", "--input-json (or a flag of its fields)"},
 		{"a field without a flag", `drop --input-json {"note":"n"}`, `{"input":{"note":"n"}}`, ""},
+		{"a file as a word", "load " + file, `{"text":"A=1\n"}`, ""},
+		{"a file by its flag", "load --text " + file, `{"text":"A=1\n"}`, ""},
+		{"a file by its flag, with @", "load --text @" + file, `{"text":"A=1\n"}`, ""},
+		{"a file as a word with no flag", "load-box " + file, `{"text":"A=1\n"}`, ""},
+		{"stdin as a word", "load-box -", `{"text":"in"}`, ""},
+		{"stdin twice", "load - -", "", "both read stdin"},
+		{"an optional secret left out", "keep --key a", `{"key":"a"}`, ""},
+		{"an optional secret", "keep --key a --value-stdin", `{"key":"a","value":"in"}`, ""},
+		{"a table with nothing to show", "keep --key a -o table", "", "there is no format"},
+		{"no such file", "load-box " + file + ".none", "", "TEXT cannot be read"},
+		{"no file", "load-box", "", "TEXT"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			var out, errs strings.Builder
 			cmd := exec.CommandContext(t.Context(), filepath.Join(dir, "acme"), strings.Fields(tc.args)...)
-			cmd.Stdout, cmd.Stderr = &out, &errs
+			cmd.Stdin, cmd.Stdout, cmd.Stderr = strings.NewReader("in"), &out, &errs
 			failed := cmd.Run() != nil
 			sent, _, _ := strings.Cut(out.String(), "\n")
 			if !sameJSON(sent, tc.sent) {

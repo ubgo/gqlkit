@@ -76,7 +76,7 @@ func (a *App) described(words []string) (any, error) {
 	}
 	cmd, rest, err := a.root.Find(words)
 	if err != nil || len(rest) > 0 {
-		return nil, usage("there is no command %q", strings.Join(words, " "))
+		return nil, unknownCommand(cmd, append(rest, words...)[0])
 	}
 	name := a.nameOf(cmd)
 	list, _ := all.Values["commands"].([]any)

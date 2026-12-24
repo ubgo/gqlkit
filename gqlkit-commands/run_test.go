@@ -89,6 +89,8 @@ func TestFailuresAfterAChange(t *testing.T) {
 		"in part": {func() (*commands.Response, error) {
 			return &commands.Response{Data: []byte(`{"deleteWidget":true,"x":1}`), Errors: []commands.GraphQLError{{Message: "no"}}}, nil
 		}, "the change had run"},
+		"not signed in":     {func() (*commands.Response, error) { return nil, commands.Exit(3, "unauthenticated", "no") }, ""},
+		"the app's timeout": {func() (*commands.Response, error) { return nil, commands.Exit(8, "unavailable", "no") }, "may have run"},
 	} {
 		s := &session{t: t, send: func(contextOf, cobraCommand, commands.Request) (*commands.Response, error) { return c.send() }}
 		if code := s.run("widget", "delete", "draft-1", "--workspace", "w"); code == 0 {
@@ -96,6 +98,93 @@ func TestFailuresAfterAChange(t *testing.T) {
 		}
 		if e := s.failure(); c.says == "" && strings.Contains(e.Message, "change") || !strings.Contains(e.Message, c.says) {
 			t.Errorf("%s: %q, want %q in it", name, e.Message, c.says)
+		}
+	}
+}
+
+// pflag reads a text in backquotes as the name of the flag's value.
+func TestHelpKeepsItsWords(t *testing.T) {
+	t.Parallel()
+	cmd := &cobra.Command{Use: "x"}
+	commands.StringFlag(cmd, "id", "The id, from `acme widget list`")
+	if text := cmd.Flags().FlagUsages(); !strings.Contains(text, "--id string   The id, from 'acme widget list'") {
+		t.Errorf("help is %q", text)
+	}
+}
+
+// --yes on every command is there as soon as the commands are, for a test or a
+// page that walks them, and on what the app adds later once it runs.
+func TestYesIsThereAtOnce(t *testing.T) {
+	t.Parallel()
+	root := &cobra.Command{Use: "acme"}
+	root.PersistentFlags().String("project", "", "")
+	root.PersistentFlags().String("workspace", "", "")
+	cmdlist.MustMount(root, appCode(), commands.Options{Send: func(contextOf, cobraCommand, commands.Request) (*commands.Response, error) { return nil, nil }})
+	for _, line := range []string{"widget get", "init", "describe"} {
+		cmd, _, err := root.Find(strings.Fields(line))
+		if err != nil || cmd.Flags().Lookup("yes") == nil {
+			t.Errorf("%s has no --yes (%v)", line, err)
+		}
+	}
+}
+
+// What the app's Go says itself with Exit stands as it is; another failure of
+// it gets the note, and so does a later request's.
+func TestHandlerFailuresAfterAChange(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		then func(c *commands.Ctx) error
+		want string
+	}{
+		"its own exit":  {func(*commands.Ctx) error { return commands.Exit(5, "not_found", "no KEY") }, "no KEY"},
+		"a plain error": {func(*commands.Ctx) error { return errors.New("disk full") }, "disk full (the change had run)"},
+		"a later request": {func(c *commands.Ctx) error {
+			_, err := commands.Do(c, cmdlist.WhoamiOp, cmdlist.WhoamiVars{})
+			return err
+		}, "signed out (the change had run)"},
+	} {
+		s := &session{t: t}
+		s.send = func(_ contextOf, _ cobraCommand, req commands.Request) (*commands.Response, error) {
+			if req.Kind == commands.KindQuery {
+				return nil, commands.Exit(3, "unauthenticated", "signed out")
+			}
+			return &commands.Response{Data: []byte(`{"deleteWidget":true}`)}, nil
+		}
+		s.code = func(code *cmdlist.Code) {
+			code.RunCommand = func(ctx *commands.Ctx, _ cmdlist.RunInput) error {
+				if _, err := commands.Do(ctx, cmdlist.WidgetDeleteOp, cmdlist.WidgetDeleteVars{WorkspaceID: "w", ID: "w1"}); err != nil {
+					return err
+				}
+				return c.then(ctx)
+			}
+		}
+		if code := s.run("run", "--", "x"); code == 0 || s.failure().Message != c.want {
+			t.Errorf("%s: exit %d %q, want %q", name, code, s.failure().Message, c.want)
+		}
+	}
+}
+
+// On a dry run the app's Go stops at its first lookup, so it may not have read
+// every root flag it uses; a real run reads them.
+func TestDryRunBeforeARootFlagIsRead(t *testing.T) {
+	t.Parallel()
+	for _, dry := range []bool{true, false} {
+		s := &session{t: t}
+		s.code = func(code *cmdlist.Code) {
+			code.WorkspaceID = func(c *commands.Ctx) (commands.ID, error) {
+				info, err := commands.Lookup(c, cmdlist.WorkspaceInfoOp, cmdlist.WorkspaceInfoVars{})
+				if err != nil {
+					return "", err
+				}
+				return info.Workspace.ID + commands.ID(c.RootFlag("project")), nil
+			}
+		}
+		args := []string{"widget", "get", "w1", "--project", "p"}
+		if dry {
+			args = append(args, "--dry-run")
+		}
+		if code := s.run(args...); code != 0 || dry && !strings.Contains(s.stdout.String(), "$lookup:workspaceId") {
+			t.Errorf("dry run %t: exit %d %s%s", dry, code, s.stdout.String(), s.stderr.String())
 		}
 	}
 }
@@ -164,10 +253,15 @@ func TestHandlers(t *testing.T) {
 		"status --jq .workspace":             "\"ws1\"\n",
 		"version --yes":                      "1.0\n",
 		"fails":                              "plain failure",
-		"version x":                          "unknown command",
+		"version x":                          "acme version takes no words",
 		"--retries x version":                "the value of --retries does not fit",
 		"describe --json --llms":             "takes no COMMAND",
-		"describe nope":                      `there is no command "nope"`,
+		"describe nope":                      `unknown command "nope"`,
+		"describe Zq7_Pasted":                "unknown command for acme",
+		"help nope":                          `unknown command "nope"`,
+		"help widget nope":                   `unknown command "nope" for acme widget`,
+		"Zq7_Pasted":                         "unknown command for acme",
+		"widget Zq7_Pasted":                  "unknown command for acme widget",
 		"api graphql --query {viewer{id}}":   `{"viewer":{"id":"u1"}}` + "\n",
 		"api graphql --query {a} --project=": "does not use --project",
 	} {

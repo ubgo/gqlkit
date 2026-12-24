@@ -51,13 +51,14 @@ func TestSampleSends(t *testing.T) {
 			args: []string{"var", "--project", "x", "-e", "e1"}, vars: `{"projectId":"p-x","environmentId":"e1"}`,
 			out: `[{"key":"URL","value":"https://example.com","secret":false},{"key":"DB","value":"••••••","secret":true}]` + "\n",
 		},
-		"an export":   {args: []string{"variable", "export"}, vars: `{"projectId":"p-main"}`, out: "URL=https://example.com\nDB='" + sentinel + "'\n"},
-		"-f":          {args: []string{"variable", "export", "-f", "shell"}, vars: `{"projectId":"p-main"}`, out: "export URL='https://example.com'\nexport DB='" + sentinel + "'\n"},
-		"an import":   {args: []string{"variable", "import", "--items", "-", "--mode", "merge"}, stdin: item, vars: `{"projectId":"p-main","mode":"MERGE","items":[` + item + `]}`},
-		"set":         {args: []string{"variable", "set", "DB", "--value-stdin"}, stdin: sentinel, vars: `{"projectId":"p-main","key":"DB","value":` + quoted(sentinel) + `}`, out: `{"key":"DB","value":"••••••","secret":true}` + "\n"},
-		"a wrapper":   {args: []string{"whoami"}, vars: `{}`, out: `{"id":"u1","name":"Bo","apiToken":"••••••"}` + "\n"},
-		"shown":       {args: []string{"whoami", "--show-secrets", "--jq", ".apiToken"}, vars: `{}`, out: sentinelJSON + "\n"},
-		"api graphql": {args: []string{"api", "graphql", "--query", "query($id: ID!, $n: Int) { widget(id: $id, n: $n) { id } }", "--var", "id=12", "--var", "n=5"}, vars: `{"id":"12","n":5}`, out: `{"widget":{"id":"w1"}}` + "\n"},
+		"an export":                              {args: []string{"variable", "export"}, vars: `{"projectId":"p-main"}`, out: "URL=https://example.com\nDB='" + sentinel + "'\n"},
+		"-f":                                     {args: []string{"variable", "export", "-f", "shell"}, vars: `{"projectId":"p-main"}`, out: "export URL='https://example.com'\nexport DB='" + sentinel + "'\n"},
+		"--jq over a list of formats of its own": {args: []string{"variable", "export", "--jq", ".[1].value"}, vars: `{"projectId":"p-main"}`, out: sentinelJSON + "\n"},
+		"an import":                              {args: []string{"variable", "import", "--items", "-", "--mode", "merge"}, stdin: item, vars: `{"projectId":"p-main","mode":"MERGE","items":[` + item + `]}`},
+		"set":                                    {args: []string{"variable", "set", "DB", "--value-stdin"}, stdin: sentinel, vars: `{"projectId":"p-main","key":"DB","value":` + quoted(sentinel) + `}`, out: `{"key":"DB","value":"••••••","secret":true}` + "\n"},
+		"a wrapper":                              {args: []string{"whoami"}, vars: `{}`, out: `{"id":"u1","name":"Bo","apiToken":"••••••"}` + "\n"},
+		"shown":                                  {args: []string{"whoami", "--show-secrets", "--jq", ".apiToken"}, vars: `{}`, out: sentinelJSON + "\n"},
+		"api graphql":                            {args: []string{"api", "graphql", "--query", "query($id: ID!, $n: Int) { widget(id: $id, n: $n) { id } }", "--var", "id=12", "--var", "n=5"}, vars: `{"id":"12","n":5}`, out: `{"widget":{"id":"w1"}}` + "\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

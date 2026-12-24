@@ -103,7 +103,7 @@ func encodeFields(o *output.Object, v reflect.Value, as func(Secret) any) error 
 func leftOut(v reflect.Value, options string) bool {
 	if strings.Contains(options, "omitzero") {
 		if v.Kind() == reflect.Pointer && v.IsNil() {
-			return true // its IsZero may need a value
+			return true // an IsZero of its type would panic
 		}
 		if z, ok := v.Interface().(interface{ IsZero() bool }); ok {
 			return z.IsZero()

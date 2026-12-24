@@ -9,6 +9,7 @@ import (
 	"html"
 	"log/slog"
 	"net/url"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -175,7 +176,7 @@ func TestSecretInGo(t *testing.T) {
 		shown []string // of the variables URL (no secret) and DB
 	}{
 		{args: []string{"run", "--", "x"}, shown: []string{"https://example.com", "••••••"}},
-		{args: []string{"run", "--", "x"}, mask: true, shown: []string{"••••••", "••••••"}},
+		{args: []string{"run", "--", "x"}, mask: true, shown: []string{"https://example.com", "••••••"}},
 	} {
 		var shown []string
 		s := &session{t: t, mask: c.mask}
@@ -306,5 +307,33 @@ func TestSecretsInListsOfLists(t *testing.T) {
 	const one = `[["••••••"],[]]` + "\n"
 	if code := s.run("status"); code != 0 || s.stdout.String() != one+one {
 		t.Errorf("exit %d, printed %s%s", code, s.stdout.String(), s.stderr.String())
+	}
+}
+
+// An optional secret nobody gave is left out of the request.
+func TestOptionalSecret(t *testing.T) {
+	t.Parallel()
+	type vars struct {
+		Key   string           `json:"key"`
+		Value *commands.Secret `json:"value,omitzero"`
+	}
+	op := &commands.Operation[vars, bool]{Command: "x", Field: "setVariable", Kind: commands.KindMutation, Document: "mutation($key: String!, $value: String) { setVariable(key: $key, value: $value) }"}
+	for want, given := range map[string]bool{`{"key":"A"}`: false, `{"key":"A","value":` + quoted(sentinel) + `}`: true} {
+		s := &session{t: t, answer: func(asked) string { return data("setVariable", "true") }}
+		s.code = func(code *cmdlist.Code) {
+			code.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error {
+				v := vars{Key: "A"}
+				if given {
+					v.Value = commands.Ptr(c.MarkSecret(sentinel))
+				}
+				_, err := commands.Do(c, op, v)
+				return err
+			}
+		}
+		if code := s.run("run", "--", "x"); code != 0 {
+			t.Errorf("%s: exit %d %s", want, code, s.stderr.String())
+		} else if got := s.sent()[0].Variables; !reflect.DeepEqual(got, jsonOf(t, want)) {
+			t.Errorf("sent %v, want %s", got, want)
+		}
 	}
 }
