@@ -37,8 +37,39 @@ func Columns(specs ...string) []Column {
 		}
 		out[i] = Column{Title: title, Path: FieldPath(path)}
 	}
-	return out
+	return wholeTitles(specs, out)
 }
+
+// wholeTitles gives the columns of two field names that end alike ("name" and
+// "owner.name") the titles of their whole paths. A title an app wrote stays.
+func wholeTitles(specs []string, columns []Column) []Column {
+	seen := map[string]int{}
+	for _, c := range columns {
+		seen[c.Title]++
+	}
+	for i, s := range specs {
+		if name := strings.TrimPrefix(s, "."); seen[columns[i].Title] > 1 && IsFieldName(name) {
+			parts := strings.Split(name, ".")
+			for j := range parts {
+				parts[j] = titleOf(parts[j])
+			}
+			columns[i].Title = strings.Join(parts, " ")
+		}
+	}
+	return columns
+}
+
+// titleOf is a field's name as a title, without a trailing "At".
+func titleOf(name string) string {
+	words := CamelWords(name)
+	if len(words) > 1 && words[len(words)-1] == "at" {
+		words = words[:len(words)-1]
+	}
+	return strings.ToUpper(cmp.Or(strings.Join(words, " "), name))
+}
+
+// jqField is the field that longer jq starts from: ".tags | join(\",\")".
+var jqField = regexp.MustCompile(`^\s*(\.([A-Za-z_]\w*|"[^"]+"))+`)
 
 // jqEquals reports whether the "=" between two texts is part of a jq
 // expression: ==, != and the like, or one inside a quoted text.
@@ -73,13 +104,10 @@ func FieldPath(text string) string {
 }
 
 // ColumnFromPath builds a column from a field name or jq (FieldPath): "updatedAt"
-// becomes {UPDATED, .updatedAt}. A trailing "At" is dropped from the title.
+// becomes {UPDATED, .updatedAt}. A trailing "At" is dropped from the title, and
+// longer jq has the title of the field it starts from.
 func ColumnFromPath(s string) Column {
 	path := FieldPath(s)
-	name := strings.Trim(path[strings.LastIndex(path, ".")+1:], `"`)
-	words := CamelWords(name)
-	if len(words) > 1 && words[len(words)-1] == "at" {
-		words = words[:len(words)-1]
-	}
-	return Column{Title: strings.ToUpper(cmp.Or(strings.Join(words, " "), name)), Path: path}
+	at := cmp.Or(jqField.FindString(path), path)
+	return Column{Title: titleOf(strings.Trim(at[strings.LastIndex(at, ".")+1:], `"`)), Path: path}
 }
