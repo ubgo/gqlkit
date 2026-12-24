@@ -1,0 +1,936 @@
+# Scenario round9-asks: rewritten by go test -run TestScenarios/round9-asks -update; review every change.
+
+## generator summary
+  | paged: none (nothing is paged unless a hook says so)
+  | hints (nothing changed; a hook can switch these on):
+  |   wipe: wipe looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+  | notes:
+  |   command rm: --n (i.n) clashes with argument n; named --i-n
+  |   command tune-bare: mutation tuneBare has no known verb (rename it in a hook to choose)
+  |   command wipe: --limit is the API's argument opt.limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+
+## probe ok: a secret to type back
+  | error: commandgen: command keep: Confirm.Match: argument password is secret; typing it back would show it ⏎(no newline)
+
+## probe ok: a question that names nothing
+  | error: commandgen: command keep: Confirm.Message: {nope} names no argument, input field with a flag, or value of the command; it would print as typed ⏎(no newline)
+
+## probe ok: a document without a variable the command has
+  | error: commandgen: command purge: Document: it has no variable $n, so what --n gives is never used; it has $id, $on, $org: add the variable, or take the argument out of Args ⏎(no newline)
+
+## K14: a condition over a stand-in, that is true
+$ asks rm --slug s
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"rm":true}}
++ --dry-run
+  exit 0
+  | {"lookups":[{"document":"query($slug: String!) { by(slug: $slug) { id } }","resolve":"o","variables":{"slug":"s"}},{"document":"{ me { id } }","fallback":"org"}],"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int = 3, $on: Boolean = true) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"$fallback:org"},"id":"$resolved:o"},"confirm":"Run rm?","confirmUnsure":["asks"]}
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"rm changes data; pass --yes to run it without a terminal.","exit":10}
+  request 1 variables: {"slug":"s"}
+  request 2 variables: null
++ --yes
+  exit 0
+  | true
+  request 1 variables: {"slug":"s"}
+  request 2 variables: null
+  request 3 variables: {"i":{"org":"id1"},"id":"o1"}
+
+## K14: and false
+$ asks rm --slug s
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"rm":true}}
++ --dry-run
+  exit 0
+  | {"lookups":[{"document":"query($slug: String!) { by(slug: $slug) { id } }","resolve":"o","variables":{"slug":"s"}},{"document":"{ me { id } }","fallback":"org"}],"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int = 3, $on: Boolean = true) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"$fallback:org"},"id":"$resolved:o"},"confirm":"Run rm?","confirmUnsure":["asks"]}
++ 
+  exit 0
+  | true
+  request 1 variables: {"slug":"s"}
+  request 2 variables: null
+  request 3 variables: {"i":{"org":"id1"},"id":"o1"}
+
+## K14: over an id that was looked up
+$ asks rm --slug s
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"rm":true}}
++ --dry-run
+  exit 0
+  | {"lookups":[{"document":"query($slug: String!) { by(slug: $slug) { id } }","resolve":"o","variables":{"slug":"s"}},{"document":"{ me { id } }","fallback":"org"}],"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int = 3, $on: Boolean = true) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"$fallback:org"},"id":"$resolved:o"},"confirm":"Run rm?","confirmUnsure":["asks"]}
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"rm changes data; pass --yes to run it without a terminal.","exit":10}
+  request 1 variables: {"slug":"s"}
+  request 2 variables: null
+
+## K14: given, the dry run knows
+$ asks rm --id a --dry-run
++ --org id1
+  exit 0
+  | {"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int = 3, $on: Boolean = true) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"id1"},"id":"a"},"confirm":"Run rm?"}
++ --org q
+  exit 0
+  | {"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int = 3, $on: Boolean = true) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"q"},"id":"a"}}
+
+## K14: a question that shows a stand-in
+$ asks rm --slug s
+stdin: "n\n"
+tty: in,out,err
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"rm":true}}
++ --dry-run
+  exit 0
+  | {"lookups":[{"document":"query($slug: String!) { by(slug: $slug) { id } }","resolve":"o","variables":{"slug":"s"}},{"document":"{ me { id } }","fallback":"org"}],"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int = 3, $on: Boolean = true) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"$fallback:org"},"id":"$resolved:o"},"confirm":"Remove $resolved:o?","confirmUnsure":["text"]}
++ 
+  exit 10
+  stderr:
+  | Remove o1? [y/N] asks: not confirmed; only lookups were sent
+  | {"code":"confirmation_required","message":"not confirmed; only lookups were sent","exit":10}
+  request 1 variables: {"slug":"s"}
+  request 2 variables: null
+
+## K14: and one to type back
+$ asks rm --slug s
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"rm":true}}
++ --dry-run --confirm other
+  exit 0
+  | {"lookups":[{"document":"query($slug: String!) { by(slug: $slug) { id } }","resolve":"o","variables":{"slug":"s"}},{"document":"{ me { id } }","fallback":"org"}],"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int = 3, $on: Boolean = true) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"$fallback:org"},"id":"$resolved:o"},"confirm":"Remove?","confirmUnsure":["match"]}
++ --confirm other
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --id; only lookups were sent","exit":10}
+  request 1 variables: {"slug":"s"}
+  request 2 variables: null
++ --confirm o1
+  exit 0
+  | true
+  request 1 variables: {"slug":"s"}
+  request 2 variables: null
+  request 3 variables: {"i":{"org":"id1"},"id":"o1"}
+
+## K14: which a dry run compares where it can
+$ asks rm --id o1 --org q --dry-run
++ --confirm other
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --id; nothing was sent","exit":10}
++ --confirm o1
+  exit 0
+  | {"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int = 3, $on: Boolean = true) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"q"},"id":"o1"},"confirm":"Remove?"}
+
+## K16: help says the document's defaults
+$ asks purge --help
+exit: 0
+stdout:
+  | Run the purge mutation
+  | 
+  | Usage:
+  |   asks purge [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for purge
+  |       --id string       (required)
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --n int           (default 9)
+  |       --on              (default false)
+  |   -o, --output string   output format: json, table, yaml
+  |       --team string     team
+  |   -y, --yes             answer yes to confirmations
+
+## K16: as does describe
+$ asks describe --json purge
+exit: 0
+stdout:
+  | {"app":"asks","version":"v1.0.0","command":{"name":"purge","kind":"mutation","operation":"purge","summary":"Run the purge mutation","flags":[{"flag":"id","arg":"id","type":"ID","kind":"string","required":true},{"flag":"n","arg":"n","type":"Int","kind":"int","default":9},{"flag":"on","arg":"on","type":"Boolean","kind":"bool","default":false}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"values":[{"name":"team","flag":"team"}],"confirm":{"message":"purge {id} n {n} on {on} org {org}?","asks":"sometimes","when":".n > 5"},"output":{"formats":["json","table","yaml"]},"returns":"Boolean"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## K16: and llms.txt
+$ asks describe --llms
+exit: 0
+stdout:
+  | # asks
+  | 
+  | > What a question says.
+  | 
+  | Sign-in, the server address and the app's own flags are described by `asks --help`.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `asks describe` and the app's own commands take none of them, but a flag whose note says every command.
+  | 
+  | - `-o, --output`: output format
+  | - `--json`: compact JSON (-o json on one line)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+  | - `--all`: follow every page (paged commands)
+  | - `--limit`: give the first N items, following the pages (paged commands)
+  | - `-y, --yes`: answer yes to confirmations (commands that confirm)
+  | - `--dry-run`: print the request, send nothing
+  | - `--no-headers`: tables without a header row (commands with tables)
+  | 
+  | ## Values
+  | 
+  | Shared settings, filled from (first wins): flag, the app's own settings, default, lookup.
+  | 
+  | - `org` (--org, a lookup)
+  | - `slug` (--slug)
+  | - `team` (--team)
+  | 
+  | ## Groups
+  | 
+  | - `asks by`: Commands for by
+  | - `asks me`: Commands for me
+  | - `asks plan`: Commands for plan
+  | 
+  | ## Commands
+  | 
+  | ### `asks by get`
+  | 
+  | Get a by
+  | 
+  | - `--slug` string, required
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `asks keep`
+  | 
+  | Run the keep mutation
+  | 
+  | - `--id` string, required
+  | - `--password-stdin` no value: pipe the text on stdin, required without a terminal, a terminal asks for it, secret
+  | - `--body` string, a file path, or - for stdin
+  | - `--tags` list of string, repeat the flag
+  | - `--title` string
+  | - `--note` string
+  | - `--pin-stdin` no value: pipe the text on stdin, secret
+  | - `--in-json` JSON, @file or -, inline JSON may not hold pin: give it with - or a file: The whole In; field flags override its fields
+  | - `--n` int, default 7
+  | - `--on` bool, --on=false for false
+  | - `--ref` string
+  | 
+  | ### `asks me get`
+  | 
+  | Show me
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `asks plan free`
+  | 
+  | Plan a free
+  | 
+  | - `--preview` bool, the opposite of apply: --preview sends false and --preview=false sends true
+  | - `--replace` bool, --replace sends REPLACE and --replace=false sends MERGE
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `asks plan needs`
+  | 
+  | Plan needs
+  | 
+  | - `--preview` bool, required, the opposite of apply: --preview sends false and --preview=false sends true
+  | - `--replace` bool, required, --replace sends REPLACE and --replace=false sends MERGE
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `asks plan set`
+  | 
+  | Plan a set
+  | 
+  | - `--preview` bool, the opposite of apply: --preview sends false and --preview=false sends true, default false
+  | - `--replace` bool, --replace sends REPLACE and --replace=false sends MERGE, default true
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `asks plan whole`
+  | 
+  | Plan a whole
+  | 
+  | - `--preview` bool, the opposite of o.apply: --preview sends false and --preview=false sends true, default true, or false once another field of o is given
+  | - `--replace` bool, --replace sends REPLACE and --replace=false sends MERGE, default true, or false once another field of o is given
+  | - `--z` int
+  | - `--o-json` default {"apply":false,"mode":"REPLACE"}, which any field flag replaces, JSON, @file or -, Mode at mode: one of MERGE|REPLACE|SKIP: The whole Whole; field flags override its fields
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `asks purge`
+  | 
+  | Run the purge mutation
+  | 
+  | - `--id` string, required
+  | - `--n` int, default 9
+  | - `--on` bool, default false
+  | - `--team` value team
+  | 
+  | May ask before running (only when the jq expression `.n > 5` is true of the variables, defaults included); pass --yes without a terminal (else exit 10). When it does not ask, it runs at once. --dry-run shows the question, if it asks, and sends nothing.
+  | 
+  | ### `asks rm`
+  | 
+  | Run the rm mutation
+  | 
+  | - `--id` string
+  | - `--force` bool, default false
+  | - `--i-n` int, default 5
+  | - `--i-json` JSON, @file or -: The whole I; field flags override its fields
+  | - `--n` int, default 3
+  | - `--on` bool, --on=false for false, default true
+  | - `--org` value org, looked up when left out
+  | - `--slug` value slug, required unless the app's settings or the flag of what it fills give it
+  | 
+  | ### `asks tune`
+  | 
+  | Run the tune mutation
+  | 
+  | - `--name` string, default d, or none once another field of in is given
+  | - `--org` string
+  | - `--wide` bool, --wide=false for false, default false, or true once another field of in.scope is given
+  | - `--n` int, default 5, or 1 once another field of in is given
+  | - `--in-json` default {"n":5,"name":"d"}, which any field flag replaces, JSON, @file or -: The whole Tune; field flags override its fields
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `asks tune-bare`
+  | 
+  | Tune a bare
+  | 
+  | - `--name` string
+  | - `--org` string
+  | - `--wide` bool, --wide=false for false, default false, or true once another field of in.scope is given
+  | - `--n` int, default 1
+  | - `--in-json` JSON, @file or -: The whole Tune; field flags override its fields
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `asks wipe`
+  | 
+  | Run the wipe mutation
+  | 
+  | - `--id` string
+  | - `--n` int
+  | - `--big` int
+  | - `--note` string
+  | - `--color` enum, one of RED|DARK_RED
+  | - `--limit` int
+  | - `--title` string
+  | - `--shade` enum, one of RED|DARK_RED
+  | - `--opt-json` JSON, @file or -: The whole Opt; field flags override its fields
+  | 
+  | `--limit` is the API's argument.
+  | 
+  | ### `asks api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--file` (string): file holding the document, or - for stdin
+  | - `--query` (string): GraphQL document
+  | - `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+  | - `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
+  | 
+  | Scoped runner flags here: `--no-headers`.
+  | 
+  | ## Output
+  | 
+  | - Piped (or --json): compact JSON of the answer.
+  | - --output FORMAT: json, table, yaml.
+  | - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one (exit 11 too), else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
+
+## K16: and the question
+$ asks purge --id a
++ --dry-run
+  exit 0
+  | {"operation":"purge","kind":"mutation","document":"mutation X($id: ID!, $n: Int = 9, $on: Boolean = false, $org: ID) { purge(id: $id, n: $n, on: $on, org: $org) }","variables":{"id":"a"},"confirm":"purge a n 9 on false org (none)?"}
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"purge changes data; pass --yes to run it without a terminal.","exit":10}
++ --n 1
+  exit 0
+  | true
+  request 1 variables: {"id":"a","n":1}
++ --on --yes
+  exit 0
+  | true
+  request 1 variables: {"id":"a","on":true}
+
+## K16: and at a terminal
+$ asks purge --id a
+stdin: "n\n"
+tty: in,out,err
+exit: 10
+stderr:
+  | purge a n 9 on false org (none)? [y/N] asks: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
+
+## ok: switches with no default
+$ asks plan free --dry-run
++ 
+  exit 0
+  | {"operation":"planFree","kind":"mutation","document":"mutation($apply: Boolean, $mode: Mode) { planFree(apply: $apply, mode: $mode) { id name } }","variables":{},"confirm":"apply (none) mode (none)?"}
++ --preview
+  exit 0
+  | {"operation":"planFree","kind":"mutation","document":"mutation($apply: Boolean, $mode: Mode) { planFree(apply: $apply, mode: $mode) { id name } }","variables":{"apply":false},"confirm":"apply false mode (none)?"}
++ --preview=false --replace=false
+  exit 0
+  | {"operation":"planFree","kind":"mutation","document":"mutation($apply: Boolean, $mode: Mode) { planFree(apply: $apply, mode: $mode) { id name } }","variables":{"apply":true,"mode":"MERGE"},"confirm":"apply true mode MERGE?"}
+
+## ok: with the schema's
+$ asks plan set --dry-run
++ 
+  exit 0
+  | {"operation":"planSet","kind":"mutation","document":"mutation($apply: Boolean = true, $mode: Mode = REPLACE) { planSet(apply: $apply, mode: $mode) { id name } }","variables":{},"confirm":"apply true mode REPLACE?"}
++ --preview --replace=false
+  exit 0
+  | {"operation":"planSet","kind":"mutation","document":"mutation($apply: Boolean = true, $mode: Mode = REPLACE) { planSet(apply: $apply, mode: $mode) { id name } }","variables":{"apply":false,"mode":"MERGE"},"confirm":"apply false mode MERGE?"}
+
+## ok: needed ones
+$ asks plan needs --dry-run
++ --preview
+  exit 2
+  stderr:
+  | {"code":"usage","message":"plan needs: --replace is required","exit":2}
++ --preview --replace
+  exit 0
+  | {"operation":"planNeeds","kind":"mutation","document":"mutation($apply: Boolean!, $mode: Mode!) { planNeeds(apply: $apply, mode: $mode) { id name } }","variables":{"apply":false,"mode":"REPLACE"},"confirm":"apply false mode REPLACE?"}
+
+## ok: with a default object
+$ asks plan whole --dry-run
++ 
+  exit 0
+  | {"operation":"planWhole","kind":"mutation","document":"mutation($o: Whole = {apply:false,mode:REPLACE}) { planWhole(o: $o) { id name } }","variables":{},"confirm":"apply false mode REPLACE?"}
+
+## ok: what help says of them
+$ asks 
++ plan free --help
+  exit 0
+  | Plan a free
+  | 
+  | Usage:
+  |   asks plan free [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for free
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --no-headers      tables without a header row
+  |   -o, --output string   output format: json, table, yaml
+  |       --preview         (the opposite of apply: --preview sends false and --preview=false sends true)
+  |       --replace         (--replace sends REPLACE and --replace=false sends MERGE)
+  |       --select string   GraphQL selection that replaces the default
+  |   -y, --yes             answer yes to confirmations
++ plan set --help
+  exit 0
+  | Plan a set
+  | 
+  | Usage:
+  |   asks plan set [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for set
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --no-headers      tables without a header row
+  |   -o, --output string   output format: json, table, yaml
+  |       --preview         (the opposite of apply: --preview sends false and --preview=false sends true; default false)
+  |       --replace         (--replace sends REPLACE and --replace=false sends MERGE; default true)
+  |       --select string   GraphQL selection that replaces the default
+  |   -y, --yes             answer yes to confirmations
++ plan whole --help
+  exit 0
+  | Plan a whole
+  | 
+  | Usage:
+  |   asks plan whole [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for whole
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --no-headers      tables without a header row
+  |       --o-json string   The whole Whole; field flags override its fields (default {"apply":false,"mode":"REPLACE"}, which any field flag replaces; JSON, @file or -; Mode at mode: one of MERGE|REPLACE|SKIP)
+  |   -o, --output string   output format: json, table, yaml
+  |       --preview         (the opposite of o.apply: --preview sends false and --preview=false sends true; default true, or false once another field of o is given)
+  |       --replace         (--replace sends REPLACE and --replace=false sends MERGE; default true, or false once another field of o is given)
+  |       --select string   GraphQL selection that replaces the default
+  |   -y, --yes             answer yes to confirmations
+  |       --z int
+
+## ok: a switch takes no word
+$ asks plan free --replace=merge
+exit: 2
+stderr:
+  | {"code":"usage","message":"--replace takes true or false","exit":2}
+
+## ok: a default object in a default object
+$ asks tune --dry-run
++ 
+  exit 0
+  | {"operation":"tune","kind":"mutation","document":"mutation($in: Tune = {name:\"d\",n:5}) { tune(in: $in) { id name } }","variables":{},"confirm":"n 5 wide false name d?"}
++ --in-json '{"n":3}'
+  exit 0
+  | {"operation":"tune","kind":"mutation","document":"mutation($in: Tune = {name:\"d\",n:5}) { tune(in: $in) { id name } }","variables":{"in":{"n":3}},"confirm":"n 3 wide false name (none)?"}
++ --in-json '{"scope":{}}'
+  exit 0
+  | {"operation":"tune","kind":"mutation","document":"mutation($in: Tune = {name:\"d\",n:5}) { tune(in: $in) { id name } }","variables":{"in":{"scope":{}}},"confirm":"n 1 wide true name (none)?"}
++ --in-json null
+  exit 0
+  | {"operation":"tune","kind":"mutation","document":"mutation($in: Tune = {name:\"d\",n:5}) { tune(in: $in) { id name } }","variables":{"in":null},"confirm":"n (none) wide (none) name (none)?"}
+
+## ok: and with none around it
+$ asks tune-bare --dry-run
++ 
+  exit 0
+  | {"operation":"tuneBare","kind":"mutation","document":"mutation($in: Tune) { tuneBare(in: $in) { id name } }","variables":{},"confirm":"n (none) wide (none) name (none)?"}
++ --n 9
+  exit 0
+  | {"operation":"tuneBare","kind":"mutation","document":"mutation($in: Tune) { tuneBare(in: $in) { id name } }","variables":{"in":{"n":9}},"confirm":"n 9 wide false name (none)?"}
++ --wide
+  exit 0
+  | {"operation":"tuneBare","kind":"mutation","document":"mutation($in: Tune) { tuneBare(in: $in) { id name } }","variables":{"in":{"scope":{"wide":true}}},"confirm":"n 1 wide true name (none)?"}
+
+## ok: a secret in the question
+$ asks keep --id i --password-stdin
+stdin: "«given»"
++ --dry-run
+  exit 0
+  | {"operation":"keep","kind":"mutation","document":"mutation($id: ID!, $password: String!, $body: String, $tags: [String!], $in: In, $n: Int = 7, $on: Boolean, $ref: String) { keep(id: $id, password: $password, body: $body, tags: $tags, in: $in, n: $n, on: $on, ref: $ref) }","variables":{"id":"i","password":"[redacted]"},"confirm":"P [redacted]?"}
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"keep changes data; pass --yes to run it without a terminal.","exit":10}
+
+## ok: one in an object
+$ asks keep --id i --password-stdin
+stdin: "«given»"
++ --title T --in-json @«tmp»/in.json --dry-run
+  exit 0
+  | {"operation":"keep","kind":"mutation","document":"mutation($id: ID!, $password: String!, $body: String, $tags: [String!], $in: In, $n: Int = 7, $on: Boolean, $ref: String) { keep(id: $id, password: $password, body: $body, tags: $tags, in: $in, n: $n, on: $on, ref: $ref) }","variables":{"id":"i","in":{"pin":"[redacted]","title":"T"},"password":"[redacted]"},"confirm":"X {\"pin\":\"[redacted]\",\"title\":\"T\"}?"}
+
+## ok: a list, a file and what is left out
+$ asks keep --id i --password-stdin
+stdin: "«given»"
++ --tags a --tags b --body @«tmp»/body.txt --dry-run
+  exit 0
+  | {"operation":"keep","kind":"mutation","document":"mutation($id: ID!, $password: String!, $body: String, $tags: [String!], $in: In, $n: Int = 7, $on: Boolean, $ref: String) { keep(id: $id, password: $password, body: $body, tags: $tags, in: $in, n: $n, on: $on, ref: $ref) }","variables":{"body":"text","id":"i","password":"[redacted]","tags":["a","b"]},"confirm":"T [\"a\",\"b\"] B text N 7 on (none) ref (none)?"}
+
+## ok: yes is no answer to a value to type back
+$ asks keep --id i --password-stdin --ref R
+stdin: "«given»"
++ --yes
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"--yes does not skip this confirmation: keep asks for the value of --ref typed back; pass --confirm with that value to run it without a terminal.","exit":10}
++ --confirm i
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --ref; nothing was sent","exit":10}
++ --confirm R
+  exit 0
+  | 1
+  request 1 variables: {"id":"i","password":"«given»","ref":"R"}
+
+## ok: typed back: id
+$ asks wipe --id 'a b'
++ '--confirm=a b'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"id":"a b"}
++ '--confirm=a  b'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --id; nothing was sent","exit":10}
++ '--confirm=A b'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --id; nothing was sent","exit":10}
++ '--confirm='
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --id; nothing was sent","exit":10}
++ '--confirm=yes'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --id; nothing was sent","exit":10}
+
+## ok: and at a terminal
+$ asks wipe --id 'a b'
+tty: in,out,err
++  stdin "a b\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type a b to confirm:  ⏎(no newline)
+  request 1 variables: {"id":"a b"}
++  stdin "a  b\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type a b to confirm: asks: not confirmed: what was typed is not the value of --id; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --id; nothing was sent","exit":10}
++  stdin "A b\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type a b to confirm: asks: not confirmed: what was typed is not the value of --id; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --id; nothing was sent","exit":10}
++  stdin "\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type a b to confirm: asks: not confirmed: what was typed is not the value of --id; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --id; nothing was sent","exit":10}
++  stdin "yes\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type a b to confirm: asks: not confirmed: what was typed is not the value of --id; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --id; nothing was sent","exit":10}
+
+## ok: typed back: id
+$ asks wipe --id 007
++ '--confirm=007'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"id":"007"}
++ '--confirm=7'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --id; nothing was sent","exit":10}
+
+## ok: and at a terminal
+$ asks wipe --id 007
+tty: in,out,err
++  stdin "007\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type 007 to confirm:  ⏎(no newline)
+  request 1 variables: {"id":"007"}
++  stdin "7\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type 007 to confirm: asks: not confirmed: what was typed is not the value of --id; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --id; nothing was sent","exit":10}
+
+## ok: typed back: n
+$ asks wipe --n +7
++ '--confirm=7'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"n":7}
++ '--confirm=07'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"n":7}
++ '--confirm=+7'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"n":7}
++ '--confirm=8'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --n; nothing was sent","exit":10}
++ '--confirm=7.5'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --n; nothing was sent","exit":10}
++ '--confirm=-7'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --n; nothing was sent","exit":10}
++ '--confirm=seven'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --n; nothing was sent","exit":10}
+
+## ok: and at a terminal
+$ asks wipe --n +7
+tty: in,out,err
++  stdin "7\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type 7 to confirm:  ⏎(no newline)
+  request 1 variables: {"n":7}
++  stdin "07\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type 7 to confirm:  ⏎(no newline)
+  request 1 variables: {"n":7}
++  stdin "+7\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type 7 to confirm:  ⏎(no newline)
+  request 1 variables: {"n":7}
++  stdin "8\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type 7 to confirm: asks: not confirmed: what was typed is not the value of --n; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --n; nothing was sent","exit":10}
++  stdin "7.5\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type 7 to confirm: asks: not confirmed: what was typed is not the value of --n; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --n; nothing was sent","exit":10}
++  stdin "-7\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type 7 to confirm: asks: not confirmed: what was typed is not the value of --n; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --n; nothing was sent","exit":10}
++  stdin "seven\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type 7 to confirm: asks: not confirmed: what was typed is not the value of --n; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --n; nothing was sent","exit":10}
+
+## ok: typed back: big
+$ asks wipe --big 9007199254740993
++ '--confirm=9007199254740993'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"big":9007199254740993}
++ '--confirm=9007199254740992'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --big; nothing was sent","exit":10}
+
+## ok: and at a terminal
+$ asks wipe --big 9007199254740993
+tty: in,out,err
++  stdin "9007199254740993\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type 9007199254740993 to confirm:  ⏎(no newline)
+  request 1 variables: {"big":9007199254740993}
++  stdin "9007199254740992\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type 9007199254740993 to confirm: asks: not confirmed: what was typed is not the value of --big; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --big; nothing was sent","exit":10}
+
+## ok: typed back: note
+$ asks wipe --note null
++ '--confirm=null'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"note":"null"}
++ '--confirm='
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --note; nothing was sent","exit":10}
++ '--confirm=none'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --note; nothing was sent","exit":10}
+
+## ok: and at a terminal
+$ asks wipe --note null
+tty: in,out,err
++  stdin "null\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type null to confirm:  ⏎(no newline)
+  request 1 variables: {"note":"null"}
++  stdin "\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type null to confirm: asks: not confirmed: what was typed is not the value of --note; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --note; nothing was sent","exit":10}
++  stdin "none\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type null to confirm: asks: not confirmed: what was typed is not the value of --note; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --note; nothing was sent","exit":10}
+
+## ok: typed back: color
+$ asks wipe --color dark_red
++ '--confirm=DARK_RED'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"color":"DARK_RED"}
++ '--confirm=dark_red'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"color":"DARK_RED"}
++ '--confirm=RED'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --color; nothing was sent","exit":10}
++ '--confirm=red'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --color; nothing was sent","exit":10}
+
+## ok: and at a terminal
+$ asks wipe --color dark_red
+tty: in,out,err
++  stdin "DARK_RED\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type DARK_RED to confirm:  ⏎(no newline)
+  request 1 variables: {"color":"DARK_RED"}
++  stdin "dark_red\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type DARK_RED to confirm:  ⏎(no newline)
+  request 1 variables: {"color":"DARK_RED"}
++  stdin "RED\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type DARK_RED to confirm: asks: not confirmed: what was typed is not the value of --color; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --color; nothing was sent","exit":10}
++  stdin "red\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type DARK_RED to confirm: asks: not confirmed: what was typed is not the value of --color; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --color; nothing was sent","exit":10}
+
+## ok: typed back: opt.limit
+$ asks wipe --opt-json '{"limit":1}' --limit 7
++ '--confirm=7'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"opt":{"limit":7}}
++ '--confirm=07'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"opt":{"limit":7}}
++ '--confirm=1'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --limit; nothing was sent","exit":10}
+
+## ok: and at a terminal
+$ asks wipe --opt-json '{"limit":1}' --limit 7
+tty: in,out,err
++  stdin "7\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type 7 to confirm:  ⏎(no newline)
+  request 1 variables: {"opt":{"limit":7}}
++  stdin "07\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type 7 to confirm:  ⏎(no newline)
+  request 1 variables: {"opt":{"limit":7}}
++  stdin "1\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type 7 to confirm: asks: not confirmed: what was typed is not the value of --limit; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --limit; nothing was sent","exit":10}
+
+## ok: typed back: opt.shade
+$ asks wipe --opt-json '{"shade":"red"}'
++ '--confirm=RED'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"opt":{"shade":"RED"}}
++ '--confirm=red'
+  exit 0
+  | "wipe-1"
+  request 1 variables: {"opt":{"shade":"RED"}}
++ '--confirm=dark_red'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --shade; nothing was sent","exit":10}
+
+## ok: and at a terminal
+$ asks wipe --opt-json '{"shade":"red"}'
+tty: in,out,err
++  stdin "RED\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type RED to confirm:  ⏎(no newline)
+  request 1 variables: {"opt":{"shade":"RED"}}
++  stdin "red\n"
+  exit 0
+  | "wipe-1"
+  stderr:
+  | Run wipe?
+  | Type RED to confirm:  ⏎(no newline)
+  request 1 variables: {"opt":{"shade":"RED"}}
++  stdin "dark_red\n"
+  exit 10
+  stderr:
+  | Run wipe?
+  | Type RED to confirm: asks: not confirmed: what was typed is not the value of --shade; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed: what was typed is not the value of --shade; nothing was sent","exit":10}
+
