@@ -97,6 +97,7 @@ func TestSummariesMadeFromNames(t *testing.T) {
 		"deleteUsersByPk": "Delete users by pk", "insertUsersOne": "Insert a user", "chatbotSetFavorite": "Run the chatbot set favorite mutation", "getOrCreateChannel": "Run the get or create channel mutation",
 		"requestPasswordReset": "Run the request password reset mutation", "zoneWord": "Run the zone word mutation", "setOn": "Run the set on mutation", "deploy": "Run the deploy mutation",
 		"createSshKey": "Create an ssh key", "createUrl": "Create a url", "createUniversity": "Create a university", "createUninstallJob": "Create an uninstall job", "createEuRegion": "Create a eu region",
+		"testStorage": "Test a storage", "checkAccount": "Check an account", "previewImport": "Preview an import", "createPreview": "Create a preview", "createTest": "Create a test", "testRun": "Run a test", "testCreate": "Create a test",
 	}
 	queries := map[string]string{
 		"clashList": "Run the clash list query", "crewOf": "Run the crew of query", "searchUsers": "Search users", "latest": "Get the latest", "itemBySlug": "Get an item by slug", "listCrew": "List crew",

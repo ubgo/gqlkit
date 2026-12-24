@@ -67,10 +67,14 @@ var strongVerbs = []string{"create", "delete", "update", "add", "remove", "upser
 var mutationVerbs = append(strings.Fields(`accept activate apply approve archive assign attach block buy change clear clone close
 	complete confirm connect deactivate deploy destroy detach disconnect drop duplicate edit enroll extend finish flush generate
 	grant hide insert install invite join leave link load lock make mark merge modify mute notify open pause pay pick place plant
-	prune publish purge put rebuild recover refresh refund register reindex reject release rename renew reopen reorder replace
+	preview prune publish purge put rebuild recover refresh refund register reindex reject release rename renew reopen reorder replace
 	request resend reset resolve resume retrain retry revert rotate run save schedule scrap share skip submit subscribe suspend
 	sync tag train transfer trigger unarchive unassign unblock undo uninstall unlink unlock unmute unpublish unset unsubscribe
 	upgrade upload use validate verify wipe withdraw write`), commandspec.DefaultVerbs...)
+
+// firstVerbs are verbs at the start of a mutation's name and things at its end:
+// testStorage tests a storage, createTest creates a test.
+var firstVerbs = []string{"test", "check"}
 
 // queryVerbs are the first words of a query's name that say what it does.
 var queryVerbs = []string{"get", "list", "find", "search", "fetch", "show", "read", "check", "count", "export", "preview", "validate", "verify"}
@@ -95,7 +99,7 @@ func verbOf(words []string) (verb string, noun []string) {
 		return "", nil
 	case is(final) && (!is(first) || slices.Contains(strongVerbs, final) && !slices.Contains(strongVerbs, first)):
 		return final, words[:last]
-	case is(first):
+	case is(first), slices.Contains(firstVerbs, first):
 		return first, words[1:]
 	}
 	return "", nil
