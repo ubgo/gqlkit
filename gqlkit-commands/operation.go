@@ -130,7 +130,12 @@ func (c *Ctx) runOnce(op *operation, vars map[string]any, answer reflect.Type) e
 // fits refuses an answer with a hole where the schema allows none. One that
 // came with errors says itself what it lacks, and --select has no type.
 func (c *Ctx) fits(a *answer, t reflect.Type) error {
-	if a.partial != nil || c.flags.sel.given || a.v == nil && a.mayBeNull {
+	switch {
+	case a.partial != nil, a.v == nil && a.mayBeNull:
+		return nil
+	case c.flags.sel.given && a.v == nil && t.Kind() != reflect.Pointer:
+		return wrongAnswer("data is null, and must not be")
+	case c.flags.sel.given:
 		return nil
 	}
 	if why := misfitAnswer(a.v, t); why != "" {

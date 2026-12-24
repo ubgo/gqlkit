@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -218,12 +219,51 @@ func TestRunnerFlagNamedAsOneOfTheRawCommand(t *testing.T) {
 func TestNilErrorOfTheApp(t *testing.T) {
 	t.Parallel()
 	var none *commands.Error
-	for name, err := range map[string]error{"alone": none, "joined": errors.Join(nil, none)} {
+	var other *exec.Error // one whose Error reads a field
+	for name, err := range map[string]error{"alone": none, "joined": errors.Join(nil, none), "of another type": other} {
 		code, stderr, _ := one(t, "", func(app *commands.App, cmd *cobra.Command) {
 			app.Run(cmd, func(*commands.Ctx, []string) error { return err })
 		})
 		if code != 0 || stderr != "" {
 			t.Errorf("%s: exit %d: %s", name, code, stderr)
+		}
+	}
+}
+
+// What an app returns and what it panics with, where the exit code or the text
+// cannot stand as it is.
+func TestOddEndsOfTheApp(t *testing.T) {
+	t.Parallel()
+	for name, x := range map[string]struct {
+		run   func(*commands.Ctx, []string) error
+		says  string
+		never string
+	}{
+		"exit 300":        {func(*commands.Ctx, []string) error { return commands.Exit(300, "big", "too much") }, "too much (exit code 300 is none a program can have)", "zz"},
+		"a panic's text":  {func(*commands.Ctx, []string) error { panic("the password is swordfish") }, "Go code panicked", "swordfish"},
+		"a panic of Go's": {func(_ *commands.Ctx, words []string) error { return errors.New(words[5]) }, "index out of range", "zz"},
+	} {
+		code, stderr, _ := one(t, "", func(app *commands.App, cmd *cobra.Command) { app.Run(cmd, x.run) })
+		if code != 1 || !strings.Contains(stderr, x.says) || strings.Contains(stderr, x.never) {
+			t.Errorf("%s: exit %d: %s", name, code, stderr)
+		}
+	}
+}
+
+// The help of --json names the output flag as the app does.
+func TestHelpNamesTheOutputFlag(t *testing.T) {
+	t.Parallel()
+	for want, flags := range map[string]commands.FlagNames{
+		"(-o json on one line)": nil, "(-F json on one line)": {commands.FlagOutput: {Name: "format", Short: "F"}}, "compact JSON\n": {commands.FlagOutput: {Off: true}},
+	} {
+		app, err := commands.New(&cobra.Command{Use: "acme"}, commands.Settings{Flags: flags}, commands.Options{Send: func(context.Context, *cobra.Command, commands.Request) (*commands.Response, error) { return nil, nil }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := &cobra.Command{Use: "x"}
+		app.Output(cmd, commands.OutputSpec{Formats: []commands.Format{commands.JSON}})
+		if help := cmd.Flags().FlagUsages(); !strings.Contains(help, want) {
+			t.Errorf("no %q in\n%s", want, help)
 		}
 	}
 }

@@ -118,10 +118,10 @@ func title(field string) string {
 	var b strings.Builder
 	var before rune
 	for _, r := range field {
-		if unicode.IsUpper(r) && unicode.IsLower(before) || r == '_' {
+		if unicode.IsUpper(r) && unicode.IsLower(before) || r == '_' || r == '-' {
 			b.WriteByte(' ')
 		}
-		if r != '_' {
+		if r != '_' && r != '-' {
 			b.WriteRune(unicode.ToUpper(r))
 		}
 		before = r

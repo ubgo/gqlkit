@@ -43,6 +43,7 @@ func TestFormats(t *testing.T) {
 		"json escapes controls":       {js, `"a\u009bb\u007f"`, `"a\u009bb\u007f"` + "\n", Options{}},
 		"json indents":                {js, `{"a":[1]}`, "{\n  \"a\": [\n    1\n  ]\n}\n", Options{Pretty: true}},
 		"table":                       {table(id, owner), `[{"id":"1","owner":{"name":"Bo"}},{"id":"10","owner":null}]`, "ID  OWNER\n1   Bo\n10\n", Options{}},
+		"titles of plain fields":      {Format{Kind: commandspec.FormatTable}, `[{"north-east":4,"api_key":"k","builtOn":1}]`, "NORTH EAST  API KEY  BUILT ON\n4           k        1\n", Options{}},
 		"table of a page":             {table(id), `{"rows":[{"id":"1"}],"total":3}`, "ID\n1\n", Options{Rows: ".rows"}},
 		"table of a null page":        {table(id), `{"rows":null,"total":3}`, "ID\n", Options{Rows: ".rows"}},
 		"table of edges":              {table(id), `{"edges":[{"node":{"id":"1"}}]}`, "ID\n1\n", Options{Rows: "[.edges[].node]"}},

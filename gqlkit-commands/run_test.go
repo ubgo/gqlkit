@@ -394,6 +394,12 @@ func TestStdoutThatFails(t *testing.T) {
 		if code := s.run("run", "--", "x"); code != want {
 			t.Errorf("%v, dropped: exit %d %s", err, code, s.stderr.String())
 		}
+		s = &session{t: t, stdoutTo: failingWriter{err}, answer: func(asked) string {
+			return `{"data":{"widget":` + widgetJSON + `},"errors":[{"message":"no owner"}]}`
+		}}
+		if code := s.run("widget", "get", "w1", "--workspace", "w"); code != want || want != 0 && !strings.Contains(s.stderr.String(), "the answer was not whole: no owner") {
+			t.Errorf("%v, a partial answer: exit %d %s", err, code, s.stderr.String())
+		}
 		s = &session{t: t, stdoutTo: failingWriter{err}}
 		if code := s.run("widget", "get", "w1", "--dry-run"); code != want || want != 0 && !strings.Contains(s.stderr.String(), "no request was sent") {
 			t.Errorf("%v, dry run: exit %d %s", err, code, s.stderr.String())
@@ -481,5 +487,25 @@ func TestUnknownFlagHidesItsValue(t *testing.T) {
 	s := &session{t: t}
 	if code := s.run("widget", "get", "--pin zz7"); code != 2 || strings.Contains(s.stderr.String(), "zz7") || !strings.Contains(s.stderr.String(), "--pin") {
 		t.Errorf("exit %d: %s", code, s.stderr.String())
+	}
+}
+
+// panicking is a stream of the app's own with a bug.
+type panicking struct{}
+
+func (panicking) Read([]byte) (int, error)  { panic("a bug in the reader") }
+func (panicking) Write([]byte) (int, error) { panic("a bug in the writer") }
+
+// A panic of the app's stream ends the run with an error line: it happens on
+// another goroutine, where nothing else would catch it.
+func TestStreamsThatPanic(t *testing.T) {
+	t.Parallel()
+	s := &session{t: t, stdin: panicking{}}
+	if code := s.run("api", "graphql", "--file", "-"); code != 1 || s.failure().Code != "internal" || !strings.Contains(s.stderr.String(), "Go code panicked") {
+		t.Errorf("stdin: exit %d %s", code, s.stderr.String())
+	}
+	s = &session{t: t, stdoutTo: panicking{}}
+	if code := s.run("widget", "get", "w1"); code != 12 || !strings.Contains(s.stderr.String(), "Go code panicked") {
+		t.Errorf("stdout: exit %d %s", code, s.stderr.String())
 	}
 }
