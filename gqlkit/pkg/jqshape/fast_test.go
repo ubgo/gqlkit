@@ -1,6 +1,7 @@
 package jqshape
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,8 @@ import (
 // it asks jq is bounded, whatever the expression. A long or a deep one is
 // read in part, and never refused for that.
 func TestReadsIsFast(t *testing.T) {
+	defer func(is time.Duration) { maxRun = is }(maxRun)
+	maxRun = productRun
 	deep := func(open, in, shut string, n int) string {
 		return strings.Repeat(open, n) + in + strings.Repeat(shut, n)
 	}
@@ -34,4 +37,15 @@ func TestReadsIsFast(t *testing.T) {
 			t.Errorf("%s: refused (%s)", name, why.Plain)
 		}
 	}
+}
+
+// productRun is maxRun as the package sets it.
+var productRun = maxRun
+
+// TestMain waits for each answer of jq: a guard that holds a reading against
+// jq took an answer that came late, under the race detector on a busy
+// machine, for "jq gives something".
+func TestMain(m *testing.M) {
+	maxRun = 10 * time.Second
+	os.Exit(m.Run())
 }

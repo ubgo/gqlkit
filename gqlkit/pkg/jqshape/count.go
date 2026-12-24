@@ -23,8 +23,9 @@ const (
 	triedSize   = 5
 )
 
-// sampleTime is the longest an expression runs over one sample.
-const sampleTime = 200 * time.Millisecond
+// sampleTime is the longest an expression runs over one sample, at
+// generation: as maxRun, more than one that ends takes on a busy machine.
+const sampleTime = 2 * time.Second
 
 // CountedBy are the lists of in, beside the one called counted, whose length
 // changes how many values the expression gives: its rows are not those of

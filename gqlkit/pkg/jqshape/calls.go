@@ -299,9 +299,11 @@ func (c *check) each(q *gojq.Query, do func(*gojq.Query)) {
 }
 
 // maxResults and maxRun end the run of an expression that would not end.
+// maxRun is far more than any other takes, or a busy machine would decide
+// what is refused; tests wait longer still (TestMain).
 const maxResults = 100
 
-var maxRun = 100 * time.Millisecond // longer in a test that must know each answer
+var maxRun = 500 * time.Millisecond
 
 // run runs compiled jq over a value; known is false when it did not end.
 func run(code *gojq.Code, v any, vars ...any) (out []any, failed, known bool) {

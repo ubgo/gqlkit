@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/itchyny/gojq"
 )
@@ -143,9 +142,6 @@ func TestEveryCallOfJQ(t *testing.T) {
 	if testing.Short() {
 		t.Skip("a matrix of runs: the pass without -short has it")
 	}
-	is := maxRun
-	maxRun = 5 * time.Second // a busy machine is no answer
-	t.Cleanup(func() { maxRun = is })
 	calls := builtinCalls(t)
 	if len(calls) < 200 {
 		t.Fatalf("%d functions: the walk is empty", len(calls))
