@@ -236,6 +236,15 @@ func TestDo(t *testing.T) {
 	if code := s.run("run", "--", "x"); code != 11 || got.Name != "Gear" {
 		t.Errorf("a partial answer: exit %d %+v", code, got)
 	}
+	s = &session{t: t, code: handler(&got, &failed), answer: func(a asked) string {
+		if a.field() == "widget" {
+			return data("widget", `{"id":"w1","name":null,"createdAt":"x","tags":[]}`)
+		}
+		return ""
+	}}
+	if code := s.run("run", "--", "x"); code != 1 || !strings.Contains(s.failure().Message, "data.name is null") {
+		t.Errorf("an answer with a hole: exit %d %s", code, s.stderr.String())
+	}
 	s = &session{t: t, code: handler(&got, &failed)}
 	if code := s.run("status"); code != 1 || s.failure().Code != "internal" {
 		t.Errorf("ErrDryRun without a dry run: exit %d %s", code, s.stderr.String())
@@ -278,6 +287,16 @@ func TestStdoutThatFails(t *testing.T) {
 		s := &session{t: t, stdoutTo: failingWriter{err}}
 		if code := s.run("widget", "get", "w1"); code != want || (s.stderr.Len() == 0) != (want == 0) {
 			t.Errorf("%v: exit %d %s", err, code, s.stderr.String())
+		}
+		// A handler that drops the error of its write.
+		s = &session{t: t, stdoutTo: failingWriter{err}, code: func(c *cmdlist.Code) {
+			c.RunCommand = func(c *commands.Ctx, _ cmdlist.RunInput) error {
+				_, _ = c.Stdout.Write([]byte("x"))
+				return nil
+			}
+		}}
+		if code := s.run("run", "--", "x"); code != want {
+			t.Errorf("%v, dropped: exit %d %s", err, code, s.stderr.String())
 		}
 	}
 }

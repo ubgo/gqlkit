@@ -120,6 +120,20 @@ func TestPagesGiveEveryItem(t *testing.T) {
 	}
 }
 
+// The page size never passes what the API takes.
+func TestPageSizeIsCapped(t *testing.T) {
+	t.Parallel()
+	s := &session{t: t, answer: shop{601, 1000}.answer}
+	if code := s.run("widget", "list", "--select=id", "--all", "--first=400"); code != 0 || s.stdout.String() != ids(0, 601) {
+		t.Errorf("exit %d %s", code, s.stderr.String())
+	}
+	for _, a := range s.sent() {
+		if intOf(a.Variables["first"], 0) != 250 {
+			t.Errorf("a page of %v is asked for", a.Variables["first"])
+		}
+	}
+}
+
 // Without --all and --limit the one page prints as the server sent it.
 func TestOnePageIsAsSent(t *testing.T) {
 	t.Parallel()
