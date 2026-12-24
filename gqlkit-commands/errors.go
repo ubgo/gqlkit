@@ -81,6 +81,9 @@ type Error struct {
 	// failure, foreign), which errorLine builds again with its foreign
 	// parts cleaned; the zero value for an Error the app made.
 	said text
+	// lacks is the value this error says is not set, nil for another error:
+	// the argument it was for adds its own ways to give it (orItself).
+	lacks *lackedValue
 }
 
 // text is a message as a constant format and its parts.

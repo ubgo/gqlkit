@@ -79,7 +79,7 @@ func round8TiesFinds() []step {
 			found("set-num", `"twelve"`, "setNum").says("n (from the lookup toNum) takes a whole number").never("twelve"), found("set-yes", `"12"`, "setYes"), found("set-size", `"huge"`, "setSize").never("huge"), found("set-mode", `"wipe"`, "setMode").never("wipe")),
 		ln("J14, J63: a secret a value fills", "sign-in --user ada --pin-stdin").input("«pin»\n").exits(0).sends(`{"pin":"«pin»","user":"ada"}`),
 		ln("J14, J63: the same with a Source of the hook's", "sign-in-b --user ada --pin-stdin").input("«pin»\n").exits(0).sends(`{"pin":"«pin»","user":"ada"}`),
-		ln("J63: and with no value", "").exits(2).sends().never("nothing can give it").each(v("sign-in --user ada"), v("sign-in-b --user ada")),
+		ln("J63: and with no value", "").exits(2).sends().says("give it with --pin-stdin").never("nothing can give it").each(v("sign-in --user ada"), v("sign-in-b --user ada")),
 		ln("J14: in help", "sign-in --help").exits(0).shows("--pin-stdin"),
 		ln("J65: a short flag given empty", "sign-in --pin-stdin").input("«pin»\n").exits(0).each(v("-u=").sends(`"user":""`), v("--user=").sends(`"user":""`), v("-u=x").sends(`"user":"x"`), v("-ux").sends(`"user":"x"`)),
 	}

@@ -111,7 +111,7 @@ $ widgets widget paint w2 blue -n
 
 ### Step 3 — Read a value and its source in Go
 
-A handler reads a value with `c.Value(name)`, which returns the value, where it came from (`commands.ValueFromFlag`, `ValueFromApp`, `ValueFromDefault` or `ValueFromFallback`, the strings `flag`, `app`, `default`, `fallback`) and an error only for a real failure. Both strings are empty when no source gives it. `c.RequireValue(name)` returns the exit-2 error instead, naming every source tried (`workspaceId is not set; give it with --workspace, or the app's settings, or a lookup`). It prints both:
+A handler reads a value with `c.Value(name)`, which returns the value, where it came from (`commands.ValueFromFlag`, `ValueFromApp`, `ValueFromDefault` or `ValueFromFallback`, the strings `flag`, `app`, `default`, `fallback`) and an error only for a real failure. Both strings are empty when no source gives it. `c.RequireValue(name)` returns the exit-2 error instead, naming each way to give it (`workspaceId is not set (its lookup found nothing); give it with --workspace, or the app's settings`). For an argument, the error also names its own ways (its word, `--<flag>`, `--<flag>-stdin`, the object's flag). It prints both:
 
 <!-- ds:block id=custom-whereami-mbdsmfs7 -->
 **whereami** · [`examples/commands/custom/handlers.go:35-58`](../../examples/commands/custom/handlers.go#L35-L58)

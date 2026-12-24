@@ -52,12 +52,12 @@ func (inv *invocation) planLookups(g *gathered, c *commandspec.Command, args []*
 	for _, s := range lacking {
 		if inv.typedUnread(s.a, read) != "" {
 			_, err := inv.value(s.missing, true) // says what is not set, and what gives it
-			return err
+			return inv.orItself(g, c, s.a, err)
 		}
 	}
 	for _, a := range open {
 		if err := inv.lookupReady(a); err != nil {
-			return err
+			return inv.orItself(g, c, a, err)
 		}
 	}
 	return nil

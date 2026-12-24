@@ -672,7 +672,7 @@ ok  	examples/commands/custom/gen	0.205s
 
 - **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` turns it into its own message with `errors.As`.
 - **A dry run fills nothing** (`c.Query`, `c.Call`, `c.CallAll`): check `c.DryRun()` first, as `whereami` does.
-- **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` would measure those 10 characters and refuse every key.
+- **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` would refuse every key.
 - **An answer's unselected field is dropped**: a fake `Send` may answer whole rows.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); the handler checks for fewer (`len(c.Args)`).
 - **`*Ctx` is not a `context.Context`**: its `Value(name)` resolves a list value. Pass `c.Context` where one is needed.

@@ -148,6 +148,9 @@ func checkOptionalRun(t *testing.T, list []byte, field, ws, project string, dry 
 		if ws == "none" || given["project"] != "" {
 			missing = "ws is not set; give it with --ws"
 		}
+		if ws == "fallback of nothing" && !dry && strings.HasPrefix(missing, "ws") {
+			missing = "ws is not set (its lookup found nothing); give it with --ws"
+		}
 		if r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, missing) {
 			t.Errorf("%s: exit %d, want 2 saying %q: %s", at, r.code, missing, r.stderr)
 		}

@@ -105,6 +105,7 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 			return err
 		}
 		val, has, err = inv.filledValue(g, a)
+		err = inv.orItself(g, c, a, err)
 		if has && a.Field == "" && a.Secret && a.Source == nil {
 			g.gave[a.Var] = true // typed at the prompt
 		}
@@ -269,9 +270,9 @@ func (inv *invocation) filledValue(g *gathered, a *commandspec.Arg) (any, bool, 
 	}
 	switch {
 	case a.Source != nil && a.Source.Value != "":
-		rv, _, err := inv.findValue(a.Source.Value, true)
-		if a.Required {
-			rv, err = inv.value(a.Source.Value, true) // says what gives it
+		rv, ways, err := inv.findValue(a.Source.Value, true)
+		if err == nil && !rv.set && a.Required {
+			err = inv.lacksValue(a.Source.Value, ways)
 		}
 		if err != nil || !rv.set {
 			return nil, false, err
