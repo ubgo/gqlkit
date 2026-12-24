@@ -64,13 +64,18 @@ func (g *generator) hasTable(c *commandspec.Command) bool {
 }
 
 // tableOnTerminal is whether a list prints as a table where nobody names a
-// format. One whose rows are lists reads better as indented JSON.
+// format. One whose rows are lists, or may be any JSON, reads better as indented
+// JSON.
 func (g *generator) tableOnTerminal(c *commandspec.Command) bool {
 	if outputOf(c).Default != "" || !c.List || !g.hasTable(c) {
 		return false
 	}
 	op := g.ops[c]
-	return op == nil || op.Field.Type.Elem == nil || op.Field.Type.Elem.Elem == nil || outputOf(c).From != ""
+	if op == nil || op.Field.Type.Elem == nil || outputOf(c).From != "" {
+		return true
+	}
+	t := op.Field.Type
+	return t.Elem.Elem == nil && g.kindOf(t.Name()) != commandspec.ArgJSON && !g.anyScalar(t.Name())
 }
 
 // hasHeaders is whether the table has a header row to leave out: a plain value

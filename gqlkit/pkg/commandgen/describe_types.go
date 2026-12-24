@@ -76,6 +76,11 @@ type aboutWord struct {
 	list            bool
 }
 
+type defaultWhen struct {
+	When    string           `json:"when"`
+	Default *json.RawMessage `json:"default"`
+}
+
 // aboutItems is what a list of lists holds in the end.
 type aboutItems struct {
 	Type    string   `json:"type"`
@@ -84,25 +89,27 @@ type aboutItems struct {
 }
 
 type aboutFlag struct {
-	Flag       string           `json:"flag"`
-	Short      string           `json:"short,omitempty"`
-	Arg        string           `json:"arg,omitempty"`
-	Type       string           `json:"type,omitempty"`
-	Kind       string           `json:"kind"`
-	ValueKind  string           `json:"valueKind,omitempty"`
-	List       bool             `json:"list,omitempty"`
-	Required   bool             `json:"required,omitempty"`
-	Asked      bool             `json:"requiredWithoutTerminal,omitempty"`
-	ListForm   string           `json:"listForm,omitempty"`
-	Choices    []string         `json:"choices,omitempty"`
-	Items      *aboutItems      `json:"items,omitempty"`
-	File       bool             `json:"file,omitempty"`
-	FalseForm  string           `json:"falseForm,omitempty"`
-	Sends      *ordered[any]    `json:"sends,omitempty"`
-	Default    *json.RawMessage `json:"default,omitempty"`
-	Secret     bool             `json:"secret,omitempty"`
-	Doc        string           `json:"doc,omitempty"`
-	Positional int              `json:"positional,omitempty"`
+	Flag      string           `json:"flag"`
+	Short     string           `json:"short,omitempty"`
+	Arg       string           `json:"arg,omitempty"`
+	Type      string           `json:"type,omitempty"`
+	Kind      string           `json:"kind"`
+	ValueKind string           `json:"valueKind,omitempty"`
+	List      bool             `json:"list,omitempty"`
+	Required  bool             `json:"required,omitempty"`
+	Asked     bool             `json:"requiredWithoutTerminal,omitempty"`
+	ListForm  string           `json:"listForm,omitempty"`
+	Choices   []string         `json:"choices,omitempty"`
+	Items     *aboutItems      `json:"items,omitempty"`
+	File      bool             `json:"file,omitempty"`
+	FalseForm string           `json:"falseForm,omitempty"`
+	Sends     *ordered[any]    `json:"sends,omitempty"`
+	Default   *json.RawMessage `json:"default,omitempty"`
+	// DefaultWhen is the default once another field of an object is given.
+	DefaultWhen []defaultWhen `json:"defaultWhen,omitempty"`
+	Secret      bool          `json:"secret,omitempty"`
+	Doc         string        `json:"doc,omitempty"`
+	Positional  int           `json:"positional,omitempty"`
 
 	word string
 	// runner says that a flag of the runner gives it, which llms.txt names

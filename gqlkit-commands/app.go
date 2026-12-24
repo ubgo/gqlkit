@@ -174,6 +174,9 @@ func (a *App) execute() (err error) {
 			err = panicked(p)
 		}
 	}()
+	if a.completesLetter(a.run.args) {
+		return nil
+	}
 	args, err := a.ahead(a.run.args)
 	if err != nil {
 		return err

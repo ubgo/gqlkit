@@ -285,3 +285,42 @@ func TestFlagsBeforeTheCommand(t *testing.T) {
 		}
 	}
 }
+
+// A flag given as "" is a script's variable that was not set.
+func TestEmptyFlags(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"widget get w1 -o", "widget get w1 --jq", "widget get w1 --select", "api graphql --query", "api graphql --file"} {
+		for _, empty := range []string{"", " "} {
+			s := &session{t: t}
+			if code := s.run(append(strings.Fields(line), empty)...); code != 2 || len(s.sent()) > 0 || !strings.Contains(s.stderr.String(), "is empty") {
+				t.Errorf("%s %q: exit %d: %s", line, empty, code, s.stderr.String())
+			}
+		}
+	}
+	s := &session{t: t}
+	if code := s.run("api", "graphql", "--query", "query A { x } { y }"); code != 2 || !strings.Contains(s.stderr.String(), "2 operations (A, one without a name)") {
+		t.Errorf("two operations: exit %d: %s", code, s.stderr.String())
+	}
+}
+
+// The shell completes a flag of one letter, --x, by its own values.
+func TestCompletesAFlagOfOneLetter(t *testing.T) {
+	t.Parallel()
+	for _, line := range [][]string{{"--o", ""}, {"--o="}, {"--o", "L"}} {
+		var out strings.Builder
+		app, err := commands.New(&cobra.Command{Use: "acme"}, commands.Settings{}, commands.Options{Stdout: &out, Send: func(context.Context, *cobra.Command, commands.Request) (*commands.Response, error) { return nil, nil }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := &cobra.Command{Use: "items"}
+		commands.EnumFlag(cmd, "o", "", "LOW", "HIGH")
+		app.Output(cmd, commands.OutputSpec{Formats: []commands.Format{commands.JSON, commands.YAML}})
+		app.Run(cmd, func(*commands.Ctx, []string) error { return nil })
+		if err := app.Add(cmd); err != nil {
+			t.Fatal(err)
+		}
+		if code := app.Execute(append([]string{"__complete", "items"}, line...)); code != 0 || out.String() != "LOW\nHIGH\n:4\n" {
+			t.Errorf("%q: exit %d, offers %q", line, code, out.String())
+		}
+	}
+}

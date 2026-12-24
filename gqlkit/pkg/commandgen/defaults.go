@@ -22,10 +22,12 @@ func (p *plan) writeDefaults(f *goFile, t *goType) {
 	f.p("func (%s %s) withDefaults() %s {", v, t.name, t.name)
 	for _, x := range t.fields {
 		at := v + "." + x.name
+		inside := ""
 		if p.hasDefault[x.typ.Name()] {
-			f.p("%s", p.fillInside(at, x))
+			inside = p.fillInside(at, x)
 		}
 		if x.def == nil || x.def.Kind == ast.NullValue || x.secret {
+			insideIn(f, inside)
 			continue
 		}
 		missing := at + " == nil"
@@ -33,8 +35,15 @@ func (p *plan) writeDefaults(f *goFile, t *goType) {
 			missing = at + ".IsZero()"
 		}
 		f.p("if %s {\n%s = %s\n}", missing, at, x.wrapped(p.value(f, x, plainValue(x.def))))
+		insideIn(f, inside) // after it: an object's default may leave fields out
 	}
 	f.p("return %s\n}\n", v)
+}
+
+func insideIn(f *goFile, inside string) {
+	if inside != "" {
+		f.p("%s", inside)
+	}
 }
 
 // wrapped is a value of the field's type as the field holds it.

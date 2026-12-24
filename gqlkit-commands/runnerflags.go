@@ -181,6 +181,11 @@ func (f *runnerFlags) check(a *App) error {
 			return usage("--%s %s", x.name, x.wrong)
 		}
 	}
+	for _, x := range []*ownFlag{&f.output, &f.format, &f.jq, &f.sel} {
+		if err := x.empty(); err != nil {
+			return err
+		}
+	}
 	if f.out == nil {
 		return nil
 	}
@@ -198,6 +203,14 @@ func (f *runnerFlags) check(a *App) error {
 	doc, err := parser.ParseQuery(&ast.Source{Input: "{ " + f.sel.text + " }"})
 	if err != nil || len(doc.Operations) != 1 || len(doc.Fragments) > 0 {
 		return usage("--%s is no GraphQL selection: give fields without outer braces, like 'id name'", f.sel.name)
+	}
+	return nil
+}
+
+// empty refuses a flag given as "": a script's variable that was not set.
+func (f *ownFlag) empty() error {
+	if f.given && strings.TrimSpace(f.text) == "" {
+		return usage("--%s is empty", f.name)
 	}
 	return nil
 }

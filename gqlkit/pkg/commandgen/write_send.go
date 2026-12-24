@@ -85,22 +85,45 @@ func (w *fn) shown(a *commandspec.Arg) string {
 	if d := w.g.defaults[a]; d != nil {
 		none = docValue(d)
 	}
+	otherwise := fmt.Sprintf("if %s == \"\" {\n%s = %q\n}", word, word, none)
 	if a.Field == "" {
 		w.f.p("%s := commands.Word(c, %q, %s)", word, a.Name, at)
-	} else {
-		w.f.p("%s := \"\"", word)
-		w.shownIn(a, x, at, word)
+		w.f.p("%s", otherwise)
+		return word
 	}
-	w.f.p("if %s == \"\" {\n%s = %q\n}", word, word, none)
+	// What the server takes while an object on the way is left out.
+	without, differs := make([]string, strings.Count(a.Field, ".")+1), false
+	for level := range without {
+		without[level] = none
+		if v, set := w.g.defaultWithout(w.c, a, level); set {
+			without[level] = noValue
+			if v != nil {
+				without[level] = docValue(v)
+			}
+		}
+		differs = differs || without[level] != none
+	}
+	if !differs {
+		w.f.p("%s := \"\"", word)
+		w.shownIn(a, x, at, word, nil, "")
+		w.f.p("%s", otherwise)
+		return word
+	}
+	w.f.p("%s := %q", word, without[0])
+	w.shownIn(a, x, at, word, without[1:], otherwise)
 	return word
 }
 
 // shownIn sets word to an argument that may stand in objects that are not
-// there.
-func (w *fn) shownIn(a *commandspec.Arg, x goField, at, word string) {
+// there. without are its words while the objects below the argument are not
+// there, and otherwise sets it where its own object leaves it out.
+func (w *fn) shownIn(a *commandspec.Arg, x goField, at, word string, without []string, otherwise string) {
 	names := strings.Split(a.Field, ".")
 	closing := 0
-	for _, name := range names {
+	for i, name := range names {
+		if i > 0 && i <= len(without) {
+			w.f.p("%s = %q", word, without[i-1])
+		}
 		switch {
 		case strings.HasPrefix(x.goType, "*"):
 			w.f.p("if %s != nil {", at)
@@ -119,6 +142,9 @@ func (w *fn) shownIn(a *commandspec.Arg, x goField, at, word string) {
 		}
 	}
 	w.f.p("%s = commands.Word(c, %q, %s)", word, a.Name, at)
+	if otherwise != "" {
+		w.f.p("%s", otherwise)
+	}
 	for range closing {
 		w.f.p("}")
 	}

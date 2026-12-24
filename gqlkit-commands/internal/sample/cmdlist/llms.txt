@@ -133,7 +133,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 
 Set many variables
 
-- `--items` object, a list, required: (required) a VariableInput (must hold key, value): @file or - for stdin, it holds a secret (repeat it)
+- `--items` object, a list, required: (required) a VariableInput or a list of them (must hold key, value): @file or - for stdin, it holds a secret (repeat it)
 - `--mode` enum: one of MERGE|REPLACE (default MERGE)
 
 May ask before it runs; pass --yes without a terminal (else exit 10).
@@ -183,7 +183,7 @@ Create a widget
 - `--border` enum: one of RED|BLUE
 - `--signing-key-stdin` string, read from stdin: The key the widget signs with.
 - `--metadata` json: Any JSON. JSON, @file or - for stdin
-- `--parts` object, a list: a PartInput (must hold name): JSON, @file or - for stdin (repeat it)
+- `--parts` object, a list: a PartInput or a list of them (must hold name): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
 

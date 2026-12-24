@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -52,4 +53,34 @@ func completes(c *cobra.Command) {
 	if c.ValidArgsFunction == nil && (!files || !takesWords) {
 		c.ValidArgsFunction = cobra.NoFileCompletions
 	}
+}
+
+// completesLetter answers the shell for a long flag of one letter, --x of an
+// API's argument x: cobra looks it up as the short form of another flag.
+func (a *App) completesLetter(args []string) bool {
+	if len(args) < 3 || args[0] != cobra.ShellCompRequestCmd && args[0] != cobra.ShellCompNoDescRequestCmd {
+		return false
+	}
+	flag, typed, given := strings.Cut(args[len(args)-1], "=")
+	if !given {
+		flag, typed = args[len(args)-2], args[len(args)-1]
+	}
+	name, long := strings.CutPrefix(flag, "--")
+	if !long || len(name) != 1 {
+		return false
+	}
+	cmd, _, err := a.root.Find(args[1 : len(args)-1])
+	if err != nil {
+		return false
+	}
+	offer, known := cmd.GetFlagCompletionFunc(name)
+	if f := cmd.Flags().Lookup(name); !known || f == nil || f.NoOptDefVal != "" {
+		return false
+	}
+	values, directive := offer(cmd, nil, typed)
+	for _, v := range values {
+		_, _ = fmt.Fprintln(a.run.out, v)
+	}
+	_, _ = fmt.Fprintf(a.run.out, ":%d\n", directive)
+	return true
 }

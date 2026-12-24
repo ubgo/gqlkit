@@ -3,6 +3,7 @@ package commandgen
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -38,9 +39,20 @@ func (g *generator) flagDoc(c *commandspec.Command, a *commandspec.Arg) string {
 		}
 		marks = append(marks, repeat)
 	}
+	without, differs := g.twoDefaults(c, a)
 	switch {
 	case a.Fill != nil:
 		marks = append(marks, "from the app when left out")
+	case differs:
+		mark := "default " + docValue(without)
+		if a.Default != nil {
+			mark += ", or " + docValue(a.Default)
+		} else {
+			mark += ", or none"
+		}
+		marks = append(marks, mark+" once another field of "+parentOf(a)+" is given")
+	case a.Kind == commandspec.ArgObject && a.Default != nil && g.hasFieldFlags(c, a):
+		marks = append(marks, "default "+docValue(a.Default)+", which any field flag replaces")
 	case a.Default != nil:
 		def := a.Default
 		if on, isBool := def.(bool); isBool && a.Invert != nil {
@@ -101,7 +113,7 @@ func (g *generator) jsonDoc(c *commandspec.Command, a *commandspec.Arg) string {
 	case a.Kind == commandspec.ArgObject:
 		return "the whole " + name + g.mustHold(c, a) + ": " + how
 	case g.objectList(c, a):
-		return article(strings.ToLower(name)) + " " + name + g.mustHold(c, a) + ": " + how
+		return article(strings.ToLower(name)) + " " + name + " or a list of them" + g.mustHold(c, a) + ": " + how
 	case a.List:
 		doc := "the whole list as " + how
 		if x := g.itemsOf(c, a); x != nil {
@@ -162,6 +174,11 @@ func (g *generator) objectList(c *commandspec.Command, a *commandspec.Arg) bool 
 func (g *generator) neededBeside(a *commandspec.Arg) bool {
 	return a.Field != "" && !a.Required && a.Kind != commandspec.ArgObject &&
 		strings.HasSuffix(a.Type, "!") && a.Default == nil && g.givenBy(a) == ""
+}
+
+// hasFieldFlags is whether a flag gives a field of an object.
+func (g *generator) hasFieldFlags(c *commandspec.Command, whole *commandspec.Arg) bool {
+	return slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool { return a.Flag != "" && strings.HasPrefix(a.Name, whole.Name+".") })
 }
 
 // parentOf is the object a field stands in, as its flags name it: "style",

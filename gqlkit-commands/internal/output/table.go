@@ -2,6 +2,7 @@ package output
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"slices"
 	"strconv"
@@ -30,6 +31,11 @@ func writeTable(w io.Writer, v any, cols []Column, o Options) error {
 	if len(rows) > 0 && !slices.ContainsFunc(rows, isObject) {
 		return writePlain(w, rows)
 	}
+	for _, r := range rows {
+		if !isObject(r) && r != nil && r != any(o.Mask) {
+			return errMixed
+		}
+	}
 	if o.PlainColumns || len(cols) == 0 {
 		cols = plainColumns(rows)
 		if len(cols) == 0 && len(rows) > 0 {
@@ -57,6 +63,8 @@ func writeTable(w io.Writer, v any, cols []Column, o Options) error {
 	}
 	return writeLines(w, lines, len(cols))
 }
+
+var errMixed = errors.New("some rows are objects and some are not, which no table shows; use -o json")
 
 func isObject(v any) bool { _, ok := asObject(v); return ok }
 

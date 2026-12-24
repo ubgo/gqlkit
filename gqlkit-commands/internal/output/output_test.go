@@ -83,18 +83,19 @@ func TestFormatsRefuse(t *testing.T) {
 		f            Format
 		answer, says string
 	}{
-		"a command for a shell": {kv(commandspec.KVShell, "k"), `[{"k":"A","v":"1"},{"k":"x;rm","v":"1"}]`, "not a name"},
-		"a missing key":         {kv(commandspec.KVDotenv, "k"), `[{"v":"1"}]`, "no field k"},
-		"a null key":            {kv(commandspec.KVDotenv, "k"), `[{"k":null,"v":"1"}]`, "null or missing"},
-		"a value jq dropped":    {kv(commandspec.KVDotenv, "k"), `[{"k":"A"}]`, "no field v"},
-		"a template's field":    {Format{Kind: commandspec.FormatTemplate, Template: "{{.a}}"}, `{"b":1}`, "no entry"},
-		"a key twice":           {kv(commandspec.KVJSON, "k"), `[{"k":"A","v":"1"},{"k":"A","v":"2"}]`, "two rows"},
-		"a masked key":          {kv(commandspec.KVJSON, "k"), `[{"k":"***","v":"1"}]`, "masked"},
-		"a key in a text":       {kv(commandspec.KVJSON, "k.a"), `[{"k":"secret-value","v":"1"}]`, "no object"},
-		"rows of objects":       {table(), `[{"o":{}}]`, "no plain fields"},
-		"a path over a text":    {table(Column{Title: "A", Path: ".a.b"}), `[{"a":"secret-value"}]`, "does not fit"},
-		"a line break, plain":   {Format{Kind: commandspec.FormatKeyValue, Style: commandspec.KVPlain, Key: "k", Value: "v"}, `[{"k":"CERT","v":"secret-value\n"}]`, "the value of CERT has a line break"},
-		"a template's range":    {Format{Kind: commandspec.FormatTemplate, Template: "x{{range .a}}{{end}}"}, `{"a":"secret-value"}`, "range"},
+		"a command for a shell":       {kv(commandspec.KVShell, "k"), `[{"k":"A","v":"1"},{"k":"x;rm","v":"1"}]`, "not a name"},
+		"a missing key":               {kv(commandspec.KVDotenv, "k"), `[{"v":"1"}]`, "no field k"},
+		"a null key":                  {kv(commandspec.KVDotenv, "k"), `[{"k":null,"v":"1"}]`, "null or missing"},
+		"a value jq dropped":          {kv(commandspec.KVDotenv, "k"), `[{"k":"A"}]`, "no field v"},
+		"a template's field":          {Format{Kind: commandspec.FormatTemplate, Template: "{{.a}}"}, `{"b":1}`, "no entry"},
+		"a key twice":                 {kv(commandspec.KVJSON, "k"), `[{"k":"A","v":"1"},{"k":"A","v":"2"}]`, "two rows"},
+		"a masked key":                {kv(commandspec.KVJSON, "k"), `[{"k":"***","v":"1"}]`, "masked"},
+		"a key in a text":             {kv(commandspec.KVJSON, "k.a"), `[{"k":"secret-value","v":"1"}]`, "no object"},
+		"rows of objects":             {table(), `[{"o":{}}]`, "no plain fields"},
+		"a path over a text":          {table(Column{Title: "A", Path: ".a.b"}), `[{"a":"secret-value"}]`, "does not fit"},
+		"objects beside plain values": {Format{Kind: commandspec.FormatTable}, `[{"a":1},5]`, "some are not"},
+		"a line break, plain":         {Format{Kind: commandspec.FormatKeyValue, Style: commandspec.KVPlain, Key: "k", Value: "v"}, `[{"k":"CERT","v":"secret-value\n"}]`, "the value of CERT has a line break"},
+		"a template's range":          {Format{Kind: commandspec.FormatTemplate, Template: "x{{range .a}}{{end}}"}, `{"a":"secret-value"}`, "range"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

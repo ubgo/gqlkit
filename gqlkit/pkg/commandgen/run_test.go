@@ -28,6 +28,7 @@ type Mutation {
   drop(input: Drop!): Boolean!
   load(text: String!, note: String): Boolean!
   loadBox(text: String!): Boolean!
+  wipe(opts: Opts = {days: 0, deep: {force: true}}): Boolean!
   keep(key: String!, value: String): Kept!
 }
 type Page { rows: [Item!]! more: Boolean! }
@@ -36,6 +37,8 @@ type Kept { added: [String!]! }
 input Make { title: String! box: Box! note: String style: Style count: Int! }
 input Drop { reason: String note: String }
 input Box { team: ID size: Int! = 1 }
+input Opts { days: Int = 30 deep: Deep = {force: true, note: "x"} }
+input Deep { force: Boolean = false note: String times: Int = 1 }
 input Style { tone: String border: Level = HIGH depth: Int }
 `
 
@@ -66,6 +69,7 @@ func runHook(m *Model) error {
 	}
 	load.Arg("text").File, load.Arg("note").File = true, true
 	m.Field("keep").Arg("value").Secret = true
+	m.Field("wipe").Confirm = &commandspec.Confirm{Message: "Wipe {opts.days} {opts.deep.force} {opts.deep.times} {opts.deep.note}?", If: "Wipes"}
 	loadBox.Arg("text").File, loadBox.Arg("text").Flag = true, ""
 	return nil
 }
@@ -87,6 +91,14 @@ func main() {
 	app := list.MustMount(root, list.Code{
 		Team:  func(*commands.Ctx) (commands.ID, error) { return "t1", nil },
 		Count: func(*commands.Ctx) (int, error) { return 7, nil },
+		Wipes: func(a list.WipeArgs) bool {
+			deep, _ := a.Opts.Deep.Get()
+			days, _ := a.Opts.Days.Get()
+			force, _ := deep.Force.Get()
+			times, _ := deep.Times.Get()
+			fmt.Fprintln(os.Stderr, "wipes", days, force, times)
+			return true
+		},
 		Asks: func(a list.MakeArgs) bool {
 			style, _ := a.Input.Style.Get()
 			border, _ := style.Border.Get()
@@ -134,6 +146,9 @@ func TestGeneratedRuns(t *testing.T) {
 	for _, tc := range []struct{ name, args, sent, says string }{
 		{"required paging starts at the first page", "pages", `{"page":1,"size":100}`, ""},
 		{"a page of the person's", "pages --page 3 --size 5 --q x", `{"page":3,"size":5,"q":"x"}`, ""},
+		{"the defaults of an object left out", "wipe", "", "wipes 0 true 1\n{\"code\":\"confirmation_required\",\"message\":\"Wipe 0 true 1 (none)?"},
+		{"of one that is given", "wipe --days 5", "", "wipes 5 true 1\n{\"code\":\"confirmation_required\",\"message\":\"Wipe 5 true 1 x?"},
+		{"of the one in it", "wipe --times 5", "", "wipes 30 false 5\n{\"code\":\"confirmation_required\",\"message\":\"Wipe 30 false 5 (none)?"},
 		{"the word, the fills, Set and Default", "make a", `{"input":{"title":"a","box":{"team":"t1"},"style":{"tone":"calm","depth":2},"count":7}}`, "asked a LOW HIGH"},
 		{"the flag beside a fill", "make --title a --count 0 --size 4", `{"input":{"title":"a","box":{"team":"t1","size":4},"style":{"tone":"calm","depth":2},"count":0}}`, ""},
 		{"JSON beside a fill, null kept", `make --input-json {"title":"j","count":1,"note":null,"style":{"depth":5}}`, `{"input":{"title":"j","box":{"team":"t1"},"note":null,"style":{"tone":"calm","depth":5},"count":1}}`, ""},

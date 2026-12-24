@@ -288,6 +288,15 @@ func (p *plan) aboutFlag(c *commandspec.Command, a *commandspec.Arg) aboutFlag {
 			f.Default = &raw
 		}
 	}
+	if without, differs := g.twoDefaults(c, a); differs && a.Bool == nil && a.Invert == nil {
+		f.DefaultWhen = []defaultWhen{{When: parentOf(a), Default: f.Default}}
+		if f.Default = nil; without != nil {
+			if b, err := plainJSON(without, ""); err == nil {
+				raw := json.RawMessage(bytes.TrimSpace(b))
+				f.Default = &raw
+			}
+		}
+	}
 	return f
 }
 

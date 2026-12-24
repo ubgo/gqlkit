@@ -737,7 +737,7 @@
           "required": true,
           "listForm": "repeat the flag",
           "secret": true,
-          "doc": "(required) a VariableInput (must hold key, value): @file or - for stdin, it holds a secret (repeat it)"
+          "doc": "(required) a VariableInput or a list of them (must hold key, value): @file or - for stdin, it holds a secret (repeat it)"
         },
         {
           "flag": "mode",
@@ -1159,7 +1159,7 @@
           "kind": "object",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a PartInput (must hold name): JSON, @file or - for stdin (repeat it)"
+          "doc": "a PartInput or a list of them (must hold name): JSON, @file or - for stdin (repeat it)"
         }
       ],
       "filled": [

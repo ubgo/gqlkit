@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,7 +53,11 @@ func (a *App) apiCommand() *cobra.Command {
 			return usage("the document cannot be read: %s", documentFault(err, file.given))
 		}
 		if len(q.Operations) != 1 {
-			return usage("the document holds %d operations, and a request is one", len(q.Operations))
+			names := make([]string, len(q.Operations))
+			for i, op := range q.Operations {
+				names[i] = cmpText(op.Name, "one without a name")
+			}
+			return usage("the document holds %d operations (%s), and a request is one", len(q.Operations), cmpText(strings.Join(names, ", "), "none"))
 		}
 		in := &rawInput{c: c, op: q.Operations[0], doc: q, vars: map[string]any{}}
 		if err := in.read(vars, secret, query.given); err != nil {
@@ -83,6 +88,9 @@ func documentFault(err error, hidden bool) string {
 }
 
 func (c *Ctx) rawDocument(query, file ownFlag) (string, error) {
+	if err := cmp.Or(query.empty(), file.empty()); err != nil {
+		return "", err
+	}
 	switch {
 	case query.given == file.given:
 		return "", usage("give the document with --query or with --file")

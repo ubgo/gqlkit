@@ -59,7 +59,7 @@ func TestWhatTextsSay(t *testing.T) {
 		"of numbers":                   {all.String(), "each value int", nil},
 		"as described":                 {describe, `"items": { "type": "Mode", "kind": "enum", "choices": [ "MERGE", "REPLACE" ] }`, nil},
 		"its help":                     {all.String(), "sends the opposite of dryRun (default false)", []string{"dryRun (default true)"}},
-		"the fields of an item":        {all.String(), "a Dose (must hold drug, mg): JSON", nil},
+		"the fields of an item":        {all.String(), "a Dose or a list of them (must hold drug, mg): JSON", nil},
 		"of an object below the flags": {all.String(), "the whole Lid (must hold color): JSON", []string{"the whole Box (must hold"}},
 		"the server's page size":       {all.String(), "the first N items, following the pages; one page without it (default 25)", nil},
 	} {

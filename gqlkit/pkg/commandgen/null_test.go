@@ -20,6 +20,7 @@ type Query {
   raw: JSON
   hard: JSON!
   grid: [[Int!]!]!
+  odd: [JSON!]!
   put(j: JSON!): Int!
   may(j: JSON): Int!
 }
@@ -46,7 +47,7 @@ func TestWhatNullMeans(t *testing.T) {
 		parts[name] = strings.Join(strings.Fields(part), " ")
 	}
 	for name, want := range map[string]string{
-		"one": marks[0], "things": marks[1] + marks[3], "names": marks[3], "text": "", "raw": marks[1], "hard": "", "grid": "", "put": marks[2], "may": "",
+		"one": marks[0], "things": marks[1] + marks[3], "names": marks[3], "text": "", "raw": marks[1], "hard": "", "grid": "", "odd": "", "put": marks[2], "may": "",
 	} {
 		text, ok := parts[name]
 		if !ok {
