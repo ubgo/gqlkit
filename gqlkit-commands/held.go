@@ -253,8 +253,7 @@ func (inv *invocation) replaceSecrets(c *call, v any, fn func(any) any) any {
 		}
 	}
 	if !c.own || inv.did.hooked.Load() {
-		keys, when := inv.secretKeys(inv.list.Secrets.Fields)
-		output.ReplaceKeysWhen(v, keys, when, fn)
+		output.ReplaceKeysWhen(v, inv.secretKeys(inv.list.Secrets.Fields), fn)
 	}
 	return v
 }

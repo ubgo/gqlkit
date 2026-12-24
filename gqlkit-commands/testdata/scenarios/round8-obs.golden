@@ -815,7 +815,7 @@ $ obs
   request 1 variables: null
 + raw
   exit 0
-  | {"credentials":[{"id":"c1","token":"••••••","codes":"••••••"}]}
+  | {"credentials":[{"id":"c1","token":"••••••","codes":["••••••"]}]}
   request 1 variables: null
 + api graphql --query '{ credentials { token } }'
   exit 0

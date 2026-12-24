@@ -375,7 +375,7 @@ $ acme-env variable export --project widgets --environment staging -o table
 
 ## Step 7 — Mark secret answer fields
 
-`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`; a misspelt one fails generation. `Secrets.When` makes one conditional: masked only where the Boolean field named beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default).
+`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`. `Secrets.When` makes one conditional: masked only where the Boolean field beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default); a list prints one per item.
 
 <!-- ds:block id=secrets-zwvx2cyk -->
 **secrets** · [`examples/commands/output/gen/main.go:77-81`](../../examples/commands/output/gen/main.go#L77-L81)
