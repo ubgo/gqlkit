@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -56,7 +55,7 @@ type call struct {
 // its exit code.
 // ds:def id=custom-session-run-4s8qpt7y
 func (s *session) run(c call) (string, int) {
-	var out bytes.Buffer
+	var out tryit.Screen
 	getenv := func(k string) string {
 		if k == envHost {
 			return s.url

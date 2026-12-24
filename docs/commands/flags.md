@@ -57,6 +57,7 @@ The argument keeps its name, and the library's flag becomes `--cli-<name>` on th
 
 ```console
 $ widgets widget export w1 --output csv --cli-output json
+"id,name,color\nw1,Sprocket,red\n"
 ```
 
 The summary of `go run ./gen` lists every such case. A page size argument called `limit` is the exception: a paged command has one `--limit`, the library's.

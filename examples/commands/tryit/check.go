@@ -3,6 +3,7 @@ package tryit
 import (
 	"os"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -69,4 +70,26 @@ func (p Page) Check(t *testing.T, least int) {
 			t.Fatal(err)
 		}
 	}
+}
+
+// Screen takes stdout and stderr of a run in the order written, as a terminal
+// does. A bytes.Buffer given for both loses what a child process writes: two
+// goroutines then fill it at once.
+type Screen struct {
+	mu   sync.Mutex
+	text strings.Builder
+}
+
+// Write adds to the screen.
+func (s *Screen) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.text.Write(p)
+}
+
+// String is what the screen shows.
+func (s *Screen) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.text.String()
 }

@@ -313,7 +313,7 @@ log: token create: answer not logged (sensitive)
 ## Pitfalls
 
 - **A format of your own beside `--select` or `--jq`** is exit 2: it reads fields the row may no longer have.
-- **A Go format that calls `Reveal`** prints secrets in the agent's mode too. Print `Secret` values as they are.
+- **A Go format that prints a `Secret` as it is** prints `[redacted]`, also for a value that is not secret in that row. Use `row.Value.Reveal()` there: the rows are masked before your function gets them, so where the run hides the value that text is the mask.
 - **Half of an emoji in an answer** (a broken surrogate pair) prints as U+FFFD, since no output format can carry it.
 
 ## Related
