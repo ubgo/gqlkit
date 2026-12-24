@@ -19,7 +19,10 @@ const (
 	maxInput  = 256 << 20
 )
 
-var errTooLong = errors.New("too long")
+var (
+	errTooLong = errors.New("too long")
+	errNotUTF8 = errors.New("is not UTF-8 text; convert it first")
+)
 
 // prompts is whether the run may ask: stdin is a terminal, and the output is
 // not for a program, which an agent's terminal is not known by otherwise.
@@ -199,7 +202,7 @@ func readText(from io.Reader, limit int64) (string, error) {
 	case int64(len(b)) > limit:
 		return "", fmt.Errorf("is longer than %d bytes", limit)
 	case !utf8.Valid(b):
-		return "", errors.New("is not UTF-8 text; convert it first")
+		return "", errNotUTF8
 	}
 	return string(b), nil
 }

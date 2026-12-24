@@ -28,7 +28,7 @@ $ acme todo list --offset 1.5
 | Time | `2026-01-31T12:00:00Z`, a day (its start in UTC), or an age in `s`, `m`, `h`, `d` or `w`: `7d` is a week ago, `+2h` in two hours. |
 | Date | A day, a full time (its day is sent), or an age. |
 | File | A path, or `-` for stdin. |
-| JSON | The JSON itself, `@path`, or `-` for stdin. A key given twice is refused. |
+| JSON | The JSON itself, `@path`, or `-` for stdin. A key given twice is refused. On stdin a first character that starts no JSON is refused at once, without waiting for the end. |
 
 Two arguments cannot both read stdin.
 

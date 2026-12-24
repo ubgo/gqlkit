@@ -594,18 +594,15 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 | Blind test 6, H19: names nobody can type passed: a blank or `$` in an alias, a short form `-`, a format `a b`, a `Short` without its flag. | `gqlkit/pkg/commandgen` `TestConflicts` (H19), `repro` probes H19 |
 | Blind test 8, J42: a field that `FilterFields` drops and the paging reads was asked for and printed, and nothing said so. No test filtered a field that paging reads. | `gqlkit/pkg/commandgen` `TestADroppedFieldThePagingReads` |
 | A summary made from the name of an operation read the first word as a verb: "Sign an in" of `signIn`, "Access a token create" of `accessTokenCreate`. | `gqlkit/pkg/commandgen` `TestSummariesMadeFromNames`; the help goldens of the scenario apps |
+| Blind test 8, J70: `test("(")`, `splits(1)`, `ltrimstr(1)`, a wrong flag were blamed on the answer's value, or with no cause, and after the rewrite some lines ended in cut text (`match(1;`, `cannot divide number`). | `internal/jqx` `TestCheckNamesAWrongArgument`, `TestReasonIsWhole`; `TestAWrongArgumentOfJQIsNotSent` |
 | Blind test 7, I21 (follow-up): completion offered an enum's values for its flag and nothing for its positional word. | `internal/scenarios/hand` and `freight` steps I21 |
 | Shell completion: `__complete describe ''` offered nothing; date and time flags and `--confirm` fell back to file names (blind test 2, C15). | `internal/scenarios/library` steps C15 |
+| Blind test 8, J6: JSON on stdin that starts wrong was refused only after 512 bytes or the end, and after the rewrite only at the end. | `TestAWrongStartOfJSONIsRefusedAtOnce` (a pipe nobody closes; right starts a byte at a time) |
+| Value completion registered each flag in cobra's process-wide map at `Mount`; the map keeps the flag, whose value points into the app, so every mounted app stayed in memory (125 KB a mount, 270 KB after the rewrite) and the fuzz runs ran out of memory (G51). | `TestAMountedAppIsLetGoOf` (200 apps); the scenarios no longer reach into cobra to forget them |
 
 ## Promises that are broken
 
-What the first version had fixed and the rewrite does not do. They are known and left for now. A row moves to the part above with its fix.
-
-| Bug of the first version | Now |
-|---|---|
-| Value completion registered each flag in cobra's process-wide map at `Mount`; the map keeps the flag, whose value points into the app, so every mounted app stayed in memory (125 KB a mount) and the fuzz runs ran out of memory (G51). | The values are registered at `Mount` again, so every mounted app stays in memory. A program mounts one; the scenario apps forget them by hand (`harness/release.go`). |
-| Blind test 8, J6: JSON on stdin that starts wrong was refused only after 512 bytes or the end. `TestStdinThatIsNoJSONIsRefusedAtOnce` gave 2 MB in one piece. | JSON on stdin is read to its end before a wrong start is refused; from a program that never ends, only at 256 MiB. |
-| Blind test 8, J70: `test("(")`, `splits(1)`, `ltrimstr(1)`, a wrong flag were blamed on the answer's value, or with no cause. | `ltrimstr(1)` is "cannot be applied to: string" and `splits(1)` ends in the cut text `match(1;`. A wrong pattern and a wrong flag of a pattern are named as what they are. |
+None is known. What the first version had fixed and the rewrite had lost was found by going through every row of this list, and stands above with its test.
 
 ## Bugs without a test
 

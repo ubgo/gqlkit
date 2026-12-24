@@ -22,8 +22,47 @@ func TestRun(t *testing.T) {
 		}
 	}
 	for _, expr := range []string{".[", "nosuch", "@nosuch", ". | @base65"} {
-		if Check(expr) == nil {
+		if Check(t.Context(), expr) == nil {
 			t.Errorf("%s is taken", expr)
+		}
+	}
+}
+
+// Blind test 8, J70: an argument no value makes right is the program's fault, and
+// is told before a run; one that is right for some value is not.
+func TestCheckNamesAWrongArgument(t *testing.T) {
+	t.Parallel()
+	for expr, says := range map[string]string{
+		`splits(1)`: "splits(1): it fails", `.name | ltrimstr(1)`: "ltrimstr(1): it fails", `test("(")`: "missing closing )", `.[] | select(test("a"; "z"))`: `flag: "z"`, `[.[] | startswith(1)]`: "startswith(1): it fails",
+		`if . then endswith(null) else 1 end`: "endswith(null): it fails", `getpath("a")`: `getpath("a"): it fails`, `strptime(1)`: "strptime(1): it fails", `range("a")`: `range("a"): it fails`, `flatten(-1)`: "flatten(-1): it fails", `sub("["; "x")`: "missing closing ]",
+		`def f: scan(1); f`: "scan(1): it fails", `del("name")`: `del("name"): it fails`,
+	} {
+		if err := Check(t.Context(), expr); err == nil || !strings.Contains(err.Error(), says) {
+			t.Errorf("%s: %v, want %q", expr, err, says)
+		}
+	}
+	for _, expr := range []string{
+		`splits("a")`, `ltrimstr("a")`, `test("a"; null)`, `has("a")`, `has(0)`, `join(",")`, `strptime("%Y")`, `strftime("%Y")`, `error("x")`, `halt_error(1)`, `getpath(["a", 0])`, `setpath(["a"]; 1)`, `delpaths([["a"]])`, `del(.a)`, `path(.a)`,
+		`contains("a")`, `contains(["a"])`, `inside({"a": 1})`, `inside([1])`, `index("a")`, `indices(1)`, `flatten(1)`, `range(3)`, `limit(2; .[])`, `nth(1)`, `first(1)`, `map(1)`, `map_values(1)`, `with_entries(.)`, `group_by(1)`, `combinations(2)`, `bsearch(1)`, `pow(2; 3)`, `until(true; 1)`, `split("a")`, `split("a"; "g")`,
+		`startswith(.a)`, `. as $p | test($p)`, `has(.k)`, `ltrimstr("\(.a)")`, `test("(")?`, `try test("(") catch 1`, `[.[] | (splits(1))?]`, `def test(p): 1; test("(")`, `contains({"a": 1})`, `contains({a})`, `IN("a", "b")`, `any(. == 1)`, `walk(1)`, `tojson`, `ascii_downcase`,
+	} {
+		if err := Check(t.Context(), expr); err != nil {
+			t.Errorf("%s is refused: %v", expr, err)
+		}
+	}
+}
+
+// The reason of a failure is whole, and has nothing of the answer.
+func TestReasonIsWhole(t *testing.T) {
+	t.Parallel()
+	v := map[string]any{"s": "sentinel (1) and number (2", "n": 1, "z": 0, "p": "sentinel(", "l": []any{"sentinel"}}
+	for expr, want := range map[string]string{
+		`.s | tonumber`: "tonumber cannot be applied to this value", `.s | keys`: "keys cannot be applied to: string", `.n as $n | .s | splits($n)`: "match cannot be applied to: string with this argument", `.n | test("a")`: "test cannot be applied to: number with this argument",
+		`.p as $p | .n | startswith($p)`: "startswith cannot be applied to: number with this argument", `.p as $p | .s | test($p)`: "invalid regular expression", `.s - .n`: "cannot subtract: string and number", `.n / .z`: "cannot divide number by: number", `null - .s`: "cannot subtract: null and string",
+		`.l | .[{}]`: `expected "start" and "end" for slicing but got: object`, `.s.x`: "expected an object but got: string", `.s[]`: "cannot iterate over: string", `[[.s]] | @csv`: "@csv cannot format an array including: array",
+	} {
+		if _, err := Run(t.Context(), expr, v); err == nil || err.Error() != want {
+			t.Errorf("%s: %v, want %s", expr, err, want)
 		}
 	}
 }

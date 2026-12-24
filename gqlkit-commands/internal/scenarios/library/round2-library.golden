@@ -99,7 +99,7 @@ stderr:
 $ lib member get m1 --jq '.apiKey | tonumber' --show-secrets
 exit: 12
 stderr:
-  | {"code":"output_failed","message":"the answer came, but printing it failed: tonumber cannot be applied to","exit":12}
+  | {"code":"output_failed","message":"the answer came, but printing it failed: tonumber cannot be applied to this value","exit":12}
 request 1: query($id: ID!) { member(id: $id) { id name email role apiKey joined } }
   variables: {"id":"m1"}
 

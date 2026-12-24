@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/itchyny/gojq"
 )
@@ -73,10 +75,66 @@ func Misfit(ctx context.Context, expr string, v any, nulls bool) error {
 	return err
 }
 
-// Check is whether expr parses and names only functions and formats jq has.
-func Check(expr string) error {
-	_, err := compile(expr)
-	return err
+// Check is whether expr parses, names only functions and formats jq has, and
+// calls none with arguments that no value makes right: splits(1), test("(").
+func Check(ctx context.Context, expr string) (wrong error) {
+	if _, err := compile(expr); err != nil {
+		return err
+	}
+	q, _ := gojq.Parse(expr)
+	own := map[string]bool{} // functions the expression defines
+	each(reflect.ValueOf(q), func(x any) bool {
+		switch x := x.(type) {
+		case gojq.FuncDef:
+			own[x.Name] = true
+		case gojq.Term: // in try and before ? it may fail
+			return x.Try == nil && !slices.ContainsFunc(x.SuffixList, func(s *gojq.Suffix) bool { return s.Optional })
+		case gojq.Func:
+			if wrong == nil && len(x.Args) > 0 && !own[x.Name] && !slices.ContainsFunc(x.Args, func(a *gojq.Query) bool { return !written.MatchString(a.String()) }) {
+				wrong = failsAlways(ctx, x.String())
+			}
+		}
+		return true
+	})
+	return wrong
+}
+
+// written is an argument that is all written out: it reads nothing and calls no
+// function.
+var written = regexp.MustCompile(`^(?:null|true|false|-?\d[\d.eE+-]*|"(?:[^"\\]|\\[^(])*"|[\[\],\s])+$`)
+
+// failsAlways is why a call fails over a value of every kind, nil when it works
+// for one, raises an error of its own or never ends.
+func failsAlways(ctx context.Context, call string) error {
+	ctx, stop := context.WithTimeout(ctx, time.Second)
+	defer stop()
+	code, err := compile(call)
+	if err != nil {
+		return nil // it is no function of jq's own
+	}
+	why := "it fails whatever it is given, so an argument is wrong"
+	for _, v := range []any{nil, true, 1, "a", []any{}, map[string]any{}} {
+		r, _ := code.RunWithContext(ctx, v).Next()
+		failed, isErr := r.(error)
+		if !isErr || ctx.Err() != nil || ofValue.MatchString(failed.Error()) || errors.Is(reason(failed), errRaised) {
+			return nil
+		}
+		if strings.Contains(failed.Error(), "regular expression") {
+			why = failed.Error()
+		}
+	}
+	return fmt.Errorf("%s: %s", call, why)
+}
+
+// quoted are the errors of gojq with the values they quote, and what stays.
+var quoted = []struct {
+	at *regexp.Regexp
+	as string
+}{
+	{regexp.MustCompile(`(?s)^([@\w]+)\(.* cannot be applied to: (null|boolean|number|string|array|object)\b.*$`), "$1 cannot be applied to: $2 with this argument"},
+	{regexp.MustCompile(`(?s)^([@\w]+)(\(.*)? cannot be applied to .*$`), "$1 cannot be applied to this value"},
+	{regexp.MustCompile(`(?s)^(cannot \w+:? \w+)(?: \(.*)? (and|by:) (null|boolean|number|string|array|object)\b.*$`), "$1 $2 $3"},
+	{regexp.MustCompile(`(?s)^(expected "start" and "end"[^(]*|[^"(]*?):? ["(].*$`), "$1"},
 }
 
 // reason is why an expression failed, without the value of the answer that
@@ -86,9 +144,11 @@ func reason(err error) error {
 	if errors.As(err, &raised) {
 		return errRaised
 	}
-	text, _, _ := strings.Cut(err.Error(), " (")
-	text, _, _ = strings.Cut(text, ` "`)
-	return errors.New(strings.TrimSuffix(text, ":"))
+	text := err.Error()
+	for _, q := range quoted {
+		text = q.at.ReplaceAllString(text, q.as)
+	}
+	return errors.New(text)
 }
 
 // compiled holds the expressions compiled so far: a table runs each column's
@@ -119,10 +179,11 @@ func compile(expr string) (*gojq.Code, error) {
 const formats = " @text @json @html @uri @urid @csv @tsv @sh @base64 @base64d "
 
 func unknownFormat(q *gojq.Query) (name string) {
-	each(reflect.ValueOf(q), func(x any) {
-		if t, is := x.(gojq.Term); is && t.Type == gojq.TermTypeFormat && name == "" && !strings.Contains(formats, " "+t.Format+" ") {
+	each(reflect.ValueOf(q), func(x any) bool {
+		if t, is := x.(gojq.Term); is && t.Type == gojq.TermTypeFormat && !strings.Contains(formats, " "+t.Format+" ") {
 			name = t.Format
 		}
+		return name == ""
 	})
 	return name
 }
@@ -133,16 +194,18 @@ func Fields(expr string) (names []string) {
 	if err != nil {
 		return nil
 	}
-	each(reflect.ValueOf(q), func(x any) {
+	each(reflect.ValueOf(q), func(x any) bool {
 		if i, is := x.(gojq.Index); is && i.Name != "" {
 			names = append(names, i.Name)
 		}
+		return true
 	})
 	return names
 }
 
-// each calls do for every struct of a parsed expression, the outer ones first.
-func each(v reflect.Value, do func(x any)) {
+// each calls do for every struct of a parsed expression, the outer ones first,
+// and for those in it when do says so.
+func each(v reflect.Value, do func(x any) bool) {
 	switch v.Kind() {
 	case reflect.Pointer:
 		if !v.IsNil() {
@@ -153,9 +216,10 @@ func each(v reflect.Value, do func(x any)) {
 			each(v.Index(i), do)
 		}
 	case reflect.Struct:
-		do(v.Interface())
-		for i := range v.NumField() {
-			each(v.Field(i), do)
+		if do(v.Interface()) {
+			for i := range v.NumField() {
+				each(v.Field(i), do)
+			}
 		}
 	}
 }

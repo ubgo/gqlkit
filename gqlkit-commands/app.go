@@ -22,7 +22,9 @@ type App struct {
 	opts Options
 	// flags are the runner's flags of each command.
 	flags map[*cobra.Command]*runnerFlags
-	run   *run
+	// own are the generated commands, describe and api.
+	own []*cobra.Command
+	run *run
 }
 
 // New starts an app; the generated Mount calls it.
@@ -98,9 +100,7 @@ func (a *App) Add(cmds ...*cobra.Command) error {
 	if len(faults) > 0 {
 		return errors.Join(faults...)
 	}
-	for _, c := range cmds {
-		each(c, completes)
-	}
+	a.own = append(a.own, cmds...)
 	a.root.AddCommand(cmds...)
 	a.helpOnly()
 	a.everywhere() // and at the start of a run, for what the app adds later
@@ -175,8 +175,13 @@ func (a *App) execute() (err error) {
 			err = panicked(p)
 		}
 	}()
-	if a.completesLetter(a.run.args) {
-		return nil
+	if args := a.run.args; len(args) > 0 && (args[0] == cobra.ShellCompRequestCmd || args[0] == cobra.ShellCompNoDescRequestCmd) {
+		for _, c := range a.own {
+			each(c, completes)
+		}
+		if a.completesLetter(args) {
+			return nil
+		}
 	}
 	a.root.SetArgs(a.shortsGivenEmpty(a.run.args))
 	cmd, err := a.root.ExecuteContextC(a.run.ctx)

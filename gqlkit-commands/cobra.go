@@ -22,34 +22,31 @@ func (a *App) cobraBuiltins() {
 				c.Args, c.RunE = Words(0), func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
 			}
 		})
-		if c.Name() == "help" && c.Run != nil && c.RunE == nil {
-			show := c.Run
-			c.RunE = func(cmd *cobra.Command, words []string) error {
-				if _, rest, err := a.root.Find(words); err != nil || len(rest) > 0 {
-					return usage("there is no such command to help with; run `%s --help` to list them", a.root.Name())
-				}
-				show(cmd, words)
-				return nil
-			}
-		}
 	}
 }
 
-// completes keeps the shell from offering file names where a command takes
-// none.
+// completes says what the shell offers for a command, and no file names where it
+// takes none. cobra keeps that for the life of the process, and the app with it,
+// so it is called only when a shell asks.
 func completes(c *cobra.Command) {
 	files := false
 	c.Flags().VisitAll(func(f *pflag.Flag) {
-		if e, ok := f.Value.(*entry); ok && e.stdin != nil {
-			files = true
-			return
+		var choices []string
+		switch v := f.Value.(type) {
+		case *entry:
+			choices = v.choices
+			if v.stdin != nil {
+				files = true
+				return
+			}
+		case *ownFlag:
+			choices = v.choices
 		}
-		if f.Name == "file" {
+		if f.Name == "file" && choices == nil {
 			return // of api graphql
 		}
-		if _, set := c.GetFlagCompletionFunc(f.Name); !set {
-			_ = c.RegisterFlagCompletionFunc(f.Name, cobra.NoFileCompletions)
-		}
+		// It fails where the app has said what to offer.
+		_ = c.RegisterFlagCompletionFunc(f.Name, cobra.FixedCompletions(choices, cobra.ShellCompDirectiveNoFileComp))
 	})
 	takesWords := strings.Contains(c.Use, " ")
 	if c.ValidArgsFunction == nil && (!files || !takesWords) {
@@ -76,7 +73,7 @@ func CompleteWords(words ...interface{ word() *entry }) cobra.CompletionFunc {
 // completesLetter answers the shell for a long flag of one letter, --x of an
 // API's argument x: cobra looks it up as the short form of another flag.
 func (a *App) completesLetter(args []string) bool {
-	if len(args) < 3 || args[0] != cobra.ShellCompRequestCmd && args[0] != cobra.ShellCompNoDescRequestCmd {
+	if len(args) < 3 {
 		return false
 	}
 	flag, typed, given := strings.Cut(args[len(args)-1], "=")

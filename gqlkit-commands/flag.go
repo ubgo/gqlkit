@@ -272,9 +272,6 @@ func EnumFlag[E ~string](cmd *cobra.Command, name, doc string, choices ...E) *Fl
 	for _, c := range choices {
 		e.choices = append(e.choices, string(c))
 	}
-	if cmd != nil {
-		_ = cmd.RegisterFlagCompletionFunc(e.name, cobra.FixedCompletions(e.choices, cobra.ShellCompDirectiveNoFileComp))
-	}
 	return newFlag(e, func(text string) (E, error) { return readEnum(text, choices) })
 }
 

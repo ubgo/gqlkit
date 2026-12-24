@@ -27,7 +27,7 @@ func trapErrors() []h.Step {
 		h.Ln("ok: a change that may have run", "rename --id 1 --name x").Each(raw(502, "").Exits(8), raw(200, "<html>").Exits(1).Says("may have run")), // noted difference: v1 said so of a 502 too
 		h.Ln("ok: and one that was refused", "rename --id 1 --name x").Never("may have run", "had run").Each(coded("todo.gone").Exits(5), raw(403, `{"message":"no"}`).Exits(4)),
 		h.Ln("ok: a secret the server repeats", "keep --id 1 --word-stdin").Input("«typed»\n").Mode(`raw 400 {"error":{"code":"todo.gone","message":"no ` + typed + ` here"}}`).Exits(5).Says("no [redacted] here").Sends(`"word":"«typed»"`),
-		h.Ln("J23: a wrong pattern is not the answer's fault", `item --id 1 --jq '.name | test("(")'`).Exits(12).Says("invalid regular expression"),
+		h.Ln("J23: a wrong pattern is not the answer's fault", `item --id 1 --jq '.name | test("(")'`).Exits(2).Sends().Says("invalid regular expression"),
 		h.Ln("J69: and jq that works for some answer sends it", "rename --id 1 --name x --jq").Exits(0).Sends(`{"id":"1","name":"x"}`).Each(h.V("'.name | length'"), h.V("'[.id, .name] | @csv'"), h.V(`'.name + "a"'`)),
 		h.Ln("ok: null where an item was due", "item --id 9").Mode(`raw 200 {"data":{"item":null}}`).Exits(5),
 	}

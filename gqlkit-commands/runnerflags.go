@@ -24,6 +24,8 @@ type ownFlag struct {
 	text   string
 	given  bool
 	toggle bool
+	// choices are the values the shell offers.
+	choices []string
 	// wrong is why the flag cannot be meant; said once the command runs.
 	wrong string
 }
@@ -195,7 +197,7 @@ func (f *runnerFlags) check(a *App) error {
 		return err
 	}
 	if f.jq.given {
-		if err := jqx.Check(f.jq.text); err != nil {
+		if err := jqx.Check(a.run.ctx, f.jq.text); err != nil {
 			return usage("--%s: %v", f.jq.name, err)
 		}
 	}

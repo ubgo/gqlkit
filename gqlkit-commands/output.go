@@ -66,11 +66,7 @@ func (a *App) Output(cmd *cobra.Command, spec OutputSpec) *Output {
 		f.format.name = name
 		addOwn(cmd, &f.format, name, short, ownDocs[FlagOutput]+strings.Join(names, ", "))
 	}
-	for _, flag := range []string{f.output.name, f.format.name} {
-		if flag != "" {
-			_ = cmd.RegisterFlagCompletionFunc(flag, cobra.FixedCompletions(names, cobra.ShellCompDirectiveNoFileComp))
-		}
-	}
+	f.output.choices, f.format.choices = names, names
 	return o
 }
 
@@ -214,15 +210,11 @@ func (f *runnerFlags) reshapes() string {
 
 // fits refuses --select and --jq with a format that reads fields of its own.
 func (f *runnerFlags) fits(x Format) error {
-	by := f.reshapes()
-	switch x.f.Kind {
-	case commandspec.FormatJSON, commandspec.FormatYAML, commandspec.FormatTable:
-		return nil
+	reads := x.f.Kind != commandspec.FormatJSON && x.f.Kind != commandspec.FormatYAML && x.f.Kind != commandspec.FormatTable
+	if by := f.reshapes(); by != "" && reads {
+		return usage("--%s changes the fields, and the format %s reads its own; leave the format out to get JSON", by, x.f.Name)
 	}
-	if by == "" {
-		return nil
-	}
-	return usage("--%s changes the fields, and the format %s reads its own; leave the format out to get JSON", by, x.f.Name)
+	return nil
 }
 
 // Format is one output format.
