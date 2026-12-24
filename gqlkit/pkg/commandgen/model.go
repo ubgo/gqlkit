@@ -28,9 +28,23 @@ type Model struct {
 	g *generator
 }
 
-// Command returns the command with the given name ("var set"), or nil.
+// Command returns the command with the given name ("var set"), or nil. The
+// name is the one the summary prints: where two commands would have one
+// name, or a built-in has it, each has the name it ends with if no later
+// hook changes that ("api-query"). Its Name holds what Config.Naming gave
+// until the hooks are done.
 func (m *Model) Command(name string) *commandspec.Command {
-	return m.List.Command(strings.Join(strings.Fields(name), " "))
+	name = strings.Join(strings.Fields(name), " ")
+	var names map[*commandspec.Command]string
+	if m.g != nil { // a Model a test of a hook made has none
+		names = m.g.namesNow()
+	}
+	for _, c := range m.Commands {
+		if strings.Join(strings.Fields(names[c]), " ") == name {
+			return c
+		}
+	}
+	return m.List.Command(name) // the name Config.Naming gave, taken
 }
 
 // Field returns the command generated from a root field (setVariable), or
