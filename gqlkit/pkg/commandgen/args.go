@@ -267,44 +267,31 @@ func dropSentNeeds(c *commandspec.Command) {
 // field under an optional object or a list item is listed too, checked
 // wherever its parent is sent. A scalar at level <= flagLevels has its own
 // flag, marked required, unless an optional object or a list is above it
-// (optional). seen stops a type that holds itself; w caps the paths
-// (maxInputPaths) and the walk (maxInputVisits).
-func (g *generator) neededFields(def *ast.Definition, prefix string, level, flagLevels int, optional bool, seen map[string]bool, w *needsWalk) []string {
-	if seen[def.Name] || w.left <= 0 || w.visits <= 0 {
+// (optional).
+func (g *generator) neededFields(def *ast.Definition, prefix string, level, flagLevels int, optional bool, w *inputWalk) []commandspec.DeepField {
+	leave, again, ok := w.enter(def, level > flagLevels)
+	if !ok {
 		return nil
 	}
-	w.visits--
-	seen[def.Name] = true
-	defer delete(seen, def.Name)
-	var out []string
+	defer leave()
+	var out []commandspec.DeepField
 	for _, fl := range def.Fields {
-		if w.left <= 0 {
-			break
-		}
-		p := fl.Name
-		if prefix != "" {
-			p = prefix + "." + fl.Name
-		}
+		p := strings.TrimPrefix(prefix+"."+fl.Name, ".")
 		required := fl.Type.NonNull && fl.DefaultValue == nil
 		fd := g.schema.Types[fl.Type.Name()]
 		object := fd != nil && fd.Kind == ast.InputObject
-		switch {
-		case !object && !required:
-		case !object && level <= flagLevels && !optional:
-			// Its own flag gives it, marked required.
-		case !object:
-			out = append(out, p)
-			w.left--
-		default:
-			if required {
-				out = append(out, p)
-				w.left--
+		if required && (object || level > flagLevels || optional) { // else its own flag gives it, marked required
+			field := def.Name + "." + fl.Name
+			if !object && level <= flagLevels {
+				field = p // it has a flag: the same one deeper down is another matter
 			}
+			out = append(out, commandspec.DeepField{Path: p, Field: field, Again: again})
+		}
+		if object {
 			lists := listLevels(fl.Type)
-			out = append(out, g.neededFields(fd, p+lists, level+1, flagLevels, optional || !required || lists != "", seen, w)...)
+			out = append(out, g.neededFields(fd, p+lists, level+1, flagLevels, optional || !required || lists != "", w)...)
 		}
 	}
-	slices.Sort(out)
 	return out
 }
 
@@ -420,19 +407,50 @@ func (g *generator) customScalar(def *ast.Definition) {
 	}
 }
 
-// maxInputPaths caps a walk over the fields of nested input objects
-// (Arg.Needs, the secret-field hints): types that reach one type twice
-// give 2^depth paths, and a schema can nest them deep. Past it the server
-// checks the rest, and the hints stop.
+// maxInputPaths caps the paths a walk over the fields of nested input
+// objects gives (Arg.Needs, the secret-field hints): types that reach one
+// type twice give 2^depth paths, and a schema can nest them deep. Past it
+// the server checks the rest, and the hints stop.
 const maxInputPaths = 64
 
-// maxInputVisits caps the objects the Arg.Needs walk enters: optional
-// objects that reach one type twice add no path of their own, so the path
-// cap alone would not stop them.
+// maxInputVisits caps the objects such a walk enters.
 const maxInputVisits = 1024
 
-// needsWalk is what an Arg.Needs walk has left.
-type needsWalk struct{ left, visits int }
+// inputWalk is a walk over nested input objects. A type that holds itself is
+// not entered again inside itself, but for one entered where its fields have
+// flags of their own: the same field deeper down is only in the JSON.
+type inputWalk struct {
+	visits int
+	// on counts how often each type is on the way, ends are those not to
+	// enter again, again how many on the way were entered before.
+	on    map[string]int
+	ends  map[string]bool
+	again int
+}
+
+func newInputWalk() *inputWalk { return &inputWalk{on: map[string]int{}, ends: map[string]bool{}} }
+
+// enter goes into def, until leave; last says that its fields have no flags.
+// again reports whether a type on the way was entered before.
+func (w *inputWalk) enter(def *ast.Definition, last bool) (leave func(), again, ok bool) {
+	if w.ends[def.Name] || w.visits >= maxInputVisits {
+		return nil, false, false
+	}
+	w.visits++
+	repeats := w.on[def.Name] > 0
+	w.on[def.Name]++
+	w.ends[def.Name] = last
+	if repeats {
+		w.again++
+	}
+	return func() {
+		w.on[def.Name]--
+		delete(w.ends, def.Name)
+		if repeats {
+			w.again--
+		}
+	}, w.again > 0, true
+}
 
 // listLevels is [] for each list level of a type, as a Needs path has it.
 func listLevels(t *ast.Type) string {
@@ -446,5 +464,7 @@ func listLevels(t *ast.Type) string {
 // needs is Arg.Needs of an argument of input object def, at most
 // maxInputPaths paths; lists are the list levels around it (listLevels).
 func (g *generator) needs(def *ast.Definition, lists string, flagLevels int) []string {
-	return g.neededFields(def, lists, 1, flagLevels, false, map[string]bool{}, &needsWalk{maxInputPaths, maxInputVisits})
+	out := commandspec.NearestFields(g.neededFields(def, lists, 1, flagLevels, false, newInputWalk()), maxInputPaths)
+	slices.Sort(out)
+	return out
 }

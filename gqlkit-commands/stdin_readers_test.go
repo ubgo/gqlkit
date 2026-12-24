@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -62,9 +63,7 @@ func TestTwoStdinReadersRefusedBeforeReading(t *testing.T) {
 			for _, in := range stdins {
 				r := e.run(in, args...)
 				el := r.errLine(t)
-				if r.code != commandspec.ExitUsage || !strings.Contains(el.Message, "both read stdin") || len(e.fake.requests()) != 0 {
-					t.Errorf("%q with stdin %q: exit %d sent %d: %s", args, in, r.code, len(e.fake.requests()), r.stderr)
-				}
+				refusedUnsent(t, e, r, "both read stdin", fmt.Sprintf("%q with stdin %q", args, in))
 				if strings.Contains(r.stderr, "hunter2") || strings.Contains(r.stderr, "'h'") || strings.Contains(r.stderr, "alice") {
 					t.Errorf("%q: stdin shows in the error: %s", args, r.stderr)
 				}
@@ -79,6 +78,68 @@ func TestTwoStdinReadersRefusedBeforeReading(t *testing.T) {
 	// One reader alone still works.
 	if r := e.run("hunter2\n", "put", "--key-stdin", "--dry-run"); r.code != 0 {
 		t.Errorf("one reader: exit %d %s", r.code, r.stderr)
+	}
+}
+
+// TestOneArgumentReadsStdinOnce (blind test 8, J46): "-" given twice to one
+// list is exit 2 before stdin is read, as two arguments that name it are;
+// each list that reads files or JSON × as flags, words or both, with commas
+// or without, needed or not. One "-" among other items is read.
+func TestOneArgumentReadsStdinOnce(t *testing.T) {
+	t.Parallel()
+	const sdl = `
+scalar JSON
+input I { n: Int }
+type Query { ping: Boolean }
+type Mutation { files(v: [String!]!, note: String): Boolean  objects(v: [I!]!, note: String): Boolean  data(v: [JSON], note: String): Boolean }
+`
+	for _, comma := range []string{commandspec.CommaNone, commandspec.CommaAll} {
+		for _, field := range []string{"files", "objects", "data"} {
+			for _, word := range []bool{false, true} {
+				e := newEnv(t, genListWith(t, sdl, commandgen.Config{Scalars: map[string]string{"JSON": commandspec.ArgJSON}}, hook(func(m *commandgen.Model) error {
+					m.App.Name = "acme"
+					m.Flags.Lists.Comma = comma
+					for _, c := range m.Commands {
+						if err := m.Rename(c.Field, c.Field); err != nil {
+							return err
+						}
+						if a := c.Arg("note"); a != nil {
+							a.File = true
+						}
+					}
+					m.Field("files").Arg("v").File = true
+					if word {
+						return m.Positional(m.Field(field), "v...")
+					}
+					return nil
+				})))
+				e.fake.on(field, "true")
+				give := func(items ...string) []string {
+					args := []string{field}
+					for _, it := range items {
+						if !word {
+							args = append(args, "--v")
+						}
+						args = append(args, it)
+					}
+					return args
+				}
+				refused := [][]string{give("-", "-"), give("-", `{"n":2}`, "-"), append(give("-"), "--note", "-")}
+				if comma == commandspec.CommaAll && field == "files" {
+					refused = append(refused, append(give("a.txt,-"), "--note", "-"))
+					if !word { // as a word pflag reads "-,-" as a short flag
+						refused = append(refused, give("-,-"))
+					}
+				}
+				for _, args := range refused {
+					r := e.run(`{"n":1}`, args...)
+					refusedUnsent(t, e, r, "stdin", fmt.Sprintf("comma %s, %q", comma, args))
+				}
+				if r := e.run(`{"n":1}`, give("-")...); r.code != 0 || len(e.fake.requests()) != 1 {
+					t.Errorf("comma %s, %q: exit %d: %s", comma, give("-"), r.code, r.stderr)
+				}
+			}
+		}
 	}
 }
 
@@ -106,5 +167,14 @@ func TestJSONErrorsNeverQuoteTheValue(t *testing.T) {
 		if strings.Contains(r.stderr, "hunter2") || strings.Contains(r.stderr, "'h'") || strings.Contains(r.stderr, "alice") || strings.Contains(r.stderr, "invalid character") {
 			t.Errorf("%q: the error quotes the value: %s", c.args, r.stderr)
 		}
+	}
+}
+
+// refusedUnsent fails unless r is a usage error saying want and nothing
+// was sent.
+func refusedUnsent(t *testing.T, e *env, r result, want, what string) {
+	t.Helper()
+	if n := len(e.fake.requests()); r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, want) || n != 0 {
+		t.Errorf("%s: exit %d, %d sent: %s", what, r.code, n, r.stderr)
 	}
 }

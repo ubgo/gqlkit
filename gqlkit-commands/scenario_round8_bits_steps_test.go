@@ -67,6 +67,7 @@ func round8BitsInputs() []step {
 		ln("J40: a list of objects as one JSON list", "places --places").exits(0).each(
 			v(`'[{"zip":"1"},{"zip":"2"}]'`).sends(`{"places":[{"zip":"1"},{"zip":"2"}]}`), v("-").input(`[{"zip":"1"},{"zip":"2"}]`).sends(`{"places":[{"zip":"1"},{"zip":"2"}]}`), v(`'{"zip":"1"}' --places '{"zip":"2"}'`).sends(`{"places":[{"zip":"1"},{"zip":"2"}]}`)),
 		ln("J40: and help says so", "places --help").exits(0).shows("an object or a list of them"),
+		ln("J46: stdin given twice to one list", "places --places - --places -").input(`{"zip":"1"}`).exits(2).sends(),
 		ln("J5: a choice in any case", "echo --mode").each(v("merge").exits(0).sends(`{"mode":"Merge"}`), v("REPLACE").exits(0).sends(`{"mode":"replace"}`), v("wipe").exits(2).sends(), v("''").exits(2).sends()),
 		ln("J5: unless the app turned it off", "echo --mode merge").edited(func(l *commandspec.List) { l.Flags.Enums.CaseInsensitive = commandspec.Ptr(false) }).exits(2).sends(),
 		ln("J7: no age without a unit, or below a second", "echo --at").exits(2).sends().each(v("0"), v("500ms"), v("7")),

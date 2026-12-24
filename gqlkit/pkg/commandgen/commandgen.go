@@ -26,7 +26,6 @@ import (
 	"errors"
 	"fmt"
 	"go/token"
-	"os"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -214,7 +213,8 @@ type Result struct {
 // Generate reads the schema, builds the command model, runs the hooks and
 // writes the generated files to cfg.Output. It returns the summary (paged
 // commands, hints, notes, with one for each file it wrote there before and
-// no longer does, and the changes since the list it wrote there last time) for the caller to print (Summary.Text).
+// no longer does, and the changes since the list it wrote there last time) for
+// the caller to print (Summary.Text). With an error nothing there is changed.
 func Generate(cfg Config, opts ...Option) (*Summary, error) {
 	if cfg.Output == "" {
 		return nil, errors.New("commandgen: Config.Output is required")
@@ -233,24 +233,6 @@ func Generate(cfg Config, opts ...Option) (*Summary, error) {
 		return nil, fmt.Errorf("commandgen: %w", err)
 	}
 	return &res.Summary, nil
-}
-
-// write puts the files into dir, making it when it is missing.
-func (res *Result) write(dir string) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	names := make([]string, 0, len(res.Files))
-	for name := range res.Files {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	for _, name := range names {
-		if err := os.WriteFile(filepath.Join(dir, name), res.Files[name], 0o644); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // Build is Generate without writing: the model, the files and the summary,

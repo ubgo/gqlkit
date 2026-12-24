@@ -16,7 +16,7 @@ import (
 func (inv *invocation) mount(root *cobra.Command) error {
 	l := inv.list
 	var errs []string
-	specOf := inv.specOf
+	mounted := map[*commandspec.Command]*cobra.Command{}
 	for _, c := range l.Commands {
 		parent, err := inv.ensureGroups(root, c.Name)
 		if err != nil {
@@ -40,21 +40,23 @@ func (inv *invocation) mount(root *cobra.Command) error {
 			continue
 		}
 		parent.AddCommand(cc)
-		specOf[cc] = c
+		inv.specOf[cc] = c
+		mounted[c] = cc
 		inv.generated[cc] = true
 	}
 	// A bare group runs its list command, so it takes that command's own
 	// flags and translation flags too (`order -p demo -o json`), under the
 	// same names and clash rule as on the list command.
-	for group := range inv.ours {
-		for _, sub := range group.Commands() {
-			if c := specOf[sub]; c != nil && sub.Name() == inv.listVerb() {
-				inv.ownCommandFlags(group, c, true)
-				inv.groupList[group] = c
-				if err := inv.translationFlags(root, group, c); err != nil {
-					errs = append(errs, err.Error())
-				}
-			}
+	for _, p := range l.MountPoints() {
+		cc := mounted[p.Command]
+		if !p.Bare || cc == nil { // nil: refused above
+			continue
+		}
+		group := cc.Parent()
+		inv.ownCommandFlags(group, p.Command, true)
+		inv.groupList[group] = p.Command
+		if err := inv.translationFlags(root, group, p.Command); err != nil {
+			errs = append(errs, err.Error())
 		}
 	}
 	builtins, err := inv.builtins()
@@ -70,7 +72,7 @@ func (inv *invocation) mount(root *cobra.Command) error {
 		inv.builtinCmds[b] = true
 	}
 	groupsRefuseArgs(root)
-	inv.hideEmptyGroups(root)
+	inv.hideEmptyGroups()
 	// A flag the app set Everywhere goes on the rest of the tree too.
 	inv.mountEverywhere(root)
 	inv.takeOnce(root)
@@ -251,29 +253,14 @@ func lookupFlag(c *cobra.Command, name, short string) *pflag.Flag {
 }
 
 // hideEmptyGroups hides each group of the list whose every command is
-// hidden (a group of hidden groups too): help would list a group with
-// nothing in it. Its commands still run.
-func (inv *invocation) hideEmptyGroups(c *cobra.Command) {
-	for _, sub := range c.Commands() {
-		inv.hideEmptyGroups(sub)
+// hidden (a group of hidden groups too: List.GroupPaths): help would list
+// a group with nothing in it. Its commands still run.
+func (inv *invocation) hideEmptyGroups() {
+	visible := inv.list.GroupPaths()
+	above := inv.app.root.CommandPath() + " "
+	for g := range inv.ours {
+		g.Hidden = !slices.Contains(visible, strings.TrimPrefix(g.CommandPath(), above))
 	}
-	if !inv.ours[c] || !c.HasSubCommands() {
-		return
-	}
-	for _, sub := range c.Commands() {
-		if !sub.Hidden {
-			return
-		}
-	}
-	c.Hidden = true
-}
-
-// listVerb is the verb of list queries; a bare group runs it.
-func (inv *invocation) listVerb() string {
-	if inv.list.ListVerb != "" {
-		return inv.list.ListVerb
-	}
-	return commandspec.DefaultQueryList
 }
 
 // commandFor builds the cobra command of one list entry.

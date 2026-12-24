@@ -99,6 +99,7 @@ func round8TiesSecrets(m *commandgen.Model) error {
 	m.Field("signInB").Arg("pin").Source = &commandspec.ArgSource{Value: "pin"}
 	m.Field("seal").Arg("word").Secret = true
 	round8Adds(m, "who", "Say which workspace", commandspec.CustomSpec{}).Values = []string{"workspace", "project"}
+	round8Adds(m, "sweep", "Drop an item of the app's own workspace", commandspec.CustomSpec{}).Values = []string{"workspace", "project"}
 	return errors.Join(m.Fill(m.Field("signIn"), "pin", "pin"), m.Fill(m.Field("upload"), "body", "path"), m.Fill(m.Field("store"), "blob", "path"),
 		m.Fill(m.Field("say"), "text", "path"), m.Fill(m.Field("seal"), "word", "vault"))
 }
@@ -113,6 +114,10 @@ func round8TiesSetup(a *App, _ *scenRun) {
 			_, _ = fmt.Fprintln(c.Stdout, v, source)
 		}
 		_, err := c.RequireValue("team")
+		return err
+	})
+	a.Handle("sweep", func(c *Ctx) error {
+		_, err := c.Call("drop", map[string]any{"workspaceId": "ws_2", "id": "i1"})
 		return err
 	})
 }
