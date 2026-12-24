@@ -65,7 +65,7 @@ Every item
 
 ## trap keep
 Keep a word
-  --word-stdin  (secret: read from stdin)
+  -w, --word-stdin  (secret: read from stdin)
   + --dry-run --id --jq --json --output
 
 ## trap pass

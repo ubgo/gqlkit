@@ -16,12 +16,17 @@ input Ticket { id: ID note: String role: Level = LOW }
 
 type Item { id: ID! name: String size: Int }
 
+type Loud { id: ID! size: Int! }
+type Soft { id: ID! size: String }
+union Sound = Loud | Soft
+
 type Query {
   paint(cells: [[Level]], grid: Grid): Boolean
   shops(zip: Zip, zips: [Zip!], place: Place): [String!]
   items(levels: [Level!], x: Level, o: Level, name: String! = "all"): [Item!]!
   item(id: ID!): Item
   under(_: Place): String
+  sound: Sound
   blobs: [Blob]
   need(place: Place!): Boolean
   places(places: [Place!]): Boolean

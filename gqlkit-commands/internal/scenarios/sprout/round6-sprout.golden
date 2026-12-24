@@ -237,6 +237,12 @@ stderr:
 request 1: mutation($id: ID!) { deletePlant(id: $id) }
   variables: {"id":"p1"}
 
+## ok: a dry run of --all shows the first request of the run
+$ sprout plant list --all --dry-run
+exit: 0
+stdout:
+  | {"operation":"plants","kind":"query","document":"query($status: PlantStatus, $labels: [String!], $limit: Int, $after: String) { plants(status: $status, labels: $labels, limit: $limit, after: $after) { items { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } next total } }","variables":{"limit":3}}
+
 ## H51: the second page
 $ sprout plant list --all --jq length
 server mode: raw@2 202 <html>

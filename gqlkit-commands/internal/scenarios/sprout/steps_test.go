@@ -51,6 +51,7 @@ func sproutFindings() []h.Step {
 	}
 	add(statuses, bodies,
 		h.Ln("H51: an error in such an answer is still one", "plant delete p1 --yes").Mode(`raw 202 {"errors":[{"message":"not now","extensions":{"code":"CONFLICT"}}]}`).Exits(6).Prints("").Says("CONFLICT"),
+		h.Ln("ok: a dry run of --all shows the first request of the run", "plant list --all --dry-run").Exits(0).Sends().Shows(`"variables":{"limit":3}`),
 		h.Ln("H51: the second page", "plant list --all --jq length").Mode("raw@2 202 <html>").Exits(1).Prints(""),
 		h.Ln("H51: an app's own sender with no answer", "plant delete p1 --yes").Env("SEND", "empty").Exits(1).Prints(""),
 	)

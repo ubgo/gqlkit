@@ -198,6 +198,7 @@
         },
         {
           "flag": "word-stdin",
+          "short": "w",
           "arg": "word",
           "type": "String",
           "kind": "string",

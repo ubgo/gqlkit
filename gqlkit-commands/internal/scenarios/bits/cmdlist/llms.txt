@@ -225,6 +225,14 @@ Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
+### `bits sound`
+
+Show the sound
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
 ### `bits under`
 
 Run the under query

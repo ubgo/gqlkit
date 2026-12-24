@@ -152,6 +152,14 @@ stderr:
 request 1: mutation($id: ID!, $word: String) { keep(id: $id, word: $word) }
   variables: {"id":"1","word":"«typed»"}
 
+## J23: a wrong pattern is not the answer's fault
+$ trap item --id 1 --jq '.name | test("(")'
+exit: 12
+stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: invalid regular expression","exit":12}
+request 1: query($id: ID!) { item(id: $id) { id name } }
+  variables: {"id":"1"}
+
 ## J69: and jq that works for some answer sends it
 $ trap rename --id 1 --name x --jq
 + '.name | length'
@@ -381,7 +389,7 @@ stdout:
   | Keep a word
   | 
   | - `--id` string, required: (required)
-  | - `--word-stdin` string, read from stdin, a terminal asks for it
+  | - `-w, --word-stdin` string, read from stdin, a terminal asks for it
   | 
   | Formats: json, table, yaml.
   | 

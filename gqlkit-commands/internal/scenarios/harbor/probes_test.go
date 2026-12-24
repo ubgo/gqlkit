@@ -122,6 +122,9 @@ func mistakeProbes() []h.Probe {
 			if m.Command("describe-query") == nil || m.Command("ping-mutation") == nil {
 				return errors.New("m.Command does not know a name that was taken")
 			}
+			if q, change := m.Query("ping"), m.Mutation("ping"); q == nil || change == nil || q == change {
+				return errors.New("m.Query and m.Mutation do not tell two fields named ping apart")
+			}
 			return nil
 		})}, Builds: true},
 		{Note: "ok: refused: no schema there", Change: func(c *commandgen.Config) { c.Schema = []string{"nothing.graphql"} }, Fails: "nothing.graphql"},

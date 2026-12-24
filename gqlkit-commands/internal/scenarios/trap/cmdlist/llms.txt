@@ -66,7 +66,7 @@ Runner flags: `--output`, `--cli-json`, `--jq`, `--select`, `--dry-run`, `--no-h
 Keep a word
 
 - `--id` string, required: (required)
-- `--word-stdin` string, read from stdin, a terminal asks for it
+- `-w, --word-stdin` string, read from stdin, a terminal asks for it
 
 Formats: json, table, yaml.
 

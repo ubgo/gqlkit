@@ -925,6 +925,29 @@
       "returns": "[String!]"
     },
     {
+      "name": "sound",
+      "kind": "query",
+      "operation": "sound",
+      "summary": "Show the sound",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Sound"
+    },
+    {
       "name": "under",
       "kind": "query",
       "operation": "under",

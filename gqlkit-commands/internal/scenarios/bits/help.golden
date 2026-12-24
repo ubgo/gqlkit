@@ -25,6 +25,7 @@ Available Commands:
   sheep  Run the sheep query
   sheet  Run the sheet query
   shops  List shops
+  sound  Show the sound
   under  Run the under query
   wipe  Run the wipe mutation
 
@@ -91,17 +92,15 @@ Run the echo query
 ## bits item
 Get an item
   --id string  (required)
-  --select string  GraphQL selection that replaces the default
-  + --dry-run --jq --json --no-headers --output
+  + --dry-run --jq --json --no-headers --output --select
 
 ## bits items
 List items
   --levels string  of LOW|HIGH (repeat it, or split at commas)
   --name string  (default all)
   --o string  one of LOW|HIGH
-  --select string  GraphQL selection that replaces the default
   --x string  one of LOW|HIGH
-  + --dry-run --jq --json --no-headers --output
+  + --dry-run --jq --json --no-headers --output --select
 
 ## bits need
 Run the need query
@@ -114,8 +113,7 @@ List ordered results
   --by-json json  the whole Order: JSON, @file or - for stdin (default {"down":false,"field":"HIGH"}, which any field flag replaces)
   --down  (default false, or true once another field of by is given)
   --field string  one of LOW|HIGH (default HIGH, or LOW once another field of by is given)
-  --select string  GraphQL selection that replaces the default
-  + --dry-run --jq --json --no-headers --output
+  + --dry-run --jq --json --no-headers --output --select
 
 ## bits paint
 Run the paint query
@@ -162,6 +160,10 @@ List shops
   --zips string  (repeat it)
   + --dry-run --jq --json --loose --note --output
 
+## bits sound
+Show the sound
+  + --dry-run --jq --json --no-headers --output --select
+
 ## bits under
 Run the under query
   --_-json json  the whole Place: JSON, @file or - for stdin
@@ -176,7 +178,7 @@ Run the wipe mutation
   + --dry-run --jq --json --output --yes
 
 # cmdlist_comma: what differs from cmdlist
-# not there: bits act, bits act-on, bits blobs, bits delete-user, bits item, bits items, bits need, bits ordered, bits paint, bits places, bits purge, bits run-jobs, bits sheep, bits sheet, bits shops, bits under, bits wipe
+# not there: bits act, bits act-on, bits blobs, bits delete-user, bits item, bits items, bits need, bits ordered, bits paint, bits places, bits purge, bits run-jobs, bits sheep, bits sheet, bits shops, bits sound, bits under, bits wipe
 
 ## bits echo
 -  --mode string  one of Merge|replace
@@ -196,5 +198,6 @@ Run the wipe mutation
   --loose string
   --no-headers  tables without a header row
   --note string
+  --select string  GraphQL selection that replaces the default
   -o, --output string  output format: json, table, yaml
   -y, --yes  answer yes to confirmations

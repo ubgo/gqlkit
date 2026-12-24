@@ -772,6 +772,33 @@ func shopsCommand(app *commands.App, _ Code) *cobra.Command {
 	return cmd
 }
 
+// SoundOp is the request of `bits sound`.
+var SoundOp = &commands.Operation[SoundVars, SoundResult]{
+	Command: "sound", Field: "sound", Kind: commands.KindQuery,
+	Document:  "query { sound { __typename ... on Loud { id size } ... on Soft { id Soft_size: size } } }",
+	Selection: "__typename ... on Loud { id size } ... on Soft { id Soft_size: size }",
+	Nullable:  true,
+}
+
+func soundCommand(app *commands.App, _ Code) *cobra.Command {
+	cmd := &cobra.Command{Use: "sound", Short: "Show the sound", Args: commands.Words(0)}
+	out := app.Output(cmd, commands.OutputSpec{
+		Select: true,
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+	})
+	app.DryRun(cmd)
+	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
+		var vars SoundVars
+
+		return commands.Run(c, out, SoundOp, vars)
+	})
+	return cmd
+}
+
 // UnderOp is the request of `bits under`.
 var UnderOp = &commands.Operation[UnderVars, *string]{
 	Command: "under", Field: "under", Kind: commands.KindQuery,
