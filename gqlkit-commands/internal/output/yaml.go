@@ -23,54 +23,15 @@ const yamlIndent = 2
 // yamlDocument starts a document after another one.
 const yamlDocument = "---\n"
 
-// writeYAML writes data (an ordered value or a plain one) as one document,
-// next after one already written.
-func writeYAML(w io.Writer, data any, next bool) error {
+// writeYAML writes a decoded value as one document, next after another one.
+func writeYAML(w io.Writer, v any, next bool) error {
 	y := &yamlWriter{}
 	if next {
 		y.b.WriteString(yamlDocument)
 	}
-	v, err := yamlTree(data)
-	if err != nil {
-		return err
-	}
 	y.value(v, 0, false)
-	_, err = io.WriteString(w, y.b.String())
+	_, err := io.WriteString(w, y.b.String())
 	return err
-}
-
-// yamlTree is v as *Object, []any, string, bool, nil and json.Number: any
-// other Go value as its JSON says.
-func yamlTree(v any) (any, error) {
-	switch t := v.(type) {
-	case *Object:
-		out := &Object{Values: make(map[string]any, len(t.Keys))}
-		for _, k := range t.Keys {
-			x, err := yamlTree(t.Values[k])
-			if err != nil {
-				return nil, err
-			}
-			out.Set(k, x)
-		}
-		return out, nil
-	case []any:
-		out := make([]any, len(t))
-		for i, x := range t {
-			item, err := yamlTree(x)
-			if err != nil {
-				return nil, err
-			}
-			out[i] = item
-		}
-		return out, nil
-	case nil, string, bool, json.Number:
-		return v, nil
-	}
-	b, err := marshal(v)
-	if err != nil {
-		return nil, err
-	}
-	return Decode(b)
 }
 
 type yamlWriter struct{ b strings.Builder }
@@ -81,6 +42,9 @@ func (y *yamlWriter) pad(indent int) { y.b.WriteString(strings.Repeat(" ", inden
 // comes before it: nothing, "key:" (after, so a scalar needs a space) or
 // "- ". Its lines after the first are indented by indent.
 func (y *yamlWriter) value(v any, indent int, after bool) {
+	if o, ok := asObject(v); ok {
+		v = o // jq gives plain maps
+	}
 	switch t := v.(type) {
 	case *Object:
 		if len(t.Keys) > 0 {
@@ -114,8 +78,9 @@ func (y *yamlWriter) value(v any, indent int, after bool) {
 		y.b.WriteString(yamlText(t) + "\n")
 	case json.Number:
 		y.b.WriteString(yamlNumber(t.String()) + "\n")
-	default: // a bool
-		y.b.WriteString(fmt.Sprint(t) + "\n")
+	default: // a bool, or a number jq computed
+		b, _ := Marshal(t)
+		y.b.WriteString(yamlNumber(string(b)) + "\n")
 	}
 }
 
@@ -232,7 +197,7 @@ func yamlText(s string) string {
 // yamlQuoted is s in double quotes: JSON's, with every character YAML
 // does not print written as an escape too.
 func yamlQuoted(s string) string {
-	b, _ := marshal(s)
+	b, _ := Marshal(s)
 	var out strings.Builder
 	for _, r := range string(b) {
 		switch {
