@@ -368,13 +368,8 @@ func (inv *invocation) describeTree(cc *cobra.Command) *output.Object {
 	if subs := visibleSubs(cc); subs != nil {
 		o.Set("commands", subs)
 	}
-	if inv.ours[cc] {
-		// A bare group runs its list command.
-		for _, sub := range cc.Commands() {
-			if sub.Name() == inv.listVerb() && inv.generated[sub] {
-				o.Set("runs", strings.TrimPrefix(sub.CommandPath(), inv.app.root.Name()+" "))
-			}
-		}
+	if c := inv.groupList[cc]; c != nil {
+		o.Set("runs", c.Name) // a bare group runs its list command
 	}
 	o.Set("flags", inv.treeFlags(cc))
 	o.Set("runnerFlags", inv.runnerFlags(cc))

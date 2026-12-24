@@ -127,7 +127,7 @@ func jsonEnums(l *List, c *Command, a *Arg) []*jsonEnum {
 				if !slices.Contains(ends, typ) {
 					queue = append(queue, object{typ, path + listBrackets(f.Type), on, ends, o.level + 1, o.again || slices.Contains(on, typ)})
 				}
-			case len(f.Choices) > 0 && !hasOwnFlag(c, a.Name+"."+path) && !(o.again && found[o.name+"."+f.Name]):
+			case len(f.Choices) > 0 && !hasOwnFlag(c, a.Name+"."+path) && (!o.again || !found[o.name+"."+f.Name]):
 				found[o.name+"."+f.Name] = true
 				e := byName[typ]
 				if e == nil {
