@@ -1,8 +1,6 @@
 package commandgen
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -31,14 +29,7 @@ type Query {
 // lists make no table on a terminal.
 func TestWhatNullMeans(t *testing.T) {
 	t.Parallel()
-	schema := filepath.Join(t.TempDir(), "schema.graphql")
-	if err := os.WriteFile(schema, []byte(nullSDL), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	res, err := Build(Config{Schema: []string{schema}, Package: "list", Scalars: map[string]string{"JSON": commandspec.ArgJSON}, Naming: Naming{Command: func(op *Operation) string { return op.Name }}}, Hook(named))
-	if err != nil {
-		t.Fatal(err)
-	}
+	res := built(t, nullSDL, "JSON", commandspec.ArgJSON, named)
 	marks := []string{"Nullable: true", "NullAnswer: true", ".NotNull()", "Terminal: "}
 	// The commands without a group are in one file, each a request and a function.
 	parts := map[string]string{}

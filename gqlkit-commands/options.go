@@ -97,6 +97,12 @@ type Settings struct {
 	// --select and api graphql. The value is the Boolean field beside it that
 	// says whether it is secret, "" when it always is.
 	Secrets map[string]string
+	// Public are the fields that are named as a secret one and are none,
+	// "Badge.token". Leads says which type a field gives, for the types on the
+	// way to those: {"query": {"badges": "Badge"}}. A field of a type they do
+	// not know is masked by its name.
+	Public []string
+	Leads  map[string]map[string]string
 	// SecretInputs are the names of the secret arguments and input fields,
 	// which api graphql takes from stdin or a file only.
 	SecretInputs []string

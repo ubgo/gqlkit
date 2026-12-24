@@ -15,6 +15,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/sample/cmdlist"
 )
@@ -361,6 +362,45 @@ func TestSecretInTheCommandLine(t *testing.T) {
 		e := s.failure()
 		if e.Exit != 2 || !strings.Contains(e.Message, "cannot be given on the command line; use --") || strings.Contains(e.Message, "run on a terminal to be asked") != asked {
 			t.Errorf("%s: %+v", line, e)
+		}
+	}
+}
+
+// A field that is named as a secret one of another type prints, by whatever
+// document asks for it. Where nobody knows the type, the name decides.
+func TestPublicFieldOfASecretsName(t *testing.T) {
+	t.Parallel()
+	set := commands.Settings{
+		RawAPI: true, Mask: "XX", Secrets: map[string]string{"token": ""}, Public: []string{"Badge.token"},
+		Leads: map[string]map[string]string{"query": {"badge": "Badge", "deep": "Deep"}, "Deep": {"badge": "Badge"}, "Badge": {}},
+	}
+	for doc, want := range map[string]string{
+		"{ x: badge { token } }": "open", "{ x: badge { t: token } }": "open", "{ x: sess { token } }": "XX", "{ x: sess { t: token } }": "XX", "{ x: deep { badge { token } } }": "open", "{ x: deep { sess { token } } }": "XX",
+		"{ x: badge { sess { token } } }": "XX", "query { x: deep { ...F } } fragment F on Deep { badge { ... { token } } }": "open", "{ x: any { ... on Badge { token } } }": "open", "{ x: any { ... on Sess { token } } }": "XX",
+		"mutation { x: badge { token } }": "XX", // a mutation of that name may give anything
+	} {
+		name := "token"
+		if strings.Contains(doc, "t: token") {
+			name = "t"
+		}
+		answer := `{"` + name + `":"open"}`
+		for _, way := range []string{"sess", "badge"} { // from the inmost
+			if strings.Contains(doc, way+" { token") && !strings.Contains(doc, "x: "+way) || strings.Contains(doc, "badge { ... {") && way == "badge" {
+				answer = `{"` + way + `":` + answer + `}`
+			}
+		}
+		var out, errs strings.Builder
+		app, err := commands.New(&cobra.Command{Use: "acme"}, set, commands.Options{Stdout: &out, Stderr: &errs, Terminal: &commands.Terminal{}, Send: func(contextOf, cobraCommand, commands.Request) (*commands.Response, error) {
+			return &commands.Response{Status: 200, Data: json.RawMessage(`{"x":` + answer + `}`)}, nil
+		}})
+		if err == nil {
+			err = app.Add()
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if code := app.Execute([]string{"api", "graphql", "--query", doc}); code != 0 || !strings.Contains(out.String(), `"`+want+`"`) {
+			t.Errorf("%s of %s: exit %d, %s%s, want %s", doc, answer, code, out.String(), errs.String(), want)
 		}
 	}
 }

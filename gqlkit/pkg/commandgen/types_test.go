@@ -57,3 +57,26 @@ func TestTypes(t *testing.T) {
 		}
 	}
 }
+
+// TestPublicNames: a field named as a secret one of another type, and the way
+// to it, are written for documents the generator does not see.
+func TestPublicNames(t *testing.T) {
+	t.Parallel()
+	const sdl = `type Sess { token: String } type Badge { token: String sess: Sess } interface Any { token: String } type Kept implements Any { token: String }
+type Deep { badge: Badge, id: ID } type Plain { id: ID } type Query { deep: Deep plain: Plain sess: Sess any: Any }`
+	m, err := front(t, sdl, Config{}, Hook(func(m *Model) error {
+		m.App.Name, m.Secrets.Fields = "acme", []string{"Sess.token", "Kept.token"}
+		return nil
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := m.g.settled.mountFile().source()
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Join(strings.Fields(string(b)), " ")
+	if want := `Public: []string{"Badge.token"}, Leads: map[string]map[string]string{ "Deep": {"badge": "Badge"}, "query": {"deep": "Deep"}, },`; !strings.Contains(text, want) {
+		t.Errorf("mount_gen.go lacks %s\n%s", want, b)
+	}
+}

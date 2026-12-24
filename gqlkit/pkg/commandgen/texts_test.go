@@ -37,14 +37,7 @@ func texts(m *Model) error {
 // for the argument behind it, and names what cannot be guessed.
 func TestWhatTextsSay(t *testing.T) {
 	t.Parallel()
-	schema := filepath.Join(t.TempDir(), "schema.graphql")
-	if err := os.WriteFile(schema, []byte(textsSDL), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	res, err := Build(Config{Schema: []string{schema}, Package: "list", Scalars: map[string]string{"Zip": commandspec.ArgString}, Naming: Naming{Command: func(op *Operation) string { return op.Name }}}, Hook(texts))
-	if err != nil {
-		t.Fatal(err)
-	}
+	res := built(t, textsSDL, "Zip", commandspec.ArgString, texts)
 	var all strings.Builder
 	for _, text := range res.Files {
 		all.Write(text)

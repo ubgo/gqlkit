@@ -162,6 +162,9 @@ func (p *plan) planTypes() error {
 	}
 	for _, c := range g.list.Commands {
 		for _, name := range []string{p.ops[c], p.inputs[c]} {
+			if doc := strings.TrimPrefix(n.owner[name], "the document "); name != "" && doc != "" {
+				n.errs = append(n.errs, fmt.Errorf("m.Document(%q): command %s has %s already; use that one, or give the document another name", doc, c.Name, name))
+			}
 			if name != "" {
 				n.owner[name] = "command " + c.Name
 			}

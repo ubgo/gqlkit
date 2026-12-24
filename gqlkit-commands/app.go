@@ -181,7 +181,7 @@ func (a *App) execute() (err error) {
 	if err != nil {
 		return err
 	}
-	a.root.SetArgs(args)
+	a.root.SetArgs(a.shortsGivenEmpty(args))
 	cmd, err := a.root.ExecuteContextC(a.run.ctx)
 	// cobra quotes the word a command of the app's own does not take, which may
 	// be a pasted secret. Only where it could be a mistyped command is it shown.

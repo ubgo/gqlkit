@@ -344,3 +344,18 @@ func TestSelectKeepsTheRowsOfATable(t *testing.T) {
 		}
 	}
 }
+
+// -u= is an empty value, and "=" only where it is one.
+func TestAShortFlagGivenEmpty(t *testing.T) {
+	t.Parallel()
+	for line, want := range map[string]string{"-u=": "", "-u =": "=", "-u -u=": "-u=", "-ux": "x", "-u=x": "x", "--user=": "", "-u= ": ""} {
+		var got string
+		code, stderr, _ := one(t, line, func(app *commands.App, cmd *cobra.Command) {
+			user := commands.StringFlag(cmd, "user,u", "")
+			app.Run(cmd, func(*commands.Ctx, []string) (err error) { got, _, err = user.Get(); return err })
+		})
+		if code != 0 || got != want {
+			t.Errorf("%s: exit %d, %q, want %q: %s", line, code, got, want, stderr)
+		}
+	}
+}

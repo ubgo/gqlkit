@@ -130,6 +130,7 @@ func (p *plan) settings(f *goFile, describes, llms bool) {
 			f.p("%q: %q,", name, names[name])
 		}
 		f.p("},")
+		p.publicNames(f, names)
 	}
 	if inputs := g.secretInputs(); len(inputs) > 0 {
 		f.p("SecretInputs: []string{%s},", quotedList(inputs))

@@ -1,6 +1,9 @@
 package commands
 
 import (
+	"cmp"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -18,17 +21,18 @@ func (s Settings) secretsOf(document string) ([]SecretField, error) {
 		return nil, err
 	}
 	var out []SecretField
-	var walk func(set ast.SelectionSet, at string, depth int)
-	walk = func(set ast.SelectionSet, at string, depth int) {
+	var walk func(set ast.SelectionSet, on, at string, depth int)
+	walk = func(set ast.SelectionSet, on, at string, depth int) {
 		fields := fieldsOf(doc, set, nil)
 		if depth > maxDepth {
 			return // a fragment that holds itself, which a server refuses
 		}
+		types := fieldTypes(doc, set, on, 0)
 		for _, f := range fields {
 			path := strings.TrimPrefix(at+"."+f.Alias, ".")
 			when, secret := s.Secrets[f.Name]
-			if !secret {
-				walk(f.SelectionSet, path, depth+1)
+			if !secret || slices.Contains(s.Public, types[f]+"."+f.Name) {
+				walk(f.SelectionSet, s.Leads[types[f]][f.Name], path, depth+1)
 				continue
 			}
 			if !standsFor(fields, when) {
@@ -38,9 +42,33 @@ func (s Settings) secretsOf(document string) ([]SecretField, error) {
 		}
 	}
 	for _, op := range doc.Operations {
-		walk(op.SelectionSet, "", 0)
+		walk(op.SelectionSet, string(op.Operation), "", 0)
 	}
 	return out, nil
+}
+
+// fieldTypes is the type each field of a selection stands on, "" where nobody
+// knows it: the selection's own, or that of the fragment around it.
+func fieldTypes(doc *ast.QueryDocument, set ast.SelectionSet, on string, depth int) map[*ast.Field]string {
+	out := map[*ast.Field]string{}
+	inside := func(set ast.SelectionSet, condition string) {
+		if depth < maxDepth {
+			maps.Copy(out, fieldTypes(doc, set, cmp.Or(condition, on), depth+1))
+		}
+	}
+	for _, sel := range set {
+		switch s := sel.(type) {
+		case *ast.Field:
+			out[s] = on
+		case *ast.InlineFragment:
+			inside(s.SelectionSet, s.TypeCondition)
+		case *ast.FragmentSpread:
+			if f := doc.Fragments.ForName(s.Name); f != nil {
+				inside(f.SelectionSet, f.TypeCondition)
+			}
+		}
+	}
+	return out
 }
 
 const maxDepth = 100

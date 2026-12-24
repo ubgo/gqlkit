@@ -78,6 +78,8 @@ func (g *generator) checkArg(c *commandspec.Command, a *commandspec.Arg) []error
 	ways := []setting{file, boolMap, invert}
 	errs := pairs(a, []setting{secret}, []setting{positional, def, file, boolMap, invert, choices})
 	errs = append(errs, pairs(a, ways, ways)...)
+	// A default is sent as it is: a path would go out as the text of the file.
+	errs = append(errs, pairs(a, []setting{file}, []setting{def})...)
 	errs = append(errs, pairs(a, ways, []setting{choices})...)
 	errs = append(errs, pairs(a, []setting{boolMap, invert}, []setting{positional})...) // a file can be a word: import FILE
 	errs = append(errs, pairs(a, []setting{fill, set}, []setting{positional, def, secret})...)
