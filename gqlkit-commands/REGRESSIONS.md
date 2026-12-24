@@ -260,6 +260,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Second blind round, P21: two hooks that gave one setting different values (`m.Set`, `m.Rename`, a flag, a question, a column list) passed, and the last one won, against what `Hook` promises. | `gqlkit/pkg/commandgen` `TestTwoHooksAgree`, over settings of every shape |
 | Second blind round, P3: an object that a page, a `Fill`, `Set` or hook `Default` made brought the defaults of its other fields: `--all` filtered a list by `state: RUNNING`, and one plain request did not. | `gqlkit/pkg/commandgen` `TestDefaultsBesideWhatTheAppMakes`, `TestAWholeObjectNamesItsDefaults`; the matrix, `TestArguments` (place `ind`), `TestSiblings` (`bothd`), `TestAPageSwitchesOn` |
 | Second blind round, P12: `Choices` without the schema's default passed, and the default held where nobody gave the argument. | `gqlkit/pkg/commandgen` `TestChoicesAndTheSchemasDefault`; the matrix, `TestArguments` (Choices) |
+| Second blind round, P8: of two names that are one in Go (`HIGH` and `high`, `userId` and `userID`) the first in the schema had the plain name and the next a number, so a new one before the old took its place and the app's Go read the other, without a word. | `gqlkit/pkg/commandgen` `TestNamesThatAreOneInGo`, `TestCommandsAndTypesThatAreOneInGo`; apps `harbor`, `bits`, `repro` |
 
 ## Bugs replayed by a scenario app
 

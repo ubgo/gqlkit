@@ -30,6 +30,7 @@ Why: the command generator wrote a list that the runner read again on every run,
 - Two hooks that give one setting different values fail, whatever the setting, and so do `m.Set`, `m.Rename`, `m.Select` and `m.Page` called twice with different values in one hook. The last one won, without a word. A later hook may still add to a list or a map, and give an argument its own `Fill` after `FillAll`.
 - A page, a `Fill`, a `Set` or a hook's `Default` that makes an optional object whose other fields have defaults in the schema fails until a hook decides each of those fields. Who hits it: `--all` over `jobs(filter: {page, state = RUNNING})` read the running jobs only, and nobody had asked for a filter.
 - `Choices` that leave out the schema's default fail unless a hook sets a `Default` that is one of them. The default held where nobody gave the argument.
+- Names of the schema that are one name in Go each keep their spelling: `Level_HIGH` and `Level_high`, `UserID_userId` and `UserID_userID`, for enum values, arguments, fields of inputs and answers, types and commands. An app that used the plain name of one of two no longer compiles. The first one had it, so a new one before it changed what the app read.
 
 [Move from v0.1.2 of gqlkit-commands](../docs/commands/upgrading.md) has every step, before and after.
 
