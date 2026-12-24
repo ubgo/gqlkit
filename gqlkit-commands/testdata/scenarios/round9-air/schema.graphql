@@ -1,0 +1,81 @@
+scalar DateTime
+scalar Date
+scalar JSON
+
+enum Genre { NEWS JAZZ ROCK TALK }
+enum Priority { LOW NORMAL HIGH }
+enum EndMode { keep drop }
+
+type User { id: ID! name: String! email: String }
+type Network { id: ID! name: String! }
+type Station { id: ID! slug: String! name: String! city: String }
+type Show { id: ID! title: String! genre: Genre host: User airsAt: DateTime minutes: Int streamKey: String }
+type Episode { id: ID! number: Int! title: String }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type ShowConnection { nodes: [Show!]! pageInfo: PageInfo! totalCount: Int! }
+type EpisodePage { items: [Episode]! total: Int! totalPages: Int warnings: [String!] }
+type Stats { total: Int! peak: Float byGenre: [GenreCount!]! }
+type GenreCount { genre: Genre! count: Int! }
+type Problem { field: String message: String! }
+type ScheduleResult { ok: Boolean! episode: Episode problems: [Problem!] }
+
+input EpisodeFilter { q: String since: DateTime minNumber: Int = 1 ids: [ID!] }
+input Slot { day: Date! start: String! minutes: Int = 30 }
+input ScheduleInput { showId: ID! title: String slot: Slot! priority: Priority = NORMAL tags: [String!] }
+input NewShow { stationId: ID title: String genre: Genre = TALK minutes: Int }
+input ShowPatch { title: String genre: Genre minutes: Int hostId: ID end: EndMode }
+input PurgeOpts { days: Int = 30 dry: Boolean = false }
+input Login { user: String! password: String! note: String }
+
+type Query {
+  "The signed-in user."
+  me: User!
+  "The network of the API key."
+  currentNetwork: Network
+  "A network by id."
+  network(id: ID!): Network
+  "A station by its slug."
+  stationBySlug(networkId: ID!, slug: String!): Station
+  "Stations of a network."
+  stations(networkId: ID, city: String, limit: Int = 20, offset: Int = 0): [Station!]!
+  "Shows of a network or one station."
+  shows(networkId: ID!, stationId: ID, genre: Genre, since: DateTime, first: Int = 10, after: String): ShowConnection!
+  "One show."
+  show(networkId: ID!, id: ID!): Show
+  "Episodes of a station."
+  episodes(stationId: ID, filter: EpisodeFilter, page: Int = 1, perPage: Int = 5): EpisodePage
+  "Listener numbers of a station."
+  listenerStats(stationId: ID!, day: Date, minAge: Int = 18, share: Float, live: Boolean, genres: [Genre!], tags: [String!], ids: [ID!]): Stats
+  "Search shows by text; limit is a price cap."
+  searchShows(text: String!, limit: Int): [Show!]!
+  "Airtime left in a season."
+  quota(networkId: ID, season: String): Int
+  "The last episode, if any."
+  lastEpisode(stationId: ID): Episode
+}
+type Mutation {
+  "Create a show."
+  createShow(networkId: ID!, input: NewShow): Show
+  "Change a show."
+  updateShow(networkId: ID!, id: ID!, patch: ShowPatch!): Show
+  "Delete a show."
+  deleteShow(networkId: ID!, id: ID!, reason: String): Boolean!
+  "Put an episode on air."
+  scheduleEpisode(stationId: ID, input: ScheduleInput!): ScheduleResult
+  "Set the stream key of a station."
+  setStreamKey(stationId: ID!, key: String!): Boolean
+  "Send a playlist file."
+  importPlaylist(stationId: ID, data: String!, options: JSON): Int!
+  "Copy a show from one station to another."
+  copyShow(fromStationId: ID!, toStationId: ID!, id: ID!): Show
+  "Purge old episodes."
+  purgeEpisodes(stationId: ID, opts: PurgeOpts = {days: 0}): Int!
+  "Make me the host."
+  hostShow(networkId: ID!, id: ID!, hostId: ID!): Show
+  "Mute or unmute."
+  setMuted(stationId: ID!, muted: Boolean = true, until: DateTime): Boolean
+  "Sign in to a partner."
+  linkPartner(networkId: ID!, login: Login!): Boolean
+  "Set priorities of many episodes."
+  setPriorities(ids: [ID!]!, priority: Priority! = NORMAL, reason: String): [Episode!]!
+}

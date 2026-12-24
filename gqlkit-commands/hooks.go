@@ -26,8 +26,8 @@ const (
 // reading, its secrets redacted the same way: marked arguments, what
 // ReadSecret read or MarkSecret named, and the secrets of earlier answers;
 // a text or a key that holds one is hidden whole. An after hook runs on the
-// server's answer once its shape was checked: Data may be replaced (fields
-// added, dropped or reshaped) and Errors read. A field it adds under a
+// server's answer once its shape was checked: Data (null where the answer has
+// none) may be replaced (fields added, dropped or reshaped) and Errors read. A field it adds under a
 // secret field's name is masked; a secret it puts under another name shows.
 // Without NeedsSecrets it sees no secret there either: each secret field of
 // Data (List.Secrets), and each text that holds a secret, is a string
@@ -89,8 +89,20 @@ func (inv *invocation) runBeforeHooks(c *call, vars *map[string]any) error {
 	return nil
 }
 
+// noData is what an after hook gets of an answer without data: JSON all the
+// same, so a hook that decodes Data does not fail on every refused request.
+const noData = "null"
+
 // runAfterHooks runs the after hooks on the answer.
 func (inv *invocation) runAfterHooks(c *call, resp *Response) error {
+	if len(bytes.TrimSpace(resp.Data)) == 0 {
+		resp.Data = json.RawMessage(noData)
+		defer func() {
+			if string(resp.Data) == noData {
+				resp.Data = nil
+			}
+		}()
+	}
 	for _, reg := range inv.hooksFor(inv.list.Hooks.After, c.command) {
 		hc := &HookCtx{Phase: PhaseAfter, Command: c.command, Document: c.doc, Variables: copyVars(c.vars), Data: resp.Data, Errors: resp.Errors}
 		answer := hiddenAnswer{given: resp.Data, shown: resp.Data}

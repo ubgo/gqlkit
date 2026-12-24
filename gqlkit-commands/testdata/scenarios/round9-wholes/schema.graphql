@@ -1,0 +1,22 @@
+type Widget { id: ID! name: String }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type Connection { nodes: [Widget!]! pageInfo: PageInfo! }
+
+input Opts { preview: Boolean = false force: Boolean team: ID }
+input In { x: String y: String z: Int = 2 }
+input PageInput { first: Int = 7 after: String }
+
+type Query {
+  me: Widget
+  feed(page: PageInput): Connection!
+}
+
+type Mutation {
+  purge(opts: Opts = { preview: true }): Int
+  move(d: In): Int
+  moveNeeded(d: In!): Int
+  moveSet(d: In = { x: "S" }): Int
+  moveValue(d: In): Int
+  moveGo(d: In): Int
+  drop(id: ID, days: Int): Int
+}

@@ -8,9 +8,7 @@ import (
 // round8BitsProbes are settings generation refuses: each passed, and no run
 // with it could work, or it did not do what it says.
 func round8BitsProbes() []scenProbe {
-	arg := func(note, field, name, fails string, set func(a *commandspec.Arg)) scenProbe {
-		return scenProbe{note: note, fails: fails, opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error { set(m.Field(field).Arg(name)); return nil })}}
-	}
+	arg := argProbe
 	when := func(note, expr, fails string) scenProbe {
 		return scenProbe{note: note, fails: fails, builds: fails == "", opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error {
 			m.Field("act").Confirm = &commandspec.Confirm{When: expr}

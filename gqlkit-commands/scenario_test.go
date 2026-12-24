@@ -159,8 +159,8 @@ type step struct {
 type scenExpect func(r result, log []scenLogged, fill func(string) string) error
 
 // findingRe is the note of a line that replays a finding from round 5 on
-// (F in round 5, H in round 6, I in round 7, J in round 8).
-var findingRe = regexp.MustCompile(`^[FHIJ]\d+`)
+// (F in round 5, H in round 6, I in round 7, J in round 8, K in round 9).
+var findingRe = regexp.MustCompile(`^[FHIJK]\d+`)
 
 // expect adds an expectation.
 func (s step) expect(f scenExpect) step {
@@ -366,6 +366,11 @@ func positionalProbe(note, field, arg string) scenProbe {
 	return scenProbe{note: note, opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error {
 		return m.Edit(field, func(c *commandspec.Command) error { return m.Positional(c, arg) })
 	})}}
+}
+
+// argProbe is a probe that sets something on an argument of field.
+func argProbe(note, field, name, fails string, set func(a *commandspec.Arg)) scenProbe {
+	return scenProbe{note: note, fails: fails, opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error { set(m.Field(field).Arg(name)); return nil })}}
 }
 
 // scenRun is one run's environment, for the app's Go code.
@@ -842,7 +847,7 @@ func sameJSON(a, b string) bool {
 
 // scenarios lists every round's apps.
 func scenarios() []*scenario {
-	return slices.Concat(round1Scenarios(), round2Scenarios(), round3Scenarios(), round4Scenarios(), round5Scenarios(), round6Scenarios(), round7Scenarios(), round8Scenarios())
+	return slices.Concat(round1Scenarios(), round2Scenarios(), round3Scenarios(), round4Scenarios(), round5Scenarios(), round6Scenarios(), round7Scenarios(), round8Scenarios(), round9Scenarios())
 }
 
 // TestScenarios replays every blind round's app (see the top of this file).

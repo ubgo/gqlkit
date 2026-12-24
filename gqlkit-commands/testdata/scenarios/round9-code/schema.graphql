@@ -1,0 +1,35 @@
+scalar BigInt
+scalar DateTime
+scalar JSON
+
+enum State { ON OFF }
+
+type Widget { id: ID! name: String color: String paintedBy: String }
+type Row { id: BigInt! color: String price: Float }
+type User { id: ID! name: String n: Float token: String at: DateTime data: JSON ok: Boolean }
+type PageInfo { hasNextPage: Boolean! endCursor: String }
+type WidgetConnection { nodes: [Widget!]! pageInfo: PageInfo! }
+type UserError { field: [String!] message: String! }
+type ProductPayload { product: Widget userErrors: [UserError!]! }
+
+input Draft { x: String y: Int org: ID }
+
+type Query {
+  me: Widget
+  widget(id: ID!): Widget
+  gadget(id: ID!): Widget
+  gadgets: [Widget!]!
+  one(id: ID!): Widget
+  rows: [Row!]!
+  parts(org: ID!, first: Int, after: String, q: String): WidgetConnection!
+  users(limit: Int, offset: Int): [User!]
+}
+
+type Mutation {
+  drop(id: ID!): Boolean
+  del(id: BigInt!): Int
+  wipe(org: ID!, ids: [ID!]): Int
+  createProduct(title: String): ProductPayload
+  deleteProduct(id: ID!): ProductPayload
+  file(org: ID!, d: Draft, t: DateTime, e: State, ids: [ID!], n: Int): Widget
+}

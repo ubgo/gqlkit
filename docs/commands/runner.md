@@ -469,7 +469,7 @@ A hook sees (`*commands.HookCtx`):
 | `Command` | `widget list`, `lookup` or `resolve <key>`. |
 | `Document` | The document. |
 | `Variables` | A copy, secrets as `[redacted]`, `[redacted:2]`... (real with `NeedsSecrets`). What a before hook leaves is sent, removals and a new map included, the secret wherever its mark stands; one it writes over is refused. |
-| `Data` | After: the answer's `data`; replace it to change the output. A secret is a string `[redacted:1]`..., real again where the hook leaves it; a longer text with one is masked whole without `--show-secrets`. |
+| `Data` | After: the answer's `data` or `null`; replace to change the output. A secret is `[redacted:1]`..., real again where the hook leaves it; a longer text with one is masked whole without `--show-secrets`. |
 | `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. A hook that fails then keeps the API's code; `commands.Exit` does not. |
 
 Hooks see no headers or tokens (the sender's), and run for every page and lookup, not in a dry run.

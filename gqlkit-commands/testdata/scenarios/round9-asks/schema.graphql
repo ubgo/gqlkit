@@ -1,0 +1,31 @@
+scalar Long
+
+enum Color { RED DARK_RED }
+enum Mode { MERGE REPLACE SKIP }
+
+type O { id: ID! name: String }
+
+input I { org: ID force: Boolean = false n: Int = 5 }
+input In { title: String note: String pin: String }
+input Opt { limit: Int title: String shade: Color }
+input Whole { apply: Boolean = true mode: Mode = MERGE z: Int }
+input Scope { org: ID wide: Boolean = true }
+input Tune { name: String scope: Scope = { wide: false } n: Int = 1 }
+
+type Query {
+  me: O
+  by(slug: String!): O
+}
+
+type Mutation {
+  rm(id: ID!, i: I, n: Int = 3, on: Boolean = true): Boolean
+  purge(id: ID!, n: Int = 3, on: Boolean = true, org: ID): Boolean
+  keep(id: ID!, password: String!, body: String, tags: [String!], in: In, n: Int = 7, on: Boolean, ref: String): Int
+  wipe(id: ID, n: Int, big: Long, note: String, color: Color, opt: Opt): String
+  planFree(apply: Boolean, mode: Mode): O
+  planSet(apply: Boolean = true, mode: Mode = REPLACE): O
+  planNeeds(apply: Boolean!, mode: Mode!): O
+  planWhole(o: Whole = { apply: false, mode: REPLACE }): O
+  tune(in: Tune = { name: "d", n: 5 }): O
+  tuneBare(in: Tune): O
+}
