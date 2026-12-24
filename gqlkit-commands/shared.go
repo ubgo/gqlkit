@@ -107,6 +107,9 @@ type runCache struct {
 	values   map[string]resolvedValue
 	asked    map[string]bool // values the app was asked for and has not: once
 	resolved map[string]any
+	// used are the values a lookup was asked with or an argument filled with,
+	// and lacked those that left a lookup out: nothing was found for them.
+	used, lacked map[string]bool
 	// answers caches lookup answers by document and variables, so values
 	// whose fallbacks share one query send it once per run.
 	answers map[string]any
@@ -116,7 +119,7 @@ type runCache struct {
 }
 
 func newRunCache() *runCache {
-	return &runCache{values: map[string]resolvedValue{}, asked: map[string]bool{}, resolved: map[string]any{}, answers: map[string]any{}, standIns: map[string]bool{}}
+	return &runCache{values: map[string]resolvedValue{}, asked: map[string]bool{}, resolved: map[string]any{}, used: map[string]bool{}, lacked: map[string]bool{}, answers: map[string]any{}, standIns: map[string]bool{}}
 }
 
 // kept is m's entry for key, under the cache's lock.

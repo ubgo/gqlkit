@@ -39,6 +39,7 @@ func round8BitsProbes() []scenProbe {
 		{note: "J66: a placeholder that may be two things", fails: "note", opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error {
 			m.Values["note"] = &commandspec.Value{Default: commandspec.Ptr("n")}
 			m.Field("deleteUser").Values = []string{"note"}
+			m.Field("deleteUser").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap} // whose code may read it
 			m.Field("deleteUser").Confirm.Message = "Delete {note}?"
 			return nil
 		})}},

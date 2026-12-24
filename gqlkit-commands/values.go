@@ -150,13 +150,19 @@ func (sc *valueScope) fallbackValue(name string, f *commandspec.Fallback) (resol
 	if err := checkLookupDocument("the Fallback of the value", name, f.Query); err != nil {
 		return resolvedValue{}, err
 	}
+	vars, picks, err := sc.fallbackInput(name, f)
+	if err != nil {
+		return resolvedValue{}, err
+	}
 	if sc.g.dryRun {
-		sc.cache.list(dryLookup{Fallback: name, Document: sc.shownDocument(f.Query, nil)})
+		if err := sc.listLookup(dryLookup{Fallback: name}, f.Query, vars); err != nil {
+			return resolvedValue{}, err
+		}
 		rv := resolvedValue{v: sc.standIn("fallback:" + name), source: ValueFromFallback, set: true, pending: true}
 		sc.cache.keepValue(name+sc.with(name), rv)
 		return rv, nil
 	}
-	s, ok, err := sc.runFallback(f)
+	s, ok, err := sc.runFallback(f, vars, picks)
 	if err != nil || !ok {
 		return resolvedValue{}, err
 	}
@@ -237,8 +243,7 @@ func textOf(x any) string {
 	return fmt.Sprint(x)
 }
 
-// valueVars is every value already resolved, for $vars in jq and
-// {placeholders} in messages.
+// valueVars is every value already resolved, for {placeholders} in messages.
 func (sc *valueScope) valueVars() map[string]any {
 	out := map[string]any{}
 	for name := range sc.list.Values {
@@ -251,22 +256,12 @@ func (sc *valueScope) valueVars() map[string]any {
 
 // runFallback runs a value's lookup query; ok is false unless pick yields
 // exactly one value.
-func (sc *valueScope) runFallback(fb *commandspec.Fallback) (string, bool, error) {
-	vars, err := sc.docVars(fb.Query, nil)
-	if err != nil {
-		return "", false, err
-	}
+func (sc *valueScope) runFallback(fb *commandspec.Fallback, vars, picks map[string]any) (string, bool, error) {
 	data, err := sc.lookup(fb.Query, vars)
 	if err != nil {
 		return "", false, err
 	}
-	known := sc.valueVars()
-	for name := range sc.list.Values {
-		if _, ok := known[name]; !ok {
-			known[name] = nil // a value that is not set is null, not an unknown variable
-		}
-	}
-	x, ok, err := jqx.One(fb.Pick, data, known)
+	x, ok, err := jqx.One(fb.Pick, data, picks)
 	if err != nil || !ok {
 		return "", false, err
 	}
@@ -278,11 +273,10 @@ func (sc *valueScope) runFallback(fb *commandspec.Fallback) (string, bool, error
 // variables: values whose fallbacks share a query (the key's workspace,
 // project and environment from one currentAccessKey) cost one request.
 func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
-	vb, err := json.Marshal(vars)
+	key, err := lookupKey(doc, vars)
 	if err != nil {
 		return nil, err
 	}
-	key := doc + "\x00" + string(vb)
 	unlock, err := inv.busy.lock(inv.ctx, waitKey{kind: waitDocument, name: key})
 	if err != nil {
 		return nil, err
@@ -298,6 +292,28 @@ func (inv *invocation) lookup(doc string, vars map[string]any) (any, error) {
 	data := output.Plain(ans.data)
 	keep(inv.cache, inv.cache.answers, key, data)
 	return data, nil
+}
+
+// lookupKey is what a lookup's answer is kept by.
+func lookupKey(doc string, vars map[string]any) (string, error) {
+	vb, err := json.Marshal(nonNil(vars))
+	return doc + "\x00" + string(vb), err
+}
+
+// listLookup lists a lookup a dry run does not send, once for each document
+// and variables, as a real run sends it (lookup). l says what it is for.
+func (inv *invocation) listLookup(l dryLookup, doc string, vars map[string]any) error {
+	key, err := lookupKey(doc, vars)
+	if err != nil {
+		return err
+	}
+	if _, listed := kept(inv.cache, inv.cache.answers, key); listed {
+		return nil
+	}
+	keep(inv.cache, inv.cache.answers, key, any(true))
+	l.Document, l.Variables = inv.shownDocument(doc, nil), inv.shownRaw(doc, nonNil(vars))
+	inv.cache.list(l)
+	return nil
 }
 
 // decodeJSON reads JSON with every whole number exact: encoding/json makes
@@ -339,7 +355,9 @@ func Query(ctx context.Context, document string, vars map[string]any) (json.RawM
 		return nil, err
 	}
 	if q.sc.g.dryRun {
-		q.sc.cache.list(dryLookup{Value: q.value, Document: q.sc.shownDocument(document, nil), Variables: q.sc.shownRaw(document, nonNil(vars))})
+		if err := q.sc.listLookup(dryLookup{Value: q.value}, document, vars); err != nil {
+			return nil, err
+		}
 		return nil, ErrDryRun
 	}
 	data, err := q.sc.lookup(document, nonNil(vars))

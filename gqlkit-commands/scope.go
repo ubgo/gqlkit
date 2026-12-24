@@ -3,15 +3,12 @@ package commands
 import (
 	"encoding/json"
 	"maps"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
-	"github.com/vektah/gqlparser/v2/ast"
-	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // What a person (or a Ctx.Call) gives for an argument that a value fills is
@@ -155,7 +152,7 @@ func (g *gathered) fromBase(inv *invocation, c *commandspec.Command, a *commands
 // lookedUpAnew reports whether a Ctx.Call variable gives a value that
 // argument a's lookup reads, and another one than the base had.
 func (g *gathered) lookedUpAnew(inv *invocation, c *commandspec.Command, a *commandspec.Arg) bool {
-	for name := range inv.values().reach(inv.argReads(a), func(string) bool { return true }) {
+	for name := range inv.values().reach(inv.argReads(a)) {
 		for _, o := range filledBy(c, name) {
 			if _, same := baseValue(g.base, g.preset, c, o); same {
 				continue // not the call's
@@ -223,13 +220,13 @@ func (sc *valueScope) with(name string) string {
 	if len(sc.given) == 0 || v == nil || v.Fallback == nil {
 		return ""
 	}
-	return sc.withRead(documentReads(v.Fallback.Query, v.Fallback.Pick))
+	return sc.withRead(sc.list.FallbackReads(name))
 }
 
 // withRead is with of a lookup that reads names.
 func (sc *valueScope) withRead(names []string) string {
 	read := map[string]string{}
-	for name := range sc.reach(names, func(string) bool { return true }) {
+	for name := range sc.reach(names) {
 		if rv, ok := sc.given[name]; ok {
 			read[name] = rv.v
 		}
@@ -241,47 +238,21 @@ func (sc *valueScope) withRead(names []string) string {
 	return "\x00" + string(b)
 }
 
-// reach is names with the values their fallbacks read in turn, but for a
-// given one's, and only through those that follow says are looked up.
-func (sc *valueScope) reach(names []string, follow func(name string) bool) map[string]bool {
+// reach is names with the values their fallbacks may read in turn, but for a
+// given one's.
+func (sc *valueScope) reach(names []string) map[string]bool {
 	out := map[string]bool{}
 	for open := slices.Clone(names); len(open) > 0; open = open[1:] {
 		name := open[0]
-		v := sc.list.Values[name]
-		if v == nil || out[name] {
+		if sc.list.Values[name] == nil || out[name] {
 			continue
 		}
 		out[name] = true
-		if _, given := sc.given[name]; !given && v.Fallback != nil && follow(name) {
-			open = append(open, documentReads(v.Fallback.Query, v.Fallback.Pick)...)
+		if _, given := sc.given[name]; !given {
+			open = append(open, sc.list.FallbackReads(name)...)
 		}
 	}
 	return out
-}
-
-// jqVariable is a variable in a jq expression.
-var jqVariable = regexp.MustCompile(`\$([A-Za-z_]\w*)`)
-
-// documentReads are the names a lookup may read a value by: its document's
-// variables, needed or not, and those of its pick.
-func documentReads(doc, pick string) []string {
-	var names []string
-	if q, err := parser.ParseQuery(&ast.Source{Input: doc}); err == nil {
-		for _, op := range q.Operations {
-			for _, vd := range op.VariableDefinitions {
-				names = append(names, vd.Variable)
-			}
-		}
-	}
-	for _, m := range jqVariable.FindAllStringSubmatch(pick, -1) {
-		names = append(names, m[1])
-	}
-	return names
-}
-
-// lookupReads are the names a list lookup may read a value by.
-func lookupReads(r *commandspec.Resolve) []string {
-	return append(slices.Clone(r.Uses), documentReads(r.Query, r.Pick)...)
 }
 
 // argReads are the names that filling argument a from its source may read,
@@ -290,13 +261,10 @@ func (inv *invocation) argReads(a *commandspec.Arg) []string {
 	if a.Source == nil {
 		return nil
 	}
-	if b := inv.list.Arguments[a.Source.Resolve]; b != nil && b.Resolve != nil {
-		return lookupReads(b.Resolve)
+	if a.Source.Value != "" {
+		return inv.list.FallbackReads(a.Source.Value)
 	}
-	if v := inv.list.Values[a.Source.Value]; v != nil && v.Fallback != nil {
-		return documentReads(v.Fallback.Query, v.Fallback.Pick)
-	}
-	return nil
+	return inv.list.SourceReads(a)
 }
 
 // refuseSplit refuses a call where a lookup reads a value that fills two
@@ -304,18 +272,13 @@ func (inv *invocation) argReads(a *commandspec.Arg) []string {
 // lookup cannot know which is meant. open are the arguments to look up.
 func (sc *valueScope) refuseSplit(g *gathered, c *commandspec.Command, open []*commandspec.Arg) error {
 	for _, a := range open {
-		read := sc.forArg(a).reach(sc.argReads(a), func(name string) bool {
-			rv, _, err := sc.findValue(name, false)
-			return err == nil && !rv.set
-		})
-		if a.Source.Value != "" {
-			if own, _, err := sc.forArg(a).findValue(a.Source.Value, false); err != nil || own.set {
-				continue // at hand: its fallback is not sent
-			}
+		read, err := sc.readsOf(a, true)
+		if err != nil {
+			return err
 		}
 		for _, name := range slices.Sorted(maps.Keys(read)) {
 			one, given := sc.given[name]
-			if !given {
+			if !given || name == a.Source.Value {
 				continue
 			}
 			for _, o := range filledBy(c, name) {

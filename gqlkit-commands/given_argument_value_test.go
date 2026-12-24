@@ -202,12 +202,13 @@ func TestAGivenArgumentIsItsValue(t *testing.T) {
 					lookups := []string{"envOf", "proj"}
 					if dry {
 						want["env"], want["projectId"] = "$fallback:env", "$resolved:projectId"
-						lookups = []string{"envOf{}", `proj{"env":"$fallback:env","project":"main","ws":"` + ws + `"}`}
+						lookups = []string{`envOf{"ws":"` + ws + `"}`, `proj{"env":"$fallback:env","project":"main","ws":"` + ws + `"}`}
 					}
 					if ws == "W1" {
 						lookups = slices.Insert(lookups, 0, "key")
 						if dry {
 							want["ws"], lookups[0] = "$fallback:ws", "key{}"
+							lookups[1] = strings.Replace(lookups[1], "W1", "$fallback:ws", 1)
 							lookups[2] = strings.Replace(lookups[2], "W1", "$fallback:ws", 1)
 						}
 					}

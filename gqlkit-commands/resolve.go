@@ -22,7 +22,7 @@ func (sc *valueScope) resolve(key string) (any, error) {
 	if err := checkLookupDocument("the lookup", key, r.Query); err != nil {
 		return nil, err
 	}
-	with := sc.withRead(lookupReads(r))
+	with := sc.withRead(sc.list.SourceReads(&commandspec.Arg{Source: &commandspec.ArgSource{Resolve: key}}))
 	if r.Cache != commandspec.CacheNone || sc.g.dryRun {
 		unlock, err := sc.busy.lock(sc.ctx, waitKey{waitResolver, key, with})
 		if err != nil {
@@ -39,9 +39,10 @@ func (sc *valueScope) resolve(key string) (any, error) {
 		if err != nil {
 			return nil, err
 		}
+		sc.uses(u)
 		uses[u] = rv.v
 	}
-	vars, err := sc.docVars(r.Query, r.Uses)
+	vars, err := sc.docVars(r.Query, r.Uses, "")
 	if err != nil {
 		return nil, err
 	}
@@ -84,9 +85,11 @@ func checkLookupDocument(what specText, name, doc string) error {
 	return nil
 }
 
-// docVars returns the variables a document declares, filled from the
-// resolved values of the same name; uses are values that must be set.
-func (sc *valueScope) docVars(doc string, uses []string) (map[string]any, error) {
+// docVars returns the variables a document declares, filled from the values
+// of the same name: uses, and those it cannot run without, must be set; the
+// others are as the plan has them (optionalValue). from is the value the
+// document is the fallback of, "" for a list lookup.
+func (sc *valueScope) docVars(doc string, uses []string, from string) (map[string]any, error) {
 	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil {
 		return nil, internal("a lookup's document does not parse")
@@ -94,17 +97,22 @@ func (sc *valueScope) docVars(doc string, uses []string) (map[string]any, error)
 	vars := map[string]any{}
 	for _, op := range q.Operations {
 		for _, vd := range op.VariableDefinitions {
-			if _, isValue := sc.list.Values[vd.Variable]; !isValue {
+			name := vd.Variable
+			if _, isValue := sc.list.Values[name]; !isValue {
 				continue
 			}
-			rv, err := sc.value(vd.Variable, needed(vd) || slices.Contains(uses, vd.Variable))
+			var rv resolvedValue
+			if needed(vd) || slices.Contains(uses, name) {
+				rv, err = sc.value(name, true)
+			} else {
+				rv, err = sc.optionalValue(name, from)
+			}
+			if err == nil && rv.set {
+				sc.uses(name)
+				vars[name], err = sc.admitLookupVar(vd, rv)
+			}
 			if err != nil {
 				return nil, err
-			}
-			if rv.set {
-				if vars[vd.Variable], err = sc.admitLookupVar(vd, rv); err != nil {
-					return nil, err
-				}
 			}
 		}
 	}
