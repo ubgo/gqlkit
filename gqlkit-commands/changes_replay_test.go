@@ -302,6 +302,7 @@ func TestEveryChangeOfATableIsTold(t *testing.T) {
 	}
 	format := func(f commandspec.Format) func(m *commandgen.Model, from string) {
 		return func(m *commandgen.Model, _ string) {
+			f := f // each parallel shape changes its own
 			f.Kind = commandspec.FormatTable
 			m.Output.Formats = map[string]*commandspec.Format{"own": &f}
 		}
