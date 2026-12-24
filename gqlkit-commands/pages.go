@@ -231,7 +231,8 @@ func wrongPage(path, kind string) error {
 //
 // What vars hold at the size and position arguments is the page size and
 // where the run starts.
-func Pages[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V, p Pager, req PageRequest) error {
+func Pages[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V, p Pager, req PageRequest) (err error) {
+	defer func() { err = c.changed(op.Kind, true, err) }()
 	limit, limited, err := req.Limit.Get()
 	if err != nil {
 		return err

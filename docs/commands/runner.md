@@ -249,7 +249,7 @@ func todoStats(c *commands.Ctx, in cmdlist.TodoStatsInput) error {
 ```
 <!-- /ds:block hash=48885b -->
 
-- Return the error of `Do` as it is. It has the exit code already, and an answer with data and errors is an error too (exit 11), with the data beside it. A dropped error of a change still ends the run, unless you looked at it with `errors.As` ("not found is fine") or a later change succeeded ("create, else update").
+- Return the error of `Do` as it is. It has the exit code already, and an answer with data and errors is an error too (exit 11), with the data beside it. A dropped error of a change or of `next` still ends the run, unless you looked at it with `errors.As` ("not found is fine") or a later one succeeded ("create, else update").
 - On `--dry-run` `Do` prints the request and returns `commands.ErrDryRun`; returned, that is exit 0. A handler that wants to show later requests too checks for it with `errors.Is` and goes on.
 - An answer that lacks a field the schema says is there is an error, not an empty value. Under `--select` that holds for the fields the paging reads.
 

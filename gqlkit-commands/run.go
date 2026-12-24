@@ -26,7 +26,7 @@ type run struct {
 	declined atomic.Pointer[error]
 	// missed is why a lookup of the running fill failed.
 	missed atomic.Pointer[error]
-	// lastChange is the last mutation of the app's Go, if it failed.
+	// lastChange is what failed in the app's Go and was not made up for.
 	lastChange atomic.Pointer[failedChange]
 
 	// asking keeps one question, and one reader of stdin, at a time.

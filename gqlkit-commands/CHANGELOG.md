@@ -35,7 +35,7 @@ Why: the runner read a command list at run time and settled there what its setti
 - `describe --json` has another shape: `describe --json COMMAND` gives a list of one under `commands` and not `command`, `exitCodes` is a list of `{exit, name, codes}`, the runner's flags are `runnerFlags`, words are objects, and `values`, `custom` and a flag's `except` are gone. [Every key](../docs/commands/upgrading.md#what-people-and-scripts-notice).
 
 - After `Ctx.Confirm` without a yes no change is sent, and `Do` gives that error back. An app that asks an optional question first and goes on without its yes sends nothing; ask what the change itself needs last.
-- A command in Go that drops the error of a change ends with it (exit 0 before). One the app looks at with `errors.As`, or that is followed by a change that succeeds, does not count.
+- A command in Go that drops the error of a change ends with it (exit 0 before), and so does a wrapper that drops the error of `next`, of a query or a refused `--jq` too. One the app looks at with `errors.As`, or that a later change makes up for (after a query, any later request), does not count.
 - `App.Execute` runs an App once; a second call is refused, since the flags of the first, a `--yes` too, were still set. Mount one for each run.
 - `Request.Sensitive` is true for every request whose answer may hold a secret field, masked or not. It was true for the commands a hook calls `Sensitive` alone.
 - `Secret.IsZero` is gone: `omitzero` read an empty secret as none.

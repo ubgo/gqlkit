@@ -216,6 +216,112 @@ func TestRegressionWrapperDropsAnError(t *testing.T) {
 	}
 }
 
+// A wrapper that drops the error of next ends with it, whatever failed; one that
+// deals with it goes on.
+func TestRegressionWrapperDropsNext(t *testing.T) {
+	t.Parallel()
+	type thing struct {
+		ID string `json:"id"`
+	}
+	op := func(field, kind string) *commands.Operation[noVars, thing] {
+		return &commands.Operation[noVars, thing]{Command: field, Field: field, Kind: kind, Document: kind + " { " + field + " { id } }", Selection: "id", Samples: []string{`{"id":"x"}`}}
+	}
+	do := func(field, kind string) func(*commands.Ctx) error {
+		return func(c *commands.Ctx) error {
+			_, err := commands.Do(c, op(field, kind), noVars{})
+			return err
+		}
+	}
+	const query, change = commands.KindQuery, commands.KindMutation
+	otherQuery, otherChange := do("asks", query), do("changes", change)
+	drop := func(_ *commands.Ctx, next func() error) error {
+		_ = next()
+		return nil
+	}
+	after := func(f func(*commands.Ctx) error) func(*commands.Ctx, func() error) error {
+		return func(c *commands.Ctx, next func() error) error {
+			if next() != nil {
+				return f(c)
+			}
+			return nil
+		}
+	}
+	for _, tc := range []struct {
+		name, kind, args string
+		down             bool
+		wrapper          func(c *commands.Ctx, next func() error) error
+		code             int
+	}{
+		{"a change", change, "", true, drop, commands.ExitUnavailable},
+		{"a query", query, "", true, drop, commands.ExitUnavailable},
+		{"a filter refused before a change", change, "--jq .nope", false, drop, commands.ExitUsage},
+		{"a filter refused before a query", query, "--jq .nope", false, drop, commands.ExitUsage},
+		{"a filter refused, and work after", change, "--jq .nope", false, after(otherQuery), commands.ExitUsage},
+		{"a filter that fits no answer", change, "--jq .id.x", false, drop, commands.ExitUsage},
+		{"a filter that fails on the answer", query, "--jq .id|error", false, drop, commands.ExitUsage},
+		{"a dry run", change, "--dry-run", false, drop, 0},
+		{"a good change", change, "", false, drop, 0},
+		{"a good query", query, "", false, drop, 0},
+		{"another error on purpose", change, "", true, after(func(*commands.Ctx) error { return &commands.Error{Code: "mine", Message: "mine", Exit: 70} }), 70},
+		{"looked at", change, "", true, func(_ *commands.Ctx, next func() error) error {
+			if e := (*commands.Error)(nil); errors.As(next(), &e) {
+				return nil
+			}
+			return errors.New("no error")
+		}, 0},
+		{"looked at, a filter", change, "--jq .nope", false, func(_ *commands.Ctx, next func() error) error {
+			if e := (*commands.Error)(nil); errors.As(next(), &e) && e.Exit == commands.ExitUsage {
+				return nil
+			}
+			return errors.New("no error")
+		}, 0},
+		{"a query for a failed query", query, "", true, after(otherQuery), 0},
+		{"a change for a failed query", query, "", true, after(otherChange), 0},
+		{"a query after a failed change", change, "", true, after(otherQuery), commands.ExitUnavailable},
+		{"a change for a failed change", change, "", true, after(otherChange), 0},
+		{"next for a failed change", change, "", false, func(c *commands.Ctx, next func() error) error {
+			_ = do("broken", change)(c)
+			return next()
+		}, 0},
+		{"a good query after a failed change", query, "", false, func(c *commands.Ctx, next func() error) error {
+			_ = do("broken", change)(c)
+			return next()
+		}, commands.ExitUnavailable},
+	} {
+		var out, errs strings.Builder
+		app, err := commands.New(&cobra.Command{Use: "acme"}, commands.Settings{Name: "acme"}, commands.Options{
+			Stdout: &out, Stderr: &errs, Terminal: &commands.Terminal{},
+			Send: func(_ context.Context, _ *cobra.Command, req commands.Request) (*commands.Response, error) {
+				if tc.down && req.Operation == "x" || req.Operation == "broken" {
+					return nil, errors.New("the server is down")
+				}
+				return &commands.Response{Status: 200, Data: json.RawMessage(`{"` + req.Operation + `":{"id":"1"}}`)}, nil
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := &cobra.Command{Use: "x", Args: commands.Words(0)}
+		out1 := app.Output(cmd, commands.OutputSpec{Formats: []commands.Format{commands.JSON}})
+		app.DryRun(cmd)
+		x := op("x", tc.kind)
+		app.Run(cmd, func(c *commands.Ctx, _ []string) error {
+			return commands.Wrap(c, 0, func(c *commands.Ctx, _ int, next func() error) error { return tc.wrapper(c, next) }, func() error {
+				if err := commands.Fits(c, x); err != nil {
+					return err
+				}
+				return commands.Run(c, out1, x, noVars{})
+			})
+		})
+		if err := app.Add(cmd); err != nil {
+			t.Fatal(err)
+		}
+		if code := app.Execute(append([]string{"x"}, strings.Fields(tc.args)...)); code != tc.code || code != 0 && errs.Len() == 0 {
+			t.Errorf("%s: exit %d, want %d: %s%s", tc.name, code, tc.code, out.String(), errs.String())
+		}
+	}
+}
+
 // "No value" from a function whose own lookup failed is no answer.
 func TestRegressionFillAfterAFailedLookup(t *testing.T) {
 	t.Parallel()
