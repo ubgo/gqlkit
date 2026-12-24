@@ -2,7 +2,6 @@
 package jqx
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -88,12 +87,10 @@ func Check(ctx context.Context, expr string) (wrong error) {
 		switch x := x.(type) {
 		case gojq.FuncDef:
 			own[x.Name] = true
-		case gojq.Try:
-			return false // it may fail
-		case gojq.Term:
-			return !slices.ContainsFunc(x.SuffixList, func(s *gojq.Suffix) bool { return s.Optional })
+		case gojq.Term: // in try and before ? it may fail
+			return x.Try == nil && !slices.ContainsFunc(x.SuffixList, func(s *gojq.Suffix) bool { return s.Optional })
 		case gojq.Func:
-			if wrong == nil && len(x.Args) > 0 && !own[x.Name] && !slices.ContainsFunc(x.Args, reads) {
+			if wrong == nil && len(x.Args) > 0 && !own[x.Name] && !slices.ContainsFunc(x.Args, func(a *gojq.Query) bool { return !written.MatchString(a.String()) }) {
 				wrong = failsAlways(ctx, x.String())
 			}
 		}
@@ -102,18 +99,9 @@ func Check(ctx context.Context, expr string) (wrong error) {
 	return wrong
 }
 
-var literals = []gojq.TermType{gojq.TermTypeNull, gojq.TermTypeTrue, gojq.TermTypeFalse, gojq.TermTypeNumber, gojq.TermTypeUnary, gojq.TermTypeString, gojq.TermTypeArray, gojq.TermTypeQuery}
-
-// reads is whether an argument is more than words written out: it reads the
-// input or a variable, or calls a function.
-func reads(arg *gojq.Query) (more bool) {
-	each(reflect.ValueOf(arg), func(x any) bool {
-		t, is := x.(gojq.Term)
-		more = more || is && !slices.Contains(literals, t.Type)
-		return !more
-	})
-	return more
-}
+// written is an argument that is all written out: it reads nothing and calls no
+// function.
+var written = regexp.MustCompile(`^(?:null|true|false|-?\d[\d.eE+-]*|"(?:[^"\\]|\\[^(])*"|[\[\],\s])+$`)
 
 // failsAlways is why a call fails over a value of every kind, nil when it works
 // for one, raises an error of its own or never ends.
@@ -138,11 +126,16 @@ func failsAlways(ctx context.Context, call string) error {
 	return fmt.Errorf("%s: %s", call, why)
 }
 
-// What gojq says of a call and of an operator, around the values it quotes.
-var (
-	ofCall = regexp.MustCompile(`(?s)^([@\w]+)(\(.*)? cannot be applied to(?:: (null|boolean|number|string|array|object)\b)?`)
-	ofTwo  = regexp.MustCompile(`(?s)^(cannot \w+:? \w+)(?: \(.*)? (and|by:) (null|boolean|number|string|array|object)\b`)
-)
+// quoted are the errors of gojq with the values they quote, and what stays.
+var quoted = []struct {
+	at *regexp.Regexp
+	as string
+}{
+	{regexp.MustCompile(`(?s)^([@\w]+)\(.* cannot be applied to: (null|boolean|number|string|array|object)\b.*$`), "$1 cannot be applied to: $2 with this argument"},
+	{regexp.MustCompile(`(?s)^([@\w]+)(\(.*)? cannot be applied to .*$`), "$1 cannot be applied to this value"},
+	{regexp.MustCompile(`(?s)^(cannot \w+:? \w+)(?: \(.*)? (and|by:) (null|boolean|number|string|array|object)\b.*$`), "$1 $2 $3"},
+	{regexp.MustCompile(`(?s)^(expected "start" and "end"[^(]*|[^"(]*?):? ["(].*$`), "$1"},
+}
 
 // reason is why an expression failed, without the value of the answer that
 // gojq quotes: it may be long, or cut in the middle of a secret.
@@ -152,21 +145,10 @@ func reason(err error) error {
 		return errRaised
 	}
 	text := err.Error()
-	if m := ofCall.FindStringSubmatch(text); m != nil {
-		text = m[1] + " cannot be applied to " + cmp.Or(m[3], "this value")
-		if m[2] != "" {
-			text += " with this argument"
-		}
-		return errors.New(text)
+	for _, q := range quoted {
+		text = q.at.ReplaceAllString(text, q.as)
 	}
-	if m := ofTwo.FindStringSubmatch(text); m != nil {
-		return errors.New(strings.Join(m[1:], " "))
-	}
-	text, _, _ = strings.Cut(text, " (")
-	if !strings.HasPrefix(text, "expected ") { // "start" and "end" are gojq's own words
-		text, _, _ = strings.Cut(text, ` "`)
-	}
-	return errors.New(strings.TrimSuffix(text, ":"))
+	return errors.New(text)
 }
 
 // compiled holds the expressions compiled so far: a table runs each column's

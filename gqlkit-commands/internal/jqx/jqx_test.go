@@ -57,8 +57,8 @@ func TestReasonIsWhole(t *testing.T) {
 	t.Parallel()
 	v := map[string]any{"s": "sentinel (1) and number (2", "n": 1, "z": 0, "p": "sentinel(", "l": []any{"sentinel"}}
 	for expr, want := range map[string]string{
-		`.s | tonumber`: "tonumber cannot be applied to this value", `.s | keys`: "keys cannot be applied to string", `.n as $n | .s | splits($n)`: "match cannot be applied to string with this argument", `.n | test("a")`: "test cannot be applied to number with this argument",
-		`.p as $p | .n | startswith($p)`: "startswith cannot be applied to number with this argument", `.p as $p | .s | test($p)`: "invalid regular expression", `.s - .n`: "cannot subtract: string and number", `.n / .z`: "cannot divide number by: number", `null - .s`: "cannot subtract: null and string",
+		`.s | tonumber`: "tonumber cannot be applied to this value", `.s | keys`: "keys cannot be applied to: string", `.n as $n | .s | splits($n)`: "match cannot be applied to: string with this argument", `.n | test("a")`: "test cannot be applied to: number with this argument",
+		`.p as $p | .n | startswith($p)`: "startswith cannot be applied to: number with this argument", `.p as $p | .s | test($p)`: "invalid regular expression", `.s - .n`: "cannot subtract: string and number", `.n / .z`: "cannot divide number by: number", `null - .s`: "cannot subtract: null and string",
 		`.l | .[{}]`: `expected "start" and "end" for slicing but got: object`, `.s.x`: "expected an object but got: string", `.s[]`: "cannot iterate over: string", `[[.s]] | @csv`: "@csv cannot format an array including: array",
 	} {
 		if _, err := Run(t.Context(), expr, v); err == nil || err.Error() != want {
