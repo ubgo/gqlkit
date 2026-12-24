@@ -268,7 +268,7 @@ func docExits() []docExit {
 			{"output.md", "With none, or none a named format's columns read, it is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "order", "get", "o1", "--id", "o2"), claims: []docClaim{
-			{"generator.md", "the word or the flag, not both: "}, {"hooks.md", "both at once is "},
+			{"generator.md", "word or flag, not both: "}, {"hooks.md", "both at once is "},
 		}},
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(nil, "product", "create", "--price-cents", "5"), claims: []docClaim{
 			{"generator.md", "| non-null with no default | Missing: "}, {"values.md", "| the schema's default (not sent) | missing and required: "},

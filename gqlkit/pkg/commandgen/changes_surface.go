@@ -42,6 +42,7 @@ func factsOf(l *commandspec.List, c *commandspec.Command, a *commandspec.Arg) fl
 		arg: a.Name, of: a.Var, field: a.Field, typ: a.Type, reads: readKind(a.Kind, a.Type), enum: a.Kind == commandspec.ArgEnum, values: a.Choices,
 		object: a.Kind == commandspec.ArgObject || l.Inputs[commandspec.NamedType(a.Type)] != nil,
 		splits: a.PlainList() && l.Flags.Lists.Comma == commandspec.CommaAll,
+		json:   a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject, noEmpty: needsID(a.Type) && (a.Required || a.List || a.Field != ""),
 	}
 	switch when := commandspec.RequiredWhen(l, a); {
 	case commandspec.AlwaysNeeded(l, a):

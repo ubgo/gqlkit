@@ -113,30 +113,7 @@ func (g *generator) finish() error {
 	commandspec.FillList(l)
 	l.AppFlags = flagSettings(g.cfg)
 	for _, c := range l.Commands {
-		if c.Name = strings.Join(strings.Fields(c.Name), " "); c.Name == "" {
-			return fmt.Errorf("a command of %s has no name", describeCmd(c))
-		}
-		if err := g.settleArgs(c); err != nil {
-			return err
-		}
-		g.takeValues(c)
-		slices.Sort(c.Values)
-		c.Values = slices.Compact(c.Values)
-		if err := g.pagedArgs(c); err != nil {
-			return err
-		}
-		lastListTakesTheRest(c)
-		g.secretObjects(c)
-		dropSentNeeds(c)
-		wholeDocs(c)
-		for _, a := range c.Args {
-			flagFromMapping(a)
-			if err := g.settleDefault(a); err != nil {
-				return fmt.Errorf("command %s: argument %s: Default %w", c.Name, a.Name, err)
-			}
-		}
-		g.limitColumns(c)
-		if err := g.checkFlags(c); err != nil {
+		if err := g.settleCommand(c); err != nil {
 			return err
 		}
 	}
@@ -173,6 +150,35 @@ func (g *generator) finish() error {
 	}
 	sort.SliceStable(l.Commands, func(i, j int) bool { return l.Commands[i].Name < l.Commands[j].Name })
 	return nil
+}
+
+// settleCommand settles one command after the hooks, all but its name's
+// clashes: its arguments, paging, defaults, columns and flags.
+func (g *generator) settleCommand(c *commandspec.Command) error {
+	if c.Name = strings.Join(strings.Fields(c.Name), " "); c.Name == "" {
+		return fmt.Errorf("a command of %s has no name", describeCmd(c))
+	}
+	if err := g.settleArgs(c); err != nil {
+		return err
+	}
+	g.takeValues(c)
+	slices.Sort(c.Values)
+	c.Values = slices.Compact(c.Values)
+	if err := g.pagedArgs(c); err != nil {
+		return err
+	}
+	lastListTakesTheRest(c)
+	g.secretObjects(c)
+	dropSentNeeds(c)
+	wholeDocs(c)
+	for _, a := range c.Args {
+		flagFromMapping(a)
+		if err := g.settleDefault(a); err != nil {
+			return fmt.Errorf("command %s: argument %s: Default %w", c.Name, a.Name, err)
+		}
+	}
+	g.limitColumns(c)
+	return g.checkFlags(c)
 }
 
 // flagFromMapping makes the flag of an argument with an Invert or a Bool
