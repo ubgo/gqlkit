@@ -14,7 +14,7 @@ func (a *App) describeCommand() *cobra.Command {
 	var llms, compact bool
 	cmd := &cobra.Command{
 		Use: "describe [COMMAND]", Short: "Describe the commands for programs and agents",
-		Args: AnyWords(),
+		Args: AnyWords(), ValidArgsFunction: a.completeCommand,
 	}
 	cmd.Flags().BoolVar(&compact, "json", false, "compact JSON")
 	if a.set.Llms != nil {
@@ -88,4 +88,24 @@ func (a *App) described(words []string) (any, error) {
 	}
 	all.Set("commands", list)
 	return all, nil
+}
+
+// completeCommand offers the shell the next word of the described commands
+// under the words given.
+func (a *App) completeCommand(_ *cobra.Command, words []string, _ string) (out []cobra.Completion, _ cobra.ShellCompDirective) {
+	v, _ := a.described(words)
+	all, _ := v.(*output.Object)
+	if all == nil {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	list, _ := all.Values["commands"].([]any)
+	for _, c := range list {
+		one, _ := c.(*output.Object)
+		name, _ := one.Values["name"].(string)
+		if path := strings.Fields(name); len(path) > len(words) { // an alias is one word too
+			out = append(out, path[len(words)])
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out), cobra.ShellCompDirectiveNoFileComp
 }

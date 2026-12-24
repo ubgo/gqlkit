@@ -126,6 +126,7 @@ func userRolesCommand(app *commands.App, code Code) *cobra.Command {
 		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
+	cmd.ValidArgsFunction = commands.CompleteWords(loginFlag, rolesFlag)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
 		var vars UserRolesVars
 		loginValue, given, err := loginFlag.Word(words, 0)

@@ -259,6 +259,7 @@ func relabelCommand(app *commands.App, code Code) *cobra.Command {
 		Terminal: "table",
 	})
 	app.DryRun(cmd)
+	cmd.ValidArgsFunction = commands.CompleteWords(carrierFlag, idsFlag)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
 		var vars RelabelVars
 		idsValue, given, err := idsFlag.Word(words, 1)
