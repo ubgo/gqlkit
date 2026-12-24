@@ -57,18 +57,26 @@ func TestNullAnswers(t *testing.T) {
 	type item struct {
 		ID string `json:"id"`
 	}
+	type odd struct {
+		J json.RawMessage `json:"j"`
+	}
 	const null = `{"x":null}`
+	if code, _, errs, _ := oneCommand(t, plain(&commands.Operation[noVars, odd]{}), "x", `{"x":{"j":null}}`); code != commands.ExitAPIError || !strings.Contains(errs, "data.j is null") {
+		t.Errorf("a needed field of any JSON: exit %d: %s", code, errs)
+	}
 	for name, c := range map[string]struct {
 		build func(app *commands.App) *cobra.Command
 		code  int
 		out   string
 	}{
-		"an object":       {plain(&commands.Operation[noVars, item]{Nullable: true}), commands.ExitNotFound, ""},
-		"a list":          {plain(&commands.Operation[noVars, []item]{NullList: true}), 0, "null\n"},
-		"a text":          {plain(&commands.Operation[noVars, *string]{}), 0, "null\n"},
-		"a list, needed":  {plain(&commands.Operation[noVars, []item]{}), commands.ExitAPIError, ""},
-		"a text, needed":  {plain(&commands.Operation[noVars, string]{}), commands.ExitAPIError, ""},
-		"an object, that": {plain(&commands.Operation[noVars, item]{}), commands.ExitAPIError, ""},
+		"an object":        {plain(&commands.Operation[noVars, item]{Nullable: true}), commands.ExitNotFound, ""},
+		"a list":           {plain(&commands.Operation[noVars, []item]{NullAnswer: true}), 0, "null\n"},
+		"any JSON":         {plain(&commands.Operation[noVars, json.RawMessage]{NullAnswer: true}), 0, "null\n"},
+		"any JSON, needed": {plain(&commands.Operation[noVars, json.RawMessage]{}), commands.ExitAPIError, ""},
+		"a text":           {plain(&commands.Operation[noVars, *string]{}), 0, "null\n"},
+		"a list, needed":   {plain(&commands.Operation[noVars, []item]{}), commands.ExitAPIError, ""},
+		"a text, needed":   {plain(&commands.Operation[noVars, string]{}), commands.ExitAPIError, ""},
+		"an object, that":  {plain(&commands.Operation[noVars, item]{}), commands.ExitAPIError, ""},
 	} {
 		if code, out, errs, _ := oneCommand(t, c.build, "x", null); code != c.code || out != c.out {
 			t.Errorf("%s: exit %d, printed %q, want %d and %q: %s", name, code, out, c.code, c.out, errs)

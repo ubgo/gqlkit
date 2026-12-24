@@ -42,8 +42,8 @@ func (p *plan) operation(f *goFile, c *commandspec.Command) {
 	if p.nullable(c) {
 		f.p("Nullable: true,")
 	}
-	if p.nullList(c) {
-		f.p("NullList: true,")
+	if p.nullAnswer(c) {
+		f.p("NullAnswer: true,")
 	}
 	secretFields(f, g.secretPaths(g.rootOf(c)))
 	var shows []string

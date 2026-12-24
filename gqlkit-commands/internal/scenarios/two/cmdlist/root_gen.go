@@ -10,9 +10,9 @@ import (
 // BulkOp is the request of `two bulk`.
 var BulkOp = &commands.Operation[BulkVars, []BulkRow]{
 	Command: "bulk", Field: "bulk", Kind: commands.KindMutation,
-	Document:  "mutation($ids: [ID!]!, $name: String!) { bulk(ids: $ids, name: $name) { id name n big f at parts { sku qty } tags } }",
-	Selection: "id name n big f at parts { sku qty } tags",
-	NullList:  true,
+	Document:   "mutation($ids: [ID!]!, $name: String!) { bulk(ids: $ids, name: $name) { id name n big f at parts { sku qty } tags } }",
+	Selection:  "id name n big f at parts { sku qty } tags",
+	NullAnswer: true,
 }
 
 func bulkCommand(app *commands.App, _ Code) *cobra.Command {
@@ -394,9 +394,9 @@ func defObjCommand(app *commands.App, _ Code) *cobra.Command {
 // FiltOp is the request of `two filt`.
 var FiltOp = &commands.Operation[FiltVars, []FiltRow]{
 	Command: "filt", Field: "filt", Kind: commands.KindQuery,
-	Document:  "query($filter: Filter) { filt(filter: $filter) { id name n big f at parts { sku qty } tags } }",
-	Selection: "id name n big f at parts { sku qty } tags",
-	NullList:  true,
+	Document:   "query($filter: Filter) { filt(filter: $filter) { id name n big f at parts { sku qty } tags } }",
+	Selection:  "id name n big f at parts { sku qty } tags",
+	NullAnswer: true,
 }
 
 func filtCommand(app *commands.App, _ Code) *cobra.Command {
@@ -486,8 +486,8 @@ func filtCommand(app *commands.App, _ Code) *cobra.Command {
 // IDListOp is the request of `two id-list`.
 var IDListOp = &commands.Operation[IDListVars, []commands.ID]{
 	Command: "id-list", Field: "idList", Kind: commands.KindQuery,
-	Document: "query { idList }",
-	NullList: true,
+	Document:   "query { idList }",
+	NullAnswer: true,
 }
 
 func idListCommand(app *commands.App, _ Code) *cobra.Command {
@@ -728,9 +728,9 @@ func pageOnlyCommand(app *commands.App, _ Code) *cobra.Command {
 // SearchOp is the request of `two search`.
 var SearchOp = &commands.Operation[SearchVars, []SearchRow]{
 	Command: "search", Field: "search", Kind: commands.KindQuery,
-	Document:  "query($term: String!, $filter: Filter, $ids: [ID!]) { search(term: $term, filter: $filter, ids: $ids) { id name n big f at parts { sku qty } tags } }",
-	Selection: "id name n big f at parts { sku qty } tags",
-	NullList:  true,
+	Document:   "query($term: String!, $filter: Filter, $ids: [ID!]) { search(term: $term, filter: $filter, ids: $ids) { id name n big f at parts { sku qty } tags } }",
+	Selection:  "id name n big f at parts { sku qty } tags",
+	NullAnswer: true,
 }
 
 func searchCommand(app *commands.App, _ Code) *cobra.Command {
@@ -921,9 +921,9 @@ func tCommand(app *commands.App, _ Code) *cobra.Command {
 // TsOp is the request of `two ts`.
 var TsOp = &commands.Operation[TsVars, []TsRow]{
 	Command: "ts", Field: "ts", Kind: commands.KindQuery,
-	Document:  "query { ts { id name n big f at parts { sku qty } tags } }",
-	Selection: "id name n big f at parts { sku qty } tags",
-	NullList:  true,
+	Document:   "query { ts { id name n big f at parts { sku qty } tags } }",
+	Selection:  "id name n big f at parts { sku qty } tags",
+	NullAnswer: true,
 }
 
 func tsCommand(app *commands.App, _ Code) *cobra.Command {

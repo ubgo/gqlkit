@@ -111,7 +111,7 @@ with 21 other shapes of the secrets: the same exit, no secret
 + (server mode redirect)
   exit 8
   stderr:
-  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10 (the change was sent and may have run)","exit":8}
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: stopped after 10 redirects (the change was sent and may have run)","exit":8}
   request 1 variables: {"email":"a@x.c","pin":"«IN»"}
   request 2 variables: {"email":"a@x.c","pin":"«IN»"}
   request 3 variables: {"email":"a@x.c","pin":"«IN»"}
@@ -220,7 +220,7 @@ with 21 other shapes of the secrets: the same exit, no secret
 + (server mode redirect)
   exit 8
   stderr:
-  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10 (the change was sent and may have run)","exit":8}
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: stopped after 10 redirects (the change was sent and may have run)","exit":8}
   request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
   request 2 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
   request 3 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
@@ -328,7 +328,7 @@ with 21 other shapes of the secrets: the same exit, no secret
 + (server mode redirect)
   exit 8
   stderr:
-  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10 (the change was sent and may have run)","exit":8}
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: stopped after 10 redirects (the change was sent and may have run)","exit":8}
   request 1 variables: {"e":"a@x.c","p":"«IN»"}
   request 2 variables: {"e":"a@x.c","p":"«IN»"}
   request 3 variables: {"e":"a@x.c","p":"«IN»"}
@@ -436,7 +436,7 @@ with 21 other shapes of the secrets: the same exit, no secret
 + (server mode redirect)
   exit 8
   stderr:
-  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10 (the change was sent and may have run)","exit":8}
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: stopped after 10 redirects (the change was sent and may have run)","exit":8}
   request 1 variables: {"email":"a@x.c","pin":"«IN»"}
   request 2 variables: {"email":"a@x.c","pin":"«IN»"}
   request 3 variables: {"email":"a@x.c","pin":"«IN»"}
@@ -545,7 +545,7 @@ with 21 other shapes of the secrets: the same exit, no secret
 + (server mode redirect)
   exit 8
   stderr:
-  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10 (the change was sent and may have run)","exit":8}
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: stopped after 10 redirects (the change was sent and may have run)","exit":8}
   request 1 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
   request 2 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
   request 3 variables: {"input":{"auth":{"pin":"«IN»","tls":{"privateKey":"«IN»"},"user":"bob"},"headers":[],"name":"n","url":"http://u"}}
@@ -654,7 +654,7 @@ with 21 other shapes of the secrets: the same exit, no secret
 + (server mode redirect)
   exit 8
   stderr:
-  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: 10","exit":8}
+  | {"code":"unavailable","message":"«closed» answered 302 with a redirect too many: stopped after 10 redirects","exit":8}
   request 1 variables: {"deployKey":"«IN»"}
   request 2 variables: {"deployKey":"«IN»"}
   request 3 variables: {"deployKey":"«IN»"}
