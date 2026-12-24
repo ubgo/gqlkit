@@ -28,7 +28,7 @@ func steps() []h.Step {
 		// which makes it "update on conflict".
 		h.Ln("I1: a list whose default is [] is not required", upsert).Exits(0).Sends(`"on_conflict":{"constraint":"users_email_key"}`),
 		h.Ln("I1: nor said to be", "users insert --help").Exits(0).Shows("--on-conflict-update-columns").Never("--on-conflict-update-columns stringArray   (required"),
-		h.Ln("I1: nor described so", "describe --json users insert").Exits(0).Shows(`{"flag":"on-conflict-update-columns","arg":"on_conflict.update_columns"`, `"type":"[users_update_column!]","kind":"enum","list":true`, `"choices":["email","name","balance"],"default":[]`),
+		h.Ln("I1: nor described so", "describe --json users insert").Exits(0).Shows(`{"flag":"on-conflict-update-columns","arg":"on_conflict.update_columns"`, `"type":"[users_update_column!]!","kind":"enum"`, `"repeat":true,"choices":["email","name","balance"],"default":[]`),
 		h.Ln("I6: a mistake is found before the lookup", "invoices update 7 --set-total x").Exits(2).Sends().Says("--set-total is not a number"),
 		h.Ln("I6: a missing word too", "invoices update --set-total 1").Exits(2).Sends().Says("NUMBER"),
 		h.Ln("I6: a right call looks up", "invoices update 7 --set-total 1").Exits(0).Sends("null", `{"_set":{"total":1},"pk_columns":{"number":7,"tenant_id":1}}`),

@@ -104,9 +104,9 @@ func shipmentCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	inputParcelsFlag := commands.JSONListFlag(cmd, "input-parcels", "(required) a ParcelInput or a list of them (must hold label, items): JSON, @file or - for stdin (repeat it)")
 	inputCarriersFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "input-carriers", "of FASTCO|SLOWCO|AIRCO|SEACO (repeat it, or split at commas)", CarrierFastco, CarrierSlowco, CarrierAirco, CarrierSeaco))
 	inputHazardsFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "input-hazards", "of NONE|FLAMMABLE|FRAGILE (repeat it, or split at commas)", HazardNone, HazardFlammable, HazardFragile))
-	inputGridFlag := commands.JSONFlag(cmd, "input-grid", "the whole list as JSON, @file or - for stdin; each value int")
-	inputSerialsFlag := commands.JSONFlag(cmd, "input-serials", "the whole list as JSON, @file or - for stdin; each value string")
-	inputAPIKeyFlag := commands.SecretFlag(cmd, "input-api-key", "").NotAsked()
+	inputGridFlag := commands.JSONFlag(cmd, "input-grid", "the whole list as JSON, @file or - for stdin")
+	inputSerialsFlag := commands.JSONFlag(cmd, "input-serials", "the whole list as JSON, @file or - for stdin")
+	inputAPIKeyFlag := commands.SecretFlag(cmd, "input-api-key", "")
 	inputNotesFlag := commands.JSONFlag(cmd, "input-notes", "JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,

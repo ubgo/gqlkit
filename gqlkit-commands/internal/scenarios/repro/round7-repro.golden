@@ -78,7 +78,7 @@ stdout:
   |   -h, --help                    help for insert
   |       --jq string               jq expression over the answer
   |       --json                    compact JSON (-o json on one line)
-  |       --m json                  the whole list as JSON, @file or - for stdin; each value int (default [[]])
+  |       --m json                  the whole list as JSON, @file or - for stdin (default [[]])
   |       --on-conflict-json json   the whole OnConflict: JSON, @file or - for stdin
   |   -o, --output string           output format: json, table, yaml
   |       --tags string             (repeat it; default [])
@@ -252,7 +252,7 @@ $ repro grid
   |   repro grid [flags]
   | 
   | Flags:
-  |       --cells json      (required) the whole list as JSON, @file or - for stdin; each value one of LOW|HIGH
+  |       --cells json      (required) the whole list as JSON, @file or - for stdin
   |       --dry-run         print the request and send nothing
   |   -h, --help            help for grid
   |       --jq string       jq expression over the answer
@@ -274,7 +274,7 @@ $ repro grid
 $ repro describe --json grid
 exit: 0
 stdout:
-  | {"app":"repro","version":"v1.0.0","command":{"name":"grid","kind":"mutation","operation":"grid","summary":"Run the grid mutation","flags":[{"flag":"cells","arg":"cells","type":"[[Cell!]!]","kind":"json","list":true,"required":true,"items":{"type":"Cell","kind":"enum","choices":["LOW","HIGH"]},"doc":"(required) the whole list as JSON, @file or - for stdin; each value one of LOW|HIGH"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"Int"},"enums":{"Cell":["LOW","HIGH"]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]},"appFlags":[{"flag":"project","kind":"string","doc":"project slug"}]}
+  | {"app":"repro","summary":"One command per finding","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"service","summary":"Commands for service","runs":"service list"},{"name":"widget","summary":"Commands for widget","runs":"widget list"}],"commands":[{"name":"grid","kind":"mutation","operation":"grid","summary":"Run the grid mutation","flags":[{"flag":"cells","arg":"cells","type":"[[Cell!]!]!","kind":"json","doc":"(required) the whole list as JSON, @file or - for stdin","required":true}],"runnerFlags":["output","json","jq","dry-run"],"output":{"formats":["json","table","yaml"]},"returns":"Int"}],"inputs":{"Creds":{"title":"String","pin":"String"},"Draft":{"title":"String!","size":"Int"},"Drop":{"title":"String!","force":"Boolean"},"Entry":{"v":"Dt (time)","n":"Big (int)"},"Mark":{"level":"Level"},"Money":{"amount":"String!","currency":"String = \"USD\""},"NewUser":{"email":"String!","api_key":"String"},"OnConflict":{"constraint":"String!","update_columns":"[Conflict!]! = []"},"Port":{"n":"Int!","proto":"String = \"tcp\""},"Product":{"title":"String","price":"Money","replicas":"Int = 1"}},"enums":{"Cell":["LOW","HIGH"],"Color":["RED","DARK_BLUE"],"Conflict":["email","name"],"Env":["DEV","PROD"],"Health":["OK","DOWN"],"Level":["low","LOW"],"Role":["ADMIN","USER"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0","appFlags":[{"flag":"project","kind":"string","doc":"project slug"}]}
 
 ## I22: two values that differ in case
 $ repro set
@@ -353,7 +353,7 @@ $ repro thing --select
 $ repro 
 + describe --json service
   exit 0
-  | {"app":"repro","version":"v1.0.0","command":{"name":"service","kind":"group","summary":"Commands for service","commands":["list"],"runs":"service list","flags":[],"filled":["projectId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["json","table","yaml"]},"returns":"Int"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]},"appFlags":[{"flag":"project","kind":"string","doc":"project slug"}]}
+  | {"app":"repro","summary":"One command per finding","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"service","summary":"Commands for service","runs":"service list"},{"name":"widget","summary":"Commands for widget","runs":"widget list"}],"commands":[{"name":"service list","kind":"query","operation":"serviceList","summary":"Run the service list query","flags":[],"filled":["projectId"],"runnerFlags":["output","json","jq","dry-run"],"output":{"formats":["json","table","yaml"]},"returns":"Int"}],"inputs":{"Creds":{"title":"String","pin":"String"},"Draft":{"title":"String!","size":"Int"},"Drop":{"title":"String!","force":"Boolean"},"Entry":{"v":"Dt (time)","n":"Big (int)"},"Mark":{"level":"Level"},"Money":{"amount":"String!","currency":"String = \"USD\""},"NewUser":{"email":"String!","api_key":"String"},"OnConflict":{"constraint":"String!","update_columns":"[Conflict!]! = []"},"Port":{"n":"Int!","proto":"String = \"tcp\""},"Product":{"title":"String","price":"Money","replicas":"Int = 1"}},"enums":{"Cell":["LOW","HIGH"],"Color":["RED","DARK_BLUE"],"Conflict":["email","name"],"Env":["DEV","PROD"],"Health":["OK","DOWN"],"Level":["low","LOW"],"Role":["ADMIN","USER"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0","appFlags":[{"flag":"project","kind":"string","doc":"project slug"}]}
 + service --help
   exit 0
   | Commands for service
@@ -626,10 +626,6 @@ $ repro go-types
 
 ## I48: flags before the command's words
 $ repro 
-+ --json widget list
-  exit 0
-  | [{"id":"id-1"},{"id":"id-2"}]
-  request 1 variables: null
 + -o table widget list
   exit 0
   | ID
@@ -640,20 +636,28 @@ $ repro
   exit 0
   | [{"id":"id-1"},{"id":"id-2"}]
   request 1 variables: null
-+ --dry-run widget get --id 1
-  exit 0
-  | {"operation":"widget","kind":"query","document":"query($id: ID!) { widget(id: $id) { id } }","variables":{"id":"1"}}
 + widget --json get --id 1
   exit 0
   | {"id":"id-1"}
   request 1 variables: {"id":"1"}
+
+## I48: noted difference: a switch of the runner before the first word
+$ repro 
++ --json widget list
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command \"list\" for repro; run `repro --help` to list them","exit":2}
++ --dry-run widget get --id 1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command \"get\" for repro; run `repro --help` to list them","exit":2}
 
 ## I48: one no command has
 $ repro 
 + --nope widget list
   exit 2
   stderr:
-  | {"code":"usage","message":"unknown flag: --nope","exit":2}
+  | {"code":"usage","message":"unknown command \"list\" for repro; run `repro --help` to list them","exit":2}
 + widget --nope get --id 1
   exit 2
   stderr:

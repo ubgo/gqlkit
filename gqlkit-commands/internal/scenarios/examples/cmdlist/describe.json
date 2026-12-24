@@ -1,41 +1,52 @@
 {
   "app": "acme",
   "summary": "Todos and users of the mock API",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--json",
+      "key": "json",
+      "flag": "json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --yes",
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
       "doc": "answer yes to confirmations"
     },
     {
-      "flag": "--dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -61,34 +72,19 @@
         {
           "flag": "message-stdin",
           "arg": "message",
-          "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
-          "requiredWithoutTerminal": true,
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) the message, read from stdin",
           "secret": true,
-          "doc": "(required) the message, read from stdin"
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -109,35 +105,23 @@
           "flag": "message",
           "arg": "message",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "code",
           "arg": "code",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -154,25 +138,11 @@
       "summary": "Run the ping query",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -189,39 +159,29 @@
       "summary": "Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.",
       "doc": "Echoes the named HTTP request header (case-insensitive), or null when the\nrequest did not send it. requestHeader(name: \"Authorization\") shows the\nauth header a client sent.",
       "positional": [
-        "name"
+        {
+          "word": "NAME",
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "name",
           "arg": "name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word NAME or this flag)",
-          "positional": 1
+          "doc": "(required: the word NAME or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -237,47 +197,31 @@
       "operation": "search",
       "summary": "List search results",
       "positional": [
-        "term"
+        {
+          "word": "TERM",
+          "flag": "term",
+          "arg": "term",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "term",
           "arg": "term",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word TERM or this flag)",
-          "positional": 1
+          "doc": "(required: the word TERM or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -295,25 +239,11 @@
       "summary": "Run the server info query",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -329,49 +259,43 @@
       "operation": "sum",
       "summary": "Run the sum query",
       "positional": [
-        "a",
-        "b"
+        {
+          "word": "A",
+          "flag": "a",
+          "arg": "a",
+          "type": "Int!",
+          "required": true
+        },
+        {
+          "word": "B",
+          "flag": "b",
+          "arg": "b",
+          "type": "Int!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "a",
           "arg": "a",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "required": true,
-          "doc": "(required: the word A or this flag)",
-          "positional": 1
+          "doc": "(required: the word A or this flag)"
         },
         {
           "flag": "b",
           "arg": "b",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "required": true,
-          "doc": "(required: the word B or this flag)",
-          "positional": 2
+          "doc": "(required: the word B or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -388,28 +312,11 @@
       "summary": "Complete all todos",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Mark every todo done?",
@@ -433,70 +340,50 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "NewTodo",
+          "type": "NewTodo!",
           "kind": "object",
           "doc": "the whole NewTodo: JSON, @file or - for stdin"
         },
         {
           "flag": "text",
           "arg": "input.text",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "user-id",
           "arg": "input.userId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "priority",
           "arg": "input.priority",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "tags",
           "arg": "input.tags",
           "type": "[String!]",
           "kind": "string",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
-          "doc": "(repeat it, or split at commas)"
+          "doc": "(repeat it, or split at commas)",
+          "repeat": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -504,30 +391,12 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "TEXT",
-            "path": ".text"
-          },
-          {
-            "title": "DONE",
-            "path": ".done"
-          },
-          {
-            "title": "PRIORITY",
-            "path": ".priority"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          },
-          {
-            "title": "METADATA",
-            "path": ".metadata"
-          }
+          "ID",
+          "TEXT",
+          "DONE",
+          "PRIORITY",
+          "CREATED",
+          "METADATA"
         ]
       },
       "returns": "Todo!"
@@ -538,42 +407,29 @@
       "operation": "deleteTodo",
       "summary": "Delete a todo",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Delete todo {id}?",
@@ -594,47 +450,31 @@
       "operation": "todo",
       "summary": "Get a todo",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -642,30 +482,12 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "TEXT",
-            "path": ".text"
-          },
-          {
-            "title": "DONE",
-            "path": ".done"
-          },
-          {
-            "title": "PRIORITY",
-            "path": ".priority"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          },
-          {
-            "title": "METADATA",
-            "path": ".metadata"
-          }
+          "ID",
+          "TEXT",
+          "DONE",
+          "PRIORITY",
+          "CREATED",
+          "METADATA"
         ]
       },
       "returns": "Todo"
@@ -687,31 +509,33 @@
           "flag": "text-contains",
           "arg": "filter.textContains",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "open",
           "arg": "filter.done",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--open=false",
+          "doc": "only todos not done. sends the opposite of filter.done",
           "sends": {
             "true": false,
             "false": true
-          },
-          "doc": "only todos not done. sends the opposite of filter.done"
+          }
         },
         {
           "flag": "min-priority",
           "arg": "filter.minPriority",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "has-tag",
           "arg": "filter.hasTag",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "pagination-json",
@@ -721,58 +545,24 @@
           "doc": "the whole PaginationInput: JSON, @file or - for stdin"
         },
         {
-          "flag": "limit",
-          "arg": "pagination.limit",
-          "type": "Int",
-          "kind": "int",
-          "default": 10,
-          "doc": "the first N items, following the pages"
-        },
-        {
           "flag": "offset",
           "arg": "pagination.offset",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "default": 0,
-          "doc": "start here (default 0)"
+          "doc": "start here (default 0)",
+          "default": 0
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -781,33 +571,15 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "TEXT",
-            "path": ".text"
-          },
-          {
-            "title": "DONE",
-            "path": ".done"
-          },
-          {
-            "title": "PRIORITY",
-            "path": ".priority"
-          },
-          {
-            "title": "USER",
-            "path": ".user.name"
-          }
+          "ID",
+          "TEXT",
+          "DONE",
+          "PRIORITY",
+          "USER"
         ]
       },
       "paging": {
         "style": "offset",
-        "limit": "pagination.limit",
-        "offset": "pagination.offset",
-        "items": ".",
         "pageSize": 100,
         "maxItems": 10000
       },
@@ -830,26 +602,29 @@
           "flag": "text-contains",
           "arg": "filter.textContains",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "done",
           "arg": "filter.done",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--done=false"
+          "doc": ""
         },
         {
           "flag": "min-priority",
           "arg": "filter.minPriority",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "has-tag",
           "arg": "filter.hasTag",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "pagination-json",
@@ -861,48 +636,28 @@
         {
           "flag": "limit",
           "arg": "pagination.limit",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "default": 10,
-          "doc": "(default 10)"
+          "doc": "(default 10)",
+          "default": 10
         },
         {
           "flag": "offset",
           "arg": "pagination.offset",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "default": 0,
-          "doc": "(default 0)"
+          "doc": "(default 0)",
+          "default": 0
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -910,30 +665,12 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "TEXT",
-            "path": ".text"
-          },
-          {
-            "title": "DONE",
-            "path": ".done"
-          },
-          {
-            "title": "PRIORITY",
-            "path": ".priority"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          },
-          {
-            "title": "METADATA",
-            "path": ".metadata"
-          }
+          "ID",
+          "TEXT",
+          "DONE",
+          "PRIORITY",
+          "CREATED",
+          "METADATA"
         ]
       },
       "returns": "TodoConnection!"
@@ -941,9 +678,6 @@
     {
       "name": "todo stats",
       "kind": "custom",
-      "custom": {
-        "mode": "add"
-      },
       "summary": "Count open and done todos",
       "flags": [
         {
@@ -953,29 +687,12 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -990,22 +707,26 @@
       "operation": "updateTodo",
       "summary": "Update a todo",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         },
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "UpdateTodoInput",
+          "type": "UpdateTodoInput!",
           "kind": "object",
           "doc": "the whole UpdateTodoInput: JSON, @file or - for stdin"
         },
@@ -1014,60 +735,40 @@
           "arg": "input.text",
           "type": "String",
           "kind": "string",
-          "file": true,
-          "doc": "the new text, read from a file. a file, or - for stdin"
+          "doc": "the new text, read from a file. a file, or - for stdin",
+          "file": true
         },
         {
           "flag": "done",
           "arg": "input.done",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--done=false"
+          "doc": ""
         },
         {
           "flag": "priority",
           "arg": "input.priority",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "tags",
           "arg": "input.tags",
           "type": "[String!]",
           "kind": "string",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
-          "doc": "(repeat it, or split at commas)"
+          "doc": "(repeat it, or split at commas)",
+          "repeat": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1075,30 +776,12 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "TEXT",
-            "path": ".text"
-          },
-          {
-            "title": "DONE",
-            "path": ".done"
-          },
-          {
-            "title": "PRIORITY",
-            "path": ".priority"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          },
-          {
-            "title": "METADATA",
-            "path": ".metadata"
-          }
+          "ID",
+          "TEXT",
+          "DONE",
+          "PRIORITY",
+          "CREATED",
+          "METADATA"
         ]
       },
       "returns": "Todo"
@@ -1109,47 +792,31 @@
       "operation": "user",
       "summary": "Get a user",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1157,22 +824,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          }
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE"
         ]
       },
       "returns": "User"
@@ -1184,33 +839,13 @@
       "summary": "List users",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1219,22 +854,10 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          }
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE"
         ]
       },
       "returns": "[User!]!"
@@ -1249,65 +872,47 @@
           "flag": "id",
           "arg": "id",
           "type": "ID",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "name",
           "short": "n",
           "arg": "name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "email",
           "arg": "email",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "role",
           "arg": "role",
           "type": "Role",
           "kind": "enum",
+          "doc": "one of ADMIN|USER|GUEST (default GUEST)",
           "choices": [
             "ADMIN",
             "USER",
             "GUEST"
           ],
-          "default": "GUEST",
-          "doc": "one of ADMIN|USER|GUEST (default GUEST)"
+          "default": "GUEST"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1315,22 +920,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          }
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE"
         ]
       },
       "returns": "User!"
@@ -1367,28 +960,71 @@
       "GUEST"
     ]
   },
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "70": "wrong_endpoint",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 70,
+      "name": "wrong_endpoint"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

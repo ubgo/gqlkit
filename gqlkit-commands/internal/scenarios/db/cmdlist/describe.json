@@ -1,45 +1,57 @@
 {
   "app": "db",
   "summary": "Rows of the billing database",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--json",
+      "key": "json",
+      "flag": "json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --yes",
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
       "doc": "answer yes to confirmations"
     },
     {
-      "flag": "--dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--show-secrets",
+      "key": "show-secrets",
+      "flag": "show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -75,7 +87,7 @@
         {
           "flag": "where-json",
           "arg": "where",
-          "type": "events_bool_exp",
+          "type": "events_bool_exp!",
           "kind": "object",
           "doc": "the whole events_bool_exp: JSON, @file or - for stdin"
         },
@@ -95,41 +107,17 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
       "confirm": {
         "message": "Delete every row where {where}?",
-        "asks": "sometimes",
-        "if": "ManyEvents"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -138,10 +126,7 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "AFFECTED ROWS",
-            "path": ".affected_rows"
-          }
+          "AFFECTED ROWS"
         ]
       },
       "returns": "events_mutation_response"
@@ -152,47 +137,31 @@
       "operation": "events_by_pk",
       "summary": "Get an events by pk",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "bigint!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "bigint",
+          "type": "bigint!",
           "kind": "int",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -200,22 +169,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "KIND",
-            "path": ".kind"
-          },
-          {
-            "title": "PAYLOAD",
-            "path": ".payload"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          }
+          "ID",
+          "KIND",
+          "PAYLOAD",
+          "AT"
         ]
       },
       "returns": "events"
@@ -229,7 +186,7 @@
         {
           "flag": "object-json",
           "arg": "object",
-          "type": "events_insert_input",
+          "type": "events_insert_input!",
           "kind": "object",
           "doc": "the whole events_insert_input: JSON, @file or - for stdin"
         },
@@ -237,7 +194,8 @@
           "flag": "object-kind",
           "arg": "object.kind",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "object-payload",
@@ -248,33 +206,13 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -282,22 +220,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "KIND",
-            "path": ".kind"
-          },
-          {
-            "title": "PAYLOAD",
-            "path": ".payload"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          }
+          "ID",
+          "KIND",
+          "PAYLOAD",
+          "AT"
         ]
       },
       "returns": "events"
@@ -334,22 +260,13 @@
           "arg": "order_by",
           "type": "[events_order_by!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
+          "doc": "an events_order_by or a list of them: JSON, @file or - for stdin (repeat it; default [{\"id\":\"desc\"}])",
+          "repeat": true,
           "default": [
             {
               "id": "desc"
             }
-          ],
-          "doc": "an events_order_by or a list of them: JSON, @file or - for stdin (repeat it; default [{\"id\":\"desc\"}])"
-        },
-        {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "default": 20,
-          "doc": "the first N items, following the pages"
+          ]
         },
         {
           "flag": "offset",
@@ -360,41 +277,15 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -403,31 +294,16 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "KIND",
-            "path": ".kind"
-          },
-          {
-            "title": "PAYLOAD",
-            "path": ".payload"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          }
+          "ID",
+          "KIND",
+          "PAYLOAD",
+          "AT"
         ]
       },
       "paging": {
         "style": "offset",
-        "limit": "limit",
-        "offset": "offset",
-        "items": ".",
-        "max": 1000,
         "pageSize": 100,
+        "max": 1000,
         "maxItems": 10000
       },
       "returns": "[events!]!"
@@ -438,65 +314,43 @@
       "operation": "delete_invoices_by_pk",
       "summary": "Delete an invoices by pk",
       "positional": [
-        "number"
+        {
+          "word": "NUMBER",
+          "flag": "number",
+          "arg": "number",
+          "type": "Int!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "tenant",
           "short": "t",
           "arg": "tenant_id",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
           "doc": "tenant number (from the app when left out)"
         },
         {
           "flag": "number",
           "arg": "number",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "required": true,
-          "doc": "(required: the word NUMBER or this flag)",
-          "positional": 1
+          "doc": "(required: the word NUMBER or this flag)"
         }
       ],
       "filled": [
         "tenant_id"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
       "confirm": {
         "message": "Delete this row?",
@@ -509,43 +363,15 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TENANT ID",
-            "path": ".tenant_id"
-          },
-          {
-            "title": "NUMBER",
-            "path": ".number"
-          },
-          {
-            "title": "USER ID",
-            "path": ".user_id"
-          },
-          {
-            "title": "STATUS",
-            "path": ".status"
-          },
-          {
-            "title": "TOTAL",
-            "path": ".total"
-          },
-          {
-            "title": "DUE",
-            "path": ".due"
-          },
-          {
-            "title": "LINES",
-            "path": ".lines"
-          },
-          {
-            "title": "MEMO",
-            "path": ".memo"
-          }
-        ],
-        "secretPaths": [
-          ".user.api_key"
-        ],
-        "secrets": "mask"
+          "TENANT ID",
+          "NUMBER",
+          "USER ID",
+          "STATUS",
+          "TOTAL",
+          "DUE",
+          "LINES",
+          "MEMO"
+        ]
       },
       "returns": "invoices"
     },
@@ -558,7 +384,7 @@
         {
           "flag": "where-json",
           "arg": "where",
-          "type": "invoices_bool_exp",
+          "type": "invoices_bool_exp!",
           "kind": "object",
           "doc": "the whole invoices_bool_exp: JSON, @file or - for stdin"
         },
@@ -567,18 +393,16 @@
           "arg": "where._and",
           "type": "[invoices_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-or",
           "arg": "where._or",
           "type": "[invoices_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-not-json",
@@ -624,45 +448,18 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
       "confirm": {
         "message": "Delete every row where {where}?",
-        "asks": "sometimes",
-        "if": "ManyInvoices"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -671,15 +468,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "AFFECTED ROWS",
-            "path": ".affected_rows"
-          }
-        ],
-        "secretPaths": [
-          ".returning[].user.api_key"
-        ],
-        "secrets": "mask"
+          "AFFECTED ROWS"
+        ]
       },
       "returns": "invoices_mutation_response"
     },
@@ -689,62 +479,43 @@
       "operation": "invoices_by_pk",
       "summary": "Get an invoices by pk",
       "positional": [
-        "number"
+        {
+          "word": "NUMBER",
+          "flag": "number",
+          "arg": "number",
+          "type": "Int!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "tenant",
           "short": "t",
           "arg": "tenant_id",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
           "doc": "tenant number (from the app when left out)"
         },
         {
           "flag": "number",
           "arg": "number",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "required": true,
-          "doc": "(required: the word NUMBER or this flag)",
-          "positional": 1
+          "doc": "(required: the word NUMBER or this flag)"
         }
       ],
       "filled": [
         "tenant_id"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -752,43 +523,15 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TENANT ID",
-            "path": ".tenant_id"
-          },
-          {
-            "title": "NUMBER",
-            "path": ".number"
-          },
-          {
-            "title": "USER ID",
-            "path": ".user_id"
-          },
-          {
-            "title": "STATUS",
-            "path": ".status"
-          },
-          {
-            "title": "TOTAL",
-            "path": ".total"
-          },
-          {
-            "title": "DUE",
-            "path": ".due"
-          },
-          {
-            "title": "LINES",
-            "path": ".lines"
-          },
-          {
-            "title": "MEMO",
-            "path": ".memo"
-          }
-        ],
-        "secretPaths": [
-          ".user.api_key"
-        ],
-        "secrets": "mask"
+          "TENANT ID",
+          "NUMBER",
+          "USER ID",
+          "STATUS",
+          "TOTAL",
+          "DUE",
+          "LINES",
+          "MEMO"
+        ]
       },
       "returns": "invoices"
     },
@@ -801,7 +544,7 @@
         {
           "flag": "object-json",
           "arg": "object",
-          "type": "invoices_insert_input",
+          "type": "invoices_insert_input!",
           "kind": "object",
           "doc": "the whole invoices_insert_input: JSON, @file or - for stdin"
         },
@@ -809,38 +552,42 @@
           "flag": "object-tenant-id",
           "arg": "object.tenant_id",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "object-number",
           "arg": "object.number",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "object-user-id",
           "arg": "object.user_id",
           "type": "uuid",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "object-status",
           "arg": "object.status",
           "type": "invoice_status",
           "kind": "enum",
+          "doc": "one of draft|open|paid|void",
           "choices": [
             "draft",
             "open",
             "paid",
             "void"
-          ],
-          "doc": "one of draft|open|paid|void"
+          ]
         },
         {
           "flag": "object-total",
           "arg": "object.total",
           "type": "numeric",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "object-due",
@@ -860,41 +607,19 @@
           "flag": "object-memo",
           "arg": "object.memo",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -902,43 +627,15 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TENANT ID",
-            "path": ".tenant_id"
-          },
-          {
-            "title": "NUMBER",
-            "path": ".number"
-          },
-          {
-            "title": "USER ID",
-            "path": ".user_id"
-          },
-          {
-            "title": "STATUS",
-            "path": ".status"
-          },
-          {
-            "title": "TOTAL",
-            "path": ".total"
-          },
-          {
-            "title": "DUE",
-            "path": ".due"
-          },
-          {
-            "title": "LINES",
-            "path": ".lines"
-          },
-          {
-            "title": "MEMO",
-            "path": ".memo"
-          }
-        ],
-        "secretPaths": [
-          ".user.api_key"
-        ],
-        "secrets": "mask"
+          "TENANT ID",
+          "NUMBER",
+          "USER ID",
+          "STATUS",
+          "TOTAL",
+          "DUE",
+          "LINES",
+          "MEMO"
+        ]
       },
       "returns": "invoices"
     },
@@ -951,46 +648,22 @@
         {
           "flag": "objects",
           "arg": "objects",
-          "type": "[invoices_insert_input!]",
+          "type": "[invoices_insert_input!]!",
           "kind": "object",
-          "list": true,
+          "doc": "(required) an invoices_insert_input or a list of them: JSON, @file or - for stdin (repeat it)",
           "required": true,
-          "listForm": "repeat the flag",
-          "doc": "(required) an invoices_insert_input or a list of them: JSON, @file or - for stdin (repeat it)"
+          "repeat": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -998,15 +671,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "AFFECTED ROWS",
-            "path": ".affected_rows"
-          }
-        ],
-        "secretPaths": [
-          ".returning[].user.api_key"
-        ],
-        "secrets": "mask"
+          "AFFECTED ROWS"
+        ]
       },
       "returns": "invoices_mutation_response"
     },
@@ -1028,18 +694,16 @@
           "arg": "where._and",
           "type": "[invoices_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-or",
           "arg": "where._or",
           "type": "[invoices_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-not-json",
@@ -1088,16 +752,8 @@
           "arg": "order_by",
           "type": "[invoices_order_by!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "an invoices_order_by or a list of them: JSON, @file or - for stdin (repeat it)"
-        },
-        {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "doc": "the first N items, following the pages"
+          "doc": "an invoices_order_by or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "offset",
@@ -1108,45 +764,16 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1155,51 +782,20 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "TENANT ID",
-            "path": ".tenant_id"
-          },
-          {
-            "title": "NUMBER",
-            "path": ".number"
-          },
-          {
-            "title": "USER ID",
-            "path": ".user_id"
-          },
-          {
-            "title": "STATUS",
-            "path": ".status"
-          },
-          {
-            "title": "TOTAL",
-            "path": ".total"
-          },
-          {
-            "title": "DUE",
-            "path": ".due"
-          },
-          {
-            "title": "LINES",
-            "path": ".lines"
-          },
-          {
-            "title": "MEMO",
-            "path": ".memo"
-          }
-        ],
-        "secretPaths": [
-          ".[].user.api_key"
-        ],
-        "secrets": "mask"
+          "TENANT ID",
+          "NUMBER",
+          "USER ID",
+          "STATUS",
+          "TOTAL",
+          "DUE",
+          "LINES",
+          "MEMO"
+        ]
       },
       "paging": {
         "style": "offset",
-        "limit": "limit",
-        "offset": "offset",
-        "items": ".",
-        "max": 1000,
         "pageSize": 100,
+        "max": 1000,
         "maxItems": 10000
       },
       "returns": "[invoices!]!"
@@ -1222,18 +818,16 @@
           "arg": "where._and",
           "type": "[invoices_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-or",
           "arg": "where._or",
           "type": "[invoices_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-not-json",
@@ -1279,37 +873,14 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1317,19 +888,9 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "COUNT",
-            "path": ".count"
-          },
-          {
-            "title": "SUM",
-            "path": ".sum.total"
-          }
-        ],
-        "secretPaths": [
-          ".nodes[].user.api_key"
-        ],
-        "secrets": "mask"
+          "COUNT",
+          "SUM"
+        ]
       },
       "returns": "invoices_aggregate!"
     },
@@ -1339,13 +900,19 @@
       "operation": "update_invoices_by_pk",
       "summary": "Update an invoices by pk",
       "positional": [
-        "pk_columns.number"
+        {
+          "word": "PK_COLUMNS_NUMBER",
+          "flag": "pk-columns-number",
+          "arg": "pk_columns.number",
+          "type": "Int!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "pk-columns-json",
           "arg": "pk_columns",
-          "type": "invoices_pk_columns_input",
+          "type": "invoices_pk_columns_input!",
           "kind": "object",
           "doc": "the whole invoices_pk_columns_input: JSON, @file or - for stdin"
         },
@@ -1353,18 +920,16 @@
           "flag": "tenant",
           "short": "t",
           "arg": "pk_columns.tenant_id",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
           "doc": "tenant number (from the app when left out)"
         },
         {
           "flag": "pk-columns-number",
           "arg": "pk_columns.number",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "required": true,
-          "doc": "(required: the word PK_COLUMNS_NUMBER or this flag)",
-          "positional": 1
+          "doc": "(required: the word PK_COLUMNS_NUMBER or this flag)"
         },
         {
           "flag": "set-json",
@@ -1378,19 +943,20 @@
           "arg": "_set.status",
           "type": "invoice_status",
           "kind": "enum",
+          "doc": "one of draft|open|paid|void",
           "choices": [
             "draft",
             "open",
             "paid",
             "void"
-          ],
-          "doc": "one of draft|open|paid|void"
+          ]
         },
         {
           "flag": "set-total",
           "arg": "_set.total",
           "type": "numeric",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "set-due",
@@ -1403,7 +969,8 @@
           "flag": "set-memo",
           "arg": "_set.memo",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "inc-json",
@@ -1416,44 +983,22 @@
           "flag": "inc-total",
           "arg": "_inc.total",
           "type": "numeric",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         }
       ],
       "filled": [
         "pk_columns.tenant_id"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1461,43 +1006,15 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TENANT ID",
-            "path": ".tenant_id"
-          },
-          {
-            "title": "NUMBER",
-            "path": ".number"
-          },
-          {
-            "title": "USER ID",
-            "path": ".user_id"
-          },
-          {
-            "title": "STATUS",
-            "path": ".status"
-          },
-          {
-            "title": "TOTAL",
-            "path": ".total"
-          },
-          {
-            "title": "DUE",
-            "path": ".due"
-          },
-          {
-            "title": "LINES",
-            "path": ".lines"
-          },
-          {
-            "title": "MEMO",
-            "path": ".memo"
-          }
-        ],
-        "secretPaths": [
-          ".user.api_key"
-        ],
-        "secrets": "mask"
+          "TENANT ID",
+          "NUMBER",
+          "USER ID",
+          "STATUS",
+          "TOTAL",
+          "DUE",
+          "LINES",
+          "MEMO"
+        ]
       },
       "returns": "invoices"
     },
@@ -1510,7 +1027,7 @@
         {
           "flag": "where-json",
           "arg": "where",
-          "type": "invoices_bool_exp",
+          "type": "invoices_bool_exp!",
           "kind": "object",
           "doc": "the whole invoices_bool_exp: JSON, @file or - for stdin"
         },
@@ -1519,18 +1036,16 @@
           "arg": "where._and",
           "type": "[invoices_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-or",
           "arg": "where._or",
           "type": "[invoices_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-not-json",
@@ -1586,19 +1101,20 @@
           "arg": "_set.status",
           "type": "invoice_status",
           "kind": "enum",
+          "doc": "one of draft|open|paid|void",
           "choices": [
             "draft",
             "open",
             "paid",
             "void"
-          ],
-          "doc": "one of draft|open|paid|void"
+          ]
         },
         {
           "flag": "set-total",
           "arg": "_set.total",
           "type": "numeric",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "set-due",
@@ -1611,7 +1127,8 @@
           "flag": "set-memo",
           "arg": "_set.memo",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "inc-json",
@@ -1624,41 +1141,19 @@
           "flag": "inc-total",
           "arg": "_inc.total",
           "type": "numeric",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1666,15 +1161,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "AFFECTED ROWS",
-            "path": ".affected_rows"
-          }
-        ],
-        "secretPaths": [
-          ".returning[].user.api_key"
-        ],
-        "secrets": "mask"
+          "AFFECTED ROWS"
+        ]
       },
       "returns": "invoices_mutation_response"
     },
@@ -1684,65 +1172,43 @@
       "operation": "delete_memberships_by_pk",
       "summary": "Delete a memberships by pk",
       "positional": [
-        "user_id"
+        {
+          "word": "USER_ID",
+          "flag": "user-id",
+          "arg": "user_id",
+          "type": "uuid!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "tenant",
           "short": "t",
           "arg": "tenant_id",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
           "doc": "tenant number (from the app when left out)"
         },
         {
           "flag": "user-id",
           "arg": "user_id",
-          "type": "uuid",
+          "type": "uuid!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word USER_ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word USER_ID or this flag)"
         }
       ],
       "filled": [
         "tenant_id"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
       "confirm": {
         "message": "Delete this row?",
@@ -1755,23 +1221,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TENANT ID",
-            "path": ".tenant_id"
-          },
-          {
-            "title": "USER ID",
-            "path": ".user_id"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          }
-        ],
-        "secretPaths": [
-          ".user.api_key"
-        ],
-        "secrets": "mask"
+          "TENANT ID",
+          "USER ID",
+          "ROLE"
+        ]
       },
       "returns": "memberships"
     },
@@ -1784,7 +1237,7 @@
         {
           "flag": "where-json",
           "arg": "where",
-          "type": "memberships_bool_exp",
+          "type": "memberships_bool_exp!",
           "kind": "object",
           "doc": "the whole memberships_bool_exp: JSON, @file or - for stdin"
         },
@@ -1793,9 +1246,8 @@
           "arg": "where._and",
           "type": "[memberships_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-tenant-id-json",
@@ -1820,45 +1272,18 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
       "confirm": {
         "message": "Delete every row where {where}?",
-        "asks": "sometimes",
-        "if": "ManyMemberships"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -1867,15 +1292,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "AFFECTED ROWS",
-            "path": ".affected_rows"
-          }
-        ],
-        "secretPaths": [
-          ".returning[].user.api_key"
-        ],
-        "secrets": "mask"
+          "AFFECTED ROWS"
+        ]
       },
       "returns": "memberships_mutation_response"
     },
@@ -1885,62 +1303,43 @@
       "operation": "memberships_by_pk",
       "summary": "Get a memberships by pk",
       "positional": [
-        "user_id"
+        {
+          "word": "USER_ID",
+          "flag": "user-id",
+          "arg": "user_id",
+          "type": "uuid!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "tenant",
           "short": "t",
           "arg": "tenant_id",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
           "doc": "tenant number (from the app when left out)"
         },
         {
           "flag": "user-id",
           "arg": "user_id",
-          "type": "uuid",
+          "type": "uuid!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word USER_ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word USER_ID or this flag)"
         }
       ],
       "filled": [
         "tenant_id"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1948,23 +1347,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TENANT ID",
-            "path": ".tenant_id"
-          },
-          {
-            "title": "USER ID",
-            "path": ".user_id"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          }
-        ],
-        "secretPaths": [
-          ".user.api_key"
-        ],
-        "secrets": "mask"
+          "TENANT ID",
+          "USER ID",
+          "ROLE"
+        ]
       },
       "returns": "memberships"
     },
@@ -1977,7 +1363,7 @@
         {
           "flag": "object-json",
           "arg": "object",
-          "type": "memberships_insert_input",
+          "type": "memberships_insert_input!",
           "kind": "object",
           "doc": "the whole memberships_insert_input: JSON, @file or - for stdin"
         },
@@ -1985,53 +1371,33 @@
           "flag": "object-tenant-id",
           "arg": "object.tenant_id",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "object-user-id",
           "arg": "object.user_id",
           "type": "uuid",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "object-role",
           "arg": "object.role",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2039,23 +1405,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TENANT ID",
-            "path": ".tenant_id"
-          },
-          {
-            "title": "USER ID",
-            "path": ".user_id"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          }
-        ],
-        "secretPaths": [
-          ".user.api_key"
-        ],
-        "secrets": "mask"
+          "TENANT ID",
+          "USER ID",
+          "ROLE"
+        ]
       },
       "returns": "memberships"
     },
@@ -2077,9 +1430,8 @@
           "arg": "where._and",
           "type": "[memberships_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-tenant-id-json",
@@ -2103,13 +1455,6 @@
           "doc": "the whole String_comparison_exp: JSON, @file or - for stdin"
         },
         {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "doc": "the first N items, following the pages"
-        },
-        {
           "flag": "offset",
           "arg": "offset",
           "type": "Int",
@@ -2118,45 +1463,16 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2165,31 +1481,15 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "TENANT ID",
-            "path": ".tenant_id"
-          },
-          {
-            "title": "USER ID",
-            "path": ".user_id"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          }
-        ],
-        "secretPaths": [
-          ".[].user.api_key"
-        ],
-        "secrets": "mask"
+          "TENANT ID",
+          "USER ID",
+          "ROLE"
+        ]
       },
       "paging": {
         "style": "offset",
-        "limit": "limit",
-        "offset": "offset",
-        "items": ".",
-        "max": 1000,
         "pageSize": 100,
+        "max": 1000,
         "maxItems": 10000
       },
       "returns": "[memberships!]!"
@@ -2200,32 +1500,36 @@
       "operation": "update_memberships_by_pk",
       "summary": "Update a memberships by pk",
       "positional": [
-        "pk_columns.user_id"
+        {
+          "word": "PK_COLUMNS_USER_ID",
+          "flag": "pk-columns-user-id",
+          "arg": "pk_columns.user_id",
+          "type": "uuid!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "pk-columns-json",
           "arg": "pk_columns",
-          "type": "memberships_pk_columns_input",
+          "type": "memberships_pk_columns_input!",
           "kind": "object",
           "doc": "the whole memberships_pk_columns_input: JSON, @file or - for stdin"
         },
         {
           "flag": "pk-columns-tenant-id",
           "arg": "pk_columns.tenant_id",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "pk-columns-user-id",
           "arg": "pk_columns.user_id",
-          "type": "uuid",
+          "type": "uuid!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word PK_COLUMNS_USER_ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word PK_COLUMNS_USER_ID or this flag)"
         },
         {
           "flag": "set-json",
@@ -2238,41 +1542,19 @@
           "flag": "set-role",
           "arg": "_set.role",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2280,23 +1562,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TENANT ID",
-            "path": ".tenant_id"
-          },
-          {
-            "title": "USER ID",
-            "path": ".user_id"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          }
-        ],
-        "secretPaths": [
-          ".user.api_key"
-        ],
-        "secrets": "mask"
+          "TENANT ID",
+          "USER ID",
+          "ROLE"
+        ]
       },
       "returns": "memberships"
     },
@@ -2310,50 +1579,36 @@
           "flag": "tenant",
           "short": "t",
           "arg": "tenant_id",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
           "doc": "tenant number (from the app when left out)"
         },
         {
           "flag": "number",
           "arg": "number",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "to",
           "arg": "to",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "filled": [
         "tenant_id"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2374,34 +1629,19 @@
           "arg": "tables",
           "type": "[String!]",
           "kind": "string",
-          "list": true,
-          "listForm": "repeat the flag",
+          "doc": "(repeat it; default [\"users\"])",
+          "repeat": true,
           "default": [
             "users"
-          ],
-          "doc": "(repeat it; default [\"users\"])"
+          ]
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2420,7 +1660,7 @@
         {
           "flag": "args-json",
           "arg": "args",
-          "type": "search_users_args",
+          "type": "search_users_args!",
           "kind": "object",
           "doc": "the whole search_users_args: JSON, @file or - for stdin"
         },
@@ -2429,54 +1669,33 @@
           "arg": "args.term",
           "type": "String",
           "kind": "string",
-          "default": "",
-          "doc": "(default \"\")"
+          "doc": "(default \"\")",
+          "default": ""
         },
         {
           "flag": "args-min-balance",
           "arg": "args.min_balance",
           "type": "numeric",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "limit",
           "arg": "limit",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2485,43 +1704,15 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "BALANCE",
-            "path": ".balance"
-          },
-          {
-            "title": "LOGIN COUNT",
-            "path": ".login_count"
-          },
-          {
-            "title": "SETTINGS",
-            "path": ".settings"
-          },
-          {
-            "title": "CREATED",
-            "path": ".created_at"
-          },
-          {
-            "title": "API KEY",
-            "path": ".api_key"
-          }
-        ],
-        "secretPaths": [
-          ".[].api_key"
-        ],
-        "secrets": "mask"
+          "ID",
+          "EMAIL",
+          "NAME",
+          "BALANCE",
+          "LOGIN COUNT",
+          "SETTINGS",
+          "CREATED",
+          "API KEY"
+        ]
       },
       "returns": "[users!]!"
     },
@@ -2531,54 +1722,32 @@
       "operation": "delete_users_by_pk",
       "summary": "Delete a users by pk",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "uuid!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "uuid",
+          "type": "uuid!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
       "confirm": {
         "message": "Delete this row?",
@@ -2591,43 +1760,15 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "BALANCE",
-            "path": ".balance"
-          },
-          {
-            "title": "LOGIN COUNT",
-            "path": ".login_count"
-          },
-          {
-            "title": "SETTINGS",
-            "path": ".settings"
-          },
-          {
-            "title": "CREATED",
-            "path": ".created_at"
-          },
-          {
-            "title": "API KEY",
-            "path": ".api_key"
-          }
-        ],
-        "secretPaths": [
-          ".api_key"
-        ],
-        "secrets": "mask"
+          "ID",
+          "EMAIL",
+          "NAME",
+          "BALANCE",
+          "LOGIN COUNT",
+          "SETTINGS",
+          "CREATED",
+          "API KEY"
+        ]
       },
       "returns": "users"
     },
@@ -2640,7 +1781,7 @@
         {
           "flag": "where-json",
           "arg": "where",
-          "type": "users_bool_exp",
+          "type": "users_bool_exp!",
           "kind": "object",
           "doc": "the whole users_bool_exp: JSON, @file or - for stdin"
         },
@@ -2649,18 +1790,16 @@
           "arg": "where._and",
           "type": "[users_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-or",
           "arg": "where._or",
           "type": "[users_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-not-json",
@@ -2713,45 +1852,18 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
       "confirm": {
         "message": "Delete every row where {where}?",
-        "asks": "sometimes",
-        "if": "ManyUsers"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -2760,15 +1872,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "AFFECTED ROWS",
-            "path": ".affected_rows"
-          }
-        ],
-        "secretPaths": [
-          ".returning[].api_key"
-        ],
-        "secrets": "mask"
+          "AFFECTED ROWS"
+        ]
       },
       "returns": "users_mutation_response"
     },
@@ -2778,51 +1883,32 @@
       "operation": "users_by_pk",
       "summary": "Get a users by pk",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "uuid!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "uuid",
+          "type": "uuid!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2830,43 +1916,15 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "BALANCE",
-            "path": ".balance"
-          },
-          {
-            "title": "LOGIN COUNT",
-            "path": ".login_count"
-          },
-          {
-            "title": "SETTINGS",
-            "path": ".settings"
-          },
-          {
-            "title": "CREATED",
-            "path": ".created_at"
-          },
-          {
-            "title": "API KEY",
-            "path": ".api_key"
-          }
-        ],
-        "secretPaths": [
-          ".api_key"
-        ],
-        "secrets": "mask"
+          "ID",
+          "EMAIL",
+          "NAME",
+          "BALANCE",
+          "LOGIN COUNT",
+          "SETTINGS",
+          "CREATED",
+          "API KEY"
+        ]
       },
       "returns": "users"
     },
@@ -2879,40 +1937,45 @@
         {
           "flag": "object-json",
           "arg": "object",
-          "type": "users_insert_input",
+          "type": "users_insert_input!",
           "kind": "object",
-          "secret": true,
-          "doc": "the whole users_insert_input: JSON, @file or - for stdin"
+          "doc": "the whole users_insert_input: JSON, @file or - for stdin",
+          "secret": true
         },
         {
           "flag": "object-id",
           "arg": "object.id",
           "type": "uuid",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "object-email",
           "arg": "object.email",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "object-name",
           "arg": "object.name",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "object-balance",
           "arg": "object.balance",
           "type": "numeric",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "object-login-count",
           "arg": "object.login_count",
           "type": "bigint",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "object-settings",
@@ -2925,8 +1988,8 @@
           "flag": "object-api-key-stdin",
           "arg": "object.api_key",
           "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
+          "kind": "string",
+          "doc": "",
           "secret": true
         },
         {
@@ -2946,28 +2009,27 @@
         {
           "flag": "on-conflict-constraint",
           "arg": "on_conflict.constraint",
-          "type": "users_constraint",
+          "type": "users_constraint!",
           "kind": "enum",
+          "doc": "one of users_pkey|users_email_key (required with another field of on_conflict)",
           "choices": [
             "users_pkey",
             "users_email_key"
-          ],
-          "doc": "one of users_pkey|users_email_key (required with another field of on_conflict)"
+          ]
         },
         {
           "flag": "on-conflict-update-columns",
           "arg": "on_conflict.update_columns",
-          "type": "[users_update_column!]",
+          "type": "[users_update_column!]!",
           "kind": "enum",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
+          "doc": "of email|name|balance (repeat it, or split at commas; default [])",
+          "repeat": true,
           "choices": [
             "email",
             "name",
             "balance"
           ],
-          "default": [],
-          "doc": "of email|name|balance (repeat it, or split at commas; default [])"
+          "default": []
         },
         {
           "flag": "on-conflict-where-json",
@@ -2978,37 +2040,14 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3016,43 +2055,15 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "BALANCE",
-            "path": ".balance"
-          },
-          {
-            "title": "LOGIN COUNT",
-            "path": ".login_count"
-          },
-          {
-            "title": "SETTINGS",
-            "path": ".settings"
-          },
-          {
-            "title": "CREATED",
-            "path": ".created_at"
-          },
-          {
-            "title": "API KEY",
-            "path": ".api_key"
-          }
-        ],
-        "secretPaths": [
-          ".api_key"
-        ],
-        "secrets": "mask"
+          "ID",
+          "EMAIL",
+          "NAME",
+          "BALANCE",
+          "LOGIN COUNT",
+          "SETTINGS",
+          "CREATED",
+          "API KEY"
+        ]
       },
       "returns": "users"
     },
@@ -3065,13 +2076,12 @@
         {
           "flag": "objects",
           "arg": "objects",
-          "type": "[users_insert_input!]",
+          "type": "[users_insert_input!]!",
           "kind": "object",
-          "list": true,
-          "required": true,
-          "listForm": "repeat the flag",
+          "doc": "(required) a users_insert_input or a list of them: @file or - for stdin, it holds a secret (repeat it)",
           "secret": true,
-          "doc": "(required) a users_insert_input or a list of them: @file or - for stdin, it holds a secret (repeat it)"
+          "required": true,
+          "repeat": true
         },
         {
           "flag": "on-conflict-json",
@@ -3083,28 +2093,27 @@
         {
           "flag": "on-conflict-constraint",
           "arg": "on_conflict.constraint",
-          "type": "users_constraint",
+          "type": "users_constraint!",
           "kind": "enum",
+          "doc": "one of users_pkey|users_email_key (required with another field of on_conflict)",
           "choices": [
             "users_pkey",
             "users_email_key"
-          ],
-          "doc": "one of users_pkey|users_email_key (required with another field of on_conflict)"
+          ]
         },
         {
           "flag": "on-conflict-update-columns",
           "arg": "on_conflict.update_columns",
-          "type": "[users_update_column!]",
+          "type": "[users_update_column!]!",
           "kind": "enum",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
+          "doc": "of email|name|balance (repeat it, or split at commas; default [])",
+          "repeat": true,
           "choices": [
             "email",
             "name",
             "balance"
           ],
-          "default": [],
-          "doc": "of email|name|balance (repeat it, or split at commas; default [])"
+          "default": []
         },
         {
           "flag": "on-conflict-where-json",
@@ -3115,37 +2124,14 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3153,15 +2139,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "AFFECTED ROWS",
-            "path": ".affected_rows"
-          }
-        ],
-        "secretPaths": [
-          ".returning[].api_key"
-        ],
-        "secrets": "mask"
+          "AFFECTED ROWS"
+        ]
       },
       "returns": "users_mutation_response"
     },
@@ -3183,18 +2162,16 @@
           "arg": "where._and",
           "type": "[users_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-or",
           "arg": "where._or",
           "type": "[users_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-not-json",
@@ -3250,16 +2227,8 @@
           "arg": "order_by",
           "type": "[users_order_by!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)"
-        },
-        {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "doc": "the first N items, following the pages"
+          "doc": "a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "offset",
@@ -3273,56 +2242,26 @@
           "arg": "distinct_on",
           "type": "[users_update_column!]",
           "kind": "enum",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
+          "doc": "of email|name|balance (repeat it, or split at commas)",
+          "repeat": true,
           "choices": [
             "email",
             "name",
             "balance"
-          ],
-          "doc": "of email|name|balance (repeat it, or split at commas)"
+          ]
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3331,51 +2270,20 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "BALANCE",
-            "path": ".balance"
-          },
-          {
-            "title": "LOGIN COUNT",
-            "path": ".login_count"
-          },
-          {
-            "title": "SETTINGS",
-            "path": ".settings"
-          },
-          {
-            "title": "CREATED",
-            "path": ".created_at"
-          },
-          {
-            "title": "API KEY",
-            "path": ".api_key"
-          }
-        ],
-        "secretPaths": [
-          ".[].api_key"
-        ],
-        "secrets": "mask"
+          "ID",
+          "EMAIL",
+          "NAME",
+          "BALANCE",
+          "LOGIN COUNT",
+          "SETTINGS",
+          "CREATED",
+          "API KEY"
+        ]
       },
       "paging": {
         "style": "offset",
-        "limit": "limit",
-        "offset": "offset",
-        "items": ".",
-        "max": 1000,
         "pageSize": 100,
+        "max": 1000,
         "maxItems": 10000
       },
       "returns": "[users!]!"
@@ -3398,18 +2306,16 @@
           "arg": "where._and",
           "type": "[users_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-or",
           "arg": "where._or",
           "type": "[users_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-not-json",
@@ -3465,55 +2371,33 @@
           "arg": "order_by",
           "type": "[users_order_by!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "limit",
           "arg": "limit",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "offset",
           "arg": "offset",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3521,18 +2405,9 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "COUNT",
-            "path": ".aggregate.count"
-          },
-          {
-            "title": "AVG",
-            "path": ".aggregate.avg.balance"
-          },
-          {
-            "title": "SUM",
-            "path": ".aggregate.sum.balance"
-          }
+          "COUNT",
+          "AVG",
+          "SUM"
         ]
       },
       "returns": "users_aggregate!"
@@ -3543,24 +2418,28 @@
       "operation": "update_users_by_pk",
       "summary": "Update a users by pk",
       "positional": [
-        "pk_columns.id"
+        {
+          "word": "PK_COLUMNS_ID",
+          "flag": "pk-columns-id",
+          "arg": "pk_columns.id",
+          "type": "uuid!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "pk-columns-json",
           "arg": "pk_columns",
-          "type": "users_pk_columns_input",
+          "type": "users_pk_columns_input!",
           "kind": "object",
           "doc": "the whole users_pk_columns_input: JSON, @file or - for stdin"
         },
         {
           "flag": "pk-columns-id",
           "arg": "pk_columns.id",
-          "type": "uuid",
+          "type": "uuid!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word PK_COLUMNS_ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word PK_COLUMNS_ID or this flag)"
         },
         {
           "flag": "set-json",
@@ -3573,19 +2452,22 @@
           "flag": "set-email",
           "arg": "_set.email",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "set-name",
           "arg": "_set.name",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "set-balance",
           "arg": "_set.balance",
           "type": "numeric",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "set-settings",
@@ -3598,7 +2480,8 @@
           "flag": "set-api-key",
           "arg": "_set.api_key",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "inc-json",
@@ -3611,13 +2494,15 @@
           "flag": "inc-balance",
           "arg": "_inc.balance",
           "type": "numeric",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "inc-login-count",
           "arg": "_inc.login_count",
           "type": "bigint",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "append-json",
@@ -3635,45 +2520,18 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
       "confirm": {
         "message": "Change the balance of {pk_columns.id}?",
-        "asks": "sometimes",
-        "if": "MuchMoney"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -3682,43 +2540,15 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "BALANCE",
-            "path": ".balance"
-          },
-          {
-            "title": "LOGIN COUNT",
-            "path": ".login_count"
-          },
-          {
-            "title": "SETTINGS",
-            "path": ".settings"
-          },
-          {
-            "title": "CREATED",
-            "path": ".created_at"
-          },
-          {
-            "title": "API KEY",
-            "path": ".api_key"
-          }
-        ],
-        "secretPaths": [
-          ".api_key"
-        ],
-        "secrets": "mask"
+          "ID",
+          "EMAIL",
+          "NAME",
+          "BALANCE",
+          "LOGIN COUNT",
+          "SETTINGS",
+          "CREATED",
+          "API KEY"
+        ]
       },
       "returns": "users"
     },
@@ -3731,7 +2561,7 @@
         {
           "flag": "where-json",
           "arg": "where",
-          "type": "users_bool_exp",
+          "type": "users_bool_exp!",
           "kind": "object",
           "doc": "the whole users_bool_exp: JSON, @file or - for stdin"
         },
@@ -3740,18 +2570,16 @@
           "arg": "where._and",
           "type": "[users_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-or",
           "arg": "where._or",
           "type": "[users_bool_exp!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)"
+          "doc": "a users_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "where-not-json",
@@ -3813,19 +2641,22 @@
           "flag": "set-email",
           "arg": "_set.email",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "set-name",
           "arg": "_set.name",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "set-balance",
           "arg": "_set.balance",
           "type": "numeric",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "set-settings",
@@ -3838,7 +2669,8 @@
           "flag": "set-api-key",
           "arg": "_set.api_key",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "inc-json",
@@ -3851,47 +2683,26 @@
           "flag": "inc-balance",
           "arg": "_inc.balance",
           "type": "numeric",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "inc-login-count",
           "arg": "_inc.login_count",
           "type": "bigint",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3899,15 +2710,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "AFFECTED ROWS",
-            "path": ".affected_rows"
-          }
-        ],
-        "secretPaths": [
-          ".returning[].api_key"
-        ],
-        "secrets": "mask"
+          "AFFECTED ROWS"
+        ]
       },
       "returns": "users_mutation_response"
     }
@@ -4092,27 +2896,67 @@
       "balance"
     ]
   },
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

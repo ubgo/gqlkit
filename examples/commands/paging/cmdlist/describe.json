@@ -1,41 +1,52 @@
 {
   "app": "shop",
   "summary": "Products, orders and reports of the widgets shop",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--json",
+      "key": "json",
+      "flag": "json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --yes",
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
       "doc": "answer yes to confirmations"
     },
     {
-      "flag": "--dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -104,13 +115,6 @@
       "summary": "Activity in cursor pages; this fake server repeats a cursor on page 2.",
       "flags": [
         {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "doc": "the first N items, following the pages"
-        },
-        {
           "flag": "after",
           "arg": "after",
           "type": "String",
@@ -119,41 +123,15 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -162,24 +140,15 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "ACTION",
-            "path": ".action"
-          }
+          "ID",
+          "ACTION"
         ]
       },
       "paging": {
         "style": "cursor",
-        "limit": "limit",
-        "cursor": "after",
-        "next": ".nextCursor",
-        "items": ".items",
-        "max": 10,
+        "items": "items",
         "pageSize": 10,
+        "max": 10,
         "maxItems": 1000
       },
       "returns": "ActivityPage!"
@@ -206,41 +175,15 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -249,21 +192,13 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          }
+          "ID",
+          "NAME"
         ]
       },
       "paging": {
         "style": "relay",
-        "limit": "first",
-        "cursor": "after",
-        "items": ".nodes",
+        "items": "nodes",
         "pageSize": 500,
         "maxItems": 1000
       },
@@ -276,13 +211,6 @@
       "summary": "Customers in cursor pages.",
       "flags": [
         {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "doc": "the first N items, following the pages"
-        },
-        {
           "flag": "after",
           "arg": "after",
           "type": "String",
@@ -291,41 +219,15 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -334,22 +236,13 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          }
+          "ID",
+          "EMAIL"
         ]
       },
       "paging": {
         "style": "cursor",
-        "limit": "limit",
-        "cursor": "after",
-        "next": ".nextCursor",
-        "items": ".customers",
+        "items": "customers",
         "pageSize": 500,
         "maxItems": 1000
       },
@@ -377,41 +270,15 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -420,22 +287,13 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "KIND",
-            "path": ".kind"
-          }
+          "ID",
+          "KIND"
         ]
       },
       "paging": {
         "style": "cursor",
-        "limit": "maxResults",
-        "cursor": "nextToken",
-        "next": ".nextToken",
-        "items": ".items",
+        "items": "items",
         "pageSize": 500,
         "maxItems": 1000
       },
@@ -451,39 +309,24 @@
           "flag": "first",
           "arg": "first",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "after",
           "arg": "after",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -499,13 +342,6 @@
       "summary": "Invoices in offset pages; this fake server fails one invoice on page 2.",
       "flags": [
         {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "doc": "the first N items, following the pages"
-        },
-        {
           "flag": "offset",
           "arg": "offset",
           "type": "Int",
@@ -514,41 +350,15 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -557,23 +367,14 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NUMBER",
-            "path": ".number"
-          }
+          "ID",
+          "NUMBER"
         ]
       },
       "paging": {
         "style": "offset",
-        "limit": "limit",
-        "offset": "offset",
-        "items": ".",
-        "max": 10,
         "pageSize": 10,
+        "max": 10,
         "maxItems": 1000
       },
       "returns": "[Invoice!]!"
@@ -600,41 +401,15 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -643,23 +418,13 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "LINE",
-            "path": ".line"
-          }
+          "ID",
+          "LINE"
         ]
       },
       "paging": {
         "style": "page",
-        "limit": "perPage",
-        "page": "page",
-        "hasNext": ".hasMore",
-        "start": 0,
-        "items": ".entries",
+        "items": "entries",
         "pageSize": 500,
         "maxItems": 1000
       },
@@ -672,13 +437,6 @@
       "summary": "Orders in offset pages.",
       "flags": [
         {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "doc": "the first N items, following the pages"
-        },
-        {
           "flag": "offset",
           "arg": "offset",
           "type": "Int",
@@ -687,41 +445,15 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -730,25 +462,13 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NUMBER",
-            "path": ".number"
-          },
-          {
-            "title": "TOTAL CENTS",
-            "path": ".totalCents"
-          }
+          "ID",
+          "NUMBER",
+          "TOTAL CENTS"
         ]
       },
       "paging": {
         "style": "offset",
-        "limit": "limit",
-        "offset": "offset",
-        "items": ".",
         "pageSize": 500,
         "maxItems": 1000
       },
@@ -776,41 +496,15 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -819,27 +513,16 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "TITLE",
-            "path": ".title"
-          },
-          {
-            "title": "PRICE CENTS",
-            "path": ".priceCents"
-          }
+          "ID",
+          "TITLE",
+          "PRICE CENTS"
         ]
       },
       "paging": {
         "style": "relay",
-        "limit": "first",
-        "cursor": "after",
-        "items": ".nodes",
-        "max": 250,
+        "items": "nodes",
         "pageSize": 250,
+        "max": 250,
         "maxItems": 1000
       },
       "returns": "ProductConnection!"
@@ -866,41 +549,15 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -909,22 +566,13 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          }
+          "ID",
+          "NAME"
         ]
       },
       "paging": {
         "style": "page",
-        "limit": "pageSize",
-        "page": "pageNo",
-        "totalPages": ".totalPages",
-        "items": ".rows",
+        "items": "rows",
         "pageSize": 500,
         "maxItems": 1000
       },
@@ -952,41 +600,15 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -995,49 +617,82 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "STARS",
-            "path": ".stars"
-          }
+          "ID",
+          "STARS"
         ]
       },
       "paging": {
         "style": "cursor",
-        "limit": "pageSize",
-        "cursor": "pageToken",
-        "next": ".nextPageToken",
-        "items": ".reviews",
+        "items": "reviews",
         "pageSize": 500,
         "maxItems": 1000
       },
       "returns": "ReviewPage!"
     }
   ],
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "inputs": {},
+  "enums": {},
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

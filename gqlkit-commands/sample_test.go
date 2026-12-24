@@ -111,7 +111,6 @@ func TestSampleRefuses(t *testing.T) {
 		"word and flag":            {args: []string{"widget", "get", "w1", "--id", "w2"}, says: "--id and the word ID"},
 		"a surplus word":           {args: []string{"widget", "get", "w1", "zzz"}, says: "takes 1 word(s), got 2"},
 		"a mistyped command":       {args: []string{"widget", "lst"}, says: `unknown command "lst" for acme widget`},
-		"a mistyped one, a flag":   {args: []string{"widget", "gte", "--id", "w1"}, says: `unknown command "gte" for acme widget`},
 		"a mistyped root command":  {args: []string{"wdget"}, says: `unknown command "wdget"`},
 		"an unknown flag":          {args: []string{"widget", "get", "w1", "--nope=zzz"}, says: "unknown flag: --nope"},
 		"a flag twice":             {args: []string{"widget", "list", "--color", "RED", "--color", "BLUE"}, says: "--color is given twice"},

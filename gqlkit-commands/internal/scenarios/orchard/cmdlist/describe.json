@@ -1,45 +1,57 @@
 {
   "app": "orchard",
   "summary": "Trees, sensors and harvests",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--json",
+      "key": "json",
+      "flag": "json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --yes",
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
       "doc": "answer yes to confirmations"
     },
     {
-      "flag": "--dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--show-secrets",
+      "key": "show-secrets",
+      "flag": "show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -105,44 +117,21 @@
         {
           "flag": "name",
           "arg": "name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -150,27 +139,11 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "TOKEN",
-            "path": ".token"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          }
-        ],
-        "secretPaths": [
-          ".token"
-        ],
-        "secrets": "show"
+          "ID",
+          "NAME",
+          "TOKEN",
+          "CREATED"
+        ]
       },
       "returns": "AccessKey!"
     },
@@ -181,37 +154,14 @@
       "summary": "List the access keys.",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -220,27 +170,11 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "TOKEN",
-            "path": ".token"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          }
-        ],
-        "secretPaths": [
-          ".[].token"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "TOKEN",
+          "CREATED"
+        ]
       },
       "returns": "[AccessKey!]!"
     },
@@ -250,51 +184,32 @@
       "operation": "contract",
       "summary": "Get a contract.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -302,41 +217,13 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "PRICE",
-            "path": ".price"
-          },
-          {
-            "title": "BIG",
-            "path": ".big"
-          },
-          {
-            "title": "TERMS",
-            "path": ".terms"
-          },
-          {
-            "title": "SIGNED",
-            "path": ".signed"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          }
-        ],
-        "secretPaths": [
-          ".price",
-          ".big",
-          ".terms",
-          ".codes[]",
-          ".signed",
-          ".at",
-          ".lines[].cost"
-        ],
-        "secrets": "mask"
+          "ID",
+          "PRICE",
+          "BIG",
+          "TERMS",
+          "SIGNED",
+          "AT"
+        ]
       },
       "returns": "Contract"
     },
@@ -347,37 +234,14 @@
       "summary": "List the contracts.",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -386,52 +250,21 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "PRICE",
-            "path": ".price"
-          },
-          {
-            "title": "BIG",
-            "path": ".big"
-          },
-          {
-            "title": "TERMS",
-            "path": ".terms"
-          },
-          {
-            "title": "SIGNED",
-            "path": ".signed"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          }
-        ],
-        "secretPaths": [
-          ".[].price",
-          ".[].big",
-          ".[].terms",
-          ".[].codes[]",
-          ".[].signed",
-          ".[].at",
-          ".[].lines[].cost"
-        ],
-        "secrets": "mask"
+          "ID",
+          "PRICE",
+          "BIG",
+          "TERMS",
+          "SIGNED",
+          "AT"
+        ]
       },
       "returns": "[Contract!]!"
     },
     {
       "name": "exec",
       "kind": "custom",
-      "custom": {
-        "mode": "add",
-        "passthrough": true
-      },
       "summary": "Run exec",
+      "passthrough": true,
       "flags": [
         {
           "flag": "orchard-id",
@@ -440,25 +273,11 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -476,7 +295,7 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         }
@@ -485,25 +304,11 @@
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -516,48 +321,32 @@
     {
       "name": "harvest delete",
       "kind": "mutation",
-      "custom": {
-        "mode": "wrap"
-      },
       "operation": "deleteHarvest",
       "summary": "Delete a harvest.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Delete harvest {id}?",
@@ -581,16 +370,9 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
-        },
-        {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "doc": "the first N items, following the pages"
         },
         {
           "flag": "after",
@@ -604,41 +386,15 @@
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "count",
@@ -651,34 +407,16 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "CRATES",
-            "path": ".crates"
-          },
-          {
-            "title": "PICKED ON",
-            "path": ".pickedOn"
-          },
-          {
-            "title": "PICKER",
-            "path": ".picker"
-          },
-          {
-            "title": "NOTE",
-            "path": ".note"
-          }
+          "ID",
+          "CRATES",
+          "PICKED ON",
+          "PICKER",
+          "NOTE"
         ]
       },
       "paging": {
         "style": "cursor",
-        "limit": "limit",
-        "cursor": "after",
-        "next": ".nextCursor",
-        "items": ".harvests",
+        "items": "harvests",
         "pageSize": 3,
         "maxItems": 8
       },
@@ -690,22 +428,26 @@
       "operation": "moveHarvest",
       "summary": "Move a harvest to another orchard.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         },
         {
           "flag": "to-orchard-id",
           "arg": "toOrchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         }
@@ -714,33 +456,13 @@
         "toOrchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -748,26 +470,11 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "CRATES",
-            "path": ".crates"
-          },
-          {
-            "title": "PICKED ON",
-            "path": ".pickedOn"
-          },
-          {
-            "title": "PICKER",
-            "path": ".picker"
-          },
-          {
-            "title": "NOTE",
-            "path": ".note"
-          }
+          "ID",
+          "CRATES",
+          "PICKED ON",
+          "PICKER",
+          "NOTE"
         ]
       },
       "returns": "Harvest"
@@ -775,13 +482,15 @@
     {
       "name": "probe",
       "kind": "custom",
-      "custom": {
-        "mode": "add"
-      },
       "summary": "Run probe",
       "positional": [
-        "CASE",
-        "[HOW]"
+        {
+          "word": "CASE",
+          "required": true
+        },
+        {
+          "word": "HOW"
+        }
       ],
       "flags": [
         {
@@ -791,29 +500,12 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -831,7 +523,7 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         },
@@ -854,45 +546,16 @@
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "count",
@@ -905,31 +568,14 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "VALUE",
-            "path": ".value"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          }
-        ],
-        "secretPaths": [
-          ".readings[].sensor.key",
-          ".readings[].sensor.code"
-        ],
-        "secrets": "mask"
+          "ID",
+          "VALUE",
+          "AT"
+        ]
       },
       "paging": {
         "style": "page",
-        "limit": "perPage",
-        "page": "page",
-        "hasNext": ".hasMore",
-        "items": ".readings",
+        "items": "readings",
         "pageSize": 3,
         "maxItems": 8
       },
@@ -938,19 +584,16 @@
     {
       "name": "report",
       "kind": "custom",
-      "custom": {
-        "mode": "add"
-      },
       "summary": "Run report",
       "flags": [
         {
           "flag": "mode",
           "kind": "string",
+          "doc": "what. one of FAST|SLOW",
           "choices": [
             "FAST",
             "SLOW"
-          ],
-          "doc": "what. one of FAST|SLOW"
+          ]
         },
         {
           "flag": "n",
@@ -964,34 +607,13 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1006,62 +628,39 @@
       "operation": "search",
       "summary": "Search everything.",
       "positional": [
-        "text"
+        {
+          "word": "TEXT",
+          "flag": "text",
+          "arg": "text",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "text",
           "arg": "text",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word TEXT or this flag)",
-          "positional": 1
+          "doc": "(required: the word TEXT or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
           "table",
           "yaml"
         ],
-        "terminal": "table",
-        "secretPaths": [
-          ".[].pin"
-        ],
-        "secrets": "mask"
+        "terminal": "table"
       },
       "returns": "[Hit!]!"
     },
@@ -1074,16 +673,9 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
-        },
-        {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "doc": "the first N items, following the pages"
         },
         {
           "flag": "offset",
@@ -1097,45 +689,16 @@
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "count",
@@ -1148,38 +711,15 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "LABEL",
-            "path": ".label"
-          },
-          {
-            "title": "KEY",
-            "path": ".key"
-          },
-          {
-            "title": "CODE",
-            "path": ".code"
-          },
-          {
-            "title": "ONLINE",
-            "path": ".online"
-          }
-        ],
-        "secretPaths": [
-          ".[].key",
-          ".[].code"
-        ],
-        "secrets": "mask"
+          "ID",
+          "LABEL",
+          "KEY",
+          "CODE",
+          "ONLINE"
+        ]
       },
       "paging": {
         "style": "offset",
-        "limit": "limit",
-        "offset": "offset",
-        "items": ".",
         "pageSize": 3,
         "maxItems": 8
       },
@@ -1191,64 +731,41 @@
       "operation": "rotateSensor",
       "summary": "Set a sensor's key.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         },
         {
           "flag": "key-stdin",
           "arg": "key",
-          "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
-          "requiredWithoutTerminal": true,
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
           "secret": true,
-          "doc": "(required)"
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
       "confirm": {
         "message": "Rotate the key of {id}?",
@@ -1261,32 +778,12 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "LABEL",
-            "path": ".label"
-          },
-          {
-            "title": "KEY",
-            "path": ".key"
-          },
-          {
-            "title": "CODE",
-            "path": ".code"
-          },
-          {
-            "title": "ONLINE",
-            "path": ".online"
-          }
-        ],
-        "secretPaths": [
-          ".key",
-          ".code"
-        ],
-        "secrets": "mask"
+          "ID",
+          "LABEL",
+          "KEY",
+          "CODE",
+          "ONLINE"
+        ]
       },
       "returns": "Sensor!"
     },
@@ -1299,62 +796,23 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
-        },
-        {
-          "flag": "format",
-          "short": "f",
-          "kind": "string",
-          "choices": [
-            "dotenv",
-            "json",
-            "kvjson",
-            "kvyaml",
-            "plain",
-            "shell",
-            "table",
-            "yaml"
-          ],
-          "doc": "output format"
         }
       ],
       "filled": [
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "dotenv",
@@ -1367,26 +825,13 @@
           "yaml"
         ],
         "default": "dotenv",
-        "columns": [
-          {
-            "title": "KEY",
-            "path": ".key"
-          },
-          {
-            "title": "VALUE",
-            "path": ".value"
-          },
-          {
-            "title": "SECRET",
-            "path": ".secret"
-          }
-        ],
         "formatFlag": "format",
         "formatShort": "f",
-        "secretPaths": [
-          ".[].value"
-        ],
-        "secrets": "show"
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET"
+        ]
       },
       "returns": "[Setting]!"
     },
@@ -1399,7 +844,7 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         }
@@ -1408,37 +853,14 @@
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "dotenv",
@@ -1452,23 +874,10 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "KEY",
-            "path": ".key"
-          },
-          {
-            "title": "VALUE",
-            "path": ".value"
-          },
-          {
-            "title": "SECRET",
-            "path": ".secret"
-          }
-        ],
-        "secretPaths": [
-          ".[].value"
-        ],
-        "secrets": "mask"
+          "KEY",
+          "VALUE",
+          "SECRET"
+        ]
       },
       "returns": "[Setting]!"
     },
@@ -1478,71 +887,51 @@
       "operation": "setSetting",
       "summary": "Set a setting.",
       "positional": [
-        "key"
+        {
+          "word": "KEY",
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         },
         {
           "flag": "key",
           "arg": "key",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word KEY or this flag)",
-          "positional": 1
+          "doc": "(required: the word KEY or this flag)"
         },
         {
           "flag": "value-stdin",
           "arg": "value",
-          "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
-          "requiredWithoutTerminal": true,
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
           "secret": true,
-          "doc": "(required)"
+          "required": true
         }
       ],
       "filled": [
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1550,23 +939,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "KEY",
-            "path": ".key"
-          },
-          {
-            "title": "VALUE",
-            "path": ".value"
-          },
-          {
-            "title": "SECRET",
-            "path": ".secret"
-          }
-        ],
-        "secretPaths": [
-          ".value"
-        ],
-        "secrets": "mask"
+          "KEY",
+          "VALUE",
+          "SECRET"
+        ]
       },
       "returns": "Setting"
     },
@@ -1579,7 +955,7 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         },
@@ -1602,33 +978,13 @@
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1636,14 +992,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TREES",
-            "path": ".trees"
-          },
-          {
-            "title": "NOTE",
-            "path": ".note"
-          }
+          "TREES",
+          "NOTE"
         ]
       },
       "returns": "Stats"
@@ -1657,7 +1007,7 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         }
@@ -1666,25 +1016,11 @@
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1698,67 +1034,45 @@
     {
       "name": "tree card",
       "kind": "query",
-      "custom": {
-        "mode": "wrap"
-      },
       "operation": "treeCard",
       "summary": "Show a tree with its web address.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         },
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "filled": [
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1766,45 +1080,15 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "SPECIES",
-            "path": ".species"
-          },
-          {
-            "title": "HEIGHT CM",
-            "path": ".heightCm"
-          },
-          {
-            "title": "PRICE",
-            "path": ".price"
-          },
-          {
-            "title": "PLANTED",
-            "path": ".plantedAt"
-          },
-          {
-            "title": "NOTE",
-            "path": ".note"
-          },
-          {
-            "title": "PIN",
-            "path": ".pin"
-          }
-        ],
-        "secretPaths": [
-          ".pin",
-          ".sensor.key",
-          ".sensor.code"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "SPECIES",
+          "HEIGHT CM",
+          "PRICE",
+          "PLANTED",
+          "NOTE",
+          "PIN"
+        ]
       },
       "returns": "Tree"
     },
@@ -1817,7 +1101,7 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         }
@@ -1826,25 +1110,11 @@
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1860,61 +1130,42 @@
       "operation": "tree",
       "summary": "Get a tree.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         },
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "filled": [
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1922,35 +1173,13 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "PIN",
-            "path": ".pin"
-          },
-          {
-            "title": "SENSOR",
-            "path": ".sensor.key"
-          },
-          {
-            "title": "LOCK"
-          },
-          {
-            "title": "TAGS"
-          }
-        ],
-        "secretPaths": [
-          ".pin",
-          ".sensor.key",
-          ".sensor.code"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "PIN",
+          "SENSOR",
+          "LOCK",
+          "TAGS"
+        ]
       },
       "returns": "Tree"
     },
@@ -1963,7 +1192,7 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         },
@@ -1986,58 +1215,29 @@
           "arg": "species",
           "type": "Species",
           "kind": "enum",
+          "doc": "one of APPLE|PEAR|PLUM|CHERRY",
           "choices": [
             "APPLE",
             "PEAR",
             "PLUM",
             "CHERRY"
-          ],
-          "doc": "one of APPLE|PEAR|PLUM|CHERRY"
+          ]
         }
       ],
       "filled": [
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "count",
@@ -2050,53 +1250,21 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "SPECIES",
-            "path": ".species"
-          },
-          {
-            "title": "HEIGHT CM",
-            "path": ".heightCm"
-          },
-          {
-            "title": "PRICE",
-            "path": ".price"
-          },
-          {
-            "title": "PLANTED",
-            "path": ".plantedAt"
-          },
-          {
-            "title": "NOTE",
-            "path": ".note"
-          },
-          {
-            "title": "PIN",
-            "path": ".pin"
-          }
-        ],
-        "secretPaths": [
-          ".edges[].node.pin",
-          ".edges[].node.sensor.key",
-          ".edges[].node.sensor.code"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "SPECIES",
+          "HEIGHT CM",
+          "PRICE",
+          "PLANTED",
+          "NOTE",
+          "PIN"
+        ]
       },
       "paging": {
         "style": "relay",
-        "limit": "first",
-        "cursor": "after",
-        "items": ".edges[].node",
-        "max": 50000,
+        "items": "edges.node",
         "pageSize": 3,
+        "max": 50000,
         "maxItems": 8
       },
       "returns": "TreeConnection!"
@@ -2110,53 +1278,54 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "PlantInput",
+          "type": "PlantInput!",
           "kind": "object",
           "doc": "the whole PlantInput: JSON, @file or - for stdin"
         },
         {
           "flag": "orchard-id",
           "arg": "input.orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "name",
           "arg": "input.name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "species",
           "arg": "input.species",
-          "type": "Species",
+          "type": "Species!",
           "kind": "enum",
+          "doc": "(required) one of APPLE|PEAR|PLUM|CHERRY",
           "required": true,
           "choices": [
             "APPLE",
             "PEAR",
             "PLUM",
             "CHERRY"
-          ],
-          "doc": "(required) one of APPLE|PEAR|PLUM|CHERRY"
+          ]
         },
         {
           "flag": "height-cm",
           "arg": "input.heightCm",
           "type": "Int",
           "kind": "int",
-          "default": 100,
-          "doc": "(default 100)"
+          "doc": "(default 100)",
+          "default": 100
         },
         {
           "flag": "price",
           "arg": "input.price",
           "type": "Decimal",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "planted-at",
@@ -2170,9 +1339,8 @@
           "arg": "input.tags",
           "type": "[String!]",
           "kind": "string",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "(repeat it)"
+          "doc": "(repeat it)",
+          "repeat": true
         },
         {
           "flag": "address-json",
@@ -2183,37 +1351,14 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "dump",
@@ -2222,45 +1367,15 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "SPECIES",
-            "path": ".species"
-          },
-          {
-            "title": "HEIGHT CM",
-            "path": ".heightCm"
-          },
-          {
-            "title": "PRICE",
-            "path": ".price"
-          },
-          {
-            "title": "PLANTED",
-            "path": ".plantedAt"
-          },
-          {
-            "title": "NOTE",
-            "path": ".note"
-          },
-          {
-            "title": "PIN",
-            "path": ".pin"
-          }
-        ],
-        "secretPaths": [
-          ".pin",
-          ".sensor.key",
-          ".sensor.code"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "SPECIES",
+          "HEIGHT CM",
+          "PRICE",
+          "PLANTED",
+          "NOTE",
+          "PIN"
+        ]
       },
       "returns": "Tree!"
     },
@@ -2273,63 +1388,45 @@
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         },
         {
           "flag": "older-than-days",
           "arg": "olderThanDays",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "default": 30,
-          "doc": "(default 30)"
+          "doc": "(default 30)",
+          "default": 30
         },
         {
           "flag": "species",
           "arg": "species",
           "type": "Species",
           "kind": "enum",
+          "doc": "one of APPLE|PEAR|PLUM|CHERRY",
           "choices": [
             "APPLE",
             "PEAR",
             "PLUM",
             "CHERRY"
-          ],
-          "doc": "one of APPLE|PEAR|PLUM|CHERRY"
+          ]
         }
       ],
       "filled": [
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Prune {species} trees older than {olderThanDays}?",
-        "asks": "sometimes",
-        "if": "Young"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -2346,52 +1443,39 @@
       "operation": "removeTree",
       "summary": "Remove a tree.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "orchard-id",
           "arg": "orchardId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "orchard id (from the app when left out)"
         },
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "filled": [
         "orchardId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Remove tree {id}?",
@@ -2412,51 +1496,32 @@
       "operation": "vaultKey",
       "summary": "Get a vault key.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2464,69 +1529,28 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "TOKEN",
-            "path": ".token"
-          },
-          {
-            "title": "SERIAL",
-            "path": ".serial"
-          }
-        ],
-        "secretPaths": [
-          ".token",
-          ".parts[]",
-          ".serial"
-        ],
-        "secrets": "mask"
+          "ID",
+          "TOKEN",
+          "SERIAL"
+        ]
       },
       "returns": "VaultKey"
     },
     {
       "name": "vault-key list",
       "kind": "query",
-      "custom": {
-        "mode": "wrap"
-      },
       "operation": "vaultKeys",
       "summary": "List the vault keys.",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2535,34 +1559,16 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "TOKEN",
-            "path": ".token"
-          },
-          {
-            "title": "SERIAL",
-            "path": ".serial"
-          }
-        ],
-        "secretPaths": [
-          ".[].token",
-          ".[].parts[]",
-          ".[].serial"
-        ],
-        "secrets": "mask"
+          "ID",
+          "TOKEN",
+          "SERIAL"
+        ]
       },
       "returns": "[VaultKey!]!"
     },
     {
       "name": "whereami",
       "kind": "custom",
-      "custom": {
-        "mode": "add"
-      },
       "summary": "Run whereami",
       "flags": [
         {
@@ -2572,25 +1578,11 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2608,26 +1600,25 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "WorkerInput",
+          "type": "WorkerInput!",
           "kind": "object",
           "doc": "the whole WorkerInput: JSON, @file or - for stdin"
         },
         {
           "flag": "email",
           "arg": "input.email",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "roles",
           "arg": "input.roles",
           "type": "[String!]",
           "kind": "string",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "(repeat it)"
+          "doc": "(repeat it)",
+          "repeat": true
         },
         {
           "flag": "address-json",
@@ -2638,33 +1629,13 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2672,18 +1643,9 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          }
+          "ID",
+          "EMAIL",
+          "ROLE"
         ]
       },
       "returns": "Worker!"
@@ -2718,28 +1680,71 @@
       "CHERRY"
     ]
   },
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "77": "frozen",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 77,
+      "name": "frozen"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

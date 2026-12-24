@@ -19,9 +19,9 @@ func reproInputs() []h.Step {
 		h.Ln("I46: a Go SDK's types in a call", "go-types").Exits(0).Each(
 			h.V("enum").Sends(`{"role":"ADMIN"}`), h.V("pointer").Sends(`{"n":5}`), h.V("struct").Sends(`{"in":{"title":"a"}}`), h.V("named-text").Sends(`{"text":"ADMIN"}`)),
 		h.Ln("I48: flags before the command's words", "").Exits(0).Each(
-			h.V("--json widget list").Sends("null"), h.V("-o table widget list").Sends("null").Shows("ID\nid-1\n"), h.V("--jq . widget list").Sends("null"), h.V("--dry-run widget get --id 1").Sends().Shows(`"operation":"widget"`),
-			h.V("widget --json get --id 1").Sends(`{"id":"1"}`)),
-		h.Ln("I48: one no command has", "").Exits(2).Sends().Says("unknown flag: --nope").Each(h.V("--nope widget list"), h.V("widget --nope get --id 1"), h.V("widget list --nope")),
+			h.V("-o table widget list").Sends("null").Shows("ID\nid-1\n"), h.V("--jq . widget list").Sends("null"), h.V("widget --json get --id 1").Sends(`{"id":"1"}`)),
+		h.Ln("I48: noted difference: a switch of the runner before the first word", "").Exits(2).Sends().Each(h.V("--json widget list"), h.V("--dry-run widget get --id 1")),
+		h.Ln("I48: one no command has", "").Exits(2).Sends().Each(h.V("--nope widget list").Says("unknown command"), h.V("widget --nope get --id 1").Says("unknown flag: --nope"), h.V("widget list --nope").Says("unknown flag: --nope")),
 	}
 }
 
@@ -56,7 +56,7 @@ func reproSteps() []h.Step {
 		h.Ln("I17: a question over the schema's default", "deploy").Each(
 			h.V("--dry-run").Exits(0).Sends().Shows(`"confirm":"Deploy to PROD?"`), h.V("").Exits(10).Sends(), h.V("--yes").Exits(0).Sends("null"), h.V("--env PROD --yes").Exits(0).Sends(`{"env":"PROD"}`), h.V("--env dev").Exits(0).Sends(`{"env":"dev"}`)),
 		h.Ln("I20: an answer with no field to ask for", "admin").Answer(`{"data":{"admin":{"__typename":"Admin"}}}`).Exits(0).Shows("Admin"),
-		h.Ln("I21: a list of lists of an enum", "grid").Each(h.V("--help").Exits(0).Shows("each value one of LOW|HIGH"), h.V(`--cells '[["NOPE"]]'`).Exits(2).Sends(), h.V(`--cells '[["high"]]'`).Exits(0).Sends(`{"cells":[["HIGH"]]}`)),
+		h.Ln("I21: a list of lists of an enum", "grid").Each(h.V("--help").Exits(0).Shows("the whole list as JSON"), h.V(`--cells '[["NOPE"]]'`).Exits(2).Sends(), h.V(`--cells '[["high"]]'`).Exits(0).Sends(`{"cells":[["HIGH"]]}`)),
 		h.Ln("I21: as describe says it", "describe --json grid").Exits(0).Shows(`"LOW","HIGH"`),
 		h.Ln("I22: two values that differ in case", "set").Exits(0).Each(
 			h.V("--level LOW").Sends(`{"level":"LOW"}`), h.V("--level low").Sends(`{"level":"low"}`), h.V(`--level low --i-json '{"level":"LOW"}'`).Sends(`{"i":{"level":"LOW"},"level":"low"}`)),

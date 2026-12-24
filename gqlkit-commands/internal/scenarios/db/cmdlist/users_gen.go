@@ -231,7 +231,7 @@ func usersInsertCommand(app *commands.App, _ Code) *cobra.Command {
 	objectBalanceFlag := commands.FloatFlag(cmd, "object-balance", "")
 	objectLoginCountFlag := commands.WholeFlag(cmd, "object-login-count", "")
 	objectSettingsFlag := commands.JSONFlag(cmd, "object-settings", "JSON, @file or - for stdin")
-	objectAPIKeyFlag := commands.SecretFlag(cmd, "object-api-key", "").NotAsked()
+	objectAPIKeyFlag := commands.SecretFlag(cmd, "object-api-key", "")
 	objectInvoicesJSONFlag := commands.JSONFlag(cmd, "object-invoices-json", "the whole invoices_arr_rel_insert_input (must hold data): JSON, @file or - for stdin")
 	onConflictJSONFlag := commands.JSONFlag(cmd, "on-conflict-json", "the whole users_on_conflict: JSON, @file or - for stdin")
 	onConflictConstraintFlag := commands.EnumFlag(cmd, "on-conflict-constraint", "one of users_pkey|users_email_key (required with another field of on_conflict)", Users_constraintUsersPkey, Users_constraintUsersEmailKey)

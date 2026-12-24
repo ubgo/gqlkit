@@ -1,45 +1,57 @@
 {
   "app": "clinic",
   "summary": "Visits, pets and owners of a vet clinic",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--json",
+      "key": "json",
+      "flag": "json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --yes",
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
       "doc": "answer yes to confirmations"
     },
     {
-      "flag": "--dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--show-secrets",
+      "key": "show-secrets",
+      "flag": "show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -69,32 +81,36 @@
       "operation": "resetPortalPhrase",
       "summary": "Send the owner a new portal phrase.",
       "positional": [
-        "ownerId"
+        {
+          "word": "OWNER_ID",
+          "flag": "owner-id",
+          "arg": "ownerId",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
         {
           "flag": "owner-id",
           "arg": "ownerId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word OWNER_ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word OWNER_ID or this flag)"
         },
         {
           "flag": "phrase-stdin",
           "arg": "phrase",
           "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
+          "kind": "string",
+          "doc": "",
           "secret": true
         }
       ],
@@ -102,37 +118,14 @@
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -140,23 +133,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "PORTAL PHRASE",
-            "path": ".portalPhrase"
-          }
-        ],
-        "secretPaths": [
-          ".portalPhrase"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "PORTAL PHRASE"
+        ]
       },
       "returns": "Owner!"
     },
@@ -170,68 +150,68 @@
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "PetInput",
+          "type": "PetInput!",
           "kind": "object",
-          "secret": true,
-          "doc": "the whole PetInput: JSON, @file or - for stdin"
+          "doc": "the whole PetInput: JSON, @file or - for stdin",
+          "secret": true
         },
         {
           "flag": "name",
           "arg": "input.name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "species",
           "arg": "input.species",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "default": "dog",
-          "doc": "(default dog)"
+          "doc": "(default dog)",
+          "default": "dog"
         },
         {
           "flag": "weight-kg",
           "arg": "input.weightKg",
           "type": "Float",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "tags",
           "arg": "input.tags",
           "type": "[String!]",
           "kind": "string",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "(repeat it)"
+          "doc": "(repeat it)",
+          "repeat": true
         },
         {
           "flag": "insurance-json",
           "arg": "input.insurance",
           "type": "InsuranceInput",
           "kind": "object",
-          "secret": true,
-          "doc": "the whole InsuranceInput: JSON, @file or - for stdin"
+          "doc": "the whole InsuranceInput: JSON, @file or - for stdin",
+          "secret": true
         },
         {
           "flag": "company",
           "arg": "input.insurance.company",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
           "doc": "(required with another field of insurance)"
         },
         {
           "flag": "policy",
           "arg": "input.insurance.policy",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
           "doc": "(required with another field of insurance)"
         },
@@ -239,8 +219,8 @@
           "flag": "pin-stdin",
           "arg": "input.insurance.pin",
           "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
+          "kind": "string",
+          "doc": "",
           "secret": true
         }
       ],
@@ -248,37 +228,14 @@
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -286,31 +243,12 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "SPECIES",
-            "path": ".species"
-          },
-          {
-            "title": "WEIGHT KG",
-            "path": ".weightKg"
-          },
-          {
-            "title": "CHIP",
-            "path": ".chip"
-          }
-        ],
-        "secretPaths": [
-          ".owner.portalPhrase"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "SPECIES",
+          "WEIGHT KG",
+          "CHIP"
+        ]
       },
       "returns": "Pet!"
     },
@@ -324,7 +262,7 @@
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
@@ -332,13 +270,15 @@
           "flag": "species",
           "arg": "species",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "min-weight",
           "arg": "minWeight",
           "type": "Float",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "offset",
@@ -346,58 +286,22 @@
           "type": "Int",
           "kind": "int",
           "doc": "start here"
-        },
-        {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "doc": "the first N items, following the pages"
         }
       ],
       "filled": [
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -406,37 +310,15 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "SPECIES",
-            "path": ".species"
-          },
-          {
-            "title": "WEIGHT KG",
-            "path": ".weightKg"
-          },
-          {
-            "title": "CHIP",
-            "path": ".chip"
-          }
-        ],
-        "secretPaths": [
-          ".[].owner.portalPhrase"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "SPECIES",
+          "WEIGHT KG",
+          "CHIP"
+        ]
       },
       "paging": {
         "style": "offset",
-        "limit": "limit",
-        "offset": "offset",
-        "items": ".",
         "pageSize": 100,
         "maxItems": 10000
       },
@@ -448,87 +330,71 @@
       "operation": "tagPets",
       "summary": "Tag pets.",
       "positional": [
-        "tag",
-        "petIds"
+        {
+          "word": "TAG",
+          "flag": "tag",
+          "arg": "tag",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "PET_IDS",
+          "flag": "pet-ids",
+          "arg": "petIds",
+          "type": "[ID!]!",
+          "required": true,
+          "list": true
+        }
       ],
       "flags": [
         {
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
         {
           "flag": "tag",
           "arg": "tag",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word TAG or this flag)",
-          "positional": 1
+          "doc": "(required: the word TAG or this flag)"
         },
         {
           "flag": "pet-ids",
           "arg": "petIds",
-          "type": "[ID!]",
+          "type": "[ID!]!",
           "kind": "string",
-          "list": true,
-          "required": true,
-          "listForm": "repeat the flag",
           "doc": "(required: the words PET_IDS or this flag, repeated)",
-          "positional": 2
+          "repeat": true
         },
         {
           "flag": "replace",
           "arg": "replace",
-          "type": "String",
+          "type": "String!",
           "kind": "bool",
+          "doc": "(required) --replace is replace, --replace=false is merge",
           "required": true,
-          "falseForm": "--replace=false",
           "sends": {
             "true": "replace",
             "false": "merge"
-          },
-          "doc": "(required) --replace is replace, --replace=false is merge"
+          }
         }
       ],
       "filled": [
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -537,31 +403,12 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "SPECIES",
-            "path": ".species"
-          },
-          {
-            "title": "WEIGHT KG",
-            "path": ".weightKg"
-          },
-          {
-            "title": "CHIP",
-            "path": ".chip"
-          }
-        ],
-        "secretPaths": [
-          ".[].owner.portalPhrase"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "SPECIES",
+          "WEIGHT KG",
+          "CHIP"
+        ]
       },
       "returns": "[Pet!]!"
     },
@@ -575,17 +422,17 @@
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
         {
           "flag": "from",
           "arg": "from",
-          "type": "Time",
+          "type": "Time!",
           "kind": "time",
-          "required": true,
-          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)",
+          "required": true
         },
         {
           "flag": "to",
@@ -599,33 +446,13 @@
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -634,14 +461,8 @@
         ],
         "default": "yaml",
         "columns": [
-          {
-            "title": "VISITS",
-            "path": ".visits"
-          },
-          {
-            "title": "REVENUE CENTS",
-            "path": ".revenueCents"
-          }
+          "VISITS",
+          "REVENUE CENTS"
         ]
       },
       "returns": "Stats!"
@@ -652,79 +473,65 @@
       "operation": "cancelVisits",
       "summary": "Cancel visits.",
       "positional": [
-        "ids"
+        {
+          "word": "IDS",
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "required": true,
+          "list": true
+        }
       ],
       "flags": [
         {
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
         {
           "flag": "ids",
           "arg": "ids",
-          "type": "[ID!]",
+          "type": "[ID!]!",
           "kind": "string",
-          "list": true,
-          "required": true,
-          "listForm": "repeat the flag",
           "doc": "(required: the words IDS or this flag, repeated)",
-          "positional": 1
+          "repeat": true
         },
         {
           "flag": "quiet",
           "arg": "notify",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--quiet=false",
+          "doc": "sends the opposite of notify (default false)",
           "sends": {
             "true": false,
             "false": true
           },
-          "default": false,
-          "doc": "sends the opposite of notify (default false)"
+          "default": false
         },
         {
           "flag": "reason",
           "arg": "reason",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "filled": [
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Cancel {ids}?",
-        "asks": "sometimes",
-        "if": "MoreThanTwo"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -745,64 +552,40 @@
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
         {
           "flag": "visit-id",
           "arg": "visitId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "doses",
           "arg": "doses",
-          "type": "[DoseInput!]",
+          "type": "[DoseInput!]!",
           "kind": "object",
-          "list": true,
+          "doc": "(required) a DoseInput or a list of them (must hold drug, mg): JSON, @file or - for stdin (repeat it)",
           "required": true,
-          "listForm": "repeat the flag",
-          "doc": "(required) a DoseInput or a list of them (must hold drug, mg): JSON, @file or - for stdin (repeat it)"
+          "repeat": true
         }
       ],
       "filled": [
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -810,36 +593,13 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          },
-          {
-            "title": "STATE",
-            "path": ".state"
-          },
-          {
-            "title": "PRICE CENTS",
-            "path": ".priceCents"
-          },
-          {
-            "title": "NOTES",
-            "path": ".notes"
-          },
-          {
-            "title": "ACCESS CODE",
-            "path": ".accessCode"
-          }
-        ],
-        "secretPaths": [
-          ".pet.owner.portalPhrase",
-          ".accessCode"
-        ],
-        "secrets": "mask"
+          "ID",
+          "AT",
+          "STATE",
+          "PRICE CENTS",
+          "NOTES",
+          "ACCESS CODE"
+        ]
       },
       "returns": "Visit!"
     },
@@ -849,62 +609,43 @@
       "operation": "visit",
       "summary": "One visit.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "filled": [
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -912,36 +653,13 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          },
-          {
-            "title": "STATE",
-            "path": ".state"
-          },
-          {
-            "title": "PRICE CENTS",
-            "path": ".priceCents"
-          },
-          {
-            "title": "NOTES",
-            "path": ".notes"
-          },
-          {
-            "title": "ACCESS CODE",
-            "path": ".accessCode"
-          }
-        ],
-        "secretPaths": [
-          ".pet.owner.portalPhrase",
-          ".accessCode"
-        ],
-        "secrets": "mask"
+          "ID",
+          "AT",
+          "STATE",
+          "PRICE CENTS",
+          "NOTES",
+          "ACCESS CODE"
+        ]
       },
       "returns": "Visit"
     },
@@ -951,59 +669,49 @@
       "operation": "attachLetter",
       "summary": "Attach a letter to a visit.",
       "positional": [
-        "visitId"
+        {
+          "word": "VISIT_ID",
+          "flag": "visit-id",
+          "arg": "visitId",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
         {
           "flag": "visit-id",
           "arg": "visitId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word VISIT_ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word VISIT_ID or this flag)"
         },
         {
           "flag": "text",
           "arg": "text",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
+          "doc": "(required) a file, or - for stdin",
           "required": true,
-          "file": true,
-          "doc": "(required) a file, or - for stdin"
+          "file": true
         }
       ],
       "filled": [
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1030,7 +738,7 @@
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
@@ -1039,15 +747,14 @@
           "arg": "state",
           "type": "[VisitState!]",
           "kind": "enum",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
+          "doc": "of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)",
+          "repeat": true,
           "choices": [
             "PLANNED",
             "DONE",
             "CANCELLED",
             "NO_SHOW"
-          ],
-          "doc": "of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)"
+          ]
         },
         {
           "flag": "since",
@@ -1068,20 +775,12 @@
           "arg": "order",
           "type": "SortOrder",
           "kind": "enum",
+          "doc": "one of NEWEST|OLDEST (default NEWEST)",
           "choices": [
             "NEWEST",
             "OLDEST"
           ],
-          "default": "NEWEST",
-          "doc": "one of NEWEST|OLDEST (default NEWEST)"
-        },
-        {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "default": 25,
-          "doc": "the first N items, following the pages"
+          "default": "NEWEST"
         },
         {
           "flag": "cursor",
@@ -1095,45 +794,16 @@
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1142,45 +812,19 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          },
-          {
-            "title": "STATE",
-            "path": ".state"
-          },
-          {
-            "title": "PRICE CENTS",
-            "path": ".priceCents"
-          },
-          {
-            "title": "NOTES",
-            "path": ".notes"
-          },
-          {
-            "title": "ACCESS CODE",
-            "path": ".accessCode"
-          }
-        ],
-        "secretPaths": [
-          ".items[].pet.owner.portalPhrase",
-          ".items[].accessCode"
-        ],
-        "secrets": "mask"
+          "ID",
+          "AT",
+          "STATE",
+          "PRICE CENTS",
+          "NOTES",
+          "ACCESS CODE"
+        ]
       },
       "paging": {
         "style": "cursor",
-        "limit": "limit",
-        "cursor": "cursor",
-        "next": ".next",
-        "items": ".items",
-        "max": 2,
+        "items": "items",
         "pageSize": 2,
+        "max": 2,
         "maxItems": 10000
       },
       "returns": "VisitList!"
@@ -1195,68 +839,46 @@
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
         {
           "flag": "pet-id",
           "arg": "petId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "at",
           "arg": "at",
-          "type": "Time",
+          "type": "Time!",
           "kind": "time",
-          "required": true,
-          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)",
+          "required": true
         },
         {
           "flag": "notes",
           "arg": "notes",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "filled": [
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1264,36 +886,13 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          },
-          {
-            "title": "STATE",
-            "path": ".state"
-          },
-          {
-            "title": "PRICE CENTS",
-            "path": ".priceCents"
-          },
-          {
-            "title": "NOTES",
-            "path": ".notes"
-          },
-          {
-            "title": "ACCESS CODE",
-            "path": ".accessCode"
-          }
-        ],
-        "secretPaths": [
-          ".pet.owner.portalPhrase",
-          ".accessCode"
-        ],
-        "secrets": "mask"
+          "ID",
+          "AT",
+          "STATE",
+          "PRICE CENTS",
+          "NOTES",
+          "ACCESS CODE"
+        ]
       },
       "returns": "Visit!"
     },
@@ -1307,63 +906,44 @@
           "flag": "clinic",
           "short": "c",
           "arg": "clinicId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "clinic id (from the app when left out)"
         },
         {
           "flag": "before",
           "arg": "before",
-          "type": "Time",
+          "type": "Time!",
           "kind": "time",
-          "required": true,
-          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)",
+          "required": true
         },
         {
           "flag": "really",
           "arg": "dryRun",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--really=false",
+          "doc": "sends the opposite of dryRun (default false)",
           "sends": {
             "true": false,
             "false": true
           },
-          "default": false,
-          "doc": "sends the opposite of dryRun (default false)"
+          "default": false
         }
       ],
       "filled": [
         "clinicId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Remove visits before {before}?",
-        "asks": "sometimes",
-        "if": "Really"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -1381,37 +961,14 @@
       "summary": "The clinic of the key.",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1419,23 +976,10 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "PORTAL PHRASE",
-            "path": ".portalPhrase"
-          }
-        ],
-        "secretPaths": [
-          ".portalPhrase"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "PORTAL PHRASE"
+        ]
       },
       "returns": "Owner!"
     }
@@ -1471,28 +1015,71 @@
       "NO_SHOW"
     ]
   },
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "71": "clinic_closed",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 71,
+      "name": "clinic_closed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

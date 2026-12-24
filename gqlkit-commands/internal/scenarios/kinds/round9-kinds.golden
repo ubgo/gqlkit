@@ -281,11 +281,11 @@ $ kinds
 
 ## K54: the runner's own
 $ kinds 
-+ --json user list --state x
++ user list --state x --json
   exit 0
   | [{"id":"id-1"},{"id":"id-2"}]
   request 1 variables: {"state":"x"}
-+ user list --state x --json
++ user --json list --state x
   exit 0
   | [{"id":"id-1"},{"id":"id-2"}]
   request 1 variables: {"state":"x"}
@@ -295,15 +295,23 @@ $ kinds
 + --color RED --archived crate create
   exit 2
   stderr:
-  | {"code":"usage","message":"unknown flag: --color","exit":2}
+  | {"code":"usage","message":"unknown command \"create\" for kinds; run `kinds --help` to list them","exit":2}
 + --json --state x user list
   exit 2
   stderr:
-  | {"code":"usage","message":"unknown flag: --state","exit":2}
-+ --archived old crate list
+  | {"code":"usage","message":"unknown command \"x\" for kinds; run `kinds --help` to list them","exit":2}
++ --json user list --state x
   exit 2
   stderr:
-  | {"code":"usage","message":"unknown flag: --archived","exit":2}
+  | {"code":"usage","message":"unknown command \"list\" for kinds; run `kinds --help` to list them","exit":2}
+
+## K54: with its value before them
+$ kinds --archived old crate list
+exit: 0
+stdout:
+  | [{"id":"id-1"},{"id":"id-2"}]
+request 1: query($archived: String) { crates(archived: $archived) { id } }
+  variables: {"archived":"old"}
 
 ## K54: and where it takes a word
 $ kinds crate list --archived old

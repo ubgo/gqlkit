@@ -1,45 +1,57 @@
 {
   "app": "hand",
   "summary": "Projects and services of a small cloud",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--json",
+      "key": "json",
+      "flag": "json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --yes",
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
       "doc": "answer yes to confirmations"
     },
     {
-      "flag": "--dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--show-secrets",
+      "key": "show-secrets",
+      "flag": "show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -118,7 +130,7 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
@@ -127,41 +139,21 @@
           "arg": "last",
           "type": "Int",
           "kind": "int",
-          "default": 10,
-          "doc": "(default 10)"
+          "doc": "(default 10)",
+          "default": 10
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -178,49 +170,33 @@
       "operation": "ackAlerts",
       "summary": "Ack alerts",
       "positional": [
-        "ids"
+        {
+          "word": "IDS",
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "required": true,
+          "list": true
+        }
       ],
       "flags": [
         {
           "flag": "ids",
           "arg": "ids",
-          "type": "[ID!]",
+          "type": "[ID!]!",
           "kind": "string",
-          "list": true,
-          "required": true,
-          "listForm": "repeat the flag",
           "doc": "(required: the words IDS or this flag, repeated)",
-          "positional": 1
+          "repeat": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -229,18 +205,9 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "TITLE",
-            "path": ".title"
-          },
-          {
-            "title": "SINCE",
-            "path": ".since"
-          }
+          "ID",
+          "TITLE",
+          "SINCE"
         ]
       },
       "returns": "[Alert!]!"
@@ -251,52 +218,41 @@
       "operation": "archiveProject",
       "summary": "Archive a project",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         },
         {
           "flag": "restore",
           "arg": "archived",
-          "type": "Boolean",
+          "type": "Boolean!",
           "kind": "bool",
-          "falseForm": "--restore=false",
+          "doc": "sends the opposite of archived (default false)",
           "sends": {
             "true": false,
             "false": true
           },
-          "default": false,
-          "doc": "sends the opposite of archived (default false)"
+          "default": false
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -315,7 +271,7 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         }
@@ -324,33 +280,13 @@
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -359,22 +295,10 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "SIZE",
-            "path": ".size"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          },
-          {
-            "title": "KEPT",
-            "path": ".kept"
-          }
+          "ID",
+          "SIZE",
+          "AT",
+          "KEPT"
         ]
       },
       "returns": "[Backup!]"
@@ -385,48 +309,37 @@
       "operation": "restoreBackup",
       "summary": "Restore a backup",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         },
         {
           "flag": "dry-run",
           "arg": "dryRun",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--dry-run=false",
-          "default": false,
-          "doc": "(default false)"
+          "doc": "(default false)",
+          "default": false
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "cli-dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "cli-dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -445,61 +358,46 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "tls-json",
           "arg": "tls",
-          "type": "TLSInput",
+          "type": "TLSInput!",
           "kind": "object",
-          "secret": true,
-          "doc": "the whole TLSInput: JSON, @file or - for stdin"
+          "doc": "the whole TLSInput: JSON, @file or - for stdin",
+          "secret": true
         },
         {
           "flag": "cert",
           "arg": "tls.cert",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
+          "doc": "(required) a file, or - for stdin",
           "required": true,
-          "file": true,
-          "doc": "(required) a file, or - for stdin"
+          "file": true
         },
         {
           "flag": "key-stdin",
           "arg": "tls.key",
-          "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
-          "requiredWithoutTerminal": true,
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
           "secret": true,
-          "doc": "(required)"
+          "required": true
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -518,10 +416,10 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "at",
@@ -532,25 +430,11 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -569,52 +453,38 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "path",
           "arg": "path",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "file",
           "short": "f",
           "arg": "content",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
+          "doc": "(required) a file, or - for stdin",
           "required": true,
-          "file": true,
-          "doc": "(required) a file, or - for stdin"
+          "file": true
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -625,42 +495,6 @@
       "returns": "Boolean!"
     },
     {
-      "name": "counters reset",
-      "kind": "mutation",
-      "operation": "resetCounters",
-      "hidden": true,
-      "summary": "Reset counters",
-      "flags": [],
-      "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
-      ],
-      "confirm": null,
-      "output": {
-        "formats": [
-          "json",
-          "table",
-          "yaml"
-        ]
-      },
-      "returns": "Boolean"
-    },
-    {
       "name": "deploy list",
       "kind": "query",
       "operation": "deploys",
@@ -669,7 +503,7 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
@@ -677,7 +511,8 @@
           "flag": "service",
           "arg": "service",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "since",
@@ -689,10 +524,10 @@
         {
           "flag": "limit",
           "arg": "limit",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "default": 5,
-          "doc": "(default 5)"
+          "doc": "(default 5)",
+          "default": 5
         }
       ],
       "filled": [
@@ -700,33 +535,13 @@
         "since"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -735,30 +550,12 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "VERSION",
-            "path": ".version"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          },
-          {
-            "title": "TOOK",
-            "path": ".took"
-          },
-          {
-            "title": "OK",
-            "path": ".ok"
-          },
-          {
-            "title": "LOG BYTES",
-            "path": ".logBytes"
-          }
+          "ID",
+          "VERSION",
+          "AT",
+          "TOOK",
+          "OK",
+          "LOG BYTES"
         ]
       },
       "returns": "[Deploy!]!"
@@ -769,50 +566,31 @@
       "operation": "rollback",
       "summary": "Run the rollback mutation",
       "positional": [
-        "deployId"
+        {
+          "word": "DEPLOY_ID",
+          "flag": "deploy-id",
+          "arg": "deployId",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "deploy-id",
           "arg": "deployId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word DEPLOY_ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word DEPLOY_ID or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
       "confirm": {
         "message": "Roll back {deployId}?",
@@ -825,30 +603,12 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "VERSION",
-            "path": ".version"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          },
-          {
-            "title": "TOOK",
-            "path": ".took"
-          },
-          {
-            "title": "OK",
-            "path": ".ok"
-          },
-          {
-            "title": "LOG BYTES",
-            "path": ".logBytes"
-          }
+          "ID",
+          "VERSION",
+          "AT",
+          "TOOK",
+          "OK",
+          "LOG BYTES"
         ]
       },
       "returns": "Deploy"
@@ -859,47 +619,31 @@
       "operation": "find",
       "summary": "List find results",
       "positional": [
-        "text"
+        {
+          "word": "TEXT",
+          "flag": "text",
+          "arg": "text",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "text",
           "arg": "text",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word TEXT or this flag)",
-          "positional": 1
+          "doc": "(required: the word TEXT or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -919,7 +663,7 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         }
@@ -928,25 +672,11 @@
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -967,37 +697,17 @@
           "arg": "open",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--open=false"
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1006,26 +716,11 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "TITLE",
-            "path": ".title"
-          },
-          {
-            "title": "SEVERITY",
-            "path": ".severity"
-          },
-          {
-            "title": "OPENED",
-            "path": ".openedAt"
-          },
-          {
-            "title": "CLOSED",
-            "path": ".closedAt"
-          }
+          "ID",
+          "TITLE",
+          "SEVERITY",
+          "OPENED",
+          "CLOSED"
         ]
       },
       "returns": "[Incident!]!"
@@ -1039,52 +734,39 @@
         {
           "flag": "login",
           "arg": "login",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "role",
           "arg": "role",
-          "type": "Role",
+          "type": "Role!",
           "kind": "enum",
+          "doc": "one of owner|admin|member|guest (default guest)",
           "choices": [
             "owner",
             "admin",
             "member",
             "guest"
           ],
-          "default": "guest",
-          "doc": "one of owner|admin|member|guest (default guest)"
+          "default": "guest"
         },
         {
           "flag": "team",
           "arg": "team",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1103,7 +785,7 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         }
@@ -1112,33 +794,13 @@
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1154,32 +816,28 @@
       "operation": "logs",
       "summary": "List logs",
       "positional": [
-        "service"
+        {
+          "word": "SERVICE",
+          "flag": "service",
+          "arg": "service",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "service",
           "arg": "service",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word SERVICE or this flag)",
-          "positional": 1
-        },
-        {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "default": 100,
-          "doc": "the first N items, following the pages"
+          "doc": "(required: the word SERVICE or this flag)"
         },
         {
           "flag": "after",
@@ -1192,48 +850,23 @@
           "flag": "grep",
           "arg": "grep",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1242,26 +875,14 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "AT",
-            "path": ".at"
-          },
-          {
-            "title": "LINE",
-            "path": ".line"
-          },
-          {
-            "title": "LEVEL",
-            "path": ".level"
-          }
+          "AT",
+          "LINE",
+          "LEVEL"
         ]
       },
       "paging": {
         "style": "cursor",
-        "limit": "limit",
-        "cursor": "after",
-        "next": ".next",
-        "items": ".lines",
+        "items": "lines",
         "pageSize": 100,
         "maxItems": 10000
       },
@@ -1274,25 +895,11 @@
       "summary": "Run the logout mutation",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1311,48 +918,28 @@
         {
           "flag": "incident-id",
           "arg": "incidentId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "body",
           "arg": "body",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1360,18 +947,9 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "BODY",
-            "path": ".body"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          }
+          "ID",
+          "BODY",
+          "AT"
         ]
       },
       "returns": "Note!"
@@ -1383,25 +961,11 @@
       "summary": "Run the now query",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1420,50 +984,31 @@
         {
           "flag": "service",
           "arg": "service",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "ports",
           "arg": "ports",
-          "type": "[PortInput!]",
+          "type": "[PortInput!]!",
           "kind": "object",
-          "list": true,
+          "doc": "(required) a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)",
           "required": true,
-          "listForm": "repeat the flag",
-          "doc": "(required) a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)"
+          "repeat": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Open {ports}?",
-        "asks": "sometimes",
-        "if": "OpensTCP"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -1483,24 +1028,25 @@
         {
           "flag": "slug",
           "arg": "slug",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "name",
           "arg": "name",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "team",
           "arg": "team",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "labels",
@@ -1513,37 +1059,18 @@
           "flag": "budget",
           "arg": "budget",
           "type": "Money",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1551,34 +1078,13 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "SLUG",
-            "path": ".slug"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "LABELS",
-            "path": ".labels"
-          },
-          {
-            "title": "ARCHIVED",
-            "path": ".archived"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          },
-          {
-            "title": "BUDGET",
-            "path": ".budget"
-          }
+          "ID",
+          "SLUG",
+          "NAME",
+          "LABELS",
+          "ARCHIVED",
+          "CREATED",
+          "BUDGET"
         ]
       },
       "returns": "Project!"
@@ -1586,70 +1092,52 @@
     {
       "name": "project delete",
       "kind": "mutation",
-      "custom": {
-        "mode": "wrap"
-      },
       "operation": "deleteProject",
       "summary": "Delete a project",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         },
         {
           "flag": "purge",
           "arg": "purge",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--purge=false",
-          "default": false,
-          "doc": "(default false)"
+          "doc": "(default false)",
+          "default": false
         },
         {
           "flag": "keep-backups-days",
           "arg": "keepBackupsDays",
           "type": "Int",
           "kind": "int",
-          "default": 7,
-          "doc": "(default 7)"
+          "doc": "(default 7)",
+          "default": 7
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Delete {id}, keep backups {keepBackupsDays} days?",
-        "asks": "sometimes",
-        "if": "Risky"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -1666,47 +1154,31 @@
       "operation": "projectBySlug",
       "summary": "Get a project by slug",
       "positional": [
-        "slug"
+        {
+          "word": "SLUG",
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "slug",
           "arg": "slug",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word SLUG or this flag)",
-          "positional": 1
+          "doc": "(required: the word SLUG or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1714,34 +1186,13 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "SLUG",
-            "path": ".slug"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "LABELS",
-            "path": ".labels"
-          },
-          {
-            "title": "ARCHIVED",
-            "path": ".archived"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          },
-          {
-            "title": "BUDGET",
-            "path": ".budget"
-          }
+          "ID",
+          "SLUG",
+          "NAME",
+          "LABELS",
+          "ARCHIVED",
+          "CREATED",
+          "BUDGET"
         ]
       },
       "returns": "Project"
@@ -1755,32 +1206,18 @@
         {
           "flag": "slug",
           "arg": "slug",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1796,47 +1233,31 @@
       "operation": "project",
       "summary": "Get a project",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag)",
-          "positional": 1
+          "doc": "(required: the word ID or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1844,34 +1265,13 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "SLUG",
-            "path": ".slug"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "LABELS",
-            "path": ".labels"
-          },
-          {
-            "title": "ARCHIVED",
-            "path": ".archived"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          },
-          {
-            "title": "BUDGET",
-            "path": ".budget"
-          }
+          "ID",
+          "SLUG",
+          "NAME",
+          "LABELS",
+          "ARCHIVED",
+          "CREATED",
+          "BUDGET"
         ]
       },
       "returns": "Project"
@@ -1882,7 +1282,12 @@
       "operation": "projects",
       "summary": "List projects",
       "positional": [
-        "teamSlug"
+        {
+          "word": "TEAM_SLUG",
+          "flag": "team-slug",
+          "arg": "teamSlug",
+          "type": "String"
+        }
       ],
       "flags": [
         {
@@ -1890,47 +1295,25 @@
           "arg": "teamSlug",
           "type": "String",
           "kind": "string",
-          "doc": "(the word TEAM_SLUG or this flag)",
-          "positional": 1
+          "doc": "(the word TEAM_SLUG or this flag)"
         },
         {
           "flag": "archived",
           "arg": "archived",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--archived=false",
-          "default": false,
-          "doc": "(default false)"
+          "doc": "(default false)",
+          "default": false
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1939,34 +1322,13 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "SLUG",
-            "path": ".slug"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "LABELS",
-            "path": ".labels"
-          },
-          {
-            "title": "ARCHIVED",
-            "path": ".archived"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          },
-          {
-            "title": "BUDGET",
-            "path": ".budget"
-          }
+          "ID",
+          "SLUG",
+          "NAME",
+          "LABELS",
+          "ARCHIVED",
+          "CREATED",
+          "BUDGET"
         ]
       },
       "returns": "[Project!]!"
@@ -1980,40 +1342,20 @@
         {
           "flag": "slug",
           "arg": "slug",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2032,7 +1374,7 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         }
@@ -2041,25 +1383,11 @@
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2078,40 +1406,26 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "slug",
           "arg": "slug",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2130,62 +1444,61 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "spec-json",
           "arg": "spec",
-          "type": "ServiceSpec",
+          "type": "ServiceSpec!",
           "kind": "object",
           "doc": "the whole ServiceSpec: JSON, @file or - for stdin"
         },
         {
           "flag": "name",
           "arg": "spec.name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "env",
           "arg": "spec.env",
-          "type": "Env",
+          "type": "Env!",
           "kind": "enum",
+          "doc": "(required) one of DEV|STAG|PROD",
           "required": true,
           "choices": [
             "DEV",
             "STAG",
             "PROD"
-          ],
-          "doc": "(required) one of DEV|STAG|PROD"
+          ]
         },
         {
           "flag": "image",
           "arg": "spec.image",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "replicas",
           "arg": "spec.replicas",
           "type": "Int",
           "kind": "int",
-          "default": 1,
-          "doc": "(default 1)"
+          "doc": "(default 1)",
+          "default": 1
         },
         {
           "flag": "ports",
           "arg": "spec.ports",
           "type": "[PortInput!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)"
+          "doc": "a PortInput or a list of them (must hold container): JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         },
         {
           "flag": "health-check-json",
@@ -2197,7 +1510,7 @@
         {
           "flag": "path",
           "arg": "spec.healthCheck.path",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
           "doc": "(required with another field of healthCheck)"
         },
@@ -2206,8 +1519,8 @@
           "arg": "spec.healthCheck.interval",
           "type": "Duration",
           "kind": "string",
-          "default": "10s",
-          "doc": "(default 10s)"
+          "doc": "(default 10s)",
+          "default": "10s"
         },
         {
           "flag": "tls-json",
@@ -2219,14 +1532,14 @@
         {
           "flag": "cert",
           "arg": "spec.healthCheck.tls.cert",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
           "doc": "(required with another field of healthCheck.tls)"
         },
         {
           "flag": "key",
           "arg": "spec.healthCheck.tls.key",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
           "doc": "(required with another field of healthCheck.tls)"
         },
@@ -2241,61 +1554,36 @@
           "flag": "cpu",
           "arg": "spec.cpu",
           "type": "Float",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         },
         {
           "flag": "matrix",
           "arg": "spec.matrix",
           "type": "[[Int!]!]",
           "kind": "json",
-          "list": true,
-          "items": {
-            "type": "Int",
-            "kind": "int"
-          },
-          "doc": "the whole list as JSON, @file or - for stdin; each value int"
+          "doc": "the whole list as JSON, @file or - for stdin"
         },
         {
           "flag": "wait",
           "arg": "wait",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--wait=false",
-          "default": true,
-          "doc": "(default true)"
+          "doc": "(default true)",
+          "default": true
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2303,38 +1591,14 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "ENV",
-            "path": ".env"
-          },
-          {
-            "title": "HEALTH",
-            "path": ".health"
-          },
-          {
-            "title": "REPLICAS",
-            "path": ".replicas"
-          },
-          {
-            "title": "CPU",
-            "path": ".cpu"
-          },
-          {
-            "title": "IMAGE",
-            "path": ".image"
-          },
-          {
-            "title": "VERSION",
-            "path": ".version"
-          }
+          "ID",
+          "NAME",
+          "ENV",
+          "HEALTH",
+          "REPLICAS",
+          "CPU",
+          "IMAGE",
+          "VERSION"
         ]
       },
       "returns": "Service!"
@@ -2345,88 +1609,76 @@
       "operation": "deploy",
       "summary": "Run the deploy mutation",
       "positional": [
-        "service",
-        "version"
+        {
+          "word": "SERVICE",
+          "flag": "service",
+          "arg": "service",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "VERSION",
+          "flag": "version",
+          "arg": "version",
+          "type": "SemVer!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "service",
           "arg": "service",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word SERVICE or this flag)",
-          "positional": 1
+          "doc": "(required: the word SERVICE or this flag)"
         },
         {
           "flag": "version",
           "arg": "version",
-          "type": "SemVer",
+          "type": "SemVer!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word VERSION or this flag)",
-          "positional": 2
+          "doc": "(required: the word VERSION or this flag)"
         },
         {
           "flag": "env",
           "arg": "env",
-          "type": "Env",
+          "type": "Env!",
           "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
           "choices": [
             "DEV",
             "STAG",
             "PROD"
           ],
-          "default": "PROD",
-          "doc": "one of DEV|STAG|PROD (default PROD)"
+          "default": "PROD"
         },
         {
           "flag": "strategy",
           "arg": "strategy",
           "type": "String",
           "kind": "string",
-          "default": "rolling",
-          "doc": "(default rolling)"
+          "doc": "(default rolling)",
+          "default": "rolling"
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2434,30 +1686,12 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "VERSION",
-            "path": ".version"
-          },
-          {
-            "title": "AT",
-            "path": ".at"
-          },
-          {
-            "title": "TOOK",
-            "path": ".took"
-          },
-          {
-            "title": "OK",
-            "path": ".ok"
-          },
-          {
-            "title": "LOG BYTES",
-            "path": ".logBytes"
-          }
+          "ID",
+          "VERSION",
+          "AT",
+          "TOOK",
+          "OK",
+          "LOG BYTES"
         ]
       },
       "returns": "Deploy!"
@@ -2471,63 +1705,43 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "name",
           "arg": "name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "env",
           "arg": "env",
-          "type": "Env",
+          "type": "Env!",
           "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
           "choices": [
             "DEV",
             "STAG",
             "PROD"
           ],
-          "default": "PROD",
-          "doc": "one of DEV|STAG|PROD (default PROD)"
+          "default": "PROD"
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2535,38 +1749,14 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "ENV",
-            "path": ".env"
-          },
-          {
-            "title": "HEALTH",
-            "path": ".health"
-          },
-          {
-            "title": "REPLICAS",
-            "path": ".replicas"
-          },
-          {
-            "title": "CPU",
-            "path": ".cpu"
-          },
-          {
-            "title": "IMAGE",
-            "path": ".image"
-          },
-          {
-            "title": "VERSION",
-            "path": ".version"
-          }
+          "ID",
+          "NAME",
+          "ENV",
+          "HEALTH",
+          "REPLICAS",
+          "CPU",
+          "IMAGE",
+          "VERSION"
         ]
       },
       "returns": "Service"
@@ -2580,7 +1770,7 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
@@ -2589,60 +1779,39 @@
           "arg": "env",
           "type": "Env",
           "kind": "enum",
+          "doc": "one of DEV|STAG|PROD",
           "choices": [
             "DEV",
             "STAG",
             "PROD"
-          ],
-          "doc": "one of DEV|STAG|PROD"
+          ]
         },
         {
           "flag": "health",
           "arg": "health",
           "type": "[Health!]",
           "kind": "enum",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
+          "doc": "of OK|DEGRADED|DOWN|UNKNOWN (repeat it, or split at commas)",
+          "repeat": true,
           "choices": [
             "OK",
             "DEGRADED",
             "DOWN",
             "UNKNOWN"
-          ],
-          "doc": "of OK|DEGRADED|DOWN|UNKNOWN (repeat it, or split at commas)"
+          ]
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2652,26 +1821,11 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "ENV",
-            "path": ".env"
-          },
-          {
-            "title": "UP",
-            "path": "if .health == \"OK\" then \"yes\" else \"no\" end"
-          },
-          {
-            "title": "CPU",
-            "path": ".cpu // 0"
-          },
-          {
-            "title": "PORTS",
-            "path": ".ports // [] | map(tostring) | join(\",\")"
-          }
+          "NAME",
+          "ENV",
+          "UP",
+          "CPU",
+          "PORTS"
         ]
       },
       "returns": "[Service!]!"
@@ -2682,51 +1836,41 @@
       "operation": "restart",
       "summary": "Run the restart mutation",
       "positional": [
-        "services"
+        {
+          "word": "SERVICES",
+          "flag": "services",
+          "arg": "services",
+          "type": "[String!]!",
+          "required": true,
+          "list": true
+        }
       ],
       "flags": [
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "services",
           "arg": "services",
-          "type": "[String!]",
+          "type": "[String!]!",
           "kind": "string",
-          "list": true,
-          "required": true,
-          "listForm": "repeat the flag",
           "doc": "(required: the words SERVICES or this flag, repeated)",
-          "positional": 1
+          "repeat": true
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2742,59 +1886,53 @@
       "operation": "scale",
       "summary": "Run the scale mutation",
       "positional": [
-        "service",
-        "replicas"
+        {
+          "word": "SERVICE",
+          "flag": "service",
+          "arg": "service",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "REPLICAS",
+          "flag": "replicas",
+          "arg": "replicas",
+          "type": "Int!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "service",
           "arg": "service",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word SERVICE or this flag)",
-          "positional": 1
+          "doc": "(required: the word SERVICE or this flag)"
         },
         {
           "flag": "replicas",
           "arg": "replicas",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "required": true,
-          "doc": "(required: the word REPLICAS or this flag)",
-          "positional": 2
+          "doc": "(required: the word REPLICAS or this flag)"
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2807,12 +1945,12 @@
     {
       "name": "service top",
       "kind": "custom",
-      "custom": {
-        "mode": "add"
-      },
       "summary": "Show the busiest services",
       "positional": [
-        "SORT"
+        {
+          "word": "SORT",
+          "required": true
+        }
       ],
       "flags": [
         {
@@ -2824,41 +1962,26 @@
         {
           "flag": "kind",
           "kind": "string",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
+          "doc": "what to show. one of cpu|ram (repeat it, or split at commas)",
+          "repeat": true,
           "choices": [
             "cpu",
             "ram"
-          ],
-          "doc": "what to show. one of cpu|ram (repeat it, or split at commas)"
+          ]
         },
         {
           "flag": "n",
           "kind": "int",
-          "required": true,
-          "doc": "(required) how many"
+          "doc": "(required) how many",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2876,65 +1999,45 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "variables",
           "arg": "variables",
-          "type": "[VariableInput!]",
+          "type": "[VariableInput!]!",
           "kind": "object",
-          "list": true,
+          "doc": "(required) a VariableInput or a list of them (must hold key, value): JSON, @file or - for stdin (repeat it)",
           "required": true,
-          "listForm": "repeat the flag",
-          "doc": "(required) a VariableInput or a list of them (must hold key, value): JSON, @file or - for stdin (repeat it)"
+          "repeat": true
         },
         {
           "flag": "replace",
           "arg": "mode",
           "type": "String",
           "kind": "bool",
-          "falseForm": "--replace=false",
+          "doc": "--replace is replace, --replace=false is merge (default merge)",
           "sends": {
             "true": "replace",
             "false": "merge"
           },
-          "default": false,
-          "doc": "--replace is replace, --replace=false is merge (default merge)"
+          "default": false
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Replace all variables ({mode})?",
-        "asks": "sometimes",
-        "if": "Replaces"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -2952,25 +2055,11 @@
       "summary": "List tags",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2987,47 +2076,31 @@
       "operation": "team",
       "summary": "Get a team",
       "positional": [
-        "slug"
+        {
+          "word": "SLUG",
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "slug",
           "arg": "slug",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word SLUG or this flag)",
-          "positional": 1
+          "doc": "(required: the word SLUG or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3035,14 +2108,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "SLUG",
-            "path": ".slug"
-          },
-          {
-            "title": "TITLE",
-            "path": ".title"
-          }
+          "SLUG",
+          "TITLE"
         ]
       },
       "returns": "Team"
@@ -3054,33 +2121,13 @@
       "summary": "List teams",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3089,14 +2136,8 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "SLUG",
-            "path": ".slug"
-          },
-          {
-            "title": "TITLE",
-            "path": ".title"
-          }
+          "SLUG",
+          "TITLE"
         ]
       },
       "returns": "[Team!]!"
@@ -3107,64 +2148,54 @@
       "operation": "unsetVariables",
       "summary": "Unset variables",
       "positional": [
-        "keys"
+        {
+          "word": "KEYS",
+          "flag": "keys",
+          "arg": "keys",
+          "type": "[String!]!",
+          "required": true,
+          "list": true
+        }
       ],
       "flags": [
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "keys",
           "arg": "keys",
-          "type": "[String!]",
+          "type": "[String!]!",
           "kind": "string",
-          "list": true,
-          "required": true,
-          "listForm": "repeat the flag",
           "doc": "(required: the words KEYS or this flag, repeated)",
-          "positional": 1
+          "repeat": true
         },
         {
           "flag": "env",
           "arg": "env",
-          "type": "Env",
+          "type": "Env!",
           "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
           "choices": [
             "DEV",
             "STAG",
             "PROD"
           ],
-          "default": "PROD",
-          "doc": "one of DEV|STAG|PROD (default PROD)"
+          "default": "PROD"
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3183,17 +2214,17 @@
         {
           "flag": "filter-json",
           "arg": "filter",
-          "type": "UsageFilter",
+          "type": "UsageFilter!",
           "kind": "object",
           "doc": "the whole UsageFilter: JSON, @file or - for stdin"
         },
         {
           "flag": "from",
           "arg": "filter.from",
-          "type": "Day",
+          "type": "Day!",
           "kind": "date",
-          "required": true,
-          "doc": "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)",
+          "required": true
         },
         {
           "flag": "to",
@@ -3206,61 +2237,36 @@
           "flag": "of-project",
           "arg": "filter.project",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "page",
           "arg": "page",
           "type": "Int",
           "kind": "int",
-          "default": 1,
-          "doc": "start at this page (default 1)"
+          "doc": "start at this page (default 1)",
+          "default": 1
         },
         {
           "flag": "per-page",
           "arg": "perPage",
           "type": "Int",
           "kind": "int",
-          "default": 50,
-          "doc": "the page size (default 50)"
+          "doc": "the page size (default 50)",
+          "default": 50
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3269,30 +2275,15 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "PROJECT",
-            "path": ".project"
-          },
-          {
-            "title": "CPU HOURS",
-            "path": ".cpuHours"
-          },
-          {
-            "title": "COST",
-            "path": ".cost"
-          },
-          {
-            "title": "DAY",
-            "path": ".day"
-          }
+          "PROJECT",
+          "CPU HOURS",
+          "COST",
+          "DAY"
         ]
       },
       "paging": {
         "style": "page",
-        "limit": "perPage",
-        "page": "page",
-        "totalPages": ".pages",
-        "items": ".rows",
+        "items": "rows",
         "pageSize": 100,
         "maxItems": 10000
       },
@@ -3304,47 +2295,31 @@
       "operation": "user",
       "summary": "Get a user",
       "positional": [
-        "login"
+        {
+          "word": "LOGIN",
+          "flag": "login",
+          "arg": "login",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "login",
           "arg": "login",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word LOGIN or this flag)",
-          "positional": 1
+          "doc": "(required: the word LOGIN or this flag)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3353,26 +2328,11 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "LOGIN",
-            "path": ".login"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          },
-          {
-            "title": "LAST SEEN",
-            "path": ".lastSeen"
-          }
+          "ID",
+          "LOGIN",
+          "NAME",
+          "ROLE",
+          "LAST SEEN"
         ]
       },
       "returns": "User"
@@ -3388,50 +2348,30 @@
           "arg": "role",
           "type": "Role",
           "kind": "enum",
+          "doc": "one of owner|admin|member|guest",
           "choices": [
             "owner",
             "admin",
             "member",
             "guest"
-          ],
-          "doc": "one of owner|admin|member|guest"
+          ]
         },
         {
           "flag": "active",
           "arg": "active",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--active=false"
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3440,26 +2380,11 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "LOGIN",
-            "path": ".login"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          },
-          {
-            "title": "LAST SEEN",
-            "path": ".lastSeen"
-          }
+          "ID",
+          "LOGIN",
+          "NAME",
+          "ROLE",
+          "LAST SEEN"
         ]
       },
       "returns": "[User!]!"
@@ -3470,65 +2395,55 @@
       "operation": "setRoles",
       "summary": "Set roles",
       "positional": [
-        "login",
-        "roles"
+        {
+          "word": "LOGIN",
+          "flag": "login",
+          "arg": "login",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "ROLES",
+          "flag": "roles",
+          "arg": "roles",
+          "type": "[Role!]!",
+          "required": true,
+          "list": true
+        }
       ],
       "flags": [
         {
           "flag": "login",
           "arg": "login",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word LOGIN or this flag)",
-          "positional": 1
+          "doc": "(required: the word LOGIN or this flag)"
         },
         {
           "flag": "roles",
           "arg": "roles",
-          "type": "[Role!]",
+          "type": "[Role!]!",
           "kind": "enum",
-          "list": true,
-          "required": true,
-          "listForm": "repeat the flag, or separate with commas",
+          "doc": "(required: the words ROLES or this flag, repeated) of owner|admin|member|guest",
+          "repeat": true,
           "choices": [
             "owner",
             "admin",
             "member",
             "guest"
-          ],
-          "doc": "(required: the words ROLES or this flag, repeated) of owner|admin|member|guest",
-          "positional": 2
+          ]
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Give {login} the roles {roles}?",
-        "asks": "sometimes",
-        "if": "MakesOwner"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -3545,74 +2460,55 @@
       "operation": "variable",
       "summary": "Get a variable",
       "positional": [
-        "key"
+        {
+          "word": "KEY",
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "key",
           "arg": "key",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word KEY or this flag)",
-          "positional": 1
+          "doc": "(required: the word KEY or this flag)"
         },
         {
           "flag": "env",
           "arg": "env",
-          "type": "Env",
+          "type": "Env!",
           "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
           "choices": [
             "DEV",
             "STAG",
             "PROD"
           ],
-          "default": "PROD",
-          "doc": "one of DEV|STAG|PROD (default PROD)"
+          "default": "PROD"
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3620,27 +2516,11 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "KEY",
-            "path": ".key"
-          },
-          {
-            "title": "VALUE",
-            "path": ".value"
-          },
-          {
-            "title": "SECRET",
-            "path": ".secret"
-          },
-          {
-            "title": "ENV",
-            "path": ".env"
-          }
-        ],
-        "secretPaths": [
-          ".value"
-        ],
-        "secrets": "mask"
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "ENV"
+        ]
       },
       "returns": "Variable"
     },
@@ -3653,71 +2533,36 @@
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "env",
           "arg": "env",
-          "type": "Env",
+          "type": "Env!",
           "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
           "choices": [
             "DEV",
             "STAG",
             "PROD"
           ],
-          "default": "PROD",
-          "doc": "one of DEV|STAG|PROD (default PROD)"
-        },
-        {
-          "flag": "format",
-          "short": "F",
-          "kind": "string",
-          "choices": [
-            "dotenv",
-            "json",
-            "shell",
-            "table"
-          ],
-          "doc": "output format"
+          "default": "PROD"
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "dotenv",
@@ -3726,22 +2571,12 @@
           "table"
         ],
         "terminal": "table",
-        "columns": [
-          {
-            "title": "KEY",
-            "path": ".key"
-          },
-          {
-            "title": "VALUE",
-            "path": ".value"
-          }
-        ],
         "formatFlag": "format",
         "formatShort": "F",
-        "secretPaths": [
-          ".[].value"
-        ],
-        "secrets": "show"
+        "columns": [
+          "KEY",
+          "VALUE"
+        ]
       },
       "returns": "[Variable!]!"
     },
@@ -3751,81 +2586,74 @@
       "operation": "setVariable",
       "summary": "Set a variable",
       "positional": [
-        "key",
-        "value"
+        {
+          "word": "KEY",
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "VALUE",
+          "flag": "value",
+          "arg": "value",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "project-id",
           "arg": "projectId",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
         {
           "flag": "key",
           "arg": "key",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word KEY or this flag)",
-          "positional": 1
+          "doc": "(required: the word KEY or this flag)"
         },
         {
           "flag": "value",
           "arg": "value",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word VALUE or this flag)",
-          "positional": 2
+          "doc": "(required: the word VALUE or this flag)"
         },
         {
           "flag": "env",
           "arg": "env",
-          "type": "Env",
+          "type": "Env!",
           "kind": "enum",
+          "doc": "one of DEV|STAG|PROD (default PROD)",
           "choices": [
             "DEV",
             "STAG",
             "PROD"
           ],
-          "default": "PROD",
-          "doc": "one of DEV|STAG|PROD (default PROD)"
+          "default": "PROD"
         },
         {
           "flag": "secret",
           "arg": "secret",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--secret=false",
-          "default": false,
-          "doc": "(default false)"
+          "doc": "(default false)",
+          "default": false
         }
       ],
       "filled": [
         "projectId"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3842,25 +2670,11 @@
       "summary": "Run the version query",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3877,37 +2691,14 @@
       "summary": "Show me",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -3915,15 +2706,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TOKEN",
-            "path": ".token"
-          }
-        ],
-        "secretPaths": [
-          ".token"
-        ],
-        "secrets": "mask"
+          "TOKEN"
+        ]
       },
       "returns": "Whoami!"
     }
@@ -3984,27 +2768,67 @@
       "guest"
     ]
   },
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

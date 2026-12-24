@@ -150,7 +150,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--no-headers`.
 
 Run the grid mutation
 
-- `--cells` json, required: (required) the whole list as JSON, @file or - for stdin; each value one of LOW|HIGH
+- `--cells` json, required: (required) the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 
@@ -165,7 +165,7 @@ Run the insert mutation
 - `--constraint` string: (required with another field of on_conflict)
 - `--update-columns` enum, a list: of email|name (repeat it, or split at commas; default [])
 - `--tags` string, a list: (repeat it; default [])
-- `--m` json: the whole list as JSON, @file or - for stdin; each value int (default [[]])
+- `--m` json: the whole list as JSON, @file or - for stdin (default [[]])
 
 Formats: json, table, yaml.
 
@@ -218,7 +218,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--no-headers`.
 Run the label mutation
 
 - `--labels` json: JSON, @file or - for stdin (default {"by":"cli"})
-- `--m` json: the whole list as JSON, @file or - for stdin; each value int (default [[1,2]])
+- `--m` json: the whole list as JSON, @file or - for stdin (default [[1,2]])
 - `--h` enum, a list: of OK|DOWN (repeat it, or split at commas; default ["OK","DOWN"])
 
 Formats: json, table, yaml.
@@ -279,7 +279,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Run the matrix query
 
-- `--rows` json: the whole list as JSON, @file or - for stdin; each value int
+- `--rows` json: the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 
@@ -522,8 +522,8 @@ Run the store mutation
 
 - `--in-json` object: the whole Creds: JSON, @file or - for stdin
 - `--title` string
-- `--in-pin-stdin` string, read from stdin
-- `--pin-stdin` string, read from stdin
+- `--in-pin-stdin` string, read from stdin, a terminal asks for it
+- `--pin-stdin` string, read from stdin, a terminal asks for it
 - `--creds` json: JSON, @file or - for stdin
 
 Formats: json, table, yaml.

@@ -411,7 +411,7 @@ Insert a users one
 - `--object-balance` float
 - `--object-login-count` int
 - `--object-settings` json: JSON, @file or - for stdin
-- `--object-api-key-stdin` string, read from stdin
+- `--object-api-key-stdin` string, read from stdin, a terminal asks for it
 - `--object-invoices-json` object: the whole invoices_arr_rel_insert_input (must hold data): JSON, @file or - for stdin
 - `--on-conflict-json` object: the whole users_on_conflict: JSON, @file or - for stdin
 - `--on-conflict-constraint` enum: one of users_pkey|users_email_key (required with another field of on_conflict)

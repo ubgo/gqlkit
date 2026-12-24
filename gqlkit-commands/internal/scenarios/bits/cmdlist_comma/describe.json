@@ -1,41 +1,51 @@
 {
   "app": "bits",
-  "summary": "",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--json",
+      "key": "json",
+      "flag": "json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --yes",
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
       "doc": "answer yes to confirmations"
     },
     {
-      "flag": "--dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -51,7 +61,8 @@
           "flag": "mode",
           "arg": "mode",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "at",
@@ -72,87 +83,71 @@
           "arg": "kind",
           "type": "Kind",
           "kind": "enum",
+          "doc": "one of BIG|small|Small",
           "choices": [
             "BIG",
             "small",
             "Small"
-          ],
-          "doc": "one of BIG|small|Small"
+          ]
         },
         {
           "flag": "kinds",
           "arg": "kinds",
           "type": "[Kind!]",
           "kind": "enum",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
+          "doc": "of BIG|small|Small (repeat it, or split at commas)",
+          "repeat": true,
           "choices": [
             "BIG",
             "small",
             "Small"
-          ],
-          "doc": "of BIG|small|Small (repeat it, or split at commas)"
+          ]
         },
         {
           "flag": "tags",
           "arg": "tags",
           "type": "[String!]",
           "kind": "string",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
-          "doc": "(repeat it, or split at commas)"
+          "doc": "(repeat it, or split at commas)",
+          "repeat": true
         },
         {
           "flag": "ns",
           "arg": "ns",
           "type": "[Int!]",
           "kind": "int",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
-          "doc": "(repeat it, or split at commas)"
+          "doc": "(repeat it, or split at commas)",
+          "repeat": true
         },
         {
           "flag": "times",
           "arg": "times",
           "type": "[Time!]",
           "kind": "time",
-          "list": true,
-          "listForm": "repeat the flag, or separate with commas",
-          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)",
+          "repeat": true
         },
         {
           "flag": "n",
           "arg": "n",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "price",
           "arg": "price",
           "type": "Decimal",
-          "kind": "float"
+          "kind": "float",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -163,6 +158,7 @@
       "returns": "String"
     }
   ],
+  "inputs": {},
   "enums": {
     "Kind": [
       "BIG",
@@ -170,27 +166,67 @@
       "Small"
     ]
   },
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

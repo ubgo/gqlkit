@@ -1,45 +1,58 @@
 {
   "app": "orbit2",
   "summary": "Orbit, with values",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--json",
+      "key": "json",
+      "flag": "json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --force",
-      "doc": "answer yes to confirmations (every command takes it)"
+      "key": "yes",
+      "flag": "force",
+      "short": "y",
+      "doc": "answer yes to confirmations",
+      "everywhere": true
     },
     {
-      "flag": "--dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--reveal",
+      "key": "show-secrets",
+      "flag": "reveal",
       "doc": "print secret fields unmasked"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -54,7 +67,7 @@
         {
           "flag": "pin",
           "arg": "pin",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
@@ -62,37 +75,20 @@
           "flag": "person",
           "arg": "person",
           "type": "ID",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "filled": [
         "pin"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "force",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -111,30 +107,30 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "ConnectionInput",
+          "type": "ConnectionInput!",
           "kind": "object",
           "doc": "the whole ConnectionInput: JSON, @file or - for stdin"
         },
         {
           "flag": "name",
           "arg": "input.name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "url",
           "arg": "input.url",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "auth-json",
           "arg": "input.auth",
-          "type": "AuthInput",
+          "type": "AuthInput!",
           "kind": "object",
           "doc": "the whole AuthInput (must hold user, pin): JSON, @file or - for stdin"
         },
@@ -143,44 +139,19 @@
           "arg": "input.headers",
           "type": "[HeaderInput!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)"
+          "doc": "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -188,18 +159,9 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "URL",
-            "path": ".url"
-          }
+          "ID",
+          "NAME",
+          "URL"
         ]
       },
       "returns": "Connection!"
@@ -213,58 +175,30 @@
         {
           "flag": "label",
           "arg": "label",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "scopes",
           "arg": "scopes",
           "type": "[String!]",
           "kind": "string",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "(repeat it)"
+          "doc": "(repeat it)",
+          "repeat": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -272,27 +206,11 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "LABEL",
-            "path": ".label"
-          },
-          {
-            "title": "TOKEN",
-            "path": ".token"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          }
-        ],
-        "secretPaths": [
-          ".token"
-        ],
-        "secrets": "mask"
+          "ID",
+          "LABEL",
+          "TOKEN",
+          "CREATED"
+        ]
       },
       "returns": "ApiToken!"
     },
@@ -305,49 +223,22 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -355,27 +246,11 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "TYPENAME",
-            "path": ".__typename"
-          },
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "LABEL",
-            "path": ".label"
-          },
-          {
-            "title": "TOKEN",
-            "path": ".token"
-          }
-        ],
-        "secretPaths": [
-          ".token"
-        ],
-        "secrets": "mask"
+          "TYPENAME",
+          "ID",
+          "LABEL",
+          "TOKEN"
+        ]
       },
       "returns": "Credential"
     },
@@ -386,42 +261,15 @@
       "summary": "Every credential.",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -430,27 +278,11 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "TYPENAME",
-            "path": ".__typename"
-          },
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "LABEL",
-            "path": ".label"
-          },
-          {
-            "title": "TOKEN",
-            "path": ".token"
-          }
-        ],
-        "secretPaths": [
-          ".[].token"
-        ],
-        "secrets": "mask"
+          "TYPENAME",
+          "ID",
+          "LABEL",
+          "TOKEN"
+        ]
       },
       "returns": "[Credential!]!"
     },
@@ -463,37 +295,19 @@
         {
           "flag": "slug",
           "arg": "slug",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "force",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -512,45 +326,27 @@
         {
           "flag": "project",
           "arg": "project",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "key",
           "arg": "key",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "force",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -570,49 +366,23 @@
           "flag": "limit",
           "arg": "limit",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         }
       ],
       "filled": [
         "deployKey"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -621,24 +391,10 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "DEPLOY KEY",
-            "path": ".deployKey"
-          }
-        ],
-        "secretPaths": [
-          ".[].deployKey",
-          ".[].variables[].value"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "DEPLOY KEY"
+        ]
       },
       "returns": "[Environment!]!"
     },
@@ -651,49 +407,22 @@
         {
           "flag": "project",
           "arg": "project",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -702,32 +431,12 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "KEY",
-            "path": ".key"
-          },
-          {
-            "title": "VALUE",
-            "path": ".value"
-          },
-          {
-            "title": "SECRET",
-            "path": ".secret"
-          },
-          {
-            "title": "NOTE",
-            "path": ".note"
-          },
-          {
-            "title": "UPDATED",
-            "path": ".updatedAt"
-          }
-        ],
-        "secretPaths": [
-          ".[].value",
-          ".[].environment.deployKey"
-        ],
-        "secrets": "mask"
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "NOTE",
+          "UPDATED"
+        ]
       },
       "returns": "[Variable!]!"
     },
@@ -738,38 +447,14 @@
       "summary": "Is the service up?",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -777,14 +462,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "STATUS",
-            "path": ".status"
-          },
-          {
-            "title": "VERSION",
-            "path": ".version"
-          }
+          "STATUS",
+          "VERSION"
         ]
       },
       "returns": "Health!"
@@ -798,30 +477,30 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "ConnectionInput",
+          "type": "ConnectionInput!",
           "kind": "object",
           "doc": "the whole ConnectionInput: JSON, @file or - for stdin"
         },
         {
           "flag": "name",
           "arg": "input.name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "url",
           "arg": "input.url",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "auth-json",
           "arg": "input.auth",
-          "type": "AuthInput",
+          "type": "AuthInput!",
           "kind": "object",
           "doc": "the whole AuthInput (must hold user, pin): JSON, @file or - for stdin"
         },
@@ -830,44 +509,19 @@
           "arg": "input.headers",
           "type": "[HeaderInput!]",
           "kind": "object",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)"
+          "doc": "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)",
+          "repeat": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -875,18 +529,9 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "URL",
-            "path": ".url"
-          }
+          "ID",
+          "NAME",
+          "URL"
         ]
       },
       "returns": "Connection!"
@@ -900,55 +545,29 @@
         {
           "flag": "payload",
           "arg": "payload",
-          "type": "JSON",
+          "type": "JSON!",
           "kind": "json",
-          "required": true,
-          "doc": "(required) JSON, @file or - for stdin"
+          "doc": "(required) JSON, @file or - for stdin",
+          "required": true
         },
         {
           "flag": "label",
           "arg": "label",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -957,27 +576,11 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "LABEL",
-            "path": ".label"
-          },
-          {
-            "title": "TOKEN",
-            "path": ".token"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          }
-        ],
-        "secretPaths": [
-          ".[].token"
-        ],
-        "secrets": "mask"
+          "ID",
+          "LABEL",
+          "TOKEN",
+          "CREATED"
+        ]
       },
       "returns": "[ApiToken!]!"
     },
@@ -990,58 +593,34 @@
         {
           "flag": "email",
           "arg": "email",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "role",
           "arg": "role",
-          "type": "Role",
+          "type": "Role!",
           "kind": "enum",
+          "doc": "one of ADMIN|MEMBER|VIEWER (default MEMBER)",
           "choices": [
             "ADMIN",
             "MEMBER",
             "VIEWER"
           ],
-          "default": "MEMBER",
-          "doc": "one of ADMIN|MEMBER|VIEWER (default MEMBER)"
+          "default": "MEMBER"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1049,18 +628,9 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          }
+          "ID",
+          "NAME",
+          "EMAIL"
         ]
       },
       "returns": "Person!"
@@ -1074,57 +644,30 @@
         {
           "flag": "email",
           "arg": "email",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "pin",
           "arg": "pin",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1132,19 +675,9 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "TOKEN",
-            "path": ".token"
-          }
-        ],
-        "secretPaths": [
-          ".token"
-        ],
-        "secrets": "mask"
+          "ID",
+          "TOKEN"
+        ]
       },
       "returns": "Session!"
     },
@@ -1155,44 +688,19 @@
       "summary": "The master key of the account.",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        }
+        "output",
+        "json",
+        "jq",
+        "force",
+        "dry-run",
+        "reveal"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
           "table",
           "yaml"
-        ],
-        "secretPaths": [
-          "."
-        ],
-        "secrets": "mask"
+        ]
       },
       "returns": "String!"
     },
@@ -1203,38 +711,14 @@
       "summary": "The person signed in.",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1242,18 +726,9 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          }
+          "ID",
+          "NAME",
+          "EMAIL"
         ]
       },
       "returns": "Person!"
@@ -1267,49 +742,22 @@
         {
           "flag": "slug",
           "arg": "slug",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1317,43 +765,14 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "SLUG",
-            "path": ".slug"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "PIN",
-            "path": ".pin"
-          },
-          {
-            "title": "RATIO",
-            "path": ".ratio"
-          },
-          {
-            "title": "META",
-            "path": ".meta"
-          },
-          {
-            "title": "DEPLOY KEY",
-            "path": ".deployKey"
-          }
-        ],
-        "secretPaths": [
-          ".deployKey",
-          ".environments[].deployKey",
-          ".environments[].variables[].value",
-          ".variables[].value",
-          ".variables[].environment.deployKey"
-        ],
-        "secrets": "mask"
+          "ID",
+          "SLUG",
+          "NAME",
+          "PIN",
+          "RATIO",
+          "META",
+          "DEPLOY KEY"
+        ]
       },
       "returns": "Project"
     },
@@ -1364,42 +783,15 @@
       "summary": "Every project.",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1408,43 +800,14 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "SLUG",
-            "path": ".slug"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "PIN",
-            "path": ".pin"
-          },
-          {
-            "title": "RATIO",
-            "path": ".ratio"
-          },
-          {
-            "title": "META",
-            "path": ".meta"
-          },
-          {
-            "title": "DEPLOY KEY",
-            "path": ".deployKey"
-          }
-        ],
-        "secretPaths": [
-          ".[].deployKey",
-          ".[].environments[].deployKey",
-          ".[].environments[].variables[].value",
-          ".[].variables[].value",
-          ".[].variables[].environment.deployKey"
-        ],
-        "secrets": "mask"
+          "ID",
+          "SLUG",
+          "NAME",
+          "PIN",
+          "RATIO",
+          "META",
+          "DEPLOY KEY"
+        ]
       },
       "returns": "[Project!]!"
     },
@@ -1455,30 +818,12 @@
       "summary": "The recovery codes of the account.",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "force",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1498,61 +843,29 @@
         {
           "flag": "text",
           "arg": "text",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
           "table",
           "yaml"
         ],
-        "terminal": "table",
-        "secretPaths": [
-          ".[].token",
-          ".[].privateKey"
-        ],
-        "secrets": "mask"
+        "terminal": "table"
       },
       "returns": "[Finding!]!"
     },
@@ -1565,57 +878,30 @@
         {
           "flag": "slug",
           "arg": "slug",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "pin",
           "arg": "pin",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1623,43 +909,14 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "SLUG",
-            "path": ".slug"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "PIN",
-            "path": ".pin"
-          },
-          {
-            "title": "RATIO",
-            "path": ".ratio"
-          },
-          {
-            "title": "META",
-            "path": ".meta"
-          },
-          {
-            "title": "DEPLOY KEY",
-            "path": ".deployKey"
-          }
-        ],
-        "secretPaths": [
-          ".deployKey",
-          ".environments[].deployKey",
-          ".environments[].variables[].value",
-          ".variables[].value",
-          ".variables[].environment.deployKey"
-        ],
-        "secrets": "mask"
+          "ID",
+          "SLUG",
+          "NAME",
+          "PIN",
+          "RATIO",
+          "META",
+          "DEPLOY KEY"
+        ]
       },
       "returns": "Project!"
     },
@@ -1672,84 +929,59 @@
         {
           "flag": "project",
           "arg": "project",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "VariableInput",
+          "type": "VariableInput!",
           "kind": "object",
           "doc": "the whole VariableInput: JSON, @file or - for stdin"
         },
         {
           "flag": "key",
           "arg": "input.key",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "value",
           "arg": "input.value",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "note",
           "arg": "input.note",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "environment",
           "arg": "input.environment",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1757,32 +989,12 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "KEY",
-            "path": ".key"
-          },
-          {
-            "title": "VALUE",
-            "path": ".value"
-          },
-          {
-            "title": "SECRET",
-            "path": ".secret"
-          },
-          {
-            "title": "NOTE",
-            "path": ".note"
-          },
-          {
-            "title": "UPDATED",
-            "path": ".updatedAt"
-          }
-        ],
-        "secretPaths": [
-          ".value",
-          ".environment.deployKey"
-        ],
-        "secrets": "mask"
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "NOTE",
+          "UPDATED"
+        ]
       },
       "returns": "Variable!"
     },
@@ -1795,57 +1007,30 @@
         {
           "flag": "project",
           "arg": "project",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "key",
           "arg": "key",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1853,32 +1038,12 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "KEY",
-            "path": ".key"
-          },
-          {
-            "title": "VALUE",
-            "path": ".value"
-          },
-          {
-            "title": "SECRET",
-            "path": ".secret"
-          },
-          {
-            "title": "NOTE",
-            "path": ".note"
-          },
-          {
-            "title": "UPDATED",
-            "path": ".updatedAt"
-          }
-        ],
-        "secretPaths": [
-          ".value",
-          ".environment.deployKey"
-        ],
-        "secrets": "mask"
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "NOTE",
+          "UPDATED"
+        ]
       },
       "returns": "Variable"
     },
@@ -1891,67 +1056,40 @@
         {
           "flag": "project",
           "arg": "project",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "first",
           "arg": "first",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "after",
           "arg": "after",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
           "yaml"
-        ],
-        "secretPaths": [
-          ".nodes[].value",
-          ".nodes[].environment.deployKey"
-        ],
-        "secrets": "mask"
+        ]
       },
       "returns": "VariablePage!"
     },
@@ -1964,55 +1102,29 @@
         {
           "flag": "project",
           "arg": "project",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "environment",
           "arg": "environment",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "force",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "reveal"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "force",
+        "dry-run",
+        "reveal",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -2021,32 +1133,12 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "KEY",
-            "path": ".key"
-          },
-          {
-            "title": "VALUE",
-            "path": ".value"
-          },
-          {
-            "title": "SECRET",
-            "path": ".secret"
-          },
-          {
-            "title": "NOTE",
-            "path": ".note"
-          },
-          {
-            "title": "UPDATED",
-            "path": ".updatedAt"
-          }
-        ],
-        "secretPaths": [
-          ".[].value",
-          ".[].environment.deployKey"
-        ],
-        "secrets": "mask"
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "NOTE",
+          "UPDATED"
+        ]
       },
       "returns": "[Variable!]!"
     }
@@ -2086,27 +1178,67 @@
       "VIEWER"
     ]
   },
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

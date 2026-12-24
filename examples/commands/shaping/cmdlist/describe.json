@@ -1,41 +1,52 @@
 {
   "app": "shop",
   "summary": "Widgets of the shop API",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--json",
+      "key": "json",
+      "flag": "json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --yes",
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
       "doc": "answer yes to confirmations"
     },
     {
-      "flag": "--dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -69,25 +80,11 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -106,32 +103,23 @@
         {
           "flag": "period",
           "arg": "period",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required) The period, like 7d."
+          "doc": "(required) The period, like 7d.",
+          "required": true
         },
         {
           "flag": "explain",
           "arg": "help",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--explain=false",
           "doc": "Add a line that explains each number."
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -142,42 +130,6 @@
       "returns": "String!"
     },
     {
-      "name": "reset-demo",
-      "kind": "mutation",
-      "operation": "resetDemo",
-      "hidden": true,
-      "summary": "Remove every widget and load the demo catalog.",
-      "flags": [],
-      "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
-      ],
-      "confirm": null,
-      "output": {
-        "formats": [
-          "json",
-          "table",
-          "yaml"
-        ]
-      },
-      "returns": "Boolean!"
-    },
-    {
       "name": "widget archive",
       "kind": "mutation",
       "operation": "archiveWidgets",
@@ -186,48 +138,31 @@
         {
           "flag": "color",
           "arg": "color",
-          "type": "Color",
+          "type": "Color!",
           "kind": "enum",
+          "doc": "(required) The color to archive. one of RED|GREEN|BLUE",
           "required": true,
           "choices": [
             "RED",
             "GREEN",
             "BLUE"
-          ],
-          "doc": "(required) The color to archive. one of RED|GREEN|BLUE"
+          ]
         },
         {
           "flag": "older-than-days",
           "arg": "olderThanDays",
           "type": "Int",
           "kind": "int",
-          "default": 30,
-          "doc": "Only widgets older than this many days; 0 archives every one. (default 30)"
+          "doc": "Only widgets older than this many days; 0 archives every one. (default 30)",
+          "default": 30
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Archive the {color} widgets?",
@@ -249,25 +184,11 @@
       "summary": "Run the widget count query (deprecated: count the rows of widget list)",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -286,47 +207,46 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "WidgetInput",
+          "type": "WidgetInput!",
           "kind": "object",
           "doc": "the whole WidgetInput: JSON, @file or - for stdin"
         },
         {
           "flag": "name",
           "arg": "input.name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required) The widget's display name."
+          "doc": "(required) The widget's display name.",
+          "required": true
         },
         {
           "flag": "color",
           "arg": "input.color",
           "type": "Color",
           "kind": "enum",
+          "doc": "The widget's color. one of RED|GREEN|BLUE (default GREEN)",
           "choices": [
             "RED",
             "GREEN",
             "BLUE"
           ],
-          "default": "GREEN",
-          "doc": "The widget's color. one of RED|GREEN|BLUE (default GREEN)"
+          "default": "GREEN"
         },
         {
           "flag": "tags",
           "arg": "input.tags",
           "type": "[String!]",
           "kind": "string",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "Labels to find the widget by. (repeat it)"
+          "doc": "Labels to find the widget by. (repeat it)",
+          "repeat": true
         },
         {
           "flag": "price-cents",
           "arg": "input.priceCents",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
-          "required": true,
-          "doc": "(required) Price in cents."
+          "doc": "(required) Price in cents.",
+          "required": true
         },
         {
           "flag": "size-json",
@@ -338,46 +258,26 @@
         {
           "flag": "width",
           "arg": "input.size.width",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
           "doc": "Width in millimetres. (required with another field of size)"
         },
         {
           "flag": "height",
           "arg": "input.size.height",
-          "type": "Int",
+          "type": "Int!",
           "kind": "int",
           "doc": "Height in millimetres. (required with another field of size)"
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -385,26 +285,11 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "COLOR",
-            "path": ".color"
-          },
-          {
-            "title": "PRICE CENTS",
-            "path": ".priceCents"
-          },
-          {
-            "title": "ARCHIVED",
-            "path": ".archived"
-          }
+          "ID",
+          "NAME",
+          "COLOR",
+          "PRICE CENTS",
+          "ARCHIVED"
         ]
       },
       "returns": "Widget!"
@@ -415,56 +300,41 @@
       "operation": "deleteWidget",
       "summary": "Delete a widget.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag) The widget's id.",
-          "positional": 1
+          "doc": "(required: the word ID or this flag) The widget's id."
         },
         {
           "flag": "force",
           "arg": "force",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--force=false",
-          "default": false,
-          "doc": "Delete it even when orders still name it. (default false)"
+          "doc": "Delete it even when orders still name it. (default false)",
+          "default": false
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Delete widget {id} and the orders that name it?",
-        "asks": "sometimes",
-        "if": "DeletesOrders"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -481,47 +351,31 @@
       "operation": "widget",
       "summary": "Get one widget by its id.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag) The widget's id.",
-          "positional": 1
+          "doc": "(required: the word ID or this flag) The widget's id."
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -529,26 +383,11 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "COLOR",
-            "path": ".color"
-          },
-          {
-            "title": "PRICE CENTS",
-            "path": ".priceCents"
-          },
-          {
-            "title": "ARCHIVED",
-            "path": ".archived"
-          }
+          "ID",
+          "NAME",
+          "COLOR",
+          "PRICE CENTS",
+          "ARCHIVED"
         ]
       },
       "returns": "Widget"
@@ -568,55 +407,34 @@
           "arg": "color",
           "type": "Color",
           "kind": "enum",
+          "doc": "Only widgets of this color. one of RED|GREEN|BLUE",
           "choices": [
             "RED",
             "GREEN",
             "BLUE"
-          ],
-          "doc": "Only widgets of this color. one of RED|GREEN|BLUE"
+          ]
         },
         {
           "flag": "newest",
           "arg": "sort",
           "type": "WidgetSort",
           "kind": "bool",
-          "falseForm": "--newest=false",
+          "doc": "Sort order. --newest is NEWEST, --newest=false is NAME (default NEWEST)",
           "sends": {
             "true": "NEWEST",
             "false": "NAME"
           },
-          "default": true,
-          "doc": "Sort order. --newest is NEWEST, --newest=false is NAME (default NEWEST)"
+          "default": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -625,26 +443,11 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "COLOR",
-            "path": ".color"
-          },
-          {
-            "title": "PRICE CENTS",
-            "path": ".priceCents"
-          },
-          {
-            "title": "ARCHIVED",
-            "path": ".archived"
-          }
+          "ID",
+          "NAME",
+          "COLOR",
+          "PRICE CENTS",
+          "ARCHIVED"
         ]
       },
       "returns": "[Widget!]!"
@@ -655,59 +458,47 @@
       "operation": "tagWidgets",
       "summary": "Add a tag to widgets.",
       "positional": [
-        "tag",
-        "ids"
+        {
+          "word": "TAG",
+          "flag": "tag",
+          "arg": "tag",
+          "type": "String!",
+          "required": true
+        },
+        {
+          "word": "IDS",
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "required": true,
+          "list": true
+        }
       ],
       "flags": [
         {
           "flag": "tag",
           "arg": "tag",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word TAG or this flag) The tag to add.",
-          "positional": 1
+          "doc": "(required: the word TAG or this flag) The tag to add."
         },
         {
           "flag": "ids",
           "arg": "ids",
-          "type": "[ID!]",
+          "type": "[ID!]!",
           "kind": "string",
-          "list": true,
-          "required": true,
-          "listForm": "repeat the flag",
           "doc": "(required: the words IDS or this flag, repeated) The widgets' ids.",
-          "positional": 2
+          "repeat": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -716,26 +507,11 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "COLOR",
-            "path": ".color"
-          },
-          {
-            "title": "PRICE CENTS",
-            "path": ".priceCents"
-          },
-          {
-            "title": "ARCHIVED",
-            "path": ".archived"
-          }
+          "ID",
+          "NAME",
+          "COLOR",
+          "PRICE CENTS",
+          "ARCHIVED"
         ]
       },
       "returns": "[Widget!]!"
@@ -765,27 +541,67 @@
       "NEWEST"
     ]
   },
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

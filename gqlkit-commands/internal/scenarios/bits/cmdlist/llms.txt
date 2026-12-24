@@ -151,11 +151,11 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 Run the paint query
 
-- `--cells` json: the whole list as JSON, @file or - for stdin; each value one of LOW|HIGH
+- `--cells` json: the whole list as JSON, @file or - for stdin
 - `--grid-json` object: the whole Grid: JSON, @file or - for stdin
-- `--tones` json: the whole list as JSON, @file or - for stdin; each value one of LOW|HIGH
-- `--sizes` json: the whole list as JSON, @file or - for stdin; each value int
-- `--fine` json: the whole list as JSON, @file or - for stdin; each value float
+- `--tones` json: the whole list as JSON, @file or - for stdin
+- `--sizes` json: the whole list as JSON, @file or - for stdin
+- `--fine` json: the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 

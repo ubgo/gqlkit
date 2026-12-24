@@ -198,7 +198,7 @@ var SetGridOp = &commands.Operation[SetGridVars, *int]{
 
 func setGridCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "set-grid", Short: "Set a grid", Args: commands.Words(0)}
-	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin; each value int")
+	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -237,7 +237,7 @@ var SetGridByOp = &commands.Operation[SetGridByVars, *int]{
 
 func setGridByCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "set-grid-by", Short: "Set a grid by", Args: commands.Words(0)}
-	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin; each value int")
+	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -531,7 +531,7 @@ var SetRatesOp = &commands.Operation[SetRatesVars, *int]{
 
 func setRatesCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "set-rates", Short: "Set rates", Args: commands.Words(0)}
-	fFlag := commands.JSONFlag(cmd, "f", "the whole list as JSON, @file or - for stdin; each value float (default [[9007199254740993,0.1000000000000000055511]])")
+	fFlag := commands.JSONFlag(cmd, "f", "the whole list as JSON, @file or - for stdin (default [[9007199254740993,0.1000000000000000055511]])")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -572,7 +572,7 @@ var SetShadesOp = &commands.Operation[SetShadesVars, *int]{
 
 func setShadesCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "set-shades", Short: "Set shades", Args: commands.Words(0)}
-	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin; each value one of RED|BLUE")
+	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -611,7 +611,7 @@ var SetShadesByOp = &commands.Operation[SetShadesByVars, *int]{
 
 func setShadesByCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "set-shades-by", Short: "Set a shades by", Args: commands.Words(0)}
-	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin; each value one of RED|BLUE")
+	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

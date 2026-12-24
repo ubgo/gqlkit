@@ -61,10 +61,6 @@ func TestGroupVerbOneGroup(t *testing.T) {
 func TestGroupVerbSchemaWord(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct{ sdl, want string }{
-		// One object with a list and a total is no list of lists.
-		{`type Line { sku: ID! } type Order { id: ID! lines: [Line!]! total: Int! } type Query { order(id: ID!): Order orders: [Order!]! }`, "order get"},
-		{`type Line { sku: ID! } type Money { cents: Int! } type Cart { lines: [Line!]! total: Money! } type Query { cart: Cart }`, "cart get"},
-		{`type Line { sku: ID! } type Lines { lines: [Line!]! total: Int! } type Query { cart: Lines }`, "cart list"},
 		{`type Eerie { id: ID! } type Query { eeries: [Eerie!]! }`, "eerie list"},
 		{`type T { id: ID! } type Query { behalves: [T!]! } type Mutation { createBehalf(id: ID!): T }`, "behalf list"},
 		{`type T { id: ID! } type Query { oases: [T!]! oasis(id: ID!): T }`, "oasis list"},

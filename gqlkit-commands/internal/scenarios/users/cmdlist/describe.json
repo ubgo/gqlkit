@@ -1,45 +1,58 @@
 {
   "app": "acme",
   "summary": "Users and teams",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--json",
+      "key": "json",
+      "flag": "json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --yes",
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
       "doc": "answer yes to confirmations"
     },
     {
-      "flag": "-n, --dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
+      "short": "n",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--show-secrets",
+      "key": "show-secrets",
+      "flag": "show-secrets",
       "doc": "print secret fields unmasked"
     },
     {
-      "flag": "--bare",
+      "key": "no-headers",
+      "flag": "bare",
       "doc": "tables without a header row"
     }
   ],
@@ -73,41 +86,26 @@
         {
           "flag": "email",
           "arg": "email",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required) Where the invitation goes."
+          "doc": "(required) Where the invitation goes.",
+          "required": true
         },
         {
           "flag": "expires-at",
           "arg": "expiresAt",
-          "type": "DateTime",
+          "type": "DateTime!",
           "kind": "time",
-          "required": true,
-          "doc": "(required) When the invitation ends. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "(required) When the invitation ends. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -126,33 +124,18 @@
         {
           "flag": "day",
           "arg": "day",
-          "type": "Date",
+          "type": "Date!",
           "kind": "date",
-          "required": true,
-          "doc": "(required) The day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+          "doc": "(required) The day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -168,43 +151,29 @@
       "operation": "deleteTeam",
       "summary": "Delete a team.",
       "positional": [
-        "slug"
+        {
+          "word": "SLUG",
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "slug",
           "arg": "slug",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word SLUG or this flag) The team's slug.",
-          "positional": 1
+          "doc": "(required: the word SLUG or this flag) The team's slug."
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Delete team {slug}?",
@@ -226,34 +195,13 @@
       "summary": "Every team.",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        },
-        {
-          "key": "no-headers",
-          "flag": "bare"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "bare"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -262,14 +210,8 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "SLUG",
-            "path": ".slug"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          }
+          "SLUG",
+          "NAME"
         ]
       },
       "returns": "[Team!]!"
@@ -283,18 +225,18 @@
         {
           "flag": "input-json",
           "arg": "input",
-          "type": "CreateUserInput",
+          "type": "CreateUserInput!",
           "kind": "object",
-          "secret": true,
-          "doc": "the whole CreateUserInput: JSON, @file or - for stdin"
+          "doc": "the whole CreateUserInput: JSON, @file or - for stdin",
+          "secret": true
         },
         {
           "flag": "name",
           "arg": "input.name",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required) The user's name."
+          "doc": "(required) The user's name.",
+          "required": true
         },
         {
           "flag": "email",
@@ -306,76 +248,50 @@
         {
           "flag": "phrase-stdin",
           "arg": "input.phrase",
-          "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
-          "requiredWithoutTerminal": true,
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) The first phrase.",
           "secret": true,
-          "doc": "(required) The first phrase."
+          "required": true
         },
         {
           "flag": "role",
           "arg": "input.role",
           "type": "Role",
           "kind": "enum",
+          "doc": "The role. one of ADMIN|MEMBER|VIEWER",
           "choices": [
             "ADMIN",
             "MEMBER",
             "VIEWER"
-          ],
-          "doc": "The role. one of ADMIN|MEMBER|VIEWER"
+          ]
         },
         {
           "flag": "address-json",
           "arg": "input.address",
-          "type": "AddressInput",
+          "type": "AddressInput!",
           "kind": "object",
           "doc": "The postal address. the whole AddressInput (must hold street, city): JSON, @file or - for stdin"
         },
         {
           "flag": "phones",
           "arg": "input.phones",
-          "type": "[PhoneInput!]",
+          "type": "[PhoneInput!]!",
           "kind": "object",
-          "list": true,
+          "doc": "(required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)",
           "required": true,
-          "listForm": "repeat the flag",
-          "doc": "(required) the phones. a PhoneInput or a list of them (must hold number): JSON, @file or - for stdin (repeat it)"
+          "repeat": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "bare"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "bare"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -383,35 +299,13 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          },
-          {
-            "title": "API KEY",
-            "path": ".apiKey"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          }
-        ],
-        "secretPaths": [
-          ".apiKey"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE",
+          "API KEY",
+          "CREATED"
+        ]
       },
       "returns": "User!"
     },
@@ -421,43 +315,29 @@
       "operation": "deleteUser",
       "summary": "Delete a user.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag) The user's id.",
-          "positional": 1
+          "doc": "(required: the word ID or this flag) The user's id."
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Delete user {id}?",
@@ -478,52 +358,32 @@
       "operation": "user",
       "summary": "One user.",
       "positional": [
-        "id"
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
       ],
       "flags": [
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required: the word ID or this flag) The user's id.",
-          "positional": 1
+          "doc": "(required: the word ID or this flag) The user's id."
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "bare"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "bare"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "card",
@@ -533,35 +393,13 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          },
-          {
-            "title": "API KEY",
-            "path": ".apiKey"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          }
-        ],
-        "secretPaths": [
-          ".apiKey"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE",
+          "API KEY",
+          "CREATED"
+        ]
       },
       "returns": "User"
     },
@@ -571,14 +409,6 @@
       "operation": "users",
       "summary": "List users, a page at a time.",
       "flags": [
-        {
-          "flag": "limit",
-          "arg": "limit",
-          "type": "Int",
-          "kind": "int",
-          "default": 20,
-          "doc": "the first N items, following the pages"
-        },
         {
           "flag": "offset",
           "arg": "offset",
@@ -591,12 +421,12 @@
           "arg": "role",
           "type": "Role",
           "kind": "enum",
+          "doc": "Only this role. one of ADMIN|MEMBER|VIEWER",
           "choices": [
             "ADMIN",
             "MEMBER",
             "VIEWER"
-          ],
-          "doc": "Only this role. one of ADMIN|MEMBER|VIEWER"
+          ]
         },
         {
           "flag": "since",
@@ -607,46 +437,16 @@
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "all",
-          "flag": "all"
-        },
-        {
-          "key": "limit",
-          "flag": "limit"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "bare"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "bare"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "apikeys",
@@ -658,42 +458,17 @@
         ],
         "terminal": "table",
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          },
-          {
-            "title": "API KEY",
-            "path": ".apiKey"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          }
-        ],
-        "secretPaths": [
-          ".items[].apiKey"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE",
+          "API KEY",
+          "CREATED"
+        ]
       },
       "paging": {
         "style": "offset",
-        "limit": "limit",
-        "offset": "offset",
-        "total": ".totalCount",
-        "items": ".items",
+        "items": "items",
         "pageSize": 100,
         "maxItems": 10000
       },
@@ -708,55 +483,30 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required) The user's id."
+          "doc": "(required) The user's id.",
+          "required": true
         },
         {
           "flag": "key-stdin",
           "arg": "key",
-          "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
-          "requiredWithoutTerminal": true,
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) The new key.",
           "secret": true,
-          "doc": "(required) The new key."
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        },
-        {
-          "key": "show-secrets",
-          "flag": "show-secrets"
-        },
-        {
-          "key": "no-headers",
-          "flag": "bare"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "bare"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -764,81 +514,38 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          },
-          {
-            "title": "EMAIL",
-            "path": ".email"
-          },
-          {
-            "title": "ROLE",
-            "path": ".role"
-          },
-          {
-            "title": "API KEY",
-            "path": ".apiKey"
-          },
-          {
-            "title": "CREATED",
-            "path": ".createdAt"
-          }
-        ],
-        "secretPaths": [
-          ".apiKey"
-        ],
-        "secrets": "mask"
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE",
+          "API KEY",
+          "CREATED"
+        ]
       },
       "returns": "User!"
     },
     {
       "name": "user stats",
       "kind": "custom",
-      "custom": {
-        "mode": "add"
-      },
       "summary": "Count users per role",
       "flags": [
         {
           "flag": "by",
           "kind": "string",
+          "doc": "count by. one of role|domain",
           "choices": [
             "role",
             "domain"
-          ],
-          "doc": "count by. one of role|domain"
+          ]
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        },
-        {
-          "key": "no-headers",
-          "flag": "bare"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run",
+        "bare"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -858,35 +565,20 @@
           "arg": "role",
           "type": "Role",
           "kind": "enum",
+          "doc": "Only this role. one of ADMIN|MEMBER|VIEWER",
           "choices": [
             "ADMIN",
             "MEMBER",
             "VIEWER"
-          ],
-          "doc": "Only this role. one of ADMIN|MEMBER|VIEWER"
+          ]
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run",
-          "short": "n"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -922,27 +614,67 @@
       "VIEWER"
     ]
   },
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

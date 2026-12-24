@@ -254,7 +254,7 @@ var OrderGetOp = &commands.Operation[OrderGetVars, OrderGetResult]{
 }
 
 func orderGetCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "get ID", Short: "Get an order", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "get ID", Short: "List order results", Args: commands.Words(1)}
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,

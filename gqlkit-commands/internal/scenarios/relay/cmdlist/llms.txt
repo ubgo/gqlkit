@@ -66,7 +66,7 @@ Customer a create
 - `--line2` string
 - `--city` string: (required with another field of defaultAddress)
 - `--country` string: (default US)
-- `--phrase-stdin` string, read from stdin
+- `--phrase-stdin` string, read from stdin, a terminal asks for it
 
 Formats: json, table, yaml.
 
@@ -210,7 +210,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay order get ID`
 
-Get an order
+List order results
 
 - `ID` or `--id` string: (required: the word ID or this flag)
 
@@ -418,7 +418,7 @@ Webhook a create
 
 - `--topic` string, required: (required)
 - `--url` string, required: (required)
-- `--secret-stdin` string, read from stdin
+- `--secret-stdin` string, read from stdin, a terminal asks for it
 
 Formats: env, json, table, yaml.
 

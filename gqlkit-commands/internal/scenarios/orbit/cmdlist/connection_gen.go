@@ -33,8 +33,8 @@ func connectionCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	userFlag := commands.StringFlag(cmd, "user", "(required)")
 	pinFlag := commands.SecretFlag(cmd, "pin", "(required)")
 	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TlsInput: JSON, @file or - for stdin").Secrets("phrase", "privateKey")
-	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of auth.tls)").NotAsked()
-	phraseFlag := commands.SecretFlag(cmd, "phrase", "").NotAsked()
+	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of auth.tls)")
+	phraseFlag := commands.SecretFlag(cmd, "phrase", "")
 	serverNameFlag := commands.StringFlag(cmd, "server-name", "")
 	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -127,8 +127,8 @@ func connectionImportCommand(app *commands.App, _ Code) *cobra.Command {
 	userFlag := commands.StringFlag(cmd, "user", "(required)")
 	pinFlag := commands.SecretFlag(cmd, "pin", "(required)")
 	tlsJSONFlag := commands.JSONFlag(cmd, "tls-json", "the whole TlsInput: JSON, @file or - for stdin").Secrets("phrase", "privateKey")
-	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of auth.tls)").NotAsked()
-	phraseFlag := commands.SecretFlag(cmd, "phrase", "").NotAsked()
+	privateKeyFlag := commands.SecretFlag(cmd, "private-key", "Private key of the client certificate. (required with another field of auth.tls)")
+	phraseFlag := commands.SecretFlag(cmd, "phrase", "")
 	serverNameFlag := commands.StringFlag(cmd, "server-name", "")
 	headersFlag := commands.JSONListFlag(cmd, "headers", "a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{

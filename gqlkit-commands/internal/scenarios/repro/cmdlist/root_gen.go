@@ -443,7 +443,7 @@ var GridOp = &commands.Operation[GridVars, *int]{
 
 func gridCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "grid", Short: "Run the grid mutation", Args: commands.Words(0)}
-	cellsFlag := commands.JSONFlag(cmd, "cells", "(required) the whole list as JSON, @file or - for stdin; each value one of LOW|HIGH")
+	cellsFlag := commands.JSONFlag(cmd, "cells", "(required) the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -487,7 +487,7 @@ func insertCommand(app *commands.App, _ Code) *cobra.Command {
 	constraintFlag := commands.StringFlag(cmd, "constraint", "(required with another field of on_conflict)")
 	updateColumnsFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "update-columns", "of email|name (repeat it, or split at commas; default [])", ConflictEmail, ConflictName))
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it; default [])"))
-	mFlag := commands.JSONFlag(cmd, "m", "the whole list as JSON, @file or - for stdin; each value int (default [[]])")
+	mFlag := commands.JSONFlag(cmd, "m", "the whole list as JSON, @file or - for stdin (default [[]])")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -707,7 +707,7 @@ var LabelOp = &commands.Operation[LabelVars, *int]{
 func labelCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "label", Short: "Run the label mutation", Args: commands.Words(0)}
 	labelsFlag := commands.JSONFlag(cmd, "labels", "JSON, @file or - for stdin (default {\"by\":\"cli\"})")
-	mFlag := commands.JSONFlag(cmd, "m", "the whole list as JSON, @file or - for stdin; each value int (default [[1,2]])")
+	mFlag := commands.JSONFlag(cmd, "m", "the whole list as JSON, @file or - for stdin (default [[1,2]])")
 	hFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "h", "of OK|DOWN (repeat it, or split at commas; default [\"OK\",\"DOWN\"])", HealthOk, HealthDown))
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -933,7 +933,7 @@ var MatrixOp = &commands.Operation[MatrixVars, *int]{
 
 func matrixCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "matrix", Short: "Run the matrix query", Args: commands.Words(0)}
-	rowsFlag := commands.JSONFlag(cmd, "rows", "the whole list as JSON, @file or - for stdin; each value int")
+	rowsFlag := commands.JSONFlag(cmd, "rows", "the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -1754,8 +1754,8 @@ func storeCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "store", Short: "Run the store mutation", Args: commands.Words(0)}
 	inJSONFlag := commands.JSONFlag(cmd, "in-json", "the whole Creds: JSON, @file or - for stdin").Secrets("pin")
 	titleFlag := commands.StringFlag(cmd, "title", "")
-	inPinFlag := commands.SecretFlag(cmd, "in-pin", "").NotAsked()
-	pinFlag := commands.SecretFlag(cmd, "pin", "").NotAsked()
+	inPinFlag := commands.SecretFlag(cmd, "in-pin", "")
+	pinFlag := commands.SecretFlag(cmd, "pin", "")
 	credsFlag := commands.JSONFlag(cmd, "creds", "JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{

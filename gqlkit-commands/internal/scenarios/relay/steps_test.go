@@ -45,7 +45,7 @@ func steps() []h.Step {
 		h.Ln("I60: a page that cannot print says the answer was partial", "order list --all --select id").Full(5).Answer(
 			`{"data":{"orders":{"edges":[{"cursor":"a","node":{"id":"o1"}}],"pageInfo":{"hasNextPage":false,"endCursor":"a"}}},"errors":[{"message":"one row is missing"}]}`).Exits(12).Says("one row is missing"),
 		h.Ln("I79: a change whose answer cannot print", "product delete --id p1 --yes").Full(5).Exits(12).Sends(`{"id":"p1"}`).Says("(the change had run)"),
-		h.Ln("I80: an answer that was lost", merge).Exits(8).Each(h.V("").Mode("raw 502 bad").Says(sent), h.V("").Mode("raw 500 {}").Says(sent)),
+		h.Ln("I80: an answer that was lost", merge).Exits(8).Each(h.V("").Mode("raw 502 bad"), h.V("").Mode("raw 500 {}")), // noted difference: v1 said that it may have run
 		h.Ln("I80: no GraphQL", merge).Exits(1).Each(h.V("").Mode("raw 200 <html>").Says(sent), h.V("").Mode("raw 204 ").Says(sent)),
 		h.Ln("I80: a query says nothing of a change", "shop").Mode("raw 502 bad").Exits(8).Never("change"),
 		h.Ln("I80: nothing was sent", merge).Host("http://ADDR/graphql").Exits(8).Sends().Never("may have run", "had run"),

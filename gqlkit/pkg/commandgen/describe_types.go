@@ -5,33 +5,26 @@ import (
 	"encoding/json"
 )
 
-// about is what `describe` prints and what llms.txt is written from. A field
-// that is not exported is for llms.txt alone.
+// about is what `describe` prints and what llms.txt is written from.
 type about struct {
-	App       string             `json:"app"`
-	Summary   string             `json:"summary"`
-	Flags     []aboutListed      `json:"flags"`
-	Groups    []aboutGroup       `json:"groups"`
-	Commands  []aboutCommand     `json:"commands"`
-	Inputs    *ordered[fields]   `json:"inputs,omitempty"`
-	Enums     *ordered[[]string] `json:"enums,omitempty"`
-	ExitCodes ordered[string]    `json:"exitCodes"`
-	SubCodes  ordered[[]string]  `json:"subCodes"`
+	App         string            `json:"app"`
+	Summary     string            `json:"summary,omitempty"`
+	RunnerFlags []aboutRunner     `json:"runnerFlags"`
+	Groups      []aboutGroup      `json:"groups"`
+	Commands    []aboutCommand    `json:"commands"`
+	Inputs      ordered[fields]   `json:"inputs"`
+	Enums       ordered[[]string] `json:"enums"`
+	ExitCodes   []aboutExit       `json:"exitCodes"`
 
-	runner         map[string]aboutRunner
 	raw, describes bool
 }
 
-// aboutListed is a runner flag of the app, and aboutRunner one on a command.
-type aboutListed struct {
-	Flag string `json:"flag"`
-	Doc  string `json:"doc"`
-}
-
 type aboutRunner struct {
-	Key   string `json:"key"`
-	Flag  string `json:"flag"`
-	Short string `json:"short,omitempty"`
+	Key        string `json:"key"`
+	Flag       string `json:"flag"`
+	Short      string `json:"short,omitempty"`
+	Doc        string `json:"doc"`
+	Everywhere bool   `json:"everywhere,omitempty"`
 }
 
 type aboutGroup struct {
@@ -45,35 +38,32 @@ type aboutCommand struct {
 	Name        string        `json:"name"`
 	Aliases     []string      `json:"aliases,omitempty"`
 	Kind        string        `json:"kind"`
-	Custom      *aboutCustom  `json:"custom,omitempty"`
 	Operation   string        `json:"operation,omitempty"`
-	Hidden      bool          `json:"hidden,omitempty"`
 	Summary     string        `json:"summary"`
 	Doc         string        `json:"doc,omitempty"`
 	Examples    []string      `json:"examples,omitempty"`
-	Positional  []string      `json:"positional,omitempty"`
+	Positional  []aboutWord   `json:"positional,omitempty"`
+	Passthrough bool          `json:"passthrough,omitempty"`
 	Flags       []aboutFlag   `json:"flags"`
 	Filled      []string      `json:"filled,omitempty"`
-	RunnerFlags []aboutRunner `json:"runnerFlags"`
-	Confirm     *aboutConfirm `json:"confirm"`
+	RunnerFlags []string      `json:"runnerFlags"`
+	Confirm     *aboutConfirm `json:"confirm,omitempty"`
 	Output      *aboutOutput  `json:"output,omitempty"`
 	Paging      *aboutPaging  `json:"paging,omitempty"`
 	Returns     string        `json:"returns,omitempty"`
 
 	usage string
-	words []aboutWord
 }
 
-// aboutCustom says that a command runs the app's Go.
-type aboutCustom struct {
-	Mode        string `json:"mode"`
-	Passthrough bool   `json:"passthrough,omitempty"`
-}
-
-// aboutWord is a word without a flag, for llms.txt.
 type aboutWord struct {
-	word, doc, kind string
-	list            bool
+	Word     string `json:"word"`
+	Flag     string `json:"flag,omitempty"`
+	Arg      string `json:"arg,omitempty"`
+	Type     string `json:"type,omitempty"`
+	Required bool   `json:"required,omitempty"`
+	List     bool   `json:"list,omitempty"`
+
+	doc, kind string
 }
 
 type defaultWhen struct {
@@ -81,80 +71,53 @@ type defaultWhen struct {
 	Default *json.RawMessage `json:"default"`
 }
 
-// aboutItems is what a list of lists holds in the end.
-type aboutItems struct {
-	Type    string   `json:"type"`
-	Kind    string   `json:"kind"`
-	Choices []string `json:"choices,omitempty"`
-}
-
 type aboutFlag struct {
-	Flag      string           `json:"flag"`
-	Short     string           `json:"short,omitempty"`
-	Arg       string           `json:"arg,omitempty"`
-	Type      string           `json:"type,omitempty"`
-	Kind      string           `json:"kind"`
-	ValueKind string           `json:"valueKind,omitempty"`
-	List      bool             `json:"list,omitempty"`
-	Required  bool             `json:"required,omitempty"`
-	Asked     bool             `json:"requiredWithoutTerminal,omitempty"`
-	ListForm  string           `json:"listForm,omitempty"`
-	Choices   []string         `json:"choices,omitempty"`
-	Items     *aboutItems      `json:"items,omitempty"`
-	File      bool             `json:"file,omitempty"`
-	FalseForm string           `json:"falseForm,omitempty"`
-	Sends     *ordered[any]    `json:"sends,omitempty"`
-	Default   *json.RawMessage `json:"default,omitempty"`
+	Flag     string           `json:"flag"`
+	Short    string           `json:"short,omitempty"`
+	Arg      string           `json:"arg,omitempty"`
+	Type     string           `json:"type,omitempty"`
+	Kind     string           `json:"kind"`
+	Doc      string           `json:"doc"`
+	Secret   bool             `json:"secret,omitempty"`
+	Required bool             `json:"required,omitempty"`
+	Repeat   bool             `json:"repeat,omitempty"`
+	File     bool             `json:"file,omitempty"`
+	Sends    *ordered[any]    `json:"sends,omitempty"`
+	Choices  []string         `json:"choices,omitempty"`
+	Default  *json.RawMessage `json:"default,omitempty"`
 	// DefaultWhen is the default once another field of an object is given.
 	DefaultWhen []defaultWhen `json:"defaultWhen,omitempty"`
-	Secret      bool          `json:"secret,omitempty"`
-	Doc         string        `json:"doc,omitempty"`
-	Positional  int           `json:"positional,omitempty"`
 
-	word string
-	// runner says that a flag of the runner gives it, which llms.txt names
-	// elsewhere.
-	runner bool
+	stdin bool
+	word  string
 }
 
 type aboutConfirm struct {
 	Message string `json:"message"`
 	Asks    string `json:"asks"`
-	If      string `json:"if,omitempty"`
 }
 
 type aboutOutput struct {
-	Formats     []string      `json:"formats"`
-	Default     string        `json:"default,omitempty"`
-	Terminal    string        `json:"terminal,omitempty"`
-	Columns     []aboutColumn `json:"columns,omitempty"`
-	FormatFlag  string        `json:"formatFlag,omitempty"`
-	FormatShort string        `json:"formatShort,omitempty"`
-	SecretPaths []string      `json:"secretPaths,omitempty"`
-	Secrets     string        `json:"secrets,omitempty"`
+	Formats     []string `json:"formats"`
+	Default     string   `json:"default,omitempty"`
+	Terminal    string   `json:"terminal,omitempty"`
+	FormatFlag  string   `json:"formatFlag,omitempty"`
+	FormatShort string   `json:"formatShort,omitempty"`
+	Columns     []string `json:"columns,omitempty"`
 }
 
-type aboutColumn struct {
-	Title string `json:"title"`
-	Path  string `json:"path,omitempty"`
-}
-
-// aboutPaging names arguments, and fields of the answer as jq.
 type aboutPaging struct {
-	Style      string `json:"style"`
-	Limit      string `json:"limit,omitempty"`
-	Cursor     string `json:"cursor,omitempty"`
-	Offset     string `json:"offset,omitempty"`
-	Page       string `json:"page,omitempty"`
-	Next       string `json:"next,omitempty"`
-	HasNext    string `json:"hasNext,omitempty"`
-	Total      string `json:"total,omitempty"`
-	TotalPages string `json:"totalPages,omitempty"`
-	Start      *int   `json:"start,omitempty"`
-	Items      string `json:"items"`
-	Max        int    `json:"max,omitempty"`
-	PageSize   int    `json:"pageSize"`
-	MaxItems   int    `json:"maxItems"`
+	Style    string `json:"style"`
+	Items    string `json:"items,omitempty"`
+	PageSize int    `json:"pageSize"`
+	Max      int    `json:"max,omitempty"`
+	MaxItems int    `json:"maxItems"`
+}
+
+type aboutExit struct {
+	Exit  int      `json:"exit"`
+	Name  string   `json:"name"`
+	Codes []string `json:"codes,omitempty"`
 }
 
 // fields are the fields of an input type with their GraphQL type.

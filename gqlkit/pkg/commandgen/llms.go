@@ -1,7 +1,6 @@
 package commandgen
 
 import (
-	"cmp"
 	"fmt"
 	"regexp"
 	"strings"
@@ -13,7 +12,10 @@ import (
 func (a *about) llms() string {
 	var b strings.Builder
 	p := func(format string, args ...any) { fmt.Fprintf(&b, format+"\n", args...) }
-	runner := a.runner
+	runner := map[string]aboutRunner{}
+	for _, f := range a.RunnerFlags {
+		runner[f.Key] = f
+	}
 	p("# %s\n", a.App)
 	if a.Summary != "" {
 		p("> %s\n", a.Summary)
@@ -26,8 +28,12 @@ func (a *about) llms() string {
 	}
 	p("Nothing prompts without a terminal or with JSON output: pass %s.\n", pass)
 	p("## Runner flags\n\nEach command's section names the ones it takes.\n")
-	for _, f := range a.Flags {
-		p("- `%s`: %s", f.Flag, f.Doc)
+	for _, f := range a.RunnerFlags {
+		more := ""
+		if f.Everywhere {
+			more = " (every command takes it)"
+		}
+		p("- `%s`: %s%s", commandspec.ShowFlag(f.Flag, f.Short), f.Doc, more)
 	}
 	p("")
 	if len(a.Groups) > 0 {
@@ -46,21 +52,19 @@ func (a *about) llms() string {
 	}
 	p("## Commands\n")
 	for _, c := range a.Commands {
-		if !c.Hidden {
-			c.llms(p, runner)
-		}
+		c.llms(p, runner)
 	}
 	if a.raw {
 		p("%s", fmt.Sprintf(llmsRaw, a.App))
 	}
 	a.llmsOutput(p, runner)
 	p("## Errors and exit codes\n\nAn error is one JSON line on stderr: {\"code\",\"message\",\"exit\",\"path\",\"requestId\"}. `code` is the server's error code when it gave one, else a name below.\n")
-	for _, code := range a.ExitCodes.keys {
+	for _, x := range a.ExitCodes {
 		also := ""
-		if codes := a.SubCodes.values[code]; len(codes) > 0 {
-			also = " (also " + strings.Join(codes, ", ") + ")"
+		if len(x.Codes) > 0 {
+			also = " (also " + strings.Join(x.Codes, ", ") + ")"
 		}
-		p("- %s: %s%s", code, a.ExitCodes.values[code], also)
+		p("- %d: %s%s", x.Exit, x.Name, also)
 	}
 	return b.String()
 }
@@ -143,11 +147,7 @@ func (c *aboutCommand) llms(p func(string, ...any), runner map[string]aboutRunne
 		p("%s.\n", text)
 	}
 	if len(c.RunnerFlags) > 0 {
-		var names []string
-		for _, f := range c.RunnerFlags {
-			names = append(names, "`--"+f.Flag+"`")
-		}
-		p("Runner flags: %s.\n", strings.Join(names, ", "))
+		p("Runner flags: `--%s`.\n", strings.Join(c.RunnerFlags, "`, `--"))
 	}
 	if len(c.Examples) > 0 {
 		p("%s\n", fencedText(strings.Join(c.Examples, "\n")))
@@ -157,27 +157,27 @@ func (c *aboutCommand) llms(p func(string, ...any), runner map[string]aboutRunne
 // llmsInput lists what a command takes.
 func (c *aboutCommand) llmsInput(p func(string, ...any)) {
 	lines := 0
-	for _, w := range c.words {
-		kind, doc := "", w.doc
-		if w.kind != "" {
-			kind = " " + w.kind
-		}
-		if w.list {
-			kind += ", a list"
-		}
-		if doc != "" {
-			doc = ": " + doc
-		}
-		p("- `%s` word%s%s", w.word, kind, doc)
-		lines++
-	}
-	for _, f := range c.Flags {
-		if !f.runner {
-			p("- %s", f.line())
+	for _, w := range c.Positional {
+		if w.Flag == "" {
+			kind, doc := "", w.doc
+			if w.kind != "" {
+				kind = " " + w.kind
+			}
+			if w.List {
+				kind += ", a list"
+			}
+			if doc != "" {
+				doc = ": " + doc
+			}
+			p("- `%s` word%s%s", w.Word, kind, doc)
 			lines++
 		}
 	}
-	if c.Custom != nil && c.Custom.Passthrough {
+	for _, f := range c.Flags {
+		p("- %s", f.line())
+		lines++
+	}
+	if c.Passthrough {
 		p("- `-- COMMAND...` the program to run")
 		lines++
 	}
@@ -199,17 +199,15 @@ func (f *aboutFlag) line() string {
 	if f.word != "" {
 		name = "`" + f.word + "` or " + name
 	}
-	text := name + " " + cmp.Or(f.ValueKind, f.Kind)
-	if f.ListForm != "" {
+	text := name + " " + f.Kind
+	if f.Repeat {
 		text += ", a list"
 	}
-	if (f.Required || f.Asked) && f.word == "" {
+	if f.Required {
 		text += ", required"
 	}
-	if f.Asked {
+	if f.stdin {
 		text += ", read from stdin, a terminal asks for it"
-	} else if f.ValueKind != "" {
-		text += ", read from stdin"
 	}
 	if f.Doc != "" {
 		text += ": " + f.Doc

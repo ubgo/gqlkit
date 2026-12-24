@@ -121,7 +121,7 @@ $ trap rename --id 1 --name x
 + (server mode raw 502 )
   exit 8
   stderr:
-  | {"code":"unavailable","message":"the server answered HTTP 502 (the change was sent and may have run)","exit":8}
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
   request 1 variables: {"id":"1","name":"x"}
 + (server mode raw 200 <html>)
   exit 1
@@ -381,7 +381,7 @@ stdout:
   | Keep a word
   | 
   | - `--id` string, required: (required)
-  | - `--word-stdin` string, read from stdin
+  | - `--word-stdin` string, read from stdin, a terminal asks for it
   | 
   | Formats: json, table, yaml.
   | 

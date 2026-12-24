@@ -97,27 +97,9 @@ func (g *generator) jsonDoc(c *commandspec.Command, a *commandspec.Arg) string {
 	case g.objectList(c, a):
 		return article(strings.ToLower(name)) + " " + name + " or a list of them" + g.mustHold(c, a) + ": " + how
 	case a.List:
-		doc := "the whole list as " + how
-		if x := g.itemsOf(c, a); x != nil {
-			if x.Kind == commandspec.ArgEnum {
-				return doc + "; each value one of " + choiceList(x.Choices)
-			}
-			return doc + "; each value " + x.Kind
-		}
-		return doc
+		return "the whole list as " + how
 	}
 	return how
-}
-
-// itemsOf is what the inmost items of a list of lists are; nil for any other
-// argument, and for items of any JSON.
-func (g *generator) itemsOf(c *commandspec.Command, a *commandspec.Arg) *aboutItems {
-	t := g.typeOf(c, a)
-	kind := g.kindOf(t.Name())
-	if t.Elem == nil || t.Elem.Elem == nil || kind == commandspec.ArgJSON || kind == commandspec.ArgObject || g.anyScalar(t.Name()) {
-		return nil
-	}
-	return &aboutItems{Type: t.Name(), Kind: kind, Choices: enumValues(g.schema.Types[t.Name()])}
 }
 
 // mustHold names the fields the JSON of an input object needs, where no flag

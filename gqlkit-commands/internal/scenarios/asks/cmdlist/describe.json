@@ -1,41 +1,52 @@
 {
   "app": "asks",
   "summary": "What a question says",
-  "flags": [
+  "runnerFlags": [
     {
-      "flag": "-o, --output",
+      "key": "output",
+      "flag": "output",
+      "short": "o",
       "doc": "output format"
     },
     {
-      "flag": "--json",
+      "key": "json",
+      "flag": "json",
       "doc": "compact JSON (-o json on one line)"
     },
     {
-      "flag": "--jq",
+      "key": "jq",
+      "flag": "jq",
       "doc": "jq expression over the answer"
     },
     {
-      "flag": "--select",
+      "key": "select",
+      "flag": "select",
       "doc": "GraphQL selection that replaces the default"
     },
     {
-      "flag": "--all",
+      "key": "all",
+      "flag": "all",
       "doc": "follow every page"
     },
     {
-      "flag": "--limit",
+      "key": "limit",
+      "flag": "limit",
       "doc": "the first N items, following the pages"
     },
     {
-      "flag": "-y, --yes",
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
       "doc": "answer yes to confirmations"
     },
     {
-      "flag": "--dry-run",
+      "key": "dry-run",
+      "flag": "dry-run",
       "doc": "print the request and send nothing"
     },
     {
-      "flag": "--no-headers",
+      "key": "no-headers",
+      "flag": "no-headers",
       "doc": "tables without a header row"
     }
   ],
@@ -63,40 +74,20 @@
         {
           "flag": "of",
           "arg": "slug",
-          "type": "String",
+          "type": "String!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -104,14 +95,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          }
+          "ID",
+          "NAME"
         ]
       },
       "returns": "O"
@@ -125,64 +110,64 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "phrase-stdin",
           "arg": "phrase",
-          "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
-          "requiredWithoutTerminal": true,
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
           "secret": true,
-          "doc": "(required)"
+          "required": true
         },
         {
           "flag": "body",
           "arg": "body",
           "type": "String",
           "kind": "string",
-          "file": true,
-          "doc": "a file, or - for stdin"
+          "doc": "a file, or - for stdin",
+          "file": true
         },
         {
           "flag": "tags",
           "arg": "tags",
           "type": "[String!]",
           "kind": "string",
-          "list": true,
-          "listForm": "repeat the flag",
-          "doc": "(repeat it)"
+          "doc": "(repeat it)",
+          "repeat": true
         },
         {
           "flag": "in-json",
           "arg": "in",
           "type": "In",
           "kind": "object",
-          "secret": true,
-          "doc": "the whole In: JSON, @file or - for stdin"
+          "doc": "the whole In: JSON, @file or - for stdin",
+          "secret": true
         },
         {
           "flag": "title",
           "arg": "in.title",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "note",
           "arg": "in.note",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "pin-stdin",
           "arg": "in.pin",
           "type": "String",
-          "kind": "bool",
-          "valueKind": "string",
+          "kind": "string",
+          "doc": "",
           "secret": true
         },
         {
@@ -190,46 +175,30 @@
           "arg": "n",
           "type": "Int",
           "kind": "int",
-          "default": 7,
-          "doc": "(default 7)"
+          "doc": "(default 7)",
+          "default": 7
         },
         {
           "flag": "on",
           "arg": "on",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--on=false"
+          "doc": ""
         },
         {
           "flag": "ref",
           "arg": "ref",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "T {tags} B {body} N {n} on {on} ref {ref}?",
@@ -251,33 +220,13 @@
       "summary": "Show me",
       "flags": [],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -285,14 +234,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          }
+          "ID",
+          "NAME"
         ]
       },
       "returns": "O"
@@ -308,57 +251,32 @@
           "arg": "apply",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--preview=false",
+          "doc": "sends the opposite of apply",
           "sends": {
             "true": false,
             "false": true
-          },
-          "doc": "sends the opposite of apply"
+          }
         },
         {
           "flag": "replace",
           "arg": "mode",
           "type": "Mode",
           "kind": "bool",
-          "falseForm": "--replace=false",
+          "doc": "--replace is REPLACE, --replace=false is MERGE",
           "sends": {
             "true": "REPLACE",
             "false": "MERGE"
-          },
-          "doc": "--replace is REPLACE, --replace=false is MERGE"
+          }
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
       "confirm": {
         "message": "apply {apply} mode {mode}?",
@@ -371,14 +289,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          }
+          "ID",
+          "NAME"
         ]
       },
       "returns": "O"
@@ -392,61 +304,36 @@
         {
           "flag": "preview",
           "arg": "apply",
-          "type": "Boolean",
+          "type": "Boolean!",
           "kind": "bool",
+          "doc": "(required) sends the opposite of apply",
           "required": true,
-          "falseForm": "--preview=false",
           "sends": {
             "true": false,
             "false": true
-          },
-          "doc": "(required) sends the opposite of apply"
+          }
         },
         {
           "flag": "replace",
           "arg": "mode",
-          "type": "Mode",
+          "type": "Mode!",
           "kind": "bool",
+          "doc": "(required) --replace is REPLACE, --replace=false is MERGE",
           "required": true,
-          "falseForm": "--replace=false",
           "sends": {
             "true": "REPLACE",
             "false": "MERGE"
-          },
-          "doc": "(required) --replace is REPLACE, --replace=false is MERGE"
+          }
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
       "confirm": {
         "message": "apply {apply} mode {mode}?",
@@ -459,14 +346,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          }
+          "ID",
+          "NAME"
         ]
       },
       "returns": "O"
@@ -482,59 +363,34 @@
           "arg": "apply",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--preview=false",
+          "doc": "sends the opposite of apply (default false)",
           "sends": {
             "true": false,
             "false": true
           },
-          "default": false,
-          "doc": "sends the opposite of apply (default false)"
+          "default": false
         },
         {
           "flag": "replace",
           "arg": "mode",
           "type": "Mode",
           "kind": "bool",
-          "falseForm": "--replace=false",
+          "doc": "--replace is REPLACE, --replace=false is MERGE (default REPLACE)",
           "sends": {
             "true": "REPLACE",
             "false": "MERGE"
           },
-          "default": true,
-          "doc": "--replace is REPLACE, --replace=false is MERGE (default REPLACE)"
+          "default": true
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
       "confirm": {
         "message": "apply {apply} mode {mode}?",
@@ -547,14 +403,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          }
+          "ID",
+          "NAME"
         ]
       },
       "returns": "O"
@@ -570,76 +420,52 @@
           "arg": "o",
           "type": "Whole",
           "kind": "object",
+          "doc": "the whole Whole: JSON, @file or - for stdin (default {\"apply\":false,\"mode\":\"REPLACE\"}, which any field flag replaces)",
           "default": {
             "apply": false,
             "mode": "REPLACE"
-          },
-          "doc": "the whole Whole: JSON, @file or - for stdin (default {\"apply\":false,\"mode\":\"REPLACE\"}, which any field flag replaces)"
+          }
         },
         {
           "flag": "preview",
           "arg": "o.apply",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--preview=false",
+          "doc": "sends the opposite of o.apply (default false, or true once another field of o is given)",
           "sends": {
             "true": false,
             "false": true
           },
-          "default": false,
-          "doc": "sends the opposite of o.apply (default false, or true once another field of o is given)"
+          "default": false
         },
         {
           "flag": "replace",
           "arg": "o.mode",
           "type": "Mode",
           "kind": "bool",
-          "falseForm": "--replace=false",
+          "doc": "--replace is REPLACE, --replace=false is MERGE (default REPLACE, or MERGE once another field of o is given)",
           "sends": {
             "true": "REPLACE",
             "false": "MERGE"
           },
-          "default": false,
-          "doc": "--replace is REPLACE, --replace=false is MERGE (default REPLACE, or MERGE once another field of o is given)"
+          "default": false
         },
         {
           "flag": "z",
           "arg": "o.z",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
       "confirm": {
         "message": "apply {o.apply} mode {o.mode}?",
@@ -652,14 +478,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          }
+          "ID",
+          "NAME"
         ]
       },
       "returns": "O"
@@ -673,55 +493,41 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
-          "required": true,
-          "doc": "(required)"
+          "doc": "(required)",
+          "required": true
         },
         {
           "flag": "n",
           "arg": "n",
           "type": "Int",
           "kind": "int",
-          "default": 3,
-          "doc": "(default 3)"
+          "doc": "(default 3)",
+          "default": 3
         },
         {
           "flag": "on",
           "arg": "on",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--on=false",
-          "default": true,
-          "doc": "(default true)"
+          "doc": "(default true)",
+          "default": true
         },
         {
           "flag": "org",
           "arg": "org",
           "type": "ID",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -740,7 +546,7 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
@@ -763,34 +569,32 @@
           "arg": "i.force",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--force=false",
-          "default": false,
-          "doc": "(default false)"
+          "doc": "(default false)",
+          "default": false
         },
         {
           "flag": "i-n",
           "arg": "i.n",
           "type": "Int",
           "kind": "int",
-          "default": 5,
-          "doc": "(default 5)"
+          "doc": "(default 5)",
+          "default": 5
         },
         {
           "flag": "n",
           "arg": "n",
           "type": "Int",
           "kind": "int",
-          "default": 3,
-          "doc": "(default 3)"
+          "doc": "(default 3)",
+          "default": 3
         },
         {
           "flag": "on",
           "arg": "on",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--on=false",
-          "default": true,
-          "doc": "(default true)"
+          "doc": "(default true)",
+          "default": true
         }
       ],
       "filled": [
@@ -798,33 +602,15 @@
         "i.org"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Remove {id}?",
-        "asks": "sometimes",
-        "if": "NIsFour"
+        "asks": "sometimes"
       },
       "output": {
         "formats": [
@@ -844,7 +630,7 @@
         {
           "flag": "id",
           "arg": "id",
-          "type": "ID",
+          "type": "ID!",
           "kind": "string",
           "doc": "(from the app when left out)"
         },
@@ -867,34 +653,32 @@
           "arg": "i.force",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--force=false",
-          "default": false,
-          "doc": "(default false)"
+          "doc": "(default false)",
+          "default": false
         },
         {
           "flag": "i-n",
           "arg": "i.n",
           "type": "Int",
           "kind": "int",
-          "default": 5,
-          "doc": "(default 5)"
+          "doc": "(default 5)",
+          "default": 5
         },
         {
           "flag": "n",
           "arg": "n",
           "type": "Int",
           "kind": "int",
-          "default": 3,
-          "doc": "(default 3)"
+          "doc": "(default 3)",
+          "default": 3
         },
         {
           "flag": "on",
           "arg": "on",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--on=false",
-          "default": true,
-          "doc": "(default true)"
+          "doc": "(default true)",
+          "default": true
         }
       ],
       "filled": [
@@ -902,28 +686,11 @@
         "i.org"
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
       ],
       "confirm": {
         "message": "Remove {id}?",
@@ -949,103 +716,80 @@
           "arg": "in",
           "type": "Tune",
           "kind": "object",
+          "doc": "the whole Tune: JSON, @file or - for stdin (default {\"n\":5,\"name\":\"d\"}, which any field flag replaces)",
           "default": {
             "n": 5,
             "name": "d"
-          },
-          "doc": "the whole Tune: JSON, @file or - for stdin (default {\"n\":5,\"name\":\"d\"}, which any field flag replaces)"
+          }
         },
         {
           "flag": "name",
           "arg": "in.name",
           "type": "String",
           "kind": "string",
+          "doc": "(default d, or none once another field of in is given)",
           "default": "d",
           "defaultWhen": [
             {
               "when": "in",
               "default": null
             }
-          ],
-          "doc": "(default d, or none once another field of in is given)"
+          ]
         },
         {
           "flag": "scope-json",
           "arg": "in.scope",
           "type": "Scope",
           "kind": "object",
+          "doc": "the whole Scope: JSON, @file or - for stdin (default {\"wide\":false}, which any field flag replaces)",
           "default": {
             "wide": false
-          },
-          "doc": "the whole Scope: JSON, @file or - for stdin (default {\"wide\":false}, which any field flag replaces)"
+          }
         },
         {
           "flag": "org",
           "arg": "in.scope.org",
           "type": "ID",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "wide",
           "arg": "in.scope.wide",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--wide=false",
+          "doc": "(default false, or true once another field of scope is given)",
           "default": false,
           "defaultWhen": [
             {
               "when": "scope",
               "default": true
             }
-          ],
-          "doc": "(default false, or true once another field of scope is given)"
+          ]
         },
         {
           "flag": "n",
           "arg": "in.n",
           "type": "Int",
           "kind": "int",
+          "doc": "(default 5, or 1 once another field of in is given)",
           "default": 5,
           "defaultWhen": [
             {
               "when": "in",
               "default": 1
             }
-          ],
-          "doc": "(default 5, or 1 once another field of in is given)"
+          ]
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
       "confirm": {
         "message": "n {in.n} wide {in.scope.wide} name {in.name}?",
@@ -1058,14 +802,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          }
+          "ID",
+          "NAME"
         ]
       },
       "returns": "O"
@@ -1087,73 +825,51 @@
           "flag": "name",
           "arg": "in.name",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "scope-json",
           "arg": "in.scope",
           "type": "Scope",
           "kind": "object",
+          "doc": "the whole Scope: JSON, @file or - for stdin (default {\"wide\":false}, which any field flag replaces)",
           "default": {
             "wide": false
-          },
-          "doc": "the whole Scope: JSON, @file or - for stdin (default {\"wide\":false}, which any field flag replaces)"
+          }
         },
         {
           "flag": "org",
           "arg": "in.scope.org",
           "type": "ID",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "wide",
           "arg": "in.scope.wide",
           "type": "Boolean",
           "kind": "bool",
-          "falseForm": "--wide=false",
-          "default": true,
-          "doc": "(default true)"
+          "doc": "(default true)",
+          "default": true
         },
         {
           "flag": "n",
           "arg": "in.n",
           "type": "Int",
           "kind": "int",
-          "default": 1,
-          "doc": "(default 1)"
+          "doc": "(default 1)",
+          "default": 1
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "select",
-          "flag": "select"
-        },
-        {
-          "key": "yes",
-          "flag": "yes",
-          "short": "y"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        },
-        {
-          "key": "no-headers",
-          "flag": "no-headers"
-        }
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
       ],
       "confirm": {
         "message": "n {in.n} wide {in.scope.wide} name {in.name}?",
@@ -1166,14 +882,8 @@
           "yaml"
         ],
         "columns": [
-          {
-            "title": "ID",
-            "path": ".id"
-          },
-          {
-            "title": "NAME",
-            "path": ".name"
-          }
+          "ID",
+          "NAME"
         ]
       },
       "returns": "O"
@@ -1188,36 +898,40 @@
           "flag": "id",
           "arg": "id",
           "type": "ID",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "n",
           "arg": "n",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "big",
           "arg": "big",
           "type": "Long",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "note",
           "arg": "note",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "color",
           "arg": "color",
           "type": "Color",
           "kind": "enum",
+          "doc": "one of RED|DARK_RED",
           "choices": [
             "RED",
             "DARK_RED"
-          ],
-          "doc": "one of RED|DARK_RED"
+          ]
         },
         {
           "flag": "opt-json",
@@ -1230,46 +944,34 @@
           "flag": "limit",
           "arg": "opt.limit",
           "type": "Int",
-          "kind": "int"
+          "kind": "int",
+          "doc": ""
         },
         {
           "flag": "title",
           "arg": "opt.title",
           "type": "String",
-          "kind": "string"
+          "kind": "string",
+          "doc": ""
         },
         {
           "flag": "shade",
           "arg": "opt.shade",
           "type": "Color",
           "kind": "enum",
+          "doc": "one of RED|DARK_RED",
           "choices": [
             "RED",
             "DARK_RED"
-          ],
-          "doc": "one of RED|DARK_RED"
+          ]
         }
       ],
       "runnerFlags": [
-        {
-          "key": "output",
-          "flag": "output",
-          "short": "o"
-        },
-        {
-          "key": "json",
-          "flag": "json"
-        },
-        {
-          "key": "jq",
-          "flag": "jq"
-        },
-        {
-          "key": "dry-run",
-          "flag": "dry-run"
-        }
+        "output",
+        "json",
+        "jq",
+        "dry-run"
       ],
-      "confirm": null,
       "output": {
         "formats": [
           "json",
@@ -1322,27 +1024,67 @@
       "SKIP"
     ]
   },
-  "exitCodes": {
-    "0": "ok",
-    "1": "api_error",
-    "2": "usage",
-    "3": "unauthenticated",
-    "4": "forbidden",
-    "5": "not_found",
-    "6": "conflict",
-    "7": "rate_limited",
-    "8": "unavailable",
-    "9": "schema_mismatch",
-    "10": "confirmation_required",
-    "11": "partial",
-    "12": "output_failed",
-    "130": "interrupted"
-  },
-  "subCodes": {
-    "11": [
-      "paging_loop",
-      "paging_cut",
-      "paging_capped"
-    ]
-  }
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
 }

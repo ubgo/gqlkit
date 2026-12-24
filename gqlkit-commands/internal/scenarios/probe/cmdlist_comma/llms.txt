@@ -127,9 +127,9 @@ Run the find query
 - `--dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 - `--bigs` int, a list: (repeat it, or split at commas)
 - `--jj` json: the whole list as JSON, @file or - for stdin
-- `--grid` json: the whole list as JSON, @file or - for stdin; each value int
-- `--sgrid` json: the whole list as JSON, @file or - for stdin; each value string
-- `--egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
+- `--grid` json: the whole list as JSON, @file or - for stdin
+- `--sgrid` json: the whole list as JSON, @file or - for stdin
+- `--egrid` json: the whole list as JSON, @file or - for stdin
 - `--size-json` object: the whole Size (must hold w): JSON, @file or - for stdin
 - `--sizes` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 - `--next-json` object: the whole Thing: JSON, @file or - for stdin
@@ -229,7 +229,7 @@ Run the login mutation
 - `--input-json` object: the whole Login: JSON, @file or - for stdin
 - `--user` string, required: (required)
 - `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required)
-- `--pin-stdin` string, read from stdin
+- `--pin-stdin` string, read from stdin, a terminal asks for it
 
 Formats: json, table, yaml.
 
@@ -375,9 +375,9 @@ Echo of every nullable kind.
 - `--dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 - `--bigs` int, a list: (repeat it, or split at commas)
 - `--jj` json: the whole list as JSON, @file or - for stdin
-- `--grid` json: the whole list as JSON, @file or - for stdin; each value int
-- `--sgrid` json: the whole list as JSON, @file or - for stdin; each value string
-- `--egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
+- `--grid` json: the whole list as JSON, @file or - for stdin
+- `--sgrid` json: the whole list as JSON, @file or - for stdin
+- `--egrid` json: the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 
@@ -568,9 +568,9 @@ Run the put mutation
 - `--dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 - `--bigs` int, a list: (repeat it, or split at commas)
 - `--jj` json: the whole list as JSON, @file or - for stdin
-- `--grid` json: the whole list as JSON, @file or - for stdin; each value int
-- `--sgrid` json: the whole list as JSON, @file or - for stdin; each value string
-- `--egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
+- `--grid` json: the whole list as JSON, @file or - for stdin
+- `--sgrid` json: the whole list as JSON, @file or - for stdin
+- `--egrid` json: the whole list as JSON, @file or - for stdin
 - `--size-json` object: the whole Size (must hold w): JSON, @file or - for stdin
 - `--sizes` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 - `--next-json` object: the whole Thing: JSON, @file or - for stdin

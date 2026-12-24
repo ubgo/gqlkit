@@ -83,7 +83,7 @@ The apps of the blind test rounds are in `internal/scenarios/`. Each line they r
 | Blind test 4, E14: a list and Go registrations that differ crashed every run with a Go panic, its stack and exit 2, which an agent reads as its own usage mistake. | E14 | `examples` |
 | Blind test 4, E15: `-o yaml --json` said "--json and the other format flag choose different formats". | E15 | `agent`, `examples` |
 | Blind test 4, E2: an input object's JSON was checked only at the fields that have flags: `{"text":true}`, a number for a `String`, an object for an `ID` and an unknown key were sent and came back as exit 9 `schema_mismatch` ("update the binary"). | E2 | `examples` |
-| Blind test 4, E7: `acme todo creat --text hello` said "unknown flag: --text": the bare group read the flags as its list command's before it saw the unknown word. | E7 | `examples` |
+| Blind test 4, E7: `acme todo creat --text hello` said "unknown flag: --text": the bare group read the flags as its list command's before it saw the unknown word. (Exit 2 as before, but the message names the flag again since v0.1.3.) | E7 | `examples` |
 | Blind test 4, E15: `m.Positional(c, "id")` after `id` was renamed said `"id" is not an argument that takes a flag`; a 600-value enum was a 2,922-character help line; `--big 99999999999999999999` on a GraphQL `Int` was sent and refused by the server. | E15 | `agent`, `examples` |
 | Blind test 4, E4: `llms.txt` said `--limit N` "stops after N items", but without `--all` the run printed the server's page object, so `--limit 3 --jq 'map(.name)'` failed with exit 12. | E4 | `agent` |
 | Blind test 4, E5: `--all` stopped at `MaxItems` with exit 0 and a note on stderr (features.md said the safety stops exit 11), so `--all --jq length` printed 10000 for 20,000 items; an explicit `--limit 15000` was cut to 10000 without an error. | E5 | `agent` |
@@ -319,7 +319,7 @@ The test each of these had went with the old code, and no test was matched to it
 | Rows with no plain field printed blank lines, exit 0 (G5). |
 | `describe --json` did not list a command's runner flags (G8). |
 | A scalar answer's table had a `VALUE` header and no `--no-headers` (G10). |
-| `describe COMMAND` refused built-ins, groups and the app's commands; `describe --llms COMMAND` ignored COMMAND (G11). |
+| `describe COMMAND` refused built-ins, groups and the app's commands; `describe --llms COMMAND` ignored COMMAND (G11). (Since v0.1.3 it takes a group, and refuses the built-ins and the app's own commands on purpose.) |
 | A group of only hidden commands was shown in help (G13). |
 | A `--jq` result not fitting the table ended as exit 1 `api_error` (G15). |
 | `llms.txt` repeated the summary as the doc's first sentence (G18). |
@@ -406,7 +406,7 @@ The test each of these had went with the old code, and no test was matched to it
 | Blind test 7, I40: a handler's nil slice printed `null`. |
 | Blind test 7, I61: `--help` on a full disk was exit 0 with no error, `--version` exit 2. |
 | Blind test 7, I7: a hook's Latin-1 `Default` was sent as U+FFFD with exit 0. Input was checked for UTF-8 in the runner only, never what the app sets. |
-| Blind test 7, I48: `app --json widget list` was `unknown command "list"`: cobra looks for the command with the root's flags alone. `TestUnknownVerbBeforeFlags` put flags behind a group's word only. |
+| Blind test 7, I48: `app --json widget list` was `unknown command "list"`: cobra looks for the command with the root's flags alone. `TestUnknownVerbBeforeFlags` put flags behind a group's word only. (Since v0.1.3 this is exit 2 on purpose.) |
 | Blind test 7, I82: `--workspace "$WS"` with `WS` not set ran a delete in the workspace of the lookup: an empty value flag was read as none. Tests of empty input had arguments only. |
 | Blind test 7, I78: an id with an escape code rewrote the confirmation question on a terminal. Control characters were tried in tables and errors, not in questions. |
 | Blind test 7, I42: a list taken by position without `...` took one word and sent it as no list; a JSON word was the whole list, its flag one item. Every test of a positional list had the dots. |
@@ -424,7 +424,7 @@ The test each of these had went with the old code, and no test was matched to it
 | Blind test 7, I77: a panic in the app's `Options.Stdin` crashed the program with a stack trace and the panic's value; one in `Options.Stderr` did too. |
 | Blind test 7, I31: a hook could name a command `completion`, and shell completion was gone without a word. `TestNameClashes` tried only a command the app adds, which may be. |
 | Blind test 7, I20: one operation with nothing to select failed the generation of the whole app. |
-| Blind test 7, I21: the enum values of a list of lists were in no page. |
+| Blind test 7, I21: the enum values of a list of lists were in no page. (Accepted since v0.1.3: the flag's type names the enum, whose values `describe` lists under `enums`.) |
 | Blind test 7, I25: a backquoted word of a description became the flag's type in help (pflag's rule). |
 | Blind test 7, I36: the exit table of agents.md left out that HTTP 404 is exit 5. The doc guard read only prose that says "exit N". |
 | Blind test 7, I50: a file that is no longer generated stayed in `Output` and nothing said so. |
@@ -440,7 +440,7 @@ The test each of these had went with the old code, and no test was matched to it
 | Blind test 7, I72: a secret read from an endless stdin took all the memory. |
 | Blind test 7, I71: SIGTERM or SIGHUP at a no-echo prompt left the terminal without echo. |
 | Blind test 7, I85: Go's own log printed the rest of an answer longer than its `Content-Length`, secrets in clear. |
-| Blind test 7, I21 (follow-up): the values of an enum deeper in an input object, below the fields with flags, were on no page. `TestFactsAgreeEverywhere` compared the pages with each other, and an input object there had no enum. |
+| Blind test 7, I21 (follow-up): the values of an enum deeper in an input object, below the fields with flags, were on no page. `TestFactsAgreeEverywhere` compared the pages with each other, and an input object there had no enum. (Accepted since v0.1.3, as I21.) |
 | Blind test 7, I21 (follow-up): completion offered an enum's values for its flag and nothing for its positional word. |
 | Blind test 8, J2: `--all` and `--limit` began at the first item where a hook or the schema gives the offset or page number a default, which help shows and a plain run uses. The paging matrix gave the position by its flag or not at all. |
 | Blind test 8, J22: `Items: "[.rows[] |
@@ -472,7 +472,7 @@ The test each of these had went with the old code, and no test was matched to it
 | Blind test 8, J8: `m.Errors.Exact = {"a": 0}` generated, and a failed mutation ended with exit 0; so did a `*commands.Error` with no `Exit`. The checks took every base code, 0 among them, and `TestAnExitCodeAlwaysFits` left 0 out of its codes. |
 | Blind test 8, J9: the `Kind` row of the generator reference listed an argument's kinds without `date`. Only the translation flags had a check of page against code. |
 | Blind test 8, J25: `describe --json` listed a runner flag under its clash name among the command's own `flags`, with `runner` and no `kind`. It was put there before `runnerFlags` existed, and the guard over every command compared the two lists together with cobra's flags, never which flag is in which. |
-| Blind test 8, J51: help, `describe` and `llms.txt` said what a list of lists holds for an argument, not for an input field of the same type. The generator filled `Items` only without a field, and the parity guard of arguments and fields compared what they take, not what is said of them. |
+| Blind test 8, J51: help, `describe` and `llms.txt` said what a list of lists holds for an argument, not for an input field of the same type. The generator filled `Items` only without a field, and the parity guard of arguments and fields compared what they take, not what is said of them. (Accepted since v0.1.3, as I21.) |
 | Blind test 8, J56: `m.Select(m.Field("conn"), "id")` on a connection that is not paged asked the connection for `id`, and generation failed. An unpaged answer had no wrap for one item's selection, and every connection a test selected on was paged or was given the whole answer's. |
 | Blind test 8, J57: `__complete items --x ''` offered no values for an enum argument called `x`, and another flag's where one had `-x`. cobra reads one letter as a short flag in both `--x V` and `--x=V`; every completion test had longer names. |
 | Blind test 8, J34: `Bool` and `Invert` on a list argument generated, and `--rep` panicked at every run. `sendsFit` compares the text sent with the type inside the list, `TestWhatAnArgumentSendsFitsItsType` listed the lists among the types a `BoolMap` fits, and no test ran what generation had taken. (`Bool` with `Choices` or `Secret`, named beside it, went with J4.) |

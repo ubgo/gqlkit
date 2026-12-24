@@ -49,7 +49,7 @@ Run the keep mutation
 - `--in-json` object: the whole In: JSON, @file or - for stdin
 - `--title` string
 - `--note` string
-- `--pin-stdin` string, read from stdin
+- `--pin-stdin` string, read from stdin, a terminal asks for it
 - `--n` int: (default 7)
 - `--on` bool
 - `--ref` string

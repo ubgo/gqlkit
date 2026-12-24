@@ -127,9 +127,9 @@ Run the find query
 - `--filter-dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
 - `--filter-bigs` int, a list: (repeat it)
 - `--filter-jj` json: the whole list as JSON, @file or - for stdin
-- `--filter-grid` json: the whole list as JSON, @file or - for stdin; each value int
-- `--filter-sgrid` json: the whole list as JSON, @file or - for stdin; each value string
-- `--filter-egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
+- `--filter-grid` json: the whole list as JSON, @file or - for stdin
+- `--filter-sgrid` json: the whole list as JSON, @file or - for stdin
+- `--filter-egrid` json: the whole list as JSON, @file or - for stdin
 - `--filter-size-json` object: the whole Size: JSON, @file or - for stdin
 - `--filter-size-w` int: (required with another field of size)
 - `--filter-size-h` int
@@ -161,9 +161,9 @@ Run the find query
 - `--filter-next-dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
 - `--filter-next-bigs` int, a list: (repeat it)
 - `--filter-next-jj` json: the whole list as JSON, @file or - for stdin
-- `--filter-next-grid` json: the whole list as JSON, @file or - for stdin; each value int
-- `--filter-next-sgrid` json: the whole list as JSON, @file or - for stdin; each value string
-- `--filter-next-egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
+- `--filter-next-grid` json: the whole list as JSON, @file or - for stdin
+- `--filter-next-sgrid` json: the whole list as JSON, @file or - for stdin
+- `--filter-next-egrid` json: the whole list as JSON, @file or - for stdin
 - `--filter-next-size-json` object: the whole Size (must hold w): JSON, @file or - for stdin
 - `--filter-next-sizes` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 - `--filter-next-next-json` object: the whole Thing: JSON, @file or - for stdin
@@ -263,7 +263,7 @@ Run the login mutation
 - `--input-json` object: the whole Login: JSON, @file or - for stdin
 - `--input-user` string, required: (required)
 - `--input-phrase-stdin` string, required, read from stdin, a terminal asks for it: (required)
-- `--pin-stdin` string, read from stdin
+- `--pin-stdin` string, read from stdin, a terminal asks for it
 
 Formats: json, table, yaml.
 
@@ -410,9 +410,9 @@ Echo of every nullable kind.
 - `--dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
 - `--bigs` int, a list: (repeat it)
 - `--jj` json: the whole list as JSON, @file or - for stdin
-- `--grid` json: the whole list as JSON, @file or - for stdin; each value int
-- `--sgrid` json: the whole list as JSON, @file or - for stdin; each value string
-- `--egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
+- `--grid` json: the whole list as JSON, @file or - for stdin
+- `--sgrid` json: the whole list as JSON, @file or - for stdin
+- `--egrid` json: the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 
@@ -603,9 +603,9 @@ Run the put mutation
 - `--input-dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
 - `--input-bigs` int, a list: (repeat it)
 - `--input-jj` json: the whole list as JSON, @file or - for stdin
-- `--input-grid` json: the whole list as JSON, @file or - for stdin; each value int
-- `--input-sgrid` json: the whole list as JSON, @file or - for stdin; each value string
-- `--input-egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
+- `--input-grid` json: the whole list as JSON, @file or - for stdin
+- `--input-sgrid` json: the whole list as JSON, @file or - for stdin
+- `--input-egrid` json: the whole list as JSON, @file or - for stdin
 - `--input-size-json` object: the whole Size: JSON, @file or - for stdin
 - `--input-size-w` int: (required with another field of size)
 - `--input-size-h` int
@@ -637,9 +637,9 @@ Run the put mutation
 - `--input-next-dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
 - `--input-next-bigs` int, a list: (repeat it)
 - `--input-next-jj` json: the whole list as JSON, @file or - for stdin
-- `--input-next-grid` json: the whole list as JSON, @file or - for stdin; each value int
-- `--input-next-sgrid` json: the whole list as JSON, @file or - for stdin; each value string
-- `--input-next-egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
+- `--input-next-grid` json: the whole list as JSON, @file or - for stdin
+- `--input-next-sgrid` json: the whole list as JSON, @file or - for stdin
+- `--input-next-egrid` json: the whole list as JSON, @file or - for stdin
 - `--input-next-size-json` object: the whole Size (must hold w): JSON, @file or - for stdin
 - `--input-next-sizes` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 - `--input-next-next-json` object: the whole Thing: JSON, @file or - for stdin

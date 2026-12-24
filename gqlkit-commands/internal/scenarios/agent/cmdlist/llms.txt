@@ -129,7 +129,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`, `--no-headers`
 Rotate a widget's key.
 
 - `--id` string, required: (required)
-- `--reason-stdin` string, read from stdin
+- `--reason-stdin` string, read from stdin, a terminal asks for it
 
 Formats: json, table, yaml.
 

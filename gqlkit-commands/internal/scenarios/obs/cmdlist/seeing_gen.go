@@ -26,7 +26,7 @@ var SeeingGetOp = &commands.Operation[SeeingGetVars, json.Number]{
 
 func seeingGetCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "get", Short: "Matrix of seeing values.", Args: commands.Words(0)}
-	gridFlag := commands.JSONFlag(cmd, "grid", "(required) the whole list as JSON, @file or - for stdin; each value float")
+	gridFlag := commands.JSONFlag(cmd, "grid", "(required) the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

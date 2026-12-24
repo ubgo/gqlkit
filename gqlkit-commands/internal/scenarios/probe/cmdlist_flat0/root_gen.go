@@ -661,7 +661,7 @@ var LoginOp = &commands.Operation[LoginVars, *bool]{
 func loginCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "login", Short: "Run the login mutation", Args: commands.Words(0)}
 	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole Login (must hold user, phrase): JSON, @file or - for stdin").Secrets("phrase")
-	pinFlag := commands.SecretFlag(cmd, "pin", "").NotAsked()
+	pinFlag := commands.SecretFlag(cmd, "pin", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -1153,9 +1153,9 @@ func optCommand(app *commands.App, _ Code) *cobra.Command {
 	ddFlag := commands.Repeat(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"))
 	bigsFlag := commands.Repeat(commands.WholeFlag(cmd, "bigs", "(repeat it)"))
 	jjFlag := commands.JSONFlag(cmd, "jj", "the whole list as JSON, @file or - for stdin")
-	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin; each value int")
-	sgridFlag := commands.JSONFlag(cmd, "sgrid", "the whole list as JSON, @file or - for stdin; each value string")
-	egridFlag := commands.JSONFlag(cmd, "egrid", "the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue")
+	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin")
+	sgridFlag := commands.JSONFlag(cmd, "sgrid", "the whole list as JSON, @file or - for stdin")
+	egridFlag := commands.JSONFlag(cmd, "egrid", "the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

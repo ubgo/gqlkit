@@ -22,7 +22,7 @@ func keepCommand(app *commands.App, _ Code) *cobra.Command {
 	inJSONFlag := commands.JSONFlag(cmd, "in-json", "the whole In: JSON, @file or - for stdin").Secrets("pin")
 	titleFlag := commands.StringFlag(cmd, "title", "")
 	noteFlag := commands.StringFlag(cmd, "note", "")
-	pinFlag := commands.SecretFlag(cmd, "pin", "").NotAsked()
+	pinFlag := commands.SecretFlag(cmd, "pin", "")
 	nFlag := commands.IntFlag(cmd, "n", "(default 7)")
 	onFlag := commands.BoolFlag(cmd, "on", "")
 	refFlag := commands.StringFlag(cmd, "ref", "")

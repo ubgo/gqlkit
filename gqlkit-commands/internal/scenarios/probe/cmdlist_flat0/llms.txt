@@ -197,7 +197,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 Run the login mutation
 
 - `--input-json` object: the whole Login (must hold user, phrase): JSON, @file or - for stdin
-- `--pin-stdin` string, read from stdin
+- `--pin-stdin` string, read from stdin, a terminal asks for it
 
 Formats: json, table, yaml.
 
@@ -340,9 +340,9 @@ Echo of every nullable kind.
 - `--dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
 - `--bigs` int, a list: (repeat it)
 - `--jj` json: the whole list as JSON, @file or - for stdin
-- `--grid` json: the whole list as JSON, @file or - for stdin; each value int
-- `--sgrid` json: the whole list as JSON, @file or - for stdin; each value string
-- `--egrid` json: the whole list as JSON, @file or - for stdin; each value one of RED|GREEN|BLUE|deep_blue
+- `--grid` json: the whole list as JSON, @file or - for stdin
+- `--sgrid` json: the whole list as JSON, @file or - for stdin
+- `--egrid` json: the whole list as JSON, @file or - for stdin
 
 Formats: json, table, yaml.
 
