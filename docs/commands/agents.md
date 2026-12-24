@@ -95,7 +95,7 @@ Every app has the same codes and maps its errors to them with [`Errors`](generat
 | 2 | `usage` | A bad command line or input JSON (an unknown field, a wrong kind), a missing value, unreadable files or stdin, a prompt without a terminal, a secret in argv. | Fix it. |
 | 3 | `unauthenticated` | No token or token refused (HTTP 401 or a mapped code). | Sign in. |
 | 4 | `forbidden` | No permission (HTTP 403 or a mapped code). | Stop. |
-| 5 | `not_found` | HTTP 404 or a mapped code, a lookup that found nothing, or a single object's query answered `null`. | Treat as absent; if `message` says HTTP 404, check the address. |
+| 5 | `not_found` | HTTP 404 or a mapped code, a lookup finding nothing, or a single object's query answered `null`. | Absent; if `message` says HTTP 404, check the address. |
 | 6 | `conflict` | Already exists or version mismatch (HTTP 409 or a mapped code). | Re-read, retry. |
 | 7 | `rate_limited` | HTTP 429 or a mapped code. | Wait, retry. |
 | 8 | `unavailable` | Server unreachable, timeout, HTTP 5xx or a mapped code. | Retry later; check a change first. |
@@ -103,11 +103,11 @@ Every app has the same codes and maps its errors to them with [`Errors`](generat
 | 10 | `confirmation_required` | No `--yes` (or right `--confirm`) without a terminal, or the answer was no. | Re-run with the flag it names, if intended. |
 | 11 | `partial` | Data and errors came; the data is printed. `code` is the server's, if any. Also `paging_loop`, `paging_cut`, `paging_capped` (`subCodes`): paging cut short. | Use the data; report it. |
 | 12 | `output_failed` | Printing the answer failed (a key the style cannot write, a full disk). `message` says when nothing was sent (`describe`, a dry run). | Do not retry a change; read it with `-o json`. |
-| 64 to 113 | app | The app's own codes ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | See `describe --json`. |
+| 64 to 113 | app | The app's own ([`Errors.Exits`](generator.md#errors); acme's [exit 70](example-walkthrough.md#errors-and-exit-codes)). | `describe --json`. |
 | 130 | `interrupted` | Ctrl-C, at any time ([output](example-walkthrough.md#errors-and-exit-codes)); outside a shell, SIGINT. | Check a change `message` names. |
 | 128+n | | A program run by a custom command was killed by signal n. | |
 
-The runner never retries. A failure after a mutation was sent says so: `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before you run it again.
+The runner never retries. A failure after a mutation was sent says so: `(the change had run)`, `(the change was sent and may have run)` or `(an earlier change had run)`. Check before running it again.
 
 ## Discover commands with describe
 
@@ -120,7 +120,7 @@ $ acme describe --json todo stats
 
 A secret shows as its `--<flag>-stdin` switch: `valueKind`, `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Hidden commands and `HiddenFlag` arguments are only here (`"hidden": true`).
 
-A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` says what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. [`defaultWhen`](input.md#what-a-flag-left-out-means) has those that count once the object `when` is given (`byJSON`: by JSON); any field flag drops one with `replacedByFields`. `needs` are fields its JSON needs; `needsWhen` and `requiredWhen` count once their object is given or filled. `items` is what a list of lists holds. `inputs` has each input type's fields, `enums` their enums' values (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value must come from its flag or the app's settings; `orFlags` give what it fills instead. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
+A switch is `kind` `bool`; `falseForm` (`--flag=false`) gives false, `sends` says what each value sends. `default` is the flag's own; `argDefault` is sent without a flag that cannot say it. [`defaultWhen`](input.md#what-a-flag-left-out-means) has those that count once the object `when` is given (`byJSON`: by JSON); any field flag drops one with `replacedByFields`. `needs` are fields its JSON needs; `needsWhen` and `requiredWhen` count once their object is given or filled. `items` is what a list of lists holds. `inputs` has each input type's fields, `enums` their enums' values (with COMMAND, 50 types; `inputsMore` counts the rest). A `required` value, or argument it fills, needs its flag or the app's settings; `orFlags` give what it fills instead, `argDefaults` is its default. A confirmation `asks` `always`, or `sometimes` with `when` (jq) or `if` (the app's code).
 
 COMMAND is a generated command, a group (`kind` `group`; `runs`: its list), `describe` and `api graphql` (`builtin`), or the app's own and cobra's (`app`). A group shows its `commands` and what its list command takes.
 

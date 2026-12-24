@@ -184,8 +184,8 @@ func dropField(x any, path []string) {
 
 // typed reports whether the person typed a value's flag.
 func (inv *invocation) typed(name string) bool {
-	v := inv.list.Values[name]
-	return v != nil && commandspec.OrDefault(v.Flag, "") != "" && inv.flags.Changed(*v.Flag)
+	flag := inv.valueFlag(name)
+	return flag != "" && inv.flags.Changed(flag)
 }
 
 // forArg is the scope argument a is filled in: a value fills it from its own
@@ -347,8 +347,8 @@ func (sc *valueScope) differs(g *gathered, o *commandspec.Arg, one resolvedValue
 
 func (sc *valueScope) splitError(g *gathered, a, o *commandspec.Arg, name string, one resolvedValue) error {
 	say := "give " + specText(a.Name) + " itself"
-	if v := sc.list.Values[name]; g.fs.cc != nil && commandspec.OrDefault(v.Flag, "") != "" && sc.flags.lookup(*v.Flag) != nil {
-		say = "say which with --" + specText(*v.Flag)
+	if g.fs.cc != nil && sc.valueFlag(name) != "" {
+		say = "say which with --" + specText(sc.valueFlag(name))
 	}
 	other := specText(o.Name)
 	if _, rv, ok := g.givesValue(o); ok {

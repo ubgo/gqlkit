@@ -171,27 +171,41 @@ func requiredNotes(l *List, c *Command, a *Arg) []string {
 			word = "the words " + EnvName(a.Name) + "..."
 		}
 	}
-	needed := AlwaysNeeded(l, a)
-	switch {
-	case needed && a.Secret:
-		return []string{"required without a terminal", "a terminal asks for it"}
-	case needed && a.Kind == ArgObject && HasFieldFlags(c, a):
-		return []string{"required: this flag or its field flags"}
-	case needed && word != "":
-		return []string{"required: " + word + " or this flag"}
-	case word != "":
-		note := "or " + word
-		if when := RequiredWhen(l, a); when != "" {
-			note = "required when " + when + " is given: " + word + " or this flag"
+	when, needed, unlessApp := FlagNeeded(l, c, a)
+	if !needed {
+		if word != "" {
+			return []string{"or " + word}
 		}
-		return []string{note}
-	case needed:
-		return []string{"required"}
+		return nil
 	}
-	if when := RequiredWhen(l, a); when != "" {
-		return []string{"required when " + when + " is given"}
+	if a.Secret && a.Source == nil && when == "" {
+		return []string{"required without a terminal", "a terminal asks for it"}
 	}
-	return nil
+	note, ways := "required", ""
+	if when != "" {
+		note += " when " + when + " is given"
+	}
+	switch {
+	case a.Kind == ArgObject && a.Field == "" && l.ownFieldFlags(c, a):
+		ways = ": this flag or its field flags"
+	case word != "":
+		ways = ": " + word + " or this flag"
+	}
+	if note += ways; unlessApp {
+		if note += " unless "; ways != "" || when != "" {
+			note = strings.TrimSuffix(note, " unless ") + ", unless "
+		}
+		note += strings.Join(append([]string{"the app's settings"}, l.fillerFlags(c, a)...), " or ") + " give it"
+	}
+	return []string{note}
+}
+
+// ownFieldFlags reports whether a field of a whole object has a flag or a
+// word of its own, beside what values and lookups fill (HasFieldFlags).
+func (l *List) ownFieldFlags(c *Command, whole *Arg) bool {
+	return c != nil && slices.ContainsFunc(c.Args, func(f *Arg) bool {
+		return f.Var == whole.Var && f.Field != "" && (f.Flag != "" || f.Positional > 0)
+	})
 }
 
 // appendNotes adds the notes that are not empty.

@@ -240,7 +240,8 @@ func (g *generator) sourcesFit(c *commandspec.Command) []error {
 	var errs []error
 	for _, name := range g.valuesUsed(c) {
 		v := g.list.Values[name]
-		if slices.Contains(c.Values, name) || v.Default != nil || v.Fallback != nil {
+		shared := func(a *commandspec.Arg) bool { return g.list.SharesFlag(a, name) }
+		if slices.Contains(c.Values, name) || v.Default != nil || v.Fallback != nil || slices.ContainsFunc(c.Args, shared) {
 			continue
 		}
 		errs = append(errs, softError{fmt.Errorf("--%s is a flag of its own on this command, so it does not give the value %s that fills an argument; name one of the two otherwise", *v.Flag, name), "only the app's Options.Value can give it"})

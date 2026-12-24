@@ -55,8 +55,8 @@ func (d Default) text() string {
 // is never the server's default.
 func LeftOut(l *List, c *Command, a *Arg) []Default {
 	switch {
-	case a.Secret, a.Source != nil && l.alwaysFills(a):
-		return nil // a value or a lookup fills it on every run
+	case a.Secret, l.sourceGives(a, a.SendDefault):
+		return nil // a value or a lookup comes before the default
 	case a.Field != "" && !a.SendDefault && c != nil:
 		return l.fieldDefaults(c, a)
 	case a.Default == nil:
