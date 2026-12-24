@@ -1,0 +1,31 @@
+{
+  "_hlc": "2026-12-24T04:45:41.969Z/0000/act_7b6e2727126b7bbb9f3a5a9cefc0022f",
+  "_o": {
+    "cmd": "decision add",
+    "git": {
+      "branch": "lore/commands-plain-codegen-decision",
+      "commit": "6a5fedc69c40d81c1a7628e73448afa22349b8b9",
+      "state": "branch"
+    },
+    "project": "prj_01a1346ce1c872b386a5de312e37c4ea",
+    "store": "repo"
+  },
+  "_table": "decisions",
+  "_v": 2,
+  "_w": {
+    "v": "0.1.112"
+  },
+  "body": "Decision: gqlkit-commands is redesigned as \"generate plain code\". Every behaviour is decided at generation time through hooks. The generator writes plain Go per command (its flags, how its variables are built, its checks). A conflict between settings fails generation with a clear message. The runtime library keeps only the jobs that are truly run-time: send, print (formats, jq), secrets from stdin, masking, confirmation prompts and exit codes.\n\nWhy: v0.1.x generated a declarative command list (commandspec.List with Default, Fallback, Source, Resolve, Paging, NoFlags, hooks and so on). A 24k-line runner interpreted it at run time, combining those options for every command. Nine blind-test rounds found 15 to 85 findings each, and the serious ones were nearly all silent wrong results where two run-time options met: a typed flag dropped by a default or fallback, a paging argument guessed wrong, an after-hook rewriting numbers. The owner said, on 2026-12-24: \"why we should edit anything after generated code, everything should have done via hooks\", and \"we should have done already this way\".\n\nWhere: the owner discussion, 2026-12-24.",
+  "created_at": "2026-12-24T04:45:31.034000000Z",
+  "created_by": "act_7b6e2727126b7bbb9f3a5a9cefc0022f",
+  "created_by_actor_id": "act_7b6e2727126b7bbb9f3a5a9cefc0022f",
+  "id": "dec_01a2a65e59f4755fb384906a71d68055",
+  "project_id": "prj_01a1346ce1c872b386a5de312e37c4ea",
+  "source_kind": "manual",
+  "source_ref": "owner discussion, 2026-12-24",
+  "status": "accepted",
+  "title": "gqlkit-commands generates plain code; behaviour is decided at generation time through hooks",
+  "trust_score": 0.5,
+  "updated_at": "2026-12-24T04:45:41.969000000Z",
+  "updated_by": "act_7b6e2727126b7bbb9f3a5a9cefc0022f"
+}
