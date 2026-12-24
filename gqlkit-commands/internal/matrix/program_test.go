@@ -45,6 +45,7 @@ type run struct {
 	Values       map[string]json.RawMessage
 	Ends         map[string]string
 	Answers      []json.RawMessage
+	Server       *server
 	Mask         bool
 }
 
@@ -94,6 +95,9 @@ func (a app) generate(dir string, skip map[string]bool) error {
 	}
 	var names []string
 	cfg := config(schema)
+	if !strings.Contains(a.sdl, "scalar DateTime") {
+		cfg.Scalars = nil
+	}
 	if a.flatten > 0 {
 		cfg.InputObjects.Flatten = commandspec.Ptr(a.flatten)
 	}
@@ -187,7 +191,10 @@ func (p program) build(apps []app) (string, error) {
 	const module = "github.com/ubgo/gqlkit/gqlkit-commands/"
 	main := "package main\n\nimport (\n\t\"" + module + appPath + "/player\"\n"
 	table := ""
-	replace := map[string]string{filepath.Join(root, appPath, "player/player.go"): filepath.Join(root, "internal/matrix/testdata/player/player.go")}
+	replace := map[string]string{}
+	for _, name := range []string{"player.go", "server.go"} {
+		replace[filepath.Join(root, appPath, "player", name)] = filepath.Join(root, "internal/matrix/testdata/player", name)
+	}
 	for _, a := range apps {
 		main += fmt.Sprintf("\t%s %q\n", a.name, module+appPath+"/"+a.name)
 		table += fmt.Sprintf("\t\t%q: player.Of(%s.Settings, %s.List),\n", a.name, a.name, a.name)

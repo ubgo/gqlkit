@@ -33,6 +33,8 @@ type Run struct {
 	// Answers are the server's, in order; the last one repeats. None: every
 	// field is true.
 	Answers []json.RawMessage
+	// Server answers instead.
+	Server *Server
 	// Mask turns the mask mode on.
 	Mask bool
 }
@@ -68,7 +70,7 @@ func Of[C any](set commands.Settings, list map[string]func(*commands.App, C) *co
 			MaskSecrets: func() bool { return r.Mask },
 			Send: func(_ context.Context, _ *cobra.Command, q commands.Request) (*commands.Response, error) {
 				seen.Sent = append(seen.Sent, q.Variables)
-				return answer(r, len(seen.Sent), q.Operation)
+				return answer(r, len(seen.Sent), q)
 			},
 		})
 		if err != nil {
@@ -83,13 +85,15 @@ func Of[C any](set commands.Settings, list map[string]func(*commands.App, C) *co
 	}
 }
 
-func answer(r Run, n int, field string) (*commands.Response, error) {
-	if len(r.Answers) == 0 {
-		return &commands.Response{Status: 200, Data: json.RawMessage(`{"` + field + `":true}`)}, nil
-	}
+func answer(r Run, n int, q commands.Request) (*commands.Response, error) {
 	const runaway = 5000 // requests; a loop that never ends must not hang the test
-	if n > runaway {
+	switch {
+	case n > runaway:
 		return nil, errors.New("the run never stops asking")
+	case r.Server != nil:
+		return r.Server.answer(q, n)
+	case len(r.Answers) == 0:
+		return &commands.Response{Status: 200, Data: json.RawMessage(`{"` + q.Operation + `":true}`)}, nil
 	}
 	var a struct {
 		Data   json.RawMessage
