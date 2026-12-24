@@ -31,6 +31,8 @@ type flagFacts struct {
 	// appFills says that the app's own settings may give it (Options.Value).
 	appFills bool
 	unsaid   bool // it has a default the list does not give
+	noEmpty  bool // an empty text is refused: a required ID (needsID)
+	json     bool // its value is JSON, which has numbers and nulls
 }
 
 // need is when a run needs a flag: never (""), always, or " when x is
@@ -85,12 +87,63 @@ func factDiffs(was, now flagFacts) []factDiff {
 		if text := goneValues(was, now); text != "" {
 			add(ChangeValues, "values", true, "%s", text)
 		}
+		for _, d := range goneForms(was, now) {
+			add(ChangeValues, d.what, true, "%s", d.text)
+		}
 	}
 	// A run that had to give a value, or has to now, never leaves it out.
 	if was.def != now.def && !was.unsaid && was.needed == "" && now.needed == "" {
 		add(ChangeDefault, "default", true, "is %s when left out, was %s", cmp.Or(now.def, "not sent"), cmp.Or(was.def, "not sent"))
 	}
 	return out
+}
+
+// The whats of goneForms.
+const (
+	whatEmpty  = "empty"
+	whatNumber = "number"
+	whatNull   = "null"
+)
+
+// goneForms are the values of a type that reads as text or a list as it did
+// and takes less: an empty text where a required ID is now, and in JSON a
+// number where an ID was, and null for an item of a list.
+func goneForms(was, now flagFacts) []factDiff {
+	var out []factDiff
+	named := func(f flagFacts) string { return commandspec.NamedType(f.typ) }
+	text := func(name string) bool { return name == idType || name == "String" }
+	if now.noEmpty && !was.noEmpty && text(named(was)) && nowNeeded(was, now) == "" {
+		out = append(out, factDiff{what: whatEmpty, text: "no longer takes an empty value: it is a required ID"})
+	}
+	if was.json && now.json && named(was) == idType && named(now) == "String" {
+		out = append(out, factDiff{what: whatNumber, text: "takes text, no longer a number: it is a String, was an ID"})
+	}
+	a, b := nullItems(was.typ), nullItems(now.typ)
+	for i := range a {
+		if was.json && now.json && len(a) == len(b) && a[i] && !b[i] {
+			return append(out, factDiff{what: whatNull, text: "no longer takes null as an item"})
+		}
+	}
+	return out
+}
+
+// nullItems is whether the items of each list level of a type may be null.
+func nullItems(typ string) []bool {
+	var out []bool
+	for {
+		inner, ok := strings.CutPrefix(typ, "[")
+		if !ok {
+			return out
+		}
+		typ = strings.TrimSuffix(strings.TrimSuffix(inner, "!"), "]")
+		out = append(out, !strings.HasSuffix(typ, "!"))
+	}
+}
+
+// needsID is whether the innermost value of a type is an ID that must be
+// there: the runner refuses an empty one.
+func needsID(typ string) bool {
+	return commandspec.NamedType(typ) == idType && strings.Contains(typ, "ID!")
 }
 
 // readOtherwise reports whether a flag of one type is read as another kind.

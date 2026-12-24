@@ -36,7 +36,7 @@ A handler often prints a part of an answer: `c.Print(res.Raw)`, a struct it deco
 - the answer's own bytes (`res.Raw`), at the command's secret fields, as `c.Print(res)` does;
 - an object that is one of the secret's, whole, also inside a struct or a list of the app's; a list of the secret's item by item, so it stays a list, as `c.Print(res)` prints it;
 - a text or a number of a secret under the field name it had there, whatever its length and in any case;
-- under another name, or alone: a secret field's own value and a text from inside a secret object, from 4 characters on, and a number from 6 digits on, in each spelling Go gives one it decoded (a `float64` or `float32`, rounded, with an exponent, quoted); a value printed alone (`c.Print(key)`) that is a whole secret field, at any length;
+- under another name, or alone: a secret field's own value and a text from inside a secret object, from 4 characters on, and a number from 6 digits on, in each spelling Go gives one it decoded (a `float64` or `float32`, rounded, with an exponent, quoted). The digits are those of its value in plain decimal, however the server writes it: `1.25E7` has eight, `5.000` one. What a `float32` leaves of a longer number (36733 of 36733.001) counts from 4 digits on. A value printed alone (`c.Print(key)`) that is a whole secret field is masked at any length;
 - the same text or number as an object's key (`{"<token>": 3}`): the first one prints as `••••••`, the next as `••••••:2`, so no entry is lost. A key that is a field name of the answer stays.
 
 What it cannot tell, and prints as it is:
@@ -76,7 +76,7 @@ A `Sender` of your own that does not go through `HTTPSender` tells the runner it
 commands.MarkSecret(ctx, token) // the token alone, without "Bearer "
 ```
 
-A known secret is found however it is quoted: in JSON, HTML, a URL, a Go, SQL or shell string, one inside another up to four deep; in upper or lower case; with its white space collapsed; in base64 (also in the middle of a longer text, such as a login) and in hex; and cut short.
+A known secret is found however it is quoted: in JSON, HTML, a URL, a Go, SQL or shell string, one inside another up to four deep; in upper or lower case; with its white space collapsed; a number in any spelling (`1.25E7` and `12500000`); in base64 (also in the middle of a longer text, such as a login) and in hex; and cut short.
 
 The limits, so you know what an error line may still show:
 

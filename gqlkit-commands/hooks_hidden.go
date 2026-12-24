@@ -183,7 +183,7 @@ func mapTexts(v any, fn func(x any, text string) any, key func(string) string) a
 		}
 	case string:
 		return fn(x, x)
-	case json.Number, float64:
+	case json.Number, float64, int, int64:
 		return fn(x, textOf(x))
 	}
 	return v

@@ -297,6 +297,15 @@ stdout:
 request 1: query($id: ID!) { sess(id: $id) { id token speed } }
   variables: {"id":"s1"}
 
+## J71: and with the number written another way
+$ trap show
+server mode: data {"id":"s1","token":"rowan-bridge-7731","speed":1.25E7}
+exit: 0
+stdout:
+  | {"keyed":{"••••••":3},"other":"••••••","rate":"••••••"}
+request 1: query($id: ID!) { sess(id: $id) { id token speed } }
+  variables: {"id":"s1"}
+
 ## J43: a public field named as a secret one
 $ trap badges
 + 

@@ -74,6 +74,19 @@ func GroupVerb(verbs ...string) func(op *Operation) string {
 // does one that is the group of generated commands, which would otherwise
 // all be renamed out of it.
 func (g *generator) resolveNames() {
+	names := g.namesNow()
+	for _, c := range g.list.Commands {
+		if n := names[c]; n != c.Name {
+			g.notes = append(g.notes, fmt.Sprintf("command %s: %s %s would be %q, which is taken; named %q (rename it in a hook to choose)", n, c.Kind, c.Field, c.Name, n))
+			c.Name = n
+		}
+	}
+}
+
+// namesNow is the name of each command if the hooks ended here: its own, or
+// the one resolveNames gives it. Model.Command finds a command by it.
+func (g *generator) namesNow() map[*commandspec.Command]string {
+	names := make(map[*commandspec.Command]string, len(g.list.Commands))
 	leaves := map[string]bool{}
 	groups := map[string]bool{}
 	add := func(name string) {
@@ -99,6 +112,7 @@ func (g *generator) resolveNames() {
 	byHooks := map[string]bool{} // the paths hooks set
 	auto := func(c *commandspec.Command) bool { return c.Custom == nil && g.generated[c] == c.Name }
 	for _, c := range g.list.Commands {
+		names[c] = c.Name
 		if !auto(c) {
 			for _, p := range namePaths(c) {
 				add(p)
@@ -121,13 +135,13 @@ func (g *generator) resolveNames() {
 		}
 		for _, n := range candidates {
 			if !taken(n) {
-				g.notes = append(g.notes, fmt.Sprintf("command %s: %s %s would be %q, which is taken; named %q (rename it in a hook to choose)", n, c.Kind, c.Field, c.Name, n))
-				c.Name = n
+				names[c] = n
 				add(n)
 				break
 			}
 		}
 	}
+	return names
 }
 
 // under is whether a group above the path name is in paths.

@@ -54,6 +54,7 @@ func round8TrapHandlers() []step {
 		ln("J17: a question with three secrets", "ask --key-stdin").input("«typed»\n").term("in,out,err").exits(10).says("Replace [redacted] of s1 with [redacted] and [redacted]?").sends(`{"id":"s1"}`),
 		ln("J18: a secret inside a text", "pass").with("AUDIT").exits(0).says(`audit: put {"list":["[redacted]","plain"],"obj":{"a":"[redacted:2]"}}`).never("Bearer").sends(`{"id":"s1"}`, `{"list":["x «answer» y","plain"],"obj":{"a":"Bearer «answer»"}}`),
 		ln("ok: a session under other names", "show").mode(`data {"id":"s1","token":"` + round8Token + `","speed":12500000}`).exits(0).prints(`{"keyed":{"••••••":3},"other":"••••••","rate":"••••••"}` + "\n").sends(`{"id":"s1"}`),
+		ln("J71: and with the number written another way", "show").mode(`data {"id":"s1","token":"` + round8Token + `","speed":1.25E7}`).exits(0).prints(`{"keyed":{"••••••":3},"other":"••••••","rate":"••••••"}` + "\n").sends(`{"id":"s1"}`),
 		// Badge.token is no secret; Sess.token is.
 		ln("J43: a public field named as a secret one", "badges").exits(0).shows(`"token":"token-1"`).each(v(""), v("--select 'id token'")),
 		ln("J43: and the secret one still hides", "sess --id s1 --select 'id token'").exits(0).prints(`{"id":"s1","token":"••••••"}` + "\n").mode(`data {"id":"s1","token":"` + round8Token + `"}`),

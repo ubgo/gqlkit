@@ -24,7 +24,7 @@ This guide uses [`examples/commands/custom`](../../examples/commands/custom): ev
 
 ### Step 1 — Fill arguments from values
 
-`m.FillAll(arg, value)` fills an argument of every command that has it from a value, and `m.Fill(c, arg, value)` does it for one command. The argument loses its flag; a value the list lacks is created, with no flag. A list takes the value's items as its own flag did: the value's flag repeats, `Flags.Lists.Comma` splits it (a list of JSON is given whole). `m.Values` describes them:
+`m.FillAll(arg, value)` fills an argument of every command that has it from a value; `m.Fill(c, arg, value)` does it for one. The argument loses its flag, unless a hook chose one (`Arg.Flag`), which then gives the value. A value the list lacks is created, flagless. A list takes the value's items: the value's flag repeats, `Flags.Lists.Comma` splits it (a list of JSON is given whole). `m.Values` describes them:
 
 <!-- ds:block id=custom-values-2eh3k3t4 -->
 **values** · [`examples/commands/custom/gen/main.go:74-97`](../../examples/commands/custom/gen/main.go#L74-L97)

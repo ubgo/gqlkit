@@ -25,7 +25,8 @@ type SummaryChange struct {
 	Text    string `json:"text"`
 	// Breaks says that a script that calls the app may fail or read
 	// something else; without it every script runs as it did (a command
-	// or an optional flag added).
+	// or an optional flag added). A table is read by its titles: one more
+	// column, or another order, is no change.
 	Breaks bool `json:"breaks"`
 }
 
