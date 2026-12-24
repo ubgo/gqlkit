@@ -71,7 +71,7 @@ func visitCancelCommand(app *commands.App, code Code) *cobra.Command {
 			}
 		}
 
-		args := VisitCancelArgs{Ids: vars.Ids, Notify: vars.Notify, Reason: vars.Reason}
+		args := VisitCancelArgs{ClinicID: vars.ClinicID, Ids: vars.Ids, Notify: vars.Notify, Reason: vars.Reason}
 		if commands.When(c, args.withDefaults(), code.MoreThanTwo) {
 			if err := c.Confirm("Cancel " + commands.Word(c, "ids", vars.Ids) + "?"); err != nil {
 				return err
@@ -442,7 +442,7 @@ func visitPurgeCommand(app *commands.App, code Code) *cobra.Command {
 			}
 		}
 
-		args := VisitPurgeArgs{Before: vars.Before, DryRun: vars.DryRun}
+		args := VisitPurgeArgs{ClinicID: vars.ClinicID, Before: vars.Before, DryRun: vars.DryRun}
 		if commands.When(c, args.withDefaults(), code.Really) {
 			if err := c.Confirm("Remove visits before " + commands.Word(c, "before", vars.Before) + "?"); err != nil {
 				return err

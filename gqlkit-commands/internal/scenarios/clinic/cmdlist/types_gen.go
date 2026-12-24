@@ -165,7 +165,8 @@ type VisitCancelVars struct {
 
 // VisitCancelArgs is what `clinic visit cancel` is given.
 type VisitCancelArgs struct {
-	Ids []commands.ID
+	ClinicID commands.ID
+	Ids      []commands.ID
 	// Notify is true by default.
 	Notify *bool
 	Reason *string
@@ -350,7 +351,8 @@ type VisitPurgeVars struct {
 
 // VisitPurgeArgs is what `clinic visit purge` is given.
 type VisitPurgeArgs struct {
-	Before commands.Time
+	ClinicID commands.ID
+	Before   commands.Time
 	// DryRun is true by default.
 	DryRun *bool
 }

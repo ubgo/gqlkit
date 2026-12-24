@@ -100,11 +100,7 @@ func code(r *h.Run) cmdlist.Code {
 			return next()
 		},
 		TreeCard: func(c *commands.Ctx, a cmdlist.TreeCardArgs, _ func() error) error {
-			id, err := orchardID(c, "") // the arguments a wrapper gets hold no value of a fill
-			if err != nil {
-				return err
-			}
-			card, err := commands.Do(c, cmdlist.TreeCardOp, cmdlist.TreeCardVars{OrchardID: id, ID: a.ID})
+			card, err := commands.Do(c, cmdlist.TreeCardOp, cmdlist.TreeCardVars{OrchardID: a.OrchardID, ID: a.ID})
 			if err != nil {
 				return err
 			}

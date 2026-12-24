@@ -226,6 +226,7 @@ type WipeVars struct {
 
 // WipeArgs is what `code wipe` is given.
 type WipeArgs struct {
+	Org commands.ID
 	Ids []commands.ID
 }
 

@@ -160,6 +160,7 @@ type EpisodePurgeVars struct {
 
 // EpisodePurgeArgs is what `air episode purge` is given.
 type EpisodePurgeArgs struct {
+	StationID *commands.ID
 	// Opts is {days:0} by default.
 	Opts *PurgeOpts
 }
@@ -484,6 +485,7 @@ type StationMuteVars struct {
 
 // StationMuteArgs is what `air station mute` is given.
 type StationMuteArgs struct {
+	StationID commands.ID
 	// Muted is true by default.
 	Muted *bool
 	Until *commands.Time

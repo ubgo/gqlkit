@@ -78,7 +78,7 @@ func treeCardCommand(app *commands.App, code Code) *cobra.Command {
 			}
 		}
 
-		return commands.Wrap(c, TreeCardArgs{ID: vars.ID}, code.TreeCard, func() error {
+		return commands.Wrap(c, TreeCardArgs{OrchardID: vars.OrchardID, ID: vars.ID}, code.TreeCard, func() error {
 			return commands.Run(c, out, TreeCardOp, vars)
 		})
 	})
@@ -382,7 +382,7 @@ func treePruneCommand(app *commands.App, code Code) *cobra.Command {
 			}
 		}
 
-		args := TreePruneArgs{OlderThanDays: vars.OlderThanDays, Species: vars.Species}
+		args := TreePruneArgs{OrchardID: vars.OrchardID, OlderThanDays: vars.OlderThanDays, Species: vars.Species}
 		if commands.When(c, args.withDefaults(), code.Young) {
 			speciesWord := commands.Word(c, "species", vars.Species)
 			if speciesWord == "" {

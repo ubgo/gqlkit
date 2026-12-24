@@ -928,6 +928,7 @@ type SetVariablesVars struct {
 
 // SetVariablesArgs is what `hand set-variables` is given.
 type SetVariablesArgs struct {
+	ProjectID commands.ID
 	Variables []VariableInput
 	// Mode is "merge" by default.
 	Mode *string

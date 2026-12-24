@@ -250,7 +250,7 @@ func episodePurgeCommand(app *commands.App, code Code) *cobra.Command {
 			}
 		}
 
-		args := EpisodePurgeArgs{Opts: vars.Opts}
+		args := EpisodePurgeArgs{StationID: vars.StationID, Opts: vars.Opts}
 		if commands.When(c, args.withDefaults(), code.BelowAWeek) {
 			optsDaysWord := "0"
 			if vars.Opts != nil {

@@ -453,7 +453,7 @@ func setVariablesCommand(app *commands.App, code Code) *cobra.Command {
 			}
 		}
 
-		args := SetVariablesArgs{Variables: vars.Variables, Mode: vars.Mode}
+		args := SetVariablesArgs{ProjectID: vars.ProjectID, Variables: vars.Variables, Mode: vars.Mode}
 		if commands.When(c, args.withDefaults(), code.Replaces) {
 			modeWord := commands.Word(c, "mode", vars.Mode)
 			if modeWord == "" {

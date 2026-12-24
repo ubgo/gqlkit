@@ -176,7 +176,8 @@ type RmVars struct {
 
 // RmArgs is what `asks rm` is given.
 type RmArgs struct {
-	I *I
+	ID commands.ID
+	I  *I
 	// N is 3 by default.
 	N *int
 	// On is true by default.

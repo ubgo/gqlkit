@@ -415,7 +415,7 @@ func wipeCommand(app *commands.App, code Code) *cobra.Command {
 		if err := c.Confirm("Wipe " + commands.Word(c, "org", vars.Org) + "?"); err != nil {
 			return err
 		}
-		return commands.Wrap(c, WipeArgs{Ids: vars.Ids}, code.Wipe, func() error {
+		return commands.Wrap(c, WipeArgs{Org: vars.Org, Ids: vars.Ids}, code.Wipe, func() error {
 			return commands.Run(c, out, WipeOp, vars)
 		})
 	})

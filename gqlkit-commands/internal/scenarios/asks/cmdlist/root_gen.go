@@ -240,7 +240,7 @@ func rmCommand(app *commands.App, code Code) *cobra.Command {
 			vars.I = &iValue
 		}
 
-		args := RmArgs{I: vars.I, N: vars.N, On: vars.On}
+		args := RmArgs{ID: vars.ID, I: vars.I, N: vars.N, On: vars.On}
 		if commands.When(c, args.withDefaults(), code.NIsFour) {
 			if err := c.Confirm("Remove " + commands.Word(c, "id", vars.ID) + "?"); err != nil {
 				return err

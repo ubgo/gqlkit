@@ -199,7 +199,7 @@ func stationMuteCommand(app *commands.App, code Code) *cobra.Command {
 			}
 		}
 
-		return commands.Wrap(c, StationMuteArgs{Muted: vars.Muted, Until: vars.Until}, code.StationMute, func() error {
+		return commands.Wrap(c, StationMuteArgs{StationID: vars.StationID, Muted: vars.Muted, Until: vars.Until}, code.StationMute, func() error {
 			return commands.Run(c, out, StationMuteOp, vars)
 		})
 	})

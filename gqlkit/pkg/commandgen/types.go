@@ -300,7 +300,7 @@ func (p *plan) commandTypes(n *typeNamer, c *commandspec.Command) {
 			}
 		}
 		vars.fields = append(vars.fields, f)
-		if given, _ := argOf("", c, a.Name); given != nil && !given.Filled() {
+		if given, _ := argOf("", c, a.Name); given != nil && (!given.Filled() || given.Flag != "") {
 			if f.def != nil {
 				f.doc = f.name + " is " + commandspec.LineText(f.def.String()) + " by default."
 			}

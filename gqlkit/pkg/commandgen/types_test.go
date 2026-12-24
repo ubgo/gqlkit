@@ -58,6 +58,30 @@ func TestTypes(t *testing.T) {
 	}
 }
 
+// TestArgsHoldFilledFlag: an argument a function fills and that has a flag of
+// its own is in the Args of a wrapper or a condition, since it can be typed.
+func TestArgsHoldFilledFlag(t *testing.T) {
+	t.Parallel()
+	m, err := front(t, frontSDL, scalars(), Hook(func(m *Model) error {
+		c := m.Field("deleteWidget")
+		c.Confirm = &commandspec.Confirm{If: "Risky"}
+		return steps(m.FillAll("workspaceId", "WorkspaceID"), m.Edit("deleteWidget", func(c *commandspec.Command) error {
+			c.Arg("workspaceId").Flag = "workspace"
+			return nil
+		}))
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := m.g.settled.typesFile().source()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "type WidgetDeleteArgs struct { ID commands.ID WorkspaceID commands.ID Note *string }"; !strings.Contains(strings.Join(strings.Fields(string(b)), " "), want) {
+		t.Errorf("types_gen.go lacks %s:\n%s", want, b)
+	}
+}
+
 // TestPublicNames: a field named as a secret one of another type, and the way
 // to it, are written for documents the generator does not see.
 func TestPublicNames(t *testing.T) {

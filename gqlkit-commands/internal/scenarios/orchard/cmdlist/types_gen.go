@@ -334,7 +334,8 @@ type TreeCardVars struct {
 
 // TreeCardArgs is what `orchard tree card` is given.
 type TreeCardArgs struct {
-	ID commands.ID
+	OrchardID commands.ID
+	ID        commands.ID
 }
 
 // TreeCardResult is the answer of `orchard tree card`.
@@ -484,6 +485,7 @@ type TreePruneVars struct {
 
 // TreePruneArgs is what `orchard tree prune` is given.
 type TreePruneArgs struct {
+	OrchardID commands.ID
 	// OlderThanDays is 30 by default.
 	OlderThanDays *int
 	Species       *Species
