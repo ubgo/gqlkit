@@ -278,8 +278,8 @@ tty: in,out,err
 stdin: "y\n"
 exit: 10
 stderr:
-  | sprout: Remove plant p1? There is no terminal to ask: pass --yes for yes.
-  | {"code":"confirmation_required","message":"Remove plant p1? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | sprout: Remove plant p1? There is no prompt with JSON output or masked secrets: pass --yes for yes.
+  | {"code":"confirmation_required","message":"Remove plant p1? There is no prompt with JSON output or masked secrets: pass --yes for yes.","exit":10}
 
 ## ok: nor does the mask mode
 $ sprout plant delete p1
@@ -288,8 +288,8 @@ stdin: "y\n"
 env: AGENT=1
 exit: 10
 stderr:
-  | sprout: Remove plant p1? There is no terminal to ask: pass --yes for yes.
-  | {"code":"confirmation_required","message":"Remove plant p1? There is no terminal to ask: pass --yes for yes.","exit":10}
+  | sprout: Remove plant p1? There is no prompt with JSON output or masked secrets: pass --yes for yes.
+  | {"code":"confirmation_required","message":"Remove plant p1? There is no prompt with JSON output or masked secrets: pass --yes for yes.","exit":10}
 
 ## ok: nor does a dry run show it
 $ sprout device pair --name x --phrase-stdin --dry-run --show-secrets
@@ -983,5 +983,7 @@ stdout:
   | - 10: confirmation_required
   | - 11: partial (also paging_loop, paging_cut, paging_capped)
   | - 12: output_failed
+  | - 129: interrupted
   | - 130: interrupted
+  | - 143: interrupted
 

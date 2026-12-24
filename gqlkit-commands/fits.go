@@ -158,6 +158,6 @@ func seal(v any, open, public bool) any {
 	return &output.Object{Keys: []string{"$secret", "$open", "$public"}, Values: map[string]any{"$secret": v, "$open": open, "$public": public}}
 }
 
-func wrongAnswer(why string) error {
+func wrongAnswer(why string) *Error {
 	return &Error{Code: CodeAPIError, Message: "the answer is not what was asked for: " + why, Exit: ExitAPIError}
 }

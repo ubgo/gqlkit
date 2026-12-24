@@ -35,7 +35,7 @@ server mode: wrongtype
 stdin: "«pin»"
 exit: 1
 stderr:
-  | {"code":"api_error","message":"the answer is not what was asked for: data is no object and no list of them","exit":1}
+  | {"code":"api_error","message":"the answer is not what was asked for: data is no object and no list of them (the change was sent and may have run)","exit":1}
 request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
   variables: {"email":"a@x.c","pin":"«pin»"}
 
@@ -581,7 +581,9 @@ stdout:
   | - 10: confirmation_required
   | - 11: partial (also paging_loop, paging_cut, paging_capped)
   | - 12: output_failed
+  | - 129: interrupted
   | - 130: interrupted
+  | - 143: interrupted
 
 ## F13: the condition of an optional object's field, help
 $ orbit connection create --help
@@ -616,7 +618,7 @@ stdout:
 $ orbit describe --json connection create
 exit: 0
 stdout:
-  | {"app":"orbit","summary":"Projects, variables and credentials of Orbit","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"account","summary":"Commands for account"},{"name":"connection","summary":"Commands for connection"},{"name":"credential","summary":"Commands for credential","runs":"credential list"},{"name":"environment","summary":"Commands for environment"},{"name":"person","summary":"Commands for person"},{"name":"project","summary":"Commands for project","runs":"project list"},{"name":"token","summary":"Commands for token"},{"name":"variable","summary":"Commands for variable","runs":"variable list"}],"commands":[{"name":"connection create","kind":"mutation","operation":"createConnection","summary":"Create a connection.","flags":[{"flag":"input-json","arg":"input","type":"ConnectionInput!","kind":"object","doc":"the whole ConnectionInput: JSON, @file or - for stdin","secret":true},{"flag":"name","arg":"input.name","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"url","arg":"input.url","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"auth-json","arg":"input.auth","type":"AuthInput!","kind":"object","doc":"the whole AuthInput: JSON, @file or - for stdin","secret":true},{"flag":"user","arg":"input.auth.user","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"pin-stdin","arg":"input.auth.pin","type":"String!","kind":"string","doc":"(required)","secret":true,"required":true},{"flag":"tls-json","arg":"input.auth.tls","type":"TlsInput","kind":"object","doc":"the whole TlsInput: JSON, @file or - for stdin","secret":true},{"flag":"private-key-stdin","arg":"input.auth.tls.privateKey","type":"String!","kind":"string","doc":"Private key of the client certificate. (required with another field of auth.tls)","secret":true},{"flag":"phrase-stdin","arg":"input.auth.tls.phrase","type":"String","kind":"string","doc":"","secret":true},{"flag":"server-name","arg":"input.auth.tls.serverName","type":"String","kind":"string","doc":""},{"flag":"headers","arg":"input.headers","type":"[HeaderInput!]","kind":"object","doc":"a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)","repeat":true}],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","URL"]},"returns":"Connection!"}],"inputs":{"AuthInput":{"user":"String!","pin":"String!","tls":"TlsInput"},"ConnectionInput":{"name":"String!","url":"String!","auth":"AuthInput!","headers":"[HeaderInput!]"},"HeaderInput":{"name":"String!","value":"String!"},"TlsInput":{"privateKey":"String!","phrase":"String","serverName":"String"},"VariableInput":{"key":"String!","value":"String!","note":"String","environment":"String"}},"enums":{"Role":["ADMIN","MEMBER","VIEWER"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0"}
+  | {"app":"orbit","summary":"Projects, variables and credentials of Orbit","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"account","summary":"Commands for account"},{"name":"connection","summary":"Commands for connection"},{"name":"credential","summary":"Commands for credential","runs":"credential list"},{"name":"environment","summary":"Commands for environment"},{"name":"person","summary":"Commands for person"},{"name":"project","summary":"Commands for project","runs":"project list"},{"name":"token","summary":"Commands for token"},{"name":"variable","summary":"Commands for variable","runs":"variable list"}],"commands":[{"name":"connection create","kind":"mutation","operation":"createConnection","summary":"Create a connection.","flags":[{"flag":"input-json","arg":"input","type":"ConnectionInput!","kind":"object","doc":"the whole ConnectionInput: JSON, @file or - for stdin","secret":true},{"flag":"name","arg":"input.name","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"url","arg":"input.url","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"auth-json","arg":"input.auth","type":"AuthInput!","kind":"object","doc":"the whole AuthInput: JSON, @file or - for stdin","secret":true},{"flag":"user","arg":"input.auth.user","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"pin-stdin","arg":"input.auth.pin","type":"String!","kind":"string","doc":"(required)","secret":true,"required":true},{"flag":"tls-json","arg":"input.auth.tls","type":"TlsInput","kind":"object","doc":"the whole TlsInput: JSON, @file or - for stdin","secret":true},{"flag":"private-key-stdin","arg":"input.auth.tls.privateKey","type":"String!","kind":"string","doc":"Private key of the client certificate. (required with another field of auth.tls)","secret":true},{"flag":"phrase-stdin","arg":"input.auth.tls.phrase","type":"String","kind":"string","doc":"","secret":true},{"flag":"server-name","arg":"input.auth.tls.serverName","type":"String","kind":"string","doc":""},{"flag":"headers","arg":"input.headers","type":"[HeaderInput!]","kind":"object","doc":"a HeaderInput or a list of them (must hold name, value): JSON, @file or - for stdin (repeat it)","repeat":true}],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","URL"]},"returns":"Connection!"}],"inputs":{"AuthInput":{"user":"String!","pin":"String!","tls":"TlsInput"},"ConnectionInput":{"name":"String!","url":"String!","auth":"AuthInput!","headers":"[HeaderInput!]"},"HeaderInput":{"name":"String!","value":"String!"},"TlsInput":{"privateKey":"String!","phrase":"String","serverName":"String"},"VariableInput":{"key":"String!","value":"String!","note":"String","environment":"String"}},"enums":{"Role":["ADMIN","MEMBER","VIEWER"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":129,"name":"interrupted"},{"exit":130,"name":"interrupted"},{"exit":143,"name":"interrupted"}],"version":"v1.0.0"}
 
 ## F13: without tls it works
 $ orbit connection create --name pg --url u --user app --pin-stdin
@@ -1149,16 +1151,16 @@ $ orbit account login --email a@x.c --json
 tty: in,out,err
 exit: 2
 stderr:
-  | orbit: there is no terminal to ask for pin; pass it with --pin-stdin
-  | {"code":"usage","message":"there is no terminal to ask for pin; pass it with --pin-stdin","exit":2}
+  | orbit: there is no prompt with JSON output or masked secrets for pin; pass it with --pin-stdin
+  | {"code":"usage","message":"there is no prompt with JSON output or masked secrets for pin; pass it with --pin-stdin","exit":2}
 
 ## ok: no prompt with -o json
 $ orbit account login --email a@x.c -o json
 tty: in,out,err
 exit: 2
 stderr:
-  | orbit: there is no terminal to ask for pin; pass it with --pin-stdin
-  | {"code":"usage","message":"there is no terminal to ask for pin; pass it with --pin-stdin","exit":2}
+  | orbit: there is no prompt with JSON output or masked secrets for pin; pass it with --pin-stdin
+  | {"code":"usage","message":"there is no prompt with JSON output or masked secrets for pin; pass it with --pin-stdin","exit":2}
 
 ## ok: no prompt in the mask mode
 $ orbit account login --email a@x.c
@@ -1166,8 +1168,8 @@ tty: in,out,err
 env: AGENT=1
 exit: 2
 stderr:
-  | orbit: there is no terminal to ask for pin; pass it with --pin-stdin
-  | {"code":"usage","message":"there is no terminal to ask for pin; pass it with --pin-stdin","exit":2}
+  | orbit: there is no prompt with JSON output or masked secrets for pin; pass it with --pin-stdin
+  | {"code":"usage","message":"there is no prompt with JSON output or masked secrets for pin; pass it with --pin-stdin","exit":2}
 
 ## ok: a pin in the endpoint
 $ orbit account show

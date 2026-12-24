@@ -483,7 +483,9 @@ stdout:
   | - 11: partial (also paging_loop, paging_cut, paging_capped)
   | - 12: output_failed
   | - 70: over
+  | - 129: interrupted
   | - 130: interrupted
+  | - 143: interrupted
 
 ## J65: a short flag given empty
 $ trap take

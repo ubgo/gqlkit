@@ -17,9 +17,7 @@ func asAsked(document string, resp *Response) error {
 	}
 	wrong := func(why string) error {
 		e := wrongAnswer(why)
-		if e, ok := e.(*Error); ok { //nolint:errorlint // made right here
-			e.RequestID = resp.RequestID
-		}
+		e.RequestID = resp.RequestID
 		return e
 	}
 	v, err := output.Decode(resp.Data)

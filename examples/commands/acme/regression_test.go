@@ -246,10 +246,10 @@ func TestExitCodes(t *testing.T) {
 		})
 		documented[c.exit] = true
 	}
-	// Every exit describe documents is in the table, except 130 (a signal;
-	// the runner's own tests send it).
-	for code := range commandspec.ExitNames {
-		if code != commandspec.ExitInterrupted && !documented[code] {
+	// Every exit describe documents is in the table, except those of a
+	// signal, which the runner's own tests send.
+	for code, name := range commandspec.ExitNames {
+		if name != commandspec.CodeInterrupted && !documented[code] {
 			t.Errorf("exit %d has no row", code)
 		}
 	}
