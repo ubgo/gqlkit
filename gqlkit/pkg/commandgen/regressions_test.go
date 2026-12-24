@@ -3,6 +3,7 @@ package commandgen
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -128,6 +129,54 @@ func TestSecretInAFixedValue(t *testing.T) {
 }
 
 const regressionSDL = `
+// Build changes nothing a hook gave: a value two hooks share, or two runs, would
+// be another one the second time.
+func TestAHookKeepsWhatItGave(t *testing.T) {
+	t.Parallel()
+	type shared struct {
+		Choices []string
+		Bool    *commandspec.BoolMap
+		Confirm *commandspec.Confirm
+		Output  *commandspec.CommandOutput
+		Custom  *commandspec.CustomSpec
+		Aliases []string
+		Exact   map[string]int
+		Fields  []string
+		Default map[string]any
+	}
+	ours := func() shared {
+		return shared{
+			Choices: []string{"high", "low"}, Bool: &commandspec.BoolMap{Flag: "loud", True: "high", False: "low"}, Confirm: &commandspec.Confirm{},
+			Output:  &commandspec.CommandOutput{Define: map[string]*commandspec.Format{"env": {Kind: commandspec.FormatKeyValue, Key: "id", Value: "a"}}},
+			Custom:  &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{"b": {Type: "bool"}, "a": {Type: "bool"}}},
+			Aliases: []string{"z", "y"}, Exact: map[string]int{"B": 5, "A": 5}, Fields: []string{"Open.value", "Closed.value"},
+			Default: map[string]any{"name": "a"},
+		}
+	}
+	gave := ours()
+	hook := func(m *Model) error {
+		m.Field("leveled").Arg("level").Choices = gave.Choices
+		m.Field("loud").Arg("level").Bool = gave.Bool
+		m.Field("put").Confirm, m.Field("import").Confirm = gave.Confirm, gave.Confirm
+		m.Field("leveled").Output = gave.Output
+		m.Field("leveled").Aliases = gave.Aliases
+		m.Field("replace").Arg("steps").Default = []any{gave.Default}
+		m.Errors.Exact, m.Secrets.Fields = gave.Exact, gave.Fields
+		m.Add(&commandspec.Command{Name: "extra", Custom: gave.Custom})
+		return nil
+	}
+	sdl := strings.Replace(regressionSDL, "enum Level { low Low HIGH }\ntype Query {", "enum Level { LOW HIGH }\ntype Query { loud(level: Level): T", 1)
+	res := built(t, sdl, "X", commandspec.ArgString, hook)
+	if want := ours(); !reflect.DeepEqual(gave, want) {
+		t.Errorf("a hook's own values are now %+v, and were %+v", gave, want)
+	}
+	for name, asks := range map[string]string{"put": "Run `put`?", "import": "Run `import`?"} {
+		if got := res.Model.Field(name).Confirm.Message; got != asks {
+			t.Errorf("%s asks %q, want %q", name, got, asks)
+		}
+	}
+}
+
 scalar X
 enum Level { low Low HIGH }
 type Query { leveled(level: Level): T under(_: Int!): T items: [T!]! held: [Holder!]! }

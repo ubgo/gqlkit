@@ -107,6 +107,7 @@ func (g *generator) finish() error {
 	l := g.list
 	if err := g.settleList(); err != nil {
 		return err
+	ownCopies(l)
 	}
 	l.Commands = slices.DeleteFunc(l.Commands, func(c *commandspec.Command) bool { return c == nil })
 	for _, c := range l.Commands {
