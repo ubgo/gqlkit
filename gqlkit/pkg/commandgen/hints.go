@@ -360,6 +360,7 @@ func looksSecret(name string) bool {
 // the command line. A field with its own flag has its own hint, and a
 // secret one already keeps the object's JSON off the command line.
 func (g *generator) hintSecretInputs(c *commandspec.Command, hint hintFunc) {
+	facts := commandspec.FactsOf(g.list, c)
 	for _, a := range c.Args {
 		if a.Secret || a.Field != "" || a.Flag == "" || a.Kind != commandspec.ArgObject && a.Kind != commandspec.ArgJSON {
 			continue
@@ -369,7 +370,7 @@ func (g *generator) hintSecretInputs(c *commandspec.Command, hint hintFunc) {
 			continue
 		}
 		var deep []commandspec.DeepField // those with no flag of their own
-		for _, p := range g.secretLookingFields(def, "", commandspec.FieldFlagLevels(c, a), newInputWalk()) {
+		for _, p := range g.secretLookingFields(def, "", commandspec.FieldFlagLevels(facts, a), newInputWalk()) {
 			i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p.Path && f.Flag != "" })
 			switch {
 			case i < 0:

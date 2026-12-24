@@ -36,7 +36,7 @@ func JSONEnumNotes(l *List, c *Command) map[*Arg][]string {
 	notes := map[*Arg][]string{}
 	named := map[string]string{} // enum type: where its values are named
 	own := map[string]bool{}     // the arguments whose values a flag or word names
-	enums := enumsOf(l)
+	enums, facts := enumsOf(l), FactsOf(l, c)
 	for _, a := range c.Args {
 		if len(a.Choices) == 0 || a.Switch() {
 			continue
@@ -55,7 +55,7 @@ func JSONEnumNotes(l *List, c *Command) map[*Arg][]string {
 		if a.Flag == "" && a.Positional == 0 || l.Inputs[NamedType(a.Type)] == nil {
 			continue
 		}
-		enums := jsonEnums(l, c, a, own)
+		enums := jsonEnums(l, facts, a, own)
 		for i, e := range enums {
 			if i == maxJSONEnums {
 				notes[a] = append(notes[a], fmt.Sprintf("%d more enums; describe --json lists them all", len(enums)-i))
@@ -108,7 +108,7 @@ func enumsOf(l *List) map[string][]string {
 // itself, but for one entered where fields have flags of their own
 // (FieldFlagLevels): those deeper down have none. A field found again in such
 // a type is not listed twice.
-func jsonEnums(l *List, c *Command, a *Arg, own map[string]bool) []*jsonEnum {
+func jsonEnums(l *List, c *CommandFacts, a *Arg, own map[string]bool) []*jsonEnum {
 	type object struct {
 		name, path string
 		on, ends   []string // the types on the way, and those not to enter again

@@ -210,13 +210,13 @@ func (w wideRun) cost(t *testing.T, list []byte, n int) time.Duration {
 
 // Blind test 9 (K63, class guard): the time of a run grew with the square of
 // the arguments, input fields and enum items: 2000 fields took seconds. For
-// each thing a command line or a list has many of, four times as many take
-// about four times as long, to generate and to run, never nine (sixteen is a
-// square). A busy machine gets more tries, and
+// each thing a command line or a list has many of, eight times as many take
+// about eight times as long, to generate and to run, never 24 (a square is
+// 64). A busy machine gets more tries, and
 // the least time of them all counts.
 func TestARunCostsItsSize(t *testing.T) {
 	matrix(t)
-	const few, many, most, tries = 500, 2000, 9, 6
+	const few, many, most, tries = 250, 2000, 24, 6
 	for name, w := range wideRuns() {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

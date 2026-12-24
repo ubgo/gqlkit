@@ -12,24 +12,26 @@ import (
 // alike, in the order the runner takes them (PositionalArgs). The help and
 // llms.txt print the same line.
 func Usage(name string, c *Command) string {
+	words := []string{name}
 	for _, a := range PositionalArgs(c) {
-		name += " " + EnvName(a.Name)
+		word := EnvName(a.Name)
 		if a.Variadic {
-			name += "..."
+			word += "..."
 		}
+		words = append(words, word)
 	}
 	if c.Custom != nil {
 		for _, p := range c.Custom.Positional {
-			name += " " + EnvName(p)
+			words = append(words, EnvName(p))
 		}
 		switch {
 		case c.Custom.Passthrough:
-			name += " [-- ARGS...]"
+			words = append(words, "[-- ARGS...]")
 		case c.Custom.MoreArgs:
-			name += " [ARGS...]"
+			words = append(words, "[ARGS...]")
 		}
 	}
-	return name
+	return strings.Join(words, " ")
 }
 
 // PositionalArgs are a command's arguments taken by position, in the

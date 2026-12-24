@@ -31,7 +31,7 @@ var graphQLName = regexp.MustCompile(`^[_A-Za-z][_0-9A-Za-z]*$`)
 func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []string, stdinVar string, fromStdin bool) (map[string]any, error) {
 	q, _ := parser.ParseQuery(&ast.Source{Input: doc}) // nil: the server says what is wrong
 	secrets := secretVars(commandspec.SecretsIn(list, q).Vars)
-	vars := map[string]any{}
+	vars, declared := map[string]any{}, declaredVars(q)
 	for _, kv := range raw {
 		k, v, ok := strings.Cut(kv, "=")
 		switch {
@@ -46,7 +46,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		if _, twice := vars[k]; twice {
 			return nil, usage("--%s gives a variable twice; give each once", specText(commandspec.APIFlagVar))
 		}
-		x, err := varValue(list, q, k, v)
+		x, err := varValue(list, declared, k, v)
 		if err != nil {
 			return nil, halfText(specText("--" + commandspec.APIFlagVar))
 		}
@@ -71,7 +71,7 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	if err != nil {
 		return nil, err
 	}
-	x, err := varValue(list, q, stdinVar, text)
+	x, err := varValue(list, declared, stdinVar, text)
 	if err != nil {
 		return nil, halfText(specText("--" + commandspec.APIFlagVarStdin))
 	}
@@ -133,32 +133,40 @@ var varKinds = map[string]string{"String": commandspec.ArgString, idType: comman
 // before sending, naming the flag and the variable. Of a variable of
 // another type only null is checked here; the rest is the server's.
 func (inv *invocation) admitVarTypes(q *ast.QueryDocument, vars map[string]any, flag specText) error {
-	if q == nil {
-		return nil
-	}
+	declared := declaredVars(q)
 	for _, k := range sortedKeys(vars) {
-		for _, op := range q.Operations {
-			vd := op.VariableDefinitions.ForName(k)
-			if vd == nil {
-				continue
-			}
-			name := vd.Variable
-			leaf := inv.varLeaf(vd)
-			w := newWalk()
-			n, err := inv.admitTyped(w, leaf, vd.Type.String(), vars[k], place{at: flag + " " + specText(name)})
-			switch {
-			case err != nil:
-				return err
-			case len(w.nulls) > 0:
-				return w.nullHere()
-			case len(w.missing) > 0:
-				return usage("needs %s", joinedTexts(w.missingAt(), ", "))
-			}
-			vars[k] = n
-			break
+		if len(declared[k]) == 0 {
+			continue
 		}
+		vd := declared[k][0]
+		w := newWalk()
+		n, err := inv.admitTyped(w, inv.varLeaf(vd), vd.Type.String(), vars[k], place{at: flag + " " + specText(vd.Variable)})
+		switch {
+		case err != nil:
+			return err
+		case len(w.nulls) > 0:
+			return w.nullHere()
+		case len(w.missing) > 0:
+			return usage("needs %s", joinedTexts(w.missingAt(), ", "))
+		}
+		vars[k] = n
 	}
 	return nil
+}
+
+// declaredVars are the variables a document declares, by name: one of each
+// operation that has it. None for a document that does not parse.
+func declaredVars(q *ast.QueryDocument) map[string][]*ast.VariableDefinition {
+	out := map[string][]*ast.VariableDefinition{}
+	if q == nil {
+		return out
+	}
+	for _, op := range q.Operations {
+		for _, vd := range op.VariableDefinitions {
+			out[vd.Variable] = append(out[vd.Variable], vd)
+		}
+	}
+	return out
 }
 
 // varLeaf is how the innermost value of a document's variable is read: by
@@ -176,14 +184,12 @@ func (inv *invocation) varLeaf(vd *ast.VariableDefinition) *commandspec.Arg {
 }
 
 // varValue is api graphql's value of variable name from its text: text
-// where q declares the variable an ID or text (List.IsText), else JSON when it
+// where the document declares the variable an ID or text (List.IsText), else JSON when it
 // parses (its numbers exact), else text. An error is output.ErrHalf.
-func varValue(list *commandspec.List, q *ast.QueryDocument, name, text string) (any, error) {
-	if q != nil {
-		for _, op := range q.Operations {
-			if vd := op.VariableDefinitions.ForName(name); vd != nil && vd.Type.Elem == nil && (vd.Type.NamedType == idType || list.IsText(vd.Type.NamedType)) {
-				return text, nil
-			}
+func varValue(list *commandspec.List, declared map[string][]*ast.VariableDefinition, name, text string) (any, error) {
+	for _, vd := range declared[name] {
+		if vd.Type.Elem == nil && (vd.Type.NamedType == idType || list.IsText(vd.Type.NamedType)) {
+			return text, nil
 		}
 	}
 	x, err := decodeInput([]byte(text))

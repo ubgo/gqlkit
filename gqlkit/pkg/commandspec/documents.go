@@ -56,11 +56,15 @@ func SecretsIn(list *List, q *ast.QueryDocument) DocumentSecrets {
 		return out
 	}
 	for _, op := range q.Operations {
+		defs := make(map[string]*ast.VariableDefinition, len(op.VariableDefinitions))
+		for _, vd := range op.VariableDefinitions {
+			defs[vd.Variable] = vd
+		}
 		for _, f := range rootFields(q, op.SelectionSet, map[string]bool{}) {
 			for _, c := range commandsOfField(list, f.Name, string(op.Operation)) {
 				held := secretsOf(c)
 				for _, a := range f.Arguments {
-					out.addSecrets(held, op, a.Value, a.Name, nil)
+					out.addSecrets(held, defs, a.Value, a.Name, nil)
 				}
 			}
 		}
@@ -94,7 +98,7 @@ func secretsOf(c *Command) commandSecrets {
 // addSecrets adds the secrets of v, the value at path (input.token for
 // {token: ...}) of an argument of c. in is the secret argument v is a part
 // of already, or nil.
-func (d *DocumentSecrets) addSecrets(c commandSecrets, op *ast.OperationDefinition, v *ast.Value, path string, in *SecretUse) {
+func (d *DocumentSecrets) addSecrets(c commandSecrets, defs map[string]*ast.VariableDefinition, v *ast.Value, path string, in *SecretUse) {
 	if v == nil {
 		return
 	}
@@ -113,16 +117,16 @@ func (d *DocumentSecrets) addSecrets(c commandSecrets, op *ast.OperationDefiniti
 		if u.Arg != nil || len(u.Fields) > 0 {
 			d.Vars[v.Raw] = append(d.Vars[v.Raw], u)
 		}
-		if vd := op.VariableDefinitions.ForName(v.Raw); vd != nil {
-			d.addSecrets(c, op, vd.DefaultValue, path, in)
+		if vd := defs[v.Raw]; vd != nil {
+			d.addSecrets(c, defs, vd.DefaultValue, path, in)
 		}
 	case ast.ObjectValue:
 		for _, ch := range v.Children {
-			d.addSecrets(c, op, ch.Value, path+"."+ch.Name, in)
+			d.addSecrets(c, defs, ch.Value, path+"."+ch.Name, in)
 		}
 	case ast.ListValue:
 		for _, ch := range v.Children {
-			d.addSecrets(c, op, ch.Value, path, in)
+			d.addSecrets(c, defs, ch.Value, path, in)
 		}
 	case ast.NullValue:
 	default:

@@ -284,10 +284,10 @@ func HasFieldFlags(c *CommandFacts, whole *Arg) bool {
 // FieldFlagLevels is how deep the fields of a whole-object argument have
 // flags of their own: 1 for its own fields, 2 for those of an object in it,
 // 0 for none.
-func FieldFlagLevels(c *Command, whole *Arg) int {
+func FieldFlagLevels(c *CommandFacts, whole *Arg) int {
 	deepest := 0
-	for _, f := range c.Args {
-		if f.Var == whole.Var && f.Field != "" && (f.Flag != "" || f.Positional > 0) {
+	for _, f := range c.object(whole.Var).fields {
+		if (f.Flag != "" || f.Positional > 0) && f.Field != "" {
 			deepest = max(deepest, strings.Count(f.Field, ".")+1)
 		}
 	}
