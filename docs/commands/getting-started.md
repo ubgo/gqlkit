@@ -279,7 +279,7 @@ $ ./acme todo get 1
 }
 ```
 
-A command asks for every plain field, and for objects two levels deep, no type twice on the way down (a todo's `parent`).
+A command asks for every plain field, and for objects two levels deep, no type twice on the way down (a todo's `parent`). It leaves out what the API marks `@deprecated`, and the summary names it.
 
 ## Step 6 — Send a token
 

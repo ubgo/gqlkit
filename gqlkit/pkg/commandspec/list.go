@@ -181,6 +181,7 @@ type Arg struct {
 	// sent, the schema's own value too.
 	Default any
 	// Choices are the only values taken: an enum's, or what a hook sets.
+	// The schema's default is one of them, or a hook sets a Default that is.
 	Choices []string
 	// Flag is the flag's name and Short its letter; "" is no flag.
 	Flag, Short string
@@ -188,7 +189,8 @@ type Arg struct {
 	// Variadic says it takes the rest: set with Model.Positional.
 	Positional int
 	Variadic   bool
-	// Secret is read from stdin or a prompt, never from the command line.
+	// Secret is read from stdin or a prompt, never from the command line, in
+	// every command of the operation.
 	Secret bool
 	// SecretFields are the secret fields inside an argument given as JSON,
 	// by their path in it ("value", "parts.key"; a list's items have none of

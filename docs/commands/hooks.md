@@ -179,12 +179,12 @@ func Flags(m *commandgen.Model) error {
 |---|---|
 | `Flag`, `Short`, `Doc` | The flag's name, its letter and its help. An empty `Flag` takes the flag away. |
 | `Default` | A value that is sent when the person gives none, also when it is the schema's own. That one is otherwise only shown, since the server applies it, and is not in `Default` while the hooks run. |
-| `Choices` | The only values taken. |
+| `Choices` | The only values taken. The schema's default is one of them, or set a `Default` that is. |
 | `Bool` | One switch for two values: `--newest` and `--newest=false`. |
 | `Invert` | A switch that sends the opposite: `--open` for `done: false`. |
 | `File` | The flag names a file, or `-` for stdin, and its text is sent. |
 | `Secret` | The value is read from stdin (`--key-stdin`) or a prompt, never from the command line. |
-| `SecretFields` | The secret fields inside an argument given as JSON: the JSON is then taken from a file or stdin only. A field that one command marks, here or with `Secret`, is secret in every command that takes its type, at every depth. |
+| `SecretFields` | The secret fields inside an argument given as JSON: the JSON is then taken from a file or stdin only. A field that one command marks, here or with `Secret`, is secret in every command that takes its type, at every depth; so is an argument in every command of its operation. |
 
 `Choices` hold for the flag, the word and the same field inside `--input-json`, in the command they are set on.
 
@@ -277,7 +277,7 @@ func Options() []commandgen.Option {
 ```
 <!-- /ds:block hash=c2ffc3 -->
 
-Hooks run in this order. `RequireHelp` fails the generation while a command, a flag or a group has no help text, so a new field of the API cannot reach your users without a description.
+Hooks run in this order, and two that give one setting different values fail. `RequireHelp` fails the generation while a command, a flag or a group has no help text, so a new field of the API cannot reach your users without a description.
 
 ## Try it
 

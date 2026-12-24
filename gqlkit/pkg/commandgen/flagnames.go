@@ -70,6 +70,7 @@ func (g *generator) nameFlags(c *commandspec.Command) error {
 				a.Flag = m
 			}
 		}
+		g.choseFlag[a] = a.Flag != g.flags[a]
 		switch {
 		case g.isRunnerLimit(c, a), a.Flag == "" && a.Short == "":
 		case a.Flag != g.flags[a] || a.Short != "":

@@ -116,7 +116,7 @@ func (m *Model) Add(c *commandspec.Command) { m.Commands = append(m.Commands, c)
 
 // Copy adds a second command of the root field a generated command calls,
 // as it was before any hook ("variables" as "variable list" and as "variable
-// export").
+// export"). An argument that is secret in one of them is secret in both.
 func (m *Model) Copy(c *commandspec.Command, name string) (*commandspec.Command, error) {
 	if c == nil {
 		return nil, errNoCommand("Copy")

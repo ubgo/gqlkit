@@ -31,6 +31,7 @@ Why: the command generator wrote a list that the runner read again on every run,
 - A page, a `Fill`, a `Set` or a hook's `Default` that makes an optional object whose other fields have defaults in the schema fails until a hook decides each of those fields. Who hits it: `--all` over `jobs(filter: {page, state = RUNNING})` read the running jobs only, and nobody had asked for a filter.
 - `Choices` that leave out the schema's default fail unless a hook sets a `Default` that is one of them. The default held where nobody gave the argument.
 - Names of the schema that are one name in Go each keep their spelling: `Level_HIGH` and `Level_high`, `UserID_userId` and `UserID_userID`, for enum values, arguments, fields of inputs and answers, types and commands. An app that used the plain name of one of two no longer compiles. The first one had it, so a new one before it changed what the app read.
+- `Generate` compares with the `describe.json` it replaces: a flag, or a word, that meant one argument and would mean another, while the first is still there, fails and names the `Arg.Flag` lines that settle it. Who hits it: the API adds an argument `days` beside `input.days`, and a script's `--days 90` went to the new one. `Build` compares nothing.
 
 [Move from v0.1.2 of gqlkit-commands](../docs/commands/upgrading.md) has every step, before and after.
 
@@ -43,6 +44,7 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 - `commandspec.ArgDate`, a scalar that is a day, and flags of the type `duration`, `Required` and `Choices` on a command written in Go.
 - `describe.json` beside `llms.txt`, from which the program describes itself.
 - The summary lists the changes that run without asking.
+- The summary names the fields an answer leaves out because the API marks them deprecated: they still work, and a script that read one gets `null` from one generation to the next.
 - `CustomSpec.OwnRequest`, for a wrapper that sends its own request: its command has no `--select` and no `--show-secrets`.
 - Made-up answers of each mutation in the generated code (`Samples`), over which the library tries `--jq` before it sends.
 - `describe` and `llms.txt` list exit 129 and 143 beside 130, all `interrupted`; `commandspec` has `ExitHangup` and `ExitTerminated`.

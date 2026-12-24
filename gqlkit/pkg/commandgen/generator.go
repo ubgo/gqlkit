@@ -30,6 +30,8 @@ type generator struct {
 	// became one, since a person may give another; spread are secret by another
 	// command, and there the fields of an object that every run sends.
 	chosen, fixed, spread, there map[*commandspec.Arg]bool
+	// choseFlag are the arguments whose flag's name is a hook's.
+	choseFlag map[*commandspec.Arg]bool
 	// required is each argument's Required as the schema has it.
 	required map[*commandspec.Arg]bool
 	// sent are the values a hook's Default, or paging, makes the code send
@@ -69,7 +71,8 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		selects: map[*commandspec.Command]string{}, written: map[*commandspec.Command]string{},
 		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, chosen: map[*commandspec.Arg]bool{}, fixed: map[*commandspec.Arg]bool{}, spread: map[*commandspec.Arg]bool{}, there: map[*commandspec.Arg]bool{}, required: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
 		pageStart: map[*commandspec.Arg]any{}, copied: map[any]settings{}, names: map[*commandspec.Command]string{},
-		renamed: map[*commandspec.Command]map[string]string{},
+		choseFlag: map[*commandspec.Arg]bool{},
+		renamed:   map[*commandspec.Command]map[string]string{},
 	}
 }
 
@@ -194,6 +197,7 @@ func (g *generator) settleCommand(c *commandspec.Command) error {
 			errs = append(errs, g.checkSwitchedOn(c))
 		}
 		g.noteUnsent(c)
+		g.noteDeprecated(c)
 		for _, path := range g.unprinted(c) {
 			g.note(c, "the paging reads %s, which FilterFields drops: it is asked for and not printed", path)
 		}
