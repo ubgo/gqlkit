@@ -69,3 +69,25 @@ func TestWhatTextsSay(t *testing.T) {
 		}
 	}
 }
+
+// TestAUnionsColumns: rows of several types have no columns in common, so the
+// table shows the fields each has.
+func TestAUnionsColumns(t *testing.T) {
+	t.Parallel()
+	schema := filepath.Join(t.TempDir(), "schema.graphql")
+	const sdl = `type A { id: ID! x: Int } type B { id: ID! y: Int } union Hit = A | B type Query { hits: [Hit!]! one: A }`
+	if err := os.WriteFile(schema, []byte(sdl), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Build(Config{Schema: []string{schema}, Package: "list"}, Hook(named))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var code strings.Builder
+	for _, text := range res.Files {
+		code.Write(text)
+	}
+	if strings.Contains(code.String(), `commands.Col("TYPENAME"`) || strings.Count(code.String(), "commands.Table()") != 1 || !strings.Contains(code.String(), `commands.Col("X", ".x")`) {
+		t.Error("a union's table names columns, or another's names none")
+	}
+}

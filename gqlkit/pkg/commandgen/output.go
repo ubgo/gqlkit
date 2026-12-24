@@ -122,8 +122,11 @@ func (g *generator) columnsOf(c *commandspec.Command) []commandspec.Column {
 	var cols []commandspec.Column
 	for _, s := range set {
 		f, ok := s.(*ast.Field)
-		if !ok || len(f.SelectionSet) > 0 || f.Definition == nil || f.Definition.Type.Elem != nil {
-			continue // a fragment's fields are not on every row
+		if !ok {
+			return nil // of a union: the rows differ, and the table shows the fields they have
+		}
+		if len(f.SelectionSet) > 0 || f.Definition == nil || f.Definition.Type.Elem != nil {
+			continue
 		}
 		if cols = append(cols, commandspec.ColumnFromPath(f.Alias)); len(cols) == g.list.Output.Table.MaxColumns {
 			break

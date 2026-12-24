@@ -111,7 +111,7 @@ func unfit(a *commandspec.Arg, choices bool) string {
 	text := a.Kind == commandspec.ArgString && !a.List
 	switch {
 	case a.Secret && !text:
-		return fmt.Sprintf("Secret is for one text, and it is %s; for a secret inside JSON name its field in SecretFields", kindText(a))
+		return fmt.Sprintf("Secret is for one text, and it is %s; name the secret fields of an input object in SecretFields, and take any other secret JSON in a command of the app's own (Ctx.ReadSecret)", kindText(a))
 	case a.File && (!text || commandspec.NamedType(a.Type) == "ID"):
 		return fmt.Sprintf("File sends a file's text, and it is %s", kindText(a))
 	case a.Bool != nil && (a.List || a.Kind != commandspec.ArgEnum && a.Kind != commandspec.ArgString):

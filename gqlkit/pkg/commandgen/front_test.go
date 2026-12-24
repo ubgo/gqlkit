@@ -147,6 +147,7 @@ func TestConflicts(t *testing.T) {
 		{"C3 Bool", arg("deleteWidget", "note", func(a *spec) { a.Secret, a.Bool = true, &commandspec.BoolMap{True: "a", False: "b"} }), []string{"Secret and Bool"}},
 		{"C3 Invert", arg("widgets", "big", func(a *spec) { a.Secret, a.Invert = true, &commandspec.Invert{} }), []string{"Secret and Invert"}},
 		{"C3 Choices", arg("deleteWidget", "note", func(a *spec) { a.Secret, a.Choices = true, []string{"a"} }), []string{"Secret and Choices"}},
+		{"Secret on any JSON", arg("createWidget", "meta", secret), []string{"meta", "Secret is for one text, and it is JSON", "Ctx.ReadSecret"}},
 		{"C4 File Bool", arg("deleteWidget", "note", func(a *spec) { a.File, a.Bool = true, &commandspec.BoolMap{True: "a", False: "b"} }), []string{"note has both File and Bool"}},
 		{"C4 Bool Invert", arg("widgets", "big", func(a *spec) { a.Bool, a.Invert = &commandspec.BoolMap{}, &commandspec.Invert{} }), []string{"Bool and Invert"}},
 		{"C4 File Invert", arg("widgets", "big", func(a *spec) { a.File, a.Invert = true, &commandspec.Invert{} }), []string{"File and Invert"}},
