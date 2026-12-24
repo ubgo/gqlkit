@@ -86,7 +86,7 @@ func round8ObsWrites() []step {
 		ln("ok: one with a condition", "credential revoke").each(v("c1").exits(0).sends(`{"ids":["c1"]}`), v("c1 c2").exits(10).sends(), v("c1,c2 -y").exits(0).sends(`{"ids":["c1","c2"]}`)),
 		ln("ok: a secret from stdin", "setting set DOOR").input("«typed»\n").each(v("--value-stdin").exits(0).sends("null", `"value":"«typed»"`), v("--value x").exits(2).sends(), v("").exits(2).sends().says("--value-stdin")),
 		ln("ok: a handler's secret", "credential rotate c1 --key-stdin").input("«typed»\n").sends().each(v("-y").exits(0).shows(`"len":14`), v("").exits(10)),
-		ln("ok: a login, hidden from a hook", "login --user bot --pin-stdin").input("«typed»\n").with("AUDIT").exits(0).sends(`{"input":{"pin":"«typed»","user":"bot"}}`).says(`audit login {"input":{"pin":"[redacted]","user":"bot"}}`),
+		ln("ok: a login, hidden from a hook", "login --user bot --pin-stdin").input("«typed»\n").with("AUDIT").exits(0).sends(`{"input":{"pin":"«typed»","user":"bot"}}`).says(`audit: login {"input":{"pin":"[redacted]","user":"bot"}}`),
 		ln("ok: no secret in inline JSON", `login --input-json '{"user":"b","pin":"p"}'`).exits(2).sends().says("--pin-stdin"),
 		ln("ok: proposals", "proposal").each(
 			v(`submit --input-json '{"title":"T","hours":4,"budget":{"currency":"EUR"}}'`).exits(2).sends().says("input.budget.amount"), v("approve pr1 --commit --note hi --jq .approved").exits(0).sends(`{"dryRun":false,"id":"pr1","note":"hi"}`).prints("true\n"), v("approve pr1").exits(0).sends(`{"id":"pr1"}`)),

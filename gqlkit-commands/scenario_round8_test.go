@@ -1,10 +1,10 @@
 package commands
 
 // Blind test 8 (2026-12-23), two testers. Tester A (upgrading, and the
-// pages as the only teacher, findings J1 to J47) built obs, an
+// pages as the only teacher, findings J1 to J48) built obs, an
 // observatory's CLI moved from the last release to this one, and one
 // program that made some 300 variants of small schemas. Tester B (an
-// independent model and random schemas, J51 to J68) built small apps for
+// independent model and random schemas, J51 to J71) built small apps for
 // inputs, paging, values, errors and questions. Both testers' small schemas
 // are joined here by what they are about: ties (values and lookups), pager
 // (paging), bits (inputs, questions, output) and trap (errors and

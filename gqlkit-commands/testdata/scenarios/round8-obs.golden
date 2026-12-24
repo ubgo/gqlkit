@@ -734,7 +734,7 @@ exit: 0
 stdout:
   | "session of bot"
 stderr:
-  | audit login {"input":{"pin":"[redacted]","user":"bot"}}
+  | audit: login {"input":{"pin":"[redacted]","user":"bot"}}
 request 1: mutation($input: LoginInput!) { login(input: $input) }
   variables: {"input":{"pin":"«typed»","user":"bot"}}
 

@@ -153,23 +153,25 @@ func round8ObsOutput(m *commandgen.Model) error {
 }
 
 func round8ObsCustom(m *commandgen.Model) error {
-	m.Add(&commandspec.Command{
-		Name: "stats", Kind: commandspec.KindCustom, Summary: "Count things", Values: []string{"site"},
-		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{
-			"deep": {Type: commandspec.CustomFlagBool, Doc: "count targets too"}, "min": {Type: commandspec.CustomFlagInt, Doc: "least", Short: "m"},
-			"only": {Type: commandspec.CustomFlagList, Doc: "names"},
-		}},
-	})
-	m.Add(&commandspec.Command{
-		Name: "credential rotate", Kind: commandspec.KindCustom, Summary: "Rotate a credential",
-		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Positional: []string{"id"}, Flags: map[string]*commandspec.CustomFlag{
-			"key-stdin": {Type: commandspec.CustomFlagBool, Doc: "key from stdin"},
-		}},
-	})
-	m.Add(&commandspec.Command{Name: "raw", Kind: commandspec.KindCustom, Summary: "Print credentials raw", Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd}})
+	round8Adds(m, "stats", "Count things", commandspec.CustomSpec{Flags: map[string]*commandspec.CustomFlag{
+		"deep": {Type: commandspec.CustomFlagBool, Doc: "count targets too"}, "min": {Type: commandspec.CustomFlagInt, Doc: "least", Short: "m"},
+		"only": {Type: commandspec.CustomFlagList, Doc: "names"},
+	}}).Values = []string{"site"}
+	round8Adds(m, "credential rotate", "Rotate a credential", commandspec.CustomSpec{Positional: []string{"id"}, Flags: map[string]*commandspec.CustomFlag{
+		"key-stdin": {Type: commandspec.CustomFlagBool, Doc: "key from stdin"},
+	}})
+	round8Adds(m, "raw", "Print credentials raw", commandspec.CustomSpec{})
 	m.Field("night").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace}
 	m.Field("closeNight").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap}
 	return nil
+}
+
+// round8Adds adds a command of the app's own.
+func round8Adds(m *commandgen.Model, name, summary string, spec commandspec.CustomSpec) *commandspec.Command {
+	spec.Mode = commandspec.ModeAdd
+	c := &commandspec.Command{Name: name, Kind: commandspec.KindCustom, Summary: summary, Custom: &spec}
+	m.Add(c)
+	return c
 }
 
 // round8ObsOptions answers the site from the app's settings when the step
@@ -196,13 +198,7 @@ func round8ObsSetup(a *App, r *scenRun) {
 		}
 		return nil
 	})
-	a.Hook("audit", func(h *HookCtx) error {
-		if r.getenv("AUDIT") == "1" {
-			b, _ := json.Marshal(h.Variables)
-			_, _ = fmt.Fprintf(r.stderr, "audit %s %s\n", h.Command, b)
-		}
-		return nil
-	})
+	a.Hook("audit", round3Audit(r))
 	a.Hook("shout", func(h *HookCtx) error {
 		if r.getenv("SHOUT") == "1" {
 			h.Data = []byte(strings.ReplaceAll(string(h.Data), "Big Eye", "BIG EYE"))
