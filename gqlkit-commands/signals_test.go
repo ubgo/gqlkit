@@ -4,7 +4,6 @@ package commands_test
 
 import (
 	"bytes"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -191,7 +190,9 @@ func TestHiddenPrompt(t *testing.T) {
 
 // echoes is whether a terminal shows what is typed; nil where nobody can say.
 func echoes(tty *os.File) *bool {
-	out, err := exec.Command("stty", "-F", fmt.Sprintf("/proc/%d/fd/%d", os.Getpid(), tty.Fd()), "-a").Output()
+	stty := exec.Command("stty", "-a")
+	stty.Stdin = tty
+	out, err := stty.Output()
 	if err != nil {
 		return nil
 	}

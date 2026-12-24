@@ -44,6 +44,11 @@ func misfit(v any, t reflect.Type, at string) string {
 		}
 		return ""
 	}
+	return misfitKind(v, t, at, wrong)
+}
+
+// misfitKind is misfit of a value that is there, by the kind of its Go type.
+func misfitKind(v any, t reflect.Type, at string, wrong func(kind string) string) string {
 	switch t.Kind() {
 	case reflect.String:
 		if _, ok := v.(string); !ok {

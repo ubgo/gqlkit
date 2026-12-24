@@ -33,6 +33,8 @@ type pages struct {
 	// sameSize asks every page in one size: where page N starts depends on it.
 	sameSize bool
 	step     func(page any, rows int, position any) (next any, more moreState, err error)
+	// total is the path of the count that ends the run, "" for none.
+	total string
 }
 
 // moreState is whether more items follow a page.
@@ -83,7 +85,7 @@ type NumberPages struct {
 
 func (p OffsetPages) pager() pages {
 	return pages{
-		limitVar: p.LimitVar, positionVar: p.OffsetVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, start: p.Start,
+		limitVar: p.LimitVar, positionVar: p.OffsetVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, start: p.Start, total: p.Total,
 		step: func(page any, rows int, position any) (any, moreState, error) {
 			at, err := wholeAt(position, "")
 			if err != nil {
@@ -130,7 +132,7 @@ func (p RelayPages) pager() pages {
 
 func (p NumberPages) pager() pages {
 	return pages{
-		limitVar: p.LimitVar, positionVar: p.PageVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, start: p.Start, sameSize: true,
+		limitVar: p.LimitVar, positionVar: p.PageVar, items: p.Items, pageSize: p.PageSize, max: p.Max, maxItems: p.MaxItems, start: p.Start, sameSize: true, total: p.TotalPages,
 		step: func(page any, rows int, position any) (any, moreState, error) {
 			at, err := wholeAt(position, "")
 			if err != nil {
@@ -263,6 +265,9 @@ type walk struct {
 	// idle are the pages in a row that gave no item.
 	idle int
 	seen map[string]bool
+	// said is the largest total a page gave, shrunk that a later one gave less.
+	said   int
+	shrunk bool
 	// partial is the first error of a page that came with data, or why the
 	// pages could not be followed to their end.
 	partial error
@@ -394,7 +399,26 @@ func (w *walk) take(a *answer) (done bool, err error) {
 	if err != nil {
 		return true, err
 	}
+	if err := w.compareTotal(page); err != nil {
+		return true, err
+	}
 	return w.follow(next, more, len(items), len(items) > len(kept)), nil
+}
+
+// compareTotal notes a total smaller than an earlier page's. Rows were deleted
+// meanwhile, which moves later ones to pages already read, or the server
+// miscounts: either way the list may not be whole.
+func (w *walk) compareTotal(page any) error {
+	if w.total == "" {
+		return nil
+	}
+	total, err := wholeAt(page, w.total)
+	if err != nil || total == nil {
+		return err
+	}
+	w.shrunk = w.shrunk || *total < w.said
+	w.said = max(w.said, *total)
+	return nil
 }
 
 func (w *walk) keep(items []any) error {
@@ -429,6 +453,9 @@ func (w *walk) follow(next any, more moreState, rows int, over bool) (done bool)
 		w.idle = 0
 	}
 	switch {
+	case more == ended && w.shrunk:
+		w.cut(CodePagingCut, "the server's total became smaller while its pages were read, so items may be missing; stopped after %d", w.count)
+		return true
 	case more == ended:
 		return true
 	case next == nil:

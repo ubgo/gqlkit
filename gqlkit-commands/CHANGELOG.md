@@ -6,10 +6,28 @@ Tagged as `gqlkit-commands/vX.Y.Z` (the path-prefixed form Go requires for a nes
 
 ## [Unreleased]
 
+### Breaking
+
+Why: the runner read a command list at run time and settled there what its settings meant together. Settings that disagreed gave wrong results without a word. The generator now writes plain, typed Go for each command, and this module holds only what a run can know, so most mistakes no longer compile and the rest are refused. Code written for v0.1.2 must change:
+
+- `cmdlist.Mount(root, cmdlist.Code{...}, commands.Options{...})` replaces `commands.Mount` with `cmdlist.List()`, and `App.Execute` replaces `App.Run`.
+- `Options.Value`, `Values`, `Ctx.Value`, `RequireValue` and list lookups are gone: a function in `cmdlist.Code` gives a value, with `commands.Lookup` for one the API knows.
+- `App.Handle`, `Wrap`, `Hook` and `Format` are gone: every function of the app is a typed field of `cmdlist.Code`. Named hooks and the mode `replace` have no successor but the app's `Sender` and a wrapper.
+- `Ctx.Call`, `CallAll` and `Query` are gone: `commands.Do` sends a generated operation. A document of the app's own is declared in a hook and generated too.
+- A secret is a `commands.Secret`, which prints `[redacted]`; `Reveal` gives its text and `Ctx.Show` what the command may print.
+- `Request.Variables`, `Response.Extensions`, `GraphQLError.Path`, `GraphQLError.Extensions` and `Error.Path` are `json.RawMessage`; `GraphQLError` has `Code`.
+- `--confirm`, `Confirm.When`, `lines` formats, `Options.Flags` and `ClashPrefix` are gone; the runner's flags are named in the generator's `Config.Flags`.
+- A field the command itself fills is exit 2 when it is given in JSON too.
+- A short page no longer ends a paged run: offset paging ends at the total it is told of, else on an empty page.
+- An answer that lacks a field the schema says is always there, or has another kind of value there, is exit 1 instead of an empty value.
+- `--select` and `--jq` go with `json`, `yaml` and `table` only, and a table then shows the plain fields of its rows.
+- Half of a surrogate pair in an answer prints as U+FFFD.
+
+The entries below were written for the runner this replaces. Those on flags, output, errors and paging still hold where they do not contradict the list above.
+
 Why: the runner's own claims (help, `describe`, `llms.txt`, the docs) and its behaviour disagreed in many places, and some settings were accepted but not honoured, so an AI agent or a script reading them was misled. A gap hunt found 48 such gaps across both modules; these are the runner's. Requires the `github.com/ubgo/gqlkit/gqlkit` release made from the same branch.
 
-### Breaking
-- **A value's flag that nothing in the run reads is exit 2, however far down (blind test 9, K11).** Who hits it: an API with orgs and teams, where `team`'s `Fallback` reads `--org`. With the team from the app's settings, or from `--team`, `clear --org O` cleared that team, of whatever org, and said nothing. Now: `--org has nothing to fill: it only looks up team, which the app's settings give; leave --org out`, before anything is sent, with `--dry-run` too. Where a lookup finds nothing, and so what a typed flag was for stays unset, that is exit 2 as well. A command with Go code of its own is not checked.
+### Breaking, before the rewrite
 - Every output format masks secret fields (key-value, dotenv, lines, templates and Go renderers too), unless `--show-secrets` or the command is `SecretsShow`. `api graphql` and a custom command's raw `c.Print` mask by field name by default.
 - A time age means the past (`7d`, `-7d`); `+7d` is the future. `-7d` meant the future before.
 - An added command refuses words beyond its `Positional` (exit 2); set `CustomSpec.MoreArgs` or `Passthrough` to take more.
