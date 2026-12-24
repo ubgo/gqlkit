@@ -56,6 +56,7 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - JSON that can hold a secret field below a type that holds itself is taken from a file or stdin only, and what is in it is hidden at every depth.
 - An unknown word after a group the app adds to `App.Root()` once the commands are mounted is exit 2; it printed help with exit 0.
 - Calls of one lookup at a time share its failure too, where each sent the request again.
+- What a server sends past its `Content-Length` is no longer written to stderr by Go's logger, which printed it as it came, secrets too.
 
 ## [0.1.2] — 2026-12-23
 

@@ -1,9 +1,15 @@
 package commands_test
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -270,3 +276,50 @@ func TestRegressionSecretAtEveryDepth(t *testing.T) {
 		t.Errorf("from a file: exit %d: %s", code, stderr)
 	}
 }
+
+// I85: an answer that goes on after its Content-Length is not written to Go's
+// log, which prints to stderr. It looks at the log of the process, so it runs
+// alone.
+func TestRegressionLongAnswerIsNotLogged(t *testing.T) { //nolint:paralleltest // it swaps the log's writer
+	var logged syncBuffer
+	log.SetOutput(&logged)
+	defer log.SetOutput(os.Stderr)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		conn, _, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer func(c net.Conn) { _ = c.Close() }(conn)
+		body := data("widget", widgetJSON)
+		_, _ = fmt.Fprintf(conn, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s", len(body), body)
+		time.Sleep(50 * time.Millisecond)
+		_, _ = io.WriteString(conn, `{"token":"zz9-zz9"}`)
+		time.Sleep(50 * time.Millisecond)
+	}))
+	defer server.Close()
+	s := &session{t: t}
+	code := s.app(server.URL).Execute([]string{"widget", "get", "w1", "--workspace", "w"})
+	time.Sleep(150 * time.Millisecond)
+	log.Print("a line of the app's")
+	if !strings.HasSuffix(logged.String(), " a line of the app's\n") {
+		t.Errorf("the app's own log is lost: %q", logged.String())
+	}
+	if code != 0 || strings.Contains(logged.String()+s.stderr.String(), "zz9") {
+		t.Errorf("exit %d, logged %q: %s", code, logged.String(), s.stderr.String())
+	}
+}
+
+// syncBuffer is a buffer more than one goroutine writes to.
+type syncBuffer struct {
+	mu   sync.Mutex
+	text bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.text.Write(p)
+}
+
+func (b *syncBuffer) String() string { b.mu.Lock(); defer b.mu.Unlock(); return b.text.String() }

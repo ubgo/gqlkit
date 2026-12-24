@@ -47,6 +47,7 @@ func HTTPSenderWith(client *http.Client, url string, prepare func(*http.Request)
 			return nil, &notSent{err}
 		}
 		markRequest(r)
+		quietAnswers()
 		res, err := held.Do(r)
 		if err != nil {
 			err = transportError(err)

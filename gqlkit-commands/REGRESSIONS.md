@@ -206,6 +206,7 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test 8, J45: with `input Step { password: String next: Step }` and the hint for `step.password` applied, `next.password` was still taken inline and shown in a dry run, and no hint said so; the required fields and the enum values that only the JSON gives were left out of help the same way. Each walk stopped at a type it had met, also where the first one had flags of its own; the guards' self-holding types had their first level alone. | `TestRegressionSecretAtEveryDepth`, `commandgen` `TestRegressionGeneratedCode` |
 | An unknown word under cobra's `completion` (and under a group the app added after `Mount`) printed help and exited 0 (B11). | `TestRegressionExits`, `TestCobrasOwnCommands` |
 | Blind test 9, K31: 20 parallel calls that waited for one lookup sent it 20 times after it failed: a lock let the next one through, and only an answer was kept. | `TestRegressionFailedLookupIsShared` |
+| Blind test 7, I85: Go's own log printed the rest of an answer longer than its `Content-Length`, secrets in clear. | `TestRegressionLongAnswerIsNotLogged` |
 
 ## Bugs replayed by a scenario app
 
@@ -519,7 +520,6 @@ The owner chose not to write tests for wording and layout, so most of these rows
 | Blind test 7, I56: Ctrl-C waited for the search for secrets, and the run could end with the server's exit. |
 | Blind test 7, I72: a secret read from an endless stdin took all the memory. |
 | Blind test 7, I71: SIGTERM or SIGHUP at a no-echo prompt left the terminal without echo. |
-| Blind test 7, I85: Go's own log printed the rest of an answer longer than its `Content-Length`, secrets in clear. |
 | Blind test 7, I21 (follow-up): the values of an enum deeper in an input object, below the fields with flags, were on no page. `TestFactsAgreeEverywhere` compared the pages with each other, and an input object there had no enum. (Accepted since v0.1.3, as I21.) |
 | Blind test 7, I21 (follow-up): completion offered an enum's values for its flag and nothing for its positional word. |
 | Blind test 8, J55: the refusal of a null told the person to give it in the flag it was in; the goldens had taken the words as they were. |
