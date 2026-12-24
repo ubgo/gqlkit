@@ -37,13 +37,11 @@ func (c *Ctx) ask(op *operation, vars map[string]any, selectable bool) (*answer,
 	if no := c.run.declined.Load(); op.Kind == KindMutation && no != nil && *no != nil {
 		return nil, *no
 	}
-	raw, err := output.Marshal(vars)
-	if err != nil {
-		return nil, internal("the variables are no JSON: %v", err)
-	}
+	raw, _ := output.Marshal(vars) // decoded JSON
 	req := Request{Command: op.Command, Operation: op.Field, Kind: op.Kind, Document: op.Document, Variables: raw}
 	fields := op.Secrets
 	if selectable && c.flags.sel.given {
+		var err error
 		if req.Document, err = selecting(op, c.flags.sel.text); err != nil {
 			return nil, err
 		}
@@ -92,11 +90,8 @@ func (c *Ctx) lookup(op *operation, vars map[string]any) (*answer, error) {
 	if op.Kind != KindQuery {
 		return nil, internal("a lookup only reads, and %s is a %s", op.Command, op.Kind)
 	}
-	raw, err := output.Marshal(vars)
-	if err != nil {
-		return nil, internal("the variables are no JSON: %v", err)
-	}
-	line, _ := output.Marshal(struct { // raw is JSON, so this is
+	raw, _ := output.Marshal(vars) // decoded JSON
+	line, _ := output.Marshal(struct {
 		Document  string          `json:"document"`
 		Variables json.RawMessage `json:"variables"`
 	}{op.Document, raw})
@@ -346,10 +341,7 @@ func (r *run) printRequest(req Request) error {
 	}
 	r.planShown = true
 	r.planning.Unlock()
-	raw, err := output.Marshal(line)
-	if err != nil {
-		return internal("the variables are no JSON: %v", err)
-	}
+	raw, _ := output.Marshal(line) // texts and decoded JSON
 	plain, _ := output.Decode(raw)
 	return JSON.f.Write(r.out, r.secrets.hideIn(plain), output.Options{})
 }

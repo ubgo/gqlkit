@@ -86,7 +86,9 @@ func (a *app) workspaceID(c *commands.Ctx) (commands.ID, error) {
 
 Give it to `Mount` in `cmdlist.Code{WorkspaceID: a.workspaceID, ...}`. A function of the wrong type does not compile; one that is missing is refused when the app starts, by name.
 
-When there is no value, return `commands.ErrNotSet` (or, for an optional list or JSON, nil): an optional argument is then not sent, a required one is exit 2. Wrap it to say what to do: `fmt.Errorf("pass --workspace: %w", commands.ErrNotSet)`. An empty text means the same. Any other error ends the run before anything is sent.
+When there is no value, return `commands.ErrNotSet` (or, for an optional list or JSON, nil): an optional argument is then not sent, a required one is exit 2. Wrap it to say what to do: `fmt.Errorf("pass --workspace: %w", commands.ErrNotSet)`. An empty text means the same. Any other error ends the run before anything is sent, and so does "no value" where a lookup of the function had failed (not found is no failure): an app that drops the error gets no list without its scope.
+
+A value is held to what a typed one is: the values of an enum, a hook's `Choices`, the form of a time. Another is exit 2, and nothing is sent.
 
 ## Step 3 — Ask the API for a value
 

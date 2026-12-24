@@ -75,7 +75,7 @@ func membershipsDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if !tenantFlag.Given() {
-			if vars.TenantID, err = commands.Fill(c, "tenant_id", code.TenantID); err != nil {
+			if vars.TenantID, err = commands.Fill(c, "tenant_id", code.TenantID, commands.CheckInt); err != nil {
 				return err
 			}
 		}
@@ -208,7 +208,7 @@ func membershipsGetCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.UserID = userIDValue
 		if !tenantFlag.Given() {
-			if vars.TenantID, err = commands.Fill(c, "tenant_id", code.TenantID); err != nil {
+			if vars.TenantID, err = commands.Fill(c, "tenant_id", code.TenantID, commands.CheckInt); err != nil {
 				return err
 			}
 		}

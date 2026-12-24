@@ -37,21 +37,16 @@ func interruptible(program func() bool) (ctx context.Context, done func()) {
 		}
 	}
 	go func() {
-		for {
-			select {
-			case s := <-came:
-				if s == os.Interrupt && program() {
-					continue
-				}
-				signal.Stop(came)
-				by, _ := s.(syscall.Signal)
-				cancel(interrupted(by))
-			case <-ctx.Done():
+		for s := range came {
+			if s == os.Interrupt && program() {
+				continue
 			}
-			return
+			signal.Stop(came)
+			by, _ := s.(syscall.Signal)
+			cancel(interrupted(by))
 		}
 	}()
-	return ctx, func() { signal.Stop(came); cancel(nil) }
+	return ctx, func() { signal.Stop(came); close(came); cancel(nil) }
 }
 
 // interrupted is the error of a run a signal ended, with the exit code a shell

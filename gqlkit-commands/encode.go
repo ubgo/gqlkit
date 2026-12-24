@@ -2,7 +2,6 @@ package commands
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -33,7 +32,7 @@ func encode(v reflect.Value, as func(Secret) any) (any, error) {
 	if !walked(t, nil) {
 		raw, err := output.Marshal(v.Interface())
 		if err != nil {
-			return nil, err
+			return nil, internal("a value of the app is no JSON: %v", err)
 		}
 		return output.Decode(raw)
 	}
@@ -79,7 +78,7 @@ func encode(v reflect.Value, as func(Secret) any) (any, error) {
 		o := &output.Object{Values: map[string]any{}}
 		return o, encodeFields(o, v, as)
 	}
-	return nil, fmt.Errorf("a %s cannot hold a secret", t)
+	return nil, internal("a %s cannot hold a secret", t)
 }
 
 // keyText is a map's key, and of a secret its text: only to order them.
@@ -208,11 +207,8 @@ func holdsSecretType(t reflect.Type, seen map[reflect.Type]bool) bool {
 // reveals them to a server.
 func body[V any](vars V) (*output.Object, error) {
 	v, err := encode(reflect.ValueOf(vars), Secret.sent)
-	if e := (*Error)(nil); errors.As(err, &e) {
-		return nil, err // a secret that could not be read
-	}
 	if err != nil {
-		return nil, internal("the variables are no JSON: %v", err)
+		return nil, err
 	}
 	o, ok := v.(*output.Object)
 	if !ok {

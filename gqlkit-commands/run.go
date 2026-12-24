@@ -24,6 +24,8 @@ type run struct {
 	holes atomic.Pointer[Error]
 	// declined is what the last question gave, nil for a yes.
 	declined atomic.Pointer[error]
+	// missed is why a lookup of the running fill failed.
+	missed atomic.Pointer[error]
 	// lastChange is the last mutation of the app's Go, if it failed.
 	lastChange atomic.Pointer[failedChange]
 

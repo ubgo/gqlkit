@@ -27,9 +27,6 @@ type Ctx struct {
 	flags *runnerFlags
 	// wrapping is set in a wrapped command: whether its request was sent.
 	wrapping *atomic.Bool
-	// failed is set for a function of a fill or a question: why its last lookup
-	// failed.
-	failed *atomic.Pointer[error]
 }
 
 // DryRun is whether --dry-run was given.
@@ -76,7 +73,7 @@ func Handle[In any](c *Ctx, f func(*Ctx, In) error, in In) error {
 // ended is the end of the app's Go: a change that failed is no success because
 // its error was dropped. One the app looked at (errors.As) it has dealt with.
 func (c *Ctx) ended(err error) error {
-	if last := c.run.lastChange.Load(); last != nil && !last.seen.Load() && (err == nil || nilPointer(err)) {
+	if last := c.run.lastChange.Load(); last != nil && last.error != nil && !last.seen.Load() && (err == nil || nilPointer(err)) {
 		return last
 	}
 	return err

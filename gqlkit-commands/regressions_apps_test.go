@@ -95,6 +95,14 @@ func failing(field, code string) func(asked) string {
 func TestRegressionDroppedErrors(t *testing.T) {
 	t.Parallel()
 	drop := func(error) {}
+	unread := func(fromStdin bool) func(c *commands.Ctx) error {
+		return func(c *commands.Ctx) error {
+			s, err := c.ReadSecret("Value:", fromStdin)
+			drop(err)
+			_, err = commands.Do(c, cmdlist.VariableSetOp, cmdlist.VariableSetVars{Key: "DB", Value: s})
+			return err
+		}
+	}
 	for _, tc := range []struct {
 		name   string
 		args   string
@@ -137,18 +145,8 @@ func TestRegressionDroppedErrors(t *testing.T) {
 			return deleteOne(c)
 		}, sent: "deleteWidget"},
 		// 2: a secret that could not be read.
-		{name: "an unread secret", args: "init --name x", do: func(c *commands.Ctx) error {
-			s, err := c.ReadSecret("Value:", false)
-			drop(err)
-			_, err = commands.Do(c, cmdlist.VariableSetOp, cmdlist.VariableSetVars{Key: "DB", Value: s})
-			return err
-		}, code: commands.ExitUsage},
-		{name: "an unread secret on a dry run", args: "init --name x --dry-run", do: func(c *commands.Ctx) error {
-			s, err := c.ReadSecret("Value:", true)
-			drop(err)
-			_, err = commands.Do(c, cmdlist.VariableSetOp, cmdlist.VariableSetVars{Key: "DB", Value: s})
-			return err
-		}, code: commands.ExitUsage},
+		{name: "an unread secret", args: "init --name x", do: unread(false), code: commands.ExitUsage},
+		{name: "an unread secret on a dry run", args: "init --name x --dry-run", do: unread(true), code: commands.ExitUsage},
 		// 4: a change that failed.
 		{name: "a dropped change", args: "status", answer: failing("deleteWidget", "NOPE"), do: func(c *commands.Ctx) error {
 			drop(deleteOne(c))

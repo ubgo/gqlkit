@@ -66,10 +66,7 @@ func (a *App) apiCommand() *cobra.Command {
 		if err := in.read(vars, secret, query.given); err != nil {
 			return err
 		}
-		raw, err := output.Marshal(in.vars)
-		if err != nil {
-			return internal("the variables are no JSON: %v", err)
-		}
+		raw, _ := output.Marshal(in.vars) // decoded JSON
 		return c.sendRaw(Request{Command: a.nameOf(cmd), Kind: string(in.op.Operation), Document: doc, Variables: raw})
 	})
 	api.AddCommand(cmd)
@@ -131,10 +128,7 @@ func (c *Ctx) sendRaw(req Request) error {
 	if err := c.printAnswer(a.v, fields, false); err != nil {
 		return err
 	}
-	if a.partial != nil {
-		return a.partial
-	}
-	return nil
+	return orNil(a.partial)
 }
 
 // rawInput are the variables of `api graphql`.

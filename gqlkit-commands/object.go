@@ -114,14 +114,18 @@ func Decode[T any](o *Object) (v T, err error) {
 	if o.list != nil {
 		tree = o.list
 	}
+	return decode[T](tree, o.name)
+}
+
+func decode[T any](tree any, name string) (v T, err error) {
 	raw, err := output.Marshal(tree)
 	if err != nil {
-		return v, internal("%s is no JSON: %v", o.name, err)
+		return v, internal("%s is no JSON: %v", name, err)
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&v); err != nil {
-		return v, internal("%s does not fit its type: %v", o.name, err)
+		return v, internal("%s does not fit its type: %v", name, err)
 	}
 	return v, nil
 }

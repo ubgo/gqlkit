@@ -452,13 +452,13 @@ request 1: query($f: Float){opt(f:$f)}
 $ probe typed rawbad
 exit: 1
 stderr:
-  | {"code":"internal","message":"the variables are no JSON: «why»","exit":1}
+  | {"code":"internal","message":"a value of the app is no JSON: «why»","exit":1}
 
 ## F53: a handler's NaN
 $ probe typed nan
 exit: 1
 stderr:
-  | {"code":"internal","message":"the variables are no JSON: «why»","exit":1}
+  | {"code":"internal","message":"a value of the app is no JSON: «why»","exit":1}
 
 ## F54: a list of lists as an argument converts
 $ probe opt --grid '[[1]]'

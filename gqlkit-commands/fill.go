@@ -5,7 +5,6 @@ import (
 	"reflect"
 	"slices"
 	"strings"
-	"sync/atomic"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/vektah/gqlparser/v2/ast"
@@ -25,7 +24,10 @@ const lookupMark = "$lookup:"
 // Fill is the app's value for a required argument, which stands at path in the
 // request. On a dry run a value that needs a lookup is the zero value, and the
 // request printed has "$lookup:<path>" there.
-func Fill[T any](c *Ctx, path string, f func(*Ctx) (T, error)) (T, error) {
+//
+// A value is held to checks as a typed one is: an enum's values, a hook's
+// choices, the form of a time.
+func Fill[T any](c *Ctx, path string, f func(*Ctx) (T, error), checks ...Check) (T, error) {
 	v, err := FillOptional(c, path, func(c *Ctx) (T, error) {
 		v, err := given(c, f)
 		if err == nil && isBlank(v) {
@@ -35,7 +37,7 @@ func Fill[T any](c *Ctx, path string, f func(*Ctx) (T, error)) (T, error) {
 			return v, notSet(path, err)
 		}
 		return v, err
-	})
+	}, checks...)
 	if v == nil {
 		return *new(T), err
 	}
@@ -44,7 +46,7 @@ func Fill[T any](c *Ctx, path string, f func(*Ctx) (T, error)) (T, error) {
 
 // FillOptional is Fill for an argument that may be left out: nil when the app
 // has no value, which a nil list or nil JSON is too.
-func FillOptional[T any](c *Ctx, path string, f func(*Ctx) (T, error)) (*T, error) {
+func FillOptional[T any](c *Ctx, path string, f func(*Ctx) (T, error), checks ...Check) (*T, error) {
 	v, err := given(c, f)
 	switch {
 	case errors.Is(err, ErrDryRun):
@@ -60,6 +62,18 @@ func FillOptional[T any](c *Ctx, path string, f func(*Ctx) (T, error)) (*T, erro
 	case err != nil:
 		return nil, err
 	}
+	for _, check := range checks {
+		x, err := encode(reflect.ValueOf(v), Secret.sent)
+		if err == nil {
+			x, err = check.value(output.Plain(x), "the value the app gives for "+path)
+		}
+		if err == nil {
+			v, err = decode[T](x, path)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
 	return &v, nil
 }
 
@@ -67,10 +81,9 @@ func FillOptional[T any](c *Ctx, path string, f func(*Ctx) (T, error)) (*T, erro
 // "no value" is that error: a list would lose its scope without a word. That
 // the lookup found nothing is an answer.
 func given[T any](c *Ctx, f func(*Ctx) (T, error)) (T, error) {
-	own := *c
-	own.failed = &atomic.Pointer[error]{}
-	v, err := f(&own)
-	if failed := own.failed.Load(); failed != nil && noValue(v, err) {
+	c.run.missed.Store(nil)
+	v, err := f(c)
+	if failed := c.run.missed.Load(); failed != nil && noValue(v, err) {
 		err = *failed
 	}
 	return v, err

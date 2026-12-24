@@ -90,8 +90,8 @@ func Do[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 // printed lists the lookup, and it returns ErrDryRun.
 func Lookup[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 	defer func() {
-		if e := (*Error)(nil); err != nil && c.failed != nil && !(errors.As(err, &e) && e.Exit == ExitNotFound) {
-			c.failed.Store(&err)
+		if e := c.run.asError(err); e != nil && e.Exit != ExitNotFound {
+			c.run.missed.Store(&err)
 		}
 	}()
 	o := operation(*op)
@@ -112,16 +112,14 @@ func Lookup[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 // failedChange is why a mutation failed. seen is whether the app asked what it
 // is, with errors.As.
 type failedChange struct {
-	err  error
+	error
 	seen atomic.Bool
 }
-
-func (f *failedChange) Error() string { return f.err.Error() }
 
 // As gives the error itself.
 func (f *failedChange) As(target any) bool {
 	f.seen.Store(true)
-	return errors.As(f.err, target)
+	return errors.As(f.error, target)
 }
 
 // changed notes how an operation of the app's Go ended, if it is a change.
@@ -129,12 +127,11 @@ func (c *Ctx) changed(op *operation, err error) error {
 	if op.Kind != KindMutation || errors.Is(err, ErrDryRun) {
 		return err
 	}
-	c.run.lastChange.Store(nil)
+	f := &failedChange{error: err}
+	c.run.lastChange.Store(f)
 	if err == nil {
 		return nil
 	}
-	f := &failedChange{err: err}
-	c.run.lastChange.Store(f)
 	return f
 }
 
@@ -256,7 +253,7 @@ func Print[T any](c *Ctx, v T) error {
 	}
 	tree, err := encode(reflect.ValueOf(v), func(Secret) any { return c.Mask() })
 	if err != nil {
-		return internal("the value to print is no JSON: %v", err)
+		return err
 	}
 	return c.show(tree, c.format(), "")
 }
