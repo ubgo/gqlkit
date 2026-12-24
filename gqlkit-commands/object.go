@@ -67,7 +67,7 @@ func (o *Object) Check(check func(o *Object) error, set ...string) error {
 		stand = append(stand, path)
 		in[name] = awaited{}
 	}
-	err := check(o)
+	err := o.blame(check(o))
 	for _, path := range stand {
 		parent, name, _ := cutLast(path)
 		delete(o.at(parent), name)
@@ -81,7 +81,16 @@ func (o *Object) CheckList(item Check) error {
 	if err == nil {
 		o.list, _ = v.([]any)
 	}
-	return err
+	return o.blame(err)
+}
+
+// blame says which flag gave the JSON a fault is in.
+func (o *Object) blame(err error) error {
+	var e *Error
+	if !o.given || o.by == "" || !errors.As(err, &e) {
+		return err
+	}
+	return usage("%s: %s", o.by, e.Message)
 }
 
 // awaited stands in a check for a value the command sets later.
