@@ -174,8 +174,7 @@ func (g *generator) settleCommand(c *commandspec.Command) error {
 	dropSentNeeds(c)
 	wholeDocs(c)
 	for _, a := range c.Args {
-		flagFromMapping(a)
-		if err := g.settleDefault(a); err != nil {
+		if err := g.settleDefault(c, a); err != nil {
 			return fmt.Errorf("command %s: argument %s: Default %w", c.Name, a.Name, err)
 		}
 	}
@@ -186,12 +185,9 @@ func (g *generator) settleCommand(c *commandspec.Command) error {
 // flagFromMapping makes the flag of an argument with an Invert or a Bool
 // mapping the one the mapping names: m.Arg("done").Invert =
 // &commandspec.Invert{Flag: "open"} gives the flag --open, which sends
-// done: false. An argument with no flag of its own (filled) keeps none;
-// ValidateList reports the mismatch.
+// done: false. On an argument that a value or a lookup fills it is a
+// person's way to say it for one run, as a Flag a hook sets is.
 func flagFromMapping(a *commandspec.Arg) {
-	if a.Source != nil {
-		return
-	}
 	if name, _ := mappingFlag(a); name != "" {
 		a.Flag = name
 	}

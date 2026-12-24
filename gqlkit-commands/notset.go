@@ -32,6 +32,7 @@ func (inv *invocation) lacksValue(name string, ways []specText) *Error {
 // it is not needed.
 func (inv *invocation) notSet(name string, ways, instead []specText) *Error {
 	v := inv.list.Values[name]
+	ways = distinct(ways)
 	say := usage("%s is not set", specText(name))
 	if v.Fallback != nil {
 		say = usage("%s is not set (its lookup found nothing)", specText(name))
@@ -49,6 +50,17 @@ func (inv *invocation) notSet(name string, ways, instead []specText) *Error {
 		return say.then(", and nothing can give it here: this command does not take --%s, and the app has no default or lookup for it and answers none in Options.Value", specText(*v.Flag))
 	}
 	return say.then(", and nothing can give it: the app declares no flag, default or lookup for it and answers none in Options.Value")
+}
+
+// distinct are ways without repeats, in their order.
+func distinct(ways []specText) []specText {
+	var out []specText
+	for _, w := range ways {
+		if !slices.Contains(out, w) {
+			out = append(out, w)
+		}
+	}
+	return out
 }
 
 // orItself is err with the ways of argument a's own added, when err says
@@ -139,8 +151,8 @@ func (sc *valueScope) valuesInstead(g *gathered, c *commandspec.Command, a *comm
 		if rv, _, err := sc.findValue(between, false); err != nil || rv.set {
 			continue
 		}
-		if flag := commandspec.OrDefault(sc.list.Values[between].Flag, ""); flag != "" && sc.flags.lookup(flag) != nil {
-			ways = append(ways, "--"+specText(*sc.list.Values[between].Flag))
+		if sc.valueFlag(between) != "" {
+			ways = append(ways, "--"+specText(sc.valueFlag(between)))
 		}
 		if between != a.Source.Value {
 			ways = append(ways, sc.waysOfFilled(g, c, between)...)
@@ -153,7 +165,7 @@ func (sc *valueScope) valuesInstead(g *gathered, c *commandspec.Command, a *comm
 // included, as if the one called given were given.
 func (sc *valueScope) needsWithout(a *commandspec.Arg, given string) map[string]bool {
 	needs := map[string]bool{}
-	todo := sc.sourceValues(a)
+	todo := sc.list.SourceValues(a)
 	for len(todo) > 0 {
 		name := todo[0]
 		todo = todo[1:]
@@ -166,7 +178,7 @@ func (sc *valueScope) needsWithout(a *commandspec.Arg, given string) map[string]
 		}
 		needs[name] = true
 		if v.Fallback != nil {
-			todo = append(todo, sc.documentNeeds(v.Fallback.Query)...)
+			todo = append(todo, sc.list.DocumentNeeds(v.Fallback.Query)...)
 		}
 	}
 	return needs

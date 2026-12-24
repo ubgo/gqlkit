@@ -35,7 +35,7 @@ func (sc *valueScope) resolve(key string) (found any, err error) {
 	}
 	uses := map[string]any{}
 	for _, u := range r.Uses {
-		rv, err := sc.value(u, true)
+		rv, err := sc.value(u)
 		if err != nil {
 			return nil, err
 		}
@@ -103,7 +103,7 @@ func (sc *valueScope) docVars(doc string, uses []string, from string) (map[strin
 			}
 			var rv resolvedValue
 			if needed(vd) || slices.Contains(uses, name) {
-				rv, err = sc.value(name, true)
+				rv, err = sc.value(name)
 			} else {
 				rv, err = sc.optionalValue(name, from)
 			}

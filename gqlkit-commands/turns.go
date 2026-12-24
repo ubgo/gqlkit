@@ -34,7 +34,7 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 		return err
 	}
 	g.scope = g.scopeOf(inv, c)
-	if err := g.scope.admitTypedValues(c, args); err != nil {
+	if err := g.scope.admitTypedValues(g, c, args); err != nil {
 		return err
 	}
 	for g.turn = turnGiven; ; g.turn++ {
@@ -47,7 +47,7 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 			known = withAwaited(g.vars, g.later)
 		}
 		if g.turn == turnGiven || len(g.later) < len(args) {
-			if err := g.scope.admitGathered(g, c, known); err != nil {
+			if err := g.scope.admitGathered(g, c, known, g.later); err != nil {
 				return err
 			}
 		}
@@ -120,7 +120,7 @@ func (sc *valueScope) valueAtHand(name string, v *commandspec.Value) bool {
 	if rv, ok := sc.known(name); ok && rv.set {
 		return true
 	}
-	if commandspec.OrDefault(v.Flag, "") == "" {
+	if sc.valueFlag(name) == "" {
 		return false
 	}
 	rv, err := sc.valueOfFlag(v)
@@ -131,12 +131,13 @@ func (sc *valueScope) valueAtHand(name string, v *commandspec.Value) bool {
 type awaited struct{}
 
 // withAwaited is a copy of a call's variables with every argument that
-// will have a value, but has not yet, awaited. An optional one counts only
-// where its object is sent anyway: it alone may never send the object.
+// will have a value, but has not yet, awaited. An optional one with no
+// default counts only where its object is sent anyway: it alone may never
+// send the object.
 func withAwaited(vars map[string]any, later []*commandspec.Arg) map[string]any {
 	out := output.Clone(vars).(map[string]any)
 	for _, a := range later {
-		if a.Required || parentSent(out, a) && a.Field != "" {
+		if a.Required || hasDefault(a) || parentSent(out, a) && a.Field != "" {
 			setVar(out, a, awaited{})
 		}
 	}
@@ -177,7 +178,7 @@ func (sc *valueScope) valueReady(name string, seen map[string]bool) error {
 		fb := sc.list.Values[name].Fallback
 		return sc.documentReady(fb, name, seen)
 	}
-	_, err = sc.value(name, true) // says that it is not set, and what gives it
+	_, err = sc.value(name) // says that it is not set, and what gives it
 	return err
 }
 

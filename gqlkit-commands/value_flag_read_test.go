@@ -2,6 +2,7 @@ package commands
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -43,6 +44,9 @@ func TestEveryValueFlagOfAHelpPageIsRead(t *testing.T) {
 		"another":     source(&commandspec.ArgSource{Value: "slug"}, ""),
 		"looked up":   source(&commandspec.ArgSource{Resolve: "find"}, ""),
 		"refilled":    hook(func(m *commandgen.Model) error { return m.FillAll("org", "slug") }),
+		"filled again": hook(func(m *commandgen.Model) error {
+			return errors.Join(m.Fill(m.Field("ls"), "org", "slug"), m.Fill(m.Field("del"), "org", "slug"))
+		}),
 		"hidden flag": set(func(_ *commandgen.Model, a *commandspec.Arg) { a.Source, a.HiddenFlag = nil, true }),
 		"hidden":      hook(func(m *commandgen.Model) error { m.Field("ls").Hidden, m.Field("del").Hidden = true, true; return nil }),
 		"one is nil":  hook(func(m *commandgen.Model) error { m.Field("del").Arg("org").Source = nil; return nil }),
@@ -138,7 +142,7 @@ func checkValueFlags(t *testing.T, list []byte, command, way, name string) {
 	if way != "hidden flag" && !slices.Equal(flags, says) {
 		t.Errorf("%s: help has %v, describe %v", command, flags, says)
 	}
-	if want := map[string]string{"nil": "[org]", "nil, a flag": "[org2]", "stays": "[" + name + "]", "looked up": "[slug]", "another": "[slug]", "refilled": "[slug]"}[way]; want != "" && fmt.Sprint(flags) != want {
+	if want := map[string]string{"nil": "[org]", "nil, a flag": "[org2]", "stays": "[" + name + "]", "looked up": "[slug]", "another": "[slug]", "refilled": "[slug]", "filled again": "[slug]"}[way]; want != "" && fmt.Sprint(flags) != want {
 		t.Errorf("%s: help has %v, want %s", command, flags, want)
 	}
 	page, _ := run("describe", "--llms")

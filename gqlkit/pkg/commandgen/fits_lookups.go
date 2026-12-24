@@ -127,18 +127,16 @@ func textFits(l *commandspec.List, a *commandspec.Arg, _ string, v *jqValue) boo
 // variable is: a text as its flag's, true or false only as a Boolean, and a
 // number not as a time, a Boolean or an enum.
 func dataFits(l *commandspec.List, a *commandspec.Arg, typ string, v *jqValue) bool {
-	b := *a
-	b.Bool, b.Invert = nil, nil
 	builtin := slices.Contains(builtinScalars, typ)
 	switch {
 	case v.Kind == kindObject:
 		return a.Kind == commandspec.ArgObject || l.Inputs[typ] != nil || !builtin && (a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgString)
+	case len(v.Enum) > 0: // no enum value is JSON, so none fits an argument that takes it
+		return slices.ContainsFunc(v.Enum, func(s string) bool { return commandspec.TextFits(l, a, s) })
 	case a.Kind == commandspec.ArgObject || l.Inputs[typ] != nil:
-		return false // v is one plain value
+		return v.Kind != kindBool && v.Kind != kindNumber // text may be the object's JSON
 	case a.Kind == commandspec.ArgJSON:
 		return !builtin || v.Kind != kindBool || typ == "Boolean"
-	case len(v.Enum) > 0:
-		return slices.ContainsFunc(v.Enum, func(s string) bool { return commandspec.TextFits(l, &b, s) })
 	case v.Kind == kindBool:
 		return a.Kind == commandspec.ArgBool || a.Kind == commandspec.ArgString && !builtin
 	case v.Kind == kindNumber:
@@ -217,7 +215,8 @@ func (g *generator) sourcesFit(c *commandspec.Command) []error {
 	errs := readingsFit(g.list, c)
 	for _, name := range g.list.ValuesUsed(c) {
 		v := g.list.Values[name]
-		if slices.Contains(c.Values, name) || v.Default != nil || v.Fallback != nil {
+		shared := func(a *commandspec.Arg) bool { return g.list.SharesFlag(a, name) }
+		if slices.Contains(c.Values, name) || v.Default != nil || v.Fallback != nil || slices.ContainsFunc(c.Args, shared) {
 			continue
 		}
 		errs = append(errs, softError{fmt.Errorf("--%s is a flag of its own on this command, so it does not give the value %s that fills an argument; name one of the two otherwise", *v.Flag, name), "only the app's Options.Value can give it"})
@@ -229,9 +228,10 @@ func (g *generator) sourcesFit(c *commandspec.Command) []error {
 // two ways: a file argument always takes the name of a file.
 func readingsFit(l *commandspec.List, c *commandspec.Command) []error {
 	var errs []error
-	for _, name := range c.Values {
+	for _, name := range l.ValuesUsed(c) {
 		v := l.Values[name]
-		if v == nil || commandspec.OrDefault(v.Flag, "") == "" {
+		shared := func(a *commandspec.Arg) bool { return l.SharesFlag(a, name) }
+		if commandspec.OrDefault(v.Flag, "") == "" || !slices.Contains(c.Values, name) && !slices.ContainsFunc(c.Args, shared) {
 			continue // no person types it: its text is the value itself
 		}
 		var file, text *commandspec.Arg

@@ -514,7 +514,7 @@ What a handler gets:
 | `c.MaskSecrets() bool`, `c.Mask() string` | Whether [mask mode](agents.md#secrets) is on, and the text a masked value prints. |
 | `c.Now()` | The app's clock (`Options.Now` in tests). |
 
-A `Ctx` may be used from several goroutines: lookups and their failures are shared, prints stay whole. Your `Send`, hooks and `Value` then run at once too.
+A `Ctx` may be used from several goroutines: lookups (failed too) are shared, prints stay whole. `Send`, hooks and `Value` then run at once.
 
 `*commands.Result`, from `c.Call` or `c.CallAll`, has `Raw` (the unwrapped answer as JSON, real values), `Decode(&v) error` and `Partial() error` (an answer's exit-11 error: errors, cut pages).
 

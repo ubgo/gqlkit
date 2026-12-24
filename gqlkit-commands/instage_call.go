@@ -21,8 +21,8 @@ import (
 // gave is admitted as its flag would be; then required arguments and
 // fields at every depth, null items where a list takes none, and the page
 // size. flagged are the arguments the person gave by flag or word, so an
-// error blames that and nothing else.
-func (sc *valueScope) admitCall(c *commandspec.Command, vars map[string]any, flagged map[*commandspec.Arg]bool) error {
+// error blames that and nothing else; later those a source may still fill.
+func (sc *valueScope) admitCall(c *commandspec.Command, vars map[string]any, flagged map[*commandspec.Arg]bool, later []*commandspec.Arg) error {
 	for _, a := range c.Args {
 		if a.Field == "" {
 			continue
@@ -41,11 +41,14 @@ func (sc *valueScope) admitCall(c *commandspec.Command, vars map[string]any, fla
 	if err != nil {
 		return err
 	}
-	if err := checkRequired(c, vars); err != nil {
+	if err := sc.checkRequired(c, vars, later); err != nil {
 		return err
 	}
 	for _, a := range c.Args {
 		if w := walks[a]; w != nil {
+			if objectAwaited(later, a.Var) {
+				w.missing = nil // what is to come may hold it
+			}
 			if err := sc.checkWalk(c, a, w, flagged); err != nil {
 				return err
 			}
@@ -89,8 +92,8 @@ func (inv *invocation) admitInputs(c *commandspec.Command, vars map[string]any) 
 // fills is called by the value's flag where that gave it.
 func (inv *invocation) labelOf(a *commandspec.Arg) specText {
 	if a.Source != nil && a.Source.Value != "" {
-		if v := inv.list.Values[a.Source.Value]; v != nil && v.Flag != nil && *v.Flag != "" && inv.flags.Changed(*v.Flag) {
-			return "--" + specText(*v.Flag)
+		if inv.typed(a.Source.Value) {
+			return "--" + specText(inv.valueFlag(a.Source.Value))
 		}
 	}
 	return specText(argLabel(a))
@@ -165,26 +168,53 @@ func holdsPath(obj map[string]any, path string) bool {
 }
 
 // checkRequired refuses a call that leaves out a required argument, or a
-// required input object no flag gave, naming the flag that gives it.
-func checkRequired(c *commandspec.Command, vars map[string]any) error {
+// required input object that nothing fills, naming the flag that gives it. An
+// object is judged once no field of it is waited for (later): a value, a
+// lookup or the app may still start it.
+func (sc *valueScope) checkRequired(c *commandspec.Command, vars map[string]any, later []*commandspec.Arg) error {
 	for _, a := range c.Args {
 		if !a.Required || a.Kind == commandspec.ArgObject {
 			continue
 		}
-		if _, ok := getVar(vars, a); !ok {
+		if _, ok := getVar(vars, a); !ok && !objectAwaited(later, a.Var) && !sc.isPending(vars[a.Var]) {
 			return usage("%s: %s is required", specText(c.Name), specText(argLabel(a)))
 		}
 	}
 	for _, a := range c.Args {
 		if _, sent := vars[a.Var]; !sent && a.Field == "" && a.Kind == commandspec.ArgObject && a.Needed() {
-			give := specText(argLabel(a))
-			if commandspec.HasFieldFlags(c, a) {
-				give += " or its field flags"
+			if slices.ContainsFunc(later, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field != "" }) {
+				continue
 			}
-			return usage("%s: %s is required: give %s", specText(c.Name), specText(a.Name), give)
+			return usage("%s: %s is required: give %s", specText(c.Name), specText(a.Name), joinedTexts(sc.waysOfObject(c, a), " or "))
 		}
 	}
 	return nil
+}
+
+// objectAwaited reports whether the whole input object of variable name may
+// still come from its source.
+func objectAwaited(later []*commandspec.Arg, name string) bool {
+	return slices.ContainsFunc(later, func(a *commandspec.Arg) bool { return a.Var == name && a.Field == "" })
+}
+
+// waysOfObject are the ways to give input object whole: its own flag, those
+// of its fields, and those of the values that fill a field.
+func (sc *valueScope) waysOfObject(c *commandspec.Command, whole *commandspec.Arg) []specText {
+	ways, own := []specText{specText(argLabel(whole))}, false
+	var values []specText
+	for _, f := range c.Args {
+		if f.Var != whole.Var || f.Field == "" {
+			continue
+		}
+		own = own || f.Flag != "" && !f.HiddenFlag || f.Positional > 0
+		if flags := sc.flagsFor(f); f.Source != nil && flags != "" && !slices.Contains(values, flags) {
+			values = append(values, flags)
+		}
+	}
+	if own {
+		ways = append(ways, "its field flags")
+	}
+	return append(ways, values...)
 }
 
 // checkFieldsOfSentObjects is checkWalk of an input object whose

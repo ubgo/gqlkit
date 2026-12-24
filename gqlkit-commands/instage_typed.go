@@ -11,7 +11,7 @@ import (
 // c that the value fills takes a file or JSON: every reader of the run, a
 // lookup too, gets the text and not the name. open are the arguments nobody
 // gave; the generator refuses a value that fills a file and another kind.
-func (sc *valueScope) admitTypedValues(c *commandspec.Command, open []*commandspec.Arg) error {
+func (sc *valueScope) admitTypedValues(g *gathered, c *commandspec.Command, open []*commandspec.Arg) error {
 	for _, a := range c.Args {
 		if a.Source == nil || !a.File && !takesJSON(a) || !sc.typed(a.Source.Value) {
 			continue
@@ -23,6 +23,15 @@ func (sc *valueScope) admitTypedValues(c *commandspec.Command, open []*commandsp
 		rv, err := sc.valueOfFlag(sc.list.Values[name])
 		if err != nil {
 			return err
+		}
+		if own := slices.IndexFunc(filledBy(c, name), func(o *commandspec.Arg) bool { return sc.list.SharesFlag(o, name) }); own >= 0 && !a.PlainList() {
+			// The flag is an argument's own too, which has read it.
+			if x, ok := getVar(g.vars, filledBy(c, name)[own]); ok {
+				rv.v, rv.read = textOf(x), true
+				rv.words = []string{rv.v}
+				sc.cache.keepValue(name, rv)
+				continue
+			}
 		}
 		words := slices.Clone(rv.words)
 		if a.PlainList() {

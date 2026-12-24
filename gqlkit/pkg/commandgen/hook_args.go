@@ -55,6 +55,11 @@ func helperName(by string) string { return by[len("m."):] }
 // cannot both hold, naming both, and gives a filled secret its flag back.
 func (g *generator) settleArgs(c *commandspec.Command) error {
 	for _, a := range c.Args {
+		// Before a filled secret gets its flag back, which no hook named.
+		if name, setting := mappingFlag(a); name != "" && a.Flag != "" && g.byHook(a) && a.Flag != name {
+			return bothAsk(c, a, fmt.Sprintf("Flag names its flag --%s", a.Flag), fmt.Sprintf("%s names it --%s", setting, name), "keep one")
+		}
+		flagFromMapping(a)
 		f, filled := g.filled[a]
 		if filled && a.Source == nil && a.Flag == "" && f.flag != "" {
 			a.Flag = f.flag
@@ -73,9 +78,6 @@ func (g *generator) settleArgs(c *commandspec.Command) error {
 			if a.Flag == "" {
 				a.HiddenFlag = false // no flag is as hidden as one can be
 			}
-		}
-		if name, setting := mappingFlag(a); name != "" && !filled && g.byHook(a) && a.Flag != name {
-			return bothAsk(c, a, fmt.Sprintf("Flag names its flag --%s", a.Flag), fmt.Sprintf("%s names it --%s", setting, name), "keep one")
 		}
 	}
 	return nil

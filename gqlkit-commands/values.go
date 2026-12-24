@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -78,11 +79,11 @@ type resolvedValue struct {
 }
 
 // value resolves a named value: its flag, the app's Value, its default,
-// its fallback query. With required, a missing value is exit 2
+// its fallback query. A missing value is exit 2
 // naming what a person can give it with (lacksValue).
-func (sc *valueScope) value(name string, required bool) (resolvedValue, error) {
-	rv, tried, err := sc.findValue(name, required)
-	if err != nil || rv.set || !required {
+func (sc *valueScope) value(name string) (resolvedValue, error) {
+	rv, tried, err := sc.findValue(name, true)
+	if err != nil || rv.set {
 		return rv, err
 	}
 	if g, ok := sc.given[name]; ok {
@@ -114,8 +115,8 @@ func (sc *valueScope) findValue(name string, withFallback bool) (rv resolvedValu
 			return rv, nil, nil // another goroutine found it meanwhile
 		}
 	}
-	if f := commandspec.OrDefault(v.Flag, ""); f != "" && sc.flags.lookup(f) != nil {
-		tried = append(tried, "--"+specText(*v.Flag))
+	if sc.valueFlag(name) != "" {
+		tried = append(tried, "--"+specText(sc.valueFlag(name)))
 		if rv, err := sc.valueOfFlag(v); err != nil || rv.set {
 			if err == nil {
 				sc.cache.keepValue(name, rv)
@@ -202,6 +203,29 @@ func (sc *valueScope) appValue(name string) (rv resolvedValue, err error) {
 	}
 	sc.cache.keepValue(name, rv)
 	return rv, nil
+}
+
+// valueFlag is the flag that gives the value called name on the running
+// command, "" for none. An argument's own flag of the same name gives the
+// argument; where the value fills that argument it gives both (sharedFlag).
+func (inv *invocation) valueFlag(name string) string {
+	v, c := inv.list.Values[name], inv.flags.command
+	if v == nil {
+		return ""
+	}
+	flag := commandspec.OrDefault(v.Flag, "")
+	ownArg := func(a *commandspec.Arg) bool { return a.Flag == flag }
+	if flag == "" || inv.flags.lookup(flag) == nil || c != nil && !slices.Contains(c.Values, name) && slices.ContainsFunc(c.Args, ownArg) && !inv.sharedFlag(name) {
+		return ""
+	}
+	return flag
+}
+
+// sharedFlag reports whether the value's flag on the running command is that
+// of an argument it fills: typed, it gives the argument, and so the value.
+func (inv *invocation) sharedFlag(name string) bool {
+	c := inv.flags.command
+	return c != nil && !slices.Contains(c.Values, name) && slices.ContainsFunc(c.Args, func(a *commandspec.Arg) bool { return inv.list.SharesFlag(a, name) })
 }
 
 // valueOfFlag is a value given with its flag, which repeats where the value

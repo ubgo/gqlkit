@@ -114,8 +114,8 @@ func (inv *invocation) describeArg(c *commandspec.Command, a *commandspec.Arg, m
 	}
 	f.Set("arg", a.Name)
 	f.Set("type", strings.TrimSuffix(a.Type, "!"))
-	inv.describeKind(f, a)
-	inv.describeNeeds(f, a)
+	inv.describeKind(f, c, a)
+	inv.describeNeeds(f, c, a)
 	if len(a.Choices) > 0 && !a.Switch() {
 		f.Set("choices", a.Choices)
 	}
@@ -195,7 +195,7 @@ func (inv *invocation) describeDefaults(f *output.Object, c *commandspec.Command
 // needs, those of every call, and needsWhen, those of an optional object
 // with the object they go with; and requiredWhen, the optional object that
 // makes a field's own flag required.
-func (inv *invocation) describeNeeds(f *output.Object, a *commandspec.Arg) {
+func (inv *invocation) describeNeeds(f *output.Object, c *commandspec.Command, a *commandspec.Arg) {
 	var always []string
 	var when []commandspec.Need
 	for _, n := range commandspec.NeedsOf(inv.list, a) {
@@ -211,7 +211,7 @@ func (inv *invocation) describeNeeds(f *output.Object, a *commandspec.Arg) {
 	if when != nil {
 		f.Set("needsWhen", when)
 	}
-	if w := commandspec.RequiredWhen(inv.list, a); w != "" {
+	if w, needed, _ := commandspec.FlagNeeded(inv.list, c, a); needed && w != "" {
 		f.Set("requiredWhen", w)
 	}
 }
@@ -234,11 +234,16 @@ func (inv *invocation) describeSends(f *output.Object, c *commandspec.Command, a
 // describeKind sets a flag's kind and whether it is required. A secret's
 // --<flag>-stdin is a switch: the value (valueKind) comes on stdin, and a
 // terminal asks for it when the switch is left out.
-func (inv *invocation) describeKind(f *output.Object, a *commandspec.Arg) {
+func (inv *invocation) describeKind(f *output.Object, c *commandspec.Command, a *commandspec.Arg) {
+	when, needed, _ := commandspec.FlagNeeded(inv.list, c, a)
+	needed = needed && when == ""
 	if a.Secret {
 		f.Set("kind", commandspec.ArgBool)
 		f.Set("valueKind", a.Kind)
-		if commandspec.AlwaysNeeded(inv.list, a) {
+		switch {
+		case needed && a.Source != nil:
+			f.Set("required", true) // a run asks the app for it, never the terminal
+		case needed:
 			f.Set("requiredWithoutTerminal", true)
 		}
 		return
@@ -247,7 +252,7 @@ func (inv *invocation) describeKind(f *output.Object, a *commandspec.Arg) {
 	if a.List && !a.Switch() {
 		f.Set("list", true)
 	}
-	if commandspec.AlwaysNeeded(inv.list, a) {
+	if needed {
 		f.Set("required", true)
 	}
 }

@@ -55,16 +55,30 @@ func (d Default) text() string {
 // is never the server's default.
 func LeftOut(l *List, c *Command, a *Arg) []Default {
 	switch {
-	case a.Secret, a.Source != nil && l.alwaysFills(a):
-		return nil // a value or a lookup fills it on every run
+	case a.Secret, l.sourceGives(a, a.SendDefault):
+		return nil // a value or a lookup comes before the default
 	case a.Field != "" && !a.SendDefault && c != nil:
 		return l.fieldDefaults(c, a)
-	case a.Default == nil:
+	case ServerDefault(c, a) == nil:
 		return nil
 	case a.Kind == ArgObject && a.Field == "" && !a.SendDefault && c != nil && l.sent(c, a, ""):
 		return nil
 	}
-	return []Default{a.asFlag(a.Default)}
+	return []Default{a.asFlag(ServerDefault(c, a))}
+}
+
+// ServerDefault is the default a run without a whole argument uses: its
+// own, which the app sends or the schema has, unless c's document gives the
+// variable another one, as a document a hook wrote may. The document's
+// counts before the schema's, null too (nil: none is used).
+func ServerDefault(c *Command, a *Arg) any {
+	if c == nil || a.Field != "" || a.SendDefault || a.Default == nil {
+		return a.Default
+	}
+	if def, has := DocumentDefault(c.Document, a.Var); has {
+		return def
+	}
+	return a.Default
 }
 
 // ReplacedByFields reports whether a whole object's default is the server's
@@ -105,7 +119,7 @@ func (l *List) fieldDefaults(c *Command, a *Arg) []Default {
 	if i := slices.IndexFunc(c.Args, func(w *Arg) bool { return w.Var == a.Var && w.Field == "" }); i >= 0 {
 		whole = c.Args[i]
 	}
-	own, typ := whole.Default, whole.Type
+	own, typ := ServerDefault(c, whole), whole.Type
 	if own == nil || typ == "" {
 		// A hook took the default from the help, or the object's argument:
 		// the document still has both, and the server uses it.
@@ -264,8 +278,8 @@ func likeType(a *Arg, v any) any {
 }
 
 // variableOf is the type and the default of a document's variable, "" and
-// nil for none. A document without one is not parsed: every command of a
-// big list is asked at each run.
+// nil for none. A document without a default is not parsed: every command of
+// a big list is asked at each run.
 func variableOf(doc, name string) (typ string, def any) {
 	_, rest, found := strings.Cut(doc, "$"+name+":")
 	if !found {
@@ -282,16 +296,37 @@ func variableOf(doc, name string) (typ string, def any) {
 	if rest[end] != '=' {
 		return typ, nil
 	}
+	if vd := variable(doc, name); vd != nil {
+		return vd.Type.String(), PlainValue(vd.DefaultValue)
+	}
+	return typ, nil
+}
+
+// DocumentDefault is the default a document gives its variable name; has is
+// false where it gives none. null is one: the server then uses no other.
+func DocumentDefault(doc, name string) (def any, has bool) {
+	if !strings.Contains(doc, "=") {
+		return nil, false // as variableOf: most have none
+	}
+	vd := variable(doc, name)
+	if vd == nil || vd.DefaultValue == nil {
+		return nil, false
+	}
+	return PlainValue(vd.DefaultValue), true
+}
+
+// variable is a document's definition of the variable name, or nil.
+func variable(doc, name string) *ast.VariableDefinition {
 	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil {
-		return typ, nil
+		return nil
 	}
 	for _, op := range q.Operations {
 		if vd := op.VariableDefinitions.ForName(name); vd != nil {
-			return vd.Type.String(), PlainValue(vd.DefaultValue)
+			return vd
 		}
 	}
-	return typ, nil
+	return nil
 }
 
 // defaultNote is the defaults of an argument in its flag's notes: "default

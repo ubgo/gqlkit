@@ -256,17 +256,9 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 	return out
 }
 
-// runnerFlags says which translation flags a command has under another name
-// (one of its own flags has the plain name: the runner's clash rule), and
-// how to confirm and page it; m is the command's translation flags.
-func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
-	// here is the flag's name on this command, "" when it has none.
-	here := func(flag string) string {
-		if f, ok := m.Get(flag); ok {
-			return "--" + f.Name
-		}
-		return ""
-	}
+// renamedFlags names the translation flags that give way to a flag of the
+// command's own.
+func (p *llmsPage) renamedFlags(m FlagMount) {
 	var renamed []string
 	for _, f := range m.Flags {
 		if !f.OwnName {
@@ -281,6 +273,20 @@ func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
 	if len(renamed) > 0 {
 		p.w("%s.\n\n", strings.Join(renamed, "; "))
 	}
+}
+
+// runnerFlags says which translation flags a command has under another name
+// (one of its own flags has the plain name: the runner's clash rule), and
+// how to confirm and page it; m is the command's translation flags.
+func (p *llmsPage) runnerFlags(c *Command, m FlagMount) {
+	// here is the flag's name on this command, "" when it has none.
+	here := func(flag string) string {
+		if f, ok := m.Get(flag); ok {
+			return "--" + f.Name
+		}
+		return ""
+	}
+	p.renamedFlags(m)
 	asks, silent := "Asks before running", ""
 	if c.Confirm != nil && c.Confirm.Condition() != "" {
 		asks, silent = "May ask before running ("+conditionText(c.Confirm)+")", " When it does not ask, it runs at once."

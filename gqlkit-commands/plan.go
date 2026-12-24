@@ -97,11 +97,11 @@ func (sc *valueScope) fallbackInput(name string, f *commandspec.Fallback) (vars,
 	for v := range sc.list.Values {
 		picks[v] = nil // a value that is not set is null, not an unknown variable
 	}
-	needs := sc.documentNeeds(f.Query)
+	needs := sc.list.DocumentNeeds(f.Query)
 	for _, v := range sc.list.LookupReads(f.Query, f.Pick) {
 		find := sc.optionalValue
 		if slices.Contains(needs, v) {
-			find = func(name, _ string) (resolvedValue, error) { return sc.value(name, true) }
+			find = func(name, _ string) (resolvedValue, error) { return sc.value(name) }
 		}
 		rv, err := find(v, name)
 		if err != nil {
@@ -146,13 +146,13 @@ func (sc *valueScope) readsOf(a *commandspec.Arg, app bool) (map[string]bool, er
 				continue
 			}
 			done[name] = true
-			if err := walk(sc.list.FallbackReads(name), sc.documentNeeds(sc.list.Values[name].Fallback.Query), name); err != nil {
+			if err := walk(sc.list.FallbackReads(name), sc.list.DocumentNeeds(sc.list.Values[name].Fallback.Query), name); err != nil {
 				return err
 			}
 		}
 		return nil
 	}
-	return read, walk(sc.list.SourceReads(a), sc.sourceValues(a), "")
+	return read, walk(sc.list.SourceReads(a), sc.list.SourceValues(a), "")
 }
 
 // valuesRead are the values that filled an argument or that looking up those
@@ -180,10 +180,11 @@ func (sc *valueScope) valuesRead(g *gathered, open []*commandspec.Arg, app bool)
 }
 
 // typedUnread is a value that a's source may read, whose flag the person
-// typed and that is not in read, "" when there is none.
+// typed and that is not in read, "" when there is none. A flag that is an
+// argument's own too gave that argument.
 func (sc *valueScope) typedUnread(a *commandspec.Arg, read map[string]bool) string {
 	for _, name := range sc.list.ValuesBehind(sc.list.SourceReads(a)...) {
-		if !read[name] && sc.typed(name) {
+		if !read[name] && sc.typed(name) && !sc.sharedFlag(name) {
 			return name
 		}
 	}
@@ -240,7 +241,7 @@ func (sc *valueScope) refuseUnused(g *gathered, c *commandspec.Command) error {
 		}
 		for _, lacked := range c.Values {
 			if none, _ := kept(sc.cache, sc.cache.lacked, lacked); none {
-				if _, err := sc.value(lacked, true); err != nil {
+				if _, err := sc.value(lacked); err != nil {
 					return err // says what is not set, and what gives it
 				}
 			}
@@ -280,7 +281,7 @@ func (sc *valueScope) needless(g *gathered, c *commandspec.Command, name string,
 			}
 			if missing, err := of.valueLacks(v, false, map[string]bool{}); err != nil || missing != "" {
 				if err == nil {
-					_, err = of.value(missing, true) // says what is not set, and what gives it
+					_, err = of.value(missing) // says what is not set, and what gives it
 				}
 				return sc.orItself(g, c, a, err)
 			}

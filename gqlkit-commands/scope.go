@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -77,19 +76,8 @@ func (g *gathered) givesValue(a *commandspec.Arg) (name string, rv resolvedValue
 	if x == nil {
 		return a.Source.Value, rv, true
 	}
-	rv.set, rv.source, rv.v = true, ValueFromFlag, sourceText(a, x)
+	rv.set, rv.source, rv.v = true, ValueFromFlag, textOf(x)
 	return a.Source.Value, rv, true
-}
-
-// sourceText is the text of the value that would fill argument a with x.
-func sourceText(a *commandspec.Arg, x any) string {
-	switch b, isBool := x.(bool); {
-	case a.Bool != nil:
-		return strconv.FormatBool(textOf(x) == a.Bool.True)
-	case a.Invert != nil && isBool:
-		return strconv.FormatBool(!b)
-	}
-	return textOf(x)
 }
 
 // filledBy are the command's arguments a value fills.
@@ -159,7 +147,7 @@ func (g *gathered) lookedUpAnew(inv *invocation, c *commandspec.Command, a *comm
 			}
 			_, now, given := g.givesValue(o)
 			was, _ := getVar(g.base.vars, o)
-			if given && (!now.set || was == nil || sourceText(o, was) != now.v) {
+			if given && (!now.set || was == nil || textOf(was) != now.v) {
 				return true
 			}
 		}
@@ -181,8 +169,8 @@ func dropField(x any, path []string) {
 
 // typed reports whether the person typed a value's flag.
 func (inv *invocation) typed(name string) bool {
-	v := inv.list.Values[name]
-	return v != nil && commandspec.OrDefault(v.Flag, "") != "" && inv.flags.Changed(*v.Flag)
+	flag := inv.valueFlag(name)
+	return flag != "" && inv.flags.Changed(flag)
 }
 
 // forArg is the scope argument a is filled in: a value fills it from its own
@@ -310,8 +298,8 @@ func (sc *valueScope) differs(g *gathered, o *commandspec.Arg, one resolvedValue
 
 func (sc *valueScope) splitError(g *gathered, a, o *commandspec.Arg, name string, one resolvedValue) error {
 	say := "give " + specText(a.Name) + " itself"
-	if v := sc.list.Values[name]; g.fs.cc != nil && commandspec.OrDefault(v.Flag, "") != "" && sc.flags.lookup(*v.Flag) != nil {
-		say = "say which with --" + specText(*v.Flag)
+	if g.fs.cc != nil && sc.valueFlag(name) != "" {
+		say = "say which with --" + specText(sc.valueFlag(name))
 	}
 	other := specText(o.Name)
 	if _, rv, ok := g.givesValue(o); ok {
