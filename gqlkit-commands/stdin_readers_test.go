@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -62,9 +63,7 @@ func TestTwoStdinReadersRefusedBeforeReading(t *testing.T) {
 			for _, in := range stdins {
 				r := e.run(in, args...)
 				el := r.errLine(t)
-				if r.code != commandspec.ExitUsage || !strings.Contains(el.Message, "both read stdin") || len(e.fake.requests()) != 0 {
-					t.Errorf("%q with stdin %q: exit %d sent %d: %s", args, in, r.code, len(e.fake.requests()), r.stderr)
-				}
+				refusedUnsent(t, e, r, "both read stdin", fmt.Sprintf("%q with stdin %q", args, in))
 				if strings.Contains(r.stderr, "hunter2") || strings.Contains(r.stderr, "'h'") || strings.Contains(r.stderr, "alice") {
 					t.Errorf("%q: stdin shows in the error: %s", args, r.stderr)
 				}
@@ -134,9 +133,7 @@ type Mutation { files(v: [String!]!, note: String): Boolean  objects(v: [I!]!, n
 				}
 				for _, args := range refused {
 					r := e.run(`{"n":1}`, args...)
-					if r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, "stdin") || len(e.fake.requests()) > 0 {
-						t.Errorf("comma %s, %q: exit %d, %d sent: %s", comma, args, r.code, len(e.fake.requests()), r.stderr)
-					}
+					refusedUnsent(t, e, r, "stdin", fmt.Sprintf("comma %s, %q", comma, args))
 				}
 				if r := e.run(`{"n":1}`, give("-")...); r.code != 0 || len(e.fake.requests()) != 1 {
 					t.Errorf("comma %s, %q: exit %d: %s", comma, give("-"), r.code, r.stderr)
@@ -170,5 +167,14 @@ func TestJSONErrorsNeverQuoteTheValue(t *testing.T) {
 		if strings.Contains(r.stderr, "hunter2") || strings.Contains(r.stderr, "'h'") || strings.Contains(r.stderr, "alice") || strings.Contains(r.stderr, "invalid character") {
 			t.Errorf("%q: the error quotes the value: %s", c.args, r.stderr)
 		}
+	}
+}
+
+// refusedUnsent fails unless r is a usage error saying want and nothing
+// was sent.
+func refusedUnsent(t *testing.T, e *env, r result, want, what string) {
+	t.Helper()
+	if n := len(e.fake.requests()); r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, want) || n != 0 {
+		t.Errorf("%s: exit %d, %d sent: %s", what, r.code, n, r.stderr)
 	}
 }
