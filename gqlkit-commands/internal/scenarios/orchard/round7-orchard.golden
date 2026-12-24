@@ -933,12 +933,12 @@ $ orchard
 ## ok: a second page that fails
 $ orchard sensor list --all --select id
 + (server mode on=sensors,page=2,error)
-  exit 77
+  exit 11
   | {"id":"s1"}
   | {"id":"s2"}
   | {"id":"s3"}
   stderr:
-  | {"code":"frost.deep","message":"no such luck","exit":77}
+  | {"code":"frost.deep","message":"no such luck (the list is a part: the run ended after 3 items)","exit":11}
   request 1 variables: null
   request 2 variables: {"limit":3,"offset":0,"orchardId":"o_main"}
   request 3 variables: {"limit":3,"offset":3,"orchardId":"o_main"}
@@ -967,12 +967,12 @@ $ orchard sensor list --all --select id
   request 2 variables: {"limit":3,"offset":0,"orchardId":"o_main"}
   request 3 variables: {"limit":3,"offset":3,"orchardId":"o_main"}
 + (server mode on=sensors,page=2,null)
-  exit 1
+  exit 11
   | {"id":"s1"}
   | {"id":"s2"}
   | {"id":"s3"}
   stderr:
-  | {"code":"api_error","message":"the answer is not what was asked for: data is null, and must not be","exit":1}
+  | {"code":"api_error","message":"the answer is not what was asked for: data is null, and must not be (the list is a part: the run ended after 3 items)","exit":11}
   request 1 variables: null
   request 2 variables: {"limit":3,"offset":0,"orchardId":"o_main"}
   request 3 variables: {"limit":3,"offset":3,"orchardId":"o_main"}
@@ -1015,9 +1015,8 @@ server answers: {"data":{"trees":{"edges":[{"cursor":"c1","node":{"id":"t1"}}],"
 exit: 11
 stdout:
   | {"id":"t1"}
-  | {"id":"t1"}
 stderr:
-  | {"code":"paging_loop","message":"the server gave a next cursor it had already given; stopped after 2 items instead of reading the same pages again","exit":11}
+  | {"code":"paging_loop","message":"the server sent the same page again; stopped after 1 items","exit":11}
 request 1: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id } } pageInfo { hasNextPage endCursor } totalCount } }
   variables: {"first":3,"orchardId":"o"}
 request 2: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id } } pageInfo { hasNextPage endCursor } totalCount } }

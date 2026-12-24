@@ -17,12 +17,14 @@ Scalars: map[string]string{"DateTime": commandspec.ArgTime, "Date": commandspec.
 
 | Typed | On an `ArgTime` | On an `ArgDate` |
 |---|---|---|
-| `2026-01-31T12:00:00+02:00` | sent as typed | that day |
+| `2026-01-31T12:00:00+02:00` | sent as typed | the day it names, `2026-01-31` |
 | `2026-01-31` | the start of that day, UTC | that day |
 | `7d`, `-7d` | a week ago | the day a week ago |
-| `+2h`, `+7d` | in two hours, in a week | that day |
+| `+2h`, `+7d` | in two hours, in a week | the day it is then |
 
 An age counts back, since most time arguments are filters (`--since 7d`). The units are `s`, `m`, `h`, `d` and `w`, and `1h30m` works.
+
+An age on an `ArgDate` counts in the zone of the machine (of `Options.Now`): `0d` typed in New York at 22:30 is today there, though the date in UTC is tomorrow's. `1d` is the day before in the calendar, also when the clocks change.
 
 ## Ages are for people
 

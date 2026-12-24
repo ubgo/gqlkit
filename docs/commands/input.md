@@ -26,11 +26,13 @@ $ acme todo list --offset 1.5
 | Text | Sent as it is. It must be UTF-8. |
 | Enum | The value in any case, unless two values differ in case alone. |
 | Time | `2026-01-31T12:00:00Z`, a day (its start in UTC), or an age in `s`, `m`, `h`, `d` or `w`: `7d` is a week ago, `+2h` in two hours. |
-| Date | A day, a full time (its day is sent), or an age. |
+| Date | A day, a full time (the day it names is sent), or an age, counted in the zone of the machine. |
 | File | A path, or `-` for stdin. |
 | JSON | The JSON itself, `@path`, or `-` for stdin. A key given twice is refused. On stdin a first character that starts no JSON is refused at once, without waiting for the end. |
 
 Two arguments cannot both read stdin.
+
+A flag is no value of the flag before it: with `NAME` unset, `--name $NAME --dry-run` is exit 2. Write `--name=--dry-run` to mean it. After `=` and after `--` everything is taken as it is.
 
 ## Input objects
 

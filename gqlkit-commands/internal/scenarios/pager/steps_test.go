@@ -78,9 +78,9 @@ func pagerRuns() []h.Step {
 		h.Ln("ok: pages counted from 0", "zero").Exits(0).Each(h.V("").Sends("null"), h.V("--all --jq length").Sends(pages(`{"no":%d,"size":2}`, 0, 1, 2)...).Prints("6\n"), h.V("--no 1 --all --size 2 --jq length").Prints("4\n"), h.V("--size 4 --all --jq length").Sends(pages(`{"no":%d,"size":4}`, 0, 1)...).Prints("6\n")),
 		h.Ln("ok: every row once", "").Mode("n=11").Exits(0).Each(h.V("relay --all --jq length").Prints("11\n"), h.V("edge --all --jq '[.[].n] | add'").Prints("66\n")),
 		h.Ln("ok: more than a run collects", "relay").Mode("n=20").Each(h.V("--all --jq length").Exits(11).Prints("12\n").Says("paging_capped"), h.V("--limit 15 --jq length").Exits(0).Prints("15\n"), h.V("--limit 0").Exits(2).Sends()),
-		h.Ln("ok: a cursor that repeats", "cur-in --all --json --select id").Answer(cur(`"7"`)).Exits(11).Prints(row + row).Says("paging_loop"),
+		h.Ln("ok: a cursor that repeats", "cur-in --all --json --select id").Answer(cur(`"7"`)).Exits(11).Prints(row).Says("paging_loop"),
 		h.Ln("ok: a page that is not there", "cur-in --all --json --select id").Answer(cur(`"7"`), `{"data":{"curIn":null}}`).Exits(11).Prints(row).Says("paging_cut"),
-		h.Ln("ok: an error on the second page", "cur-in --all --json --select id").Answer(cur(`"7"`), `{"errors":[{"message":"tired"}]}`).Exits(1).Prints(row).Says("tired"),
+		h.Ln("ok: an error on the second page", "cur-in --all --json --select id").Answer(cur(`"7"`), `{"errors":[{"message":"tired"}]}`).Exits(11).Prints(row).Says("tired", "a part"),
 		h.Ln("ok: rows of null", "cur-in --all --jq length").Answer(`{"data":{"curIn":{"rows":null,"next":null}}}`).Exits(0).Prints("0\n"),
 		h.Ln("ok: describe tells the paging", "describe --json edge").Exits(0).Shows(`"items":"edges.node"`),
 	}

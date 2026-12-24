@@ -34,6 +34,11 @@ Why: the runner read a command list at run time and settled there what its setti
 - The runner's flags stand after the command's words, as before: `acme --json todo list` is exit 2.
 - `describe --json` has another shape: `describe --json COMMAND` gives a list of one under `commands` and not `command`, `exitCodes` is a list of `{exit, name, codes}`, the runner's flags are `runnerFlags`, words are objects, and `values`, `custom` and a flag's `except` are gone. [Every key](../docs/commands/upgrading.md#what-people-and-scripts-notice).
 
+- A later page of a list that fails is exit 11 with its own code and reason, not that failure's exit code, and every format prints what came.
+- A page equal to the one before is exit 11, `paging_loop`, unless two of its rows are equal. A null `hasNextPage` or object of a cursor, a total that becomes null, and an end mark that is missing are exit 11, `paging_cut`; it was the end of the list, exit 0.
+- A flag typed where a flag wants its value (`--name --dry-run`) is exit 2, for the root flags of the hook too. `--name=--dry-run` means it.
+- A null in a template prints as empty text, with a note on stderr, and no longer as `<no value>`.
+
 What the types cannot catch: every `ID` is one Go type; a handler that reads a flag and ignores it.
 
 [Move from v0.1.2](../docs/commands/upgrading.md) has every step, before and after.
@@ -55,6 +60,9 @@ Why: a program that reads a command line needs to know what it takes, what it se
 
 ### Fixed
 
+- An age on a day (`0d`, `7d`) counts in the zone of the app's clock and by the calendar. It counted in UTC, so `0d` was tomorrow in New York in the evening.
+- A lookup that failed with an HTTP status and gave data all the same ends with the exit code of the status, not with 1.
+- A second `next()` in a wrapper gives the error of the first when that failed. It said that `next` was called twice, and the reason was lost.
 - An error of the server that quotes a big secret whole is printed at once. Hiding it took the square of its length: 1 MB was not done after two minutes.
 - `api graphql` tells a public field from a secret one of the same name by its type, as `--select` does; a note's `value` was masked beside a variable's. It is safe since the generator wants a word about every such field ([changelog](../gqlkit/CHANGELOG.md)).
 - The shell offers the choices of a word (`user roles ada <Tab>`), as it does those of its flag, and `describe <Tab>` the names of commands and groups, one word at a time. `CompleteWords` is what the generated code calls.

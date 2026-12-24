@@ -791,11 +791,36 @@ $ depot widget get w1
   request 1 variables: null
   request 2 variables: {"id":"w1","workspaceId":"ws1"}
 
-## a code on a list's second page
+## a list's second page that fails
 $ depot widget list --all --select id
 server mode: raw@3 503 busy
-exit: 8
-stdout:
++ --jq length
+  exit 11
+  | 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the list is a part: the run ended after 8 items)","exit":11}
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
+  request 3 variables: {"list":{"limit":4,"offset":4},"workspaceId":"ws1"}
+  request 4 variables: {"list":{"limit":4,"offset":8},"workspaceId":"ws1"}
++ -o table --no-headers
+  exit 11
+  | w1
+  | w2
+  | w3
+  | w4
+  | w5
+  | w6
+  | w7
+  | w8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the list is a part: the run ended after 8 items)","exit":11}
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
+  request 3 variables: {"list":{"limit":4,"offset":4},"workspaceId":"ws1"}
+  request 4 variables: {"list":{"limit":4,"offset":8},"workspaceId":"ws1"}
++ 
+  exit 11
   | {"id":"w1"}
   | {"id":"w2"}
   | {"id":"w3"}
@@ -804,16 +829,12 @@ stdout:
   | {"id":"w6"}
   | {"id":"w7"}
   | {"id":"w8"}
-stderr:
-  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
-request 1: query { workspaces { id name } }
-  variables: null
-request 2: query($workspaceId: ID!, $list: ListInput, $filter: WidgetFilter) { widgets(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id } page { total } } }
-  variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
-request 3: query($workspaceId: ID!, $list: ListInput, $filter: WidgetFilter) { widgets(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id } page { total } } }
-  variables: {"list":{"limit":4,"offset":4},"workspaceId":"ws1"}
-request 4: query($workspaceId: ID!, $list: ListInput, $filter: WidgetFilter) { widgets(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id } page { total } } }
-  variables: {"list":{"limit":4,"offset":8},"workspaceId":"ws1"}
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the list is a part: the run ended after 8 items)","exit":11}
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
+  request 3 variables: {"list":{"limit":4,"offset":4},"workspaceId":"ws1"}
+  request 4 variables: {"list":{"limit":4,"offset":8},"workspaceId":"ws1"}
 
 ## a wrapper with an exit of its own
 $ depot whoami

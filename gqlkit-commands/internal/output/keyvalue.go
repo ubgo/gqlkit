@@ -59,8 +59,8 @@ func writeKeyValue(w io.Writer, data any, f Format, o Options) error {
 			return err
 		}
 	}
-	if nulls > 0 && !oneEach && o.Note != nil {
-		o.Note(fmt.Sprintf("%d value(s) are null, written as empty text", nulls))
+	if !oneEach {
+		o.noteNulls(nulls)
 	}
 	for _, p := range pairs {
 		if _, err := io.WriteString(w, p.line(f.Style)); err != nil {
@@ -68,6 +68,13 @@ func writeKeyValue(w io.Writer, data any, f Format, o Options) error {
 		}
 	}
 	return nil
+}
+
+// noteNulls says that a format wrote nulls as empty text.
+func (o Options) noteNulls(n int) {
+	if n > 0 && o.Note != nil {
+		o.Note(fmt.Sprintf("%d value(s) are null, written as empty text", n))
+	}
 }
 
 func readPair(row any, f Format, o Options) (pair, error) {

@@ -17,7 +17,16 @@ type (
 	whole   int64
 	decimal float64
 	digits  struct{ json.Number }
+	// null prints as empty text. It is an empty list, which {{if}} takes for
+	// false and {{range}} for nothing; behind its end it counts how often it is
+	// printed.
+	null []*int
 )
+
+func (n null) Format(s fmt.State, _ rune) {
+	*n[:1][0]++
+	_, _ = fmt.Fprintf(s, fmt.FormatString(s, 's'), "")
+}
 
 func (n whole) String() string   { return strconv.FormatInt(int64(n), 10) }
 func (n decimal) String() string { return strconv.FormatFloat(float64(n), 'f', -1, 64) }
@@ -43,9 +52,15 @@ func format(s fmt.State, verb rune, text string) {
 	_, _ = fmt.Fprintf(s, as, text)
 }
 
-// forTemplate is a plain value with its numbers as a template takes them.
-func forTemplate(v any) any {
-	return plain(v, func(n json.Number) any {
+// forTemplate is a plain value with its numbers and nulls as a template takes
+// them. nulls counts those printed.
+func forTemplate(v any, nulls *int) any {
+	empty := null([]*int{nulls}[:0])
+	return plain(v, func(x any) any {
+		n, is := x.(json.Number)
+		if !is {
+			return empty
+		}
 		if i, err := strconv.ParseInt(n.String(), 10, 64); err == nil {
 			return whole(i)
 		}
@@ -80,6 +95,12 @@ func equal(a, b any) bool {
 	x, y := rational(a), rational(b)
 	if x != nil && y != nil {
 		return x.Cmp(y) == 0
+	}
+	if _, is := a.(null); is {
+		a = nil
+	}
+	if _, is := b.(null); is {
+		b = nil
 	}
 	switch a.(type) {
 	case nil, string, bool:
