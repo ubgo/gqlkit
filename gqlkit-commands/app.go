@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -25,6 +27,8 @@ type App struct {
 	// own are the generated commands, describe and api.
 	own []*cobra.Command
 	run *run
+	// program says that the command runs a program of the person's.
+	program atomic.Bool
 }
 
 // New starts an app; the generated Mount calls it.
@@ -154,9 +158,14 @@ func (a *App) Run(cmd *cobra.Command, run func(c *Ctx, words []string) error) {
 	}
 }
 
-// Execute runs the program with args and returns its exit code, for End.
+// Execute runs the program with args and returns its exit code, for End. An App
+// runs once: its flags keep what was typed, a --yes too, so a second call is
+// refused. Mount a new root command for each.
 func (a *App) Execute(args []string) int {
-	ctx, done := interruptible()
+	if a.run != nil {
+		return newRun(context.Background(), a, args).finish(internal("this App has run, and its flags still hold what was typed; mount a new one for each Execute"))
+	}
+	ctx, done := interruptible(func() bool { return a.program.Load() && childRuns() })
 	defer done()
 	defer catchSigpipe()()
 	a.run = newRun(ctx, a, args)

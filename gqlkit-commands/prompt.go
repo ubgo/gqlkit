@@ -40,8 +40,10 @@ func (r *run) unasked() string {
 
 // Confirm asks a yes-or-no question. --yes answers it; without that and
 // without a terminal it is exit 10. A dry run asks nothing and says that the
-// command would.
-func (c *Ctx) Confirm(question string) error {
+// command would. Without a yes no change can be sent any more, also where the
+// error is dropped; a later question that is answered with yes allows it.
+func (c *Ctx) Confirm(question string) (err error) {
+	defer func() { c.run.declined.Store(&err) }()
 	if c.DryRun() {
 		c.run.planning.Lock()
 		defer c.run.planning.Unlock()
@@ -133,7 +135,8 @@ func (r *run) await(read func() (string, error)) (string, error) {
 
 // ReadSecret reads a secret from stdin when fromStdin is true (the value of a
 // flag like --key-stdin), else from a prompt that shows nothing typed.
-func (c *Ctx) ReadSecret(prompt string, fromStdin bool) (Secret, error) {
+func (c *Ctx) ReadSecret(prompt string, fromStdin bool) (s Secret, err error) {
+	defer func() { s.failed = err }()
 	if fromStdin {
 		return c.run.stdinSecret("the secret")
 	}

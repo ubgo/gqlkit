@@ -174,6 +174,13 @@ func (c combo) trials(app, name string) []trial {
 	function := fillName(c.kind, c.place)
 	var out []trial
 	for _, end := range c.ends() {
+		gives := c.kind.filled
+		switch end {
+		case allowed:
+			gives = c.kind.fixed
+		case impossible:
+			gives = c.kind.impossible()
+		}
 		var given []source
 		each(s&sources, func(how setting) {
 			one := source{path: path, how: how, open: s.has(byDefault | sameDefault | flagName)}
@@ -183,7 +190,8 @@ func (c combo) trials(app, name string) []trial {
 			case sameDefault:
 				one.value = value(c.kind.schema)
 			default:
-				one.fill(c.kind.filled, end)
+				one.fill(gives, end)
+				one.wrong = end == "" && s.has(choices) || end == impossible
 				if end == "nil" && c.kind.name == "lr" {
 					// No list for a required one: Go's nil list is also an empty
 					// list, so either that is sent or the run is refused.
@@ -196,9 +204,9 @@ func (c combo) trials(app, name string) []trial {
 			hook: c.String(), group: (s & (sources | flagName | positional)).String() + " | " + c.place.name,
 			functions: map[string]string{path: function},
 			app:       app, command: name, asks: s.has(ask), question: c.question, sources: given, required: required,
-			secret: s.has(secret), values: map[string]json.RawMessage{function: json.RawMessage(c.kind.filled)},
+			secret: s.has(secret), values: map[string]json.RawMessage{function: json.RawMessage(gives)},
 		}
-		if end != "" {
+		if end != "" && end != allowed && end != impossible {
 			tr.ends = map[string]string{function: end}
 		}
 		for _, tr.in = range c.inputs(long || s.size() < 2 && !raced || s.size() < 3 && c.typical()) {
@@ -208,10 +216,17 @@ func (c combo) trials(app, name string) []trial {
 	return out
 }
 
+// allowed is the end of a function that gives one of the choices; without it the
+// value is none of them. impossible is one that gives a value its type has not.
+const (
+	allowed    = "allowed"
+	impossible = "impossible"
+)
+
 // fill sets what a function of the app gives with one of its ends.
 func (s *source) fill(gives, end string) {
 	switch end {
-	case "":
+	case "", allowed, impossible:
 		s.value = value(gives)
 	case "lookup":
 		s.value = "$lookup:" + s.path
@@ -226,6 +241,12 @@ func (c combo) ends() []string {
 		return []string{""}
 	}
 	ends := []string{"", "notset", "lookup"}
+	if c.settings.has(choices) {
+		ends = append(ends, allowed)
+	}
+	if c.kind.impossible() != "" {
+		ends = append(ends, impossible)
+	}
 	// The empty value of these types is no value.
 	if slices.Contains([]string{"s", "sr", "sd", "id", "l", "lr", "le", "j", "p"}, c.kind.name) {
 		ends = append(ends, "nil")

@@ -39,7 +39,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 ```
 <!-- /ds:block hash=bb736b -->
 
-`main` runs one command line and ends with its exit code: `commands.End(newApp(...).Execute(os.Args[1:]))`. Use `End` and not `os.Exit`: after Ctrl-C it ends the program by the signal, so a shell loop around it stops too. SIGTERM and SIGHUP end a run the same way, with exit 143 and 129; each ends `c.Context`, so give that to what your Go waits for.
+`main` runs one command line and ends with its exit code: `commands.End(newApp(...).Execute(os.Args[1:]))`. Use `End` and not `os.Exit`: after Ctrl-C it ends the program by the signal, so a shell loop around it stops too. SIGTERM and SIGHUP end a run the same way, with exit 143 and 129; each ends `c.Context`, so give that to what your Go waits for. An app runs once: mount one for each `Execute`.
 
 The app's functions are fields of one generated struct. Methods work, so they can share what the app knows:
 
@@ -212,9 +212,9 @@ The input has a field for every word and flag; `Passthrough` is what stood after
 | `commands.Do(c, cmdlist.TodoListOp, cmdlist.TodoListVars{...})` | Sends a request and gives its typed answer. |
 | `commands.Lookup(c, cmdlist.ViewerOp, cmdlist.ViewerVars{})` | The same for a query that finds a value: sent once per run. |
 
-Every generated command has its operation (`TodoListOp`), and `m.Document` in a hook declares others. A document in a string is not possible: a misspelt field would be found by your users.
+Every generated command has its operation (`TodoListOp`), and `m.Document` in a hook declares others. A document in a string is not possible.
 
-`Do` sends one request. A list that comes in pages is a loop of your own, as in acme's `todo stats`:
+`Do` sends one request. Pages are a loop of your own, as in acme's `todo stats`:
 
 <!-- ds:block id=acme-todostats-3nq8vx5r -->
 **todoStats** · [`examples/commands/acme/main.go:92-117`](../../examples/commands/acme/main.go#L92-L117)
@@ -249,7 +249,7 @@ func todoStats(c *commands.Ctx, in cmdlist.TodoStatsInput) error {
 ```
 <!-- /ds:block hash=48885b -->
 
-- Return the error of `Do` as it is. It has the exit code already, and an answer with data and errors is an error too (exit 11), with the data beside it.
+- Return the error of `Do` as it is. It has the exit code already, and an answer with data and errors is an error too (exit 11), with the data beside it. A dropped error of a change or of `next` still ends the run, unless you looked at it with `errors.As` ("not found is fine") or a later one succeeded ("create, else update").
 - On `--dry-run` `Do` prints the request and returns `commands.ErrDryRun`; returned, that is exit 0. A handler that wants to show later requests too checks for it with `errors.Is` and goes on.
 - An answer that lacks a field the schema says is there is an error, not an empty value. Under `--select` that holds for the fields the paging reads.
 
@@ -281,6 +281,8 @@ func (a *app) rotateKey(c *commands.Ctx, in cmdlist.WidgetRotateKeyInput) error 
 <!-- /ds:block hash=741a30 -->
 
 `c.Confirm` is answered by `--yes`; without that and without a terminal it is exit 10. Declare the command with `Asks: true`, which gives it the flag. `c.ReadSecret(prompt, fromStdin)` reads from stdin, or asks on a terminal without showing what is typed.
+
+After a question without a yes no change is sent, whatever it was about, until a later one gets its yes. A secret that could not be read cannot be sent.
 
 ## Secrets in Go
 
@@ -330,7 +332,7 @@ func (a *app) exec(c *commands.Ctx, in cmdlist.ExecInput) error {
 ```
 <!-- /ds:block hash=4e0a5d -->
 
-`PassExit` ends your program with the exit code of the other one, silently.
+`PassExit` ends your program with the exit code of the other one, silently. With `Passthrough` the streams of `c` are the real ones, so it has the terminal. Ctrl-C is its own too: yours waits for it.
 
 ## Fail with an exit code
 
@@ -414,11 +416,11 @@ func (s *session) run(c call) (string, int) {
 ```
 <!-- /ds:block hash=a58980 -->
 
-`tryit.Screen` is one writer with a lock: use that, or a buffer each, since a program your command starts writes to both streams at once. Point the Sender at an `httptest` server and check the requests that arrive. One more test keeps the generated files fresh: [`gen/main_test.go`](../../examples/commands/start/gen/main_test.go) of the start example, to copy.
+`tryit.Screen` is one writer with a lock: use that, or a buffer each, since a program your command starts writes to both streams at once. Point the Sender at an `httptest` server and check the requests. One more test keeps the generated files fresh: [`gen/main_test.go`](../../examples/commands/start/gen/main_test.go) of the start example, to copy.
 
 ## What the types do not catch
 
-- **A handler that reads a flag and then ignores it.** The library cannot see that. Refuse combinations that make no sense with `commands.Exit(commands.ExitUsage, ...)`.
+- **A handler that reads a flag and then ignores it.** The library cannot see that. Refuse senseless combinations with `commands.Exit(commands.ExitUsage, ...)`.
 - **One ID for another.** Every `ID` is a `commands.ID`; [a scalar such as `ProjectID`](fills.md#what-the-types-do-not-catch) is caught.
 - **A root flag nobody declared** in `m.RootFlags`: a command that ignores it says nothing.
 - **What `Reveal` gives** is an ordinary string from then on.

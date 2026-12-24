@@ -22,6 +22,12 @@ type run struct {
 	change atomic.Int32
 	// holes is the error an answer came with, so a row of it may be null.
 	holes atomic.Pointer[Error]
+	// declined is what the last question gave, nil for a yes.
+	declined atomic.Pointer[error]
+	// missed is why a lookup of the running fill failed.
+	missed atomic.Pointer[error]
+	// lastChange is what failed in the app's Go and was not made up for.
+	lastChange atomic.Pointer[failedChange]
 
 	// asking keeps one question, and one reader of stdin, at a time.
 	asking  sync.Mutex

@@ -52,8 +52,9 @@ type Seen struct {
 // App runs one command line with the commands of one generated package.
 type App func(Run) Seen
 
-// Of is the app of a generated package, whose Code type is its own.
-func Of[C any](set commands.Settings, list map[string]func(*commands.App, C) *cobra.Command) App {
+// Of is the app of a generated package, whose Code type is its own; own sets
+// the functions the app wrote itself.
+func Of[C any](set commands.Settings, list map[string]func(*commands.App, C) *cobra.Command, own func(*C)) App {
 	return func(r Run) (seen Seen) {
 		defer func() {
 			if p := recover(); p != nil {
@@ -63,6 +64,7 @@ func Of[C any](set commands.Settings, list map[string]func(*commands.App, C) *co
 		var out, errs bytes.Buffer
 		root := &cobra.Command{Use: "acme"}
 		var code C
+		own(&code)
 		wire(reflect.ValueOf(&code).Elem(), r, &seen)
 		app, err := commands.New(root, set, commands.Options{
 			Stdin: strings.NewReader(r.Stdin), Stdout: &out, Stderr: &errs, Terminal: &commands.Terminal{},
@@ -108,11 +110,17 @@ func answer(r Run, n int, q commands.Request) (*commands.Response, error) {
 // wire gives every function of a Code struct a body.
 func wire(code reflect.Value, r Run, seen *Seen) {
 	for i := range code.NumField() {
+		if !code.Field(i).IsNil() {
+			continue // the app's own
+		}
 		name, typ := code.Type().Field(i).Name, code.Field(i).Type()
 		code.Field(i).Set(reflect.MakeFunc(typ, func(in []reflect.Value) []reflect.Value {
 			seen.Called = append(seen.Called, name)
 			if w, ok := in[0].Interface().(io.Writer); ok { // a format
-				_, err := fmt.Fprintf(w, "%v\n", in[1])
+				body, err := json.Marshal(in[1].Interface())
+				if err == nil {
+					_, err = fmt.Fprintf(w, "%v\n%s\n", in[1], body)
+				}
 				return []reflect.Value{fault(err)}
 			}
 			v := reflect.New(typ.Out(0))

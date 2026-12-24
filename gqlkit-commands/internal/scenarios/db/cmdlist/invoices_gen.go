@@ -83,7 +83,7 @@ func invoicesDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if !tenantFlag.Given() {
-			if vars.TenantID, err = commands.Fill(c, "tenant_id", code.TenantID); err != nil {
+			if vars.TenantID, err = commands.Fill(c, "tenant_id", code.TenantID, commands.CheckInt); err != nil {
 				return err
 			}
 		}
@@ -237,7 +237,7 @@ func invoicesGetCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.Number = numberValue
 		if !tenantFlag.Given() {
-			if vars.TenantID, err = commands.Fill(c, "tenant_id", code.TenantID); err != nil {
+			if vars.TenantID, err = commands.Fill(c, "tenant_id", code.TenantID, commands.CheckInt); err != nil {
 				return err
 			}
 		}
@@ -697,7 +697,7 @@ func invoicesUpdateCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if !pkColumnsObject.Has("tenant_id") {
-			if vars.PkColumns.TenantID, err = commands.Fill(c, "pk_columns.tenant_id", code.TenantID); err != nil {
+			if vars.PkColumns.TenantID, err = commands.Fill(c, "pk_columns.tenant_id", code.TenantID, commands.CheckInt); err != nil {
 				return err
 			}
 		}

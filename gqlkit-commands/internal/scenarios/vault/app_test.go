@@ -3,6 +3,8 @@ package vault_test
 import (
 	"cmp"
 	"fmt"
+	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -25,13 +27,20 @@ const (
 	token = "tok-sentinel-vault"
 )
 
-func TestScenario(t *testing.T) {
-	h.Play(t, &h.Scenario{
+func TestMain(m *testing.M) {
+	h.Main(scenario())
+	os.Exit(m.Run())
+}
+
+func TestScenario(t *testing.T) { h.Play(t, scenario()) }
+
+func scenario() *h.Scenario {
+	return &h.Scenario{
 		Name: "vault", App: "vault", List: vault.Lists()[0], Mount: mount, Resolve: resolve, Complete: true, Token: token,
 		InSecrets:  map[string]string{"typed": typed},
 		OutSecrets: map[string]string{"db": dbValue, "mail": mailValue, "key": newKey},
 		Steps:      slices.Concat(reading(), changing(), exporting(), programs(), scopes(), raw()),
-	})
+	}
 }
 
 func TestSameEachTime(t *testing.T) { vault.Lists()[0].Same(t, 8) }
@@ -133,7 +142,7 @@ func (a app) variables(c *commands.Ctx, only []string) ([]string, error) {
 }
 
 // run prints the program it would start and what it would give it. The program
-// "fail" ends with 9.
+// "fail" ends with 9, and "sh" runs, as the guide shows it.
 func (a app) run(c *commands.Ctx, in cmdlist.RunInput) error {
 	if len(in.Passthrough) == 0 {
 		return commands.Missing("a program after --")
@@ -142,8 +151,14 @@ func (a app) run(c *commands.Ctx, in cmdlist.RunInput) error {
 	if err != nil {
 		return err
 	}
-	if in.Passthrough[0] == "fail" {
+	switch in.Passthrough[0] {
+	case "fail":
 		return commands.SilentExit(9)
+	case "sh":
+		cmd := exec.CommandContext(c.Context, "sh", in.Passthrough[1:]...)
+		cmd.Env = append(os.Environ(), env...)
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = c.Stdin, c.Stdout, c.Stderr
+		return commands.PassExit(cmd.Run())
 	}
 	_, err = fmt.Fprintf(c.Stdout, "%s\n%s\n", strings.Join(env, "\n"), strings.Join(in.Passthrough, "|"))
 	return err

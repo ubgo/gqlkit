@@ -108,7 +108,7 @@ type Command struct {
 	Examples []string
 	Hidden   bool
 	// Sensitive marks a command that prints secrets on purpose, in describe
-	// and llms.txt.
+	// and llms.txt, and its request (Request.Sensitive), as a secret field does.
 	Sensitive bool
 	Args      []*Arg
 	Confirm   *Confirm

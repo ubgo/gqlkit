@@ -57,6 +57,20 @@ var kinds = []kind{
 	{name: "p", typ: "[Part!]", fixed: `[{"code":"HIDDEN","name":"sv"}]`, filled: `[{"name":"FILL"}]`, typed: `[{"name":"tv"}]`, inJSON: `[{"name":"tv"}]`, word: `{"name":"tv"}`},
 }
 
+// impossible is a text that is no value of the type, though its Go type holds
+// it; "" where every text is one.
+func (k kind) impossible() string {
+	switch {
+	case k.name == "le":
+		return `["PUBLIC","NOWHERE"]`
+	case k.is("Level"):
+		return `"NOWHERE"`
+	case k.is("DateTime"):
+		return `"next week"`
+	}
+	return ""
+}
+
 // outside is a value of the type, as JSON, that is none of the choices.
 func (k kind) outside() string {
 	v := `"neither"`

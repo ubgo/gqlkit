@@ -110,7 +110,7 @@ A hook gets the `*Model`: the list of commands with every field open, `m.Schema`
 | `Confirm` | Ask first: `Message`, `If`, `With` ([Step 6 of the hooks guide](hooks.md#step-6--ask-before-data-is-lost)). |
 | `Output` | [Columns and formats](output.md). |
 | `Secrets` | `SecretsShow` for a command that is there to print its secrets. |
-| `Sensitive` | Its answer holds secrets on purpose: `Request.Sensitive` tells your Sender not to log it. |
+| `Sensitive` | Its answer holds a secret no field is marked for: `Request.Sensitive` tells your Sender not to log it. |
 | `NoFlags` | Flags of the library it does not take. |
 | `Custom` | [Go of the app](#commands-written-in-go) around it (`ModeWrap`) or instead of a request (`ModeAdd`). |
 | `Kind`, `Field`, `Returns`, `List`, `Document`, `Selection`, `Paging` | Written by the generator, for hooks and tests to read. |
@@ -289,7 +289,7 @@ Never edit these files. Commit them: the git diff reviews a hook or a schema cha
 
 A required value is a value and an optional one a pointer. A nullable field of an input object is a `commands.Opt[T]`, since JSON can say `null` there, which clears a field, and a pointer cannot tell that from a field left out: `commands.Some(v)`, `commands.Null[T]()`, `v.Get()`. An ID is a `commands.ID`, a time a `commands.Time`, a decimal a `json.Number` with every digit kept, an `ArgString` scalar its own type, one without a kind a `json.RawMessage`, and a secret a `commands.Secret`, which prints `[redacted]`.
 
-There is no `any`: a renamed argument or field stops compiling where your Go uses it.
+There is no `any`: a renamed argument stops compiling where your Go uses it.
 
 ## What fails the generation
 
@@ -315,7 +315,7 @@ The message names the command and both settings.
 
 A clash that the schema alone makes does not fail: an API argument called `output` keeps `--output`, the library's flag is `--cli-output` on that command, and the summary says so.
 
-`Mount` checks the rest: a missing function in `Code`, and a command's flag that your root has too.
+`Mount` checks the rest: a missing function in `Code`, and a command's flag your root has.
 
 ## Related
 

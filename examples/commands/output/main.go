@@ -52,8 +52,8 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 }
 
 // sender posts to <host>/query. With ACME_ENV_LOG=1 it logs each answer
-// on stderr, except the answer of a Sensitive command (variable export,
-// token create), which holds secrets on purpose.
+// on stderr, except one that may hold a secret, which commands.Request says
+// of a command that masks it too.
 func sender(getenv func(string) string, root *cobra.Command) commands.Sender {
 	return func(ctx context.Context, cmd *cobra.Command, req commands.Request) (*commands.Response, error) {
 		flag, err := cmd.Flags().GetString("host")

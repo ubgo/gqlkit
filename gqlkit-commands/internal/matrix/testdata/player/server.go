@@ -83,6 +83,9 @@ func (s *Server) answer(q commands.Request, n int) (*commands.Response, error) {
 		from = (number - 1) * size
 	}
 	from = min(from, s.Rows)
+	if strings.HasPrefix(s.Fault, "stuck") {
+		from = 0 // it does not look at what page is asked for
+	}
 	if s.Fault == "repeats" && from == s.Rows && s.Rows > 0 {
 		from = max(0, s.last) // its last page, for ever
 	}
@@ -92,6 +95,9 @@ func (s *Server) answer(q commands.Request, n int) (*commands.Response, error) {
 	if s.EmptyEvery > 0 && n%s.EmptyEvery == 0 && to < s.Rows && (q.Operation == "relay" || q.Operation == "cursor") {
 		to = from
 		next = fmt.Sprintf("%d.%d", from, n) // a cursor nobody has seen
+	}
+	if s.Fault == "stuck, new cursors" {
+		next = fmt.Sprintf("%d.%d", to, n)
 	}
 	rows := []string{}
 	for i := from; i < to; i++ {
@@ -143,7 +149,17 @@ func (s Server) write(field, rows string, more bool, next string, size, n int) (
 		"number": fmt.Sprintf(`"hasMore":%t`, more),
 		"pages":  fmt.Sprintf(`"totalPages":%d`, pages),
 	}[field]
+	if of, on := strings.CutSuffix(s.Fault, " from here"); on && n >= s.FaultAt {
+		fault = of
+	}
+	if s.Fault == "never a mark" {
+		fault = "null end"
+	}
 	switch fault {
+	case "null flag":
+		end = fmt.Sprintf(`"pageInfo":{"hasNextPage":null,"endCursor":%s}`, cursor)
+	case "no flag":
+		end = fmt.Sprintf(`"pageInfo":{"endCursor":%s}`, cursor)
 	case "no end":
 		end = ""
 	case "null end":
@@ -164,6 +180,9 @@ func (s Server) write(field, rows string, more bool, next string, size, n int) (
 		r.Errors = []commands.GraphQLError{{Message: "the list broke", Code: "BROKEN"}}
 	case "partial":
 		r.Errors = []commands.GraphQLError{{Message: "a row broke", Code: "BROKEN"}}
+	case "503", "429", "401":
+		r.Data = nil
+		r.Status, _ = strconv.Atoi(fault)
 	case "gone":
 		return nil, fmt.Errorf("connection lost")
 	}

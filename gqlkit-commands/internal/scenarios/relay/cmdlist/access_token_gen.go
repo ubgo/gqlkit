@@ -57,7 +57,7 @@ func accessTokenCreateCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.ExpiresAt == nil {
-			if vars.ExpiresAt, err = commands.FillOptional(c, "expiresAt", code.InAMonth); err != nil {
+			if vars.ExpiresAt, err = commands.FillOptional(c, "expiresAt", code.InAMonth, commands.CheckTime); err != nil {
 				return err
 			}
 		}

@@ -291,7 +291,7 @@ SIGNING_KEY='••••••'
 
 ## Step 7 — Keep secrets out of your logs
 
-Your Sender sees real values. `Request.Sensitive` is true for a command whose answer holds secrets on purpose (`c.Sensitive = true`):
+Your Sender sees real values. `Request.Sensitive` is true for every request whose answer may hold a secret, whether the command prints it, masks it or cuts it away: one that asks for a secret field, by `--select` and `api graphql` too, and one of a command with `c.Sensitive = true`:
 
 <!-- ds:block id=loganswer-v9htv5g9 -->
 **logAnswer** · [`examples/commands/output/main.go:76-82`](../../examples/commands/output/main.go#L76-L82)

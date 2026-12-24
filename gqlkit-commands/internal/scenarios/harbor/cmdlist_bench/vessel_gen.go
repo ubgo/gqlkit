@@ -347,7 +347,7 @@ func vesselMoveCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.At == nil {
-			if vars.At, err = commands.FillOptional(c, "at", code.WeekAgo); err != nil {
+			if vars.At, err = commands.FillOptional(c, "at", code.WeekAgo, commands.CheckTime); err != nil {
 				return err
 			}
 		}
