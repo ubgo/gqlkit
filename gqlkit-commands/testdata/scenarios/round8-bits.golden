@@ -1,0 +1,1191 @@
+# Scenario round8-bits: rewritten by go test -run TestScenarios/round8-bits -update; review every change.
+
+## generator summary
+  | paged: none (nothing is paged unless a hook says so)
+  | not paged (fetched once, as the server answers):
+  |   blobs (blobs)
+  |   items (items)
+  |   ordered (ordered)
+  |   shops (shops)
+  | hints (nothing changed; a hook can switch these on):
+  |   scalar Loose: arguments take it as a string; set Config.Scalars["Loose"] (one of string, int, float, bool, time, date, json) to parse it
+  |   purge: purge looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+  | notes:
+  |   command delete-user: --id (ticket.id) clashes with argument id; named --ticket-id
+  |   command sheep: --output is the API's argument output, sent as given; the runner adds no --output here (where it needs one, it is --cli-output)
+  |   command sheet: --output is the runner's flag, so the word OUTPUT alone gives the argument output (set its Flag in a hook to add another)
+  |   command shops: --zip (place.zip) clashes with argument zip; named --place-zip
+
+## probe J4: a secret that is a file
+  | error: commandgen: command sheep: argument output: Secret and File: a secret's text comes from stdin, a file's too (--output-stdin < FILE); take File out ⏎(no newline)
+
+## probe J7: a default that is no age
+  | error: commandgen: command echo: argument at: Default "0" is not a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)) ⏎(no newline)
+
+## probe J33: an object for a text
+  | error: commandgen: command echo: argument mode: Choices are for text, numbers, times and enums; this argument is object ⏎(no newline)
+
+## probe J33: a decimal for an Int
+  | error: commandgen: command echo: argument n: Kind float: the type is Int, which takes whole numbers; use int ⏎(no newline)
+
+## probe J33: an enum with no choices
+  | error: commandgen: command sheep: argument output: Kind enum: it has no Choices, so every value is refused ⏎(no newline)
+
+## probe J34: a switch on a list
+  | error: commandgen: command echo: argument tags: Bool: a switch sends one value, and the argument takes a list ([String!]); take Bool out ⏎(no newline)
+
+## probe J34: a switch that sends no choice
+  | error: commandgen: command echo: argument mode: Bool: it sends "wipe", which is none of the argument's Choices: Merge, replace ⏎(no newline)
+
+## probe J32: an ID and a number
+  | error: commandgen: command act: Confirm.When .id == 5: .id is text (ID), compared with 5 ⏎(no newline)
+
+## probe J32: a time and a number
+  | error: commandgen: command act: Confirm.When .at == 5: .at is text (Time), compared with 5 ⏎(no newline)
+
+## probe J32: an ID and a text
+  | built ⏎(no newline)
+
+## probe ok: an enum value nobody has
+  | error: commandgen: command act: Confirm.When .level == "MID": Level has no value "MID"; it has LOW, HIGH ⏎(no newline)
+
+## probe ok: an argument nobody has
+  | error: commandgen: command act: Confirm.When .idd: the command has no variable "idd"; it has at, id, level, loose, n, tags ⏎(no newline)
+
+## probe J35: two operations
+  | error: commandgen: command echo: Document: it holds 2 operations (A, B), and a request names none: keep one
+  | command echo: Document: it has no variable $mode, so what --mode gives is never used; it has none: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $at, so what --at gives is never used; it has none: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $on, so what --on gives is never used; it has none: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $kind, so what --kind gives is never used; it has none: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $kinds, so what --kinds gives is never used; it has none: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $tags, so what --tags gives is never used; it has none: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $ns, so what --ns gives is never used; it has none: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $times, so what --times gives is never used; it has none: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $n, so what --n gives is never used; it has none: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $price, so what --price gives is never used; it has none: add the variable, or take the argument out of Args ⏎(no newline)
+
+## probe J35: a variable the command calls optional
+  | error: commandgen: command echo: Document: it has no variable $mode, so what --mode gives is never used; it has $n: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $at, so what --at gives is never used; it has $n: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $on, so what --on gives is never used; it has $n: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $kind, so what --kind gives is never used; it has $n: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $kinds, so what --kinds gives is never used; it has $n: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $tags, so what --tags gives is never used; it has $n: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $ns, so what --ns gives is never used; it has $n: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $times, so what --times gives is never used; it has $n: add the variable, or take the argument out of Args
+  | command echo: Document: it has no variable $price, so what --price gives is never used; it has $n: add the variable, or take the argument out of Args
+  | command echo: Document: it needs $n (Int!), and a run without --n sends none: take the ! out, or set the argument's Required ⏎(no newline)
+
+## probe J8: a failure mapped to 0
+  | error: commandgen: Errors.Exact.a: exit 0 is success, and an error is none ⏎(no newline)
+
+## probe J66: a placeholder that may be two things
+  | error: commandgen: command delete-user: Confirm.Message: {note} may be ticket.note or the value note; name the field in full: {ticket.note} ⏎(no newline)
+
+## J51: what a list of lists holds
+$ bits 
++ paint --help
+  exit 0
+  | Run the paint query
+  | 
+  | Usage:
+  |   bits paint [flags]
+  | 
+  | Flags:
+  |       --cells stringArray   (each value one of LOW|HIGH; JSON: one item, @file or -)
+  |       --dry-run             print the request and send nothing
+  |       --fine stringArray    (each value float; JSON: one item, @file or -)
+  |       --grid-json string    The whole Grid; field flags override its fields (JSON, @file or -; Level at tones[][]: one of LOW|HIGH)
+  |   -h, --help                help for paint
+  |       --jq string           jq expression over the answer
+  |       --json                compact JSON (-o json on one line)
+  |   -o, --output string       output format: ids, json, table, yaml
+  |       --sizes stringArray   (each value int; JSON: one item, @file or -)
+  |       --tones stringArray   (each value one of LOW|HIGH; JSON: one item, @file or -)
++ describe --llms
+  exit 0
+  | # bits
+  | 
+  | > Small shapes.
+  | 
+  | Sign-in, the server address and the app's own flags are described by `bits --help`.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `bits describe` and the app's own commands take none of them, but a flag whose note says every command.
+  | 
+  | - `-o, --output`: output format
+  |   - `bits sheep` takes it as `-o, --cli-output`
+  | - `--json`: compact JSON (-o json on one line)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+  | - `--all`: follow every page (paged commands)
+  | - `--limit`: give the first N items, following the pages (paged commands)
+  | - `-y, --yes`: answer yes to confirmations (commands that confirm)
+  | - `--dry-run`: print the request, send nothing
+  | - `--no-headers`: tables without a header row (commands with tables)
+  | 
+  | ## Commands
+  | 
+  | ### `bits act`
+  | 
+  | Run the act mutation
+  | 
+  | - `--id` string
+  | - `--n` int, default 5
+  | - `--level` enum, one of LOW|HIGH, default HIGH
+  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--tags` list of string
+  | - `--loose` string
+  | 
+  | ### `bits blobs`
+  | 
+  | List blobs
+  | 
+  | ### `bits delete-user`
+  | 
+  | Delete a user
+  | 
+  | - `--id` string, required
+  | - `--ticket-id` string
+  | - `--note` string
+  | - `--role` enum, one of LOW|HIGH, default LOW
+  | - `--ticket-json` JSON, @file or -: The whole Ticket; field flags override its fields
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | ### `bits echo`
+  | 
+  | Run the echo query
+  | 
+  | - `--mode` string, one of Merge|replace
+  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--kind` enum, one of BIG|small|Small
+  | - `--kinds` list of enum, one of BIG|small|Small
+  | - `--tags` list of string
+  | - `--ns` list of int
+  | - `--times` list of time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--n` int
+  | - `--price` float
+  | 
+  | ### `bits item`
+  | 
+  | Get an item
+  | 
+  | - `--id` string, required
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `bits items`
+  | 
+  | List items
+  | 
+  | - `--levels` list of enum, one of LOW|HIGH
+  | - `--x` enum, one of LOW|HIGH
+  | - `--o` enum, one of LOW|HIGH
+  | - `--name` string, default all
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `bits need`
+  | 
+  | Run the need query
+  | 
+  | - `--zip` string
+  | - `--note` string
+  | - `--loose` string
+  | - `--place-json` required: this flag or its field flags, JSON, @file or -: The whole Place; field flags override its fields
+  | 
+  | ### `bits ordered`
+  | 
+  | List ordered results
+  | 
+  | - `--field` enum, one of LOW|HIGH, default HIGH, or LOW once another field of by is given
+  | - `--down` bool, --down=false for false, default false, or true once another field of by is given
+  | - `--by-json` default {"down":false,"field":"HIGH"}, which any field flag replaces, JSON, @file or -: The whole Order; field flags override its fields
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `bits paint`
+  | 
+  | Run the paint query
+  | 
+  | - `--cells` list of json, each value one of LOW|HIGH, JSON: one item, @file or -
+  | - `--tones` list of json, each value one of LOW|HIGH, JSON: one item, @file or -
+  | - `--sizes` list of json, each value int, JSON: one item, @file or -
+  | - `--fine` list of json, each value float, JSON: one item, @file or -
+  | - `--grid-json` JSON, @file or -, Level at tones[][]: one of LOW|HIGH: The whole Grid; field flags override its fields
+  | 
+  | ### `bits places`
+  | 
+  | Run the places query
+  | 
+  | - `--places` list of json, JSON: an object or a list of them, @file or -
+  | 
+  | ### `bits purge`
+  | 
+  | Run the purge mutation
+  | 
+  | - `--levels` list of enum, one of LOW|HIGH
+  | 
+  | ### `bits run-jobs`
+  | 
+  | Run jobs
+  | 
+  | ### `bits sheep`
+  | 
+  | Run the sheep query
+  | 
+  | - `--output` string
+  | 
+  | `--output` is the API's argument; the runner's is `--cli-output` (-o) here.
+  | 
+  | ### `bits sheet ID OUTPUT`
+  | 
+  | Run the sheet query
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | - `OUTPUT` (position 2) string, required
+  | 
+  | ### `bits shops`
+  | 
+  | List shops
+  | 
+  | - `--zip` string
+  | - `--zips` list of string
+  | - `--place-zip` string
+  | - `--note` string
+  | - `--loose` string
+  | - `--place-json` JSON, @file or -: The whole Place; field flags override its fields
+  | 
+  | ### `bits wipe`
+  | 
+  | Run the wipe mutation
+  | 
+  | - `--days` int, default 0, or 30 once another field of opts is given
+  | - `--force` bool, --force=false for false, default true, or false once another field of opts is given
+  | - `--opts-json` default {"days":0,"force":true}, which any field flag replaces, JSON, @file or -: The whole Opts; field flags override its fields
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | ### `bits api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--file` (string): file holding the document, or - for stdin
+  | - `--query` (string): GraphQL document
+  | - `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+  | - `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
+  | 
+  | Scoped runner flags here: `--no-headers`.
+  | 
+  | ## Output
+  | 
+  | - Piped (or --json): compact JSON of the answer.
+  | - --output FORMAT: json, table, yaml, ids.
+  | - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one (exit 11 too), else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
++ describe --json paint
+  exit 0
+  | {"app":"bits","version":"v1.0.0","command":{"name":"paint","kind":"query","operation":"paint","summary":"Run the paint query","flags":[{"flag":"cells","arg":"cells","type":"[[Level]]","kind":"json","list":true,"items":{"type":"Level","kind":"enum","choices":["LOW","HIGH"]},"forms":"JSON: one item"},{"flag":"tones","arg":"grid.tones","type":"[[Level]]","kind":"json","list":true,"items":{"type":"Level","kind":"enum","choices":["LOW","HIGH"]},"forms":"JSON: one item"},{"flag":"sizes","arg":"grid.sizes","type":"[[Int!]!]","kind":"json","list":true,"items":{"type":"Int","kind":"int"},"forms":"JSON: one item"},{"flag":"fine","arg":"grid.fine","type":"[[Decimal]]","kind":"json","list":true,"items":{"type":"Decimal","kind":"float"},"forms":"JSON: one item"},{"flag":"grid-json","arg":"grid","type":"Grid","kind":"object","doc":"The whole Grid; field flags override its fields"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["ids","json","table","yaml"]},"returns":"Boolean"},"inputs":{"Grid":{"tones":"[[Level]]","sizes":"[[Int!]!]","fine":"[[Decimal]] (float)"}},"enums":{"Level":["LOW","HIGH"]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## J51: and each is read so
+$ bits paint
++ --tones '["low"]' --sizes '[1,2]'
+  exit 0
+  | true
+  request 1 variables: {"grid":{"sizes":[[1,2]],"tones":[["LOW"]]}}
++ --sizes '["a"]'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"grid.sizes[0][0] takes a whole number","exit":2}
+
+## J36, J52: an empty item of a list
+$ bits 
++ items --levels=
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--levels has an empty item: take it out, or give [] alone for an empty list","exit":2}
++ items --levels ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--levels has an empty item: take it out, or give [] alone for an empty list","exit":2}
++ items --levels LOW,,HIGH
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--levels has an empty item: take it out, or give [] alone for an empty list","exit":2}
++ items --levels LOW,
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--levels has an empty item: take it out, or give [] alone for an empty list","exit":2}
++ items --levels ,
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--levels has an empty item: take it out, or give [] alone for an empty list","exit":2}
++ purge --levels ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--levels has an empty item: take it out, or give [] alone for an empty list","exit":2}
++ echo --kinds ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--kinds has an empty item: take it out, or give [] alone for an empty list","exit":2}
++ echo --ns ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--ns has an empty item: take it out, or give [] alone for an empty list","exit":2}
++ echo --times ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--times has an empty item: take it out, or give [] alone for an empty list","exit":2}
++ items --x=
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--x must be one of LOW, HIGH","exit":2}
+
+## J36, J52: an empty list, written
+$ bits purge --levels '[]'
+exit: 0
+stdout:
+  | 1
+request 1: mutation($levels: [Level!]) { purge(levels: $levels) }
+  variables: {"levels":[]}
+
+## J36: a list of text keeps it
+$ bits echo --tags ''
+exit: 0
+stdout:
+  | "echo-1"
+request 1: query($mode: String, $at: Time, $on: Day, $kind: Kind, $kinds: [Kind!], $tags: [String!], $ns: [Int!], $times: [Time!], $n: Int, $price: Decimal) { echo(mode: $mode, at: $at, on: $on, kind: $kind, kinds: $kinds, tags: $tags, ns: $ns, times: $times, n: $n, price: $price) }
+  variables: {"tags":[""]}
+
+## J36: but where it splits at commas
+$ bits echo --tags ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"--tags has an empty item: take it out, or give [] alone for an empty list","exit":2}
+
+## J53: a scalar that is text
+$ bits 
++ shops --zip 12345
+  exit 0
+  | ["shops-1","shops-2"]
+  request 1 variables: {"zip":"12345"}
++ shops --place-json '{"zip":"12345"}'
+  exit 0
+  | ["shops-1","shops-2"]
+  request 1 variables: {"place":{"zip":"12345"}}
++ api graphql --query 'query($z: Zip) { shops(zip: $z) }' --var z=12345
+  exit 0
+  | {"shops":["shops-1","shops-2"]}
+  request 1 variables: {"z":"12345"}
++ shops --place-json '{"loose":{"a":[1]}}'
+  exit 0
+  | ["shops-1","shops-2"]
+  request 1 variables: {"place":{"loose":{"a":[1]}}}
++ describe --json shops
+  exit 0
+  | {"app":"bits","version":"v1.0.0","command":{"name":"shops","kind":"query","operation":"shops","summary":"List shops","flags":[{"flag":"zip","arg":"zip","type":"Zip","kind":"string"},{"flag":"zips","arg":"zips","type":"[Zip!]","kind":"string","list":true},{"flag":"place-zip","arg":"place.zip","type":"Zip","kind":"string"},{"flag":"note","arg":"place.note","type":"String","kind":"string"},{"flag":"loose","arg":"place.loose","type":"Loose","kind":"string"},{"flag":"place-json","arg":"place","type":"Place","kind":"object","doc":"The whole Place; field flags override its fields"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["ids","json","table","yaml"]},"returns":"[String!]"},"inputs":{"Place":{"zip":"Zip (string)","note":"String","loose":"Loose (any JSON)"}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## J53: and nothing else
+$ bits shops
++ --place-json '{"zip":12345}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"place.zip takes text","exit":2}
++ --place-json '{"zip":{"a":[1]}}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"place.zip takes text","exit":2}
++ --place-json '{"note":5}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"place.note takes text","exit":2}
+
+## J55: a null says where it came from
+$ bits 
++ need --place-json null
+  exit 2
+  stderr:
+  | {"code":"usage","message":"need: place is null, and it takes no null; it came from --place-json","exit":2}
++ places --places null
+  exit 2
+  stderr:
+  | {"code":"usage","message":"places: places[0] is null, and its list takes no null items; it came from --places","exit":2}
+
+## J40: a list of objects as one JSON list
+$ bits places --places
++ '[{"zip":"1"},{"zip":"2"}]'
+  exit 0
+  | true
+  request 1 variables: {"places":[{"zip":"1"},{"zip":"2"}]}
++ - stdin "[{\"zip\":\"1\"},{\"zip\":\"2\"}]"
+  exit 0
+  | true
+  request 1 variables: {"places":[{"zip":"1"},{"zip":"2"}]}
++ '{"zip":"1"}' --places '{"zip":"2"}'
+  exit 0
+  | true
+  request 1 variables: {"places":[{"zip":"1"},{"zip":"2"}]}
+
+## J40: and help says so
+$ bits places --help
+exit: 0
+stdout:
+  | Run the places query
+  | 
+  | Usage:
+  |   bits places [flags]
+  | 
+  | Flags:
+  |       --dry-run              print the request and send nothing
+  |   -h, --help                 help for places
+  |       --jq string            jq expression over the answer
+  |       --json                 compact JSON (-o json on one line)
+  |   -o, --output string        output format: ids, json, table, yaml
+  |       --places stringArray   (JSON: an object or a list of them, @file or -)
+
+## J5: a choice in any case
+$ bits echo --mode
++ merge
+  exit 0
+  | "echo-1"
+  request 1 variables: {"mode":"Merge"}
++ REPLACE
+  exit 0
+  | "echo-1"
+  request 1 variables: {"mode":"replace"}
++ wipe
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--mode must be one of Merge, replace","exit":2}
++ ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--mode must be one of Merge, replace","exit":2}
+
+## J5: unless the app turned it off
+$ bits echo --mode merge
+exit: 2
+stderr:
+  | {"code":"usage","message":"--mode must be one of Merge, replace","exit":2}
+
+## J7: no age without a unit, or below a second
+$ bits echo --at
++ 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
++ 500ms
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
++ 7
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--at takes a time (RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+
+## J7: now
+$ bits echo --at
++ 0s
+  exit 0
+  | "echo-1"
+  request 1 variables: {"at":"2026-12-23T12:00:00Z"}
++ 0d
+  exit 0
+  | "echo-1"
+  request 1 variables: {"at":"2026-12-23T12:00:00Z"}
+
+## J3: a word whose flag the runner has
+$ bits sheet w1 csv
++ --output yaml
+  exit 0
+  | sheet-1
+  request 1 variables: {"id":"w1","output":"csv"}
++ -o json
+  exit 0
+  | "sheet-1"
+  request 1 variables: {"id":"w1","output":"csv"}
+
+## J41, J57: a flag of one letter
+$ bits __complete items
++ --x ''
+  exit 0
+  | LOW
+  | HIGH
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ --o ''
+  exit 0
+  | LOW
+  | HIGH
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ --x=
+  exit 0
+  | LOW
+  | HIGH
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ --levels ''
+  exit 0
+  | LOW
+  | HIGH
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ -o ''
+  exit 0
+  | ids
+  | json
+  | table
+  | yaml
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## J25: no runner flag among a command's own
+$ bits describe --json sheep
+exit: 0
+stdout:
+  | {"app":"bits","version":"v1.0.0","command":{"name":"sheep","kind":"query","operation":"sheep","summary":"Run the sheep query","flags":[{"flag":"output","arg":"output","type":"String","kind":"string"}],"runnerFlags":[{"key":"output","flag":"cli-output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"}],"confirm":null,"output":{"formats":["ids","json","table","yaml"]},"returns":"String"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+
+## J19: the default a run uses
+$ bits 
++ wipe --help
+  exit 0
+  | Run the wipe mutation
+  | 
+  | Usage:
+  |   bits wipe [flags]
+  | 
+  | Flags:
+  |       --days int           (default 0, or 30 once another field of opts is given)
+  |       --dry-run            print the request and send nothing
+  |       --force              (--force=false for false; default true, or false once another field of opts is given)
+  |   -h, --help               help for wipe
+  |       --jq string          jq expression over the answer
+  |       --json               compact JSON (-o json on one line)
+  |       --opts-json string   The whole Opts; field flags override its fields (default {"days":0,"force":true}, which any field flag replaces; JSON, @file or -)
+  |   -o, --output string      output format: ids, json, table, yaml
+  |   -y, --yes                answer yes to confirmations
++ describe --llms
+  exit 0
+  | # bits
+  | 
+  | > Small shapes.
+  | 
+  | Sign-in, the server address and the app's own flags are described by `bits --help`.
+  | Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+  | The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+  | 
+  | ## Runner flags
+  | 
+  | Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `bits describe` and the app's own commands take none of them, but a flag whose note says every command.
+  | 
+  | - `-o, --output`: output format
+  |   - `bits sheep` takes it as `-o, --cli-output`
+  | - `--json`: compact JSON (-o json on one line)
+  | - `--jq`: jq expression over the answer
+  | - `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
+  | - `--all`: follow every page (paged commands)
+  | - `--limit`: give the first N items, following the pages (paged commands)
+  | - `-y, --yes`: answer yes to confirmations (commands that confirm)
+  | - `--dry-run`: print the request, send nothing
+  | - `--no-headers`: tables without a header row (commands with tables)
+  | 
+  | ## Commands
+  | 
+  | ### `bits act`
+  | 
+  | Run the act mutation
+  | 
+  | - `--id` string
+  | - `--n` int, default 5
+  | - `--level` enum, one of LOW|HIGH, default HIGH
+  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--tags` list of string
+  | - `--loose` string
+  | 
+  | ### `bits blobs`
+  | 
+  | List blobs
+  | 
+  | ### `bits delete-user`
+  | 
+  | Delete a user
+  | 
+  | - `--id` string, required
+  | - `--ticket-id` string
+  | - `--note` string
+  | - `--role` enum, one of LOW|HIGH, default LOW
+  | - `--ticket-json` JSON, @file or -: The whole Ticket; field flags override its fields
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | ### `bits echo`
+  | 
+  | Run the echo query
+  | 
+  | - `--mode` string, one of Merge|replace
+  | - `--at` time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--on` date, YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--kind` enum, one of BIG|small|Small
+  | - `--kinds` list of enum, one of BIG|small|Small
+  | - `--tags` list of string
+  | - `--ns` list of int
+  | - `--times` list of time, RFC 3339, or YYYY-MM-DD (UTC midnight), or an age: 7d ago, +7d ahead (units s, m, h, d, w)
+  | - `--n` int
+  | - `--price` float
+  | 
+  | ### `bits item`
+  | 
+  | Get an item
+  | 
+  | - `--id` string, required
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `bits items`
+  | 
+  | List items
+  | 
+  | - `--levels` list of enum, one of LOW|HIGH
+  | - `--x` enum, one of LOW|HIGH
+  | - `--o` enum, one of LOW|HIGH
+  | - `--name` string, default all
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `bits need`
+  | 
+  | Run the need query
+  | 
+  | - `--zip` string
+  | - `--note` string
+  | - `--loose` string
+  | - `--place-json` required: this flag or its field flags, JSON, @file or -: The whole Place; field flags override its fields
+  | 
+  | ### `bits ordered`
+  | 
+  | List ordered results
+  | 
+  | - `--field` enum, one of LOW|HIGH, default HIGH, or LOW once another field of by is given
+  | - `--down` bool, --down=false for false, default false, or true once another field of by is given
+  | - `--by-json` default {"down":false,"field":"HIGH"}, which any field flag replaces, JSON, @file or -: The whole Order; field flags override its fields
+  | 
+  | Scoped runner flags here: `--select`, `--no-headers`.
+  | 
+  | ### `bits paint`
+  | 
+  | Run the paint query
+  | 
+  | - `--cells` list of json, each value one of LOW|HIGH, JSON: one item, @file or -
+  | - `--tones` list of json, each value one of LOW|HIGH, JSON: one item, @file or -
+  | - `--sizes` list of json, each value int, JSON: one item, @file or -
+  | - `--fine` list of json, each value float, JSON: one item, @file or -
+  | - `--grid-json` JSON, @file or -, Level at tones[][]: one of LOW|HIGH: The whole Grid; field flags override its fields
+  | 
+  | ### `bits places`
+  | 
+  | Run the places query
+  | 
+  | - `--places` list of json, JSON: an object or a list of them, @file or -
+  | 
+  | ### `bits purge`
+  | 
+  | Run the purge mutation
+  | 
+  | - `--levels` list of enum, one of LOW|HIGH
+  | 
+  | ### `bits run-jobs`
+  | 
+  | Run jobs
+  | 
+  | ### `bits sheep`
+  | 
+  | Run the sheep query
+  | 
+  | - `--output` string
+  | 
+  | `--output` is the API's argument; the runner's is `--cli-output` (-o) here.
+  | 
+  | ### `bits sheet ID OUTPUT`
+  | 
+  | Run the sheet query
+  | 
+  | - `ID` (position 1, or `--id`) string, required: the word ID or this flag
+  | - `OUTPUT` (position 2) string, required
+  | 
+  | ### `bits shops`
+  | 
+  | List shops
+  | 
+  | - `--zip` string
+  | - `--zips` list of string
+  | - `--place-zip` string
+  | - `--note` string
+  | - `--loose` string
+  | - `--place-json` JSON, @file or -: The whole Place; field flags override its fields
+  | 
+  | ### `bits wipe`
+  | 
+  | Run the wipe mutation
+  | 
+  | - `--days` int, default 0, or 30 once another field of opts is given
+  | - `--force` bool, --force=false for false, default true, or false once another field of opts is given
+  | - `--opts-json` default {"days":0,"force":true}, which any field flag replaces, JSON, @file or -: The whole Opts; field flags override its fields
+  | 
+  | Asks before running; pass --yes without a terminal (else exit 10).
+  | 
+  | ### `bits api graphql`
+  | 
+  | Send a GraphQL document; prints the data object
+  | 
+  | Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+  | 
+  | - `--file` (string): file holding the document, or - for stdin
+  | - `--query` (string): GraphQL document
+  | - `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
+  | - `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
+  | 
+  | Scoped runner flags here: `--no-headers`.
+  | 
+  | ## Output
+  | 
+  | - Piped (or --json): compact JSON of the answer.
+  | - --output FORMAT: json, table, yaml, ids.
+  | - --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
+  | 
+  | ## Errors and exit codes
+  | 
+  | An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one (exit 11 too), else a name below.
+  | 
+  | - 0: ok
+  | - 1: api_error
+  | - 2: usage
+  | - 3: unauthenticated
+  | - 4: forbidden
+  | - 5: not_found
+  | - 6: conflict
+  | - 7: rate_limited
+  | - 8: unavailable
+  | - 9: schema_mismatch
+  | - 10: confirmation_required
+  | - 11: partial (also paging_loop, paging_cut, paging_capped)
+  | - 12: output_failed
+  | - 130: interrupted
++ describe --json wipe
+  exit 0
+  | {"app":"bits","version":"v1.0.0","command":{"name":"wipe","kind":"mutation","operation":"wipe","summary":"Run the wipe mutation","flags":[{"flag":"days","arg":"opts.days","type":"Int","kind":"int","default":0,"defaultWhen":[{"when":"opts","default":30}]},{"flag":"force","arg":"opts.force","type":"Boolean","kind":"bool","falseForm":"--force=false","default":true,"defaultWhen":[{"when":"opts","default":false}]},{"flag":"opts-json","arg":"opts","type":"Opts","kind":"object","default":{"days":0,"force":true},"replacedByFields":true,"doc":"The whole Opts; field flags override its fields"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"confirm":{"message":"Wipe days={opts.days} force={opts.force}?","asks":"always"},"output":{"formats":["ids","json","table","yaml"]},"returns":"Int!"},"inputs":{"Opts":{"days":"Int = 30","force":"Boolean = false"}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
++ ordered --help
+  exit 0
+  | List ordered results
+  | 
+  | Usage:
+  |   bits ordered [flags]
+  | 
+  | Flags:
+  |       --by-json string   The whole Order; field flags override its fields (default {"down":false,"field":"HIGH"}, which any field flag replaces; JSON, @file or -)
+  |       --down             (--down=false for false; default false, or true once another field of by is given)
+  |       --dry-run          print the request and send nothing
+  |       --field string     (one of LOW|HIGH; default HIGH, or LOW once another field of by is given)
+  |   -h, --help             help for ordered
+  |       --jq string        jq expression over the answer
+  |       --json             compact JSON (-o json on one line)
+  |       --no-headers       tables without a header row
+  |   -o, --output string    output format: ids, json, table, yaml
+  |       --select string    GraphQL selection that replaces the default
+
+## J19: which the question knows
+$ bits wipe --dry-run
++ 
+  exit 0
+  | {"operation":"wipe","kind":"mutation","document":"mutation($opts: Opts = {days:0,force:true}) { wipe(opts: $opts) }","variables":{},"confirm":"Wipe days=0 force=true?"}
++ --force
+  exit 0
+  | {"operation":"wipe","kind":"mutation","document":"mutation($opts: Opts = {days:0,force:true}) { wipe(opts: $opts) }","variables":{"opts":{"force":true}},"confirm":"Wipe days=30 force=true?"}
++ --days 0
+  exit 0
+  | {"operation":"wipe","kind":"mutation","document":"mutation($opts: Opts = {days:0,force:true}) { wipe(opts: $opts) }","variables":{"opts":{"days":0}},"confirm":"Wipe days=0 force=false?"}
+
+## J66: the argument a question names
+$ bits delete-user --id u1
++ --dry-run
+  exit 0
+  | {"operation":"deleteUser","kind":"mutation","document":"mutation($id: ID!, $ticket: Ticket) { deleteUser(id: $id, ticket: $ticket) }","variables":{"id":"u1"},"confirm":"Delete user u1? ((none))"}
++ --ticket-id T-77 --dry-run
+  exit 0
+  | {"operation":"deleteUser","kind":"mutation","document":"mutation($id: ID!, $ticket: Ticket) { deleteUser(id: $id, ticket: $ticket) }","variables":{"id":"u1","ticket":{"id":"T-77"}},"confirm":"Delete user u1? ((none))"}
++ --ticket-json '{"id":null}' --dry-run
+  exit 0
+  | {"operation":"deleteUser","kind":"mutation","document":"mutation($id: ID!, $ticket: Ticket) { deleteUser(id: $id, ticket: $ticket) }","variables":{"id":"u1","ticket":{"id":null}},"confirm":"Delete user u1? ((none))"}
+
+## J66: on a terminal
+$ bits delete-user --id u1 --ticket-id T-77
+stdin: "n\n"
+tty: in,out,err
+exit: 10
+stderr:
+  | Delete user u1? ((none)) [y/N] bits: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
+
+## J67: a null in a question
+$ bits delete-user --id u1 --ticket-json '{"note":null}'
+stdin: "y\n"
+tty: in,out,err
+exit: 0
+stdout:
+  | 1
+stderr:
+  | Delete user u1? ((none)) [y/N]  ⏎(no newline)
+request 1: mutation($id: ID!, $ticket: Ticket) { deleteUser(id: $id, ticket: $ticket) }
+  variables: {"id":"u1","ticket":{"note":null}}
+
+## ok: a question answered
+$ bits delete-user --id u1
+tty: in,out,err
++  stdin "YES\n"
+  exit 0
+  | 1
+  stderr:
+  | Delete user u1? ((none)) [y/N]  ⏎(no newline)
+  request 1 variables: {"id":"u1"}
++  stdin "yep\n"
+  exit 10
+  stderr:
+  | Delete user u1? ((none)) [y/N] bits: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
++  stdin "\n"
+  exit 10
+  stderr:
+  | Delete user u1? ((none)) [y/N] bits: not confirmed; nothing was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing was sent","exit":10}
++ --yes
+  exit 0
+  | 1
+  request 1 variables: {"id":"u1"}
+
+## ok: a condition over a default
+$ bits act
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"act changes data; pass --yes to run it without a terminal.","exit":10}
++ --n 5
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"act changes data; pass --yes to run it without a terminal.","exit":10}
++ --n 6
+  exit 0
+  | 1
+  request 1 variables: {"n":6}
++ --n 5 --yes
+  exit 0
+  | 1
+  request 1 variables: {"n":5}
+
+## J32: an ID as text
+$ bits act
++ --id 5
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"act changes data; pass --yes to run it without a terminal.","exit":10}
++ --id 6
+  exit 0
+  | 1
+  request 1 variables: {"id":"6"}
++ 
+  exit 0
+  | 1
+  request 1 variables: null
+
+## ok: a value typed back
+$ bits act --level high
++ --confirm high
+  exit 0
+  | 1
+  request 1 variables: {"level":"HIGH"}
++ --confirm low
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"the --confirm value does not match --level; nothing was sent","exit":10}
++ --yes
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"--yes does not skip this confirmation: act asks for the value of --level typed back; pass --confirm with that value to run it without a terminal.","exit":10}
+
+## J10: a result of counts as a table
+$ bits items -o table --jq
++ 'map({(.name): .size}) | add'
+  exit 0
+  | EAST  NORTH  SOUTH
+  | 6     5      4
+  request 1 variables: null
++ 'group_by(.name) | map({(.[0].name): {n: length}}) | add'
+  exit 0
+  | KEY    N
+  | east   1
+  | north  2
+  | south  1
+  request 1 variables: null
++ 'map({name, twice: (.size * 2)})'
+  exit 0
+  | NAME   TWICE
+  | north  6
+  | south  8
+  | north  10
+  | east   12
+  request 1 variables: null
++ 'map({id, name, size})'
+  exit 0
+  | ID  NAME   SIZE
+  | 1   north  3
+  | 2   south  4
+  | 3   north  5
+  | 4   east   6
+  request 1 variables: null
++ length
+  exit 0
+  | 4
+  request 1 variables: null
+
+## J11: an empty flag is an unset variable
+$ bits 
++ items --select ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select is empty: give a value, or leave the flag out","exit":2}
++ items --jq ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq is empty: give a value, or leave the flag out","exit":2}
++ items -o ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--output (-o) is empty: give a value, or leave the flag out","exit":2}
++ api graphql --query ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--query is empty: give a value, or leave the flag out","exit":2}
++ api graphql --file ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--file is empty: give a value, or leave the flag out","exit":2}
+
+## J23: a wrong pattern
+$ bits items --jq
++ '"abc" | test("(")'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: the pattern of test is not a regular expression","exit":2}
++ '.[0].name | test("(")'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: the pattern of test is not a regular expression","exit":2}
++ '.[0].name | sub("["; "x")'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: the pattern of sub is not a regular expression","exit":2}
++ '.[0].name | test("1"; "z")'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: the flags of test are not of g, i and m","exit":2}
+
+## J23: and a right one
+$ bits items --jq 'map(select(.name | test("^N"; "i")).id)'
+exit: 0
+stdout:
+  | ["1","3"]
+request 1: query($levels: [Level!], $x: Level, $o: Level, $name: String! = "all") { items(levels: $levels, x: $x, o: $o, name: $name) { id name size } }
+  variables: null
+
+## J54: objects beside plain values
+$ bits blobs
+tty: in,out,err
+server answers: {"data":{"blobs":[{"a":1},5]}}
++ 
+  exit 0
+  | [
+  |   {
+  |     "a": 1
+  |   },
+  |   5
+  | ]
+  request 1 variables: null
++ -o table
+  exit 12
+  stderr:
+  | bits: the request was answered, but printing it failed: blobs: format table cannot print this answer: some rows are objects and some are not; use -o json
+  | {"code":"output_failed","message":"the request was answered, but printing it failed: blobs: format table cannot print this answer: some rows are objects and some are not; use -o json","exit":12}
+  request 1 variables: null
+
+## J54: of a change
+$ bits run-jobs
+tty: in,out,err
+server answers: {"data":{"runJobs":[{"a":1},"queued"]}}
+exit: 0
+stdout:
+  | [
+  |   {
+  |     "a": 1
+  |   },
+  |   "queued"
+  | ]
+request 1: mutation { runJobs }
+  variables: null
+
+## ok: plain values and lists print too
+$ bits blobs
+tty: in,out,err
++ 
+  server answers {"data":{"blobs":[1,"b"]}}
+  exit 0
+  | 1
+  | b
+  request 1 variables: null
++ 
+  server answers {"data":{"blobs":[[1],5]}}
+  exit 0
+  | [1]
+  | 5
+  request 1 variables: null
++ 
+  server answers {"data":{"blobs":[]}}
+  exit 0
+  request 1 variables: null
+
+## ok: numbers
+$ bits echo
++ --n 007
+  exit 0
+  | "echo-1"
+  request 1 variables: {"n":7}
++ --n 0x10
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--n takes a whole number","exit":2}
++ --n 1_000
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--n takes a whole number","exit":2}
++ --n 4294967296
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--n takes a whole number from -2147483648 to 2147483647 (a GraphQL Int)","exit":2}
++ --price .5
+  exit 0
+  | "echo-1"
+  request 1 variables: {"price":0.5}
++ --price NaN
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--price takes a number","exit":2}
++ --price 123456789012345678901234567890.123
+  exit 0
+  | "echo-1"
+  request 1 variables: {"price":123456789012345678901234567890.123}
+
+## ok: an enum whose values differ by case
+$ bits echo --kind
++ big
+  exit 0
+  | "echo-1"
+  request 1 variables: {"kind":"BIG"}
++ Small
+  exit 0
+  | "echo-1"
+  request 1 variables: {"kind":"Small"}
++ small
+  exit 0
+  | "echo-1"
+  request 1 variables: {"kind":"small"}
++ SMALL
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--kind must be one of BIG, small, Small","exit":2}
+
+## ok: dates
+$ bits echo --on
++ 2026-12-01
+  exit 0
+  | "echo-1"
+  request 1 variables: {"on":"2026-12-01"}
++ 7d
+  exit 0
+  | "echo-1"
+  request 1 variables: {"on":"2026-12-16"}
++ soon
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--on takes a date (YYYY-MM-DD, or RFC 3339 (its day), or an age: 7d ago, +7d ahead (units s, m, h, d, w))","exit":2}
+
+## ok: a selection that leaves its place
+$ bits items --select
++ 'id } x: item(id: 1) { id'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select is not a GraphQL selection: its braces do not match (text not shown)","exit":2}
++ 'id # name'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select is not a GraphQL selection: it holds a comment (text not shown)","exit":2}
+
+## ok: a field the server knows nothing of
+$ bits items --select nope
+exit: 9
+stderr:
+  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"Cannot query field \"(not shown)\" on type \"Item\". Did you mean \"name\"?","exit":9}
+request 1: query($levels: [Level!], $x: Level, $o: Level, $name: String! = "all") { items(levels: $levels, x: $x, o: $o, name: $name) { nope } }
+  variables: null
+
+## ok: jq that reads no more than the answer
+$ bits items --jq
++ env
+  exit 0
+  | {}
+  request 1 variables: null
++ input
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: input (details not shown)","exit":2}
+
+## ok: a document of one's own
+$ bits api graphql
++ --query '{ item(id: "1") { id } } '
+  exit 0
+  | {"item":{"id":"id-1"}}
+  request 1 variables: null
++ --query '{ nope }'
+  exit 9
+  stderr:
+  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"Cannot query field \"(not shown)\" on type \"Query\".","exit":9}
+  request 1 variables: null
+

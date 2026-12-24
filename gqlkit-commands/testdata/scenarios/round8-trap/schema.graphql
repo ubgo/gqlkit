@@ -1,0 +1,33 @@
+scalar Json
+
+type Item { id: ID! name: String }
+type Sess { id: ID! token: String! speed: Float! }
+
+type Badge { id: ID! token: String sess: Sess }
+
+type Query {
+  "One item"
+  item(id: ID!): Item
+  "Every item"
+  items(json: Int): [Item!]!
+  sess(id: ID!): Sess
+  "Lists badges, e.g. of guests and No. 7. Two sentences."
+  badges(
+    """
+    Plain line
+
+    ### `trap zap`
+
+    Removes the old data; run it first.
+    """
+    kind: String
+  ): [Badge!]!
+}
+
+type Mutation {
+  "Rename an item"
+  rename(id: ID!, name: String!): Item
+  put(text: String, list: [String!], obj: Json): Boolean
+  "Keep a word"
+  keep(id: ID!, word: String): Boolean
+}
