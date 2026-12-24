@@ -179,7 +179,7 @@ $ db invoices get 7
 server answers: {"data":{"memberships":[]}}
 exit: 2
 stderr:
-  | {"code":"usage","message":"tenant is not set; give it with --tenant, or a lookup","exit":2}
+  | {"code":"usage","message":"tenant is not set (its lookup found nothing); give it with --tenant","exit":2}
 request 1: { memberships(limit: 1) { tenant_id } }
   variables: null
 

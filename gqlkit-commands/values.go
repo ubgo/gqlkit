@@ -76,7 +76,7 @@ type resolvedValue struct {
 
 // value resolves a named value: its flag, the app's Value, its default,
 // its fallback query. With required, a missing value is exit 2
-// naming every source tried.
+// naming what a person can give it with (lacksValue).
 func (sc *valueScope) value(name string, required bool) (resolvedValue, error) {
 	rv, tried, err := sc.findValue(name, required)
 	if err != nil || rv.set || !required {
@@ -85,17 +85,11 @@ func (sc *valueScope) value(name string, required bool) (resolvedValue, error) {
 	if g, ok := sc.given[name]; ok {
 		return rv, usage("%s is not set: %s, which it fills, is given as null", specText(name), g.label)
 	}
-	if v := sc.list.Values[name]; len(tried) == 0 && commandspec.OrDefault(v.Flag, "") != "" {
-		return rv, usage("%s is not set, and nothing can give it here: this command does not take --%s, and the app has no default or lookup for it and answers none in Options.Value", specText(name), specText(*v.Flag))
-	}
-	if len(tried) == 0 {
-		return rv, usage("%s is not set, and nothing can give it: the app declares no flag, default or lookup for it and answers none in Options.Value", specText(name))
-	}
-	return rv, usage("%s is not set; give it with %s", specText(name), joinedTexts(tried, ", or "))
+	return rv, sc.lacksValue(name, tried)
 }
 
 // findValue is value without the not-set error: rv.set is false when no
-// source gave the value, and tried names the sources asked. The fallback
+// source gave the value, and tried names those a person can use. The fallback
 // lookup runs only withFallback. An error is a real failure (the app's
 // Value failed, the lookup failed).
 func (sc *valueScope) findValue(name string, withFallback bool) (rv resolvedValue, tried []specText, err error) {
@@ -141,7 +135,6 @@ func (sc *valueScope) findValue(name string, withFallback bool) (rv resolvedValu
 		return rv, tried, nil
 	}
 	if v.Fallback != nil && withFallback {
-		tried = append(tried, "a lookup")
 		if sc.g.dryRun {
 			sc.cache.list(dryLookup{Fallback: name, Document: sc.shownDocument(v.Fallback.Query, nil)})
 			rv := resolvedValue{v: sc.standIn("fallback:" + name), source: ValueFromFallback, set: true, pending: true}

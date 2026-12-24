@@ -76,16 +76,21 @@ func (h *heldSecrets) isSecret(v any, key string) bool {
 // maskKeys masks each key of o that is a secret known under any name. Every
 // one stays a key of its own: the mask, then the mask with :2, :3...
 func (h *heldSecrets) maskKeys(o *output.Object, names func(string) bool) {
+	maskKeysOf(o, h.mask, func(k string) bool { return h.isFar(k) && !h.isOpen(k) && !names(k) })
+}
+
+// maskKeysOf masks the keys of o that secret reports.
+func maskKeysOf(o *output.Object, mask string, secret func(key string) bool) {
 	n := 0
 	for i, k := range o.Keys {
-		if !h.isFar(k) || h.isOpen(k) || names(k) {
+		if !secret(k) {
 			continue
 		}
 		masked, taken := "", true
 		for taken {
 			n++
-			if masked = h.mask; n > 1 {
-				masked = fmt.Sprintf("%s:%d", h.mask, n)
+			if masked = mask; n > 1 {
+				masked = fmt.Sprintf("%s:%d", mask, n)
 			}
 			_, taken = o.Values[masked]
 		}

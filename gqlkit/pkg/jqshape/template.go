@@ -1,6 +1,7 @@
 package jqshape
 
 import (
+	"bytes"
 	"strings"
 	"text/template/parse"
 )
@@ -13,6 +14,10 @@ type templateCheck struct {
 	vars map[string]*Value
 	// why is the first thing a run cannot do, "" when it may do all.
 	why string
+	// wrote: a run writes something of an item, or in its place; skipped is
+	// the first condition no item meets, for a field that is not there.
+	wrote   bool
+	skipped string
 }
 
 // TemplateMisses is why a template can never work over v, or "". Text that
@@ -25,6 +30,16 @@ func TemplateMisses(text string, v *Value) string {
 // there when it runs over v, or "". A branch taken only where a field that
 // is not there has a value never runs.
 func TemplateReads(text string, v *Value) string { return readTemplate(text, v).why }
+
+// TemplateSkips is the field for whose absence a template writes nothing of
+// any item of v, a list: all it writes of one stands under a condition that
+// reads it. "" when it writes something of an item.
+func TemplateSkips(text string, v *Value) string {
+	if c := readTemplate(text, v); !c.wrote {
+		return c.skipped
+	}
+	return ""
+}
 
 func readTemplate(text string, v *Value) *templateCheck {
 	c := &templateCheck{vars: map[string]*Value{"$": v}}
@@ -54,22 +69,62 @@ func (c *templateCheck) list(l *parse.ListNode, dot *Value, runs bool) {
 	}
 	for _, n := range l.Nodes {
 		switch x := n.(type) {
+		case *parse.TextNode:
+			// Text around the range is a heading, of no item.
+			c.wrote = c.wrote || runs && dot != c.vars["$"] && len(bytes.TrimSpace(x.Text)) > 0
 		case *parse.ActionNode:
 			c.pipe(x.Pipe, dot, len(x.Pipe.Decl) == 0)
+			_, text := x.Pipe.Cmds[0].Args[0].(*parse.StringNode)
+			c.wrote = c.wrote || runs && len(x.Pipe.Decl) == 0 && !text
 		case *parse.IfNode:
 			is := c.pipe(x.Pipe, dot, false)
-			c.list(x.List, dot, !is.null())
-			c.list(x.ElseList, dot, true)
+			c.branch(x.List, dot, x.Pipe, dot, !is.null())
+			c.list(x.ElseList, dot, runs)
 		case *parse.WithNode:
 			with := c.pipe(x.Pipe, dot, false)
-			c.list(x.List, with, !with.null())
-			c.list(x.ElseList, dot, true)
+			c.branch(x.List, with, x.Pipe, dot, !with.null())
+			c.list(x.ElseList, dot, runs)
 		case *parse.RangeNode:
 			c.each(x, dot)
 		case *parse.TemplateNode:
 			c.pipe(x.Pipe, dot, false)
 		}
 	}
+}
+
+// branch checks the nodes under a condition, read over at, with "." as dot.
+func (c *templateCheck) branch(l *parse.ListNode, dot *Value, when *parse.PipeNode, at *Value, runs bool) {
+	never := c.never(when, at)
+	if c.skipped == "" {
+		c.skipped = never
+	}
+	wrote := c.wrote
+	c.list(l, dot, runs)
+	c.wrote = c.wrote && (wrote || never == "")
+}
+
+// never is the field that is not there for which a condition holds of no
+// value, or "": the field itself, one compared with a value, one of an "and".
+func (c *templateCheck) never(p *parse.PipeNode, dot *Value) string {
+	if p == nil || len(p.Cmds) != 1 {
+		return ""
+	}
+	args := p.Cmds[0].Args
+	if id, ok := args[0].(*parse.IdentifierNode); ok && (id.Ident == "and" || id.Ident == "eq") {
+		args = args[1:]
+	} else if len(args) > 1 {
+		return ""
+	}
+	for _, a := range args {
+		if in, ok := a.(*parse.PipeNode); ok {
+			if why := c.never(in, dot); why != "" {
+				return why
+			}
+		} else if c.arg(a, dot, false).absent != nil {
+			return strings.TrimPrefix(a.String(), ".")
+		}
+	}
+	return ""
 }
 
 // each checks a range.

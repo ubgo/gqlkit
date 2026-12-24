@@ -287,7 +287,8 @@ type Mutation { ids(v: [ID!]!): Boolean ints(v: [Int!]): Boolean genres(v: [Genr
 
 // H28: a required argument filled by a value nothing gives ended its error
 // with "give it with ". Every set of sources a value may have: the error
-// names each, and with none says that the app gives no way.
+// names each a person can use, and with none says that the app gives no way;
+// a lookup that found nothing is told as that (J63), never as a way.
 func TestAValueNotSetNamesItsSources(t *testing.T) {
 	t.Parallel()
 	const none = "pv is not set, and nothing can give it: the app declares no flag, default or lookup for it and answers none in Options.Value"
@@ -306,7 +307,7 @@ func TestAValueNotSetNamesItsSources(t *testing.T) {
 			return m.Fill(m.Field("drop"), "v", "pv")
 		})))
 		var names []string
-		for name, has := range map[string]bool{"--pv": flag, "the app's settings": app, "a lookup": lookup} {
+		for name, has := range map[string]bool{"--pv": flag, "the app's settings": app} {
 			if has {
 				names = append(names, name)
 			}
@@ -333,7 +334,7 @@ func TestAValueNotSetNamesItsSources(t *testing.T) {
 				t.Fatal(err, errOut.String())
 			}
 			said := line.Message
-			ok := code == commandspec.ExitUsage && strings.TrimRight(said, " ,") == said && (len(names) == 0) == (said == none)
+			ok := code == commandspec.ExitUsage && strings.TrimRight(said, " ,") == said && (len(names) == 0 && !lookup) == (said == none) && lookup == strings.Contains(said, "(its lookup found nothing)") && (len(names) > 0) == strings.Contains(said, "; give it with ")
 			for _, n := range names {
 				ok = ok && strings.Contains(said, n)
 			}

@@ -61,6 +61,13 @@ func (g *generator) pageHint(op *Operation, c *commandspec.Command, found shape)
 	if c.Output != nil && c.Output.From != "" {
 		specs = append(specs, namedParts(*found.paging, c.Output.From))
 	}
+	// Of several lists, the likeliest, said to be a guess.
+	guess, among := "", strings.Join(found.lists, ", ")
+	if len(found.lists) > 1 && len(specs) == 0 {
+		if guess = g.likelyItems(op.Field, found.lists); guess != "" {
+			specs = append(specs, namedParts(*found.paging, guess))
+		}
+	}
 	if len(found.lists) < 2 {
 		at := len(specs)
 		if nodes == "" {
@@ -72,12 +79,16 @@ func (g *generator) pageHint(op *Operation, c *commandspec.Command, found shape)
 	for _, spec := range specs {
 		no := g.refusesPage(op, c, spec)
 		if no == "" {
-			return fmt.Sprintf("page it in a hook: m.Page(%s, commandspec.PagingSpec{%s})", g.hookField(op), specText(spec))
+			said := ""
+			if guess != "" {
+				said = fmt.Sprintf("its answer has more than one list (%s), and %s looks like the items; if it is, ", among, guess)
+			}
+			return said + fmt.Sprintf("page it in a hook: m.Page(%s, commandspec.PagingSpec{%s})", g.hookField(op), specText(spec))
 		}
 		why = cmp.Or(why, no)
 	}
 	if len(found.lists) > 1 {
-		return fmt.Sprintf("its answer has more than one list, so the style alone cannot page it; in a hook, page it with %s and Items, the one of %s that holds the items", partsText(*found.paging), strings.Join(found.lists, ", "))
+		return fmt.Sprintf("its answer has more than one list, so the style alone cannot page it; in a hook, page it with %s and Items, the one of %s that holds the items", partsText(namedParts(*found.paging, "")), among)
 	}
 	return "a hook cannot page it as it is: " + strings.TrimPrefix(why, "command "+c.Name+": ")
 }

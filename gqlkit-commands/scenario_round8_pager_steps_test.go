@@ -23,7 +23,7 @@ func round8PagerProbes() []scenProbe {
 	return []scenProbe{
 		page("J16: a style alone where an answer has two lists", "orders", "warnings", commandspec.PagingSpec{Style: commandspec.PagingOffset}),
 		page("J16: the cursor style too", "ordersCur", "facets", commandspec.PagingSpec{Style: commandspec.PagingCursor}),
-		{note: "J15, J16: what the hints say of both", builds: true, reports: []string{`Items: "[.edges[].node]"`, ".facets", ".orders"}, report: func(res *commandgen.Result, _ error) string {
+		{note: "J15, J16: what the hints say of both", builds: true, reports: []string{`Items: "[.edges[].node]"`, ".facets", `Items: ".orders"`}, report: func(res *commandgen.Result, _ error) string {
 			var hints []string
 			for _, line := range strings.Split(res.Summary.Text(), "\n") {
 				if strings.Contains(line, "m.Page(") || strings.Contains(line, ".orders") {
@@ -61,6 +61,9 @@ func round8PagerEnds() []step {
 			live.sends(round8Pages(`{"limit":2,"offset":%d}`, 0, 2, 4, 6)...), v("--limit 3"+ids).prints(`["1","3","4"]`+"\n"), v("--all -o ids").prints("1\n3\n4\n6\n"), v("--limit 2 --offset 1"+ids).prints(`["3","4"]`+"\n")),
 		ln("J22: nor a numbered one", "live-num").exits(0).each(live.sends(round8Pages(`{"page":%d,"size":2}`, 1, 2, 3, 4)...), v("--limit 3"+ids).prints(`["1","3","4"]`+"\n")),
 		ln("J22: as by cursor", "live-cur").exits(0).each(live.sends(`{"limit":2}`, `"after":"2"`, `"after":"4"`)),
+		ln("a null list is an empty page", "").exits(0).each(
+			v("live --all"+ids).mode("norows=1").prints("[]\n"), v("live --all"+ids).mode("norows=2").prints(`["1"]`+"\n"), v("live -o ids").mode("norows=1").prints(""),
+			v("live-num --all"+ids).mode("norows=2").prints(`["1"]`+"\n"), v("live-num --limit 3"+ids).mode("norows=1").prints("[]\n"), v("live-cur --all"+ids).mode("norows=2").prints(`["1","6"]`+"\n")),
 		ln("J37, J59: a null node is a row", "").exits(0).each(
 			v("edge --all --jq length").mode("n=9 null=1").prints("9\n"), v("relay --all --jq length").mode("n=9 null=1").prints("9\n"), v("edge --all --jq length").mode("n=9 null=4 noedge").prints("9\n"),
 			v("edge --limit 3"+ids).mode("null=1").sends(`{"first":2}`, `"first":1`).prints(`[null,"2","3"]`+"\n"), v("relay --limit 3"+ids).mode("null=1").sends(`{"first":2}`, `"first":1`).prints(`[null,"2","3"]`+"\n"),
@@ -106,6 +109,9 @@ func round8PagerSelects() []step {
 		ln("J28: JSON prints the page", "live-num --select id -o json").exits(0).shows(`"rows":[{"id":"1"},{"id":"2"},{"id":"3"},{"id":"4"}]`),
 		ln("J28: with it", "live-num --select 'live id' -o ids").exits(0).prints("1\n3\n4\n"),
 		ln("ok: Output.From gives the rows of a table", "picked").exits(0).each(v("-o table --no-headers --select 'id live'").prints("1  true\n3  true\n4  true\n6  true\n"), v("--select id").shows(`{"id":"2"}`)),
+		ln("J28: nor what Output.From reads", "picked --select id").exits(2).sends().says("live").each(v("-o table"), v("-o table --no-headers")),
+		ln("J28: on a terminal too", "picked --select id").term("out").exits(2).sends().says("live"),
+		ln("J28: a --jq result has rows of its own", "picked --select id -o table --jq '.[:2]'").exits(0).prints("ID\n1\n2\n"),
 		ln("J29: the cursor's field itself", "posts --all --json --select").exits(2).sends().says("id").each(
 			v("'x: id'"), v("'id: parent'"), v("'id: live'"), v("'id @skip(if: true)'"), v("'... @include(if: false) { id }'"), v("n")),
 		ln("J29: beside another", "posts --all --json --select 'id x: parent'").exits(0).sends(`{"first":2}`, `"startAfter":"2"`, `"startAfter":"4"`, `"startAfter":"6"`).shows(`{"id":"6","x":"8"}`),

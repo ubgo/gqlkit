@@ -60,6 +60,9 @@ type stage struct {
 	lines bool
 	// toJSON: the default table cannot print this answer, so JSON does.
 	toJSON bool
+	// rowsLack is the field that picks the format's rows and that --select
+	// left out, under --jq (rowsMissing).
+	rowsLack string
 	// ownFields: the table shows the fields of the --jq result in hand, not
 	// the command's columns (columnsFit).
 	ownFields bool

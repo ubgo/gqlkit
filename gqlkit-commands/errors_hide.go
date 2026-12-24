@@ -212,11 +212,14 @@ func entity(t []byte) ([]byte, int) {
 		return nil, 0
 	}
 	whole := string(t[:end+1])
+	// What ends in the semicolon was not read to its end (&ampfoo;), but a
+	// semicolon alone is one written as an entity (&#59;).
+	none := func(is string) bool { return strings.HasSuffix(is, ";") && is != ";" }
 	is := html.UnescapeString(whole)
-	if is == whole || strings.HasSuffix(is, ";") {
+	if none(is) {
 		is = html.UnescapeString(strings.ToLower(whole)) // &LT; in capitals
 	}
-	if is == strings.ToLower(whole) || strings.HasSuffix(is, ";") {
+	if none(is) {
 		return nil, 0
 	}
 	return []byte(is), end + 1
