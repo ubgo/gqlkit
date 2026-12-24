@@ -33,12 +33,13 @@ func (g *generator) validateDocuments() error {
 			continue
 		}
 		if q := check("command "+c.Name, c.Document); q != nil && len(q.Operations) > 0 {
-			g.findSecrets(c, q.Operations[0])
+			g.findSecrets(c, q.Operations[0], q.Fragments)
 			c.Answer = answerTypes(g.schema, q.Operations[0])
 			outputTypes(g.schema, q.Operations[0], outputs)
 		}
 	}
 	g.list.Outputs = outputs
+	g.keepSecretTypes()
 	for _, key := range slices.Sorted(maps.Keys(g.list.Arguments)) {
 		if r := g.list.Arguments[key].Resolve; r != nil {
 			check("resolver "+key, r.Query)

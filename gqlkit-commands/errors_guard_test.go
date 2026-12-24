@@ -27,7 +27,7 @@ var specFields = []string{"Name", "Flag", "Short", "Shorthand", "FormatFlag", "F
 
 // specFuncs are the functions whose result is a name from the list or the
 // code, made from the list's entries: a specText may be made of them.
-var specFuncs = []string{"argLabel", "secretLabel", "commandName", "CommandPath", "Name", "flagName", "EnvName", "MatchLabel", "TimeForms", "FormatNames", "Join", "Itoa", "TemplateReads", "Type", "LookupFault"}
+var specFuncs = []string{"argLabel", "secretLabel", "commandName", "CommandPath", "Name", "flagName", "EnvName", "MatchLabel", "TimeForms", "FormatNames", "Join", "Itoa", "TemplateReads", "Type", "LookupFault", "rowsFrom"}
 
 // specIdents are the variables, by the function that has them, that hold
 // a name from the list or the code: a flag as mounted (flagText), a named
@@ -46,6 +46,7 @@ var specIdents = map[string][]string{
 	"readPath":         {"name", "path"}, // the Paging setting and its path
 	"wrongShape":       {"path", "kind"}, // a Paging path; the kind is the pager's constant word
 	"resolve":          {"key"},          // the list's Arguments key of a resolver
+	"rowsKept":         {"missing"},      // a field the command's own document asks for
 	"jsonHint":         {"n"},            // the mounted name of the output flag
 	"withShort":        {"flag"},         // inv.flagName or a command's Output.FormatFlag: a flag as mounted
 	"bracketed":        {"names"},        // declared and registered names: the list's custom commands, hooks and formats
@@ -56,6 +57,8 @@ var specIdents = map[string][]string{
 	"admitSelectKeeps": {"keep", "path"}, // fields of the command's Paging.Keep
 	"admitObject":      {"name"},         // an input object type's name: a List.Inputs key
 	"filledValue":      {"key"},          // as resolve
+	"notSet":           {"name"},         // a List.Values key
+	"splitError":       {"name"},         // a named value's name: the list's Values key
 }
 
 // partBuilders are the calls whose format is a runner message's: the

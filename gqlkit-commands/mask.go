@@ -2,6 +2,7 @@ package commands
 
 import (
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -35,13 +36,14 @@ func (inv *invocation) forceMask() bool {
 }
 
 // mask returns an answer with its secret fields masked (in place, except a
-// scalar answer that is itself secret). A command's own answer is masked
-// at its secret paths; an answer whose shape the list does not know (api
+// scalar answer that is itself secret). A command's answer is masked at the
+// secret paths of what it asked for, --select included; an answer whose shape the list does not know (api
 // graphql, a custom command's c.Print of a raw value: byName) is masked by
 // field name, in any case, every field named like a List.Secrets field,
 // aliases of the documents written by hand followed.
 func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 	text := inv.list.Secrets.Mask
+	data = inv.joined.masked(data, text)
 	if byName {
 		c = nil
 	}
@@ -52,17 +54,18 @@ func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 		output.MaskKeysWhen(data, keys, when, inv.heldLists(), text)
 		return data
 	}
-	data = inv.maskPaths(c, data)
-	if inv.g.selectSet != "" {
-		// The person's own selection: the paths above are the default's.
+	at := inv.secretsOf(c)
+	data = output.MaskWhen(data, at.paths, at.when, text)
+	if !at.known {
+		// The person's own selection, of a list that says no types.
 		keys, when := inv.namedSecrets(c)
-		output.MaskKeysWhen(data, keys, when, secretLists(c), text)
+		output.MaskKeysWhen(data, keys, when, secretLists(c, at.paths), text)
 	}
 	if inv.did.hooked.Load() {
 		// What an after hook added is at no path: by name, that of a secret
 		// field or the key the command's own document gives one.
 		keys, when := inv.secretKeys(inv.list.Secrets.Fields)
-		for _, p := range c.SecretPaths {
+		for _, p := range at.paths {
 			if key := output.Fold(strings.TrimRight(p[strings.LastIndex(p, ".")+1:], "[]")); key != "" && !keys[key] {
 				keys[key] = true
 			}
@@ -72,9 +75,50 @@ func (inv *invocation) mask(c *commandspec.Command, data any, byName bool) any {
 	return data
 }
 
-// maskPaths masks an answer of c at its secret paths.
-func (inv *invocation) maskPaths(c *commandspec.Command, data any) any {
-	return output.MaskWhen(data, c.SecretPaths, c.SecretWhen, inv.list.Secrets.Mask)
+// askedSecrets is where the secret fields of a document of the command c are
+// (Command.SecretPaths, SecretWhen). known is false for a --select whose
+// types the list does not say: the default's paths, and the names, mask it.
+type askedSecrets struct {
+	c     *commandspec.Command
+	paths []string
+	when  map[string]string
+	known bool
+}
+
+// secretsAsked is askedSecrets of c's own document, or of c's document with
+// a --select in it.
+func secretsAsked(l *commandspec.List, c *commandspec.Command, doc string) askedSecrets {
+	at := askedSecrets{c: c, paths: c.SecretPaths, when: c.SecretWhen, known: true}
+	if doc == c.Document {
+		return at
+	}
+	at.known = false
+	q, err := parser.ParseQuery(&ast.Source{Input: doc})
+	if err != nil || !commandspec.SecretTypesKnown(l) {
+		return at
+	}
+	root, ok := q.Operations[0].SelectionSet[0].(*ast.Field)
+	if !ok {
+		return at
+	}
+	top := "."
+	if strings.HasPrefix(c.Returns, "[") {
+		top = ".[]"
+	}
+	at.paths, at.when = commandspec.SecretFieldsAsked(l, commandspec.NamedType(c.Returns), top, root.SelectionSet, q.Fragments)
+	at.known = true
+	if slices.Contains(c.SecretPaths, top) { // the whole answer is secret
+		at.paths = append(at.paths, top)
+	}
+	return at
+}
+
+// secretsOf is where the secrets of c's answers are in this run.
+func (inv *invocation) secretsOf(c *commandspec.Command) askedSecrets {
+	if at := inv.picked.Load(); at != nil && at.c == c {
+		return *at
+	}
+	return secretsAsked(inv.list, c, c.Document)
 }
 
 // noPaths reports whether c has no secret paths to mask an answer at.
@@ -84,12 +128,13 @@ func noPaths(c *commandspec.Command) bool {
 
 // namedSecrets is the answer keys of c (nil for a document by hand) that
 // mask by name, beside its secret paths: every secret field's where no
-// path is known, those of its type under --select, else none.
+// path is known, those of its type under a --select whose types are not
+// known, else none.
 func (inv *invocation) namedSecrets(c *commandspec.Command) (map[string]bool, map[string]string) {
 	switch {
 	case noPaths(c):
 		return inv.secretKeys(inv.list.Secrets.Fields)
-	case inv.g.selectSet != "":
+	case !inv.secretsOf(c).known:
 		return inv.secretKeys(c.SelectSecrets)
 	}
 	return nil, nil

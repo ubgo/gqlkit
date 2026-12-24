@@ -232,7 +232,7 @@ func parallelPair(t *testing.T, list []byte, mode string, flags []string, names 
 		shared := &Result{Raw: json.RawMessage(`{"id":"shared","token":"tok-shared","note":"` + longNote + `"}`)}
 		if !c.DryRun() && slices.Contains(names, "Print a Result") {
 			// Only then: it does the lookups before the goroutines start.
-			r, err := c.Call("key", map[string]any{"id": "shared", "shop": "s0"})
+			r, err := c.Call("key", map[string]any{"id": "shared"})
 			if err != nil {
 				return err
 			}

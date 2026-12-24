@@ -148,6 +148,9 @@ func checkOptionalRun(t *testing.T, list []byte, field, ws, project string, dry 
 		if ws == "none" || given["project"] != "" {
 			missing = "ws is not set; give it with --ws"
 		}
+		if ws == "fallback of nothing" && !dry && strings.HasPrefix(missing, "ws") {
+			missing = "ws is not set (its lookup found nothing); give it with --ws"
+		}
 		if r.code != commandspec.ExitUsage || !strings.Contains(r.stderr, missing) {
 			t.Errorf("%s: exit %d, want 2 saying %q: %s", at, r.code, missing, r.stderr)
 		}
@@ -287,7 +290,8 @@ func TestOptionalObjectsAndTypedFlags(t *testing.T) {
 		{"twice --ws w --project docs", `{"projectId":"p1","ws":"w"}`, 2},
 		{"twice --project docs --project-id p9", "--project has nothing to fill: projectId is given itself", 0},
 		{"twice --ws w --ws-id w9", "--ws has nothing to fill: ws is given itself", 0},
-		{"twice --ws w --ws-id w9 --project docs", `{"projectId":"p1","ws":"w9"}`, 2},
+		{"twice --ws w --ws-id w9 --project docs", "--ws has nothing to fill: ws is given itself", 0},
+		{"twice --ws w9 --ws-id w9 --project docs", `{"projectId":"p1","ws":"w9"}`, 2},
 		{`free --in-json {"ws":"w9"} --ws w`, "--ws has nothing to fill: in.ws is given itself", 0},
 		{`free --in-json {"projectId":"p9"} --project docs`, "--project has nothing to fill: in.projectId is given itself", 0},
 	} {

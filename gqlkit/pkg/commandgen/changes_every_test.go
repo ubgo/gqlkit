@@ -32,7 +32,8 @@ func everySetting() *commandspec.List {
 			"note": {Kind: commandspec.FormatTemplate, Text: "{{.id}}"},
 			"own":  {Kind: commandspec.FormatGo, Name: "own"},
 		}},
-		Secrets: commandspec.Secrets{Fields: []string{"Boat.key", "Boat.pin"}, When: map[string]string{"Boat.pin": "hidden"}, AlwaysMask: []string{"pin"}},
+		Secrets: commandspec.Secrets{Fields: []string{"Boat.key", "Boat.pin"}, When: map[string]string{"Boat.pin": "hidden"}, AlwaysMask: []string{"pin"},
+			Types: map[string]map[string]commandspec.SecretField{"Boat": {"key": {Type: "String!", By: []string{"Boat.key"}}, "pin": {Type: "String", By: []string{"Boat.pin"}}}}},
 		Paging: commandspec.Paging{
 			Relay:    &commandspec.RelayPaging{First: "first", After: "after", PageInfo: "pageInfo", HasNext: "hasNextPage", End: "endCursor", Items: []string{"nodes"}},
 			Cursor:   &commandspec.CursorPaging{Limit: []string{"limit"}, Cursor: []string{"cursor"}, Next: []string{"next"}, Items: "items"},
@@ -119,7 +120,8 @@ func MarkBoat(map[string]any) string { return "" }
 func OtherMark(map[string]any) string { return "" }
 
 // fieldEdit is one change of one field of a list: field is Type.Field, how is
-// gone, less (an entry fewer) or other. A struct has no change of its own.
+// gone, less (an entry fewer), none (no
+// entry) or other. A struct has no change of its own.
 type fieldEdit struct {
 	field, how string
 	make       func(l *commandspec.List)
@@ -164,10 +166,14 @@ func fieldEdits(field string, v reflect.Value, at func(l *commandspec.List) refl
 			return nil
 		}
 		set("less", func(old reflect.Value) reflect.Value { return old.Slice(0, old.Len()-1) })
+		set("none", zero)
 		for i := range v.Len() {
 			out = append(out, fieldEdits(field, reflect.Indirect(v.Index(i)), func(l *commandspec.List) reflect.Value { return reflect.Indirect(at(l).Index(i)) })...)
 		}
 	case reflect.Map:
+		if v.Len() > 0 {
+			set("none", zero)
+		}
 		for _, k := range v.MapKeys() {
 			out = append(out, fieldEdit{field, "less", func(l *commandspec.List) { at(l).SetMapIndex(k, reflect.Value{}) }})
 			if v.MapIndex(k).Kind() == reflect.Pointer {
@@ -252,12 +258,13 @@ var notCompared = map[string]string{
 	"CustomSpec.Mode": appsCode, "Confirm.If other": appsCode, "Column.Func other": appsCode,
 
 	"Command.List": fromOther, "Command.SelectPlaceholder": fromOther, "Command.Answer": fromOther, "AnswerTypes.Lists": fromOther, "AnswerTypes.Any": fromOther, "AnswerTypes.Scalars": fromOther,
-	"Command.SelectSecrets": fromOther, "Secrets.AlwaysMask": fromOther, "List.Types": fromOther, "Arg.Needs": fromOther, "Arg.List": fromOther, "Arg.Global": fromOther, "Arg.FlagYields": fromOther,
+	"Command.SelectSecrets": fromOther, "Secrets.AlwaysMask": fromOther, "Secrets.Types": fromOther, "SecretField.Type": fromOther, "SecretField.By": fromOther, "List.Types": fromOther, "Arg.Needs": fromOther, "Arg.List": fromOther, "Arg.Global": fromOther, "Arg.FlagYields": fromOther,
 	"Arg.Items gone": olderList, "BoolMap.Flag": "Arg.Flag is the same name, and its line tells", "Invert.Flag": "Arg.Flag is the same name, and its line tells",
 	"Arg.Var": "Arg.Name is made of it, and its line tells", "Arg.Field": "Arg.Name is made of it, and its line tells",
 	"Arg.SendDefault":   "who applies the default, the runner or the server; the default is the same",
 	"Resolve.Cache":     "how often a lookup is sent; it finds the same",
-	"Errors.Exits less": "a code no error is mapped to any more, which the mapping's line tells",
+	"Errors.Exits less": "a code no error is mapped to any more, which the mapping's line tells", "Errors.Exits none": "codes no error is mapped to any more, which the mapping's line tells",
+	"List.Inputs none": olderList, "List.Outputs none": olderList, "Arg.Choices none": olderList, "InputField.Choices none": olderList,
 
 	"Paging.PageSize": pageParts, "PagingSpec.Style": pageParts, "PagingSpec.Limit": pageParts, "PagingSpec.Cursor": pageParts, "PagingSpec.Offset": pageParts, "PagingSpec.Page": pageParts, "PagingSpec.Next": pageParts,
 	"PagingSpec.HasNext": pageParts, "PagingSpec.TotalPages": pageParts, "PagingSpec.Start": pageParts, "PagingSpec.Max": pageParts, "PagingSpec.Keep": fromOther,

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -426,41 +425,6 @@ func (inv *invocation) fileError(input part, err error) error {
 		return tooLong(input, inv.app.limits.input)
 	}
 	return usage("%s: cannot read the file", input)
-}
-
-// refuseTwoStdinReaders fails when two of a run's inputs would read
-// stdin: a secret's --<flag>-stdin, or "-" given to a JSON, input-object
-// or file argument (as a flag or a positional word).
-func refuseTwoStdinReaders(fs Flags, c *commandspec.Command, positional []*commandspec.Arg, args []string, preset map[string]any) error {
-	var readers []specText
-	for _, a := range c.Args {
-		if _, ok := preset[a.Name]; ok {
-			continue
-		}
-		reads := false
-		switch {
-		case a.Secret:
-			reads = a.Flag != "" && fs.Bool(a.Flag+"-stdin")
-		case a.File || a.Kind == commandspec.ArgJSON || a.Kind == commandspec.ArgObject:
-			if i := slices.Index(positional, a); i >= 0 && i < len(args) {
-				words := args[i : i+1]
-				if a.Variadic {
-					words = args[i:]
-				}
-				reads = slices.Contains(words, stdinPath)
-			}
-			if a.Flag != "" && fs.Changed(a.Flag) {
-				reads = reads || fs.String(a.Flag) == stdinPath || slices.Contains(fs.Strings(a.Flag), stdinPath)
-			}
-		}
-		if reads {
-			readers = append(readers, specText(argLabel(a)))
-		}
-	}
-	if len(readers) > 1 {
-		return usage("%s and %s both read stdin; pass one of them another way", readers[0], readers[1])
-	}
-	return nil
 }
 
 // notJSON refuses text that is not JSON, naming the input and the byte

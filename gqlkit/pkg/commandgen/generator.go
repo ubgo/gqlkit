@@ -30,9 +30,8 @@ type generator struct {
 	// flags holds the flag name the generator gave each argument; one a
 	// hook changed (or an argument a hook added) is never renamed.
 	flags map[*commandspec.Arg]string
-	// filled are the flags m.Fill took away: a secret gets its own back, for
-	// --<flag>-stdin.
-	filled map[*commandspec.Arg]string
+	// filled are the arguments m.Fill and m.FillAll filled.
+	filled map[*commandspec.Arg]fill
 	// yielded are the flags beside a word that gave way (yieldFlags).
 	yielded map[*commandspec.Command][]commandspec.Yielded
 	// ops is the operation of each generated command; shapes its answer's
@@ -70,7 +69,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		generated: map[*commandspec.Command]string{}, ops: map[*commandspec.Command]*Operation{},
 		shapes: map[*commandspec.Command]shape{}, selects: map[*commandspec.Command]string{}, scalarsSeen: map[string]bool{},
 		columns:  map[*commandspec.Command][]commandspec.Column{},
-		defaults: map[*commandspec.Arg]any{}, flags: map[*commandspec.Arg]string{}, filled: map[*commandspec.Arg]string{},
+		defaults: map[*commandspec.Arg]any{}, flags: map[*commandspec.Arg]string{}, filled: map[*commandspec.Arg]fill{},
 		verbless: map[*commandspec.Command]bool{}, yielded: map[*commandspec.Command][]commandspec.Yielded{}, docs: map[string]*ast.QueryDocument{},
 	}
 }
@@ -114,26 +113,7 @@ func (g *generator) finish() error {
 	commandspec.FillList(l)
 	l.AppFlags = flagSettings(g.cfg)
 	for _, c := range l.Commands {
-		if c.Name = strings.Join(strings.Fields(c.Name), " "); c.Name == "" {
-			return fmt.Errorf("a command of %s has no name", describeCmd(c))
-		}
-		g.secretsByStdin(c)
-		g.takeValues(c)
-		slices.Sort(c.Values)
-		c.Values = slices.Compact(c.Values)
-		g.pagedArgs(c)
-		lastListTakesTheRest(c)
-		g.secretObjects(c)
-		dropSentNeeds(c)
-		wholeDocs(c)
-		for _, a := range c.Args {
-			flagFromMapping(a)
-			if err := g.settleDefault(a); err != nil {
-				return fmt.Errorf("command %s: argument %s: Default %w", c.Name, a.Name, err)
-			}
-		}
-		g.limitColumns(c)
-		if err := g.checkFlags(c); err != nil {
+		if err := g.settleCommand(c); err != nil {
 			return err
 		}
 	}
@@ -166,20 +146,39 @@ func (g *generator) finish() error {
 	}
 	for _, c := range l.Commands {
 		g.keepForPaging(c)
+		g.noteDropped(c)
 	}
 	sort.SliceStable(l.Commands, func(i, j int) bool { return l.Commands[i].Name < l.Commands[j].Name })
 	return nil
 }
 
-// secretsByStdin gives a secret argument that m.Fill filled its flag back:
-// it is mounted as --<flag>-stdin alone, the one way a person has to give a
-// secret the app answers. Here, since Secret may be set after Fill.
-func (g *generator) secretsByStdin(c *commandspec.Command) {
+// settleCommand settles one command after the hooks, all but its name's
+// clashes: its arguments, paging, defaults, columns and flags.
+func (g *generator) settleCommand(c *commandspec.Command) error {
+	if c.Name = strings.Join(strings.Fields(c.Name), " "); c.Name == "" {
+		return fmt.Errorf("a command of %s has no name", describeCmd(c))
+	}
+	if err := g.settleArgs(c); err != nil {
+		return err
+	}
+	g.takeValues(c)
+	slices.Sort(c.Values)
+	c.Values = slices.Compact(c.Values)
+	if err := g.pagedArgs(c); err != nil {
+		return err
+	}
+	lastListTakesTheRest(c)
+	g.secretObjects(c)
+	dropSentNeeds(c)
+	wholeDocs(c)
 	for _, a := range c.Args {
-		if flag := g.filled[a]; a.Secret && a.Source != nil && a.Flag == "" {
-			a.Flag = flag
+		flagFromMapping(a)
+		if err := g.settleDefault(a); err != nil {
+			return fmt.Errorf("command %s: argument %s: Default %w", c.Name, a.Name, err)
 		}
 	}
+	g.limitColumns(c)
+	return g.checkFlags(c)
 }
 
 // flagFromMapping makes the flag of an argument with an Invert or a Bool
@@ -191,11 +190,8 @@ func flagFromMapping(a *commandspec.Arg) {
 	if a.Source != nil {
 		return
 	}
-	switch {
-	case a.Invert != nil && a.Invert.Flag != "":
-		a.Flag = a.Invert.Flag
-	case a.Bool != nil && a.Bool.Flag != "":
-		a.Flag = a.Bool.Flag
+	if name, _ := mappingFlag(a); name != "" {
+		a.Flag = name
 	}
 }
 
@@ -313,7 +309,7 @@ func (g *generator) command(rf rootField, op *Operation) (*commandspec.Command, 
 		Secrets: commandspec.SecretsMask,
 		Args:    []*commandspec.Arg{},
 	}
-	cmd.Summary = firstSentence(cmd.Doc)
+	cmd.Summary = commandspec.FirstSentence(cmd.Doc)
 	if err := g.buildArgs(cmd, op); err != nil {
 		return nil, err
 	}

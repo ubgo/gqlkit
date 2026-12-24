@@ -111,6 +111,11 @@ type Secrets struct {
 	// secret field of that name has no such condition while its type has a
 	// field called like it. Selections written by hand mask them always.
 	AlwaysMask []string `json:"alwaysMask,omitempty"`
+	// Types is computed by the generator: by object, interface and field,
+	// the secret fields, the public ones with the name of a secret one, and
+	// the fields that lead on to either. --select masks by it, so a public
+	// value prints as it does without --select.
+	Types map[string]map[string]SecretField `json:"types,omitempty"`
 }
 
 // Errors is List.Errors: how errors map to exit codes.

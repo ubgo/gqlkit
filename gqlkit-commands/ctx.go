@@ -90,7 +90,7 @@ func (inv *invocation) flagsOf(cc *cobra.Command, c *commandspec.Command) Flags 
 // failure, never "not set": the app's Options.Value failed, the lookup
 // failed, or the list has no such value (code internal).
 func (c *Ctx) Value(name string) (value, source string, err error) {
-	rv, _, err := c.inv.findValue(name, true)
+	rv, _, err := c.inv.values().findValue(name, true)
 	if err != nil || !rv.set {
 		return "", "", err
 	}
@@ -99,7 +99,7 @@ func (c *Ctx) Value(name string) (value, source string, err error) {
 
 // RequireValue resolves a value or fails with exit 2 naming its sources.
 func (c *Ctx) RequireValue(name string) (string, error) {
-	rv, err := c.inv.value(name, true)
+	rv, err := c.inv.values().value(name, true)
 	if err != nil {
 		return "", err
 	}
@@ -212,7 +212,7 @@ func (c *Ctx) prepareCall(what specText, name string, vars map[string]any, pages
 	if err != nil {
 		return nil, nil, err
 	}
-	return cmd, cl.asks(cmd, doc), nil
+	return cmd, c.inv.asks(cl, cmd, doc), nil
 }
 
 // DryRun reports whether --dry-run was given; Call and Query then print the

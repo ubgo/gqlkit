@@ -55,7 +55,9 @@ type hider struct {
 	words, letters needles
 	// exact are found anywhere from minSecretRun characters on.
 	exact []string
-	work  *effort
+	// numbers are the NumberKeys of those that are numbers.
+	numbers map[string]bool
+	work    *effort
 }
 
 // newHider takes the secrets and, whole, the pieces of one a message may
@@ -102,6 +104,14 @@ func (h *hider) add(v string) {
 	}
 }
 
+// number makes h find the number of a NumberKey, however it is written.
+func (h *hider) number(key string) {
+	if h.numbers == nil {
+		h.numbers = map[string]bool{}
+	}
+	h.numbers[key] = true
+}
+
 // dropped reports whether plainForms leaves c out.
 func dropped(c byte) bool {
 	return c <= ' ' || c == 0x7F || strings.IndexByte("\"'`\\+", c) >= 0
@@ -130,7 +140,7 @@ func (h *hider) find(msg string) []span {
 	if msg == "" {
 		return nil
 	}
-	found := exactSpans(msg, h.exact, true, h.work)
+	found := append(exactSpans(msg, h.exact, true, h.work), outside(msg, numberSpans(msg, h.numbers, h.work))...)
 	if len(h.words.texts)+len(h.words.known) == 0 {
 		return found
 	}

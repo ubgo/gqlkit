@@ -244,11 +244,11 @@ func (inv *invocation) shownDocument(doc string, work *effort) string {
 	}
 	if q == nil {
 		// Not a document: the text itself is searched.
-		return cutTold(doc, h.told, work)
+		return h.cut(doc, work)
 	}
 	words, ok := docWords(doc, marked, freeNames(q, doc))
 	if !ok {
-		return cutTold(doc, h.told, work)
+		return h.cut(doc, work)
 	}
 	texts := textSet{}
 	for _, w := range words {
@@ -274,7 +274,7 @@ func (inv *invocation) shownDocument(doc string, work *effort) string {
 	b.WriteString(doc[from:])
 	// A secret with a quote or a space in it, put between quotes as it is,
 	// is several tokens.
-	return cutTold(b.String(), h.odd, work)
+	return cutTold(b.String(), h.odd, nil, work)
 }
 
 // shownText is a question of the app's own words (Ctx.Confirm, the prompt of
@@ -287,13 +287,19 @@ func (inv *invocation) shownText(text string) string {
 	if len(h.told) == 0 {
 		return text
 	}
-	return cutTold(text, h.told, nil)
+	return h.cut(text, nil)
 }
 
-// cutTold is text without the secrets told, in any encoding, found as an
-// error line finds them (hider).
-func cutTold(text string, told []string, work *effort) string {
+// cut is text without the secrets a hook does not see.
+func (h *heldSecrets) cut(text string, work *effort) string {
+	return cutTold(text, h.told, h.hider.numbers, work)
+}
+
+// cutTold is text without the secrets told, in any encoding, and the
+// numbers of those keys, found as an error line finds them (hider).
+func cutTold(text string, told []string, numbers map[string]bool, work *effort) string {
 	h := newHider(nil, nil, work)
+	h.numbers = numbers
 	for _, s := range told {
 		h.add(s)
 	}

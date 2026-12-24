@@ -117,8 +117,8 @@ func TestChangesOverAListOfV0144(t *testing.T) {
 // and authorSince the ones only a hook sets, which no list of that release
 // can lack: its generator refused them.
 var (
-	filledSince = []string{"List.Inputs", "List.Types", "List.Outputs", "List.AppFlags", "Command.Answer", "Arg.Needs", "Arg.Items", "PagingSpec.Keep", "Arg.FlagYields"}
-	partSince   = []string{"InputType.", "InputField.", "AnswerTypes.", "FlagSettings.", "FlagSetting."}
+	filledSince = []string{"List.Inputs", "List.Types", "List.Outputs", "List.AppFlags", "Command.Answer", "Arg.Needs", "Arg.Items", "PagingSpec.Keep", "Arg.FlagYields", "Secrets.Types"}
+	partSince   = []string{"InputType.", "InputField.", "AnswerTypes.", "FlagSettings.", "FlagSetting.", "SecretField."}
 	authorSince = []string{"List.GroupSummaries", "CustomSpec.MoreArgs", "CustomFlag.Required", "CustomFlag.Choices", "Confirm.Match"}
 )
 

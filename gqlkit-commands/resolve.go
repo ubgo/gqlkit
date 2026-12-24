@@ -13,8 +13,8 @@ import (
 // resolve runs a resolver (cached per run unless cache is "none") and
 // returns the argument's value. In a dry run it records the lookup and
 // returns a placeholder.
-func (inv *invocation) resolve(key string) (any, error) {
-	b := inv.list.Arguments[key]
+func (sc *valueScope) resolve(key string) (any, error) {
+	b := sc.list.Arguments[key]
 	if b == nil || b.Resolve == nil {
 		return nil, internal(`the list has no resolver "%s"`, specText(key))
 	}
@@ -22,37 +22,38 @@ func (inv *invocation) resolve(key string) (any, error) {
 	if err := checkLookupDocument("the lookup", key, r.Query); err != nil {
 		return nil, err
 	}
-	if r.Cache != commandspec.CacheNone || inv.g.dryRun {
-		unlock, err := inv.busy.lock(inv.ctx, waitKey{waitResolver, key})
+	with := sc.withRead(lookupReads(r))
+	if r.Cache != commandspec.CacheNone || sc.g.dryRun {
+		unlock, err := sc.busy.lock(sc.ctx, waitKey{waitResolver, key, with})
 		if err != nil {
 			return nil, err
 		}
 		defer unlock()
 	}
-	if x, ok := kept(inv.cache, inv.cache.resolved, key); ok && r.Cache != commandspec.CacheNone {
+	if x, ok := kept(sc.cache, sc.cache.resolved, key+with); ok && r.Cache != commandspec.CacheNone {
 		return x, nil
 	}
 	uses := map[string]any{}
 	for _, u := range r.Uses {
-		rv, err := inv.value(u, true)
+		rv, err := sc.value(u, true)
 		if err != nil {
 			return nil, err
 		}
 		uses[u] = rv.v
 	}
-	vars, err := inv.docVars(r.Query, r.Uses)
+	vars, err := sc.docVars(r.Query, r.Uses)
 	if err != nil {
 		return nil, err
 	}
-	if inv.g.dryRun {
+	if sc.g.dryRun {
 		// Listed once per lookup the real run sends: the placeholder is
 		// cached as a real value is (a replaced command's Call reuses it).
-		inv.cache.list(dryLookup{Resolve: key, Document: inv.shownDocument(r.Query, nil), Variables: inv.shownRaw(r.Query, vars)})
-		x := inv.standIn("resolved:" + key)
-		keep(inv.cache, inv.cache.resolved, key, any(x))
+		sc.cache.list(dryLookup{Resolve: key, Document: sc.shownDocument(r.Query, nil), Variables: sc.shownRaw(r.Query, vars)})
+		x := sc.standIn("resolved:" + key)
+		keep(sc.cache, sc.cache.resolved, key+with, any(x))
 		return x, nil
 	}
-	ans, err := inv.send(inv.admitRaw(commandspec.ResolveCommand+key, r.Query, vars))
+	ans, err := sc.send(sc.admitRaw(commandspec.ResolveCommand+key, r.Query, vars))
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +67,7 @@ func (inv *invocation) resolve(key string) (any, error) {
 		}
 		return nil, notFound(r.NotFound, uses)
 	}
-	keep(inv.cache, inv.cache.resolved, key, res[0])
+	keep(sc.cache, sc.cache.resolved, key+with, res[0])
 	return res[0], nil
 }
 
@@ -85,7 +86,7 @@ func checkLookupDocument(what specText, name, doc string) error {
 
 // docVars returns the variables a document declares, filled from the
 // resolved values of the same name; uses are values that must be set.
-func (inv *invocation) docVars(doc string, uses []string) (map[string]any, error) {
+func (sc *valueScope) docVars(doc string, uses []string) (map[string]any, error) {
 	q, err := parser.ParseQuery(&ast.Source{Input: doc})
 	if err != nil {
 		return nil, internal("a lookup's document does not parse")
@@ -93,15 +94,15 @@ func (inv *invocation) docVars(doc string, uses []string) (map[string]any, error
 	vars := map[string]any{}
 	for _, op := range q.Operations {
 		for _, vd := range op.VariableDefinitions {
-			if _, isValue := inv.list.Values[vd.Variable]; !isValue {
+			if _, isValue := sc.list.Values[vd.Variable]; !isValue {
 				continue
 			}
-			rv, err := inv.value(vd.Variable, needed(vd) || slices.Contains(uses, vd.Variable))
+			rv, err := sc.value(vd.Variable, needed(vd) || slices.Contains(uses, vd.Variable))
 			if err != nil {
 				return nil, err
 			}
 			if rv.set {
-				if vars[vd.Variable], err = inv.admitLookupVar(vd, rv); err != nil {
+				if vars[vd.Variable], err = sc.admitLookupVar(vd, rv); err != nil {
 					return nil, err
 				}
 			}

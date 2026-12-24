@@ -552,11 +552,16 @@ func (c *Command) PageSizeArg() *Arg {
 // the stop, with the argument's name, default and own text, in help,
 // describe and llms.txt alike.
 func PageSizeHelp(l *List, c *Command, a *Arg) string {
+	return pageSizeNote(l, c, a) + docSuffix(a.Doc)
+}
+
+// pageSizeNote is PageSizeHelp without the argument's own text.
+func pageSizeNote(l *List, c *Command, a *Arg) string {
 	s := "page size and stop: API argument " + a.Name
 	if text := DefaultText(LeftOut(l, c, a)); text != "" {
 		s += ", " + text
 	}
-	return s + docSuffix(a.Doc)
+	return s
 }
 
 // MatchArg is the argument a confirmation with Match asks to be typed

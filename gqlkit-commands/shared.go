@@ -105,6 +105,7 @@ func (d *docSet) allAliases() []alias {
 type runCache struct {
 	mu       sync.Mutex
 	values   map[string]resolvedValue
+	asked    map[string]bool // values the app was asked for and has not: once
 	resolved map[string]any
 	// answers caches lookup answers by document and variables, so values
 	// whose fallbacks share one query send it once per run.
@@ -115,7 +116,7 @@ type runCache struct {
 }
 
 func newRunCache() *runCache {
-	return &runCache{values: map[string]resolvedValue{}, resolved: map[string]any{}, answers: map[string]any{}, standIns: map[string]bool{}}
+	return &runCache{values: map[string]resolvedValue{}, asked: map[string]bool{}, resolved: map[string]any{}, answers: map[string]any{}, standIns: map[string]bool{}}
 }
 
 // kept is m's entry for key, under the cache's lock.
@@ -158,17 +159,4 @@ func (c *runCache) newLookups() []dryLookup {
 	fresh := c.lookups
 	c.lookups = nil
 	return fresh
-}
-
-// known are the values resolved so far.
-func (c *runCache) known() map[string]any {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	out := map[string]any{}
-	for k, rv := range c.values {
-		if rv.set {
-			out[k] = rv.v
-		}
-	}
-	return out
 }

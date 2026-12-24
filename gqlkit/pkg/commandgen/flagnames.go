@@ -121,8 +121,9 @@ func (g *generator) hookFlags(cmd *commandspec.Command) (map[string]bool, error)
 	for _, a := range cmd.Args {
 		if a.Flag != "" && a.HiddenFlag && a.Source != nil && ofValue[a.Flag] {
 			// The value a lookup starts from has the name: the flag that
-			// would override the lookup's answer is dropped.
-			a.Flag, a.Short, a.HiddenFlag = "", "", false
+			// would override the lookup's answer is dropped. A short form a
+			// hook gave it stays, and is refused with no flag.
+			a.Flag, a.HiddenFlag = "", false
 		}
 	}
 	hooked := map[string]bool{}

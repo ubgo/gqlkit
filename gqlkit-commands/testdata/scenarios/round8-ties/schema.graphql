@@ -1,0 +1,49 @@
+scalar Blob
+scalar Time
+
+enum Size { BIG SMALL }
+
+type Key { workspaceId: ID! }
+type Row { id: ID! }
+"What a lookup finds, one field of each type."
+type Facts { text: String! code: ID! num: Int! frac: Float! yes: Boolean! word: String! path: String! }
+
+input Filter { workspaceId: ID done: Boolean }
+input FilterReq { workspaceId: ID! done: Boolean }
+input Slot { n: Int! note: String }
+
+type Query {
+  currentKey: Key
+  facts: Facts
+  project(workspaceId: ID!, slug: String!): Row
+  "Todos of a workspace, or of all."
+  todos(workspaceId: ID, done: Boolean): [Row!]!
+  todosReq(workspaceId: ID!, done: Boolean): [Row!]!
+  todosIn(filter: Filter): [Row!]!
+  todosBy(filter: FilterReq): [Row!]!
+  todosFor(filter: FilterReq!): [Row!]!
+  "Tasks of a project."
+  tasks(workspaceId: ID, projectId: ID, limit: Int, offset: Int): [Row!]!
+  tasksReq(workspaceId: ID!, projectId: ID!): [Row!]!
+  teamTasks(projectId: ID!): [Row!]!
+  "Count to a number the app knows."
+  count(n: Int!): Int!
+}
+
+type Mutation {
+  purgeTodos(workspaceId: ID): Int!
+  purgeTasks(projectId: ID): Int!
+  drop(workspaceId: ID!, projectId: ID!, id: ID!): Int!
+  setNum(n: Int!): Int!
+  setYes(y: Boolean!): Int!
+  setSize(s: Size!): Int!
+  setText(t: String!): Int!
+  setMode(m: String!): Int!
+  setSlot(slot: Slot!): Int!
+  upload(body: String!): Int!
+  store(blob: Blob!): Int!
+  say(text: String!): Int!
+  signIn(user: String!, pin: String!): Int!
+  signInB(user: String!, pin: String!): Int!
+  seal(word: String!, note: String): Int
+}

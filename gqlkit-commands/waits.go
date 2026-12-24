@@ -33,6 +33,8 @@ const (
 type waitKey struct {
 	kind waitKind
 	name string
+	// given is what a call gives instead of values it reads (valueScope.with).
+	given string
 }
 
 // keyedLock has one lock per key, and knows which goroutine holds each and

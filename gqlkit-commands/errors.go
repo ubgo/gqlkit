@@ -82,6 +82,9 @@ type Error struct {
 	// failure, foreign), which errorLine builds again with its foreign
 	// parts cleaned; the zero value for an Error the app made.
 	said text
+	// lacks is the value this error says is not set, nil for another error:
+	// the argument it was for adds its own ways to give it (orItself).
+	lacks *lackedValue
 }
 
 // text is a message as a constant format and its parts.
@@ -258,9 +261,8 @@ type codeName string
 func (n codeName) partText() string       { return string(n) }
 func (n codeName) cleaned(k known) string { return k.scrub(string(n)) }
 
-// documentText is what is said of a GraphQL document with its operations'
-// names in it. They are names, as a field of the document is, so one stays
-// though the person typed the document; a secret of the run does not.
+// documentText names a document's operations. A name stays though the
+// person typed it; a secret of the run does not.
 type documentText string
 
 func (d documentText) partText() string       { return string(d) }

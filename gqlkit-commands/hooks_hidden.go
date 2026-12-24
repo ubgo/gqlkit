@@ -127,8 +127,10 @@ func markText(n int) string { return fmt.Sprintf("%s:%d]", strings.TrimSuffix(re
 
 var markShape = regexp.MustCompile(`\[redacted:[0-9]+\]`)
 
-// back is the data a hook left, each mark in it the value it stands for.
-func (h hiddenAnswer) back(data json.RawMessage) json.RawMessage {
+// back is the data a hook left, each mark in it the value it stands for, in
+// a longer text or key too (Bearer [redacted:1]). Such a text is a secret no
+// field name tells, so made gets it, to be masked whole.
+func (h hiddenAnswer) back(data json.RawMessage, made func(text string)) json.RawMessage {
 	if bytes.Equal(data, h.shown) {
 		return h.given
 	}
@@ -139,17 +141,30 @@ func (h hiddenAnswer) back(data json.RawMessage) json.RawMessage {
 	if err != nil {
 		return data
 	}
+	real := func(text string) string {
+		if v, whole := h.values[text]; whole {
+			return textOf(v)
+		}
+		got := markShape.ReplaceAllStringFunc(text, func(mark string) string {
+			if v, ours := h.values[mark]; ours {
+				return textOf(v)
+			}
+			return mark
+		})
+		if got != text {
+			made(got)
+		}
+		return got
+	}
 	v = mapTexts(v, func(x any, text string) any {
-		if real, ok := h.values[text]; ok {
-			return real
+		if v, whole := h.values[text]; whole {
+			return v
+		}
+		if got := real(text); got != text {
+			return got
 		}
 		return x
-	}, func(key string) string {
-		if real, ok := h.values[key]; ok {
-			return textOf(real)
-		}
-		return key
-	})
+	}, real)
 	out, err := json.Marshal(v)
 	if err != nil {
 		return data
@@ -183,7 +198,7 @@ func mapTexts(v any, fn func(x any, text string) any, key func(string) string) a
 		}
 	case string:
 		return fn(x, x)
-	case json.Number, float64:
+	case json.Number, float64, int, int64:
 		return fn(x, textOf(x))
 	}
 	return v

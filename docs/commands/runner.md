@@ -71,7 +71,7 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 
 | Type | Fields |
 |---|---|
-| `commands.Request` | `Command` (the command's name; `"lookup"` for a fallback or a `Query` lookup, `"resolve <key>"` for a list lookup, `"api graphql"` for a raw document), `Operation` (the root field, `""` for a raw document), `Kind` (`mutation` or `query`, read from the document), `Document`, `Variables` (real values, secrets too), `Sensitive` (its answer holds secrets: never log it). |
+| `commands.Request` | `Command` (the command's name; `"lookup"` for a fallback or a `Query` lookup, `"resolve <key>"` for a list lookup, `"api graphql"` for a raw document), `Operation` (the root field, `""` for a raw document), `Kind` (`mutation` or `query`, read from the document), `Document`, `Variables` (real, secrets too), `Sensitive` (its answer holds secrets: never log it). |
 | `commands.Response` | `Data` (raw JSON), `Errors` (`[]commands.GraphQLError`; `Fields`: what stood beside `message`, `path`, `extensions`), `Extensions`, `Status` (HTTP, for `List.Errors.HTTP`), `RequestID` (for error lines). |
 
 A GraphQL error belongs in `Response.Errors`, where the list's `Errors` mapping applies. An error returned from `Send` that is a `*commands.Error` keeps its exit and code (`commands.Exit(3, "unauthenticated", "run widgets login first")`); any other error is exit 8 (`unavailable`), or 130 after Ctrl-C.
@@ -221,7 +221,7 @@ $ widgets exec --project docs -n -- make deploy
 
 ### Step 4 — Take over a generated command
 
-`replace` hands a generated command to Go under its name, keeping its flags, positional arguments and document; its arguments are checked and its confirmation asked before the handler runs. `c.Call` of the replaced name runs the original operation with the run's arguments (`vars` win). The hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds the widget's web address:
+`replace` hands a generated command to Go under its name, keeping its flags, positional arguments and document; the arguments are checked and its confirmation asked before the handler runs. `c.Call` of the replaced name runs the original operation with the run's arguments (`vars` win). The hook ([`gen/main.go`](../../examples/commands/custom/gen/main.go), `extensions`) renames `widget` to `widget show` and sets `Custom: &commandspec.CustomSpec{Mode: commandspec.ModeReplace}`; the handler adds the widget's web address:
 
 <!-- ds:block id=custom-showwidget-wubjchvn -->
 **showWidget** · [`examples/commands/custom/handlers.go:79-93`](../../examples/commands/custom/handlers.go#L79-L93)
@@ -429,7 +429,7 @@ A hook sees (`*commands.HookCtx`):
 | `Command` | `widget list`, `lookup` or `resolve <key>`. |
 | `Document` | The document. |
 | `Variables` | A copy, secrets as `[redacted]`, `[redacted:2]`... (real with `NeedsSecrets`). What a before hook leaves is sent, removals and a new map included, the secret wherever its mark stands; one it writes over is refused. |
-| `Data` | After: the answer's `data`; replace it to change what is printed. A secret is a string `[redacted:1]`..., the real value again where the hook leaves it. |
+| `Data` | After: the answer's `data`; replace it to change the output. A secret is a string `[redacted:1]`..., real again where the hook leaves it; a longer text with one is masked whole without `--show-secrets`. |
 | `Errors` | After: a copy of the GraphQL errors, secrets `[redacted]`. A hook that fails then keeps the API's code; `commands.Exit` does not. |
 
 No hook sees headers or tokens: they are the sender's. Hooks run for every page and lookup, not in a dry run.
@@ -672,7 +672,7 @@ ok  	examples/commands/custom/gen	0.205s
 
 - **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` turns it into its own message with `errors.As`.
 - **A dry run fills nothing** (`c.Query`, `c.Call`, `c.CallAll`): check `c.DryRun()` first, as `whereami` does.
-- **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` would measure those 10 characters and refuse every key.
+- **A hook without `NeedsSecrets` sees `[redacted]`.** `checkKey` would refuse every key.
 - **An answer's unselected field is dropped**: a fake `Send` may answer whole rows.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); the handler checks for fewer (`len(c.Args)`).
 - **`*Ctx` is not a `context.Context`**: its `Value(name)` resolves a list value. Pass `c.Context` where one is needed.

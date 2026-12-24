@@ -96,8 +96,11 @@ func (p *llmsPage) flag(flag string) (shown string, on bool) {
 func (p *llmsPage) intro() {
 	name := p.l.App.Name
 	p.w("# %s\n\n", name)
-	if p.l.App.Summary != "" {
-		p.w("> %s\n\n", strings.TrimSuffix(p.l.App.Summary, ".")+".")
+	if s := lineText(p.l.App.Summary); s != "" {
+		if !endsSentence(s) {
+			s += "."
+		}
+		p.w("> %s\n\n", s)
 	}
 	p.w(llmsSignIn+"`%s --help`.\n", name)
 	own := ""
@@ -164,7 +167,7 @@ func (p *llmsPage) values() {
 	}
 	p.w("## Values\n\nShared settings, filled from (first wins): flag, the app's own settings, default, lookup.\n\n")
 	for _, n := range slices.Sorted(maps.Keys(p.l.Values)) {
-		p.w("- `%s`%s%s\n", n, docSuffix(p.l.Values[n].Doc), valueSources(p.l.Values[n]))
+		p.w("- `%s`%s%s\n", n, docSuffix(lineText(p.l.Values[n].Doc)), valueSources(p.l.Values[n]))
 	}
 	p.w("\n")
 }
@@ -182,7 +185,7 @@ func (p *llmsPage) groups() {
 		if a := p.l.Groups[g]; len(a) > 0 {
 			also = " (also `" + strings.Join(a, "`, `") + "`)"
 		}
-		p.w("- `%s %s`%s: %s\n", p.l.App.Name, g, also, p.l.GroupSummary(g))
+		p.w("- `%s %s`%s: %s\n", p.l.App.Name, g, also, lineText(p.l.GroupSummary(g)))
 	}
 	p.w("\n")
 }
@@ -190,10 +193,10 @@ func (p *llmsPage) groups() {
 func (p *llmsPage) command(c *Command) {
 	p.w("### `%s`\n\n", Usage(p.l.App.Name+" "+c.Name, c))
 	if c.Summary != "" && !startsWithSentence(c.Doc, c.Summary) {
-		p.w("%s\n\n", c.Summary)
+		p.w("%s\n\n", blockText(lineText(c.Summary)))
 	}
 	if c.Doc != "" {
-		p.w("%s\n\n", c.Doc)
+		p.w("%s\n\n", blockText(c.Doc))
 	}
 	m := MountFlags(MountInput{List: p.l, Command: c, Flags: p.o.Flags, ClashPrefix: p.o.ClashPrefix})
 	flags := p.commandFlags(c, m)
@@ -206,7 +209,7 @@ func (p *llmsPage) command(c *Command) {
 	p.runnerFlags(c, m)
 	p.commandOutput(c)
 	for _, ex := range c.Examples {
-		p.w("```\n%s\n```\n\n", ex)
+		p.w("%s\n\n", fencedText(ex))
 	}
 }
 
@@ -221,7 +224,7 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 		}
 		if f, on := m.Get(a.Global); a.Global == FlagLimit && on {
 			// The runner's --limit is this argument: described like describe.
-			out = append(out, fmt.Sprintf("`--%s` %s, %s", f.Name, a.Kind, PageSizeHelp(p.l, c, a)))
+			out = append(out, fmt.Sprintf("`--%s` %s, %s", f.Name, a.Kind, pageSizeNote(p.l, c, a)+itemText(a.Doc)))
 		}
 	}
 	if f, ok := CommandFormatFlag(p.l, c); ok {
@@ -241,7 +244,7 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 		for _, name := range slices.Sorted(maps.Keys(c.Custom.Flags)) {
 			d := c.Custom.Flags[name]
 			notes := strings.Join(append([]string{d.Type}, CustomFlagNotes(d)...), ", ")
-			out = append(out, fmt.Sprintf("`--%s`%s (%s)%s", name, shortSuffix(d.Short), notes, docSuffix(d.Doc)))
+			out = append(out, fmt.Sprintf("`--%s`%s (%s)%s", name, shortSuffix(d.Short), notes, itemText(d.Doc)))
 		}
 	}
 	for _, v := range c.Values {
@@ -327,7 +330,7 @@ func conditionText(c *Confirm) string {
 	if c.If != nil {
 		return ConfirmInCode + " decides"
 	}
-	return "only when the jq expression `" + c.When + "` is true of the variables, defaults included"
+	return "only when the jq expression `" + strings.NewReplacer("\r", " ", "\n", " ").Replace(c.When) + "` is true of the variables, defaults included"
 }
 
 // scopedFlags lists the runner flags whose scope line cannot say whether
@@ -568,7 +571,7 @@ func argDoc(l *List, c *Command, a *Arg, enums []string) string {
 		notes = append(notes, "secret")
 	}
 	notes = append(notes, enums...)
-	return s + " " + strings.Join(notes, ", ") + docSuffix(a.Doc)
+	return s + " " + strings.Join(notes, ", ") + itemText(a.Doc)
 }
 
 // startsWithSentence reports whether doc starts with the sentence s (the
@@ -581,5 +584,5 @@ func startsWithSentence(doc, s string) bool {
 	if s == "" || !strings.HasPrefix(doc, s) {
 		return false
 	}
-	return len(doc) == len(s) || strings.HasSuffix(s, ".") || doc[len(s)] == '.'
+	return len(doc) == len(s) || endsSentence(s) || doc[len(s)] == '.'
 }

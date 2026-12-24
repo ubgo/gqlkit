@@ -154,6 +154,8 @@ func wholeText(a *commandspec.Arg) string {
 func (n *inputPlaces) told(whole, path string, d factDiff) bool {
 	had, has := hasFlag(n.prev, whole, path), hasFlag(n.now, whole, path)
 	switch d.what {
+	case whatNumber, whatNull:
+		return false // only JSON holds them
 	case "removed":
 		return had
 	case "required":
@@ -198,7 +200,7 @@ func (d *inputDiffs) of(p typePair) []fieldDiff {
 
 // inputFacts reads a field's flagFacts.
 func inputFacts(l *commandspec.List, f *commandspec.InputField) flagFacts {
-	out := flagFacts{typ: f.Type, reads: readKind(f.Kind, f.Type), enum: f.Kind == commandspec.ArgEnum, object: l.Inputs[commandspec.NamedType(f.Type)] != nil, values: f.Choices}
+	out := flagFacts{typ: f.Type, reads: readKind(f.Kind, f.Type), enum: f.Kind == commandspec.ArgEnum, object: l.Inputs[commandspec.NamedType(f.Type)] != nil, values: f.Choices, json: true, noEmpty: needsID(f.Type)}
 	if f.Needed() {
 		out.needed = always
 	}

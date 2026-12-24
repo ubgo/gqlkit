@@ -393,9 +393,9 @@ $ probe put-many
   | true
   request 1 variables: {"inputs":[{"w":1},{"w":2}]}
 + --inputs '[{"w":1}]'
-  exit 2
-  stderr:
-  | {"code":"usage","message":"inputs[0] must be an input object (Size)","exit":2}
+  exit 0
+  | true
+  request 1 variables: {"inputs":[{"w":1}]}
 + 
   exit 2
   stderr:

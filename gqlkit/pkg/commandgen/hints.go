@@ -21,8 +21,9 @@ type hintFunc func(c *commandspec.Command, kind, text string)
 func (g *generator) hintShape(op *Operation, c *commandspec.Command, sh shape, hint hintFunc) {
 	switch {
 	case c.Paging == nil && op.Paging != "":
-		// A hook may have filled or dropped an argument the style needs.
-		if found := g.shapeOf(op.Paging, c, op.Field, g.schema.Types[op.Field.Type.Name()]); found != nil {
+		// A hook may have dropped an argument the style needs, or filled
+		// one: then the app says where the pages are, and no hint is due.
+		if found := g.shapeOf(op.Paging, c, op.Field, g.schema.Types[op.Field.Type.Name()]); found != nil && !fillsPaging(c, found.paging) {
 			hint(c, HintPaging, fmt.Sprintf("%s looks like %s paging; %s", op.Name, op.Paging, g.pageHint(op, c, *found)))
 		}
 	case c.Paging == nil && sh.itemType != nil && g.isConnection(sh.itemType) && (c.Output == nil || c.Output.From == ""):
@@ -32,6 +33,15 @@ func (g *generator) hintShape(op *Operation, c *commandspec.Command, sh shape, h
 			hint(c, HintTable, text+line)
 		}
 	}
+}
+
+// fillsPaging reports whether the app fills an argument that paging p would
+// use.
+func fillsPaging(c *commandspec.Command, p *commandspec.PagingSpec) bool {
+	return slices.ContainsFunc(pagingArgs(p), func(part pagingPart) bool {
+		a := c.Arg(part.text)
+		return a != nil && a.Source != nil
+	})
 }
 
 // pageHint is the line of a hook that pages a command whose answer has the
@@ -51,6 +61,13 @@ func (g *generator) pageHint(op *Operation, c *commandspec.Command, found shape)
 	if c.Output != nil && c.Output.From != "" {
 		specs = append(specs, namedParts(*found.paging, c.Output.From))
 	}
+	// Of several lists, the likeliest, said to be a guess.
+	guess, among := "", strings.Join(found.lists, ", ")
+	if len(found.lists) > 1 && len(specs) == 0 {
+		if guess = g.likelyItems(op.Field, found.lists); guess != "" {
+			specs = append(specs, namedParts(*found.paging, guess))
+		}
+	}
 	if len(found.lists) < 2 {
 		at := len(specs)
 		if nodes == "" {
@@ -62,12 +79,16 @@ func (g *generator) pageHint(op *Operation, c *commandspec.Command, found shape)
 	for _, spec := range specs {
 		no := g.refusesPage(op, c, spec)
 		if no == "" {
-			return fmt.Sprintf("page it in a hook: m.Page(%s, commandspec.PagingSpec{%s})", g.hookField(op), specText(spec))
+			said := ""
+			if guess != "" {
+				said = fmt.Sprintf("its answer has more than one list (%s), and %s looks like the items; if it is, ", among, guess)
+			}
+			return said + fmt.Sprintf("page it in a hook: m.Page(%s, commandspec.PagingSpec{%s})", g.hookField(op), specText(spec))
 		}
 		why = cmp.Or(why, no)
 	}
 	if len(found.lists) > 1 {
-		return fmt.Sprintf("its answer has more than one list, so the style alone cannot page it; in a hook, page it with %s and Items, the one of %s that holds the items", partsText(*found.paging), strings.Join(found.lists, ", "))
+		return fmt.Sprintf("its answer has more than one list, so the style alone cannot page it; in a hook, page it with %s and Items, the one of %s that holds the items", partsText(namedParts(*found.paging, "")), among)
 	}
 	return "a hook cannot page it as it is: " + strings.TrimPrefix(why, "command "+c.Name+": ")
 }
@@ -347,18 +368,20 @@ func (g *generator) hintSecretInputs(c *commandspec.Command, hint hintFunc) {
 		if def == nil || def.Kind != ast.InputObject {
 			continue
 		}
-		var paths []string
-		for _, p := range g.secretLookingFields(def, "", map[string]bool{}, new(int)) {
-			i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p && f.Flag != "" })
+		var deep []commandspec.DeepField // those with no flag of their own
+		for _, p := range g.secretLookingFields(def, "", commandspec.FieldFlagLevels(c, a), newInputWalk()) {
+			i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p.Path && f.Flag != "" })
 			switch {
 			case i < 0:
-				paths = append(paths, a.Name+"."+p)
+				p.Path = a.Name + "." + p.Path
+				deep = append(deep, p)
 			case !c.Args[i].Secret && !looksSecret(c.Args[i].Name):
 				// A value of a secret-named type: hintSecrets reads names only.
 				f := c.Args[i]
 				hint(c, HintSecret, g.secretHint(c, f))
 			}
 		}
+		paths := commandspec.NearestFields(deep, maxInputPaths)
 		if len(paths) == 0 {
 			continue
 		}
@@ -372,15 +395,14 @@ func (g *generator) hintSecretInputs(c *commandspec.Command, hint hintFunc) {
 
 // secretLookingFields are the fields of an input object, at any depth
 // (dotted), named or described like a secret, or "value" in a type named
-// or described like one.
-// walked counts the objects entered, at most maxInputPaths.
-func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen map[string]bool, walked *int) []string {
-	if seen[def.Name] || *walked >= maxInputPaths {
+// or described like one. The fields of the first flagLevels levels have
+// flags of their own.
+func (g *generator) secretLookingFields(def *ast.Definition, prefix string, flagLevels int, w *inputWalk) []commandspec.DeepField {
+	leave, again, ok := w.enter(def, flagLevels <= 0)
+	if !ok {
 		return nil
 	}
-	*walked++
-	seen[def.Name] = true
-	defer delete(seen, def.Name)
+	defer leave()
 	// A type is named like a secret where a run of its words is one
 	// (ApiKeyInput, SecretValue).
 	secretWord := func(name string) bool {
@@ -392,21 +414,18 @@ func (g *generator) secretLookingFields(def *ast.Definition, prefix string, seen
 		}
 		return false
 	}
-	var out []string
+	var out []commandspec.DeepField
 	for _, f := range def.Fields {
-		p := f.Name
-		if prefix != "" {
-			p = prefix + "." + f.Name
-		}
+		p := strings.TrimPrefix(prefix+"."+f.Name, ".")
 		// A description counts on a plain value only: an id or an object
 		// "whose secret is replaced" is not the secret.
 		fd := g.schema.Types[f.Type.Name()]
 		plain := f.Type.Name() != "ID" && (fd == nil || fd.Kind == ast.Scalar || fd.Kind == ast.Enum)
 		if looksSecret(f.Name) || plain && saysSecret(f.Description) || f.Name == "value" && (secretWord(def.Name) || saysSecret(def.Description)) {
-			out = append(out, p)
+			out = append(out, commandspec.DeepField{Path: p, Field: def.Name + "." + f.Name, Again: again})
 		}
 		if fd != nil && fd.Kind == ast.InputObject {
-			out = append(out, g.secretLookingFields(fd, p, seen, walked)...)
+			out = append(out, g.secretLookingFields(fd, p, flagLevels-1, w)...)
 		}
 	}
 	return out

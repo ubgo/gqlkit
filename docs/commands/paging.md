@@ -316,7 +316,7 @@ func pageOwnNames(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=42573c -->
 
-`Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.meta.totalPages`) is selected in the document for you, and one the document cannot select (a misspelt field, a field a filter dropped) fails generation. Beside the items the document selects the page's scalars and its single objects' scalars (`page { total limit offset }`), so a total is in the answer; another list of the page is not asked for.
+`Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.meta.totalPages`) is selected in the document for you, even where `FilterFields` drops it (a note says so); a misspelt field fails generation. Beside the items the document selects the page's scalars and its single objects' scalars (`page { total limit offset }`), so a total is in the answer; another list of the page is not asked for.
 
 ### Try it
 
@@ -435,7 +435,7 @@ An error with no data on any page fails the run with that error's exit code ([ex
 | `offset` | one of `Offset.Limit` (`limit`), one of `Offset.Offset` (`offset`, `skip`) | a list, or an object with one | a page shorter than asked |
 | `page` | `Page` (the page number) and optionally `Limit` (the page size), named by the hook | the items, plus `HasNext` or `TotalPages` | `HasNext` false, the last page by `TotalPages`, else a short page |
 
-Argument names may be input-object fields (`pagination.limit`), which a paged run fills, a needed size, position or object included. Each style needs its arguments and its answer. An answer with two lists (`warnings` or texts beside the items, or inside an object) does not say which holds the items: a style alone fails generation, and the hint lists them. Name `Items`. It may filter (`[.rows[] | select(.live)]`): the pages end, and the next offset is counted, by the rows the server sent, so `offset`, and `page` with only `Limit`, need one item per row of one list (`[.orders[] | {id, lines}]`, not `[.orders[].lines[]]`).
+Argument names may be input-object fields (`pagination.limit`), which a paged run fills, a needed size, position or object included. Each style needs its arguments and its answer. An answer with two lists (`warnings` or texts beside the items, or inside an object) does not say which holds the items: a style alone fails generation, and the hint lists them. Name `Items`. It may filter (`[.rows[] | select(.live)]`): the pages end, and the next offset is counted, by the rows the server sent, so `offset`, and `page` with only `Limit`, need one item per row of one list (`[.orders[] | {id, lines}]`, not `[.orders[].lines[]]`). A null list is an empty page, whatever `Items`.
 
 ## How the flags combine
 

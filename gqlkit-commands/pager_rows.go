@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"maps"
-	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -20,7 +18,7 @@ func pageRows(data any, path string) (items []any, rows int, err error) {
 		return items, rows, err
 	}
 	plain := output.Plain(data)
-	for i, name := range jqshape.Lists(path, dataShape("", plain)) {
+	for i, name := range jqshape.Lists(path, output.Shape(plain)) {
 		if i == 0 {
 			rows = 0
 		}
@@ -37,28 +35,4 @@ func listAt(v any, path string) []any {
 	}
 	list, _ := v.([]any)
 	return list
-}
-
-// dataShape is what jqshape reads of a value in hand: its objects and lists
-// by name, a list's items as its first one.
-func dataShape(name string, v any) *jqshape.Value {
-	switch t := v.(type) {
-	case []any:
-		elem := jqshape.Any
-		if len(t) > 0 {
-			elem = dataShape(name+"[]", t[0])
-		}
-		return &jqshape.Value{Kind: jqshape.List, Name: name, Elem: elem}
-	case map[string]any:
-		return &jqshape.Value{Kind: jqshape.Object, Name: name,
-			Field: func(f string) *jqshape.Value {
-				if x, there := t[f]; there {
-					return dataShape(name+"."+f, x)
-				}
-				return jqshape.Any
-			},
-			Fields: func() []string { return slices.Sorted(maps.Keys(t)) },
-		}
-	}
-	return jqshape.Any
 }

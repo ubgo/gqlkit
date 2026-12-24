@@ -205,6 +205,9 @@ func (s *stage) printJQ(data any) error {
 			continue // printed as it is, with no columns
 		}
 		s.ownFields = !s.columnsFit(x)
+		if s.picksNone(x, s.rowsFrom()) {
+			return s.refused("it reads " + specText(s.rowsFrom()) + ", which finds no row" + s.ofJQ())
+		}
 		if err := s.misfit(s.valueShape(x, false)); err != nil {
 			return err
 		}
@@ -243,6 +246,9 @@ func (s *stage) columnsFit(v any) bool {
 		return true
 	}
 	if _, missing := s.valueShape(v, false).at(s.c.Output.From); missing {
+		return false
+	}
+	if s.picksNone(v, s.c.Output.From) {
 		return false
 	}
 	rows, err := output.MaskedItems(v, s.c.Output.From, s.inv.list.Secrets.Mask)

@@ -132,6 +132,75 @@ func TestAStyleAloneNeverGuessesTheItems(t *testing.T) {
 	}
 }
 
+// TestAHintPagesTheRows (blind test 8, J16): the hint and the error of an
+// answer with several lists put none of them in a line to paste but the
+// likeliest, whatever the order, and name them all; where none stands out
+// they say so and give no Items.
+func TestAHintPagesTheRows(t *testing.T) {
+	t.Parallel()
+	types := `type Order { id: ID! code: String } type User { id: ID! } type Bare { code: String! } type Edge { cursor: String! node: Order! }
+type Conn { edges: [Edge!]! took: Int } type Data { orders: [Order!]! } type PageInfo { hasNextPage: Boolean! endCursor: String }`
+	for _, tc := range []struct{ op, items, lists string }{
+		{"ordersCur", ".orders", "facets: [Bare!]!; orders: [Order!]!"},
+		{"listOrders", ".orders", "users: [User!]!; orders: [Order!]!"},
+		{"search", ".items", "users: [User!]!; items: [Order!]!"},
+		{"search", ".nodes", "users: [User!]!; nodes: [Order!]!; edges: [Edge!]!"},
+		{"search", "[.edges[].node]", "users: [User!]!; edges: [Edge!]!"},
+		{"search", "[.found.edges[].node]", "users: [User!]!; found: Conn!"},
+		{"search", ".data.orders", "warnings: [Bare!]!; data: Data!"},
+		{"search", ".hits", "errors: [User!]!; hits: [Order!]!; tags: [String!]!"},
+		{"search", ".hits", "facets: [Bare!]!; hits: [Order!]!"},
+		{"names", ".names", "warnings: [Bare!]!; names: [String!]!"},
+		{"warnings", ".warnings", "warnings: [User!]!; errors: [Bare!]!"},
+		{"search", "", "users: [User!]!; hits: [Order!]!"},
+		{"search", "", "tags: [String!]!; hits: [Bare!]!"},
+		{"search", "", "items: [String!]!; hits: [Order!]!"},
+		{"ordersAndUsers", "", "users: [User!]!; orders: [Order!]!"},
+	} {
+		fields := strings.Split(tc.lists, "; ")
+		for style, parts := range pageStyleParts {
+			for _, turned := range []bool{false, true} {
+				if turned {
+					slices.Reverse(fields)
+				}
+				if style == commandspec.PagingRelay {
+					continue // its items are the nodes, by name
+				}
+				at := fmt.Sprintf("%s, %s, %v", style, tc.op, fields)
+				schema := fmt.Sprintf("%s\ntype Page { %s %s }\ntype Query { %s(%s): Page! }", types, strings.Join(fields, " "), parts[1], tc.op, parts[0])
+				res, err := genWith(t, schema, Config{})
+				if err != nil {
+					t.Fatalf("%s: %v", at, err)
+				}
+				i := slices.IndexFunc(res.Summary.Hints, func(h SummaryHint) bool { return h.Kind == HintPaging })
+				if i < 0 {
+					t.Fatalf("%s: no paging hint", at)
+				}
+				_, err = genWith(t, schema, Config{}, Hook(func(m *Model) error {
+					return m.Page(m.Field(tc.op), commandspec.PagingSpec{Style: style})
+				}))
+				if err == nil {
+					t.Fatalf("%s: the style alone was taken", at)
+				}
+				for what, text := range map[string]string{"hint": res.Summary.Hints[i].Text, "error": err.Error()} {
+					want := fmt.Sprintf("Items: %q", tc.items)
+					if tc.items == "" && strings.Contains(text, "Items: ") || tc.items != "" && !strings.Contains(text, want) {
+						t.Errorf("%s: the %s names other items than %q: %s", at, what, tc.items, text)
+					}
+					if strings.Contains(tc.items, "node") {
+						continue // a connection's items are known, not picked
+					}
+					for _, f := range fields {
+						if name, _, _ := strings.Cut(f, ":"); !strings.Contains(text, "."+name) {
+							t.Errorf("%s: the %s does not name .%s: %s", at, what, name, text)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
 // TestItemsSayWhichRowsToCount (blind test 8, J22): where only the rows of a
 // page say whether more follow, Items comes from one list of the answer; a
 // style whose answer says so itself takes any.

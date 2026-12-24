@@ -174,7 +174,8 @@ func (inv *invocation) typedText(a *commandspec.Arg, way inWay, s string) (strin
 
 // admitItems reads a list's items, one text each: an inner list of a list
 // of lists is walked as its type (an input object's items once the call is
-// gathered: admitInputs), and an empty required ID is refused.
+// gathered: admitInputs), a list of input objects gives its items, and an
+// empty required ID is refused.
 func (inv *invocation) admitItems(a *commandspec.Arg, in inValue, label specText) (any, error) {
 	out := []any{} // no items is an empty list, never null
 	item := itemType(listType(a))
@@ -200,6 +201,10 @@ func (inv *invocation) admitItems(a *commandspec.Arg, in inValue, label specText
 		}
 		if err != nil {
 			return nil, err
+		}
+		if list, ok := v.([]any); ok && inv.list.ObjectItems(a) {
+			out = append(out, list...) // a list can be no object: its items are
+			continue
 		}
 		out = append(out, v)
 	}

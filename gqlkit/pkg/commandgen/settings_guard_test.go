@@ -217,6 +217,8 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 			m.Secrets.Fields, m.Secrets.When = []string{"W.name"}, map[string]string{"W.name": "mode"}
 		})),
 		"Secrets.AlwaysMask": because(computed),
+		"SecretField.Type":   because(computed),
+		"SecretField.By":     because(computed),
 
 		"Paging.PageSize":      refused(onModel("PageSize", func(m *Model) { m.Paging.PageSize = -1 })),
 		"Paging.MaxItems":      refused(onModel("MaxItems", func(m *Model) { m.Paging.MaxItems = -1 })),

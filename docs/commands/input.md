@@ -2,7 +2,7 @@
 
 One set of rules reads a value whichever way it comes in: a word, a flag, a field of an input object's JSON, `Ctx.Call`'s variables, `api graphql --var`, a hook's default. A value they refuse is exit 2 before anything is sent, lookups included, naming the flag, the word or the place in the JSON (`input.phones[1].number`), never the value.
 
-A `Ctx.Call` variable may be any Go value: a struct, a pointer, a named type, a slice, a `json.RawMessage` such as another call's `Result.Raw`. It is read as the JSON `encoding/json` writes for it, then checked as above. But a nil slice is an empty list, a `[]byte` (its JSON is base64) is refused for a `String`, an `ID` or a number, and a value that is no JSON (a channel) is exit 1, `internal`.
+A `Ctx.Call` variable may be any Go value: a struct, a pointer, a named type, a slice, a `json.RawMessage` such as another call's `Result.Raw`. It is read as `encoding/json` writes it, then checked as above. But a nil slice is an empty list, a `[]byte` (its JSON is base64) is refused for a `String`, an `ID` or a number, and a value that is no JSON (a channel) is exit 1, `internal`.
 
 ## Contents
 
@@ -26,9 +26,9 @@ $ acme todo get 1 --json true
 {"code":"usage","message":"--json takes no word after it: give --json=true, or put the word after -- if it is one of its own","exit":2}
 ```
 
-Write `--json=true`. After `--` it is a word: `--replace -- p1 merge` passes `merge`. Any other word after a switch is an ordinary one (`--replace p1`).
+Write `--json=true`. After `--` it is a word: `--replace -- p1 merge` passes `merge`. Any other word there is an ordinary one (`--replace p1`).
 
-A flag that takes one value is given once: a second is refused. A switch may come twice with one value, not with two (`--all --all=false`). A list flag repeats, once per item; [`Flags.Lists.Comma`](generator.md#list-wide-settings) says which split at commas too. An item that is JSON never splits (`--sizes '{"w":1,"h":2}'`).
+A flag that takes one value is given once: a second is refused. A switch may come twice with one value, not with two (`--all --all=false`). A list flag repeats, once per item; [`Flags.Lists.Comma`](generator.md#list-wide-settings) says which split at commas too. An item that is JSON never splits (`--sizes '{"w":1,"h":2}'`). A list of input objects takes JSON lists too, adding their items (`--sizes @sizes.json`); a list of lists or of any JSON takes one item each time.
 
 An empty item is refused, never dropped (`--levels "$UNSET"`, `a,,b`, `a,`), where the list splits at commas or takes enum values, `Choices`, numbers, switches or times: an empty filter may mean every row. `[]` alone (`--levels '[]'`) sends an empty list there. A list of text that does not split takes both as the text they are; `--input-json` or `api graphql --var 'tags=[]'` sends it none.
 

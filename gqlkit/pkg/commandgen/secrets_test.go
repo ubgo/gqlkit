@@ -74,3 +74,54 @@ func TestSecretsMustExist(t *testing.T) {
 		}
 	}
 }
+
+// TestSecretPathsOfEveryFragment (class guard, blind test 8, J43): a
+// command's own selection found no secret in a fragment without a type
+// ("... @include(if: true)"), in a named one, and through an interface of
+// which only another interface of the object's type is named; and it took the
+// condition of the first entry, or of another field under the condition's
+// name, for a value that is secret always.
+func TestSecretPathsOfEveryFragment(t *testing.T) {
+	t.Parallel()
+	const sdl = `
+		interface Named { value: String! locked: Boolean! }
+		interface Item { value: String! locked: Boolean! }
+		type Vault implements Item & Named { value: String! locked: Boolean! open: Boolean! }
+		type Safe implements Item & Named { value: String! locked: Boolean! open: Boolean! }
+		type Query { vault: Vault item: Item named: [Named!]! }`
+	for _, tc := range []struct{ field, doc, secrets, paths, when string }{
+		{"vault", "{ vault { ... @include(if: true) { value } } }", "Vault.value", ".value", ""},
+		{"vault", "{ vault { ...F } } fragment F on Vault { v: value }", "Vault.value", ".v", ""},
+		{"vault", "{ vault { ...F } } fragment F on Item { ... on Vault { value } }", "Vault.value", ".value", ""},
+		{"vault", "{ vault { ... on Item { value } } }", "Safe.value", "", ""},
+		{"named", "{ named { value } }", "Item.value", ".[].value", ""},
+		{"named", "{ named { ... on Safe { value } } }", "Vault.value", "", ""},
+		{"vault", "{ vault { value locked } }", "Vault.value?locked", ".value", "locked"},
+		{"vault", "{ vault { value locked: open } }", "Vault.value?locked", ".value", ""},
+		{"vault", "{ vault { value locked } }", "Vault.value?locked Item.value", ".value", "locked"},
+		{"item", "{ item { value locked } }", "Vault.value?locked Safe.value", ".value", ""},
+		{"item", "{ item { value locked } }", "Safe.value Vault.value?locked", ".value", ""},
+		{"item", "{ item { value locked } }", "Vault.value?locked Safe.value?locked", ".value", "locked"},
+	} {
+		out, err := gen(t, sdl, Hook(func(m *Model) error {
+			c := m.Field(tc.field)
+			c.Document, c.SelectPlaceholder = tc.doc, ""
+			m.Secrets.When = map[string]string{}
+			for _, s := range strings.Fields(tc.secrets) {
+				key, when, ok := strings.Cut(s, "?")
+				m.Secrets.Fields = append(m.Secrets.Fields, key)
+				if ok {
+					m.Secrets.When[key] = when
+				}
+			}
+			return nil
+		}))
+		if err != nil {
+			t.Fatal(tc.doc, err)
+		}
+		c := out.Model.Field(tc.field)
+		if paths, when := strings.Join(c.SecretPaths, " "), c.SecretWhen[tc.paths]; paths != tc.paths || when != tc.when {
+			t.Errorf("%s, secret %s: at %q when %q, want %q when %q", tc.doc, tc.secrets, paths, when, tc.paths, tc.when)
+		}
+	}
+}

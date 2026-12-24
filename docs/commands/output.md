@@ -1,8 +1,8 @@
 # Output and secrets
 
-How a generated command line prints its answers. Read [Getting started](getting-started.md) first.
+How a generated command line prints its answers. First read [Getting started](getting-started.md).
 
-Every snippet is a whole function from [`examples/commands/output`](../../examples/commands/output), `acme-env`, a small app for a project's variables (some secret) and API tokens; a test checks every transcript.
+Every snippet is from [`examples/commands/output`](../../examples/commands/output), `acme-env`, an app for a project's variables (some secret) and API tokens; a test checks every transcript.
 
 ## Contents
 
@@ -21,7 +21,7 @@ Every snippet is a whole function from [`examples/commands/output`](../../exampl
 
 ## Before you start
 
-You need Go 1.25 and a clone of the repository. Start the fake API and, in another terminal, build the app:
+You need Go 1.25 and a clone. Start the fake API and, in another terminal, build the app:
 
 ```sh
 cd examples/commands/output
@@ -127,7 +127,7 @@ func variableTable(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=1ec2c8 -->
 
-The list refers to the function, so it must be an exported top-level function of a package the list can import (a closure, a method or one in `package main` fails generation), here [`columns`](../../examples/commands/output/columns/columns.go):
+It must be an exported top-level function of a package the list can import (a closure, a method or one in `package main` fails generation), here [`columns`](../../examples/commands/output/columns/columns.go):
 
 <!-- ds:block id=environments-762ckzv6 -->
 **Environments** · [`examples/commands/output/columns/columns.go:13-24`](../../examples/commands/output/columns/columns.go#L13-L24)
@@ -175,7 +175,7 @@ t1  deploy  3d ago
 t2  ci      40d ago
 ```
 
-`CommandOutput.From` is the jq path to rows below the answer (a report's `rows`, `[.edges[].node]`), as [`examples/commands/acme`](../../examples/commands/acme/gen/main.go) does for `todo page`.
+`CommandOutput.From` is the jq path to rows below the answer (`.rows`, `[.edges[].node]`), as in [`acme`](../../examples/commands/acme/gen/main.go)'s `todo page`. A `--select` without a field by which it, or a format, picks rows (`map(select(.live))`, `{{if .live}}`) is exit 2.
 
 ## Step 4 — Choose the fields a command prints
 
@@ -207,7 +207,7 @@ $ acme-env token list --select 'id t: token' --json
 [{"id":"t1","t":"••••••"},{"id":"t2","t":"••••••"}]
 ```
 
-A field `--select` asks for is masked too, alias or not ([Step 7](#step-7--mark-secret-answer-fields)).
+A secret field is masked here too, aliased or not ([Step 7](#step-7--mark-secret-answer-fields)).
 
 ## Step 5 — Add formats every command can use
 
@@ -375,7 +375,7 @@ $ acme-env variable export --project widgets --environment staging -o table
 
 ## Step 7 — Mark secret answer fields
 
-`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`; the generator checks each against the schema, so a misspelt one fails. `Secrets.When` makes one conditional: masked only where the Boolean field named beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default).
+`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`; a misspelt one fails generation. `Secrets.When` makes one conditional: masked only where the Boolean field named beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default).
 
 <!-- ds:block id=secrets-zwvx2cyk -->
 **secrets** · [`examples/commands/output/gen/main.go:77-81`](../../examples/commands/output/gen/main.go#L77-L81)
@@ -389,7 +389,7 @@ func secrets(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=c1a931 -->
 
-Secret fields are masked in every format, yours too, unless `--show-secrets` is given. A command made to print its secrets says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret one, any case or alias, and [the secrets of its answers](../choosing/commands-secrets.md#what-a-handler-prints); one made to print secrets sets `Secrets: SecretsShow`.
+Secret fields are masked in every format, yours too, unless `--show-secrets` is given and `--select` masks the same ones: a public namesake prints, unless both may stand at one place (an interface, a union). A command made to print them says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret one, any case or alias, and [the secrets of its answers](../choosing/commands-secrets.md#what-a-handler-prints); one made to print secrets sets `Secrets: SecretsShow`.
 
 ```console
 $ acme-env variable list --project widgets --jq '.[] | {key, value}' --json
@@ -502,12 +502,12 @@ log: variable export: answer not logged (sensitive)
 {"API_URL":"https://api.example.com","LOG_LEVEL":"info","feature.beta":"on"}
 ```
 
-`Send` sees the raw answer, before any mask: this log would hold `DB_PASSWORD` from `variable list`. Use it only while debugging.
+`Send` sees the raw answer, before any mask: this log would hold `DB_PASSWORD` from `variable list`: for debugging only.
 
 ## Pitfalls
 
 - **`Secrets.Fields` names output fields as `Type.field`.** A wrong name, or a `When` that is no Boolean field of the type, fails generation. A field read through an interface counts for it and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret: one mask per row.
-- **A condition is skipped where it could be faked.** When two types have a secret field of one name, only one has a `When`, and the other also has a field of the condition's name, or an alias in `--select` puts another field under the condition's name, the field is masked on every row.
+- **A condition is skipped where it could be faked:** an alias puts another field under its name, types behind one interface or union differ in it, or `api graphql` cannot tell the type. It is then masked on every row.
 - **`--select` drops the command's columns.** A table run with `--select` shows the top-level scalar fields it asked for (`id user { name }` shows ID); set the fields for good with `Model.Select`.
 - **A hook that changes `MaxColumns`** gets the default columns made again after the hooks.
 - **A misspelt format name fails generation.** `Output.Default`, `CommandOutput.Default` and `Formats` are checked, and `Formats` must include the format of a plain run.

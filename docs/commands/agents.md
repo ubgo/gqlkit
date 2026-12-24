@@ -51,7 +51,7 @@ Pipes get no colour or spinner.
 
 ## Output is stable JSON
 
-When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the root field unwrapped (`todo get 1` prints the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
+When stdout is not a terminal, a generated command prints compact JSON of the answer (unless it names another pipe format; `describe --json` says which), with the root field unwrapped (the todo, not `{"data":{"todo":...}}`); `--json` forces it on a terminal. A mutation answering `null` prints `null`; a query for one object answered `null` is exit 5.
 
 With `--all` or `--limit N` (the first N), a [paged](paging.md) list prints one JSON item per line (NDJSON) in a pipe, one array on a terminal or with `--jq`; with neither, the server's page:
 
@@ -139,15 +139,15 @@ Every command below prints JSON when piped; every error, the app's own commands'
 The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 ```
 
-The full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary and its `Mount` options.
+Full page: [`examples/commands/acme/cmdlist/llms.txt`](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary and its `Mount` options. A description with Markdown (headings, fences) is quoted, so each `### ` line is a command.
 
 ### Which llms.txt to publish
 
-Publish `cmdlist/llms.txt` with the binary; it equals `describe --llms` when `gen/main.go` gets the flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its commands and mask mode.
+Publish `cmdlist/llms.txt` with the binary: it is `describe --llms` when `gen/main.go` gets the flag settings ([one shared variable](flags.md#share-the-flag-settings-with-mount)). Only the mounted app knows its commands and mask mode.
 
 ### Ship it as an agent skill
 
-A skill is a `SKILL.md`: front matter, then what `describe --llms` prints. Rebuild each release:
+A skill is a `SKILL.md`: front matter, then `describe --llms`. Each release:
 
 ```sh
 { printf '%s\n' --- 'name: acme' 'description: Run acme commands.' --- ''; acme describe --llms; } > skills/acme/SKILL.md
@@ -155,9 +155,9 @@ A skill is a `SKILL.md`: front matter, then what `describe --llms` prints. Rebui
 
 ## Preview with --dry-run
 
-`--dry-run` prints the request as one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the question the run would ask; no URL or headers.
+`--dry-run` prints one JSON line, `{lookups?, operation, kind, document, variables, confirm?}`, and never calls `Send`. Secret variables are redacted; `confirm` is the run's question; no URL or headers.
 
-`lookups` holds each lookup a real run sends, once, with its `document`; its variable carries a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
+`lookups` holds each lookup a real run sends, once, with its `document`; its variable a stand-in: `$fallback:<value>`, `$lookup:<value>` or `$resolved:<resolver>`.
 
 ```console
 $ acme todo complete-all --dry-run

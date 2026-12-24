@@ -2,6 +2,7 @@ package output
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -9,6 +10,60 @@ import (
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
+
+// TestItemsOfANullList (blind test 8): a list that is null, or whose object
+// is, gives no items to a path that needs jq, as to a plain one, at every
+// depth; a null in an item stays null, an error of the path's own an error.
+func TestItemsOfANullList(t *testing.T) {
+	t.Parallel()
+	const page = `{"rows":null,"data":null,"in":{"rows":null},"more":[{"n":1}],"note":null,"groups":[{"rows":null,"n":1},{"rows":[{"n":2,"tags":null}],"n":3},null]}`
+	for _, tc := range []struct {
+		path, want string
+		gone       bool
+	}{
+		{"[.rows[] | select(.n)]", `[]`, false},
+		{".rows | map(.n)", `[]`, false},
+		{".rows | sort_by(.n) | reverse", `[]`, false},
+		{".rows | to_entries", `[]`, false},
+		{"[.data.rows[] | select(.n)]", `[]`, true},
+		{"[.data.deep.rows[] | select(.n)]", `[]`, true},
+		{"[.in.rows[] | select(.n)]", `[]`, false},
+		{"[.gone.rows[] | select(.n)]", `[]`, true},
+		{"[.rows[], .more[]]", `[{"n":1}]`, false},
+		{"[.data.rows[], .more[]]", `[{"n":1}]`, false},
+		{"[.data.rows[], .gone.rows[]]", `[]`, true},
+		{"[.groups[].rows[]]", `[{"n":2,"tags":null}]`, false},
+		{"[.groups[] | .n as $n | .rows[] | {n, of: $n}]", `[{"n":2,"of":3}]`, false},
+		{". as $p | [.rows[] | . + {note: $p.note}]", `[]`, false},
+		{"[.groups[1].rows[] | {t: [.tags[]]}]", `error`, false},
+		{"[.more[] | {t: [.tags[]]}]", `error`, false},
+		{`.rows | if . == null then error("none") else . end`, `error`, false},
+		{".rows + 1 | .[]", `error`, false},
+	} {
+		data, err := Decode([]byte(page))
+		if err != nil {
+			t.Fatal(err)
+		}
+		items, err := Items(data, tc.path)
+		got := "error"
+		if err == nil {
+			b, _ := json.Marshal(items)
+			got = string(b)
+		}
+		if got != tc.want {
+			t.Errorf("%s: %s (%v), want %s", tc.path, got, err, tc.want)
+		}
+		if gone := PageGone(data, tc.path); gone != tc.gone {
+			t.Errorf("%s: gone %v, want %v", tc.path, gone, tc.gone)
+		}
+		if b, _ := json.Marshal(data); string(b) != page {
+			t.Errorf("%s changed the page: %s", tc.path, b)
+		}
+	}
+	if items, err := Items(nil, "map(select(.live))"); err != nil || len(items) != 0 {
+		t.Errorf("a null answer: %v %v", items, err)
+	}
+}
 
 func TestItems(t *testing.T) {
 	t.Parallel()

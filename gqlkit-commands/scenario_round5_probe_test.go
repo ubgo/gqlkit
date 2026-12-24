@@ -531,7 +531,7 @@ func round5ProbeInput() []step {
 			ok("'"+needs+"'", `"tags":["a"]`), bad("'{}'"), bad("'"+strings.Replace(needs, `"1"`, `""`, 1)+"'"), bad("'"+strings.Replace(needs, `"1"`, `"  "`, 1)+"'"),
 			bad("'"+strings.Replace(needs, `"n",`, `null,`, 1)+"'"), ok("'"+strings.Replace(needs, `["a"]`, `[]`, 1)+"'", `"tags":[]`)),
 		ln("ok: a list of objects", "put-many").each(
-			ok(`--inputs '{"w":1}' --inputs '{"w":2}'`, `{"inputs":[{"w":1},{"w":2}]}`), bad(`--inputs '[{"w":1}]'`), bad("")),
+			ok(`--inputs '{"w":1}' --inputs '{"w":2}'`, `{"inputs":[{"w":1},{"w":2}]}`), ok(`--inputs '[{"w":1}]'`, `{"inputs":[{"w":1}]}`), bad("")),
 		ln("ok: a file argument", "text-file --body").file("f.txt", "file text\n").file("crlf", "a\r\n").file("empty", "").each(
 			ok("«tmp»/f.txt", `{"body":"file text\n"}`), ok("@«tmp»/f.txt", `{"body":"file text\n"}`), ok("«tmp»/crlf", `{"body":"a\r\n"}`), ok("«tmp»/empty", `{"body":""}`),
 			bad("«tmp»/none"), bad("«tmp»"), v("-").input("in\n").exits(0).sends(`{"body":"in\n"}`)),

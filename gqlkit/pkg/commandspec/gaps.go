@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
-	"strings"
 )
 
 // The flags of the runner's built-in commands (describe, api graphql):
@@ -43,49 +42,31 @@ func CheckClashPrefix(prefix string) error {
 // knows: every visible list command (and api graphql when the list turns
 // it on) that takes a flag otherwise than the app's flag list shows it
 // although the flag's scope covers it (MountedFlag.Gap: a NoFlags drop, a
-// clash name, a lost short form), the bare group that runs a list command,
-// and describe for a flag set Everywhere. Each comes from MountFlags, the
-// set the runner mounts. The runner's describe lists the same gaps from
-// what it mounted, plus those of the commands only the app knows (its own
-// commands, cobra's help and completion, the root). The generator writes
-// llms.txt with it, so the generated page and `describe --llms` agree on
+// clash name, a lost short form), the visible bare group that runs a list
+// command (hidden itself or not: MountPoints), and describe for a flag set
+// Everywhere. Each comes from MountFlags, the set the runner mounts. The
+// runner's describe lists the same gaps from what it mounted, plus those of
+// the commands only the app knows (its own commands, cobra's help and
+// completion, the root). The generator writes llms.txt with it, so the generated page and `describe --llms` agree on
 // every command the list has. Each flag's gaps are sorted by command.
 func ListFlagGaps(l *List, set map[string]FlagSetting, clashPrefix string) map[string][]FlagGap {
 	l = withoutNil(l)
 	gaps := map[string][]FlagGap{}
-	add := func(m FlagMount, commands ...string) {
+	add := func(m FlagMount, command string) {
 		for _, f := range m.Flags {
 			if got, ok := f.Gap(); ok {
-				for _, c := range commands {
-					gaps[f.Key] = append(gaps[f.Key], FlagGap{Command: l.App.Name + " " + c, Flag: got})
-				}
+				gaps[f.Key] = append(gaps[f.Key], FlagGap{Command: l.App.Name + " " + command, Flag: got})
 			}
 		}
 	}
-	hidden := map[string]bool{}
-	for _, c := range l.Commands {
-		if c.Hidden {
-			hidden[c.Name] = true
-		}
-	}
-	listVerb := l.ListVerb
-	if listVerb == "" {
-		listVerb = DefaultQueryList
-	}
-	scoped := slices.Clone(l.Commands)
+	points := l.MountPoints()
 	if IsTrue(l.Agents.RawAPI) {
-		scoped = append(scoped, APIGraphQL())
+		points = append(points, MountPoint{Path: BuiltinAPIGraphQL, Command: APIGraphQL()})
 	}
-	for _, c := range scoped {
-		if hiddenName(c.Name, hidden) {
-			continue
+	for _, p := range points {
+		if !p.Hidden {
+			add(MountFlags(MountInput{List: l, Command: p.Command, Flags: set, ClashPrefix: clashPrefix}), p.Path)
 		}
-		commands := []string{c.Name}
-		// A bare group runs its list command with that command's flags.
-		if i := strings.LastIndex(c.Name, " "); i > 0 && c.Name[i+1:] == listVerb && c.Name != BuiltinAPIGraphQL {
-			commands = append(commands, c.Name[:i])
-		}
-		add(MountFlags(MountInput{List: l, Command: c, Flags: set, ClashPrefix: clashPrefix}), commands...)
 	}
 	if IsTrue(l.Agents.Describe) {
 		// describe has --json and --llms, no short forms.
@@ -102,21 +83,6 @@ func ListFlagGaps(l *List, set map[string]FlagSetting, clashPrefix string) map[s
 // them in.
 func SortFlagGaps(gaps []FlagGap) {
 	slices.SortStableFunc(gaps, func(a, b FlagGap) int { return cmp.Compare(a.Command, b.Command) })
-}
-
-// hiddenName reports whether a command, or a command its name is under
-// ("item" for "item get"), is hidden.
-func hiddenName(name string, hidden map[string]bool) bool {
-	for {
-		if hidden[name] {
-			return true
-		}
-		i := strings.LastIndex(name, " ")
-		if i < 0 {
-			return false
-		}
-		name = name[:i]
-	}
 }
 
 // APIGraphQL is the runner's `api graphql` as a command: a custom command

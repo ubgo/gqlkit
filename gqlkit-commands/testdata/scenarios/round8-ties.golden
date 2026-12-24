@@ -1,0 +1,533 @@
+# Scenario round8-ties: rewritten by go test -run TestScenarios/round8-ties -update; review every change.
+
+## generator summary
+  | paged:
+  |   tasks (tasks): offset
+  | not paged (fetched once, as the server answers):
+  |   tasks-req (tasksReq)
+  |   team-tasks (teamTasks)
+  |   todos (todos)
+  |   todos-by (todosBy)
+  |   todos-for (todosFor)
+  |   todos-in (todosIn)
+  |   todos-req (todosReq)
+  | hints (nothing changed; a hook can switch these on):
+  |   purge-tasks: purgeTasks looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+  |   purge-todos: purgeTodos looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+
+## probe J31, J62: a number for a Boolean
+  | error: commandgen: Arguments["wrong"].Resolve.Pick .facts.num: .facts.num is a number (Int!), and argument y of set-yes is Boolean! ⏎(no newline)
+
+## probe J31, J62: a Boolean for an enum
+  | error: commandgen: Arguments["wrong"].Resolve.Pick .facts.yes: .facts.yes is a boolean (Boolean!), and argument s of set-size is Size! ⏎(no newline)
+
+## probe ok: a Boolean for a text
+  | error: commandgen: Arguments["wrong"].Resolve.Pick .facts.yes: .facts.yes is a boolean (Boolean!), and argument t of set-text is String! ⏎(no newline)
+
+## probe J27: a path as the default of a file argument
+  | error: commandgen: command upload: argument body: Default "./notes.txt" names a file or stdin, and a default is the text itself, sent as it is; to send a file's, read it in the app's Options.Value and return its text ⏎(no newline)
+
+## probe ok: two values that fill each other
+  | error: commandgen: Values: fallbacks need each other in a circle: egg > hen > egg; make a variable that may be missing nullable (ID, not ID!), or give one of the values a Default ⏎(no newline)
+
+## J12, J60: a fallback for an optional argument
+$ ties 
++ todos
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws_1"}
++ todos-req
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws_1"}
++ purge-todos
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws_1"}
++ todos -w ws_9
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: {"workspaceId":"ws_9"}
++ todos-in
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
+  request 2 variables: {"filter":{"workspaceId":"ws_1"}}
++ todos-in --done
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
+  request 2 variables: {"filter":{"done":true,"workspaceId":"ws_1"}}
++ purge-todos --dry-run
+  exit 0
+  | {"lookups":[{"document":"query { currentKey { workspaceId } }","fallback":"workspace"}],"operation":"purgeTodos","kind":"mutation","document":"mutation($workspaceId: ID) { purgeTodos(workspaceId: $workspaceId) }","variables":{"workspaceId":"$fallback:workspace"}}
++ todos --help
+  exit 0
+  | Todos of a workspace, or of all.
+  | 
+  | Usage:
+  |   ties todos [flags]
+  | 
+  | Flags:
+  |       --done               (--done=false for false)
+  |       --dry-run            print the request and send nothing
+  |   -h, --help               help for todos
+  |       --jq string          jq expression over the answer
+  |       --json               compact JSON (-o json on one line)
+  |       --no-headers         tables without a header row
+  |   -o, --output string      output format: json, table, yaml
+  |       --select string      GraphQL selection that replaces the default
+  |   -w, --workspace string   workspace id (looked up when left out)
+
+## J60, J26: a field an optional object needs
+$ ties 
++ todos-by --done
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
+  request 2 variables: {"filter":{"done":true,"workspaceId":"ws_1"}}
++ todos-by --done -w ws_9
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: {"filter":{"done":true,"workspaceId":"ws_9"}}
++ todos-for --done
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
+  request 2 variables: {"filter":{"done":true,"workspaceId":"ws_1"}}
+
+## J12: a project that was named
+$ ties 
++ tasks --project docs
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
+  request 2 variables: {"project":"docs","workspace":"ws_1"}
+  request 3 variables: {"projectId":"ws_1-docs","workspaceId":"ws_1"}
++ tasks-req --project docs
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
+  request 2 variables: {"project":"docs","workspace":"ws_1"}
+  request 3 variables: {"projectId":"ws_1-docs","workspaceId":"ws_1"}
++ tasks --project docs --workspace w
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: {"project":"docs","workspace":"w"}
+  request 2 variables: {"projectId":"w-docs","workspaceId":"w"}
++ tasks
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws_1"}
++ tasks --project docs --all
+  exit 0
+  | {"id":"id-1"}
+  | {"id":"id-2"}
+  request 1 variables: null
+  request 2 variables: {"project":"docs","workspace":"ws_1"}
+  request 3 variables: {"limit":100,"offset":0,"projectId":"ws_1-docs","workspaceId":"ws_1"}
++ tasks --project docs --dry-run
+  exit 0
+  | {"lookups":[{"document":"query { currentKey { workspaceId } }","fallback":"workspace"},{"document":"query($workspace: ID!, $project: String!) { project(workspaceId: $workspace, slug: $project) { id } }","resolve":"projectId","variables":{"project":"docs","workspace":"$fallback:workspace"}}],"operation":"tasks","kind":"query","document":"query($workspaceId: ID, $projectId: ID, $limit: Int, $offset: Int) { tasks(workspaceId: $workspaceId, projectId: $projectId, limit: $limit, offset: $offset) { id } }","variables":{"projectId":"$resolved:projectId","workspaceId":"$fallback:workspace"}}
+
+## J61: a flag whose lookup lacks another value
+$ ties 
++ purge-tasks --project x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"team is not set; give it with --team, or the app's settings","exit":2}
++ purge-tasks --project x --dry-run
+  exit 2
+  stderr:
+  | {"code":"usage","message":"team is not set; give it with --team, or the app's settings","exit":2}
++ team-tasks --project x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"team is not set; give it with --team, or the app's settings","exit":2}
+
+## J61: with both
+$ ties purge-tasks --team t --project x
+exit: 0
+stdout:
+  | 1
+request 1: query($team: ID!, $project: String!) { project(workspaceId: $team, slug: $project) { id } }
+  variables: {"project":"x","team":"t"}
+request 2: mutation($projectId: ID) { purgeTasks(projectId: $projectId) }
+  variables: {"projectId":"t-x"}
+
+## J61: with neither
+$ ties purge-tasks
+exit: 0
+stdout:
+  | 1
+request 1: mutation($projectId: ID) { purgeTasks(projectId: $projectId) }
+  variables: null
+
+## J61: and beside the id itself
+$ ties purge-tasks --team t --project x --project-id p
+exit: 2
+stderr:
+  | {"code":"usage","message":"--team has nothing to fill: projectId is given itself; give one of the two","exit":2}
+
+## J13: the flag an error names
+$ ties tasks-req
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"project is not set; give it with --project, or the app's settings, or give --project-id itself","exit":2}
++ --project docs
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: null
+  request 2 variables: {"project":"docs","workspace":"ws_1"}
+  request 3 variables: {"projectId":"ws_1-docs","workspaceId":"ws_1"}
++ --help
+  exit 0
+  | List tasks req
+  | 
+  | Usage:
+  |   ties tasks-req [flags]
+  | 
+  | Flags:
+  |       --dry-run             print the request and send nothing
+  |   -h, --help                help for tasks-req
+  |       --jq string           jq expression over the answer
+  |       --json                compact JSON (-o json on one line)
+  |       --no-headers          tables without a header row
+  |   -o, --output string       output format: json, table, yaml
+  |       --project string      project slug (required unless the app's settings or the flag of what it fills give it)
+  |       --project-id string   
+  |       --select string       GraphQL selection that replaces the default
+  |   -w, --workspace string    workspace id (looked up when left out)
+
+## J13: and one the command has not
+$ ties who --workspace w
+exit: 2
+stdout:
+  | w flag
+  | w flag
+stderr:
+  | {"code":"usage","message":"team is not set; give it with the app's settings","exit":2}
+
+## J27: a server's answer names no file
+$ ties 
+stdin: "{\"from\":\"stdin\"}"
++ upload
+  server answers {"data":{"facts":{"path":"go.mod"}}}
+  server answers {"data":{"upload":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"body":"go.mod"}
++ upload
+  server answers {"data":{"facts":{"path":"@go.mod"}}}
+  server answers {"data":{"upload":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"body":"@go.mod"}
++ upload
+  server answers {"data":{"facts":{"path":"-"}}}
+  server answers {"data":{"upload":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"body":"-"}
++ say
+  server answers {"data":{"facts":{"path":"@go.mod"}}}
+  server answers {"data":{"say":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"text":"@go.mod"}
+
+## J27: nor one for a JSON argument
+$ ties store
+stdin: "{\"from\":\"stdin\"}"
++ 
+  server answers {"data":{"facts":{"path":"@testdata/describe.golden.json"}}}
+  server answers {"data":{"store":1}}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"value path takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
+  request 1 variables: null
++ 
+  server answers {"data":{"facts":{"path":"-"}}}
+  server answers {"data":{"store":1}}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"value path takes JSON; what it got is not JSON (broken at «byte», text not shown)","exit":2}
+  request 1 variables: null
++ 
+  server answers {"data":{"facts":{"path":"{\"a\":1}"}}}
+  server answers {"data":{"store":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"blob":{"a":1}}
+
+## J31, J62: a text for another type
+$ ties 
++ set-num
+  server answers {"data":{"facts":{"text":"12"}}}
+  server answers {"data":{"setNum":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"n":12}
++ set-yes
+  server answers {"data":{"facts":{"text":"true"}}}
+  server answers {"data":{"setYes":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"y":true}
++ set-size
+  server answers {"data":{"facts":{"text":"big"}}}
+  server answers {"data":{"setSize":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"s":"BIG"}
++ set-mode
+  server answers {"data":{"facts":{"text":"MERGE"}}}
+  server answers {"data":{"setMode":1}}
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"m":"merge"}
++ set-text
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"t":"7"}
++ set-slot
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"slot":{"n":42}}
+
+## J31, J62: one that does not fit
+$ ties 
++ set-num
+  server answers {"data":{"facts":{"text":"twelve"}}}
+  server answers {"data":{"setNum":1}}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"n (from the lookup toNum) takes a whole number","exit":2}
+  request 1 variables: null
++ set-yes
+  server answers {"data":{"facts":{"text":"12"}}}
+  server answers {"data":{"setYes":1}}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"y (from the lookup toYes) takes true or false","exit":2}
+  request 1 variables: null
++ set-size
+  server answers {"data":{"facts":{"text":"huge"}}}
+  server answers {"data":{"setSize":1}}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"s (from the lookup toSize) must be one of BIG, SMALL","exit":2}
+  request 1 variables: null
++ set-mode
+  server answers {"data":{"facts":{"text":"wipe"}}}
+  server answers {"data":{"setMode":1}}
+  exit 2
+  stderr:
+  | {"code":"usage","message":"m (from the lookup toMode) must be one of merge, replace","exit":2}
+  request 1 variables: null
+
+## J14, J63: a secret a value fills
+$ ties sign-in --user ada --pin-stdin
+stdin: "«pin»\n"
+exit: 0
+stdout:
+  | 1
+request 1: mutation($user: String!, $pin: String!) { signIn(user: $user, pin: $pin) }
+  variables: {"pin":"«pin»","user":"ada"}
+
+## J14, J63: the same with a Source of the hook's
+$ ties sign-in-b --user ada --pin-stdin
+stdin: "«pin»\n"
+exit: 0
+stdout:
+  | 1
+request 1: mutation($user: String!, $pin: String!) { signInB(user: $user, pin: $pin) }
+  variables: {"pin":"«pin»","user":"ada"}
+
+## J63: and with no value
+$ ties 
++ sign-in --user ada
+  exit 2
+  stderr:
+  | {"code":"usage","message":"pin is not set; give it with --pin-stdin, or the app's settings","exit":2}
++ sign-in-b --user ada
+  exit 2
+  stderr:
+  | {"code":"usage","message":"pin is not set; give it with --pin-stdin, or the app's settings","exit":2}
+
+## J14: in help
+$ ties sign-in --help
+exit: 0
+stdout:
+  | Sign an in
+  | 
+  | Usage:
+  |   ties sign-in [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for sign-in
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |   -o, --output string   output format: json, table, yaml
+  |       --pin-stdin       read pin from stdin (no value: pipe the text on stdin; secret)
+  |   -u, --user string     (required)
+
+## J65: a short flag given empty
+$ ties sign-in --pin-stdin
+stdin: "«pin»\n"
++ -u=
+  exit 0
+  | 1
+  request 1 variables: {"pin":"«pin»","user":""}
++ --user=
+  exit 0
+  | 1
+  request 1 variables: {"pin":"«pin»","user":""}
++ -u=x
+  exit 0
+  | 1
+  request 1 variables: {"pin":"«pin»","user":"x"}
++ -ux
+  exit 0
+  | 1
+  request 1 variables: {"pin":"«pin»","user":"x"}
+
+## J47: a lookup sees the workspace a handler gives
+$ ties sweep --project docs
+exit: 0
+request 1: query($workspace: ID!, $project: String!) { project(workspaceId: $workspace, slug: $project) { id } }
+  variables: {"project":"docs","workspace":"ws_2"}
+request 2: mutation($workspaceId: ID!, $projectId: ID!, $id: ID!) { drop(workspaceId: $workspaceId, projectId: $projectId, id: $id) }
+  variables: {"id":"i1","projectId":"ws_2-docs","workspaceId":"ws_2"}
+
+## ok: the app answers before the API
+$ ties todos
+env: APP_workspace=ws_app
++ 
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: {"workspaceId":"ws_app"}
++ -w ws_9
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: {"workspaceId":"ws_9"}
+
+## ok: the app cannot answer
+$ ties todos
+env: APP_workspace=locked
++ 
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the store is locked","exit":1}
++ -w ws_9
+  exit 0
+  | [{"id":"id-1"},{"id":"id-2"}]
+  request 1 variables: {"workspaceId":"ws_9"}
+
+## ok: a value's flag given empty
+$ ties todos --workspace ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"--workspace is empty: give a value, or leave the flag out","exit":2}
+
+## ok: a value is read as the argument's flag is
+$ ties count --count
++ 007
+  exit 0
+  | 7
+  request 1 variables: {"n":7}
++ 5.5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--count takes a whole number","exit":2}
++ ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--count is empty: give a value, or leave the flag out","exit":2}
++ 2147483648
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--count takes a whole number from -2147483648 to 2147483647 (a GraphQL Int)","exit":2}
+
+## ok: from the app too
+$ ties count
+env: APP_count=0x10
+exit: 2
+stderr:
+  | {"code":"usage","message":"value count takes a whole number","exit":2}
+
+## ok: nothing found
+$ ties tasks-req --project nowhere
+exit: 5
+stderr:
+  | {"code":"not_found","message":"no project (not shown)","exit":5}
+request 1: query { currentKey { workspaceId } }
+  variables: null
+request 2: query($workspace: ID!, $project: String!) { project(workspaceId: $workspace, slug: $project) { id } }
+  variables: {"project":"nowhere","workspace":"ws_1"}
+
+## ok: a fallback that finds nothing
+$ ties todos-req
+server answers: {"data":{"currentKey":null}}
+exit: 2
+stderr:
+  | {"code":"usage","message":"workspace is not set (its lookup found nothing); give it with --workspace, or the app's settings","exit":2}
+request 1: query { currentKey { workspaceId } }
+  variables: null
+
+## ok: a value is asked for once
+$ ties who
+exit: 2
+stdout:
+  | ws_1 fallback
+  | ws_1 fallback
+stderr:
+  | {"code":"usage","message":"team is not set; give it with the app's settings","exit":2}
+request 1: query { currentKey { workspaceId } }
+  variables: null
+
+## ok: a secret from a fallback stays hidden
+$ ties seal
+server answers: {"data":{"facts":{"word":"birch-hollow"}}}
+server answers: {"data":{"seal":null},"errors":[{"message":"no birch-hollow here"}]}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"no (not shown) here","exit":1}
+request 1: query { facts { word } }
+  variables: null
+request 2: mutation($word: String!, $note: String) { seal(word: $word, note: $note) }
+  variables: {"word":"«vault»"}
+
+## ok: and in a dry run
+$ ties seal --note n --dry-run
+exit: 0
+stdout:
+  | {"lookups":[{"document":"query { facts { word } }","fallback":"vault"}],"operation":"seal","kind":"mutation","document":"mutation($word: String!, $note: String) { seal(word: $word, note: $note) }","variables":{"note":"n","word":"[redacted]"}}
+
+## ok: a mutation asks once its lookups ran
+$ ties drop --project docs --id last
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"drop changes data; pass --yes to run it without a terminal.","exit":10}
+request 1: query { currentKey { workspaceId } }
+  variables: null
+request 2: query($workspace: ID!, $project: String!) { project(workspaceId: $workspace, slug: $project) { id } }
+  variables: {"project":"docs","workspace":"ws_1"}
+

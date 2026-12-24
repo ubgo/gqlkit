@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"iter"
 	"maps"
+	"math/big"
 	"net/url"
 	"slices"
 	"strconv"
@@ -167,6 +168,7 @@ type known struct {
 type runValues struct {
 	may                        func(v string) bool
 	secret, parts, typed, rest map[string]bool
+	numbers                    []string // NumberKeys of secret ones
 	work                       *effort
 }
 
@@ -205,6 +207,13 @@ func (r *runValues) addSecret(v string) {
 		r.secret[v] = true
 	}
 	r.secret[trimmed] = true
+	for _, said := range toldSpellings(trimmed) {
+		key, _ := output.NumberKey(said)
+		r.numbers = append(r.numbers, key)
+		for _, way := range output.NumberTexts(said) {
+			r.secret[way] = true
+		}
+	}
 	r.pieces(r.parts, v)
 }
 
@@ -256,6 +265,9 @@ func (s *seen) known(text string, secretKeys, names map[string]bool, work *effor
 	k.values = maps.Clone(k.elsewhere)
 	maps.Copy(k.values, r.typed)
 	k.secrets = newHider(r.secret, r.parts, work)
+	for _, key := range r.numbers {
+		k.secrets.number(key)
+	}
 	for v := range k.values {
 		if v != "" && !r.secret[v] && !r.parts[v] {
 			k.other = append(k.other, v)
@@ -441,5 +453,7 @@ func walkLeaves(v any, fn func(string)) {
 		fn(strconv.FormatInt(x, 10))
 	case int:
 		fn(strconv.Itoa(x))
+	case *big.Int: // a whole number past int64 (output.Plain)
+		fn(x.String())
 	}
 }
