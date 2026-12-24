@@ -65,8 +65,13 @@ var settings = commands.Settings{
 	},
 	SecretInputs: []string{"apiKey", "key", "pin"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"Carrier": {"FASTCO", "SLOWCO", "AIRCO", "SEACO"},
+		"Hazard":  {"NONE", "FLAMMABLE", "FRAGILE"},
+		"Status":  {"DRAFT", "IN_TRANSIT", "DELIVERED", "CANCELLED"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

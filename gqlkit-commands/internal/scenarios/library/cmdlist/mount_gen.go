@@ -42,8 +42,13 @@ var settings = commands.Settings{
 	},
 	SecretInputs: []string{"adminToken", "phrase"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"Genre":      {"FICTION", "SCIENCE", "HISTORY", "POETRY"},
+		"LoanStatus": {"ACTIVE", "OVERDUE", "RETURNED"},
+		"Role":       {"READER", "LIBRARIAN"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

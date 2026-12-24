@@ -1,6 +1,7 @@
 package commandgen
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -100,16 +101,59 @@ func (p *plan) flagText(f *goFile, t *ast.Type, text string) string {
 // choices are an argument's values as typed Go arguments: the variable of a
 // long enum when they are all of it.
 func (p *plan) choices(f *goFile, c *commandspec.Command, a *commandspec.Arg) string {
-	t := *p.g.typeOf(c, a)
+	t := p.g.typeOf(c, a)
 	for t.Elem != nil {
-		t = *t.Elem
+		t = t.Elem
 	}
 	if v := p.enums[t.Name()]; v != "" && slices.Equal(a.Choices, enumValues(p.g.schema.Types[t.Name()])) {
 		return v + "..."
 	}
-	out := make([]string, len(a.Choices))
-	for i, ch := range a.Choices {
-		out[i] = p.flagText(f, &t, ch)
+	return p.listed(f, t, a.Choices)
+}
+
+// listed are values of one plain type as Go arguments.
+func (p *plan) listed(f *goFile, t *ast.Type, values []string) string {
+	out := make([]string, len(values))
+	for i, v := range values {
+		one := *t
+		for one.Elem != nil {
+			one = *one.Elem
+		}
+		out[i] = p.flagText(f, &one, v)
 	}
 	return strings.Join(out, ", ")
+}
+
+// nearChoices are the values of an enum that a hook's Choices leave out and
+// that differ from one of them in case alone.
+func (g *generator) nearChoices(a *commandspec.Arg, t *ast.Type) (near []string) {
+	for _, v := range enumValues(g.schema.Types[t.Name()]) {
+		if !slices.Contains(a.Choices, v) && slices.ContainsFunc(a.Choices, func(c string) bool { return strings.EqualFold(c, v) }) {
+			near = append(near, v)
+		}
+	}
+	return near
+}
+
+// enumValues writes the values of the enums a variable may have, by which api
+// graphql reads one.
+func (p *plan) enumValues(f *goFile) {
+	taken := map[string]bool{}
+	for _, d := range p.g.schema.Types {
+		for _, x := range d.Fields {
+			taken[x.Type.Name()] = taken[x.Type.Name()] || d.Kind == ast.InputObject
+			for _, a := range x.Arguments {
+				taken[a.Type.Name()] = true
+			}
+		}
+	}
+	var lines []string
+	for _, name := range sortedKeys(taken) {
+		if values := enumValues(p.g.schema.Types[name]); taken[name] && len(values) > 0 && !p.g.schema.Types[name].BuiltIn {
+			lines = append(lines, fmt.Sprintf("%q: {%s},", name, quotedList(values)))
+		}
+	}
+	if len(lines) > 0 {
+		f.p("Enums: map[string][]string{\n%s\n},", strings.Join(lines, "\n"))
+	}
 }

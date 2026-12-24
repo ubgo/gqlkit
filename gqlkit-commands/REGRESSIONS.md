@@ -201,6 +201,8 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Blind test 3, D10: an invalid `Confirm.When` (and every other jq path) passed generation; the command then failed on every run as `api_error`, and a When that fails when run was `api_error` too, the dry run leaving the question out. | `commandgen` `TestConflicts` (C12) |
 | A confirmation printed placeholders of arguments not given raw (`keeping {keepDays} days?`) and a misspelt one passed generation; `Confirm.When` saw null for an argument the server fills with its schema default (blind test 3, D14, D16). | `commandgen` `TestConflicts` (C10), `commandgen` `TestGeneratedRuns` |
 | Blind test 7, I82: `--workspace "$WS"` with `WS` not set ran a delete in the workspace of the lookup: an empty value flag was read as none. Tests of empty input had arguments only. | `TestEmptyRootFlags` |
+| Blind test 7, I43: `api graphql --var` sent an enum in the wrong case, a value the enum has not, and `7d` for a time as text. Only built-in scalars and input objects were known; a comment left the rest to the server. | `TestRegressionEnumOfAVariable` |
+| Blind test 8, J82: of `enum E { low Low HIGH }` with `Choices` `low` and `HIGH`, `--e Low` sent `low`. The word was matched against the `Choices` alone, where `Low` is `low` in another case; no test had an enum with two such values and `Choices`. | `TestRegressionChoiceOfAnotherCase`, `commandgen` `TestRegressionGeneratedCode` |
 
 ## Bugs replayed by a scenario app
 
@@ -499,7 +501,6 @@ The owner chose not to write tests for wording and layout, so most of these rows
 | Blind test 7, I54: `-o json --json` on a terminal printed indented JSON. |
 | Blind test 7, I40: a handler's nil slice printed `null`. |
 | Blind test 7, I48: `app --json widget list` was `unknown command "list"`: cobra looks for the command with the root's flags alone. `TestUnknownVerbBeforeFlags` put flags behind a group's word only. (Since v0.1.3 this is exit 2 on purpose.) |
-| Blind test 7, I43: `api graphql --var` sent an enum in the wrong case, a value the enum has not, and `7d` for a time as text. Only built-in scalars and input objects were known; a comment left the rest to the server. |
 | Blind test 7, I41: a field's default sent an optional object on every run, and help, `describe` and `llms.txt` said "required when input is given" of the field every run then needs. The pages were compared with each other, not with a run. |
 | Blind test 7, I60: a streamed page that failed to print did not say that an earlier page had errors. |
 | Blind test 7, I64: each request of a handler's dry run listed the lookups of the requests before it again. |
@@ -540,7 +541,6 @@ The owner chose not to write tests for wording and layout, so most of these rows
 | Blind test 8, J68: with `item list` hidden and `item get` visible, `acme item` still ran the list and took `--cli-json`, which `describe --llms` said and the generated `llms.txt` did not. The generator's walk left a bare group out with its hidden list command; the mount hides a group only when every command in it is hidden. The guard compared the pages over one list, whose only hidden command was in no group. |
 | Blind test 8, J69: a `--jq` that fails over every answer (`.name \| @tvs`, `. \| @csv`, `.name - "a"`, `-.name`, `1/0`, `.name \| todate`) was sent, the change ran and its answer was lost to exit 12; `.b \| length` of a nullable boolean was refused. The check had a hand-written list of a few functions, took a `String` for any plain value and knew nothing of null. |
 | Blind test 8, J70: `test("(")`, `splits(1)`, `ltrimstr(1)`, a wrong flag were blamed on the answer's value, or with no cause. |
-| Blind test 8, J82: of `enum E { low Low HIGH }` with `Choices` `low` and `HIGH`, `--e Low` sent `low`. The word was matched against the `Choices` alone, where `Low` is `low` in another case; no test had an enum with two such values and `Choices`. |
 | Blind test 9, K9, K68: help, `describe`, `llms.txt` and the error of a time flag showed the ages as `7d ago, +7d ahead`, and neither is a value it takes. The guard of the forms had the sentence as text to find and ran forms of its own. |
 | Blind test 9, K2: help, `describe` and `llms.txt` called such an object's flag required where a run with nothing given works. `AlwaysNeeded` read the argument alone, the run the fields too; no guard ran a command bare. |
 | Blind test 9, K5: `Bool` or `Invert` on an argument with a `Source` failed generation with "Bool.Flag differs from Flag", and its value was read as true or false. `flagFromMapping` skipped a filled argument, `admitText` read all text as the switch's. |

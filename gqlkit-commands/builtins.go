@@ -197,6 +197,13 @@ func (in *rawInput) value(name, text string) (any, error) {
 		}
 		return v, nil
 	}
+	if values := in.c.app.set.Enums[def.Type.NamedType]; values != nil && text != "null" {
+		v, err := readEnum(text, values)
+		if err != nil {
+			return nil, usage("--var %s %v", name, err)
+		}
+		return v, nil
+	}
 	v, err := output.Decode([]byte(text))
 	if err != nil && strings.ContainsAny(strings.TrimSpace(text)[:min(1, len(strings.TrimSpace(text)))], `{["`) {
 		// Meant as JSON. As a text a scalar that takes any JSON would store it.

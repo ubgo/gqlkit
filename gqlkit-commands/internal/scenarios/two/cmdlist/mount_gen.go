@@ -22,10 +22,13 @@ var llms []byte
 
 // settings are the constants of the list.
 var settings = commands.Settings{
-	Name:     "two",
-	ExitFor:  exitFor,
-	Mask:     "••••••",
-	RawAPI:   true,
+	Name:    "two",
+	ExitFor: exitFor,
+	Mask:    "••••••",
+	RawAPI:  true,
+	Enums: map[string][]string{
+		"Mode": {"FAST", "SLOW"},
+	},
 	Describe: describe,
 	Llms:     llms,
 }

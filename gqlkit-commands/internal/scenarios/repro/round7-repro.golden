@@ -600,7 +600,11 @@ $ repro api graphql --query 'query($e: Color) { paint(e: $e) }' --var
 + e=red
   exit 0
   | {"paint":1}
-  request 1 variables: {"e":"red"}
+  request 1 variables: {"e":"RED"}
++ e=nope
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--var e is not one of RED|DARK_BLUE","exit":2}
 
 ## I43: scalars with a kind
 $ repro 

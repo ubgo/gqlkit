@@ -38,7 +38,10 @@ var settings = commands.Settings{
 	Leads: map[string]map[string]string{
 		"query": {"vaultKey": "VaultKey", "vaultKeys": "VaultKey"},
 	},
-	RawAPI:   true,
+	RawAPI: true,
+	Enums: map[string][]string{
+		"Species": {"APPLE", "PEAR", "PLUM", "CHERRY"},
+	},
 	Describe: describe,
 	Llms:     llms,
 }

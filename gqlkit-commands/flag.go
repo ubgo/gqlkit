@@ -2,6 +2,8 @@ package commands
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -271,6 +273,22 @@ func EnumFlag[E ~string](cmd *cobra.Command, name, doc string, choices ...E) *Fl
 		_ = cmd.RegisterFlagCompletionFunc(e.name, cobra.FixedCompletions(texts, cobra.ShellCompDirectiveNoFileComp))
 	}
 	return newFlag(e, func(text string) (E, error) { return readEnum(text, choices) })
+}
+
+// Without refuses values of the enum that are no choice but differ from one in
+// case alone: written so, one of them is not a misspelt choice.
+func (f *Flag[T]) Without(values ...T) *Flag[T] {
+	read := f.one
+	f.one = func(text string) (v T, err error) {
+		for _, out := range values {
+			if fmt.Sprint(out) == text {
+				return v, errors.New("is a value this command does not take")
+			}
+		}
+		return read(text)
+	}
+	f.all = func(texts []string) (T, error) { return f.one(texts[0]) }
+	return f
 }
 
 // TimeFlag is a point in time: RFC 3339, a day, or an age ("7d" is a week ago,

@@ -13,7 +13,7 @@ func reproInputs() []h.Step {
 			h.V("by 1").Sends(`{"ids":[1]}`), h.V("by 1 2").Sends(`{"ids":[1,2]}`), h.V("by --ids 1").Sends(`{"ids":[1]}`),
 			h.V("docs --items [[1,2],[3]]").Sends(`{"items":[[1,2],[3]]}`), h.V("docs --items [[1,2]]").Sends(`{"items":[[1,2]]}`), h.V("matrix --rows [[1,2],[3]]").Sends(`{"rows":[[1,2],[3]]}`), h.V("matrix --rows [[1,2]]").Sends(`{"rows":[[1,2]]}`)),
 		h.Ln("I43: an enum by its flag", "paint --e").Each(h.V("red").Exits(0).Sends(`{"e":"RED"}`), h.V("nope").Exits(2).Sends()),
-		h.Ln("I43: and in a document of one's own", enum+" --var").Each(h.V("e=RED").Exits(0).Sends(`{"e":"RED"}`), h.V("e=red").Exits(0).Sends(`{"e":"red"}`)),
+		h.Ln("I43: and in a document of one's own", enum+" --var").Each(h.V("e=RED").Exits(0).Sends(`{"e":"RED"}`), h.V("e=red").Exits(0).Sends(`{"e":"RED"}`), h.V("e=nope").Exits(2).Sends()),
 		h.Ln("I43: scalars with a kind", "").Exits(0).Each(
 			h.V("log --since 7d --n 007").Sends(`{"n":7,"since":"` + week + `"}`)),
 		h.Ln("I46: a Go SDK's types in a call", "go-types").Exits(0).Each(

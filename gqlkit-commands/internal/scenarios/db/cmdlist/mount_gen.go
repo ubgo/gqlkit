@@ -42,8 +42,14 @@ var settings = commands.Settings{
 	},
 	SecretInputs: []string{"api_key"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"invoice_status":      {"draft", "open", "paid", "void"},
+		"order_by":            {"asc", "asc_nulls_first", "asc_nulls_last", "desc", "desc_nulls_first", "desc_nulls_last"},
+		"users_constraint":    {"users_pkey", "users_email_key"},
+		"users_update_column": {"email", "name", "balance"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

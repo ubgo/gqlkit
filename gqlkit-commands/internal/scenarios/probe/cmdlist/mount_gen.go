@@ -34,8 +34,11 @@ var settings = commands.Settings{
 	Mask:         "••••••",
 	SecretInputs: []string{"phrase", "pin"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"Color": {"RED", "GREEN", "BLUE", "deep_blue"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

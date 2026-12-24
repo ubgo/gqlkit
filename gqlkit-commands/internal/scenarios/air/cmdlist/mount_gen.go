@@ -49,8 +49,13 @@ var settings = commands.Settings{
 	SecretInputs: []string{"key", "phrase"},
 	RootFlags:    []string{"network", "station"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"EndMode":  {"keep", "drop"},
+		"Genre":    {"NEWS", "JAZZ", "ROCK", "TALK"},
+		"Priority": {"LOW", "NORMAL", "HIGH"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

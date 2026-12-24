@@ -42,7 +42,10 @@ var settings = commands.Settings{
 		"OrderPage":       {"items": "User"},
 		"query":           {"events": "EventConnection", "notes": "EventConnection", "users": "User", "orders": "OrderPage", "crates": "CratePage", "feed": "EventConnection", "items": "ItemPage", "media": "Medium", "widgets": "Widget", "widget": "Widget"},
 	},
-	RawAPI:   true,
+	RawAPI: true,
+	Enums: map[string][]string{
+		"Dir": {"ASC", "DESC"},
+	},
 	Describe: describe,
 	Llms:     llms,
 }

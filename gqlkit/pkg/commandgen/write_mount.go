@@ -140,6 +140,7 @@ func (p *plan) settings(f *goFile, describes, llms bool) {
 	}
 	if commandspec.On(l.Agents.RawAPI) {
 		f.p("RawAPI: true,")
+		p.enumValues(f)
 	}
 	if describes {
 		f.p("Describe: describe,")

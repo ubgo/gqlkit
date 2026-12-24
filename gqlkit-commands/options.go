@@ -106,6 +106,9 @@ type Settings struct {
 	// SecretInputs are the names of the secret arguments and input fields,
 	// which api graphql takes from stdin or a file only.
 	SecretInputs []string
+	// Enums are the values of the schema's enums, for the variables of api
+	// graphql.
+	Enums map[string][]string
 	// RootFlags are the flags of the app's root that its Go reads with
 	// Ctx.RootFlag. One typed for a command that does not read it is exit 2.
 	RootFlags []string

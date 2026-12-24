@@ -47,7 +47,10 @@ var settings = commands.Settings{
 	Secrets: map[string]string{
 		"token": "",
 	},
-	RawAPI:   true,
+	RawAPI: true,
+	Enums: map[string][]string{
+		"State": {"ON", "OFF"},
+	},
 	Describe: describe,
 	Llms:     llms,
 }

@@ -47,8 +47,11 @@ var settings = commands.Settings{
 	Mask:      "••••••",
 	RootFlags: []string{"org", "slug", "target", "team"},
 	RawAPI:    true,
-	Describe:  describe,
-	Llms:      llms,
+	Enums: map[string][]string{
+		"Mode": {"replace", "merge"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

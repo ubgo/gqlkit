@@ -60,8 +60,11 @@ var settings = commands.Settings{
 	Leads:        map[string]map[string]string{},
 	SecretInputs: []string{"deployKey", "phrase", "pin", "privateKey", "value"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"Role": {"ADMIN", "MEMBER", "VIEWER"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

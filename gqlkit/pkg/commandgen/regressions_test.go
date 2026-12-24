@@ -80,7 +80,8 @@ func TestRegressionSettingsRefused(t *testing.T) {
 
 const regressionSDL = `
 scalar X
-type Query { under(_: Int!): T items: [T!]! held: [Holder!]! }
+enum Level { low Low HIGH }
+type Query { leveled(level: Level): T under(_: Int!): T items: [T!]! held: [Holder!]! }
 type Mutation { import(id: ID!, apply: Boolean!): T }
 interface Holder { value: String! }
 type Open implements Holder { value: String! hidden: Boolean! }
@@ -95,6 +96,7 @@ func TestRegressionGeneratedCode(t *testing.T) {
 		m.App.Name = "acme"
 		m.Errors.Exact = map[string]int{"STOPPED": 130}
 		m.Secrets.Fields, m.Secrets.When = []string{"Open.value", "Closed.value"}, map[string]string{"Open.value": "hidden"}
+		m.Field("leveled").Arg("level").Choices = []string{"low", "HIGH"}
 		apply := m.Field("import").Arg("apply")
 		apply.Default, apply.Invert = true, &commandspec.Invert{Flag: "preview"}
 		return m.Select(m.Field("items"), "id b")
@@ -111,6 +113,8 @@ func TestRegressionGeneratedCode(t *testing.T) {
 	}
 	for name, x := range map[string]struct{ in, has, never string }{
 		"an argument named _ can be given":             {command("under"), `commands.IntFlag(cmd, "_"`, `(cmd, ""`},
+		"J82: a choice another value differs from in case": {command("leveled"), `LevelLow, LevelHigh).Without(Level_Low)`, ""},
+		"I43: the enums for api graphql":               {code["mount_gen.go"], `Enums: map[string][]string{ "Level": {"low", "Low", "HIGH"}, }`, ""},
 		"the exit of an interrupt in an error map":     {code["mount_gen.go"], `return 130`, ""},
 		"the columns of a selection":                   {command("items"), `commands.Table( commands.Col("ID", ".id"), commands.Col("B", ".b"), )`, `".a"`},
 		"a secret with and without a condition":        {root, `Secrets: []commands.SecretField{ {Path: "value"}, }`, `When: "hidden"`},

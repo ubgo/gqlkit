@@ -189,3 +189,32 @@ func TestRegressionFailedLookupIsShared(t *testing.T) {
 		t.Errorf("exit %d, %d requests: %s", code, len(s.requests), s.stderr.String())
 	}
 }
+
+// J82: a value of the enum that is not among the choices is refused where
+// another one differs from it in case alone.
+func TestRegressionChoiceOfAnotherCase(t *testing.T) {
+	t.Parallel()
+	for text, want := range map[string]string{"Low": "", "low": "low", "LOW": "low", "high": "HIGH"} {
+		got := ""
+		code, stderr, _ := one(t, "--e "+text, func(app *commands.App, cmd *cobra.Command) {
+			e := commands.EnumFlag(cmd, "e", "", "low", "HIGH").Without("Low")
+			app.Run(cmd, func(*commands.Ctx, []string) (err error) { got, _, err = e.Get(); return err })
+		})
+		if got != want || (code == 2) != (want == "") {
+			t.Errorf("%s: exit %d, read as %q: %s", text, code, got, stderr)
+		}
+	}
+}
+
+// I43: a variable of an enum is read by the values of the schema, as a flag is.
+func TestRegressionEnumOfAVariable(t *testing.T) {
+	t.Parallel()
+	const doc = "query($s: JobState) { jobs(state: $s) { rows { id } } }"
+	for text, want := range map[string]string{"done": `{"s":"DONE"}`, "DONE": `{"s":"DONE"}`, "null": `{"s":null}`, "gone": "", "": ""} {
+		s := &session{t: t}
+		code := s.run("api", "graphql", "--query", doc, "--var", "s="+text)
+		if sent := s.sent(); want == "" && (code != 2 || len(sent) > 0 || !strings.Contains(s.failure().Message, "RUNNING|DONE|FAILED")) || want != "" && (code != 0 || jsonText(sent[0].Variables) != want) {
+			t.Errorf("s=%s: exit %d, sent %v, want %s: %s", text, code, sent, want, s.stderr.String())
+		}
+	}
+}

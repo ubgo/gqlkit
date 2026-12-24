@@ -60,8 +60,12 @@ var settings = commands.Settings{
 	SecretInputs: []string{"pin", "value"},
 	RootFlags:    []string{"dome"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"Band":       {"RADIO", "INFRARED", "VISIBLE", "XRAY"},
+		"NightState": {"PLANNED", "OPEN", "CLOSED"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

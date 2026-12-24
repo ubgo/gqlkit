@@ -39,8 +39,12 @@ var settings = commands.Settings{
 	},
 	SecretInputs: []string{"phrase", "pin"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"SortOrder":  {"NEWEST", "OLDEST"},
+		"VisitState": {"PLANNED", "DONE", "CANCELLED", "NO_SHOW"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

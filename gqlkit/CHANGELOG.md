@@ -36,6 +36,7 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 ### Fixed
 
 - `GroupVerb` makes a plural the singular people use: `movies` is `movie` and no longer `movy`.
+- `Choices` on an enum whose values differ in case alone: a value that is left out is refused, where it was sent as the choice it looks like.
 
 ## [0.14.4] — 2026-12-23
 

@@ -40,9 +40,12 @@ var settings = commands.Settings{
 		"token":      "",
 		"value":      "",
 	},
-	Public:   []string{"Note.value"},
-	Leads:    map[string]map[string]string{},
-	RawAPI:   true,
+	Public: []string{"Note.value"},
+	Leads:  map[string]map[string]string{},
+	RawAPI: true,
+	Enums: map[string][]string{
+		"Role": {"ADMIN", "MEMBER", "VIEWER"},
+	},
 	Describe: describe,
 	Llms:     llms,
 }

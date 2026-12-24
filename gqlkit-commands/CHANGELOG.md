@@ -52,6 +52,7 @@ Why: a program that reads a command line needs to know what it takes, what it se
 ### Fixed
 
 - `--jq` that gives plain values prints them with `-o table`; it was exit 1.
+- `api graphql --var` of an enum takes a value of the schema in any case, and refuses any other before sending.
 
 ## [0.1.2] — 2026-12-23
 

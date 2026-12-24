@@ -22,10 +22,19 @@ var llms []byte
 
 // settings are the constants of the list.
 var settings = commands.Settings{
-	Name:     "repro",
-	ExitFor:  exitFor,
-	Mask:     "••••••",
-	RawAPI:   true,
+	Name:    "repro",
+	ExitFor: exitFor,
+	Mask:    "••••••",
+	RawAPI:  true,
+	Enums: map[string][]string{
+		"Cell":     {"LOW", "HIGH"},
+		"Color":    {"RED", "DARK_BLUE"},
+		"Conflict": {"email", "name"},
+		"Env":      {"DEV", "PROD"},
+		"Health":   {"OK", "DOWN"},
+		"Level":    {"low", "LOW"},
+		"Role":     {"ADMIN", "USER"},
+	},
 	Describe: describe,
 	Llms:     llms,
 }

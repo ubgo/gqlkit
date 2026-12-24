@@ -47,8 +47,14 @@ var settings = commands.Settings{
 	},
 	SecretInputs: []string{"phrase", "secret"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"CurrencyCode":      {"USD", "EUR", "INR"},
+		"FulfillmentStatus": {"OPEN", "IN_PROGRESS", "CLOSED", "DONE"},
+		"MediaKind":         {"IMAGE", "VIDEO"},
+		"OrderSortKey":      {"CREATED_AT", "TOTAL", "NUMBER"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

@@ -64,8 +64,15 @@ var settings = commands.Settings{
 	SecretInputs: []string{"signingKey", "value"},
 	RootFlags:    []string{"project", "workspace"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"Color":      {"RED", "BLUE"},
+		"EventKind":  {"CREATED", "SHARED", "DELETED"},
+		"ImportMode": {"MERGE", "REPLACE"},
+		"JobState":   {"RUNNING", "DONE", "FAILED"},
+		"Visibility": {"PUBLIC", "PRIVATE"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

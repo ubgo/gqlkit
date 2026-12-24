@@ -29,7 +29,11 @@ var settings = commands.Settings{
 		commands.FlagDryRun: {Short: "n"},
 		commands.FlagYes:    {Everywhere: true},
 	},
-	RawAPI:   true,
+	RawAPI: true,
+	Enums: map[string][]string{
+		"Band":       {"RADIO", "INFRARED", "VISIBLE", "XRAY"},
+		"NightState": {"PLANNED", "OPEN", "CLOSED"},
+	},
 	Describe: describe,
 	Llms:     llms,
 }

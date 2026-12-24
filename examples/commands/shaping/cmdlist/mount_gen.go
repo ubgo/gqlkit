@@ -24,10 +24,14 @@ var llms []byte
 
 // settings are the constants of the list.
 var settings = commands.Settings{
-	Name:     "shop",
-	ExitFor:  exitFor,
-	Mask:     "••••••",
-	RawAPI:   true,
+	Name:    "shop",
+	ExitFor: exitFor,
+	Mask:    "••••••",
+	RawAPI:  true,
+	Enums: map[string][]string{
+		"Color":      {"RED", "GREEN", "BLUE"},
+		"WidgetSort": {"NAME", "NEWEST"},
+	},
 	Describe: describe,
 	Llms:     llms,
 }

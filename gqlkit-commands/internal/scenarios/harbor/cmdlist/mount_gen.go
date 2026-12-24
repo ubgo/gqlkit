@@ -58,8 +58,14 @@ var settings = commands.Settings{
 	SecretInputs: []string{"knock", "pin", "value"},
 	RootFlags:    []string{"slug"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"Case":        {"Open", "OPEN", "closed"},
+		"MergeMode":   {"replace", "merge"},
+		"SortDir":     {"ASC", "DESC"},
+		"VesselState": {"AT_SEA", "MOORED", "DRY_DOCK", "RETIRED"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.

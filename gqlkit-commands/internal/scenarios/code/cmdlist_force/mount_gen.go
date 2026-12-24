@@ -28,7 +28,10 @@ var settings = commands.Settings{
 	Flags: commands.FlagNames{
 		commands.FlagYes: {Name: "force"},
 	},
-	RawAPI:   true,
+	RawAPI: true,
+	Enums: map[string][]string{
+		"State": {"ON", "OFF"},
+	},
 	Describe: describe,
 	Llms:     llms,
 }

@@ -160,7 +160,7 @@ $ acme api graphql --query 'query($id: ID!) { todo(id: $id) { id text } }' --var
 {"todo":{"id":"2","text":"Create your first todo"}}
 ```
 
-`--var NAME=VALUE` is text for a `String` or `ID`, else JSON where it is some. A secret goes through `--var-stdin NAME`; one in the command line is refused. `--file` reads the document from a file or stdin.
+`--var NAME=VALUE` is text for a `String` or `ID`, one of its values in any case for an enum, else JSON where it is some. A secret goes through `--var-stdin NAME`; one in the command line is refused. `--file` reads the document from a file or stdin.
 
 `m.Agents` in a hook turns off `describe`, `llms.txt` or `api graphql`.
 

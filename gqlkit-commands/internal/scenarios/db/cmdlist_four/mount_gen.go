@@ -22,10 +22,16 @@ var llms []byte
 
 // settings are the constants of the list.
 var settings = commands.Settings{
-	Name:     "db",
-	ExitFor:  exitFor,
-	Mask:     "••••••",
-	RawAPI:   true,
+	Name:    "db",
+	ExitFor: exitFor,
+	Mask:    "••••••",
+	RawAPI:  true,
+	Enums: map[string][]string{
+		"invoice_status":      {"draft", "open", "paid", "void"},
+		"order_by":            {"asc", "asc_nulls_first", "asc_nulls_last", "desc", "desc_nulls_first", "desc_nulls_last"},
+		"users_constraint":    {"users_pkey", "users_email_key"},
+		"users_update_column": {"email", "name", "balance"},
+	},
 	Describe: describe,
 	Llms:     llms,
 }

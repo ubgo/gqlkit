@@ -206,6 +206,9 @@ func (w *fn) flag(a *commandspec.Arg) string {
 		flag += ", " + w.choices(w.f, w.c, a)
 	}
 	flag += ")"
+	if near := g.nearChoices(a, t); len(near) > 0 {
+		flag += ".Without(" + w.listed(w.f, t, near) + ")"
+	}
 	switch {
 	case !a.List:
 		return flag

@@ -33,8 +33,11 @@ var settings = commands.Settings{
 	},
 	SecretInputs: []string{"phrase", "value"},
 	RawAPI:       true,
-	Describe:     describe,
-	Llms:         llms,
+	Enums: map[string][]string{
+		"PlantStatus": {"SEEDLING", "GROWING", "READY", "SOLD"},
+	},
+	Describe: describe,
+	Llms:     llms,
 }
 
 // Mount adds the commands to root.
