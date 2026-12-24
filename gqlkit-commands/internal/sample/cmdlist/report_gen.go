@@ -74,7 +74,12 @@ func reportRenderCommand(app *commands.App, _ Code) *cobra.Command {
 	outputFlag := commands.StringFlag(cmd, "output", "(required)")
 	app.Rename(cmd, commands.FlagOutput, "cli-output,o") // --output is the API's argument
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {

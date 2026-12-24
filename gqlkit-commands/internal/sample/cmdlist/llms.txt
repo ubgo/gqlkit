@@ -98,7 +98,7 @@ One report in a file format of the server
 - `ID` or `--id` string: (required: the word ID or this flag)
 - `--output` string, required: (required)
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--cli-output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 
@@ -198,7 +198,7 @@ Delete a widget
 
 May ask before it runs; pass --yes without a terminal (else exit 10).
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 

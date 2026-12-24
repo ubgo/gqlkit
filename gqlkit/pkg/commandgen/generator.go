@@ -275,9 +275,12 @@ func (g *generator) settleList() error {
 	setDefault(&l.Secrets.Mask, commandspec.DefaultMask)
 	setDefault(&l.Paging.PageSize, commandspec.DefaultPageSize)
 	setDefault(&l.Paging.MaxItems, commandspec.DefaultMaxItems)
-	setDefault(&l.ListVerb, commandspec.DefaultQueryList)
 	var errs []error
 	bad := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
+	if l.ListVerb != "" && l.ListVerb != "-" && !slices.ContainsFunc(l.Commands, func(c *commandspec.Command) bool { return strings.HasSuffix(c.Name, " "+l.ListVerb) }) {
+		bad("ListVerb is %q, and no command of a group has that name, so no bare group would run one", l.ListVerb)
+	}
+	setDefault(&l.ListVerb, commandspec.DefaultQueryList)
 	if !slices.Contains(commandspec.CommaValues, l.Flags.Lists.Comma) {
 		bad("Flags.Lists.Comma %q is not one of %s", l.Flags.Lists.Comma, strings.Join(commandspec.CommaValues, ", "))
 	}

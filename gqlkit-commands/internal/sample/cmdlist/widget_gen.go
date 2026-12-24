@@ -116,7 +116,12 @@ func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 	forceFlag := commands.BoolFlag(cmd, "force", "(default false)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {

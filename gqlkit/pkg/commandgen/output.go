@@ -30,10 +30,8 @@ func (g *generator) formatsOf(c *commandspec.Command) []string {
 	o := outputOf(c)
 	names := slices.Clone(o.Formats)
 	if len(names) == 0 {
-		names = append(sortedKeys(o.Define), commandspec.FormatJSON, commandspec.FormatYAML)
-		if c.Selection != "" || added(c) || len(o.Columns) > 0 {
-			names = append(names, commandspec.FormatTable)
-		}
+		// table is also how a plain value prints without its quotes.
+		names = append(sortedKeys(o.Define), commandspec.FormatJSON, commandspec.FormatYAML, commandspec.FormatTable)
 	}
 	slices.Sort(names)
 	return slices.Compact(names)
@@ -47,6 +45,12 @@ func (g *generator) printsBuiltin(c *commandspec.Command) bool {
 
 func (g *generator) hasTable(c *commandspec.Command) bool {
 	return slices.Contains(g.formatsOf(c), commandspec.FormatTable) && outputOf(c).Define[commandspec.FormatTable] == nil
+}
+
+// hasHeaders is whether the table has a header row to leave out: a plain value
+// has none.
+func (g *generator) hasHeaders(c *commandspec.Command) bool {
+	return g.hasTable(c) && (c.Selection != "" || added(c) || len(outputOf(c).Columns) > 0)
 }
 
 // takesSelect is whether --select does something.
@@ -183,9 +187,6 @@ func (g *generator) checkFormats(c *commandspec.Command) []error {
 	for _, name := range o.Formats {
 		if !isBuiltin(name) && o.Define[name] == nil {
 			bad("Output.Formats has %q, and there is no such format: it is json, table, yaml or one of Output.Define", name)
-		}
-		if name == commandspec.FormatTable && !added(c) && c.Selection == "" && len(o.Columns) == 0 {
-			bad("Output.Formats has table, and the answer (%s) has no fields for one", c.Returns)
 		}
 	}
 	if o.Default != "" && !slices.Contains(names, o.Default) {

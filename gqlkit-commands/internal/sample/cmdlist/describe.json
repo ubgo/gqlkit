@@ -386,6 +386,7 @@
       "output": {
         "formats": [
           "json",
+          "table",
           "yaml"
         ]
       },
@@ -822,6 +823,7 @@
       "output": {
         "formats": [
           "json",
+          "table",
           "yaml"
         ]
       },

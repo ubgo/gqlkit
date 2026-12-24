@@ -139,6 +139,7 @@ func TestConflicts(t *testing.T) {
 		{"C1 Default", arg("createWidget", "input", func(a *spec) { a.Default = `{"name":"a","workspaceId":"w"}` }), []string{"widget create", "Default of the object input", "input.name", "--name"}},
 		{"C1 Fill", fill("createWidget", "input", "Input"), []string{`Fill("Input") of the object input`, "--name"}},
 		{"C1 Set", set("createWidget", "filter", map[string]any{"kind": "a"}), []string{"Set of the object filter", "filter.teamId"}},
+		{"a ListVerb no command has", func(m *Model) error { m.ListVerb = "ls"; return nil }, []string{"ListVerb", `"ls"`}},
 		{"C2", both(arg("createWidget", "filter", func(a *spec) { a.Default = map[string]any{"kind": "a"} }), arg("createWidget", "filter.kind", func(a *spec) { a.Default = "b" })), []string{"Default of the object filter and Default of its field filter.kind"}},
 		{"C3 Positional", both(arg("deleteWidget", "note", secret), word("deleteWidget", "note")), []string{"widget delete", "note", "Secret and Positional"}},
 		{"C3 Default", arg("deleteWidget", "note", func(a *spec) { a.Secret, a.Default = true, "x" }), []string{"Secret and Default"}},
