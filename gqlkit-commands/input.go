@@ -186,6 +186,16 @@ func utf8Text(input part, s string) error {
 	return usage("%s is not UTF-8 text; convert it first (text not shown)", input)
 }
 
+// halfText refuses JSON with output.ErrHalf, as utf8Text refuses a text.
+func halfText(input part) error {
+	return usage("%s %s", input, halfWhy)
+}
+
+// halfVar is halfText of a variable the app's code gave.
+func halfVar(name string) error { return usage("the variable %s %s", codeName(name), halfWhy) }
+
+const halfWhy = specText("is not UTF-8 text: its JSON escapes half of a character (\\ud83d without the other half); write the whole one (text not shown)")
+
 // emptyFlag refuses a flag given with no text where empty means nothing.
 func emptyFlag(flag specText) error {
 	return usage("%s is empty: give a value, or leave the flag out", flag)
@@ -430,6 +440,9 @@ func (inv *invocation) fileError(input part, err error) error {
 // notJSON refuses text that is not JSON, naming the input and the byte
 // where it broke, never a character of the text: it may be a secret.
 func notJSON(label specText, err error) error {
+	if errors.Is(err, output.ErrHalf) {
+		return halfText(label)
+	}
 	var syn *json.SyntaxError
 	if errors.As(err, &syn) {
 		return usage("%s takes JSON; what it got is not JSON (broken at byte %s, text not shown)", label, figure(syn.Offset))

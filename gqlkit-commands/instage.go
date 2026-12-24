@@ -3,6 +3,7 @@ package commands
 import (
 	"bytes"
 	"cmp"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -231,7 +232,7 @@ func admitSecret(a *commandspec.Arg, s string, way inWay, label specText) (any, 
 	}
 	v, err := decodeInput([]byte(s))
 	if err != nil {
-		return nil, secretNotJSON(label)
+		return nil, secretNotJSON(label, err)
 	}
 	if err := objectOnly(a, v, label); err != nil {
 		return nil, err
@@ -245,7 +246,10 @@ func takesJSON(a *commandspec.Arg) bool {
 }
 
 // secretNotJSON refuses a secret that is not the JSON its argument takes.
-func secretNotJSON(label specText) error {
+func secretNotJSON(label specText, err error) error {
+	if errors.Is(err, output.ErrHalf) {
+		return halfText(label)
+	}
 	return usage("%s takes JSON; what it read is not JSON (not shown: it is secret)", label)
 }
 
@@ -261,7 +265,7 @@ func (inv *invocation) admitStart(a *commandspec.Arg, label specText) error {
 		return err
 	}
 	if a.Secret {
-		return cmp.Or(utf8Text(specText("--"+a.Flag+"-stdin"), head), secretNotJSON(label))
+		return cmp.Or(utf8Text(specText("--"+a.Flag+"-stdin"), head), secretNotJSON(label, nil))
 	}
 	if err := utf8Text(label, head); err != nil {
 		return err
@@ -358,11 +362,14 @@ const byteOrderMark = "\ufeff"
 // decodeInput reads a JSON value given as input with every number exact
 // (a json.Number), so a long decimal or a big id goes out as typed. A
 // byteOrderMark before it, which some editors and shells write, is
-// skipped.
+// skipped. Half of a surrogate pair is output.ErrHalf.
 func decodeInput(raw []byte) (any, error) {
 	v, err := output.Decode(bytes.TrimPrefix(raw, []byte(byteOrderMark)))
 	if err != nil {
 		return nil, err
+	}
+	if commandspec.HalfPair(raw) {
+		return nil, output.ErrHalf
 	}
 	return output.Exact(v), nil
 }

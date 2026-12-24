@@ -334,7 +334,7 @@ func plainAnswer(a any) any {
 	}
 	raw, ok := a.(json.RawMessage)
 	if !ok {
-		raw, _ = json.Marshal(a)
+		raw, _ = output.Marshal(a)
 	}
 	v, err := decodeJSON(raw)
 	if err != nil {

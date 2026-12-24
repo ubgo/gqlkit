@@ -13,6 +13,7 @@ import (
 	"io"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/jqx"
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
 // Object is a JSON object that keeps its key order.
@@ -108,8 +109,11 @@ func (o *Object) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// marshal is json.Marshal without HTML escaping.
+// marshal is Marshal without HTML escaping.
 func marshal(v any) ([]byte, error) {
+	if holdsHalf(v) {
+		return marshalHalves(v)
+	}
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
@@ -120,11 +124,16 @@ func marshal(v any) ([]byte, error) {
 }
 
 // Decode reads JSON keeping object key order. Numbers stay json.Number so
-// large ids are not rounded.
+// large ids are not rounded, and half of a surrogate pair stays one
+// (halves.go).
 func Decode(raw []byte) (any, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
-	v, err := decodeValue(dec)
+	r := &tokens{Decoder: dec}
+	if commandspec.HalfPair(raw) {
+		r.raw = raw
+	}
+	v, err := decodeValue(r)
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +143,24 @@ func Decode(raw []byte) (any, error) {
 	return v, nil
 }
 
-func decodeValue(dec *json.Decoder) (any, error) {
+// tokens gives the tokens of a JSON text; raw is the text when it escapes
+// half of a surrogate pair, which the decoder would give as U+FFFD.
+type tokens struct {
+	*json.Decoder
+	raw []byte
+}
+
+func (r *tokens) Token() (json.Token, error) {
+	from := r.InputOffset()
+	tok, err := r.Decoder.Token()
+	if _, text := tok.(string); err != nil || !text || r.raw == nil {
+		return tok, err
+	}
+	quoted := r.raw[from:r.InputOffset()]
+	return unquoteHalves(quoted[bytes.IndexByte(quoted, '"'):])
+}
+
+func decodeValue(dec *tokens) (any, error) {
 	tok, err := dec.Token()
 	if err != nil {
 		return nil, err

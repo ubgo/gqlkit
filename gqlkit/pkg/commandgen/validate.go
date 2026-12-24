@@ -3,12 +3,14 @@ package commandgen
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -59,6 +61,9 @@ func (g *generator) validateDocuments() error {
 // fieldPath is a jq path of plain field names.
 var fieldPath = regexp.MustCompile(`^(\.[_A-Za-z][_0-9A-Za-z]*)+$`)
 
+// errHalf is a default whose JSON holds no text a run could send.
+var errHalf = errors.New(commandspec.HalfPairFault)
+
 // maxExact is the largest whole number a float64 holds with all before it.
 const maxExact = 1 << 53
 
@@ -72,6 +77,9 @@ func plainValue(v any) (any, error) {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return nil, err
+	}
+	if commandspec.HalfPair(b) {
+		return nil, errHalf
 	}
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.UseNumber()

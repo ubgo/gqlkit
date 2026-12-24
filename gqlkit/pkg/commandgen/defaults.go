@@ -96,6 +96,9 @@ func jsonDefault(s string) (any, error) {
 	if !json.Valid([]byte(s)) {
 		return nil, errors.New(`is not JSON: a JSON argument's default is read as its flag's text; write text as "\"draft\"", or give a Go value (a map, a slice)`)
 	}
+	if commandspec.HalfPair([]byte(s)) {
+		return nil, errHalf
+	}
 	v, err := plainValue(json.RawMessage(s))
 	if err == nil && v == nil {
 		err = errors.New("is null, which is no default: leave it out")

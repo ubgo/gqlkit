@@ -447,6 +447,9 @@ func (ck *checker) valueText(a *Arg, s string) string {
 		if json.Unmarshal([]byte(s), &v) != nil {
 			return strconv.Quote(s) + " is not JSON (a value's text is the value itself, never a file or stdin to read)"
 		}
+		if HalfPair([]byte(s)) {
+			return strconv.Quote(s) + " " + HalfPairFault
+		}
 		if _, ok := v.(map[string]any); !ok && v != nil && a.Kind == ArgObject {
 			return strconv.Quote(s) + " is not a JSON object"
 		}

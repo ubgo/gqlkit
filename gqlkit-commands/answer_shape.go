@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"encoding/json"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
@@ -399,7 +398,7 @@ func admitAnswer(c *call, n *answerNode, resp *Response, failed bool) (any, erro
 			return nil, wrongAnswer(name, m)
 		}
 		if *n.dropped {
-			if resp.Data, err = json.Marshal(data); err != nil {
+			if resp.Data, err = output.Marshal(data); err != nil {
 				return nil, failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "%s: the answer's data cannot be written as JSON", name)
 			}
 		}

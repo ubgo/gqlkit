@@ -52,6 +52,7 @@ func tableLayout(data any, o Options) (rows []any, cols []commandspec.Column, he
 			_, list := Plain(data).([]any)
 			order = selectionOrder(o.Selection, from, list)
 		}
+		rows = shownKeys(rows)
 		var values bool
 		cols, values = scalarColumns(rows, o.MaxColumns, order)
 		if values {
@@ -154,7 +155,7 @@ func Printable(s string) string {
 			return -1
 		}
 		return r
-	}, s)
+	}, ShownText(s))
 }
 
 // Visible is a value in a question on a terminal, with each character that

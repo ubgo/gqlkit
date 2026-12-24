@@ -87,7 +87,7 @@ func (inv *invocation) hideAnswer(c *call, data json.RawMessage, work *effort) h
 	if len(h.values) == 0 {
 		return h
 	}
-	if h.shown, err = json.Marshal(v); err != nil {
+	if h.shown, err = output.Marshal(v); err != nil {
 		h.shown = json.RawMessage("null")
 	}
 	return h
@@ -150,7 +150,7 @@ func (h hiddenAnswer) back(data json.RawMessage) json.RawMessage {
 		}
 		return key
 	})
-	out, err := json.Marshal(v)
+	out, err := output.Marshal(v)
 	if err != nil {
 		return data
 	}

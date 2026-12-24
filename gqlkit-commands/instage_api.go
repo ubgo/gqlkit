@@ -2,10 +2,12 @@ package commands
 
 import (
 	"cmp"
+	"errors"
 	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/lexer"
@@ -44,7 +46,10 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		if _, twice := vars[k]; twice {
 			return nil, usage("--%s gives a variable twice; give each once", specText(commandspec.APIFlagVar))
 		}
-		x := varValue(list, q, k, v)
+		x, err := varValue(list, q, k, v)
+		if err != nil {
+			return nil, halfText(specText("--" + commandspec.APIFlagVar))
+		}
 		if a := secrets.of(k, x); a != nil {
 			return nil, usage("--%s gives the secret %s of %s on the command line; pass that variable with --%s NAME and its value on stdin", specText(commandspec.APIFlagVar), specText(a.Arg.Name), specText(a.Cmd.Field), specText(commandspec.APIFlagVarStdin))
 		}
@@ -66,7 +71,11 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	if err != nil {
 		return nil, err
 	}
-	stdinVars := map[string]any{stdinVar: varValue(list, q, stdinVar, text)}
+	x, err := varValue(list, q, stdinVar, text)
+	if err != nil {
+		return nil, halfText(specText("--" + commandspec.APIFlagVarStdin))
+	}
+	stdinVars := map[string]any{stdinVar: x}
 	// A value read as text is the variable's whole value, kept out of
 	// every line as a secret; a JSON object or list keeps its field names
 	// readable and only the leaves the document passes to a secret
@@ -168,19 +177,20 @@ func (inv *invocation) varLeaf(vd *ast.VariableDefinition) *commandspec.Arg {
 
 // varValue is api graphql's value of variable name from its text: text
 // where q declares the variable an ID or text (List.IsText), else JSON when it
-// parses (its numbers exact), else text.
-func varValue(list *commandspec.List, q *ast.QueryDocument, name, text string) any {
+// parses (its numbers exact), else text. An error is output.ErrHalf.
+func varValue(list *commandspec.List, q *ast.QueryDocument, name, text string) (any, error) {
 	if q != nil {
 		for _, op := range q.Operations {
 			if vd := op.VariableDefinitions.ForName(name); vd != nil && vd.Type.Elem == nil && (vd.Type.NamedType == idType || list.IsText(vd.Type.NamedType)) {
-				return text
+				return text, nil
 			}
 		}
 	}
-	if x, err := decodeInput([]byte(text)); err == nil {
-		return x
+	x, err := decodeInput([]byte(text))
+	if err != nil && !errors.Is(err, output.ErrHalf) {
+		return text, nil
 	}
-	return text
+	return x, err
 }
 
 // admitRaw is the way in of a document written by hand: api graphql,

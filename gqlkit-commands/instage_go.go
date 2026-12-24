@@ -3,8 +3,11 @@ package commands
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"reflect"
 	"unicode/utf8"
+
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 )
 
 // The input stage's reading of a value Go code gives (see instage.go for
@@ -56,7 +59,11 @@ func goValue(name string, v any, depth int) (any, error) {
 	if err := utf8Var(name, utf8.Valid(raw) && utf8Go(rv)); err != nil {
 		return nil, err
 	}
-	return decodeInput(raw)
+	n, err := decodeInput(raw)
+	if errors.Is(err, output.ErrHalf) {
+		return nil, halfVar(name)
+	}
+	return n, err
 }
 
 func goItems(name string, rv reflect.Value, depth int) (any, error) {

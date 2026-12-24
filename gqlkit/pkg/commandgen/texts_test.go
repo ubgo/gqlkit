@@ -1,6 +1,7 @@
 package commandgen
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -64,6 +65,43 @@ input In { s: String }`
 	} {
 		if _, err := generate(t, sdl, nil); err != nil {
 			t.Errorf("%q: %v", sdl, err)
+		}
+	}
+}
+
+// TestADefaultWithHalfACharacterFailsGeneration (blind test 8, J77): JSON of
+// a hook's that escapes half of a surrogate pair was written as U+FFFD.
+func TestADefaultWithHalfACharacterFailsGeneration(t *testing.T) {
+	t.Parallel()
+	const sdl = `type Query { a(j: JSON, l: [JSON!], o: In): String }
+scalar JSON
+input In { s: String j: JSON }`
+	for text, bad := range map[string]bool{`"x\ud83d"`: true, `"\uDE00x"`: true, `{"\ud83d":1}`: true, `{"s":"\ud83d"}`: true, `"\ud83d\ude00"`: false, `"\\ud83d"`: false, `"\ufffd"`: false} {
+		raw := json.RawMessage(text)
+		for name, set := range map[string]func(m *Model) error{
+			"JSON text": func(m *Model) error { m.Field("a").Arg("j").Default = text; return nil },
+			"raw JSON":  func(m *Model) error { m.Field("a").Arg("j").Default = raw; return nil },
+			"nested":    func(m *Model) error { m.Field("a").Arg("j").Default = map[string]any{"a": []any{raw}}; return nil },
+			"list":      func(m *Model) error { m.Field("a").Arg("l").Default = []any{text}; return nil },
+			"object":    func(m *Model) error { m.Field("a").Whole("o").Default = `{"j":` + text + `}`; return nil },
+			"value": func(m *Model) error {
+				if err := m.Fill(m.Field("a"), "j", "v"); err != nil {
+					return err
+				}
+				m.Values["v"].Default = &text
+				return nil
+			},
+		} {
+			if name == "raw JSON" && !bad {
+				continue // a text in raw JSON is read as a text default is
+			}
+			_, err := generate(t, sdl, func(m *Model) error {
+				m.Field("a").Arg("j").Kind, m.Field("a").Arg("l").Kind = commandspec.ArgJSON, commandspec.ArgJSON
+				return set(m)
+			})
+			if bad && (err == nil || !strings.Contains(err.Error(), "Default ") || !strings.Contains(err.Error(), "half of a character")) || !bad && err != nil {
+				t.Errorf("%s %s: %v", name, text, err)
+			}
 		}
 	}
 }
