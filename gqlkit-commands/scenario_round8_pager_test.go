@@ -71,9 +71,10 @@ func round8PagerShapes(m *commandgen.Model) error {
 
 // round8PagerResolve answers a page of the rows. The mode holds words: "n=9"
 // the number of rows, "null=1" the row that is null (or, with "noedge",
-// whose edge is), and "none" no page at all.
+// whose edge is), "norows=2" the page whose list is null, and "none" no page
+// at all.
 func round8PagerResolve(c *scenCall) any {
-	total, none, noedge := 6, 0, false
+	total, none, norows, noedge := 6, 0, 0, false
 	for _, word := range strings.Fields(c.Mode) {
 		switch word {
 		case "none":
@@ -83,6 +84,7 @@ func round8PagerResolve(c *scenCall) any {
 		default:
 			_, _ = fmt.Sscanf(word, "n=%d", &total)
 			_, _ = fmt.Sscanf(word, "null=%d", &none)
+			_, _ = fmt.Sscanf(word, "norows=%d", &norows)
 		}
 	}
 	args := map[string]any{}
@@ -108,6 +110,9 @@ func round8PagerResolve(c *scenCall) any {
 	})
 	if c.Field == "picked" {
 		rows = round8Rows(0, total, total, func(i int) any { return obj{"id": fmt.Sprint(i), "n": i, "live": i%3 != 2} })
+	}
+	if norows > 0 && from == (norows-1)*size {
+		rows = nil
 	}
 	return round8PagerPage(c.Field, rows, from+size, size, total, noedge)
 }

@@ -122,6 +122,36 @@ $ pager live-cur
   request 2 variables: {"after":"2","limit":2}
   request 3 variables: {"after":"4","limit":2}
 
+## a null list is an empty page
+$ pager 
++ live --all --jq 'map(.id)' (server mode norows=1)
+  exit 0
+  | []
+  request 1 variables: {"limit":2,"offset":0}
++ live --all --jq 'map(.id)' (server mode norows=2)
+  exit 0
+  | ["1"]
+  request 1 variables: {"limit":2,"offset":0}
+  request 2 variables: {"limit":2,"offset":2}
++ live -o ids (server mode norows=1)
+  exit 0
+  request 1 variables: null
++ live-num --all --jq 'map(.id)' (server mode norows=2)
+  exit 0
+  | ["1"]
+  request 1 variables: {"page":1,"size":2}
+  request 2 variables: {"page":2,"size":2}
++ live-num --limit 3 --jq 'map(.id)' (server mode norows=1)
+  exit 0
+  | []
+  request 1 variables: {"page":1,"size":2}
++ live-cur --all --jq 'map(.id)' (server mode norows=2)
+  exit 0
+  | ["1","6"]
+  request 1 variables: {"limit":2}
+  request 2 variables: {"after":"2","limit":2}
+  request 3 variables: {"after":"4","limit":2}
+
 ## J37, J59: a null node is a row
 $ pager 
 + edge --all --jq length (server mode n=9 null=1)

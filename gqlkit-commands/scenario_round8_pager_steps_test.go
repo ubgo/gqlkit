@@ -61,6 +61,9 @@ func round8PagerEnds() []step {
 			live.sends(round8Pages(`{"limit":2,"offset":%d}`, 0, 2, 4, 6)...), v("--limit 3"+ids).prints(`["1","3","4"]`+"\n"), v("--all -o ids").prints("1\n3\n4\n6\n"), v("--limit 2 --offset 1"+ids).prints(`["3","4"]`+"\n")),
 		ln("J22: nor a numbered one", "live-num").exits(0).each(live.sends(round8Pages(`{"page":%d,"size":2}`, 1, 2, 3, 4)...), v("--limit 3"+ids).prints(`["1","3","4"]`+"\n")),
 		ln("J22: as by cursor", "live-cur").exits(0).each(live.sends(`{"limit":2}`, `"after":"2"`, `"after":"4"`)),
+		ln("a null list is an empty page", "").exits(0).each(
+			v("live --all"+ids).mode("norows=1").prints("[]\n"), v("live --all"+ids).mode("norows=2").prints(`["1"]`+"\n"), v("live -o ids").mode("norows=1").prints(""),
+			v("live-num --all"+ids).mode("norows=2").prints(`["1"]`+"\n"), v("live-num --limit 3"+ids).mode("norows=1").prints("[]\n"), v("live-cur --all"+ids).mode("norows=2").prints(`["1","6"]`+"\n")),
 		ln("J37, J59: a null node is a row", "").exits(0).each(
 			v("edge --all --jq length").mode("n=9 null=1").prints("9\n"), v("relay --all --jq length").mode("n=9 null=1").prints("9\n"), v("edge --all --jq length").mode("n=9 null=4 noedge").prints("9\n"),
 			v("edge --limit 3"+ids).mode("null=1").sends(`{"first":2}`, `"first":1`).prints(`[null,"2","3"]`+"\n"), v("relay --limit 3"+ids).mode("null=1").sends(`{"first":2}`, `"first":1`).prints(`[null,"2","3"]`+"\n"),
