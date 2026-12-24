@@ -7,17 +7,24 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/sample/cmdlist"
 )
 
-// A list a handler never filled prints as an empty list, at any depth.
-func TestPrintANilList(t *testing.T) {
+// What a handler never filled: a list prints as an empty list, at any depth, and
+// a secret the server does not have as nothing.
+func TestPrintWhatIsNil(t *testing.T) {
 	t.Parallel()
 	type inner struct {
 		Rows []string `json:"rows"`
 		Gone []string `json:"gone,omitempty"`
 	}
+	// As the generator writes an answer: a secret the server left null.
+	type account struct {
+		ID  string           `json:"id"`
+		Key *commands.Secret `json:"key,omitzero"`
+	}
 	for want, print := range map[string]func(*commands.Ctx) error{
 		"[]\n":               func(c *commands.Ctx) error { return commands.Print(c, []string(nil)) },
 		`{"rows":[]}` + "\n": func(c *commands.Ctx) error { return commands.Print(c, inner{}) },
 		`{"late":[]}` + "\n": func(c *commands.Ctx) error { return commands.Print(c, map[string][]int{"late": nil}) },
+		`{"id":"a"}` + "\n":  func(c *commands.Ctx) error { return commands.Print(c, account{ID: "a"}) },
 		"null\n":             func(c *commands.Ctx) error { return commands.Print(c, (*inner)(nil)) },
 	} {
 		s := &session{t: t, code: func(code *cmdlist.Code) {

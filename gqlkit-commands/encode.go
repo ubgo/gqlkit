@@ -102,6 +102,9 @@ func encodeFields(o *output.Object, v reflect.Value, as func(Secret) any) error 
 // leftOut is what the tags omitzero and omitempty say of a field.
 func leftOut(v reflect.Value, options string) bool {
 	if strings.Contains(options, "omitzero") {
+		if v.Kind() == reflect.Pointer && v.IsNil() {
+			return true // its IsZero may need a value
+		}
 		if z, ok := v.Interface().(interface{ IsZero() bool }); ok {
 			return z.IsZero()
 		}
