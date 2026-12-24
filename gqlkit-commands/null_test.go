@@ -186,3 +186,28 @@ func TestPairsOfAPartialAnswer(t *testing.T) {
 		}
 	}
 }
+
+// A sender that keeps its answer gives the whole of it the next time.
+func TestAnswerASenderKeeps(t *testing.T) {
+	t.Parallel()
+	kept := &commands.Response{Status: 200, Data: json.RawMessage(`{"x":{"id":"1","name":"n"}}`)}
+	for _, want := range []string{`{"id":"1"}`, `{"id":"1","name":"n"}`} {
+		var out strings.Builder
+		app, err := commands.New(&cobra.Command{Use: "acme"}, commands.Settings{RawAPI: true}, commands.Options{
+			Stdout: &out, Terminal: &commands.Terminal{}, Send: func(context.Context, *cobra.Command, commands.Request) (*commands.Response, error) { return kept, nil },
+		})
+		if err == nil {
+			err = app.Add()
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc := "{ x { id } }"
+		if strings.Contains(want, "name") {
+			doc = "{ x { id name } }"
+		}
+		if code := app.Execute([]string{"api", "graphql", "--query", doc}); code != 0 || out.String() != `{"x":`+want+"}\n" {
+			t.Errorf("%s: exit %d, printed %s", doc, code, out.String())
+		}
+	}
+}

@@ -84,7 +84,9 @@ func eventListCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		filterValue.WorkspaceID = commands.OptOf(filterWorkspaceID)
-		vars.Filter = &filterValue
+		if filterObject.Given() || !filterValue.WorkspaceID.IsZero() {
+			vars.Filter = &filterValue
+		}
 
 		return commands.Pages(c, out, EventListOp, vars, commands.CursorPages{
 			LimitVar: "page.limit", CursorVar: "page.after", Next: "next", Items: "items",

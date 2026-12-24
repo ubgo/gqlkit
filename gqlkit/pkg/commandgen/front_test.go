@@ -252,6 +252,7 @@ func TestConflicts(t *testing.T) {
 		{"C12 typed column without a type", out("widgets", commandspec.CommandOutput{From: ".rows | map(select(.shown))", Columns: []commandspec.Column{commandspec.ColumnFromFunc("A", "Cell")}}), []string{"Output.Columns A", "needs rows with a type"}},
 		{"C15 column of two commands", both(out("widget", commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.ColumnFromFunc("A", "Cell")}}), out("createWidget", commandspec.CommandOutput{Columns: []commandspec.Column{commandspec.ColumnFromFunc("A", "Cell")}})), []string{"Code.Cell", "WidgetGetResult", "WidgetCreateResult"}},
 		{"C14 object", func(m *Model) error { m.Secrets.Fields = []string{"Widget.owner"}; return nil }, []string{"Widget.owner is Owner, an object"}},
+		{"Required changed", arg("deleteWidget", "id", func(a *commandspec.Arg) { a.Required = false }), []string{"widget delete", "argument id: Required is the schema's"}},
 		{"a path as the default of a file", arg("deleteWidget", "note", func(a *commandspec.Arg) { a.File, a.Default = true, "./note.txt" }), []string{"argument note has both File and Default"}},
 		{"a document named as a command", func(m *Model) error { return m.Document("WidgetList", "{ names }") }, []string{`m.Document("WidgetList")`, "command widget list has WidgetListOp"}},
 		{"document", func(m *Model) error { return m.Document("Names", "{ nams }") }, []string{"Document Names does not fit the schema", "nams"}},

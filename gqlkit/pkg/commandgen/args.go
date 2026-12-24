@@ -80,6 +80,7 @@ func (g *generator) addArg(c *commandspec.Command, name, variable, field string,
 		a.Default = plainValue(def)
 		g.defaults[a] = a.Default
 	}
+	g.required[a] = a.Required
 	c.Args = append(c.Args, a)
 	if in == nil || a.List || strings.Count(name, ".") >= g.inputLevels() {
 		return

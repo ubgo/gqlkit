@@ -260,9 +260,15 @@ func (w *fn) objectFills(whole *commandspec.Arg) []func() {
 					w.fillField(a, obj, w.values[whole.Name])
 				}
 			}
-			if x.omit {
-				w.f.p("%s = &%s", at, w.values[whole.Name])
+			if !x.omit {
+				return
 			}
+			put := func() { w.f.p("%s = &%s", at, w.values[whole.Name]) }
+			if there := w.thereByFills(whole, fields, obj); there != "" {
+				w.block(there, put)
+				return
+			}
+			put()
 		}
 		if w.always(whole) {
 			body()
@@ -270,6 +276,26 @@ func (w *fn) objectFills(whole *commandspec.Arg) []func() {
 		}
 		w.block(obj+".Given()", body)
 	}}
+}
+
+// thereByFills is when an optional object is there although nobody gave it:
+// once a function of the app had a value for one of its fields. "" is where
+// something else is always in it.
+func (w *fn) thereByFills(whole *commandspec.Arg, fields []*commandspec.Arg, obj string) string {
+	when := []string{obj + ".Given()"}
+	for _, a := range fields {
+		if !w.g.alwaysSent(a) {
+			continue
+		}
+		if a.Fill == nil || strings.Contains(a.Field, ".") || strings.HasSuffix(a.Type, "!") {
+			return ""
+		}
+		when = append(when, "!"+w.values[whole.Name]+"."+w.leaf(a).name+".IsZero()")
+	}
+	if len(when) == 1 {
+		return ""
+	}
+	return strings.Join(when, " || ")
 }
 
 // fillField writes the call of the app's Go for one field of an object.

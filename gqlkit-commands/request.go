@@ -194,7 +194,8 @@ func (c *Ctx) send(req Request) (*Response, error) {
 		}
 		return nil, &Error{Code: CodeUnavailable, Message: err.Error(), Exit: ExitUnavailable}
 	}
-	return resp, asAsked(req.Document, resp)
+	own := *resp // the sender may keep its answer and give it again
+	return &own, asAsked(req.Document, &own)
 }
 
 // hasData is whether an answer has a root field that is not null.

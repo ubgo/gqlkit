@@ -26,6 +26,8 @@ type generator struct {
 	// hook's. defaults are the schema's.
 	flags    map[*commandspec.Arg]string
 	defaults map[*commandspec.Arg]any
+	// required is each argument's Required as the schema has it.
+	required map[*commandspec.Arg]bool
 	// sent are the values a hook's Default, or paging, makes the code send
 	// where nobody gives one.
 	sent map[*commandspec.Arg]any
@@ -54,7 +56,7 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		schema: schema, cfg: cfg, opts: o, list: &commandspec.List{}, nouns: schemaNouns(schema),
 		ops: map[*commandspec.Command]*Operation{}, generated: map[*commandspec.Command]string{},
 		selects: map[*commandspec.Command]string{}, written: map[*commandspec.Command]string{},
-		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, sent: map[*commandspec.Arg]any{},
+		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, required: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
 		pageStart: map[*commandspec.Arg]any{},
 		renamed:   map[*commandspec.Command]map[string]string{},
 	}
