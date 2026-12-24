@@ -17,7 +17,7 @@ import (
 // schema's was set by a hook and the server does not know it, so the runner
 // sends it, and its text is read here as the argument's flag reads it: help,
 // describe, --dry-run and the request then show one value.
-func (g *generator) settleDefault(a *commandspec.Arg) error {
+func (g *generator) settleDefault(c *commandspec.Command, a *commandspec.Arg) error {
 	d, err := plainValue(a.Default)
 	if err != nil {
 		return fmt.Errorf("has no JSON form: %w", err)
@@ -25,6 +25,9 @@ func (g *generator) settleDefault(a *commandspec.Arg) error {
 	schema, err := plainValue(g.defaults[a])
 	if err != nil {
 		return err
+	}
+	if d == nil {
+		a.SendDefault = false // a nil with a type (json.RawMessage("null"))
 	}
 	if d != nil && !reflect.DeepEqual(d, schema) {
 		a.SendDefault = true
@@ -36,6 +39,12 @@ func (g *generator) settleDefault(a *commandspec.Arg) error {
 		}
 	}
 	a.Default = d
+	if def, has := commandspec.DocumentDefault(c.Document, a.Var); has && a.Field == "" && !a.SendDefault && !a.Required {
+		own, err := plainValue(def)
+		if err == nil && !reflect.DeepEqual(own, schema) {
+			a.Default = own // a document a hook wrote: the server uses its default
+		}
+	}
 	return nil
 }
 

@@ -340,7 +340,7 @@ func TestGivenValuesEverywhereTheyShow(t *testing.T) {
 		}, want: "ws is not set: ws, which it fills, is given as null"},
 		{name: "a bool flag of two words", args: "makeFlat --ws-id", edit: func(m *commandgen.Model) {
 			m.Field("makeFlat").Arg("ws").Bool = &commandspec.BoolMap{Flag: "ws-id", True: "yes", False: "no"}
-		}, want: `"projectId":"P-main-true-E-true"`},
+		}, want: `"projectId":"P-main-yes-E-yes"`},
 		{name: "the confirmation", args: "makeFlat --ws-id OTHER --dry-run", edit: func(m *commandgen.Model) {
 			m.Field("makeFlat").Confirm = &commandspec.Confirm{Message: "Make it in {ws}?"}
 		}, want: `Make it in OTHER?`},

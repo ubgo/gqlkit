@@ -120,8 +120,27 @@ func (inv *invocation) gather(g *gathered, c *commandspec.Command, a *commandspe
 			return err
 		}
 	}
-	setVar(g.vars, a, val)
+	inv.put(c, g.vars, a, val)
 	return nil
+}
+
+// put is setVar of one argument of a call. A whole input object may come from
+// its source in a later turn than its fields: what a field was given stays. A
+// dry run's stand-in for the object stands for its fields too.
+func (inv *invocation) put(c *commandspec.Command, vars map[string]any, a *commandspec.Arg, val any) {
+	if a.Field != "" && inv.isPending(vars[a.Var]) {
+		return
+	}
+	given := map[*commandspec.Arg]any{}
+	for _, f := range c.Args {
+		if v, ok := getVar(vars, f); ok && a.Field == "" && f.Field != "" && f.Var == a.Var && !inv.isPending(val) {
+			given[f] = v
+		}
+	}
+	setVar(vars, a, val)
+	for f, v := range given {
+		setVar(vars, f, v)
+	}
 }
 
 // defaultValue is the default the app sends for argument a, if any. It is
@@ -268,7 +287,7 @@ func (sc *valueScope) filledValue(g *gathered, a *commandspec.Arg) (any, bool, e
 	switch {
 	case a.Source != nil && a.Source.Value != "":
 		rv, ways, err := sc.forArg(a).findValue(a.Source.Value, true)
-		if err == nil && !rv.set && a.Required {
+		if err == nil && !rv.set && mustFill(a) {
 			err = sc.lacksValue(a.Source.Value, ways)
 		}
 		if err != nil || !rv.set {
@@ -287,7 +306,7 @@ func (sc *valueScope) filledValue(g *gathered, a *commandspec.Arg) (any, bool, e
 		}
 		// A list's items follow the rules of its own flag; a list of JSON
 		// is given whole.
-		return sc.admitted(a, inValue{way: way, words: words, items: a.PlainList(), label: sc.labelOf(a)})
+		return sc.admitted(a.AsValue(), inValue{way: way, words: words, items: a.PlainList(), label: sc.labelOf(a)})
 	case a.Source != nil && a.Source.Resolve != "":
 		key := a.Source.Resolve
 		x, err := sc.resolve(key)

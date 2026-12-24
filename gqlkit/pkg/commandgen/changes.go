@@ -161,12 +161,7 @@ func decodeExpr(e ast.Expr, v reflect.Value) error {
 		return nil
 	case *ast.UnaryExpr:
 		if x.Op == token.AND && v.Kind() == reflect.Pointer {
-			p := reflect.New(v.Type().Elem())
-			if err := decodeExpr(x.X, p.Elem()); err != nil {
-				return err
-			}
-			v.Set(p)
-			return nil
+			return decodePointer(x.X, v)
 		}
 		if b, ok := x.X.(*ast.BasicLit); ok && x.Op == token.SUB {
 			return decodeBasic(&ast.BasicLit{Kind: b.Kind, Value: "-" + b.Value}, v)
@@ -176,12 +171,7 @@ func decodeExpr(e ast.Expr, v reflect.Value) error {
 			break
 		}
 		if s, ok := x.Fun.(*ast.SelectorExpr); ok && isSpecType(s, "Ptr") && v.Kind() == reflect.Pointer {
-			p := reflect.New(v.Type().Elem())
-			if err := decodeExpr(x.Args[0], p.Elem()); err != nil {
-				return err
-			}
-			v.Set(p)
-			return nil
+			return decodePointer(x.Args[0], v)
 		}
 		if _, ok := x.Fun.(*ast.Ident); ok || isSpecType(x.Fun, "Number") {
 			// A conversion: int64(3), float64(2), commandspec.Number("0.1").
@@ -193,6 +183,16 @@ func decodeExpr(e ast.Expr, v reflect.Value) error {
 		return decodeComposite(x, v)
 	}
 	return fmt.Errorf("cannot read %T into %s", e, v.Type())
+}
+
+// decodePointer sets the pointer v to a new value from the expression.
+func decodePointer(e ast.Expr, v reflect.Value) error {
+	p := reflect.New(v.Type().Elem())
+	if err := decodeExpr(e, p.Elem()); err != nil {
+		return err
+	}
+	v.Set(p)
+	return nil
 }
 
 // anyTypes are the types goLit spells in an `any` (a default, a JSON

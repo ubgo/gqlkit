@@ -2,6 +2,7 @@ package commands
 
 import (
 	"cmp"
+	"encoding/json"
 	"errors"
 	"regexp"
 	"slices"
@@ -57,18 +58,25 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 	if err := inv.admitVarTypes(q, vars, specText("--"+commandspec.APIFlagVar)); err != nil {
 		return nil, err
 	}
-	if !fromStdin {
-		return vars, nil
+	if fromStdin {
+		if err := inv.admitStdinVar(q, vars, stdinVar, secrets); err != nil {
+			return nil, err
+		}
 	}
+	return vars, nil
+}
+
+// admitStdinVar adds the variable --var-stdin reads to vars.
+func (inv *invocation) admitStdinVar(q *ast.QueryDocument, vars map[string]any, stdinVar string, secrets secretVars) error {
 	if !graphQLName.MatchString(stdinVar) {
-		return nil, usage("--%s takes NAME, a GraphQL variable name (letters, digits and _, not starting with a digit)", specText(commandspec.APIFlagVarStdin))
+		return usage("--%s takes NAME, a GraphQL variable name (letters, digits and _, not starting with a digit)", specText(commandspec.APIFlagVarStdin))
 	}
 	if _, twice := vars[stdinVar]; twice {
-		return nil, usage("--%s and --%s both give the variable%s; give it once", specText(commandspec.APIFlagVar), specText(commandspec.APIFlagVarStdin), userWord(stdinVar))
+		return usage("--%s and --%s both give the variable%s; give it once", specText(commandspec.APIFlagVar), specText(commandspec.APIFlagVarStdin), userWord(stdinVar))
 	}
 	text, err := inv.stdinVarText(inv.isInputVar(q, stdinVar))
 	if err != nil {
-		return nil, err
+		return err
 	}
 	vd := declaredVar(q, stdinVar)
 	x, broken := inv.varValue(vd, text, varLabel(specText("--"+commandspec.APIFlagVarStdin), vd))
@@ -83,16 +91,16 @@ func (inv *invocation) admitVars(list *commandspec.List, doc string, raw []strin
 		inv.seen.secretVars(stdinVars, secrets.names())
 	}
 	if strings.TrimSpace(text) == "" {
-		return nil, usage("--%s read nothing (or only spaces); give the variable's value on stdin", specText(commandspec.APIFlagVarStdin))
+		return usage("--%s read nothing (or only spaces); give the variable's value on stdin", specText(commandspec.APIFlagVarStdin))
 	}
 	if broken != nil {
-		return nil, broken
+		return broken
 	}
 	if err := inv.admitVarTypes(q, stdinVars, specText("--"+commandspec.APIFlagVarStdin)); err != nil {
-		return nil, err
+		return err
 	}
 	vars[stdinVar] = stdinVars[stdinVar]
-	return vars, nil
+	return nil
 }
 
 // stdinVarText is what --var-stdin reads. One of an input object that is no
@@ -207,10 +215,10 @@ func (inv *invocation) varLeaf(vd *ast.VariableDefinition) (leaf *commandspec.Ar
 }
 
 // varValue is a variable's value from its text, by the type its document
-// declares (vd; nil where it declares none): one the flags know is read from the text as a flag
-// reads it, so "1" is a Boolean's true and a broken JSON is refused where
-// JSON goes (a list of lists is). Only null and a list are the JSON they are,
-// and "RED" in quotes is the text in them. Any other type's is the JSON the text parses
+// declares (vd; nil where it declares none): one the flags know is read from
+// the text as a flag reads it, so "1" is a Boolean's true and a broken JSON
+// is refused where JSON goes (a list of lists is); null, a list and "RED" in quotes are the
+// JSON they are (staysJSON). Any other type's is the JSON the text parses
 // as, else the text. With an error, the text is returned too.
 func (inv *invocation) varValue(vd *ast.VariableDefinition, text string, label specText) (any, error) {
 	leaf, known := &commandspec.Arg{}, false
@@ -230,15 +238,8 @@ func (inv *invocation) varValue(vd *ast.VariableDefinition, text string, label s
 	case !known:
 		return text, nil
 	}
-	if err == nil {
-		switch x.(type) {
-		case nil, string:
-			return x, nil
-		case []any:
-			if vd.Type.Elem != nil {
-				return x, nil
-			}
-		}
+	if err == nil && staysJSON(x, leaf.Kind, vd.Type.Elem != nil) {
+		return x, nil
 	}
 	if vd.Type.Elem != nil && leaf.Kind == commandspec.ArgEnum {
 		items := []any{} // RED,BLUE, as the flag's
@@ -248,6 +249,22 @@ func (inv *invocation) varValue(vd *ast.VariableDefinition, text string, label s
 		return items, nil
 	}
 	return text, nil
+}
+
+// staysJSON reports whether a variable's text that is the JSON x is read as
+// it, not as its flag's text: "1" is a Boolean's true, but true is itself.
+func staysJSON(x any, kind string, list bool) bool {
+	switch x.(type) {
+	case nil, string:
+		return true
+	case json.Number:
+		return kind == commandspec.ArgInt || kind == commandspec.ArgFloat
+	case bool:
+		return kind == commandspec.ArgBool
+	case []any:
+		return list
+	}
+	return false
 }
 
 // admitRaw is the way in of a document written by hand: api graphql,

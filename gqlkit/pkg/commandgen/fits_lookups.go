@@ -121,8 +121,6 @@ func textFits(l *commandspec.List, a *commandspec.Arg, _ string, v *jqValue) boo
 // variable is: a text as its flag's, true or false only as a Boolean, and a
 // number not as a time, a Boolean or an enum.
 func dataFits(l *commandspec.List, a *commandspec.Arg, typ string, v *jqValue) bool {
-	b := *a
-	b.Bool, b.Invert = nil, nil
 	builtin := slices.Contains(builtinScalars, typ)
 	switch {
 	case v.Kind == kindObject:
@@ -132,7 +130,7 @@ func dataFits(l *commandspec.List, a *commandspec.Arg, typ string, v *jqValue) b
 	case a.Kind == commandspec.ArgJSON:
 		return !builtin || v.Kind != kindBool || typ == "Boolean"
 	case len(v.Enum) > 0:
-		return slices.ContainsFunc(v.Enum, func(s string) bool { return commandspec.TextFits(l, &b, s) })
+		return slices.ContainsFunc(v.Enum, func(s string) bool { return commandspec.TextFits(l, a, s) })
 	case v.Kind == kindBool:
 		return a.Kind == commandspec.ArgBool || a.Kind == commandspec.ArgString && !builtin
 	case v.Kind == kindNumber:
@@ -240,7 +238,8 @@ func (g *generator) sourcesFit(c *commandspec.Command) []error {
 	var errs []error
 	for _, name := range g.valuesUsed(c) {
 		v := g.list.Values[name]
-		if slices.Contains(c.Values, name) || v.Default != nil || v.Fallback != nil {
+		shared := func(a *commandspec.Arg) bool { return g.list.SharesFlag(a, name) }
+		if slices.Contains(c.Values, name) || v.Default != nil || v.Fallback != nil || slices.ContainsFunc(c.Args, shared) {
 			continue
 		}
 		errs = append(errs, softError{fmt.Errorf("--%s is a flag of its own on this command, so it does not give the value %s that fills an argument; name one of the two otherwise", *v.Flag, name), "only the app's Options.Value can give it"})
