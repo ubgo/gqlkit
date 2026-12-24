@@ -1,0 +1,11 @@
+func newApp(getenv func(string) string, opts commands.Options) *commands.App {
+	root := &cobra.Command{Use: "widgets", Short: "Widgets of a workspace"}
+	root.PersistentFlags().StringP("workspace", "w", "", "workspace id (also "+envWorkspace+"; default: the API key's)")
+	root.PersistentFlags().String("project", "main", "project slug")
+
+	a := &app{getenv: getenv}
+	opts.Send = a.send
+	// An agent sees no secret, whatever flags it passes.
+	opts.MaskSecrets = func() bool { return getenv(envAgent) == "1" }
+	return cmdlist.MustMount(root, a.code(), opts)
+}

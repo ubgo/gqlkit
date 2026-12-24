@@ -1,0 +1,16 @@
+func pageCursors(m *commandgen.Model) error {
+	return errors.Join(
+		m.Page(m.Field("customers"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "limit", Cursor: "after", Next: "nextCursor", Items: "customers",
+		}),
+		m.Page(m.Field("events"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: "nextToken", Items: "items",
+		}),
+		m.Page(m.Field("reviews"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "pageSize", Cursor: "pageToken", Next: "nextPageToken", Items: "reviews",
+		}),
+		m.Page(m.Field("activity"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "limit", Cursor: "after", Next: "nextCursor", Items: "items", Max: 10,
+		}),
+	)
+}

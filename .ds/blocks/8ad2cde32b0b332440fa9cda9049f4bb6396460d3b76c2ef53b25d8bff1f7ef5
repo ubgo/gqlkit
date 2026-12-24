@@ -1,0 +1,8 @@
+func (a *app) widgetEnv(c *commands.Ctx, in cmdlist.WidgetEnvInput) error {
+	key, err := a.key(c, in.ID)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(c.Stdout, "WIDGET_KEY=%s\n", c.Show(key))
+	return err
+}

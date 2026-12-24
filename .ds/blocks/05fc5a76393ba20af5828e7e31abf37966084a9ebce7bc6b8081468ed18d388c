@@ -1,0 +1,15 @@
+func aroundDelete(m *commandgen.Model) error {
+	remove, list := m.Field("deleteWidget"), m.Field("widgets")
+	remove.Confirm = &commandspec.Confirm{
+		Message: "Delete widget {id} of {workspace}?",
+		With:    map[string]string{"workspace": "WorkspaceTitle"},
+	}
+	remove.Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap, Code: "AroundDelete"}
+	list.Output = &commandspec.CommandOutput{
+		Columns: append(commandspec.Columns("id", "name", "color"), commandspec.ColumnFromFunc("WEB", "WidgetURL")),
+	}
+	// A refused change is told from the answer's userErrors (main.go), which
+	// --select could leave out.
+	m.Field("renameWidget").NoFlags = []string{commandspec.FlagSelect}
+	return nil
+}

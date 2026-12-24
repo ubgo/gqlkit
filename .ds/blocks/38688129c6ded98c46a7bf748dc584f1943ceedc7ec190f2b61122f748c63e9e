@@ -1,0 +1,21 @@
+func main() {
+	sum, err := commandgen.Generate(config("."), options()...)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gen:", err)
+		os.Exit(1)
+	}
+	fmt.Print(sum.Text())
+}
+
+// options are acme's filter and hooks.
+func options() []commandgen.Option {
+	return []commandgen.Option{
+		// node(id) is Relay plumbing, not a command anyone types.
+		commandgen.Filter(func(op *commandgen.Operation) bool { return op.Name != "node" }),
+		commandgen.Hook(app),
+		commandgen.Hook(names),
+		commandgen.Hook(behaviour),
+		commandgen.Hook(inputs),
+		commandgen.Hook(errorCodes),
+	}
+}

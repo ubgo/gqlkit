@@ -1,0 +1,12 @@
+func variables(m *commandgen.Model) error {
+	return m.Edit("variables", func(c *commandspec.Command) error {
+		c.Output = &commandspec.CommandOutput{
+			Columns: append(commandspec.Columns("key", "value", "secret"), commandspec.ColumnFromFunc("ENVIRONMENTS", "VariableEnvironments")),
+			Define: map[string]*commandspec.Format{
+				"keys":     {Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.key}}\n{{end}}"},
+				"markdown": {Kind: commandspec.FormatGo, Code: "VariableMarkdown"},
+			},
+		}
+		return nil
+	})
+}

@@ -1,0 +1,5 @@
+func newApp(opts commands.Options) *commands.App {
+	root := &cobra.Command{Use: "shop", Short: "Widgets of the shop API"}
+	opts.Send = store.New().Send
+	return cmdlist.MustMount(root, cmdlist.Code{DeletesOrders: deletesOrders}, opts)
+}

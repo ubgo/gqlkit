@@ -1,0 +1,11 @@
+func (a *app) code() cmdlist.Code {
+	return cmdlist.Code{
+		// Values the commands are filled with.
+		WorkspaceID: a.workspaceID, ProjectID: a.projectID, Me: me,
+		// Around the generated commands.
+		WorkspaceTitle: a.workspaceTitle, AroundDelete: aroundDelete, WidgetURL: widgetURL,
+		// Commands written in Go.
+		WhereamiCommand: a.whereami, WidgetExistsCommand: a.widgetExists,
+		WidgetRotateKeyCommand: a.rotateKey, WidgetEnvCommand: a.widgetEnv, ExecCommand: a.exec,
+	}
+}

@@ -1,0 +1,10 @@
+func pageNumbers(m *commandgen.Model) error {
+	return errors.Join(
+		m.Page(m.Field("reports"), commandspec.PagingSpec{
+			Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize", TotalPages: "totalPages", Items: "rows",
+		}),
+		m.Page(m.Field("logs"), commandspec.PagingSpec{
+			Style: commandspec.PagingPage, Page: "page", Limit: "perPage", HasNext: "hasMore", Items: "entries", Start: commandspec.Ptr(0),
+		}),
+	)
+}

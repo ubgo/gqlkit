@@ -1,0 +1,11 @@
+func TestModel(t *testing.T) {
+	res, err := commandgen.Build(shape.Config(".."), shape.Options()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range res.Model.Commands {
+		if strings.HasPrefix(c.Field, "delete") && c.Confirm == nil {
+			t.Errorf("%s deletes without asking", c.Name)
+		}
+	}
+}

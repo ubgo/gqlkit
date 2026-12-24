@@ -33,7 +33,7 @@ The program is [`examples/commands/shaping/`](../../examples/commands/shaping/):
 `commandgen.Config` holds what is known before any command exists: the schema, where the code goes, and naming. Flags are made before the hooks, so flag naming and input objects are set here.
 
 <!-- ds:block id=shaping-config-3jqv66x8 -->
-**Config** · [`examples/commands/shaping/shape/shape.go:30-50`](../../examples/commands/shaping/shape/shape.go#L30-L50)
+**Config** · [`examples/commands/shaping/shape/shape.go:26-36`](../../examples/commands/shaping/shape/shape.go#L26-L36)
 
 ```go
 func Config(root string) commandgen.Config {
@@ -41,24 +41,14 @@ func Config(root string) commandgen.Config {
 		Schema:  []string{filepath.Join(root, SchemaFile)},
 		Output:  filepath.Join(root, OutputDir),
 		Package: Package,
-		Naming: commandgen.Naming{
-			// "widget create", "widget list": the noun is the group.
-			Command: commandgen.GroupVerb(),
-			// --price_cents: the flag style of the shell scripts that
-			// already call the shop's older tool.
-			Flag: snakeCase,
-		},
-		InputObjects: commandgen.InputObjects{
-			// Two levels: --width and --height of input.size get flags
-			// too, not only the whole --input_json.
-			Flatten: commandspec.Ptr(2),
-			// --input_json, in the same style as the field flags.
-			WholeFlag: "<arg>_json",
-		},
+		// "widget create", "widget list": the noun is the group.
+		Naming: commandgen.Naming{Command: commandgen.GroupVerb()},
+		// Two levels: the fields of input.size get flags too (--size-width).
+		InputObjects: commandgen.InputObjects{Flatten: commandspec.Ptr(2)},
 	}
 }
 ```
-<!-- /ds:block hash=19edbf -->
+<!-- /ds:block hash=4308cc -->
 
 - `GroupVerb()` names commands "noun verb": `createWidget` is `widget create`.
 - `Naming.Flag` is called on each dash-separated part of a name; here it keeps the `snake_case` flags of the shop's older scripts (`--price_cents`). It changes the API's flags only: the runner's own flags stay `--dry-run` and `--no-headers`.
@@ -92,7 +82,7 @@ Read the notes first. `help` is cobra's, so the `help` query fell back to its fi
 `traceId` is filled by the shop's proxy, `internalCostCents` is staff-only and not default output. Filters run before the hooks:
 
 <!-- ds:block id=shaping-dropproxyargs-dunbngwb -->
-**dropProxyArgs** · [`examples/commands/shaping/shape/shape.go:78-80`](../../examples/commands/shaping/shape/shape.go#L78-L80)
+**dropProxyArgs** · [`examples/commands/shaping/shape/shape.go:56-58`](../../examples/commands/shaping/shape/shape.go#L56-L58)
 
 ```go
 func dropProxyArgs(_ *commandgen.Operation, arg *ast.ArgumentDefinition) bool {
@@ -102,7 +92,7 @@ func dropProxyArgs(_ *commandgen.Operation, arg *ast.ArgumentDefinition) bool {
 <!-- /ds:block hash=e9b5ae -->
 
 <!-- ds:block id=shaping-dropstafffields-zu3qbrdd -->
-**dropStaffFields** · [`examples/commands/shaping/shape/shape.go:85-87`](../../examples/commands/shaping/shape/shape.go#L85-L87)
+**dropStaffFields** · [`examples/commands/shaping/shape/shape.go:63-65`](../../examples/commands/shaping/shape/shape.go#L63-L65)
 
 ```go
 func dropStaffFields(typ *ast.Definition, field *ast.FieldDefinition) bool {
@@ -211,23 +201,23 @@ $ ./shop widget tag sale w1 w2 --jq 'map({id, tags})'
 `Command.Confirm` asks before the request is sent. Both ask only when it loses data: `When` is jq over the variables, `If` the same in Go (it wins). Both see what the server acts on: what is left out, at any depth, as its default (`olderThanDays` 30). `When` asks if any result is neither false nor null (`.roles[] == "owner"`: one is enough). A `{name}` in `Message` (an argument, else an input field with a flag, or a value; one that fits two fails generation: `{ticket.id}` says which) shows its value (escape codes as `\x1b`), default or `(none)`:
 
 <!-- ds:block id=shaping-safety-stpyuqf6 -->
-**Safety** · [`examples/commands/shaping/shape/hooks.go:62-73`](../../examples/commands/shaping/shape/hooks.go#L62-L73)
+**Safety** · [`examples/commands/shaping/shape/hooks.go:80-91`](../../examples/commands/shaping/shape/hooks.go#L80-L91)
 
 ```go
 func Safety(m *commandgen.Model) error {
 	return errors.Join(
-		m.Edit("deleteWidget", func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: ForcedDelete, Match: "id"}
+		m.Edit("archiveWidgets", func(c *commandspec.Command) error {
+			c.Confirm = &commandspec.Confirm{Message: "Archive the {color} widgets?"}
 			return nil
 		}),
-		m.Edit("archiveWidgets", func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"}
+		m.Edit("deleteWidget", func(c *commandspec.Command) error {
+			c.Confirm = &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: "DeletesOrders"}
 			return nil
 		}),
 	)
 }
 ```
-<!-- /ds:block hash=1576e1 -->
+<!-- /ds:block hash=eb0007 -->
 
 <!-- ds:block id=shaping-forceddelete-6pf4kxcy -->
 **ForcedDelete** · [`examples/commands/shaping/shape/hooks.go:78-81`](../../examples/commands/shaping/shape/hooks.go#L78-L81)
@@ -262,7 +252,7 @@ $ ./shop widget archive --color BLUE --older_than_days 0 --dry-run
 Hide or remove a command, drop a flag:
 
 <!-- ds:block id=shaping-trim-s8f9bu74 -->
-**Trim** · [`examples/commands/shaping/shape/hooks.go:88-108`](../../examples/commands/shaping/shape/hooks.go#L88-L108)
+**Trim** · [`examples/commands/shaping/shape/hooks.go:98-118`](../../examples/commands/shaping/shape/hooks.go#L98-L118)
 
 ```go
 func Trim(m *commandgen.Model) error {
@@ -367,7 +357,7 @@ A file ending in `.go` is gofmt'd and must start with `// Code generated by gqlk
 The options run in order: filters, then hooks, then templates. `RequireHelp()` checks after the last hook that every visible group, command and flag has help text:
 
 <!-- ds:block id=shaping-options-y7es6nwr -->
-**Options** · [`examples/commands/shaping/shape/shape.go:61-74`](../../examples/commands/shaping/shape/shape.go#L61-L74)
+**Options** · [`examples/commands/shaping/shape/shape.go:40-52`](../../examples/commands/shaping/shape/shape.go#L40-L52)
 
 ```go
 func Options() []commandgen.Option {
@@ -377,29 +367,28 @@ func Options() []commandgen.Option {
 		commandgen.Hook(App),
 		commandgen.Hook(Names),
 		commandgen.Hook(Positions),
+		commandgen.Hook(Flags),
 		commandgen.Hook(Safety),
 		commandgen.Hook(Trim),
-		commandgen.Hook(Documents),
-		commandgen.Templates(CommandsMarkdown),
 		commandgen.RequireHelp(),
 	}
 }
 ```
-<!-- /ds:block hash=1610b6 -->
+<!-- /ds:block hash=c2ffc3 -->
 
 `gen/main.go` passes them to `commandgen.Generate(shape.Config("."), shape.Options()...)` and prints the summary. The app mounts the result as any other:
 
 <!-- ds:block id=shaping-newapp-p4esbppe -->
-**newApp** · [`examples/commands/shaping/main.go:25-29`](../../examples/commands/shaping/main.go#L25-L29)
+**newApp** · [`examples/commands/shaping/main.go:24-28`](../../examples/commands/shaping/main.go#L24-L28)
 
 ```go
 func newApp(opts commands.Options) *commands.App {
 	root := &cobra.Command{Use: "shop", Short: "Widgets of the shop API"}
 	opts.Send = store.New().Send
-	return commands.MustMount(root, cmdlist.List(), opts)
+	return cmdlist.MustMount(root, cmdlist.Code{DeletesOrders: deletesOrders}, opts)
 }
 ```
-<!-- /ds:block hash=3a0886 -->
+<!-- /ds:block hash=240ece -->
 
 ```console
 $ go run ./gen
@@ -467,13 +456,12 @@ exit status 1
 ```
 
 <!-- ds:block id=shaping-importwithouthelp-76zytfjp -->
-**importWithoutHelp** · [`examples/commands/shaping/shape/mistakes.go:77-86`](../../examples/commands/shaping/shape/mistakes.go#L77-L86)
+**importWithoutHelp** · [`examples/commands/shaping/shape/mistakes.go:77-85`](../../examples/commands/shaping/shape/mistakes.go#L77-L85)
 
 ```go
 func importWithoutHelp(m *commandgen.Model) error {
 	m.Add(&commandspec.Command{
-		Name: "widget import", Kind: commandspec.KindCustom,
-		Summary: "Create widgets from a CSV file",
+		Name: "widget import", Summary: "Create widgets from a CSV file",
 		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{
 			"file": {Type: commandspec.CustomFlagString},
 		}},
@@ -481,7 +469,7 @@ func importWithoutHelp(m *commandgen.Model) error {
 	return nil
 }
 ```
-<!-- /ds:block hash=6bd3af -->
+<!-- /ds:block hash=060843 -->
 
 A misspelt translation flag in `NoFlags`, caught by the checks after the hooks:
 
@@ -492,7 +480,7 @@ exit status 1
 ```
 
 <!-- ds:block id=shaping-badnoflag-h8en58bp -->
-**badNoFlag** · [`examples/commands/shaping/shape/mistakes.go:90-95`](../../examples/commands/shaping/shape/mistakes.go#L90-L95)
+**badNoFlag** · [`examples/commands/shaping/shape/mistakes.go:89-94`](../../examples/commands/shaping/shape/mistakes.go#L89-L94)
 
 ```go
 func badNoFlag(m *commandgen.Model) error {

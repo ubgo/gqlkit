@@ -1,0 +1,30 @@
+func main() {
+	sum, err := commandgen.Generate(config("."), options()...)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gen:", err)
+		os.Exit(1)
+	}
+	fmt.Print(sum.Text())
+}
+
+// config is the shop's generator config; root is the example folder.
+func config(root string) commandgen.Config {
+	return commandgen.Config{
+		Schema:  []string{filepath.Join(root, "schema.graphql")},
+		Output:  filepath.Join(root, "cmdlist"),
+		Package: "cmdlist",
+		// "product list", "report list": the noun is the group.
+		Naming: commandgen.Naming{Command: commandgen.GroupVerb()},
+	}
+}
+
+// options are the shop's hooks.
+func options() []commandgen.Option {
+	return []commandgen.Option{
+		commandgen.Hook(app),
+		commandgen.Hook(pageRelay),
+		commandgen.Hook(pageCursors),
+		commandgen.Hook(pageOffsets),
+		commandgen.Hook(pageNumbers),
+	}
+}

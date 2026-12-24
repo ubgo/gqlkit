@@ -35,36 +35,22 @@ Snippets: [`examples/commands/custom`](../../examples/commands/custom) (`widgets
 The app keeps its cobra root, flags, sign-in and `version`, mounts the list with `commands.MustMount` and registers its Go code by the list's names:
 
 <!-- ds:block id=custom-newapp-kjz3yan4 -->
-**newApp** · [`examples/commands/custom/main.go:45-69`](../../examples/commands/custom/main.go#L45-L69)
+**newApp** · [`examples/commands/custom/main.go:42-52`](../../examples/commands/custom/main.go#L42-L52)
 
 ```go
 func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	root := &cobra.Command{Use: "widgets", Short: "Widgets of a workspace"}
-	host := strings.TrimRight(getenv(envHost), "/")
-	if host == "" {
-		host = defaultHost
-	}
-	opts.Send = commands.HTTPSender(host+"/query", nil)
-	opts.Value = appValue(getenv)
-	// The generator gets the same two settings (gen/main.go), so the
-	// generated llms.txt and describe --llms agree.
-	opts.Flags = names.Flags
-	opts.ClashPrefix = names.ClashPrefix
-	app := commands.MustMount(root, cmdlist.List(), opts)
-	app.Handle(names.CommandWhereami, whereami)
-	app.Handle(names.CommandShow, showWidget)
-	app.Handle(names.CommandExists, widgetExists)
-	app.Handle(names.CommandRotateKey, rotateKey)
-	app.Handle(names.CommandExec, execProgram)
-	app.Wrap(names.CommandDelete, deleteWidget)
-	app.Hook(names.HookAudit, audit(getenv, app))
-	app.Hook(names.HookCheckKey, checkKey, commands.NeedsSecrets)
-	app.Hook(names.HookSpelling, spelling)
-	app.Hook(names.HookRefused, refused)
-	return app
+	root.PersistentFlags().StringP("workspace", "w", "", "workspace id (also "+envWorkspace+"; default: the API key's)")
+	root.PersistentFlags().String("project", "main", "project slug")
+
+	a := &app{getenv: getenv}
+	opts.Send = a.send
+	// An agent sees no secret, whatever flags it passes.
+	opts.MaskSecrets = func() bool { return getenv(envAgent) == "1" }
+	return cmdlist.MustMount(root, a.code(), opts)
 }
 ```
-<!-- /ds:block hash=0251d1 -->
+<!-- /ds:block hash=bb736b -->
 
 `main` is `commands.End(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))`. `app.Run` returns the exit code; every failure is one JSON line on stderr. `commands.End` is `os.Exit`, but after Ctrl-C ends by the signal: bash stops a loop only then. Names are constants in [`names/names.go`](../../examples/commands/custom/names/names.go), shared with `gen/main.go`, as are the flag settings ([Step 11](#step-11--rename-translation-flags-and-keep-the-apis-names)).
 
@@ -135,29 +121,25 @@ func custom(m *commandgen.Model) error {
 A handler is a `func(c *commands.Ctx) error`. `widget exists` answers with its exit code only (`widgets widget exists w1 && ...`). It sends its own document with `c.Query`; a missing widget is `commands.SilentExit`:
 
 <!-- ds:block id=custom-widgetexists-f7n2ddwx -->
-**widgetExists** · [`examples/commands/custom/handlers.go:98-115`](../../examples/commands/custom/handlers.go#L98-L115)
+**app.widgetExists** · [`examples/commands/custom/handlers.go:56-69`](../../examples/commands/custom/handlers.go#L56-L69)
 
 ```go
-func widgetExists(c *commands.Ctx) error {
-	if len(c.Args) != 1 {
-		return usage("widget exists takes one widget id")
-	}
-	ws, err := c.RequireValue(names.ValueWorkspace)
-	if err != nil || c.DryRun() {
+func (a *app) widgetExists(c *commands.Ctx, in cmdlist.WidgetExistsInput) error {
+	ws, err := a.workspaceID(c)
+	if err != nil {
 		return err
 	}
-	var answer struct{ Widget *struct{ ID string } }
-	doc := "query($workspaceId: ID!, $id: ID!) { widget(workspaceId: $workspaceId, id: $id) { id } }"
-	if err := c.Query(doc, map[string]any{"workspaceId": ws, "id": c.Args[0]}, &answer); err != nil {
-		return err
+	// The request of the generated `widget get`. No such widget is an error
+	// with exit 5.
+	_, err = commands.Do(c, cmdlist.WidgetGetOp, cmdlist.WidgetGetVars{WorkspaceID: ws, ID: commands.ID(in.ID)})
+	var e *commands.Error
+	if errors.As(err, &e) && e.Exit == commands.ExitNotFound {
+		return commands.SilentExit(commands.ExitNotFound)
 	}
-	if answer.Widget == nil {
-		return commands.SilentExit(commandspec.ExitNotFound)
-	}
-	return nil
+	return err
 }
 ```
-<!-- /ds:block hash=6049b2 -->
+<!-- /ds:block hash=eeb8db -->
 
 <!-- ds:block id=custom-out-exists-7jcqdnee title="output" -->
 **output** · [`examples/commands/custom/tryit/exists.txt:1-2`](../../examples/commands/custom/tryit/exists.txt#L1-L2)
@@ -429,25 +411,26 @@ A field added under a secret field's name is masked; a secret moved to another n
 An API may refuse a change in its answer (`userErrors`, `ok: false`, an error in a union) without a GraphQL error. The runner cannot know: that is exit 0. An after hook ends it with your exit, here for `widget rename`, without `--select` (`NoFlags`) as the hook reads `userErrors`. `commands.Exit` in one means that the change did not run (no `(the change had run)`):
 
 <!-- ds:block id=custom-refused-4tq8vn2c -->
-**refused** · [`examples/commands/custom/hooks.go:84-97`](../../examples/commands/custom/hooks.go#L84-L97)
+**refused** · [`examples/commands/custom/main.go:93-107`](../../examples/commands/custom/main.go#L93-L107)
 
 ```go
-func refused(h *commands.HookCtx) error {
-	var answer map[string]struct { // by the root field: renameWidget
-		UserErrors []struct{ Message string }
+func refused(resp *commands.Response) (*commands.Response, error) {
+	var answer map[string]json.RawMessage // by root field
+	if err := json.Unmarshal(resp.Data, &answer); err != nil || len(resp.Errors) > 0 {
+		return resp, nil // no data, or the server says itself what is wrong
 	}
-	if err := json.Unmarshal(h.Data, &answer); err != nil {
-		return err
-	}
-	for _, payload := range answer {
-		if len(payload.UserErrors) > 0 {
-			return commands.Exit(commandspec.ExitConflict, commandspec.CodeConflict, "the API refused the change: "+payload.UserErrors[0].Message)
+	for _, field := range answer {
+		var payload struct {
+			UserErrors []struct{ Message string }
+		}
+		if json.Unmarshal(field, &payload) == nil && len(payload.UserErrors) > 0 {
+			return nil, commands.Exit(commands.ExitConflict, commands.CodeConflict, "the API refused the change: "+payload.UserErrors[0].Message)
 		}
 	}
-	return nil
+	return resp, nil
 }
 ```
-<!-- /ds:block hash=5aef0d -->
+<!-- /ds:block hash=b3a064 -->
 
 <!-- ds:block id=custom-out-rename-refused-7hk2mz5d title="output" -->
 **output** · [`examples/commands/custom/tryit/rename-refused.txt:1-3`](../../examples/commands/custom/tryit/rename-refused.txt#L1-L3)
@@ -485,36 +468,29 @@ A `func(w io.Writer, data any) error`, kind `commandspec.FormatGo` in `m.Output.
 `widget rotate-key` reads the new key from stdin or a no-echo prompt (never argv), asks, then sets it through the generated `widget set-key` with `c.Call`:
 
 <!-- ds:block id=custom-rotatekey-389qb98a -->
-**rotateKey** · [`examples/commands/custom/handlers.go:127-151`](../../examples/commands/custom/handlers.go#L127-L151)
+**app.rotateKey** · [`examples/commands/custom/handlers.go:80-97`](../../examples/commands/custom/handlers.go#L80-L97)
 
 ```go
-func rotateKey(c *commands.Ctx) error {
-	if len(c.Args) != 1 {
-		return usage("widget rotate-key takes one widget id")
-	}
-	if c.IsTerminal() {
-		if _, err := fmt.Fprintln(c.Stderr, "The old key stops working at once."); err != nil {
-			return err
-		}
-	}
-	key, err := c.ReadSecret("New key:", names.FlagKeyStdin)
+func (a *app) rotateKey(c *commands.Ctx, in cmdlist.WidgetRotateKeyInput) error {
+	key, err := c.ReadSecret("New key:", in.KeyStdin)
 	if err != nil {
 		return err
 	}
-	if err := c.Confirm(fmt.Sprintf("Rotate the key of widget %s?", c.Args[0])); err != nil {
+	ws, err := a.workspaceID(c)
+	if err != nil {
 		return err
 	}
-	res, err := c.Call(names.CommandSetKey, map[string]any{"id": c.Args[0], "key": key})
-	if err != nil || res == nil { // res is nil on --dry-run
+	if err := c.Confirm("Rotate the key of widget " + in.ID + "? The old one stops working at once."); err != nil {
 		return err
 	}
-	if err := res.Partial(); err != nil { // an error beside the answer: do not say it was rotated
-		return err
+	vars := cmdlist.WidgetSetKeyVars{WorkspaceID: ws, ID: commands.ID(in.ID), Key: key}
+	if _, err := commands.Do(c, cmdlist.WidgetSetKeyOp, vars); err != nil {
+		return err // on a dry run commands.ErrDryRun: it ends with exit 0
 	}
-	return c.Print(rotation{Widget: c.Args[0], RotatedAt: c.Now().UTC().Format(time.RFC3339), Command: c.Name()})
+	return commands.Print(c, rotation{Widget: in.ID, RotatedAt: c.Now().UTC().Format(time.RFC3339)})
 }
 ```
-<!-- /ds:block hash=78d5dd -->
+<!-- /ds:block hash=741a30 -->
 
 <!-- ds:block id=custom-out-rotate-key-fh8yfd97 title="output" -->
 **output** · [`examples/commands/custom/tryit/rotate-key.txt:1-2`](../../examples/commands/custom/tryit/rotate-key.txt#L1-L2)
@@ -678,10 +654,10 @@ gqlkit-commands: widget list: translation flag --jq clashes with a flag of the a
 No binary is built: `Options` replaces the streams, terminal detection and clock, `getenv` is a map:
 
 <!-- ds:block id=custom-session-run-4s8qpt7y -->
-**session.run** · [`examples/commands/custom/main_test.go:69-86`](../../examples/commands/custom/main_test.go#L69-L86)
+**session.run** · [`examples/commands/custom/main_test.go:58-75`](../../examples/commands/custom/main_test.go#L58-L75)
 
 ```go
-func (s *session) run(c call) result {
+func (s *session) run(c call) (string, int) {
 	var out bytes.Buffer
 	getenv := func(k string) string {
 		if k == envHost {
@@ -696,11 +672,11 @@ func (s *session) run(c call) result {
 		Terminal: &commands.Terminal{In: c.terminal, Out: c.terminal, Err: c.terminal},
 		Now:      func() time.Time { return fixedNow },
 	})
-	code := app.Run(c.args)
-	return result{code: code, output: out.String()}
+	code := app.Execute(c.args)
+	return out.String(), code
 }
 ```
-<!-- /ds:block hash=0e580b -->
+<!-- /ds:block hash=3726ce -->
 
 With every stream a terminal, `rotate-key` prompts for both on stderr (`TestPromptsOnATerminal`).
 

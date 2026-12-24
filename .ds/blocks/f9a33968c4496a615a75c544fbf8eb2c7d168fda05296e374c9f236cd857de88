@@ -1,0 +1,17 @@
+func config(root string) commandgen.Config {
+	return commandgen.Config{
+		Schema:  []string{filepath.Join(root, "schema.graphqls")},
+		Output:  filepath.Join(root, "cmdlist"),
+		Package: "cmdlist",
+		Naming:  commandgen.Naming{Command: commandgen.GroupVerb()},
+		Flags: map[string]commandspec.FlagSetting{
+			commandspec.FlagDryRun: {Short: "n"}, // -n as well as --dry-run
+			commandspec.FlagJSON:   {Off: true},  // -o json is enough
+			// A script passes -y to every command: it answers where one asks
+			// and does nothing elsewhere.
+			commandspec.FlagYes: {Short: "y", Everywhere: true},
+		},
+	}
+}
+
+// options are the filter and the hooks, in the order they run.

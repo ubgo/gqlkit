@@ -1,0 +1,10 @@
+func pageRelay(m *commandgen.Model) error {
+	return errors.Join(
+		m.Page(m.Field("products"), commandspec.PagingSpec{
+			Style: commandspec.PagingRelay, Limit: "first", Cursor: "after", Items: "nodes", Max: 250,
+		}),
+		m.Page(m.Field("collections"), commandspec.PagingSpec{
+			Style: commandspec.PagingRelay, Limit: "first", Cursor: "after", Items: "nodes",
+		}),
+	)
+}

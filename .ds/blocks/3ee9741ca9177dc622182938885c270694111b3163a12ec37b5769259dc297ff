@@ -1,0 +1,9 @@
+func newApp(getenv func(string) string, opts commands.Options) *commands.App {
+	root := &cobra.Command{Use: "acme-env", Short: "Variables and API tokens of a project"}
+	root.PersistentFlags().String("host", "", "API URL (also "+envHost+"; default "+defaultHost+")")
+	opts.Send = sender(getenv, root)
+	// The agent mode: on while ACME_ENV_AGENT=1. It masks over
+	// --show-secrets and over commands that print secrets on purpose.
+	opts.MaskSecrets = func() bool { return getenv(envAgent) == on }
+	return cmdlist.MustMount(root, cmdlist.Code{VariableEnvironments: environments, VariableMarkdown: markdown}, opts)
+}

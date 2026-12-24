@@ -1,0 +1,26 @@
+func todoStats(c *commands.Ctx, in cmdlist.TodoStatsInput) error {
+	var total counts
+	per := map[string]*counts{}
+	for offset := 0; ; {
+		page := cmdlist.PaginationInput{Limit: commands.Ptr(statsPage), Offset: commands.Ptr(offset)}
+		rows, err := commands.Do(c, cmdlist.TodoListOp, cmdlist.TodoListVars{Pagination: &page})
+		if err != nil {
+			return err // an answer with errors too: a count of some is no count
+		}
+		if len(rows) == 0 {
+			break
+		}
+		offset += len(rows)
+		for _, t := range rows {
+			if per[t.User.Name] == nil {
+				per[t.User.Name] = &counts{}
+			}
+			per[t.User.Name].add(t.Done)
+			total.add(t.Done)
+		}
+	}
+	if in.ByUser {
+		return commands.Print(c, per)
+	}
+	return commands.Print(c, total)
+}

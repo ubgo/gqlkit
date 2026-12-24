@@ -1,13 +1,13 @@
 # Getting started
 
-From nothing to a working command line for a GraphQL API: a small generator program writes the commands from the schema, and a small app mounts them. Start here when you have a GraphQL API and want `acme todo list` instead of hand-written `curl` calls, for people, scripts and AI agents alike. The API is `mockapi`, the small test server in this repo (todos and users), so every command below runs on your machine.
+From nothing to a working command line for a GraphQL API: a small generator program writes the commands from the schema as plain Go, and a small app mounts them. Start here when you have a GraphQL API and want `acme todo list` instead of hand-written `curl` calls, for people, scripts and AI agents alike. The API is `mockapi`, the small test server in this repo (todos and users), so every command below runs on your machine.
 
 ## Contents
 
 - [Before you start](#before-you-start)
 - [Step 1 — Start the API](#step-1--start-the-api)
 - [Step 2 — Write gen/main.go](#step-2--write-genmaingo)
-- [Step 3 — Generate the command list](#step-3--generate-the-command-list)
+- [Step 3 — Generate the commands](#step-3--generate-the-commands)
 - [Step 4 — Write main.go and build](#step-4--write-maingo-and-build)
 - [Step 5 — Run your first commands](#step-5--run-your-first-commands)
 - [Step 6 — Send a token](#step-6--send-a-token)
@@ -20,7 +20,7 @@ From nothing to a working command line for a GraphQL API: a small generator prog
 
 ## Before you start
 
-- Go 1.25 or newer, and this repo cloned as `gqlkit` (for `mockapi` and, until the next release this page needs, the modules). [Task](https://taskfile.dev) is optional.
+- Go 1.25 or newer, and this repo cloned as `gqlkit` (for `mockapi` and, until the release this page describes is out, for the two modules). [Task](https://taskfile.dev) is optional.
 - The finished program is [`examples/commands/start/`](../../examples/commands/start/README.md): the two files below are its files, and its test runs every command on this page against mockapi and compares the output with this page.
 - Every output block is from a real run on a terminal, unless the command ends in `| cat` (a pipe) or `< /dev/null` (no terminal on stdin). The age column (`23mo ago`) is counted from the day the page was made.
 
@@ -46,7 +46,7 @@ go mod init example.com/acme
 go mod edit -replace=github.com/ubgo/gqlkit/gqlkit=../gqlkit/gqlkit -replace=github.com/ubgo/gqlkit/gqlkit-commands=../gqlkit/gqlkit-commands
 ```
 
-Then `gen/main.go`, which starts with `package main` and its doc comment. First the call and the config:
+The first module is the generator, the second the library the generated code calls. Then `gen/main.go`, which starts with `package main` and its doc comment. First the call and the config:
 
 <!-- ds:block id=startgen-fwnepj7d -->
 **startgen-fwnepj7d** · [`examples/commands/start/gen/main.go:6-31`](../../examples/commands/start/gen/main.go#L6-L31)
@@ -87,7 +87,7 @@ var config = commandgen.Config{
 Then the rest of the file: which fields become commands, and the hook that shapes them:
 
 <!-- ds:block id=starthook-9cpjyaxd -->
-**keep** · [`examples/commands/start/gen/main.go:35-64`](../../examples/commands/start/gen/main.go#L35-L64)
+**keep** · [`examples/commands/start/gen/main.go:35-66`](../../examples/commands/start/gen/main.go#L35-L66)
 
 ```go
 var keep = map[string]bool{"todo": true, "todos": true, "users": true, "createTodo": true, "updateTodo": true, "deleteTodo": true, "requestHeader": true}
@@ -100,8 +100,8 @@ func options() []commandgen.Option {
 	}
 }
 
-// shape names the app, takes ids by position, pages todo list, asks
-// before todo delete and names requestHeader, which has no verb.
+// shape names the app, takes ids as words, pages todo list, asks before todo
+// delete and names requestHeader, which has no verb.
 func shape(m *commandgen.Model) error {
 	m.App = commandspec.App{Name: "acme", Summary: "Todos and users of the mock API"}
 	for field, arg := range map[string]string{"todo": "id", "updateTodo": "id", "deleteTodo": "id", "requestHeader": "name"} {
@@ -112,29 +112,32 @@ func shape(m *commandgen.Model) error {
 	return errors.Join(
 		m.Rename("requestHeader", "request-header"),
 		m.Edit("todos", func(c *commandspec.Command) error {
-			return m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingOffset})
+			return m.Page(c, commandspec.PagingSpec{
+				Style: commandspec.PagingOffset, Limit: "pagination.limit", Offset: "pagination.offset",
+			})
 		}),
 		m.Edit("deleteTodo", func(c *commandspec.Command) error {
-			c.Confirm = &commandspec.Confirm{}
+			c.Confirm = &commandspec.Confirm{Message: "Delete todo {id}?"}
 			return nil
 		}),
 	)
 }
 ```
-<!-- /ds:block hash=e34fd0 -->
+<!-- /ds:block hash=47c856 -->
 
 - `Filter`: which root fields become commands. Leave it out and every field does.
-- `Hook`: everything else, in Go. Here: the name and summary `describe` and `llms.txt` show; `id` and `name` taken by position (`acme todo get 1`); a name for `requestHeader`, which has no verb; offset paging for `todos`, so `todo list` gets `--all` and `--limit`; and a confirmation before `todo delete`.
+- `Hook`: everything else, in Go. Here: the name and summary `describe` and `llms.txt` show; `id` and `name` taken as words (`acme todo get 1`); a name for `requestHeader`, which has no verb; offset paging for `todos`, with the two arguments that page it named, so `todo list` gets `--all` and `--limit`; and a question before `todo delete`.
 
-Nothing is paged, confirmed or secret unless a hook says so; the server address and token are the app's (Step 4). Every option and default is in the [generator reference](generator.md).
+Nothing is paged, asked or secret unless a hook says so; the server address and token are the app's (Step 4). Every option is in the [generator reference](generator.md).
 
-Then add what `gen/main.go` imports:
+Then add the library and what `gen/main.go` imports:
 
 ```sh
-go mod tidy
+go get github.com/ubgo/gqlkit/gqlkit-commands
+go get ./gen
 ```
 
-## Step 3 — Generate the command list
+## Step 3 — Generate the commands
 
 ```console
 $ go run ./gen
@@ -142,18 +145,30 @@ paged:
   todo list (todos): offset
 not paged (fetched once, as the server answers):
   user list (users)
+changes that run without asking:
+  todo create (createTodo)
+  todo update (updateTodo)
 ```
 
-The summary says what is paged and what is fetched once, so a forgotten list shows ([the summary](paging.md#the-summary)). Two files land in `cmdlist/`, both to commit: `commands_gen.go` (a `List()` function) and `llms.txt` (a page for AI agents, also `acme describe --llms`).
+The summary lists what is paged, what is fetched once and which changes run without asking, so a forgotten list or delete shows. It is a list of facts, not of warnings.
 
-A mistake in a hook fails the run and names the command: a document the schema refuses, two commands with one name, an error a hook returns (`gen: hook: ...`).
+The folder `cmdlist/` is the whole command line, to commit and to read:
+
+| File | What is in it |
+|---|---|
+| `mount_gen.go` | `Mount`, and the struct `Code` for the app's own Go (empty here). |
+| `todo_gen.go`, `user_gen.go`, `root_gen.go` | One function per command, by group. It registers the flags, reads them, checks them and sends the request: open `todoDeleteCommand` and you see all that `acme todo delete` does. |
+| `types_gen.go`, `inputs_gen.go` | The types of the variables and answers, and the checks of the input objects. |
+| `describe.json`, `llms.txt` | What `acme describe` prints, for programs and AI agents. |
+
+The generator compiles the new package before it replaces the old one. A mistake in a hook, or two settings that disagree, fails the run with a message that names the command and changes nothing.
 
 ## Step 4 — Write main.go and build
 
 The app owns its root command, how a request is sent and where the token comes from. `main.go`, after `package main`:
 
 <!-- ds:block id=startmain-qpr83tq5 -->
-**commands** · [`examples/commands/start/main.go:5-34`](../../examples/commands/start/main.go#L5-L34)
+**commands** · [`examples/commands/start/main.go:5-33`](../../examples/commands/start/main.go#L5-L33)
 
 ```go
 import (
@@ -183,13 +198,12 @@ func run(args []string, opts commands.Options) int {
 		}
 		return nil
 	})
-	app := commands.MustMount(root, cmdlist.List(), opts)
-	return app.Run(args)
+	return cmdlist.MustMount(root, cmdlist.Code{}, opts).Execute(args)
 }
 ```
-<!-- /ds:block hash=e93400 -->
+<!-- /ds:block hash=f3c982 -->
 
-That is the whole program. `commands.MustMount` adds every generated command under the root. `commands.HTTPSender` sends one POST of `{query, variables}`; its function adds a token from `ACME_TOKEN`. `app.Run` returns the exit code. `run` takes `commands.Options` only for the example's test.
+That is the whole program. `cmdlist.MustMount` adds every generated command under the root. `commands.HTTPSender` sends one POST of `{query, variables}`; its function adds a token from `ACME_TOKEN`. `Execute` runs one command line and returns the exit code. `run` takes `commands.Options` only for the example's test.
 
 ```sh
 go mod tidy
@@ -206,9 +220,9 @@ Usage:
   acme [command]
 
 Available Commands:
-  api            Raw API calls for what the commands do not cover
+  api            Call the API directly
   completion     Generate the autocompletion script for the specified shell
-  describe       Describe every command (or one) for people and AI agents
+  describe       Describe the commands for programs and agents
   help           Help about any command
   request-header Echoes the named HTTP request header (case-insensitive), or null when the request did not send it.
   todo           Commands for todo
@@ -220,7 +234,7 @@ Flags:
 Use "acme [command] --help" for more information about a command.
 ```
 
-`describe` and `api` are the runner's; `completion` and `help` are cobra's. [`GroupVerb`](generator.md#config) made `todos` into `todo list`, `todo` into `todo get` and `createTodo` into `todo create`.
+`describe` and `api` come with the library; `completion` and `help` are cobra's. [`GroupVerb`](generator.md#config) made `todos` into `todo list`, `todo` into `todo get` and `createTodo` into `todo create`.
 
 On a terminal a list prints as a table:
 
@@ -265,15 +279,16 @@ $ ./acme todo get 1
 }
 ```
 
-The default selection is every scalar field plus object fields two levels deep, no type twice on the way down (a todo's `parent`).
+A command asks for every plain field, and for objects two levels deep, no type twice on the way down (a todo's `parent`).
 
 ## Step 6 — Send a token
 
-The token comes from `ACME_TOKEN`, which `main.go` reads; the runner never prints it. `request-header` shows what arrived:
+The token comes from `ACME_TOKEN`, which `main.go` reads; no error ever shows it. `request-header` shows what arrived:
 
 ```console
 $ ./acme request-header Authorization
-null
+acme: request-header found nothing
+{"code":"not_found","message":"request-header found nothing","exit":5}
 $ ACME_TOKEN=tok_alice ./acme request-header Authorization
 "Bearer tok_alice"
 ```
@@ -287,21 +302,21 @@ $ ./acme todo create --text "Write the docs" --user-id 1 | cat
 {"id":"3","text":"Write the docs","done":false,"priority":null,"tags":[],"user":{"id":"1","name":"Alice","email":null,"role":"USER"},"createdAt":"2026-12-19T14:37:29Z","metadata":null}
 ```
 
-The `input` argument (`NewTodo`) was flattened into one flag per field; `--input-json` takes the whole object as a JSON object (anything else is exit 2), `@file` or `-` for stdin. A required field that is an object or a list of objects, or a field inside one, has no flag: help says `--input-json` "must hold" it (`phones[].number` for a field of each list item; with "when" for an optional object's), and a call without it stops with exit 2 before sending.
+The `input` argument (`NewTodo`) became one flag per field; `--input-json` takes the whole object as JSON, from `@file` or from stdin (`-`). A field given both ways, an unknown field or a missing one is exit 2 before anything is sent.
 
-`todo delete` asks first because the hook gave it a `Confirm`. Without a terminal or `--yes`, nothing is sent and the exit code is 10. On a terminal, an error is a short line for people, then the JSON line for programs:
+`todo delete` asks first because the hook gave it a `Confirm`. Without a terminal or `--yes`, nothing is sent and the exit code is 10. Where stderr is a terminal, an error is a short line for people, then the JSON line for programs:
 
 ```console
 $ ./acme todo delete 3 < /dev/null
-acme: todo delete changes data; pass --yes to run it without a terminal.
-{"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
+acme: Delete todo 3? There is no terminal to ask: pass --yes for yes.
+{"code":"confirmation_required","message":"Delete todo 3? There is no terminal to ask: pass --yes for yes.","exit":10}
 ```
 
 `--dry-run` prints the request and the question, and sends nothing ([dry runs](agents.md#preview-with---dry-run)):
 
 ```console
 $ ./acme todo delete 3 --dry-run
-{"operation":"deleteTodo","kind":"mutation","document":"mutation($id: ID!) { deleteTodo(id: $id) }","variables":{"id":"3"},"confirm":"Run todo delete?"}
+{"operation":"deleteTodo","kind":"mutation","document":"mutation($id: ID!) { deleteTodo(id: $id) }","variables":{"id":"3"},"confirm":"Delete todo 3?"}
 $ ./acme todo delete 3 --yes
 true
 ```
@@ -315,7 +330,7 @@ true
 
 ## Step 8 — Pick the output: formats, jq and select
 
-`-o` picks a format: `json`, `table`, `yaml`, or one a hook adds ([output formats](generator.md#output-formats)).
+`-o` picks a format: `json`, `table`, `yaml`, or one a hook adds ([output](output.md)).
 
 ```console
 $ ./acme todo get 1 -o table
@@ -343,7 +358,7 @@ $ ./acme todo list -o yaml --limit 1
     source: seed
 ```
 
-`--jq` runs a jq expression over the answer (no `jq` binary needed) and prints the results as JSON unless you name a format, on a terminal too:
+`--jq` runs a jq expression over the answer (no `jq` binary needed) and prints the results as JSON unless you name a format:
 
 ```console
 $ ./acme todo list --jq '.[] | .text'
@@ -376,7 +391,7 @@ acme: todo get found nothing
 {"code":"not_found","message":"todo get found nothing","exit":5}
 ```
 
-Everything around the generated commands (`--host`, sign-in, retries, shared values) is ordinary Go on the root command or in `Send`; the list is in [what the app owns](README.md#what-the-app-owns). The translation flags (`-o`, `--json`, `--jq`, ...) can be renamed or turned off with `Options.Flags` ([translation flags](flags.md)).
+Everything around the generated commands (`--host`, sign-in, retries, values the app knows) is ordinary Go on the root command, in `Send` or in `cmdlist.Code`: [what the app owns](README.md#what-the-app-owns).
 
 ## Try it
 
@@ -391,18 +406,16 @@ $ go run . user list | cat
 
 ## Pitfalls
 
-- **`--jq` with `-o table`.** A plain result (`.[0].id`) prints as unquoted text; objects keep the command's columns, so a filter that reshapes them may not fit; without `-o` results print as JSON.
-- **A terminal and a pipe print differently.** A single object is indented on a terminal and compact in a pipe; an error adds a line for people (`acme: ...`) before the JSON line on a terminal. A script reads stdout as JSON and the last line of stderr.
+- **A terminal and a pipe print differently.** A list is a table on a terminal and one line of JSON in a pipe. A script reads stdout as JSON and the last line of stderr.
 - **Stale generated code.** `cmdlist/` is written only by `go run ./gen`. After the schema changes, regenerate and commit; the example's freshness test (`gen/main_test.go`) fails until you do. Copy the test.
+- **`go mod tidy` before the first generate** takes the library out of `go.mod` again, since nothing imports it yet, and the generator says which `go get` to run. Tidy after Step 3, as Step 4 does.
 - **A `go.work` above the app.** `go run ./gen` says the folder is not in the workspace: keep Step 2's `export GOWORK=off` in that shell.
-- **`go mod tidy` before the first generate.** `main.go` imports `cmdlist/`, which only `go run ./gen` writes, so tidy it after Step 3, as Step 4 does.
-- **A rename or edit that names a missing field.** `m.Edit`, `m.Rename` and `m.Positional` fail the run when the schema no longer has the field or argument, naming it. Read the error; do not wrap it away.
-- **`todo delete` in a script.** Without a terminal it exits 10 and sends nothing until you pass `--yes`.
 - **A token on the command line.** Give the app no token flag; read it from the environment or a keychain, as `main.go` does.
 
 ## Related
 
-- [Generator reference](generator.md): every option and every field a hook can change.
+- [Shape the commands with hooks](hooks.md): names, words, questions, flags.
+- [Values the app gives](fills.md): a workspace id nobody types.
+- [The app's Go](runner.md): the Sender, and commands written in Go.
 - [Agents and scripts](agents.md): what an AI agent or a CI job can rely on, and the exit codes.
-- [The runner in Go](runner.md): `Mount`, `Send`, and commands written in Go.
 - [Example walkthrough](example-walkthrough.md): the bigger `acme` app in [`examples/commands/acme/`](../../examples/commands/acme/README.md).

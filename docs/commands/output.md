@@ -130,23 +130,18 @@ func variableTable(m *commandgen.Model) error {
 It must be an exported top-level function of a package the list can import (a closure, a method or one in `package main` fails generation), here [`columns`](../../examples/commands/output/columns/columns.go):
 
 <!-- ds:block id=environments-762ckzv6 -->
-**Environments** · [`examples/commands/output/columns/columns.go:13-24`](../../examples/commands/output/columns/columns.go#L13-L24)
+**environments** · [`examples/commands/output/main.go:87-93`](../../examples/commands/output/main.go#L87-L93)
 
 ```go
-func Environments(row map[string]any) string {
-	envs, _ := row["environments"].([]any)
-	names := make([]string, 0, len(envs))
-	for _, e := range envs {
-		if env, ok := e.(map[string]any); ok {
-			if name, ok := env["name"].(string); ok {
-				names = append(names, name)
-			}
-		}
+func environments(row cmdlist.VariableListRow) string {
+	names := make([]string, len(row.Environments))
+	for i, e := range row.Environments {
+		names[i] = e.Name
 	}
 	return strings.Join(names, ",")
 }
 ```
-<!-- /ds:block hash=00ced0 -->
+<!-- /ds:block hash=e06030 -->
 
 The generated file imports the package; only a [replaced `header` template](generator.md#templates) must list `.Imports` again.
 
@@ -182,7 +177,7 @@ t2  ci      40d ago
 A command asks for its item type's scalar fields and, two levels deep, those of the objects it holds, no type twice on the way down (a chain's `next`). `Model.Select(c, "...")` sets that selection (`""` restores it), and the table's default columns with it; `--select` replaces it for one run; empty is exit 2. `acme-env` keeps the token out of `token list`:
 
 <!-- ds:block id=tokens-82rkm42g -->
-**tokens** · [`examples/commands/output/gen/main.go:145-154`](../../examples/commands/output/gen/main.go#L145-L154)
+**tokens** · [`examples/commands/output/gen/main.go:123-132`](../../examples/commands/output/gen/main.go#L123-L132)
 
 ```go
 func tokens(m *commandgen.Model) error {
@@ -224,50 +219,43 @@ A secret field is masked here too, aliased or not ([Step 7](#step-7--mark-secret
 A paged command gives every format its items, as the table gets them; only JSON and YAML print the page. A format the answer cannot fill (a `Path`, `Key`, `Value`, `From`, column or template that reads what it lacks, `.a // .b` too, a range over one object) is refused with exit 2 before sending; what only the answer tells (a `--jq` result, `c.Print` value), exit 12, as under an [`AddsFields` hook](runner.md#step-8--rewrite-the-answer-after-it-arrives). Settings of another kind fail generation. In a partial answer (exit 11) only JSON and YAML show rows that are null.
 
 <!-- ds:block id=formats-je8ht9np -->
-**formats** · [`examples/commands/output/gen/main.go:89-97`](../../examples/commands/output/gen/main.go#L89-L97)
+**variables** · [`examples/commands/output/gen/main.go:75-86`](../../examples/commands/output/gen/main.go#L75-L86)
 
 ```go
-func formats(m *commandgen.Model) error {
-	m.Output.Formats = map[string]*commandspec.Format{
-		names.FormatKeys:     {Kind: commandspec.FormatLines, Path: ".key"},
-		names.FormatReport:   {Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.key}} is seen by {{len .environments}} environment(s)\n{{end}}"},
-		names.FormatMarkdown: {Kind: commandspec.FormatGo, Columns: commandspec.Columns("key", "secret", ".environments[].name")},
-	}
-	m.Output.Table.MaxColumns = 3
-	return nil
+func variables(m *commandgen.Model) error {
+	return m.Edit("variables", func(c *commandspec.Command) error {
+		c.Output = &commandspec.CommandOutput{
+			Columns: append(commandspec.Columns("key", "value", "secret"), commandspec.ColumnFromFunc("ENVIRONMENTS", "VariableEnvironments")),
+			Define: map[string]*commandspec.Format{
+				"keys":     {Kind: commandspec.FormatTemplate, Text: "{{range .}}{{.key}}\n{{end}}"},
+				"markdown": {Kind: commandspec.FormatGo, Code: "VariableMarkdown"},
+			},
+		}
+		return nil
+	})
 }
 ```
-<!-- /ds:block hash=e00cdc -->
+<!-- /ds:block hash=c23c90 -->
 
 The Go format is a `commands.Renderer`, `func(w io.Writer, data any) error`; its error is exit 12, its text not shown. `data` is the answer after `--jq`, in the runner's ordered type: marshal it and decode into yours:
 
 <!-- ds:block id=markdown-px5bxrqp -->
-**markdown** · [`examples/commands/output/main.go:106-126`](../../examples/commands/output/main.go#L106-L126)
+**markdown** · [`examples/commands/output/main.go:99-109`](../../examples/commands/output/main.go#L99-L109)
 
 ```go
-func markdown(w io.Writer, data any) error {
-	b, err := json.Marshal(data)
-	if err != nil {
+func markdown(w io.Writer, rows []cmdlist.VariableListRow) error {
+	if _, err := io.WriteString(w, "| Key | Secret | Environments |\n|---|---|---|\n"); err != nil {
 		return err
 	}
-	var rows []row
-	if err := json.Unmarshal(b, &rows); err != nil {
-		return fmt.Errorf("markdown: a list of variables is needed: %w", err)
-	}
-	var out strings.Builder
-	out.WriteString("| Key | Secret | Environments |\n|---|---|---|\n")
 	for _, r := range rows {
-		envs := make([]string, len(r.Environments))
-		for i, e := range r.Environments {
-			envs[i] = e.Name
+		if _, err := fmt.Fprintf(w, "| `%s` | %t | %s |\n", r.Key, r.Secret, environments(r)); err != nil {
+			return err
 		}
-		fmt.Fprintf(&out, "| `%s` | %t | %s |\n", r.Key, r.Secret, strings.Join(envs, ", "))
 	}
-	_, err = io.WriteString(w, out.String())
-	return err
+	return nil
 }
 ```
-<!-- /ds:block hash=e0ae9a -->
+<!-- /ds:block hash=5dff35 -->
 
 `newApp` registers it with `app.Format(names.FormatMarkdown, markdown)` ([Step 8](#step-8--mask-every-secret-in-an-agents-mode) shows `newApp`). `App.Check` fails when a declared Go format has no renderer.
 
@@ -310,7 +298,7 @@ SIGNING_KEY
 | `KVYAML` | `KEY: "value"` | YAML config |
 
 <!-- ds:block id=export-m3xugqcs -->
-**export** · [`examples/commands/output/gen/main.go:116-138`](../../examples/commands/output/gen/main.go#L116-L138)
+**export** · [`examples/commands/output/gen/main.go:94-116`](../../examples/commands/output/gen/main.go#L94-L116)
 
 ```go
 func export(m *commandgen.Model) error {
@@ -319,16 +307,16 @@ func export(m *commandgen.Model) error {
 	}
 	return m.Edit("exportVariables", func(c *commandspec.Command) error {
 		c.Output = &commandspec.CommandOutput{
-			Default:     names.FormatDotenv,
+			Default:     "dotenv",
 			FormatFlag:  "format",
 			FormatShort: "f",
-			Formats:     names.ExportFormats,
+			Formats:     []string{"dotenv", "shell", "plain", "json", "yaml"},
 			Define: map[string]*commandspec.Format{
-				names.FormatDotenv: pair(commandspec.KVDotenv),
-				names.FormatShell:  pair(commandspec.KVShell),
-				names.FormatPlain:  pair(commandspec.KVPlain),
-				names.FormatJSON:   pair(commandspec.KVJSON),
-				names.FormatYAML:   pair(commandspec.KVYAML),
+				"dotenv": pair(commandspec.KVDotenv),
+				"shell":  pair(commandspec.KVShell),
+				"plain":  pair(commandspec.KVPlain),
+				"json":   pair(commandspec.KVJSON),
+				"yaml":   pair(commandspec.KVYAML),
 			},
 		}
 		c.Secrets = commandspec.SecretsShow
@@ -337,7 +325,7 @@ func export(m *commandgen.Model) error {
 	})
 }
 ```
-<!-- /ds:block hash=222826 -->
+<!-- /ds:block hash=2c575d -->
 
 ```console
 $ acme-env variable export --project widgets --environment production
@@ -378,7 +366,7 @@ $ acme-env variable export --project widgets --environment staging -o table
 `List.Secrets.Fields` names the answer fields that are secret, as `Type.field`. `Secrets.When` makes one conditional: masked only where the Boolean field beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default); a list prints one per item.
 
 <!-- ds:block id=secrets-zwvx2cyk -->
-**secrets** · [`examples/commands/output/gen/main.go:77-81`](../../examples/commands/output/gen/main.go#L77-L81)
+**secrets** · [`examples/commands/output/gen/main.go:66-70`](../../examples/commands/output/gen/main.go#L66-L70)
 
 ```go
 func secrets(m *commandgen.Model) error {
@@ -414,23 +402,20 @@ Masking happens before `--jq`, which cannot read a masked value back. A field of
 A coding agent keeps what your command line prints. `Options.MaskSecrets` is a `func() bool` the runner asks on every run; while true, every format masks every secret field, over `--show-secrets` and `SecretsShow`. `acme-env` reads `ACME_ENV_AGENT`:
 
 <!-- ds:block id=newapp-y2vzvm6q -->
-**newApp** · [`examples/commands/output/main.go:46-57`](../../examples/commands/output/main.go#L46-L57)
+**newApp** · [`examples/commands/output/main.go:44-52`](../../examples/commands/output/main.go#L44-L52)
 
 ```go
 func newApp(getenv func(string) string, opts commands.Options) *commands.App {
-	root := &cobra.Command{Use: names.AppName, Short: "Variables and API tokens of a project"}
+	root := &cobra.Command{Use: "acme-env", Short: "Variables and API tokens of a project"}
 	root.PersistentFlags().String("host", "", "API URL (also "+envHost+"; default "+defaultHost+")")
 	opts.Send = sender(getenv, root)
 	// The agent mode: on while ACME_ENV_AGENT=1. It masks over
 	// --show-secrets and over commands that print secrets on purpose.
 	opts.MaskSecrets = func() bool { return getenv(envAgent) == on }
-	app := commands.MustMount(root, cmdlist.List(), opts)
-	app.Format(names.FormatMarkdown, markdown)
-	app.Handle(names.CommandVariableValue, variableValue)
-	return app
+	return cmdlist.MustMount(root, cmdlist.Code{VariableEnvironments: environments, VariableMarkdown: markdown}, opts)
 }
 ```
-<!-- /ds:block hash=c9d2f9 -->
+<!-- /ds:block hash=3ee974 -->
 
 A custom command gets real values from `Ctx.Call`, so it applies the mode itself: `Ctx.MaskSecrets()` says whether it is on, `Ctx.Mask()` is the text.
 
@@ -480,7 +465,7 @@ An agent whose program needs the values should run it through a command of the a
 The runner never logs; your `Send` may. `Command.Sensitive` marks a command whose answer holds secrets on purpose; the runner only passes it on as `Request.Sensitive`, which your `Send` must read. `acme-env` marks `variable export` and `token create` in the hooks above, and its debug log (`ACME_ENV_LOG=1`) skips their answers:
 
 <!-- ds:block id=loganswer-v9htv5g9 -->
-**logAnswer** · [`examples/commands/output/main.go:85-91`](../../examples/commands/output/main.go#L85-L91)
+**logAnswer** · [`examples/commands/output/main.go:76-82`](../../examples/commands/output/main.go#L76-L82)
 
 ```go
 func logAnswer(w io.Writer, req commands.Request, res *commands.Response) {

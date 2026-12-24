@@ -1,0 +1,6 @@
+func pageOffsets(m *commandgen.Model) error {
+	return errors.Join(
+		m.Page(m.Field("orders"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"}),
+		m.Page(m.Field("invoices"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset", Max: 10}),
+	)
+}

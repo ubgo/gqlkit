@@ -1,0 +1,14 @@
+func Flags(m *commandgen.Model) error {
+	return errors.Join(
+		m.Edit("widgets", func(c *commandspec.Command) error {
+			c.Arg("color").Short = "c"
+			sort := c.Arg("sort")
+			sort.Bool = &commandspec.BoolMap{Flag: "newest", True: "NEWEST", False: "NAME"}
+			return nil
+		}),
+		m.Edit("createWidget", func(c *commandspec.Command) error {
+			c.Arg("input.color").Default = "GREEN"
+			return nil
+		}),
+	)
+}

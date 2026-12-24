@@ -52,7 +52,7 @@ const (
 )
 
 func main() {
-	commands.End(newApp(os.Getenv, commands.Options{}).Run(os.Args[1:]))
+	commands.End(newApp(os.Getenv, commands.Options{}).Execute(os.Args[1:]))
 }
 
 // newApp builds the app. getenv and opts are for tests (streams, terminal).
@@ -63,10 +63,10 @@ func newApp(getenv func(string) string, opts commands.Options) *commands.App {
 	}
 	root := &cobra.Command{Use: "shop", Short: "Products, orders and reports of the widgets shop"}
 	opts.Send = commands.HTTPSender(strings.TrimRight(host, "/")+"/query", nil)
-	return commands.MustMount(root, cmdlist.List(), opts)
+	return cmdlist.MustMount(root, cmdlist.Code{}, opts)
 }
 ```
-<!-- /ds:block hash=efb6ca -->
+<!-- /ds:block hash=da0ce1 -->
 
 ```console
 $ go build -o shop .
@@ -102,19 +102,19 @@ func config(root string) commandgen.Config {
 	}
 }
 
-// options are the shop's hooks, one per step of the guide, in order.
+// options are the shop's hooks.
 func options() []commandgen.Option {
 	return []commandgen.Option{
 		commandgen.Hook(app),
 		commandgen.Hook(pageRelay),
-		commandgen.Hook(pageByStyle),
-		commandgen.Hook(pageByNumber),
-		commandgen.Hook(pageOwnNames),
-		commandgen.Hook(pageFaulty),
+		commandgen.Hook(pageCursors),
+		commandgen.Hook(pageOffsets),
+		commandgen.Hook(pageNumbers),
 	}
 }
+
 ```
-<!-- /ds:block hash=4eda19 -->
+<!-- /ds:block hash=c993d4 -->
 
 ### Try it
 
@@ -146,25 +146,21 @@ Without hooks every query is "not paged" and a recognised shape gets a hint; `fe
 `products(first, after)` answers a Relay connection (`nodes` and `pageInfo { hasNextPage endCursor }`) and refuses more than 250 a page. The hook pages every query whose whole answer has the Relay shape: `Operation.Paging` is the style the generator recognised from the schema, a hint that changes nothing by itself. It then states the products' page maximum with `Max`, and turns paging off again for `featuredProducts`, which never holds more than three, with a zero `PagingSpec`:
 
 <!-- ds:block id=paging-relay-qmt853xf -->
-**pageRelay** · [`examples/commands/paging/gen/main.go:71-84`](../../examples/commands/paging/gen/main.go#L71-L84)
+**pageRelay** · [`examples/commands/paging/gen/main.go:69-78`](../../examples/commands/paging/gen/main.go#L69-L78)
 
 ```go
 func pageRelay(m *commandgen.Model) error {
-	for _, c := range m.Commands {
-		if op := m.Operation(c); op != nil && op.Paging == commandspec.PagingRelay {
-			if err := m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingRelay}); err != nil {
-				return err
-			}
-		}
-	}
 	return errors.Join(
-		m.Page(m.Field("products"), commandspec.PagingSpec{Style: commandspec.PagingRelay, Max: 250}),
-		// A zero PagingSpec turns paging off: one request, as the server answers.
-		m.Page(m.Field("featuredProducts"), commandspec.PagingSpec{}),
+		m.Page(m.Field("products"), commandspec.PagingSpec{
+			Style: commandspec.PagingRelay, Limit: "first", Cursor: "after", Items: "nodes", Max: 250,
+		}),
+		m.Page(m.Field("collections"), commandspec.PagingSpec{
+			Style: commandspec.PagingRelay, Limit: "first", Cursor: "after", Items: "nodes",
+		}),
 	)
 }
 ```
-<!-- /ds:block hash=d4cef5 -->
+<!-- /ds:block hash=d0fa0e -->
 
 A style alone (`{Style: commandspec.PagingRelay}`) finds the parts by that style's names, listed under [Styles](#styles), and fails generation when the answer does not have the whole shape. Calling `m.Page` again on a command replaces its paging.
 
@@ -249,23 +245,21 @@ In a pipe, `--all` or `--limit` prints one JSON item per line (NDJSON) as each p
 `reports(pageNo, pageSize)` answers `{ rows, totalPages }` and counts pages from 1; `logs(page, perPage)` answers `{ entries, hasMore }` and counts from 0. The page style is never recognised from a schema, so the hook names every part: the arguments for the page number (`Page`) and size (`Limit`), and jq paths to where the pages end (`TotalPages` or `HasNext`) and the items (`Items`). `Start` is the first page's number; it is a pointer, so `commandspec.Ptr(0)` can say 0:
 
 <!-- ds:block id=paging-number-23w6ue98 -->
-**pageByNumber** · [`examples/commands/paging/gen/main.go:102-113`](../../examples/commands/paging/gen/main.go#L102-L113)
+**pageNumbers** · [`examples/commands/paging/gen/main.go:114-123`](../../examples/commands/paging/gen/main.go#L114-L123)
 
 ```go
-func pageByNumber(m *commandgen.Model) error {
+func pageNumbers(m *commandgen.Model) error {
 	return errors.Join(
 		m.Page(m.Field("reports"), commandspec.PagingSpec{
-			Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize",
-			TotalPages: ".totalPages", Items: ".rows",
+			Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize", TotalPages: "totalPages", Items: "rows",
 		}),
 		m.Page(m.Field("logs"), commandspec.PagingSpec{
-			Style: commandspec.PagingPage, Page: "page", Limit: "perPage",
-			HasNext: ".hasMore", Items: ".entries", Start: commandspec.Ptr(0),
+			Style: commandspec.PagingPage, Page: "page", Limit: "perPage", HasNext: "hasMore", Items: "entries", Start: commandspec.Ptr(0),
 		}),
 	)
 }
 ```
-<!-- /ds:block hash=db7c61 -->
+<!-- /ds:block hash=7baa87 -->
 
 The run ends on `hasNext` false, on the last page by `totalPages`, or else (none named, or null) on a short page (with `Limit` named).
 
@@ -298,23 +292,27 @@ A run of numbered pages keeps one page size, since where page N starts depends o
 `events(maxResults, nextToken)` answers `{ items, nextToken }`. Naming any part of a `PagingSpec` (`Limit`, `Cursor`, `Offset`, `Page`, `Next`, `HasNext`, `TotalPages`, `Items`) states them all, and nothing is looked up by name. For `reviews(pageSize, pageToken)`, answering `{ reviews, nextPageToken }`, the hook instead adds the API's names to the cursor style's lists in `m.Paging`, so the style alone finds them, here and in later `m.Page` calls:
 
 <!-- ds:block id=paging-names-8t7365ns -->
-**pageOwnNames** · [`examples/commands/paging/gen/main.go:119-130`](../../examples/commands/paging/gen/main.go#L119-L130)
+**pageCursors** · [`examples/commands/paging/gen/main.go:83-98`](../../examples/commands/paging/gen/main.go#L83-L98)
 
 ```go
-func pageOwnNames(m *commandgen.Model) error {
-	m.Paging.Cursor.Limit = append(m.Paging.Cursor.Limit, "pageSize")
-	m.Paging.Cursor.Cursor = append(m.Paging.Cursor.Cursor, "pageToken")
-	m.Paging.Cursor.Next = append(m.Paging.Cursor.Next, "nextPageToken")
+func pageCursors(m *commandgen.Model) error {
 	return errors.Join(
-		m.Page(m.Field("events"), commandspec.PagingSpec{
-			Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken",
-			Next: ".nextToken", Items: ".items",
+		m.Page(m.Field("customers"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "limit", Cursor: "after", Next: "nextCursor", Items: "customers",
 		}),
-		m.Page(m.Field("reviews"), commandspec.PagingSpec{Style: commandspec.PagingCursor}),
+		m.Page(m.Field("events"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: "nextToken", Items: "items",
+		}),
+		m.Page(m.Field("reviews"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "pageSize", Cursor: "pageToken", Next: "nextPageToken", Items: "reviews",
+		}),
+		m.Page(m.Field("activity"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "limit", Cursor: "after", Next: "nextCursor", Items: "items", Max: 10,
+		}),
 	)
 }
 ```
-<!-- /ds:block hash=42573c -->
+<!-- /ds:block hash=3a3391 -->
 
 `Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.meta.totalPages`) is selected in the document for you, even where `FilterFields` drops it (a note says so); a misspelt field fails generation. Beside the items the document selects the page's scalars and its single objects' scalars (`page { total limit offset }`), so a total is in the answer; another list of the page is not asked for.
 
@@ -343,7 +341,7 @@ reviews pageSize=5 pageToken=rv10
 `m.Paging.PageSize` is the page size `--all` asks for when nobody gives one (default 100); a command's `Max` caps it, and the API's own page-size flag replaces it; below 1 is exit 2. `m.Paging.MaxItems` is the most items a run without `--limit` collects (default 10000); a larger `--limit` raises it. The shop asks for 500 a page and stops at 1,000:
 
 <!-- ds:block id=paging-app-jg6ndhha -->
-**app** · [`examples/commands/paging/gen/main.go:57-65`](../../examples/commands/paging/gen/main.go#L57-L65)
+**app** · [`examples/commands/paging/gen/main.go:56-64`](../../examples/commands/paging/gen/main.go#L56-L64)
 
 ```go
 func app(m *commandgen.Model) error {

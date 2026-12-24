@@ -1,0 +1,14 @@
+func fills(m *commandgen.Model) error {
+	// The flags of the app's root that its Go reads (main.go).
+	m.RootFlags = []string{"workspace", "project"}
+	return errors.Join(
+		m.FillAll("workspaceId", "WorkspaceID"),
+		m.Fill(m.Field("widgets"), "projectId", "ProjectID"),
+		m.Fill(m.Field("paintWidget"), "paintedBy", "Me"),
+
+		m.Document("KeyWorkspace", "query { currentAccessKey { workspaceId } }"),
+		m.Document("WorkspaceName", "query($id: ID!) { workspace(id: $id) { name } }"),
+		m.Document("ProjectBySlug", "query($workspaceId: ID!, $slug: String!) { projectBySlug(workspaceId: $workspaceId, slug: $slug) { id } }"),
+		m.Document("Viewer", "query { me { id } }"),
+	)
+}

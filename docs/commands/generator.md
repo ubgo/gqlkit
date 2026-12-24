@@ -33,7 +33,7 @@
 acme's [`gen/main.go`](../../examples/commands/acme/gen/main.go); its `config` sets the fields under [Config](#config):
 
 <!-- ds:block id=thecall-74qrwg3s -->
-**main** · [`examples/commands/acme/gen/main.go:24-46`](../../examples/commands/acme/gen/main.go#L24-L46)
+**main** · [`examples/commands/acme/gen/main.go:22-43`](../../examples/commands/acme/gen/main.go#L22-L43)
 
 ```go
 func main() {
@@ -45,7 +45,7 @@ func main() {
 	fmt.Print(sum.Text())
 }
 
-// options are acme's filter, hooks and template.
+// options are acme's filter and hooks.
 func options() []commandgen.Option {
 	return []commandgen.Option{
 		// node(id) is Relay plumbing, not a command anyone types.
@@ -55,12 +55,11 @@ func options() []commandgen.Option {
 		commandgen.Hook(behaviour),
 		commandgen.Hook(inputs),
 		commandgen.Hook(errorCodes),
-		commandgen.Templates(header),
 	}
 }
 
 ```
-<!-- /ds:block hash=904e66 -->
+<!-- /ds:block hash=386881 -->
 
 `Generate(cfg, options...) (*Summary, error)` builds one command per Query and Mutation field, runs the options, checks the result and writes the files. `Build(cfg, options...) (*Result, error)` writes none (`Result.Model`, `Result.Files`, `Result.Summary`).
 
@@ -133,7 +132,7 @@ A taken name (another command, a group or a built-in has it) becomes the field i
 acme's `behaviour` hook:
 
 <!-- ds:block id=behaviour-smk5f986 -->
-**behaviour** · [`examples/commands/acme/gen/main.go:110-137`](../../examples/commands/acme/gen/main.go#L110-L137)
+**behaviour** · [`examples/commands/acme/gen/main.go:100-126`](../../examples/commands/acme/gen/main.go#L100-L126)
 
 ```go
 func behaviour(m *commandgen.Model) error {
@@ -145,11 +144,10 @@ func behaviour(m *commandgen.Model) error {
 	}
 	return errors.Join(
 		m.Edit("todos", func(c *commandspec.Command) error {
-			if err := m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingOffset}); err != nil {
-				return err
-			}
-			c.Output.Columns = commandspec.Columns("id", "text", "done", "priority", "USER=.user.name")
-			return nil
+			c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns("id", "text", "done", "priority", "USER=.user.name")}
+			return m.Page(c, commandspec.PagingSpec{
+				Style: commandspec.PagingOffset, Limit: "pagination.limit", Offset: "pagination.offset",
+			})
 		}),
 		m.Edit("todosConnection", func(c *commandspec.Command) error {
 			c.Output = &commandspec.CommandOutput{From: "[.edges[].node]", Columns: commandspec.Columns("id", "text", "done", "priority", "createdAt", "metadata")}
@@ -165,7 +163,7 @@ func behaviour(m *commandgen.Model) error {
 	)
 }
 ```
-<!-- /ds:block hash=41223c -->
+<!-- /ds:block hash=fddb11 -->
 
 ## Command fields
 

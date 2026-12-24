@@ -1,0 +1,10 @@
+func (a *app) workspaceID(c *commands.Ctx) (commands.ID, error) {
+	if ws := c.RootFlag("workspace"); ws != "" {
+		return commands.ID(ws), nil
+	}
+	if ws := a.getenv(envWorkspace); ws != "" {
+		return commands.ID(ws), nil
+	}
+	key, err := commands.Lookup(c, cmdlist.KeyWorkspaceOp, cmdlist.KeyWorkspaceVars{})
+	return key.CurrentAccessKey.WorkspaceID, err
+}

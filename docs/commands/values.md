@@ -114,35 +114,22 @@ $ widgets widget paint w2 blue -n
 A handler reads a value with `c.Value(name)`, which returns the value, where it came from (`commands.ValueFromFlag`, `ValueFromApp`, `ValueFromDefault` or `ValueFromFallback`: `flag`, `app`, `default`, `fallback`) and an error only for a real failure. Both are empty when unset. `c.RequireValue(name)` returns the exit-2 error, naming every way in (`workspaceId is not set; give it with --workspace, or the app's settings`). An argument adds its own (`--<flag>-stdin`). It prints both:
 
 <!-- ds:block id=custom-whereami-mbdsmfs7 -->
-**whereami** · [`examples/commands/custom/handlers.go:35-58`](../../examples/commands/custom/handlers.go#L35-L58)
+**app.whereami** · [`examples/commands/custom/handlers.go:41-51`](../../examples/commands/custom/handlers.go#L41-L51)
 
 ```go
-func whereami(c *commands.Ctx) error {
-	var w whereabouts
-	for _, v := range []struct {
-		name string
-		into *origin
-	}{{names.ValueWorkspace, &w.Workspace}, {names.ValueProject, &w.Project}} {
-		value, source, err := c.Value(v.name)
-		if err != nil {
-			return err
-		}
-		*v.into = origin{Value: value, Source: source}
+func (a *app) whereami(c *commands.Ctx, _ cmdlist.WhereamiInput) error {
+	ws, err := a.workspaceID(c)
+	if err != nil {
+		return err
 	}
-	if !c.DryRun() && w.Workspace.Value != "" {
-		var answer struct{ Workspace *struct{ Name string } }
-		doc := "query($id: ID!) { workspace(id: $id) { name } }"
-		if err := c.Query(doc, map[string]any{"id": w.Workspace.Value}, &answer); err != nil {
-			return err
-		}
-		if answer.Workspace != nil {
-			w.WorkspaceName = answer.Workspace.Name
-		}
+	name, err := a.workspaceTitle(c)
+	if err != nil {
+		return err
 	}
-	return c.Print(w)
+	return commands.Print(c, whereabouts{Workspace: ws, WorkspaceName: name, Project: c.RootFlag("project")})
 }
 ```
-<!-- /ds:block hash=015af9 -->
+<!-- /ds:block hash=3cc61a -->
 
 ## List lookups
 

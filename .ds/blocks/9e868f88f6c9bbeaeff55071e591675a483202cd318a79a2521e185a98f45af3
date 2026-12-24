@@ -1,0 +1,1 @@
+func deletesOrders(args cmdlist.WidgetDeleteArgs) bool { return *args.Force }

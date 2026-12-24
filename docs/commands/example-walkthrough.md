@@ -292,7 +292,7 @@ A value on the command line is refused; see [Secrets](agents.md#secrets).
 The generator makes one flag per argument, named after it. The `inputs` hook changes how some of them read:
 
 <!-- ds:block id=inputs-5a9zjvkd -->
-**inputs** · [`examples/commands/acme/gen/main.go:143-169`](../../examples/commands/acme/gen/main.go#L143-L169)
+**inputs** · [`examples/commands/acme/gen/main.go:132-155`](../../examples/commands/acme/gen/main.go#L132-L155)
 
 ```go
 func inputs(m *commandgen.Model) error {
@@ -311,19 +311,16 @@ func inputs(m *commandgen.Model) error {
 			return nil
 		}),
 		m.Edit("upsertUser", func(c *commandspec.Command) error {
-			// A default a hook sets is sent (the generator sets
-			// SendDefault); the schema's USER was only shown.
+			// A default a hook sets is sent; the schema's own (USER) is
+			// only shown, the server applies it.
 			c.Arg("role").Default = "GUEST"
 			c.Arg("name").Short = "n"
-			// --id still updates a user; help shows only what a new
-			// user needs.
-			c.Arg("id").HiddenFlag = true
 			return nil
 		}),
 	)
 }
 ```
-<!-- /ds:block hash=9afe55 -->
+<!-- /ds:block hash=0c6ebc -->
 
 `Arg.File` makes a flag take a path, or `-` for stdin, and send the file's text. `--dry-run` shows what would be sent:
 
@@ -436,22 +433,21 @@ $ acme fail --code RATE_LIMITED
 An answer that is not GraphQL keeps its HTTP status. `m.Errors.HTTP` maps a status to an exit code (`401` is 3, `404` is 5, `5xx` is 8 by default), `m.Errors.Exits` names an app's own code (64 to 113) and `Messages` words it:
 
 <!-- ds:block id=errorcodes-acz8vdjd -->
-**errorCodes** · [`examples/commands/acme/gen/main.go:178-188`](../../examples/commands/acme/gen/main.go#L178-L188)
+**errorCodes** · [`examples/commands/acme/gen/main.go:164-173`](../../examples/commands/acme/gen/main.go#L164-L173)
 
 ```go
 func errorCodes(m *commandgen.Model) error {
-	// Setting Errors.HTTP replaces the default map, so start from it.
-	m.Errors.HTTP = maps.Clone(commandspec.DefaultHTTPExits)
-	m.Errors.HTTP["404"] = exitWrongEndpoint
-	m.Errors.Exits = map[string]string{strconv.Itoa(exitWrongEndpoint): "wrong_endpoint"}
-	m.Errors.Messages = map[string]string{
-		"wrong_endpoint": "no GraphQL API at this address ({message}); check --host or ACME_HOST",
-		"RATE_LIMITED":   "the API is busy, try again in a minute ({message})",
+	m.Errors.Exact = map[string]int{
+		"UNAUTHENTICATED": commandspec.ExitUnauthenticated, "FORBIDDEN": commandspec.ExitForbidden,
+		"CONFLICT": commandspec.ExitConflict, "RATE_LIMITED": commandspec.ExitRateLimited,
 	}
+	m.Errors.Segment = map[string]int{"NOT_FOUND": commandspec.ExitNotFound} // todo.NOT_FOUND too
+	m.Errors.HTTP = map[string]int{"404": exitWrongEndpoint}
+	m.Errors.Exits = map[string]string{strconv.Itoa(exitWrongEndpoint): "wrong_endpoint"}
 	return nil
 }
 ```
-<!-- /ds:block hash=9dd690 -->
+<!-- /ds:block hash=a45b83 -->
 
 With `ACME_HOST` pointing at a gateway that answers 404 on every path (mockapi itself serves its playground on every path, so the test stands one in):
 

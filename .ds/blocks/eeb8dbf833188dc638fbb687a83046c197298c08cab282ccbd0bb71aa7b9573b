@@ -1,0 +1,14 @@
+func (a *app) widgetExists(c *commands.Ctx, in cmdlist.WidgetExistsInput) error {
+	ws, err := a.workspaceID(c)
+	if err != nil {
+		return err
+	}
+	// The request of the generated `widget get`. No such widget is an error
+	// with exit 5.
+	_, err = commands.Do(c, cmdlist.WidgetGetOp, cmdlist.WidgetGetVars{WorkspaceID: ws, ID: commands.ID(in.ID)})
+	var e *commands.Error
+	if errors.As(err, &e) && e.Exit == commands.ExitNotFound {
+		return commands.SilentExit(commands.ExitNotFound)
+	}
+	return err
+}

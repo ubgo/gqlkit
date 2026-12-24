@@ -1,0 +1,30 @@
+func ownCommands(m *commandgen.Model) error {
+	m.Add(&commandspec.Command{
+		Name: "whereami", Summary: "Show the workspace and project in use",
+		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd},
+		Output: &commandspec.CommandOutput{Columns: commandspec.Columns("workspace", "workspaceName", "project")},
+	})
+	m.Add(&commandspec.Command{
+		Name: "widget exists", Summary: "Exit 0 when the widget exists, 5 when it does not; print nothing",
+		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Positional: []string{"ID"}},
+	})
+	m.Add(&commandspec.Command{
+		Name: "widget rotate-key", Summary: "Set a new signing key on a widget, asking first",
+		Custom: &commandspec.CustomSpec{
+			Mode: commandspec.ModeAdd, Positional: []string{"ID"}, Asks: true, DryRun: true,
+			Flags: map[string]*commandspec.CustomFlag{
+				"key-stdin": {Type: commandspec.CustomFlagBool, Doc: "read the new key from stdin"},
+			},
+		},
+		Output: &commandspec.CommandOutput{},
+	})
+	m.Add(&commandspec.Command{
+		Name: "widget env", Summary: "Print a widget's key as a line for the shell",
+		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Positional: []string{"ID"}},
+	})
+	m.Add(&commandspec.Command{
+		Name: "exec", Summary: "Run a program with a widget's key in WIDGET_KEY",
+		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Positional: []string{"ID"}, Passthrough: true},
+	})
+	return nil
+}
