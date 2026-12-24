@@ -34,7 +34,12 @@ func todoCompleteAllCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "complete-all", Short: "Complete all todos", Args: commands.Words(0)}
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
@@ -125,7 +130,12 @@ func todoDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
@@ -205,7 +215,7 @@ func todoListCommand(app *commands.App, _ Code) *cobra.Command {
 	minPriorityFlag := commands.IntFlag(cmd, "min-priority", "")
 	hasTagFlag := commands.StringFlag(cmd, "has-tag", "")
 	paginationJSONFlag := commands.JSONFlag(cmd, "pagination-json", "the whole PaginationInput: JSON, @file or - for stdin")
-	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
+	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages; one page without it (default 10)")
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "start here (default 0)")
 	out := app.Output(cmd, commands.OutputSpec{

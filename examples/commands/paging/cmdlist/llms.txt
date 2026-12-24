@@ -1,38 +1,38 @@
 # shop
 
-> Products, orders and reports of the widgets shop.
+> Products, orders and reports of the widgets shop
 
-Sign-in, the server address and the app's own flags are described by `shop --help`.
+Sign-in, the server address and the app's own flags are described by `shop --help`; this page cannot know them.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 
 ## Runner flags
 
-Every command under Commands takes each flag below where its note says (no note: all of them), under the name shown, but the commands listed under it; each command's section names the scoped ones it takes. `shop describe` and the app's own commands take none of them, but a flag whose note says every command.
+Each command's section names the ones it takes.
 
 - `-o, --output`: output format
 - `--json`: compact JSON (-o json on one line)
 - `--jq`: jq expression over the answer
-- `--select`: GraphQL selection that replaces the default (commands whose answer has fields)
-- `--all`: follow every page (paged commands)
-- `--limit`: give the first N items, following the pages (paged commands)
-- `-y, --yes`: answer yes to confirmations (commands that confirm)
-- `--dry-run`: print the request, send nothing
-- `--no-headers`: tables without a header row (commands with tables)
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--no-headers`: tables without a header row
 
 ## Groups
 
-- `shop activity`: Commands for activity
-- `shop collection`: Commands for collection
-- `shop customer`: Commands for customer
-- `shop event`: Commands for event
-- `shop featured-product`: Commands for featured-product
-- `shop invoice`: Commands for invoice
-- `shop log`: Commands for log
-- `shop order`: Commands for order
-- `shop product`: Commands for product
-- `shop report`: Commands for report
-- `shop review`: Commands for review
+- `shop activity`: Commands for activity; alone it runs `shop activity list`
+- `shop collection`: Commands for collection; alone it runs `shop collection list`
+- `shop customer`: Commands for customer; alone it runs `shop customer list`
+- `shop event`: Commands for event; alone it runs `shop event list`
+- `shop featured-product`: Commands for featured-product; alone it runs `shop featured-product list`
+- `shop invoice`: Commands for invoice; alone it runs `shop invoice list`
+- `shop log`: Commands for log; alone it runs `shop log list`
+- `shop order`: Commands for order; alone it runs `shop order list`
+- `shop product`: Commands for product; alone it runs `shop product list`
+- `shop report`: Commands for report; alone it runs `shop report list`
+- `shop review`: Commands for review; alone it runs `shop review list`
 
 ## Commands
 
@@ -40,45 +40,51 @@ Every command under Commands takes each flag below where its note says (no note:
 
 Activity in cursor pages; this fake server repeats a cursor on page 2.
 
-- `--limit` int, page size and stop: API argument limit
-- `--after` string
+- `--after` string: start after this cursor
 
-Paged: --all follows every page, --limit N is the page size and gives the first N items.
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
 
 ### `shop collection list`
 
 Collections in Relay pages.
 
-- `--first` int
-- `--after` string
+- `--first` int: the page size
+- `--after` string: start after this cursor
 
-Paged: --all follows every page, --limit N gives the first N items, following the pages.
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
 
 ### `shop customer list`
 
 Customers in cursor pages.
 
-- `--limit` int, page size and stop: API argument limit
-- `--after` string
+- `--after` string: start after this cursor
 
-Paged: --all follows every page, --limit N is the page size and gives the first N items.
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
 
 ### `shop event list`
 
 Events in token pages.
 
-- `--max-results` int
-- `--next-token` string
+- `--max-results` int: the page size
+- `--next-token` string: start after this cursor
 
-Paged: --all follows every page, --limit N gives the first N items, following the pages.
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
 
 ### `shop featured-product list`
 
@@ -87,40 +93,46 @@ The three featured products: a Relay connection that is never long.
 - `--first` int
 - `--after` string
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`.
 
 ### `shop invoice list`
 
 Invoices in offset pages; this fake server fails one invoice on page 2.
 
-- `--limit` int, page size and stop: API argument limit
-- `--offset` int
+- `--offset` int: start here
 
-Paged: --all follows every page, --limit N is the page size and gives the first N items.
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
 
 ### `shop log list`
 
 Logs in numbered pages from 0 that say whether more follow.
 
-- `--page` int
-- `--per-page` int
+- `--page` int: start at this page
+- `--per-page` int: the page size
 
-Paged: --all follows every page, --limit N gives the first N items, following the pages.
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
 
 ### `shop order list`
 
 Orders in offset pages.
 
-- `--limit` int, page size and stop: API argument limit
-- `--offset` int
+- `--offset` int: start here
 
-Paged: --all follows every page, --limit N is the page size and gives the first N items.
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
 
 ### `shop product list`
 
@@ -129,55 +141,58 @@ Products in Relay pages (at most 250 a page).
 - `--first` int: Items a page, 250 at most.
 - `--after` string: Read after this cursor.
 
-Paged: --all follows every page, --limit N gives the first N items, following the pages.
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
 
 ### `shop report list`
 
 Reports in numbered pages from 1, with a page count.
 
-- `--page-no` int
-- `--page-size` int
+- `--page-no` int: start at this page
+- `--page-size` int: the page size
 
-Paged: --all follows every page, --limit N gives the first N items, following the pages.
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
 
 ### `shop review list`
 
 Reviews in cursor pages with their own names.
 
-- `--page-size` int
-- `--page-token` string
+- `--page-size` int: the page size
+- `--page-token` string: start after this cursor
 
-Paged: --all follows every page, --limit N gives the first N items, following the pages.
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
-Scoped runner flags here: `--select`, `--no-headers`.
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
 
 ### `shop api graphql`
 
 Send a GraphQL document; prints the data object
 
-Sends any document through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
 
-- `--file` (string): file holding the document, or - for stdin
-- `--query` (string): GraphQL document
-- `--var` (strings): variable NAME=VALUE, repeatable (text for a String or ID variable, else JSON when it parses, else text); not for a secret argument
-- `--var-stdin` (string): variable NAME whose value is read from stdin (a secret argument's)
-
-Scoped runner flags here: `--no-headers`.
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
 
 ## Output
 
-- Piped (or --json): compact JSON of the answer.
-- --output FORMAT: json, table, yaml.
-- --jq EXPR runs once over the answer (with --all or --limit, the list of the items), on a terminal and in a pipe alike, before the format prints its results; --select FIELDS replaces the selection.
-- A paged command prints the one page the server sent (in JSON and YAML, the page object); with --all or --limit N, the items: in a pipe, with or without --json, one JSON item per line (NDJSON); on a terminal, or with --jq, JSON is one array. A run reads at most 1000 items: when more follow, it ends with exit 11 (paging_capped) after printing them, so 1000 items mean at least 1000; --limit N above 1000 reads N.
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 1000 items; when more follow it is exit 11, paging_capped.
 
 ## Errors and exit codes
 
-An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one (exit 11 too), else a name below.
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
 
 - 0: ok
 - 1: api_error

@@ -92,6 +92,7 @@
       "output": {
         "formats": [
           "json",
+          "table",
           "yaml"
         ]
       },
@@ -140,6 +141,7 @@
       "output": {
         "formats": [
           "json",
+          "table",
           "yaml"
         ]
       },
@@ -174,6 +176,7 @@
       "output": {
         "formats": [
           "json",
+          "table",
           "yaml"
         ]
       },
@@ -222,6 +225,7 @@
       "output": {
         "formats": [
           "json",
+          "table",
           "yaml"
         ]
       },
@@ -280,13 +284,7 @@
           "table",
           "yaml"
         ],
-        "terminal": "table",
-        "columns": [
-          {
-            "title": "TYPENAME",
-            "path": ".__typename"
-          }
-        ]
+        "terminal": "table"
       },
       "returns": "[SearchResult!]!"
     },
@@ -319,6 +317,7 @@
       "output": {
         "formats": [
           "json",
+          "table",
           "yaml"
         ]
       },
@@ -376,6 +375,7 @@
       "output": {
         "formats": [
           "json",
+          "table",
           "yaml"
         ]
       },
@@ -418,6 +418,7 @@
       "output": {
         "formats": [
           "json",
+          "table",
           "yaml"
         ]
       },
@@ -581,6 +582,7 @@
       "output": {
         "formats": [
           "json",
+          "table",
           "yaml"
         ]
       },
@@ -692,11 +694,11 @@
           "arg": "filter.done",
           "type": "Boolean",
           "kind": "bool",
+          "falseForm": "--open=false",
           "sends": {
             "true": false,
             "false": true
           },
-          "falseForm": "--open=false",
           "doc": "only todos not done. sends the opposite of filter.done"
         },
         {

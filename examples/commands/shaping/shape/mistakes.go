@@ -22,7 +22,7 @@ const (
 	MistakeNameClash Mistake = "name-clash"
 	// MistakeNoHelp adds a custom command whose flag has no help.
 	MistakeNoHelp Mistake = "no-help"
-	// MistakeBadNoFlag names a translation flag that does not exist.
+	// MistakeBadNoFlag names a runner flag that does not exist.
 	MistakeBadNoFlag Mistake = "bad-noflag"
 	// MistakeFlagClash gives an argument a flag another one has.
 	MistakeFlagClash Mistake = "flag-clash"
@@ -64,10 +64,10 @@ func nameClash(m *commandgen.Model) error {
 	return m.Rename("widgetCount", "widget ls")
 }
 
-// flagClash names the height flag like the width's.
+// flagClash gives the height the flag of the widget's name.
 func flagClash(m *commandgen.Model) error {
 	return m.Edit("createWidget", func(c *commandspec.Command) error {
-		c.Arg("input.size.height").Flag = "width"
+		c.Arg("input.size.height").Flag = "name"
 		return nil
 	})
 }
@@ -76,8 +76,7 @@ func flagClash(m *commandgen.Model) error {
 // ds:def id=shaping-importwithouthelp-76zytfjp
 func importWithoutHelp(m *commandgen.Model) error {
 	m.Add(&commandspec.Command{
-		Name: "widget import", Kind: commandspec.KindCustom,
-		Summary: "Create widgets from a CSV file",
+		Name: "widget import", Summary: "Create widgets from a CSV file",
 		Custom: &commandspec.CustomSpec{Mode: commandspec.ModeAdd, Flags: map[string]*commandspec.CustomFlag{
 			"file": {Type: commandspec.CustomFlagString},
 		}},

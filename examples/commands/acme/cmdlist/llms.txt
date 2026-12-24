@@ -33,7 +33,7 @@ Run the echo query
 
 - `--message-stdin` string, required, read from stdin, a terminal asks for it: (required) the message, read from stdin
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
@@ -46,7 +46,7 @@ Defaults: message "fail called", code "MOCK_FAILURE".
 - `--message` string
 - `--code` string
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
@@ -54,7 +54,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Run the ping query
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
@@ -66,7 +66,7 @@ auth header a client sent.
 
 - `NAME` or `--name` string: (required: the word NAME or this flag)
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
@@ -84,7 +84,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 Run the server info query
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
@@ -95,7 +95,7 @@ Run the sum query
 - `A` or `--a` int: (required: the word A or this flag)
 - `B` or `--b` int: (required: the word B or this flag)
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
@@ -105,7 +105,7 @@ Complete all todos
 
 Asks before it runs; pass --yes without a terminal (else exit 10).
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 
@@ -131,7 +131,7 @@ Delete a todo
 
 Asks before it runs; pass --yes without a terminal (else exit 10).
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 

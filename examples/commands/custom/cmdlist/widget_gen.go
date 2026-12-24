@@ -38,7 +38,12 @@ func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
@@ -129,7 +134,12 @@ func widgetExportCommand(app *commands.App, code Code) *cobra.Command {
 	outputFlag := commands.StringFlag(cmd, "output", "(required)")
 	app.Rename(cmd, commands.FlagOutput, "cli-output,o") // --output is the API's argument
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
@@ -434,7 +444,12 @@ func widgetSetKeyCommand(app *commands.App, code Code) *cobra.Command {
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	keyFlag := commands.SecretFlag(cmd, "key", "(required)")
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {

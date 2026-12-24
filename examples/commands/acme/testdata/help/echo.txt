@@ -9,7 +9,7 @@ Flags:
       --jq string       jq expression over the answer
       --json            compact JSON (-o json on one line)
       --message-stdin   (required) the message, read from stdin (secret: read from stdin)
-  -o, --output string   output format: json, yaml
+  -o, --output string   output format: json, table, yaml
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)

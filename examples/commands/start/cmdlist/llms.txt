@@ -35,7 +35,7 @@ auth header a client sent.
 
 - `NAME` or `--name` string: (required: the word NAME or this flag)
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
@@ -61,7 +61,7 @@ Delete a todo
 
 Asks before it runs; pass --yes without a terminal (else exit 10).
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 

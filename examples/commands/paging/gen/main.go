@@ -1,4 +1,4 @@
-// Command gen writes the shop's command list (package cmdlist) from
+// Command gen writes the shop's commands (package cmdlist) from
 // schema.graphql. Run it from examples/commands/paging with `go run ./gen`
 // (task examples:commands:paging:generate) after changing this file or the
 // schema; it prints the summary, so a list left unpaged shows at once.
@@ -38,15 +38,14 @@ func config(root string) commandgen.Config {
 	}
 }
 
-// options are the shop's hooks, one per step of the guide, in order.
+// options are the shop's hooks.
 func options() []commandgen.Option {
 	return []commandgen.Option{
 		commandgen.Hook(app),
 		commandgen.Hook(pageRelay),
-		commandgen.Hook(pageByStyle),
-		commandgen.Hook(pageByNumber),
-		commandgen.Hook(pageOwnNames),
-		commandgen.Hook(pageFaulty),
+		commandgen.Hook(pageCursors),
+		commandgen.Hook(pageOffsets),
+		commandgen.Hook(pageNumbers),
 	}
 }
 
@@ -64,78 +63,61 @@ func app(m *commandgen.Model) error {
 	)
 }
 
-// pageRelay pages every query whose answer has the whole Relay shape, caps
-// products at the 250 a page the server allows, and turns paging off again
-// for featured products, a connection that never holds more than three.
+// pageRelay pages two connections. products takes 250 a page at most.
+// featuredProducts, a connection that is never long, stays unpaged.
 // ds:def id=paging-relay-qmt853xf
 func pageRelay(m *commandgen.Model) error {
-	for _, c := range m.Commands {
-		if op := m.Operation(c); op != nil && op.Paging == commandspec.PagingRelay {
-			if err := m.Page(c, commandspec.PagingSpec{Style: commandspec.PagingRelay}); err != nil {
-				return err
-			}
-		}
-	}
 	return errors.Join(
-		m.Page(m.Field("products"), commandspec.PagingSpec{Style: commandspec.PagingRelay, Max: 250}),
-		// A zero PagingSpec turns paging off: one request, as the server answers.
-		m.Page(m.Field("featuredProducts"), commandspec.PagingSpec{}),
+		m.Page(m.Field("products"), commandspec.PagingSpec{
+			Style: commandspec.PagingRelay, Limit: "first", Cursor: "after", Items: "nodes", Max: 250,
+		}),
+		m.Page(m.Field("collections"), commandspec.PagingSpec{
+			Style: commandspec.PagingRelay, Limit: "first", Cursor: "after", Items: "nodes",
+		}),
 	)
 }
 
-// pageByStyle pages cursor and offset APIs by the style alone: the parts
-// are found by the style's default names (limit, after, nextCursor;
-// limit, offset).
-// ds:def id=paging-style-nes99xmm
-func pageByStyle(m *commandgen.Model) error {
+// pageCursors pages the APIs that answer the next cursor, whatever they call
+// it. The fake server repeats a cursor of activity.
+// ds:def id=paging-names-8t7365ns
+func pageCursors(m *commandgen.Model) error {
 	return errors.Join(
-		m.Page(m.Field("customers"), commandspec.PagingSpec{Style: commandspec.PagingCursor}),
-		m.Page(m.Field("orders"), commandspec.PagingSpec{Style: commandspec.PagingOffset}),
+		m.Page(m.Field("customers"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "limit", Cursor: "after", Next: "nextCursor", Items: "customers",
+		}),
+		m.Page(m.Field("events"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken", Next: "nextToken", Items: "items",
+		}),
+		m.Page(m.Field("reviews"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "pageSize", Cursor: "pageToken", Next: "nextPageToken", Items: "reviews",
+		}),
+		m.Page(m.Field("activity"), commandspec.PagingSpec{
+			Style: commandspec.PagingCursor, Limit: "limit", Cursor: "after", Next: "nextCursor", Items: "items", Max: 10,
+		}),
 	)
 }
 
-// pageByNumber pages two page-number APIs. The page style is never
-// recognised from the schema, so every part is named: the page argument,
-// the size argument, where the answer says the pages end, and the items.
-// Reports count pages from 1 (the default), logs from 0.
+// pageOffsets pages the APIs that take an offset. Their answer is the list
+// itself, so there are no Items to name. The fake server fails one record of
+// the second page of invoices.
+// ds:def id=paging-offset-nes99xmm
+func pageOffsets(m *commandgen.Model) error {
+	return errors.Join(
+		m.Page(m.Field("orders"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset"}),
+		m.Page(m.Field("invoices"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Limit: "limit", Offset: "offset", Max: 10}),
+	)
+}
+
+// pageNumbers pages the APIs that number their pages: reports from 1 (the
+// default), logs from 0.
 // ds:def id=paging-number-23w6ue98
-func pageByNumber(m *commandgen.Model) error {
+func pageNumbers(m *commandgen.Model) error {
 	return errors.Join(
 		m.Page(m.Field("reports"), commandspec.PagingSpec{
-			Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize",
-			TotalPages: ".totalPages", Items: ".rows",
+			Style: commandspec.PagingPage, Page: "pageNo", Limit: "pageSize", TotalPages: "totalPages", Items: "rows",
 		}),
 		m.Page(m.Field("logs"), commandspec.PagingSpec{
-			Style: commandspec.PagingPage, Page: "page", Limit: "perPage",
-			HasNext: ".hasMore", Items: ".entries", Start: commandspec.Ptr(0),
+			Style: commandspec.PagingPage, Page: "page", Limit: "perPage", HasNext: "hasMore", Items: "entries", Start: commandspec.Ptr(0),
 		}),
-	)
-}
-
-// pageOwnNames pages two APIs whose names no style knows. Events name
-// every part in the spec; for reviews the hook teaches the cursor style
-// the API's names first, so the style alone finds them.
-// ds:def id=paging-names-8t7365ns
-func pageOwnNames(m *commandgen.Model) error {
-	m.Paging.Cursor.Limit = append(m.Paging.Cursor.Limit, "pageSize")
-	m.Paging.Cursor.Cursor = append(m.Paging.Cursor.Cursor, "pageToken")
-	m.Paging.Cursor.Next = append(m.Paging.Cursor.Next, "nextPageToken")
-	return errors.Join(
-		m.Page(m.Field("events"), commandspec.PagingSpec{
-			Style: commandspec.PagingCursor, Limit: "maxResults", Cursor: "nextToken",
-			Next: ".nextToken", Items: ".items",
-		}),
-		m.Page(m.Field("reviews"), commandspec.PagingSpec{Style: commandspec.PagingCursor}),
-	)
-}
-
-// pageFaulty pages the two queries the fake server answers badly, for the
-// safety section: activity repeats a cursor, invoices fail one record on
-// page 2. Max keeps their pages at 10, so a run reads several.
-// ds:def id=paging-faulty-w782wwug
-func pageFaulty(m *commandgen.Model) error {
-	return errors.Join(
-		m.Page(m.Field("activity"), commandspec.PagingSpec{Style: commandspec.PagingCursor, Max: 10}),
-		m.Page(m.Field("invoices"), commandspec.PagingSpec{Style: commandspec.PagingOffset, Max: 10}),
 	)
 }

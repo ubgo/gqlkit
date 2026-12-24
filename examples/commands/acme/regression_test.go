@@ -118,7 +118,7 @@ var everyCommand = []commandRun{
 	{name: "todo get", args: []string{"todo", "get", "1"}},
 	{name: "todo list", args: []string{"todo", "list", "--open", "--limit", "5"}},
 	{name: "todo page", args: []string{"todo", "page", "--text-contains", "o"}},
-	{name: "todo stats", args: []string{"todo", "stats", "--by-user"}},
+	{name: "todo stats", args: []string{"todo", "stats"}},
 	{name: "todo update", args: []string{"todo", "update", "1", "--done", "--text-file", "-"}, stdin: "Tried\n"},
 	{name: "user get", args: []string{"user", "get", "1"}},
 	{name: "user list", args: []string{"user", "list"}},
@@ -219,7 +219,7 @@ func TestExitCodes(t *testing.T) {
 		{"schema mismatch", []string{"api", "graphql", "--query", "query { nope }"}, commandspec.ExitSchemaMismatch, "GRAPHQL_VALIDATION_FAILED"},
 		{"confirmation required", []string{"todo", "delete", "1"}, commandspec.ExitConfirmationRequired, "confirmation_required"},
 		{"partial", []string{"api", "graphql", "--query", "query { ping fail }"}, commandspec.ExitPartial, "MOCK_FAILURE"},
-		{"output failed", []string{"todo", "list", "-o", "table", "--jq", "[.[0], 1]"}, commandspec.ExitOutputFailed, "output_failed"},
+		{"output failed", []string{"todo", "stats", "--by-user", "-o", "table"}, commandspec.ExitOutputFailed, "output_failed"},
 		{"raw failure is not partial", []string{"api", "graphql", "--query", "query { fail }"}, commandspec.ExitAPIError, "MOCK_FAILURE"},
 	}
 	documented := map[int]bool{}

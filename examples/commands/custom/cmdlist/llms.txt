@@ -51,7 +51,7 @@ Delete a widget.
 
 Asks before it runs; pass --yes without a terminal (else exit 10).
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--jq`, `--yes`, `--dry-run`.
 
@@ -78,7 +78,7 @@ A widget's data in a file format (csv or json).
 - `ID` or `--id` string: (required: the word ID or this flag)
 - `--output` string, required: (required)
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--cli-output`, `--jq`, `--yes`, `--dry-run`.
 
@@ -150,7 +150,7 @@ Set the key a widget signs its reports with.
 - `ID` or `--id` string: (required: the word ID or this flag)
 - `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
 
-Formats: json, yaml.
+Formats: json, table, yaml.
 
 Runner flags: `--output`, `--jq`, `--yes`, `--dry-run`.
 

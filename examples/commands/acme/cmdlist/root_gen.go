@@ -19,7 +19,12 @@ func echoCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "echo", Short: "Run the echo query", Args: commands.Words(0)}
 	messageFlag := commands.SecretFlag(cmd, "message", "(required) the message, read from stdin")
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
@@ -53,7 +58,12 @@ func failCommand(app *commands.App, _ Code) *cobra.Command {
 	messageFlag := commands.StringFlag(cmd, "message", "")
 	codeFlag := commands.StringFlag(cmd, "code", "")
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
@@ -80,7 +90,12 @@ var PingOp = &commands.Operation[PingVars, string]{
 func pingCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "ping", Short: "Run the ping query", Args: commands.Words(0)}
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
@@ -105,7 +120,12 @@ func requestHeaderCommand(app *commands.App, _ Code) *cobra.Command {
 	}
 	nameFlag := commands.StringFlag(cmd, "name", "(required: the word NAME or this flag)")
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
@@ -138,9 +158,7 @@ func searchCommand(app *commands.App, _ Code) *cobra.Command {
 		Select: true,
 		Formats: []commands.Format{
 			commands.JSON,
-			commands.Table(
-				commands.Col("TYPENAME", ".__typename"),
-			),
+			commands.Table(),
 			commands.YAML,
 		},
 		Terminal: "table",
@@ -171,7 +189,12 @@ var ServerInfoOp = &commands.Operation[ServerInfoVars, json.RawMessage]{
 func serverInfoCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "server-info", Short: "Run the server info query", Args: commands.Words(0)}
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
@@ -193,7 +216,12 @@ func sumCommand(app *commands.App, _ Code) *cobra.Command {
 	aFlag := commands.IntFlag(cmd, "a", "(required: the word A or this flag)")
 	bFlag := commands.IntFlag(cmd, "b", "(required: the word B or this flag)")
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {

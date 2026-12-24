@@ -21,7 +21,12 @@ func requestHeaderCommand(app *commands.App, _ Code) *cobra.Command {
 	}
 	nameFlag := commands.StringFlag(cmd, "name", "(required: the word NAME or this flag)")
 	out := app.Output(cmd, commands.OutputSpec{
-		Formats: []commands.Format{commands.JSON, commands.YAML},
+		Formats: []commands.Format{
+			commands.JSON,
+			commands.Table(),
+			commands.YAML,
+		},
+		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
