@@ -382,7 +382,7 @@ func (g *generator) pagedArgs(cmd *commandspec.Command) error {
 	// flag. The argument's own --limit is still there: the runner's goes
 	// beside it (Mounted under the clash name, or Refused).
 	limitOn := false
-	for _, f := range commandspec.MountFlags(commandspec.MountInput{List: g.list, Command: cmd, Flags: g.cfg.Flags, ClashPrefix: g.cfg.ClashPrefix}).Flags {
+	for _, f := range commandspec.MountFlags(g.mountInput(cmd)).Flags {
 		if f.Key == commandspec.FlagLimit {
 			limitOn = f.Mounted || f.Refused
 		}

@@ -136,6 +136,7 @@ func (g *generator) finish() error {
 		g.yieldFlags(c)
 		g.noteFlags(c)
 	}
+	g.noteValueFlags()
 	g.fillInputs()
 	if err := commandspec.ValidateList(l); err != nil {
 		return err

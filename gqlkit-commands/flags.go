@@ -190,6 +190,10 @@ func (inv *invocation) valueFlags(fs *pflag.FlagSet, c *commandspec.Command) {
 			fs.StringArrayP(*v.Flag, v.Short, nil, doc)
 			continue
 		}
+		if t := commandspec.ValueTakes(inv.list, c, name); t != nil && isNumber(t) {
+			fs.VarP(&typedText{kind: t.Kind}, *v.Flag, v.Short, doc)
+			continue
+		}
 		fs.StringP(*v.Flag, v.Short, "", doc)
 	}
 }
@@ -247,7 +251,7 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command, group
 			fs.Lookup(a.Flag).NoOptDefVal = "true"
 		case a.List:
 			fs.StringArrayP(a.Flag, a.Short, nil, doc)
-		case a.Kind == commandspec.ArgInt || a.Kind == commandspec.ArgFloat:
+		case isNumber(a):
 			// The text is parsed later with the other values; the type
 			// only names the flag's kind in help ("--limit int").
 			fs.VarP(&typedText{kind: a.Kind}, a.Flag, a.Short, doc)
@@ -261,6 +265,12 @@ func (inv *invocation) argFlags(fs *pflag.FlagSet, c *commandspec.Command, group
 			}
 		}
 	}
+}
+
+// isNumber reports whether an argument's flag takes a number, which its type
+// in help says.
+func isNumber(a *commandspec.Arg) bool {
+	return a.Kind == commandspec.ArgInt || a.Kind == commandspec.ArgFloat
 }
 
 // argHelp is an argument's description with its notes after it.

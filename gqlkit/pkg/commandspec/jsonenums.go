@@ -35,8 +35,8 @@ func JSONEnumNotes(l *List, c *Command) map[*Arg][]string {
 	notes := map[*Arg][]string{}
 	named := map[string]string{} // enum type: where its values are named
 	for _, a := range c.Args {
-		if len(a.Choices) > 0 && a.Flag != "" && !a.HiddenFlag && !a.Switch() && named[NamedType(a.Type)] == "" && sameEnum(l, a) {
-			named[NamedType(a.Type)] = "--" + a.Flag
+		if flag := l.ShownFlag(c, a); len(a.Choices) > 0 && flag != "" && (a.Flag == "" || !a.Switch()) && named[NamedType(a.Type)] == "" && sameEnum(l, a) {
+			named[NamedType(a.Type)] = "--" + flag
 		}
 	}
 	// A word without a flag has no line in help: it is not what the others
@@ -44,7 +44,8 @@ func JSONEnumNotes(l *List, c *Command) map[*Arg][]string {
 	args := slices.Clone(c.Args)
 	slices.SortStableFunc(args, func(x, y *Arg) int { return boolInt(x.Flag == "") - boolInt(y.Flag == "") })
 	for _, a := range args {
-		if a.Flag == "" && a.Positional == 0 || l.Inputs[NamedType(a.Type)] == nil {
+		flag := l.ShownFlag(c, a)
+		if a.Flag == "" && a.Positional == 0 && flag == "" || l.Inputs[NamedType(a.Type)] == nil {
 			continue
 		}
 		enums := jsonEnums(l, c, a)
@@ -56,11 +57,8 @@ func JSONEnumNotes(l *List, c *Command) map[*Arg][]string {
 			values := ChoicesNote(e.choices)
 			if at := named[e.name]; at != "" {
 				values = "as " + at
-			} else if a.Flag != "" && !a.HiddenFlag {
-				named[e.name] = "--" + a.Flag
-				if a.Secret {
-					named[e.name] += "-stdin"
-				}
+			} else if flag != "" {
+				named[e.name] = "--" + flag
 			}
 			at := strings.Join(e.places, ", ")
 			if more := e.count - len(e.places); more > 0 {

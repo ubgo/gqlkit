@@ -46,7 +46,7 @@ func flagOwner(in MountInput, name string, appHas func(name string) bool) string
 		return "a flag of the app"
 	}
 	if slices.ContainsFunc(MountFlags(in).Mounted(), func(f MountedFlag) bool { return f.Name == name }) {
-		return "the runner's flag"
+		return runnersFlag
 	}
 	return ""
 }

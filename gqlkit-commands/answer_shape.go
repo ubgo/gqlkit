@@ -323,7 +323,7 @@ func checkType(typ string, leaf bool, v any) *misshape {
 		return eachItem(list, func(x any) *misshape { return checkType(strings.TrimSuffix(typ[1:], "]"), leaf, x) })
 	case !leaf && isList:
 		return &misshape{got: "a list", want: "an object"}
-	case leaf && varKinds[typ] != "":
+	case leaf && commandspec.ScalarKind(typ) != "":
 		if _, object := v.(*output.Object); object || isList {
 			return &misshape{got: valueKind(v), want: "a plain value"}
 		}

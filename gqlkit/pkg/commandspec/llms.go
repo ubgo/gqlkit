@@ -58,7 +58,7 @@ func LlmsWith(l *List, o LlmsOptions) string {
 	if o.ClashPrefix == "" {
 		o.ClashPrefix = ClashPrefix
 	}
-	p := &llmsPage{l: l, o: o}
+	p := &llmsPage{l: l, o: o, shared: l.sharedWords()}
 	p.intro()
 	p.flags()
 	p.values()
@@ -82,6 +82,9 @@ type llmsPage struct {
 	l *List
 	o LlmsOptions
 	b strings.Builder
+	// shared is what each value's flag takes where it takes the same on every
+	// command (sharedWords).
+	shared map[string]string
 }
 
 func (p *llmsPage) w(format string, args ...any) { fmt.Fprintf(&p.b, format, args...) }
@@ -165,9 +168,13 @@ func (p *llmsPage) values() {
 	if len(p.l.Values) == 0 {
 		return
 	}
-	p.w("## Values\n\nShared settings, filled from (first wins): flag, the app's own settings, default, lookup.\n\n")
+	p.w("## Values\n\nShared settings, filled from (first wins): flag, the app's own settings, default, lookup. What a flag takes, where it is more than plain text, is said here, or by a command where that differs.\n\n")
 	for _, n := range slices.Sorted(maps.Keys(p.l.Values)) {
-		p.w("- `%s`%s%s\n", n, docSuffix(lineText(p.l.Values[n].Doc)), valueSources(p.l.Values[n]))
+		takes := ""
+		if p.shared[n] != "" {
+			takes = "; takes " + p.shared[n]
+		}
+		p.w("- `%s`%s%s%s\n", n, docSuffix(lineText(p.l.Values[n].Doc)), valueSources(p.l.Values[n]), takes)
 	}
 	p.w("\n")
 }
@@ -250,7 +257,16 @@ func (p *llmsPage) commandFlags(c *Command, m FlagMount) []string {
 	for _, v := range c.Values {
 		if val := p.l.Values[v]; val != nil && OrDefault(val.Flag, "") != "" {
 			notes := []string{"value " + v}
-			out = append(out, fmt.Sprintf("`--%s` %s", *val.Flag, strings.Join(append(notes, ValueNotes(p.l, c, v)...), ", ")))
+			if words := valueWords(p.l, c, v); words != p.shared[v] {
+				notes = appendNotes(notes, words)
+			}
+			notes = append(notes, leftOutNotes(p.l, c, val, v)...)
+			for _, a := range c.FilledBy(v) {
+				if a.Flag == "" && a.Positional == 0 {
+					notes = append(notes, enums[a]...)
+				}
+			}
+			out = append(out, fmt.Sprintf("`--%s` %s", *val.Flag, strings.Join(notes, ", ")))
 		}
 	}
 	return out
@@ -264,7 +280,7 @@ func (p *llmsPage) renamedFlags(m FlagMount) {
 		if !f.OwnName {
 			continue
 		}
-		line := fmt.Sprintf("`--%s` is the API's argument", f.AppName)
+		line := fmt.Sprintf("`--%s` is %s", f.AppName, ownerWords(f.NameOwner))
 		if f.Mounted {
 			line += fmt.Sprintf("; the runner's is `--%s`%s here", f.Name, shortSuffix(f.Short))
 		}
@@ -556,13 +572,8 @@ func argDoc(l *List, c *Command, a *Arg, enums []string) string {
 	default:
 		s = "`--" + a.Flag + "`" + shortSuffix(a.Short)
 	}
-	kind := a.FlagKind()
-	if a.List && !a.Switch() {
-		kind = "list of " + kind
-	}
 	notes := CommandArgNotes(l, c, a)
-	if !a.Secret && (a.List || kind != ArgObject && kind != ArgJSON) {
-		// The note on JSON, or on a secret's stdin, says that kind already.
+	if kind := kindWord(a); kind != "" && !a.Secret { // a secret's note on stdin says it
 		notes = append([]string{kind}, notes...)
 	}
 	if a.Secret {
