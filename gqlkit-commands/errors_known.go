@@ -181,6 +181,5 @@ func (inv *invocation) secretAnswerKeys() map[string]bool {
 	if inv.list == nil {
 		return nil
 	}
-	keys, _ := inv.secretKeys(inv.list.Secrets.Fields)
-	return keys
+	return inv.secretKeys(inv.list.Secrets.Fields).Keys
 }

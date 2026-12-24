@@ -85,12 +85,12 @@ func (inv *invocation) gatherAll(g *gathered, c *commandspec.Command, args []*co
 	return g.later, nil
 }
 
-// turnOf is the turn argument a, which nobody gave, has to wait for; now is
-// the turn being taken: from turnApp on the app may be asked.
-func (sc *valueScope) turnOf(a *commandspec.Arg, now turn) (turn, error) {
+// turnOf is the turn argument a, which nobody gave, has to wait for:
+// from turnApp on the app may be asked.
+func (sc *valueScope) turnOf(g *gathered, a *commandspec.Arg) (turn, error) {
 	switch {
 	case a.Source == nil:
-		if a.Secret && commandspec.AlwaysNeeded(sc.list, a) {
+		if a.Secret && commandspec.AlwaysNeeded(g.facts, a) {
 			return turnPrompt, nil
 		}
 		return turnGiven, nil
@@ -102,7 +102,7 @@ func (sc *valueScope) turnOf(a *commandspec.Arg, now turn) (turn, error) {
 	switch {
 	case v == nil || sc.valueAtHand(name, v):
 		return turnGiven, nil
-	case sc.app.opts.Value != nil && now < turnApp:
+	case sc.app.opts.Value != nil && g.turn < turnApp:
 		return turnApp, nil
 	case v.Fallback == nil:
 		return turnGiven, nil // nothing to look up: set, or missing

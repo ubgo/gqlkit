@@ -44,6 +44,11 @@ type rowShape struct {
 	// gql is the GraphQL type of the printed value as the schema writes it
 	// ("[Todo!]!"), "" where nothing says: it may be null then.
 	gql string
+	// outputs are List.Outputs: the GraphQL types of the fields, by the
+	// object type and the field's own name; on is the type of the object
+	// whose selection set is, "" where nothing says.
+	outputs map[string]map[string]string
+	on      string
 	// made is a row that jq makes of the value (at), where the document's
 	// own fields do not say what it is.
 	made *jqshape.Value
@@ -88,14 +93,13 @@ func answerShape(l *commandspec.List, c *commandspec.Command, doc string) rowSha
 	}
 	sh.path, sh.wrapped = "", c.Custom != nil
 	if doc == c.Document && !sh.wrapped {
-		if sh.types = answerTypesOf(c.Answer); sh.types != nil {
-			sh.types.outputs = l.Outputs
-		}
+		sh.types = answerTypesOf(c.Answer)
 	}
 	if sh.gql = c.Returns; foundNothing(c) {
 		sh.gql += "!" // a null one ends the run with exit 5, unread
 	}
 	sh.typ = bareType(c.Returns)
+	sh.on, sh.outputs = sh.typ, l.Outputs
 	depth := strings.Count(c.Returns, "[")
 	sh.list, sh.nested = depth > 0 || c.List && c.Paging == nil, depth > 1
 	if !sh.known {
@@ -165,11 +169,13 @@ func (s rowShape) at(path string) (sh rowShape, missing bool) {
 	if s.held {
 		return s.heldAt(path, strings.Split(list[1:], "."), each)
 	}
-	set, gql := s.set, s.gql
+	set, gql, on := s.set, s.gql, s.on
 	for _, n := range strings.Split((list + each)[1:], ".") {
 		if s.types != nil {
 			gql, _ = s.fieldType(set, bareType(gql), n)
 		}
+		typ, _ := s.fieldType(set, on, n)
+		on = bareType(typ)
 		next, ok := s.child(set, n)
 		switch {
 		case !ok:
@@ -181,7 +187,7 @@ func (s rowShape) at(path string) (sh rowShape, missing bool) {
 		}
 		set = next
 	}
-	out := rowShape{known: true, set: set, frags: s.frags, types: s.types, wrapped: s.wrapped, path: strings.TrimPrefix(s.path+list+each, "."), gql: gql}
+	out := rowShape{known: true, set: set, frags: s.frags, types: s.types, wrapped: s.wrapped, path: strings.TrimPrefix(s.path+list+each, "."), gql: gql, outputs: s.outputs, on: on}
 	out.fields, out.known = out.read(set)
 	return out, false
 }
@@ -220,13 +226,41 @@ func fieldsPath(path string, bare bool) string {
 	return ""
 }
 
-func hasPlain(s rowShape) bool {
-	for _, plain := range s.fields {
-		if plain {
-			return true
-		}
+// columns are the fields the document asks of each row, for the columns of a
+// table (output.Options.Fields); nil where it does not say them.
+func (s rowShape) columns() []output.Field {
+	if !s.known || s.held || s.nested || s.fields == nil {
+		return nil
 	}
-	return false
+	var out []output.Field
+	eachOn(s.on, s.set, s.frags, func(f *ast.Field, on string, when asked) {
+		if when == askedNever {
+			return
+		}
+		kind, typ := output.FieldLeaf, s.outputs[on][f.Name]
+		switch {
+		case f.Name == "__typename" || typ != "" && rowType(typ) == "" && len(f.SelectionSet) == 0:
+			kind = output.FieldPlain
+		case typ != "" || len(f.SelectionSet) > 0:
+			kind = output.FieldNested
+		}
+		always := when == askedAlways && on == s.on
+		if i := slices.IndexFunc(out, func(x output.Field) bool { return x.Key == responseKey(f) }); i >= 0 {
+			// Asked twice, or of two types: GraphQL has one shape under a name.
+			if out[i].Kind == output.FieldLeaf {
+				out[i].Kind = kind
+			}
+			out[i].Always = out[i].Always || always
+			return
+		}
+		out = append(out, output.Field{Key: responseKey(f), Kind: kind, Always: always})
+	})
+	return out
+}
+
+// hasColumn reports whether a table of the rows may have a column.
+func (s rowShape) hasColumn() bool {
+	return slices.ContainsFunc(s.columns(), func(f output.Field) bool { return f.Kind != output.FieldNested })
 }
 
 // valueShape is the shape of a value in hand (an answer, a custom

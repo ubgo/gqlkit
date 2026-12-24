@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/errmap"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/output"
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
 
@@ -52,7 +53,8 @@ type Request struct {
 	Sensitive bool
 }
 
-// Response is the server's answer.
+// Response is the server's answer. The runner reads it and works on a copy:
+// a sender may give one it keeps again, to several runs at once.
 type Response struct {
 	Data       json.RawMessage `json:"data,omitempty"`
 	Errors     []GraphQLError  `json:"errors,omitempty"`
@@ -62,6 +64,31 @@ type Response struct {
 	Status int `json:"-"`
 	// RequestID is shown in error lines when the sender has one.
 	RequestID string `json:"-"`
+}
+
+// copy is the response as the runner's own, to change and to hand to hooks:
+// the app may keep the one its sender gave.
+func (r *Response) copy() *Response {
+	own := *r
+	own.Data = bytes.Clone(r.Data)
+	own.Extensions = copyMap(r.Extensions)
+	own.Errors = slices.Clone(r.Errors)
+	for i := range own.Errors {
+		e := &own.Errors[i]
+		e.Extensions, e.Fields = copyMap(e.Extensions), copyMap(e.Fields)
+		if e.Path != nil {
+			e.Path = output.Clone(e.Path).([]any)
+		}
+	}
+	return &own
+}
+
+// copyMap is copyVars that leaves nil nil.
+func copyMap(m map[string]any) map[string]any {
+	if m == nil {
+		return nil
+	}
+	return copyVars(m)
 }
 
 // call is one GraphQL request with what the runner needs about it.
@@ -143,6 +170,7 @@ func (inv *invocation) send(c *call) (*answer, error) {
 	if resp == nil {
 		return nil, failure(commandspec.CodeAPIError, commandspec.ExitAPIError, "the sender returned no answer")
 	}
+	resp = resp.copy()
 	got := resp.Data
 	if len(inv.hooksFor(inv.list.Hooks.After, c.command)) > 0 {
 		got = bytes.Clone(got) // a hook may write into it

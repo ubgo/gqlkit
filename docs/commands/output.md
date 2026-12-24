@@ -107,7 +107,7 @@ $ acme-env variable get API_URL --project widgets -o yaml
 {"code":"usage","message":"unknown output format; use one of json, keys, markdown, report, table","exit":2}
 ```
 
-With `Unwrap` off, only JSON and YAML have the name; masks, `--all`, `--jq` and columns work on the value.
+With `Unwrap` off, only JSON and YAML name it; masks, `--all`, `--jq` and columns work on the value.
 
 ## Step 3 — Choose table columns
 
@@ -160,7 +160,7 @@ SIGNING_KEY   ••••••                   true    production
 feature.beta  on                       false   staging
 ```
 
-`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so the runner's own tables show the first three plain fields; a hook's columns are never cut; where the request lacks their field a default table gives way to JSON. A single object is one row (a handler's or `--jq` object of objects: a row per key); `--no-headers` drops the title row. A plain value (a scalar, a list of strings) prints one per line, untitled (no `--no-headers`). Columns align by terminal width (CJK, emoji). Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
+`acme-env` sets `m.Output.Table.MaxColumns = 3` in its `formats` hook ([Step 5](#step-5--add-formats-every-command-can-use)), so the runner's own tables show the first three plain fields; a hook's columns are never cut; where the request lacks their field a default table gives way to JSON. A single object is one row (a handler's or `--jq` object of objects: a row per key); `--no-headers` drops the title row, which an empty list prints too, but under `--jq`. A plain value (a scalar, a list of strings) prints one per line, untitled (no `--no-headers`). Columns align by terminal width (CJK, emoji). Times print as ages (`Output.Table.Time`: `TimeRelative`, the default, `TimeLocal` or `TimeRFC3339`):
 
 ```console
 $ acme-env variable get DB_PASSWORD --project widgets -o table
@@ -179,7 +179,7 @@ t2  ci      40d ago
 
 ## Step 4 — Choose the fields a command prints
 
-A command asks for its item type's scalar fields and, two levels deep, those of the objects it holds, no type twice on the way down (a chain's `next`). `Model.Select(c, "...")` sets that selection (`""` restores it), and the table's default columns with it; `--select` replaces it for one run, and a table then shows its top-level scalar fields; given empty it is exit 2. `acme-env` keeps the token out of `token list`:
+A command asks for its item type's scalar fields and, two levels deep, those of the objects it holds, no type twice on the way down (a chain's `next`). `Model.Select(c, "...")` sets that selection (`""` restores it), and the table's default columns with it; `--select` replaces it for one run; empty is exit 2. `acme-env` keeps the token out of `token list`:
 
 <!-- ds:block id=tokens-82rkm42g -->
 **tokens** · [`examples/commands/output/gen/main.go:145-154`](../../examples/commands/output/gen/main.go#L145-L154)
@@ -375,7 +375,7 @@ $ acme-env variable export --project widgets --environment staging -o table
 
 ## Step 7 — Mark secret answer fields
 
-`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`; a misspelt one fails generation. `Secrets.When` makes one conditional: masked only where the Boolean field named beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default).
+`List.Secrets.Fields` names the answer fields that are secret, as `Type.field`. `Secrets.When` makes one conditional: masked only where the Boolean field beside it is true (or missing). `Secrets.Mask` is the text a masked value prints as (`••••••` by default); a list prints one per item.
 
 <!-- ds:block id=secrets-zwvx2cyk -->
 **secrets** · [`examples/commands/output/gen/main.go:77-81`](../../examples/commands/output/gen/main.go#L77-L81)
@@ -389,7 +389,7 @@ func secrets(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=c1a931 -->
 
-Secret fields are masked in every format, yours too, unless `--show-secrets` is given and `--select` masks the same ones: a public namesake prints, unless both may stand at one place (an interface, a union). A command made to print them says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret one, any case or alias, and [the secrets of its answers](../choosing/commands-secrets.md#what-a-handler-prints); one made to print secrets sets `Secrets: SecretsShow`.
+Secret fields are masked in every format, yours too, unless `--show-secrets` is given and `--select` masks the same ones: a public namesake prints, unless both may stand at one place (an interface, a union). A command made to print them, custom ones too, says so with `Command.Secrets = commandspec.SecretsShow` (`variable export` and `token create` above): then every format shows them, and only its table masks. `api graphql` and a custom command's `c.Print` of a value that is not a `*Result` (a raw `c.Query` answer) mask every field named like a secret one, any case or alias, and [the secrets of its answers](../choosing/commands-secrets.md#what-a-handler-prints).
 
 ```console
 $ acme-env variable list --project widgets --jq '.[] | {key, value}' --json
@@ -508,7 +508,7 @@ log: variable export: answer not logged (sensitive)
 
 - **`Secrets.Fields` names output fields as `Type.field`.** A wrong name, or a `When` that is no Boolean field of the type, fails generation. A field read through an interface counts for it and every type behind it; the root field (`Mutation.createToken`) makes the whole answer secret: one mask per row.
 - **A condition is skipped where it could be faked:** an alias puts another field under its name, types behind one interface or union differ in it, or `api graphql` cannot tell the type. It is then masked on every row.
-- **`--select` drops the command's columns.** The table shows its top-level scalar fields (`id user { name }` shows ID); `Model.Select` sets them.
+- **`--select` drops the command's columns.** The table shows its top-level scalar fields (`id user { name }` shows ID; a custom scalar's object, its JSON); `Model.Select` sets them.
 - **A hook that changes `MaxColumns`** gets new default columns after the hooks.
 - **A misspelt format name fails generation.** `Output.Default`, `CommandOutput.Default` and `Formats` are checked; `Formats` must hold a plain run's.
 

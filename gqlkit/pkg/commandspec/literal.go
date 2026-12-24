@@ -207,6 +207,9 @@ func (ck *checker) word(a *Arg, s string) string {
 // filesOf is fileText of each file argument that is a field of the input
 // object v, the default of a.
 func (ck *checker) filesOf(c *Command, a *Arg, v any) string {
+	if _, isObject := v.(map[string]any); !isObject {
+		return ""
+	}
 	for _, f := range c.Args {
 		path, under := f.Field, a.Field == ""
 		if !under {
@@ -254,91 +257,8 @@ func (ck *checker) fileText(s, shown string) string {
 // wholeText is a whole number of any length.
 var wholeText = regexp.MustCompile(`^[+-]?\d+$`)
 
-// MatchChoice is the choice s names: the one written exactly so, else, with
-// fold, the one it is in another case. A word that could be two of them
-// (Low, of low and LOW) names none.
-func MatchChoice(choices []string, s string, fold bool) (string, bool) {
-	if slices.Contains(choices, s) {
-		return s, true
-	}
-	found := ""
-	for _, ch := range choices {
-		if !fold || ch == found || !strings.EqualFold(ch, s) {
-			continue
-		}
-		if found != "" {
-			return "", false
-		}
-		found = ch
-	}
-	return found, found != ""
-}
-
 // plainScalars are GraphQL's own scalars, none of which is an enum.
 var plainScalars = []string{"String", "ID", "Int", "Float", "Boolean"}
-
-// wordChoice is the choice of argument a that a text or an enum's value
-// names. An enum's is read as a value of the enum first: Choices may leave
-// out one of two values that differ only in case, and that one is refused,
-// not sent as the other.
-func (l *List) wordChoice(a *Arg, s string) (string, bool) {
-	fold := IsTrue(l.Flags.Enums.CaseInsensitive)
-	if slices.Contains(a.Choices, s) || !fold {
-		return MatchChoice(a.Choices, s, false)
-	}
-	if name := NamedType(a.Type); !slices.Contains(plainScalars, name) {
-		if t := l.TypeNamed(name); t != nil && t.Kind == ArgEnum {
-			if v, ok := MatchChoice(t.Choices, s, true); ok {
-				return MatchChoice(a.Choices, v, false)
-			}
-			return "", false
-		}
-	}
-	return MatchChoice(a.Choices, s, true)
-}
-
-// TakesChoice is the choice of argument a that s, a text of its kind, names
-// (s itself where it has none), and whether there is one: a text's or an
-// enum's in any case where the list says so (MatchChoice), any other kind's
-// by its value, however it is written (05 and 5, a time in another zone, an
-// age and the time it means at now).
-func TakesChoice(l *List, a *Arg, s string, now time.Time) (choice string, ok bool) {
-	if len(a.Choices) == 0 {
-		return s, true
-	}
-	var same func(string) bool
-	switch a.Kind {
-	case ArgTime, ArgDate:
-		relative := IsTrue(l.Flags.Time.Relative)
-		t, isTime := ReadTime(s, a.Kind, relative, now)
-		same = func(ch string) bool {
-			u, ok := ReadTime(ch, a.Kind, relative, now)
-			return isTime && ok && timeKey(t) == timeKey(u)
-		}
-	case ArgInt, ArgFloat:
-		v, isNumber := ReadWord(a.Kind, s)
-		same = func(ch string) bool {
-			w, ok := ReadWord(a.Kind, ch)
-			if !isNumber || !ok {
-				return false
-			}
-			if n, exact := v.(json.Number); exact {
-				x, _ := n.Float64()
-				y, _ := w.(json.Number).Float64()
-				return x == y
-			}
-			return v == w
-		}
-	default:
-		return l.wordChoice(a, s)
-	}
-	for _, ch := range a.Choices {
-		if ch == s || same(ch) {
-			return ch, true
-		}
-	}
-	return "", false
-}
 
 // data says why v, a value that is no text, can not be sent for a.
 func data(l *List, a *Arg, v any) string {

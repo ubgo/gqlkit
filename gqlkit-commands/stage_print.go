@@ -95,6 +95,9 @@ func (s *stage) printResult(r *Result) error {
 	// A document selected the answer's objects field by field, unless the
 	// command answers a scalar (a JSON value).
 	records := s.c == nil || s.c.SelectPlaceholder != ""
+	if r.items || r.data != nil || s.c != nil && s.c.List {
+		s.gives = heldRoot{s.c, r.doc} // one object that is null has no row, and so no table
+	}
 	if r.items {
 		items := []any{}
 		for _, p := range r.pages {

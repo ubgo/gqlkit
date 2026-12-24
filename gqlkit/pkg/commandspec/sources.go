@@ -85,62 +85,76 @@ func (l *List) sourceGives(a *Arg, lookups bool) bool {
 // object whole all the same: its fields are filled by defaults, or by lookups
 // that leave no required field of it open (a lookup alone never makes a run
 // send an object that lacks one).
-func (l *List) objectFilled(c *Command, whole *Arg) bool {
-	if l.alwaysSends(c, whole, "") {
+func (c *CommandFacts) objectFilled(whole *Arg) bool {
+	if c.alwaysSends(whole, "") {
 		return true
 	}
-	if c == nil {
-		return false
-	}
-	var filled []string
-	for _, f := range c.Args {
-		if f.Var == whole.Var && f.Field != "" && (f.sentDefault() != nil || l.sourceGives(f, true)) {
-			filled = append(filled, f.Field)
+	fill := filling{c: c, fields: map[string]bool{}, above: map[string]bool{}, complete: map[string]bool{}}
+	for _, f := range c.object(whole.Var).fields {
+		if f.sentDefault() != nil || c.list.sourceGives(f, true) {
+			fill.fields[f.Field] = true
+			addAbove(fill.above, f.Field)
 		}
 	}
-	return slices.ContainsFunc(filled, func(path string) bool {
-		for path != "" {
-			path = path[:max(strings.LastIndex(path, "."), 0)]
-			typ := whole.Type
-			if path != "" {
-				f := l.fieldAt(typ, path)
-				if f == nil {
-					continue // List.Inputs does not say
-				}
-				typ = f.Type
-			}
-			if !l.complete(typ, path, filled) {
-				return false
-			}
+	for path := range fill.fields {
+		if fill.sends(whole.Type, path) {
+			return true
 		}
-		return true
-	})
+	}
+	return false
 }
 
-// complete reports whether the object at path, of the input object type typ,
-// has each field it needs in filled, in the objects it needs too. A type
-// List.Inputs does not hold lacks nothing that is known.
-func (l *List) complete(typ, path string, filled []string) bool {
-	t := l.Inputs[NamedType(typ)]
-	if t == nil {
-		return true
-	}
-	for _, f := range t.Fields {
-		at := strings.TrimPrefix(path+"."+f.Name, ".")
-		if !f.Needed() || slices.Contains(filled, at) {
-			continue
+// filling is what a run with nothing given fills of an input object: the
+// paths of its fields, the objects above them ("" for the whole), and which
+// of these objects lack nothing.
+type filling struct {
+	c                       *CommandFacts
+	fields, above, complete map[string]bool
+}
+
+// sends reports whether every object above the field at path has all it needs.
+func (f *filling) sends(typ, path string) bool {
+	for path != "" {
+		path = path[:max(strings.LastIndex(path, "."), 0)]
+		at := typ
+		if path != "" {
+			in := f.c.fieldAt(typ, path)
+			if in == nil {
+				continue // List.Inputs does not say
+			}
+			at = in.Type
 		}
-		if !slices.ContainsFunc(filled, func(p string) bool { return strings.HasPrefix(p, at+".") }) || !l.complete(f.Type, at, filled) {
+		if !f.whole(at, path) {
 			return false
 		}
 	}
 	return true
 }
 
+// whole reports whether the object at path, of the input object type typ, has
+// each field it needs filled, in the objects it needs too. A type List.Inputs
+// does not hold lacks nothing that is known.
+func (f *filling) whole(typ, path string) bool {
+	t := f.c.list.Inputs[NamedType(typ)]
+	if t == nil {
+		return true
+	}
+	all, known := f.complete[path]
+	if known {
+		return all
+	}
+	all = !slices.ContainsFunc(t.Fields, func(in *InputField) bool {
+		at := strings.TrimPrefix(path+"."+in.Name, ".")
+		return in.Needed() && !f.fields[at] && (!f.above[at] || !f.whole(in.Type, at))
+	})
+	f.complete[path] = all
+	return all
+}
+
 // valueFlag is the flag of the value called name that command c takes, ""
 // for none: a flag of the command's own may have its name.
-func (l *List) valueFlag(c *Command, name string) string {
-	if v := l.Values[name]; v != nil && c != nil && slices.Contains(c.Values, name) {
+func (c *CommandFacts) valueFlag(name string) string {
+	if v := c.list.Values[name]; v != nil && c.Command != nil && slices.Contains(c.Values, name) {
 		return OrDefault(v.Flag, "")
 	}
 	return ""
@@ -158,20 +172,20 @@ func (l *List) SharesFlag(a *Arg, name string) bool {
 // what fills argument a: "" on every run, else once the object it names is
 // given (as RequiredWhen); needed is false where the run can do without it,
 // or a default or a lookup gives it.
-func SourceNeeded(l *List, c *Command, a *Arg) (when string, needed bool) {
-	if a.Source == nil || len(l.lacks(a, true)) == 0 {
+func SourceNeeded(c *CommandFacts, a *Arg) (when string, needed bool) {
+	if a.Source == nil || len(c.list.lacks(a, true)) == 0 {
 		return "", false
 	}
 	if a.Field == "" {
 		return "", a.Required && a.Default == nil
 	}
-	return l.neededWhen(c, a)
+	return c.neededWhen(a)
 }
 
 // saidByValues reports whether the flags of the values that argument a's
 // source lacks are all on c: their notes say that a run needs them.
-func (l *List) saidByValues(c *Command, a *Arg) bool {
-	return !slices.ContainsFunc(l.lacks(a, true), func(name string) bool { return l.valueFlag(c, name) == "" })
+func (c *CommandFacts) saidByValues(a *Arg) bool {
+	return !slices.ContainsFunc(c.list.lacks(a, true), func(name string) bool { return c.valueFlag(name) == "" })
 }
 
 // FlagNeeded says when a run is refused without argument a's own flag or
@@ -179,27 +193,25 @@ func (l *List) saidByValues(c *Command, a *Arg) bool {
 // AlwaysNeeded and RequiredWhen, and for an argument with a source the same
 // where no value's flag says it. A flag the app hides from help is not one to
 // ask for.
-func FlagNeeded(l *List, c *Command, a *Arg) (when string, needed, unlessApp bool) {
+func FlagNeeded(c *CommandFacts, a *Arg) (when string, needed, unlessApp bool) {
 	switch {
 	case a.Source != nil:
-		when, needed = SourceNeeded(l, c, a)
-		return when, needed && !a.HiddenFlag && !l.saidByValues(c, a), true
-	case AlwaysNeeded(l, a):
-		return "", true, a.Field == "" && a.Kind == ArgObject && len(l.fillers(c, a)) > 0
+		when, needed = SourceNeeded(c, a)
+		return when, needed && !a.HiddenFlag && !c.saidByValues(a), true
+	case AlwaysNeeded(c, a):
+		return "", true, a.Field == "" && a.Kind == ArgObject && len(c.fillers(a)) > 0
 	}
-	when = RequiredWhen(l, a)
+	when = RequiredWhen(c, a)
 	return when, when != "", false
 }
 
 // fillers are the fields of an input object that a source fills once the
 // person or the app gives its value.
-func (l *List) fillers(c *Command, whole *Arg) []*Arg {
+func (c *CommandFacts) fillers(whole *Arg) []*Arg {
 	var out []*Arg
-	if c != nil {
-		for _, f := range c.Args {
-			if f.Var == whole.Var && f.Field != "" && f.Source != nil {
-				out = append(out, f)
-			}
+	for _, f := range c.object(whole.Var).fields {
+		if f.Source != nil {
+			out = append(out, f)
 		}
 	}
 	return out
@@ -207,11 +219,11 @@ func (l *List) fillers(c *Command, whole *Arg) []*Arg {
 
 // fillerFlags are the flags of the values that fill a field of an input
 // object: "--station".
-func (l *List) fillerFlags(c *Command, whole *Arg) []string {
+func (c *CommandFacts) fillerFlags(whole *Arg) []string {
 	var out []string
-	for _, f := range l.fillers(c, whole) {
-		for _, name := range l.lacks(f, true) {
-			if flag := l.valueFlag(c, name); flag != "" && !slices.Contains(out, "--"+flag) {
+	for _, f := range c.fillers(whole) {
+		for _, name := range c.list.lacks(f, true) {
+			if flag := c.valueFlag(name); flag != "" && !slices.Contains(out, "--"+flag) {
 				out = append(out, "--"+flag)
 			}
 		}

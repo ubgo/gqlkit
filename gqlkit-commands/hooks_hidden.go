@@ -67,8 +67,7 @@ func (inv *invocation) hideAnswer(c *call, data json.RawMessage, work *effort) h
 			root.Set(c.field, output.ReplaceWhen(x, c.secretPaths, c.secretWhen, secret))
 		}
 	} else {
-		keys, when := inv.secretKeys(inv.list.Secrets.Fields)
-		output.ReplaceKeysWhen(v, keys, when, secret)
+		output.ReplaceKeysWhen(v, inv.secretKeys(inv.list.Secrets.Fields), secret)
 	}
 	found := inv.hiddenTexts(secrets, v, work)
 	isName := inv.fieldNames()

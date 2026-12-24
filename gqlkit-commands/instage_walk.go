@@ -16,9 +16,12 @@ import (
 // typeWalk is what one walk found and leaves to its caller to report, so
 // an error names every such place at once and the flag that gives it.
 type typeWalk struct {
+	fields  commandspec.InputFields
 	missing []place // required fields left out, or null, with no default
 	nulls   []place // null where the type takes none
 }
+
+func newWalk() *typeWalk { return &typeWalk{fields: commandspec.InputFields{}} }
 
 // place is a value in a walk: how an error names it
 // (input.shelves[0].label), and its field path from the argument with no
@@ -96,7 +99,7 @@ func (inv *invocation) admitObject(w *typeWalk, it *commandspec.InputType, name 
 	}
 	out := make(map[string]any, len(obj))
 	for _, key := range sortedKeys(obj) {
-		f := it.Field(key)
+		f := w.fields.Field(it, key)
 		if f == nil {
 			names := make([]specText, 0, len(it.Fields))
 			for _, x := range it.Fields {
@@ -183,15 +186,12 @@ func (w *typeWalk) nullText() specText {
 // as "give the null there"): the field's own where it has one (for a null,
 // where that flag gave it, in flagged), else the argument's. A null the app
 // gave (a Ctx.Call variable) came from no flag.
-func (sc *valueScope) checkWalk(c *commandspec.Command, a *commandspec.Arg, w *typeWalk, flagged map[*commandspec.Arg]bool) error {
+func (sc *valueScope) checkWalk(c *commandspec.CommandFacts, a *commandspec.Arg, w *typeWalk, flagged map[*commandspec.Arg]bool) error {
 	flagOf := func(field string) *commandspec.Arg {
-		i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool {
-			return f.Var == a.Var && f.Field == field && field != "" && f.Flag != ""
-		})
-		if i < 0 {
-			return nil
+		if f := c.FieldAt(a.Var, field); f != nil && f.Flag != "" {
+			return f
 		}
-		return c.Args[i]
+		return nil
 	}
 	if len(w.nulls) > 0 {
 		if f := flagOf(w.nulls[0].field); f != nil && flagged[f] {
@@ -205,15 +205,16 @@ func (sc *valueScope) checkWalk(c *commandspec.Command, a *commandspec.Arg, w *t
 	if len(w.missing) == 0 {
 		return nil
 	}
-	at, labels := w.missingAt(), []specText{}
+	at, labels, said := w.missingAt(), []specText{}, map[specText]bool{"": true}
 	add := func(label specText) {
-		if label != "" && !slices.Contains(labels, label) {
+		if !said[label] {
+			said[label] = true
 			labels = append(labels, label)
 		}
 	}
 	for _, p := range w.missing {
-		if i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p.field && p.field != "" }); i >= 0 {
-			add(sc.flagsFor(c.Args[i]))
+		if f := c.FieldAt(a.Var, p.field); f != nil {
+			add(sc.flagsFor(f))
 		}
 		if f := flagOf(p.field); f != nil {
 			add(specText(argLabel(f)))

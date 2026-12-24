@@ -73,7 +73,7 @@ func TestWholeObjectFlagTexts(t *testing.T) {
 					if w.Flag != flag || strings.Contains(w.Doc, "field flags") != (fields > 0) {
 						t.Errorf("%s: --%s %q beside %d field flags", id, w.Flag, w.Doc, fields)
 					}
-					if notes := strings.Join(commandspec.ArgNotes(res.Model.List, w), "; "); strings.Contains(notes, "field flags") && fields == 0 {
+					if notes := strings.Join(commandspec.ArgNotes(commandspec.FactsOf(res.Model.List, c), w), "; "); strings.Contains(notes, "field flags") && fields == 0 {
 						t.Errorf("%s: help says %q with no field flags", id, notes)
 					}
 					shown := "--" + flag
@@ -105,7 +105,7 @@ func TestSecretObjectNeedsEveryField(t *testing.T) {
 	}
 	w := res.Model.Field("maybe").Whole("in")
 	want := []commandspec.Need{{Field: "name", When: "in"}, {Field: "password", When: "in"}}
-	if got := commandspec.NeedsOf(res.Model.List, w); !slices.Equal(got, want) || w.Required {
+	if got := commandspec.NeedsOf(commandspec.FactsOf(res.Model.List, res.Model.Field("maybe")), w); !slices.Equal(got, want) || w.Required {
 		t.Errorf("needs %v, required %v; want %v of an optional object", got, w.Required, want)
 	}
 }
