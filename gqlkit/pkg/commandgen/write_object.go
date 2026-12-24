@@ -278,20 +278,27 @@ func (w *fn) objectFills(whole *commandspec.Arg) []func() {
 			if !w.always(whole) {
 				w.decode(whole, fields, obj)
 			}
-			for _, a := range fields {
-				if a.Fill != nil {
-					w.fillField(a, obj, w.values[whole.Name])
+			// First the fields that may bring the object, then the ones that
+			// are filled only where it is there.
+			fill := func(always bool) {
+				for _, a := range fields {
+					if a.Fill != nil && w.g.alwaysSent(a) == always {
+						w.fillField(a, obj, w.values[whole.Name])
+					}
 				}
 			}
-			if !x.omit {
+			fill(true)
+			rest := func() {
+				fill(false)
+				if x.omit {
+					w.f.p("%s = &%s", at, w.values[whole.Name])
+				}
+			}
+			if there := w.thereByFills(whole, fields, obj); x.omit && there != "" {
+				w.block(there, rest)
 				return
 			}
-			put := func() { w.f.p("%s = &%s", at, w.values[whole.Name]) }
-			if there := w.thereByFills(whole, fields, obj); there != "" {
-				w.block(there, put)
-				return
-			}
-			put()
+			rest()
 		}
 		if w.always(whole) {
 			body()
@@ -336,6 +343,7 @@ func (w *fn) callFill(a *commandspec.Arg, value string) {
 	at := value + "." + x.name
 	if strings.HasSuffix(a.Type, "!") && w.g.defaults[a] == nil {
 		w.assign(at, "commands.Fill"+path)
+		w.notNil(at, x)
 		return
 	}
 	name := w.names.pick(lowerName(a.Var)+goName(a.Field), "")
@@ -343,7 +351,6 @@ func (w *fn) callFill(a *commandspec.Arg, value string) {
 	switch {
 	case strings.HasPrefix(x.goType, "[]"):
 		w.f.p("if %s != nil {\n%s = *%s\n}", name, at, name)
-		w.notNil(at, x)
 	case strings.HasPrefix(x.goType, "commands.Opt["):
 		w.f.p("%s = commands.OptOf(%s)", at, name)
 	default:
