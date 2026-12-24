@@ -35,7 +35,7 @@ server mode: wrongtype
 stdin: "«pin»"
 exit: 1
 stderr:
-  | {"code":"api_error","message":"the answer is not what was asked for: data is no object and no list of them","exit":1}
+  | {"code":"api_error","message":"the answer is not what was asked for: data is no object and no list of them (the change was sent and may have run)","exit":1}
 request 1: mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }
   variables: {"email":"a@x.c","pin":"«pin»"}
 
@@ -884,14 +884,14 @@ stdin: "«pin»"
 env: PANIC=send
 exit: 1
 stderr:
-  | {"code":"internal","message":"the program failed: {\"email\":\"a@x.c\",\"pin\":\"[redacted]\"} (the change was sent and may have run)","exit":1}
+  | {"code":"internal","message":"the program failed: its Go code panicked, with a value that is not shown since it may hold a secret (the change was sent and may have run)","exit":1}
 
 ## ok: a panic in a format
 $ orbit variable list --project a -o gofmt
 env: PANIC=fmt
 exit: 1
 stderr:
-  | {"code":"internal","message":"the program failed: [{\"key\":\"API_URL\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"DB_PIN\",\"value\":\"[redacted]\",\"secret\":true,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"LOG_LEVEL\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"SIGNING_KEY\",\"value\":\"[redacted]\",\"secret\":true,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}},{\"key\":\"REGION\",\"value\":\"[redacted]\",\"secret\":false,\"updatedAt\":\"2026-12-20T10:00:00Z\",\"environment\":{\"id\":\"e1\",\"name\":\"production\",\"deployKey\":\"[redacted]\"}}]","exit":1}
+  | {"code":"internal","message":"the program failed: its Go code panicked, with a value that is not shown since it may hold a secret","exit":1}
 request 1: query($project: String!, $environment: String) { variables(project: $project, environment: $environment) { key value secret note updatedAt environment { id name deployKey } } }
   variables: {"project":"a"}
 
@@ -914,7 +914,7 @@ $ orbit credential rotate x --pin-stdin --how panic
 stdin: "«pin»"
 exit: 1
 stderr:
-  | {"code":"internal","message":"the program failed: [redacted]","exit":1}
+  | {"code":"internal","message":"the program failed: its Go code panicked, with a value that is not shown since it may hold a secret","exit":1}
 
 ## ok: an app error holding an answer's secret
 $ orbit probe exit
@@ -928,7 +928,7 @@ request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio
 $ orbit probe panic
 exit: 1
 stderr:
-  | {"code":"internal","message":"the program failed: [redacted]","exit":1}
+  | {"code":"internal","message":"the program failed: its Go code panicked, with a value that is not shown since it may hold a secret","exit":1}
 request 1: query($slug: String!) { project(slug: $slug) { id slug name pin ratio meta codes deployKey matrix environments { id name deployKey variables { key value secret note updatedAt } } variables { key value secret note updatedAt environment { id name deployKey } } owner { id name email } } }
   variables: {"slug":"atlas"}
 

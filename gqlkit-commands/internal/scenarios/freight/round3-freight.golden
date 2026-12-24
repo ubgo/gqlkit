@@ -113,7 +113,7 @@ stderr:
 $ freight shipment explode
 exit: 1
 stderr:
-  | {"code":"internal","message":"the program failed: no such handler","exit":1}
+  | {"code":"internal","message":"the program failed: its Go code panicked, with a value that is not shown since it may hold a secret","exit":1}
 
 ## D4: positional order in help
 $ freight relabel --help

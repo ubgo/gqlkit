@@ -1,0 +1,428 @@
+# orchard
+
+> Trees, sensors and harvests
+
+Sign-in, the server address and the app's own flags are described by `orchard --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `orchard access-key`: Commands for access-key; alone it runs `orchard access-key list`
+- `orchard contract`: Commands for contract; alone it runs `orchard contract list`
+- `orchard harvest`: Commands for harvest; alone it runs `orchard harvest list`
+- `orchard reading`: Commands for reading; alone it runs `orchard reading list`
+- `orchard sensor`: Commands for sensor; alone it runs `orchard sensor list`
+- `orchard setting`: Commands for setting; alone it runs `orchard setting list`
+- `orchard tag`: Commands for tag; alone it runs `orchard tag list`
+- `orchard tree`: Commands for tree; alone it runs `orchard tree list`
+- `orchard vault-key`: Commands for vault-key; alone it runs `orchard vault-key list`
+- `orchard worker`: Commands for worker
+
+## Commands
+
+### `orchard access-key create`
+
+Create an access key. Its token is shown once.
+
+- `--name` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard access-key list`
+
+List the access keys.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard contract get ID`
+
+Get a contract.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard contract list`
+
+List the contracts.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard exec -- COMMAND...`
+
+Run exec
+
+- `--orchard-id` string: orchard id
+- `-- COMMAND...` the program to run
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--no-headers`.
+
+### `orchard grid`
+
+The planting grid.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `orchard harvest delete ID`
+
+Delete a harvest.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `orchard harvest list`
+
+List the harvests.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+- `--after` string: start after this cursor
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: count, dump, ids, json, table, tmpl, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `orchard harvest move ID`
+
+Move a harvest to another orchard.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--to-orchard-id` string: (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `orchard probe CASE [HOW]`
+
+Run probe
+
+- `CASE` word
+- `HOW` word
+- `--key-stdin` bool: read a key from stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--no-headers`.
+
+### `orchard reading list`
+
+List the readings.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+- `--page` int: start at this page
+- `--per-page` int: the page size
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: count, dump, ids, json, table, tmpl, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard report`
+
+Run report
+
+- `--mode` string: what. one of FAST|SLOW
+- `--n` int: how many
+- `--orchard-id` string: orchard id
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `orchard search TEXT`
+
+Search everything.
+
+- `TEXT` or `--text` string: (required: the word TEXT or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard sensor list`
+
+List the sensors.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+- `--offset` int: start here
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: count, dump, ids, json, table, tmpl, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard sensor rotate ID`
+
+Set a sensor's key.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard setting export`
+
+Export the settings with their values.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+
+Formats: dotenv, json, kvjson, kvyaml, plain, shell, table, yaml; dotenv without a flag; also --format.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard setting list`
+
+List the settings.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+
+Formats: dotenv, json, kvjson, kvyaml, plain, shell, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard setting set KEY`
+
+Set a setting.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+- `KEY` or `--key` string: (required: the word KEY or this flag)
+- `--value-stdin` string, required, read from stdin, a terminal asks for it: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard stats`
+
+Statistics of a time span.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+- `--from` time: a time (RFC 3339), a day or an age (7d)
+- `--to` date: a day (YYYY-MM-DD) or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `orchard tag list`
+
+List the tags.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `orchard tree card ID`
+
+Show a tree with its web address.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard tree count`
+
+Count the trees.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `orchard tree get ID`
+
+Get a tree.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard tree list`
+
+List the trees.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+- `--first` int: the page size
+- `--after` string: start after this cursor
+- `--species` enum: one of APPLE|PEAR|PLUM|CHERRY
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: count, dump, ids, json, table, tmpl, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard tree plant`
+
+Plant a tree.
+
+- `--input-json` object: the whole PlantInput: JSON, @file or - for stdin
+- `--orchard-id` string, required: (required)
+- `--name` string, required: (required)
+- `--species` enum, required: (required) one of APPLE|PEAR|PLUM|CHERRY
+- `--height-cm` int: (default 100)
+- `--price` float
+- `--planted-at` time: a time (RFC 3339), a day or an age (7d)
+- `--tags` string, a list: (repeat it)
+- `--address-json` object: the whole AddressInput (must hold street): JSON, @file or - for stdin
+
+Formats: dump, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard tree prune`
+
+Prune old trees.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+- `--older-than-days` int: (default 30)
+- `--species` enum: one of APPLE|PEAR|PLUM|CHERRY
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `orchard tree remove ID`
+
+Remove a tree.
+
+- `--orchard-id` string: orchard id (from the app when left out)
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `orchard vault-key get ID`
+
+Get a vault key.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard vault-key list`
+
+List the vault keys.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `orchard whereami`
+
+Run whereami
+
+- `--orchard-id` string: orchard id
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--no-headers`.
+
+### `orchard worker register`
+
+Register a worker.
+
+- `--input-json` object: the whole WorkerInput: JSON, @file or - for stdin
+- `--email` string, required: (required)
+- `--roles` string, a list: (repeat it)
+- `--address-json` object: the whole AddressInput (must hold street): JSON, @file or - for stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `orchard api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 8 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 77: frozen
+- 130: interrupted

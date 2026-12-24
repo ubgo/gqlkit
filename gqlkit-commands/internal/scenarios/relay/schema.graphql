@@ -60,7 +60,7 @@ type TokenPayload { accessToken: AccessToken userErrors: [InputError!]! }
 type TagsPayload { node: Node userErrors: [InputError!]! }
 
 input AddressInput { line1: String! line2: String city: String! country: String! = "US" }
-input CustomerInput { displayName: String! email: String phone: String tags: [String!] defaultAddress: AddressInput passphrase: String }
+input CustomerInput { displayName: String! email: String phone: String tags: [String!] defaultAddress: AddressInput phrase: String }
 input CustomerUpdateInput { id: ID! displayName: String email: String phone: String tags: [String!] defaultAddress: AddressInput }
 input MoneyInput { amount: Decimal! currency: CurrencyCode! = USD }
 input ProductInput { title: String! vendor: String price: MoneyInput! tags: [String!] = [] publishedOn: Date metadata: JSON media: [MediaInput!] }

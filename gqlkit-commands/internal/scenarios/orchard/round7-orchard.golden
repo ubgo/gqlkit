@@ -1,0 +1,1180 @@
+# Scenario round7-orchard: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   harvest list (harvests): cursor
+  |   reading list (readings): page
+  |   sensor list (sensors): offset
+  |   tree list (trees): relay
+  | not paged (fetched once, as the server answers):
+  |   access-key list (accessKeys)
+  |   contract list (contracts)
+  |   grid (grid)
+  |   search (search)
+  |   setting export (exportSettings)
+  |   setting list (settings)
+  |   tag list (tags)
+  |   vault-key list (vaultKeys)
+  | changes that run without asking:
+  |   access-key create (createAccessKey)
+  |   harvest move (moveHarvest)
+  |   setting set (setSetting)
+  |   tree plant (plantTree)
+  |   worker register (registerWorker)
+
+## I53: a refused run says what it sent
+$ orchard tree remove t1
+exit: 10
+stderr:
+  | {"code":"confirmation_required","message":"Remove tree t1? There is no terminal to ask: pass --yes for yes.","exit":10}
+request 1: query { currentOrchard { id } }
+  variables: null
+
+## I53: a format refused by the request alone
+$ orchard grid -o ids
+exit: 2
+stderr:
+  | {"code":"usage","message":"there is no format \"ids\" here; use one of json, table, yaml","exit":2}
+
+## I53: a secret that is empty
+$ orchard setting set K --value-stdin
+exit: 2
+stderr:
+  | {"code":"usage","message":"--value-stdin: stdin is empty","exit":2}
+
+## I55: an empty page is an empty list for a Go format
+$ orchard -o dump
+server mode: empty
++ tree list
+  exit 0
+  | []
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ tree list --all
+  exit 0
+  | []
+  request 1 variables: null
+  request 2 variables: {"first":3,"orchardId":"o_main"}
++ sensor list
+  exit 0
+  | []
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ harvest list
+  exit 0
+  | []
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ reading list
+  exit 0
+  | []
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
+
+## I55: and for a template
+$ orchard tree list -o count
+server mode: empty
+exit: 0
+stdout:
+  | 0 rows
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"orchardId":"o_main"}
+
+## I58: a key with a hyphen as a column
+$ orchard stats --jq '.byArea | map({(.area): .count}) | add' -o table
+exit: 0
+stdout:
+  | NORTH EAST  SOUTH
+  | 4           3
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $from: DateTime, $to: Date) { stats(orchardId: $orchardId, from: $from, to: $to) { trees byArea { area count } note } }
+  variables: {"orchardId":"o_main"}
+
+## I58: in a list's row
+$ orchard stats -o table --jq
++ '[{"north-east": 4}]'
+  exit 0
+  | NORTH EAST
+  | 4
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
+
+## I59: a Go column beside columns with no field
+$ orchard tree get t1 --jq '{x:1}' -o table
+exit: 0
+stdout:
+  | X
+  | 1
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"id":"t1","orchardId":"o_main"}
+
+## I60: a page that cannot print was not whole either
+$ orchard sensor list --limit 2
+server mode: partial
+stdout is full after 5 bytes
+exit: 12
+stdout:
+  | {"id" ⏎(no newline)
+stderr:
+  | {"code":"output_failed","message":"the output could not be written: write /dev/stdout: no space left on device; and the answer was not whole: one row is missing","exit":12}
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $limit: Int, $offset: Int) { sensors(orchardId: $orchardId, limit: $limit, offset: $offset) { id label key code online } }
+  variables: {"limit":2,"offset":0,"orchardId":"o_main"}
+
+## I61: help on a full disk
+$ orchard 
+stdout is full after 5 bytes
++ --help
+  exit 12
+  | The o ⏎(no newline)
+  stderr:
+  | {"code":"output_failed","message":"the output could not be written: write /dev/stdout: no space left on device","exit":12}
++ tree --help
+  exit 12
+  | Comma ⏎(no newline)
+  stderr:
+  | {"code":"output_failed","message":"the output could not be written: write /dev/stdout: no space left on device","exit":12}
++ help tree
+  exit 12
+  | Comma ⏎(no newline)
+  stderr:
+  | {"code":"output_failed","message":"the output could not be written: write /dev/stdout: no space left on device","exit":12}
+
+## I63: a dry run asks what the added command asks
+$ orchard report
++ --dry-run
+  exit 0
+  | {"lookups":[{"document":"query { currentOrchard { id } }","variables":{}}],"confirm":"Make the report?"}
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Make the report? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --yes
+  exit 0
+  | {"counts":{"APPLE":2,"PEAR":3,"PLUM":2},"id":"report"}
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
+  request 3 variables: {"after":"c5","orchardId":"o_main"}
+
+## I64: each lookup shows once
+$ orchard probe twocalls --dry-run
+exit: 0
+stdout:
+  | {"lookups":[{"document":"query($orchard: String!) { orchardBySlug(slug: $orchard) { id } }","variables":{"orchard":"north"}}]}
+
+## I64: as the run sends them
+$ orchard probe twocalls
+exit: 0
+request 1: query($orchard: String!) { orchardBySlug(slug: $orchard) { id } }
+  variables: {"orchard":"north"}
+request 2: mutation($id: ID!, $toOrchardId: ID!) { moveHarvest(id: $id, toOrchardId: $toOrchardId) { id crates pickedOn picker note } }
+  variables: {"id":"h1","toOrchardId":"o_north"}
+request 3: query { currentOrchard { id } }
+  variables: null
+request 4: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"id":"t1","orchardId":"o_main"}
+request 5: query { accessKeys { id name token createdAt } }
+  variables: null
+
+## I66: a list prints a row per line
+$ orchard reading list --select id
++ --all
+  exit 0
+  | {"id":"r1"}
+  | {"id":"r2"}
+  | {"id":"r3"}
+  | {"id":"r4"}
+  | {"id":"r5"}
+  | {"id":"r6"}
+  | {"id":"r7"}
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":1,"perPage":3}
+  request 3 variables: {"orchardId":"o_main","page":2,"perPage":3}
+  request 4 variables: {"orchardId":"o_main","page":3,"perPage":3}
++ --limit 2
+  exit 0
+  | {"id":"r1"}
+  | {"id":"r2"}
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":1,"perPage":2}
++ --all --json
+  exit 0
+  | {"id":"r1"}
+  | {"id":"r2"}
+  | {"id":"r3"}
+  | {"id":"r4"}
+  | {"id":"r5"}
+  | {"id":"r6"}
+  | {"id":"r7"}
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":1,"perPage":3}
+  request 3 variables: {"orchardId":"o_main","page":2,"perPage":3}
+  request 4 variables: {"orchardId":"o_main","page":3,"perPage":3}
+
+## I66: as one that is not
+$ orchard sensor list --all --select id
+exit: 0
+stdout:
+  | {"id":"s1"}
+  | {"id":"s2"}
+  | {"id":"s3"}
+  | {"id":"s4"}
+  | {"id":"s5"}
+  | {"id":"s6"}
+  | {"id":"s7"}
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $limit: Int, $offset: Int) { sensors(orchardId: $orchardId, limit: $limit, offset: $offset) { id } }
+  variables: {"limit":3,"offset":0,"orchardId":"o_main"}
+request 3: query($orchardId: ID!, $limit: Int, $offset: Int) { sensors(orchardId: $orchardId, limit: $limit, offset: $offset) { id } }
+  variables: {"limit":3,"offset":3,"orchardId":"o_main"}
+request 4: query($orchardId: ID!, $limit: Int, $offset: Int) { sensors(orchardId: $orchardId, limit: $limit, offset: $offset) { id } }
+  variables: {"limit":2,"offset":6,"orchardId":"o_main"}
+request 5: query($orchardId: ID!, $limit: Int, $offset: Int) { sensors(orchardId: $orchardId, limit: $limit, offset: $offset) { id } }
+  variables: {"limit":1,"offset":7,"orchardId":"o_main"}
+
+## I67: a nil pointer returned as an error
+$ orchard probe err typednil
+exit: 0
+
+## I68: an exit no program can have
+$ orchard probe err
++ exit300
+  exit 1
+  stderr:
+  | {"code":"big","message":"big (exit code 300 is none a program can have)","exit":1}
++ exit256
+  exit 1
+  stderr:
+  | {"code":"big","message":"big (exit code 256 is none a program can have)","exit":1}
++ exit-1
+  exit 1
+  stderr:
+  | {"code":"neg","message":"neg (exit code -1 is none a program can have)","exit":1}
++ silent300
+  exit 1
+
+## I73: a page starts where it starts
+$ orchard reading list --page 2 -o ids
+server mode: n=12
++ 
+  exit 0
+  | r6
+  | r7
+  | r8
+  | r9
+  | r10
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":2}
++ --limit 1
+  exit 0
+  | r6
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":2}
++ --limit 2
+  exit 0
+  | r6
+  | r7
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":2}
++ --limit 7
+  exit 0
+  | r6
+  | r7
+  | r8
+  | r9
+  | r10
+  | r11
+  | r12
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":2}
+  request 3 variables: {"orchardId":"o_main","page":3}
++ --all
+  exit 0
+  | r6
+  | r7
+  | r8
+  | r9
+  | r10
+  | r11
+  | r12
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":2}
+  request 3 variables: {"orchardId":"o_main","page":3}
+
+## I73: with a page size of its own
+$ orchard reading list --page 2 --per-page 3 -o ids
+server mode: n=12
++ 
+  exit 0
+  | r4
+  | r5
+  | r6
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":2,"perPage":3}
++ --limit 1
+  exit 0
+  | r4
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":2,"perPage":3}
++ --all
+  exit 11
+  | r4
+  | r5
+  | r6
+  | r7
+  | r8
+  | r9
+  | r10
+  | r11
+  stderr:
+  | {"code":"paging_capped","message":"stopped at 8 items, the most one run collects, and more follow; pass --limit N to read up to N","exit":11}
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":2,"perPage":3}
+  request 3 variables: {"orchardId":"o_main","page":3,"perPage":3}
+  request 4 variables: {"orchardId":"o_main","page":4,"perPage":3}
+
+## I76: from the app's own sender
+$ orchard tag list --orchard-id o
+env: SEND=blank
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the server gave an error without a message","exit":1}
+
+## I76: with a status that reads as success
+$ orchard tag list --orchard-id o
+env: SEND=blank-200
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the server gave an error without a message","exit":1}
+
+## I76: and an error of the sender
+$ orchard tag list --orchard-id o
+env: SEND=blank-error
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"an error without a message","exit":8}
+
+## I77: a reader of the app's that panics
+$ orchard setting set K --value-stdin
+env: STDIN=panic
+exit: 1
+stderr:
+  | {"code":"internal","message":"the program failed: its Go code panicked, with a value that is not shown since it may hold a secret","exit":1}
+
+## I81: Tab after a command that takes no word
+$ orchard __complete
++ tree list ''
+  exit 0
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ grid ''
+  exit 0
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ harvest list --all ''
+  exit 0
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## I82: a value's flag given empty
+$ orchard tree prune --older-than-days 40 --yes
++ --orchard-id ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--orchard-id is empty, and an id is not","exit":2}
++ --orchard-id ' '
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--orchard-id is empty, and an id is not","exit":2}
++ --orchard-id=
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--orchard-id is empty, and an id is not","exit":2}
+
+## I82: a format, a jq
+$ orchard tag list
++ -o ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"\" here; use one of json, table, yaml","exit":2}
++ --jq ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: missing query (try \".\")","exit":2}
+
+## I83: a date far away in a table
+$ orchard tree list -o table --select 'id plantedAt'
++ (server mode on=trees,n=1,at=9999-12-31T23:59:59Z)
+  exit 0
+  | ID  PLANTED
+  | t1  in 7973y
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ (server mode on=trees,n=1,at=3000-01-01T00:00:00Z)
+  exit 0
+  | ID  PLANTED
+  | t1  in 973y
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ (server mode on=trees,n=1,at=2319-06-01T00:00:00Z)
+  exit 0
+  | ID  PLANTED
+  | t1  in 292y
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ (server mode on=trees,n=1,at=2318-01-01T00:00:00Z)
+  exit 0
+  | ID  PLANTED
+  | t1  in 291y
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ (server mode on=trees,n=1,at=1700-01-01T00:00:00Z)
+  exit 0
+  | ID  PLANTED
+  | t1  326y ago
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ (server mode on=trees,n=1,at=0001-01-01T00:00:00Z)
+  exit 0
+  | ID  PLANTED
+  | t1  2025y ago
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
+
+## I69: a value the app marked
+$ orchard probe marked
+exit: 1
+stderr:
+  | {"code":"api_error","message":"with [redacted]","exit":1}
+request 1: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"id":"«marked»","orchardId":"o"}
+
+## I69: in a dry run
+$ orchard probe marked --dry-run
+exit: 0
+stdout:
+  | {"operation":"tree","kind":"query","document":"query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }","variables":{"id":"[redacted]","orchardId":"o"}}
+
+## I69: a secret of an answer sent on
+$ orchard probe reused
+exit: 0
+request 1: query($id: ID!) { vaultKey(id: $id) { id token parts serial owner { id email role } } }
+  variables: {"id":"v1"}
+request 2: query { currentOrchard { id } }
+  variables: null
+request 3: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"id":"«vault»","orchardId":"o_main"}
+
+## I78: control characters in a question
+$ orchard harvest delete 'h1\x1b[2K\rDelete harvest demo'
+tty: in,out,err
+stdin: "n\n"
+exit: 10
+stderr:
+  | Delete harvest h1\x1b[2K\rDelete harvest demo? [y/N] orchard: Delete harvest h1[2K Delete harvest demo? The answer was no.
+  | {"code":"confirmation_required","message":"Delete harvest h1\u001b[2K\rDelete harvest demo? The answer was no.","exit":10}
+
+## I78: and in a dry run's
+$ orchard harvest delete 'h1\x1b[2K\rDelete harvest demo' --dry-run
+exit: 0
+stdout:
+  | {"operation":"deleteHarvest","kind":"mutation","document":"mutation($id: ID!) { deleteHarvest(id: $id) }","variables":{"id":"h1\u001b[2K\rDelete harvest demo"},"confirm":"Delete harvest h1\u001b[2K\rDelete harvest demo?"}
+
+## I79: a format that panics after it
+$ orchard tree plant --orchard-id o --name n --species apple -o dump
+env: FORMAT=panic
+exit: 1
+stderr:
+  | {"code":"internal","message":"the program failed: its Go code panicked, with a value that is not shown since it may hold a secret (the change had run)","exit":1}
+request 1: mutation($input: PlantInput!) { plantTree(input: $input) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"input":{"name":"n","orchardId":"o","species":"APPLE"}}
+
+## I80: an answer that was lost
+$ orchard harvest delete h1 --yes
+server mode: on=deleteHarvest,hangup
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF (the change was sent and may have run)","exit":8}
+request 1: mutation($id: ID!) { deleteHarvest(id: $id) }
+  variables: {"id":"h1"}
+
+## I80: of a query
+$ orchard tree get t1
+server mode: on=tree,hangup
+exit: 8
+stderr:
+  | {"code":"unavailable","message":"cannot reach «closed»: EOF","exit":8}
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"id":"t1","orchardId":"o_main"}
+
+## I80: a query that fails after a change
+$ orchard probe twocalls
+server mode: on=tree,error
+exit: 77
+stderr:
+  | {"code":"frost.deep","message":"no such luck (the change had run)","exit":77}
+request 1: query($orchard: String!) { orchardBySlug(slug: $orchard) { id } }
+  variables: {"orchard":"north"}
+request 2: mutation($id: ID!, $toOrchardId: ID!) { moveHarvest(id: $id, toOrchardId: $toOrchardId) { id crates pickedOn picker note } }
+  variables: {"id":"h1","toOrchardId":"o_north"}
+request 3: query { currentOrchard { id } }
+  variables: null
+request 4: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"id":"t1","orchardId":"o_main"}
+
+## ok: a value's fallback, its flag and the app
+$ orchard whereami
++ 
+  exit 0
+  | {"id":"o_main","source":"lookup","me":"u1"}
+  request 1 variables: null
+  request 2 variables: null
++ --orchard-id o7
+  exit 0
+  | {"id":"o7","source":"flag","me":"u1"}
+  request 1 variables: null
+
+## ok: the app cannot say
+$ orchard tag list
++ --orchard-id o
+  exit 0
+  | ["red","two words","東京"]
+  request 1 variables: {"orchardId":"o"}
+
+## ok: its error keeps its exit
+$ orchard tag list
+env: VALUE=exit
+exit: 77
+stderr:
+  | {"code":"frozen","message":"cold settings","exit":77}
+
+## ok: its panic is one line
+$ orchard tag list
+env: VALUE=panic
+exit: 1
+stderr:
+  | {"code":"internal","message":"the program failed: its Go code panicked, with a value that is not shown since it may hold a secret","exit":1}
+
+## ok: a list lookup
+$ orchard harvest move h1
++ 
+  exit 0
+  | {"id":"h1","crates":3,"pickedOn":"2025-09-01","picker":"bob","note":null}
+  request 1 variables: {"orchard":"north"}
+  request 2 variables: {"id":"h1","toOrchardId":"o_north"}
++ --target south
+  exit 0
+  | {"id":"h1","crates":3,"pickedOn":"2025-09-01","picker":"bob","note":null}
+  request 1 variables: {"orchard":"south"}
+  request 2 variables: {"id":"h1","toOrchardId":"o_south"}
++ --target nowhere
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"no orchard nowhere","exit":5}
+  request 1 variables: {"orchard":"nowhere"}
+
+## ok: rows agree over every format
+$ orchard sensor list --limit 2
++ -o ids
+  exit 0
+  | s1
+  | s2
+  request 1 variables: null
+  request 2 variables: {"limit":2,"offset":0,"orchardId":"o_main"}
++ -o tmpl
+  exit 0
+  | <s1>
+  | <s2>
+  request 1 variables: null
+  request 2 variables: {"limit":2,"offset":0,"orchardId":"o_main"}
++ -o count
+  exit 0
+  | 2 rows
+  request 1 variables: null
+  request 2 variables: {"limit":2,"offset":0,"orchardId":"o_main"}
++ --jq length
+  exit 0
+  | 2
+  request 1 variables: null
+  request 2 variables: {"limit":2,"offset":0,"orchardId":"o_main"}
+
+## ok: cells of a column that is a Go function
+$ orchard tree get t1 -o table
+exit: 0
+stdout:
+  | ID  NAME    PIN     SENSOR  LOCK                   TAGS
+  | t1  Tree 1  ••••••  ••••••  [redacted]/[redacted]  [a b c]
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"id":"t1","orchardId":"o_main"}
+
+## ok: a decimal's digits
+$ orchard tree get t1 --jq .price
+exit: 0
+stdout:
+  | 12.3400
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"id":"t1","orchardId":"o_main"}
+
+## ok: a command whose answer the app prints
+$ orchard tree card t1 --jq .url
+exit: 0
+stdout:
+  | "https://orchard.example.com/t1"
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $id: ID!) { treeCard(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"id":"t1","orchardId":"o_main"}
+
+## ok: a program's words
+$ orchard exec -- z -- -b
+exit: 0
+stdout:
+  | {"orchard":"o_main","run":["z","--","-b"]}
+request 1: query { currentOrchard { id } }
+  variables: null
+
+## ok: an input's bounds
+$ orchard tree plant --orchard-id o --name n --species
++ apple --height-cm 2147483648
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--height-cm is past the 32 bits of an Int","exit":2}
++ apple --height-cm 007
+  exit 0
+  | {"id":"t9","name":"Tree 9","species":"APPLE","heightCm":109,"price":12.3400,"plantedAt":"2025-01-15T09:30:00Z","note":null,"pin":"••••••","sensor":{"id":"s9","label":"Sensor 9","key":"••••••","code":"••••••","online":false},"tags":["a","b c"],"meta":{"x":1}}
+  request 1 variables: {"input":{"heightCm":7,"name":"n","orchardId":"o","species":"APPLE"}}
++ apple --price 12345678901234567890.123456789
+  exit 0
+  | {"id":"t9","name":"Tree 9","species":"APPLE","heightCm":109,"price":12.3400,"plantedAt":"2025-01-15T09:30:00Z","note":null,"pin":"••••••","sensor":{"id":"s9","label":"Sensor 9","key":"••••••","code":"••••••","online":false},"tags":["a","b c"],"meta":{"x":1}}
+  request 1 variables: {"input":{"name":"n","orchardId":"o","price":«price»890«price»890.«price»89,"species":"APPLE"}}
++ fig
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--species is not one of APPLE|PEAR|PLUM|CHERRY","exit":2}
++ APPLE --planted-at 7d
+  exit 0
+  | {"id":"t9","name":"Tree 9","species":"APPLE","heightCm":109,"price":12.3400,"plantedAt":"2025-01-15T09:30:00Z","note":null,"pin":"••••••","sensor":{"id":"s9","label":"Sensor 9","key":"••••••","code":"••••••","online":false},"tags":["a","b c"],"meta":{"x":1}}
+  request 1 variables: {"input":{"name":"n","orchardId":"o","plantedAt":"2026-12-16T12:00:00Z","species":"APPLE"}}
++ apple --planted-at soon
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--planted-at is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
+
+## ok: an input as JSON
+$ orchard tree plant --orchard-id o --input-json
++ '{"name":"n","species":"plum"}'
+  exit 0
+  | {"id":"t9","name":"Tree 9","species":"APPLE","heightCm":109,"price":12.3400,"plantedAt":"2025-01-15T09:30:00Z","note":null,"pin":"••••••","sensor":{"id":"s9","label":"Sensor 9","key":"••••••","code":"••••••","online":false},"tags":["a","b c"],"meta":{"x":1}}
+  request 1 variables: {"input":{"name":"n","orchardId":"o","species":"PLUM"}}
++ '{"name":"n","species":"PLUM","nmae":1}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input has no field nmae; it has address, heightCm, name, orchardId, plantedAt, price, species, tags","exit":2}
++ '{"name":null,"species":"PLUM"}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json: input.name is null, and must not be","exit":2}
++ '{} {}'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json is not JSON: there is more after the JSON value","exit":2}
++ @«tmp»/in.json
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--input-json cannot be read: open «tmp»/in.json: no such file or directory","exit":2}
+
+## ok: a question with a condition
+$ orchard tree prune --orchard-id o --older-than-days
++ 9
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Prune (none) trees older than 9? There is no terminal to ask: pass --yes for yes.","exit":10}
++ 10
+  exit 0
+  | 3
+  request 1 variables: {"olderThanDays":10,"orchardId":"o"}
++ 9 --yes
+  exit 0
+  | 3
+  request 1 variables: {"olderThanDays":9,"orchardId":"o"}
+
+## ok: a secret in a question
+$ orchard sensor rotate s1 --key-stdin
+stdin: "«typed»"
++ --dry-run
+  exit 0
+  | {"operation":"rotateSensor","kind":"mutation","document":"mutation($id: ID!, $key: String!) { rotateSensor(id: $id, key: $key) { id label key code online } }","variables":{"id":"s1","key":"[redacted]"},"confirm":"Rotate the key of s1?"}
++ --yes
+  exit 0
+  | {"id":"s1","label":"Sensor 1","key":"••••••","code":"••••••","online":false}
+  request 1 variables: {"id":"s1","key":"«typed»"}
+
+## ok: settings as key-value text
+$ orchard setting export
++ 
+  exit 0
+  | API_URL=https://api.example.com
+  | DOOR='«setting»'
+  | LOG_LEVEL=info
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ -f shell
+  exit 0
+  | export API_URL='https://api.example.com'
+  | export DOOR='«setting»'
+  | export LOG_LEVEL='info'
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ -f plain
+  exit 0
+  | API_URL=https://api.example.com
+  | DOOR=«setting»
+  | LOG_LEVEL=info
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ -f kvjson
+  exit 0
+  | {"API_URL":"https://api.example.com","DOOR":"«setting»","LOG_LEVEL":"info"}
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ -f kvyaml
+  exit 0
+  | API_URL: "https://api.example.com"
+  | DOOR: "«setting»"
+  | LOG_LEVEL: "info"
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
+
+## ok: and masked in the agent's mode
+$ orchard setting export
+env: AGENT=1
++ 
+  exit 0
+  | API_URL=https://api.example.com
+  | DOOR='••••••'
+  | LOG_LEVEL=info
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ -f kvjson
+  exit 0
+  | {"API_URL":"https://api.example.com","DOOR":"••••••","LOG_LEVEL":"info"}
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ -f yaml
+  exit 0
+  | - key: API_URL
+  |   value: https://api.example.com
+  |   secret: false
+  | - key: DOOR
+  |   value: ••••••
+  |   secret: true
+  | - key: LOG_LEVEL
+  |   value: info
+  |   secret: false
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ -f table
+  exit 0
+  | KEY        VALUE                    SECRET
+  | API_URL    https://api.example.com  false
+  | DOOR       ••••••                   true
+  | LOG_LEVEL  info                     false
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
+
+## ok: a secret under a condition --select drops
+$ orchard setting list --select
++ 'key value'
+  exit 0
+  | [{"key":"••••••","value":"••••••"},{"key":"••••••","value":"••••••"},{"key":"••••••","value":"••••••"}]
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ 'key value secret'
+  exit 0
+  | [{"key":"••••••","value":"https://api.example.com","secret":false},{"key":"••••••","value":"••••••","secret":true},{"key":"••••••","value":"info","secret":false}]
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ 'key value secret: key'
+  exit 0
+  | [{"key":"••••••","value":"••••••","secret":"••••••"},{"key":"••••••","value":"••••••","secret":"••••••"},{"key":"••••••","value":"••••••","secret":"••••••"}]
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ 'key value secret: __typename'
+  exit 0
+  | [{"key":"••••••","value":"••••••","secret":"Setting"},{"key":"••••••","value":"••••••","secret":"Setting"},{"key":"••••••","value":"••••••","secret":"Setting"}]
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ 'key secret: value value: secret'
+  exit 0
+  | [{"key":"••••••","secret":"••••••","value":false},{"key":"••••••","secret":"••••••","value":true},{"key":"••••••","secret":"••••••","value":false}]
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ 'key v: value s: secret'
+  exit 0
+  | [{"key":"••••••","v":"••••••","s":false},{"key":"••••••","v":"••••••","s":true},{"key":"••••••","v":"••••••","s":false}]
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
+
+## ok: in a document of the user's own
+$ orchard api graphql --query '{ settings(orchardId: "o") { key v: value secret } }'
+exit: 0
+stdout:
+  | {"settings":[{"key":"••••••","v":"https://api.example.com","secret":false},{"key":"••••••","v":"••••••","secret":true},{"key":"••••••","v":"info","secret":false}]}
+request 1: { settings(orchardId: "o") { key v: value secret } }
+  variables: null
+
+## ok: a selection that leaves its place
+$ orchard tree get t1 --select 'id } x: me { id'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--select is no GraphQL selection: give fields without outer braces, like 'id name'","exit":2}
+
+## ok: jq reads no environment
+$ orchard tag list --jq
++ env
+  exit 0
+  | {}
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ '$ENV'
+  exit 0
+  | {}
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main"}
++ input
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: input(s)/0 is not allowed","exit":2}
++ debug
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: function not defined: debug/0","exit":2}
+
+## ok: a token shown once
+$ orchard access-key create --name ci --jq .token
+exit: 0
+stdout:
+  | "«token»"
+request 1: mutation($name: String!) { createAccessKey(name: $name) { id name token createdAt } }
+  variables: {"name":"ci"}
+
+## ok: every page, in each style
+$ orchard 
++ tree list --all -o ids
+  exit 0
+  | t1
+  | t2
+  | t3
+  | t4
+  | t5
+  | t6
+  | t7
+  request 1 variables: null
+  request 2 variables: {"first":3,"orchardId":"o_main"}
+  request 3 variables: {"after":"c3","first":3,"orchardId":"o_main"}
+  request 4 variables: {"after":"c6","first":2,"orchardId":"o_main"}
++ sensor list --all -o ids
+  exit 0
+  | s1
+  | s2
+  | s3
+  | s4
+  | s5
+  | s6
+  | s7
+  request 1 variables: null
+  request 2 variables: {"limit":3,"offset":0,"orchardId":"o_main"}
+  request 3 variables: {"limit":3,"offset":3,"orchardId":"o_main"}
+  request 4 variables: {"limit":2,"offset":6,"orchardId":"o_main"}
+  request 5 variables: {"limit":1,"offset":7,"orchardId":"o_main"}
++ harvest list --all -o ids
+  exit 0
+  | h1
+  | h2
+  | h3
+  | h4
+  | h5
+  | h6
+  | h7
+  request 1 variables: null
+  request 2 variables: {"limit":3,"orchardId":"o_main"}
+  request 3 variables: {"after":"3","limit":3,"orchardId":"o_main"}
+  request 4 variables: {"after":"6","limit":2,"orchardId":"o_main"}
++ reading list --all -o ids
+  exit 0
+  | r1
+  | r2
+  | r3
+  | r4
+  | r5
+  | r6
+  | r7
+  request 1 variables: null
+  request 2 variables: {"orchardId":"o_main","page":1,"perPage":3}
+  request 3 variables: {"orchardId":"o_main","page":2,"perPage":3}
+  request 4 variables: {"orchardId":"o_main","page":3,"perPage":3}
+
+## ok: a second page that fails
+$ orchard sensor list --all --select id
++ (server mode on=sensors,page=2,error)
+  exit 77
+  | {"id":"s1"}
+  | {"id":"s2"}
+  | {"id":"s3"}
+  stderr:
+  | {"code":"frost.deep","message":"no such luck","exit":77}
+  request 1 variables: null
+  request 2 variables: {"limit":3,"offset":0,"orchardId":"o_main"}
+  request 3 variables: {"limit":3,"offset":3,"orchardId":"o_main"}
++ (server mode on=sensors,page=2,partial)
+  exit 11
+  | {"id":"s1"}
+  | {"id":"s2"}
+  | {"id":"s3"}
+  | {"id":"s4"}
+  | {"id":"s5"}
+  | {"id":"s6"}
+  | {"id":"s7"}
+  stderr:
+  | {"code":"tree.FORBIDDEN","message":"one row is missing","exit":11,"path":["sensors",0]}
+  request 1 variables: null
+  request 2 variables: {"limit":3,"offset":0,"orchardId":"o_main"}
+  request 3 variables: {"limit":3,"offset":3,"orchardId":"o_main"}
+  request 4 variables: {"limit":2,"offset":6,"orchardId":"o_main"}
+  request 5 variables: {"limit":1,"offset":7,"orchardId":"o_main"}
++ (server mode on=sensors,page=2,empty)
+  exit 0
+  | {"id":"s1"}
+  | {"id":"s2"}
+  | {"id":"s3"}
+  request 1 variables: null
+  request 2 variables: {"limit":3,"offset":0,"orchardId":"o_main"}
+  request 3 variables: {"limit":3,"offset":3,"orchardId":"o_main"}
++ (server mode on=sensors,page=2,null)
+  exit 1
+  | {"id":"s1"}
+  | {"id":"s2"}
+  | {"id":"s3"}
+  stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is null, and must not be","exit":1}
+  request 1 variables: null
+  request 2 variables: {"limit":3,"offset":0,"orchardId":"o_main"}
+  request 3 variables: {"limit":3,"offset":3,"orchardId":"o_main"}
+
+## ok: more than one run collects
+$ orchard tree list --all --jq length
+server mode: n=20
+exit: 11
+stdout:
+  | 8
+stderr:
+  | {"code":"paging_capped","message":"stopped at 8 items, the most one run collects, and more follow; pass --limit N to read up to N","exit":11}
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":3,"orchardId":"o_main"}
+request 3: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"c3","first":3,"orchardId":"o_main"}
+request 4: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"c6","first":2,"orchardId":"o_main"}
+
+## ok: past it with --limit
+$ orchard tree list --limit 9 --jq length
+server mode: n=20
+exit: 0
+stdout:
+  | 9
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":3,"orchardId":"o_main"}
+request 3: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"c3","first":3,"orchardId":"o_main"}
+request 4: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"c6","first":3,"orchardId":"o_main"}
+
+## ok: a server that repeats its cursor
+$ orchard tree list --orchard-id o --all --select id
+server answers: {"data":{"trees":{"edges":[{"cursor":"c1","node":{"id":"t1"}}],"pageInfo":{"hasNextPage":true,"endCursor":"c1"},"totalCount":9}}}
+exit: 11
+stdout:
+  | {"id":"t1"}
+  | {"id":"t1"}
+stderr:
+  | {"code":"paging_loop","message":"the server gave a next cursor it had already given; stopped after 2 items instead of reading the same pages again","exit":11}
+request 1: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":3,"orchardId":"o"}
+request 2: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"after":"c1","first":3,"orchardId":"o"}
+
+## ok: and one that has none
+$ orchard tree list --orchard-id o --all --select id
+server answers: {"data":{"trees":{"edges":[{"cursor":"c1","node":{"id":"t1"}}],"pageInfo":{"hasNextPage":true,"endCursor":null},"totalCount":9}}}
+exit: 11
+stdout:
+  | {"id":"t1"}
+stderr:
+  | {"code":"paging_cut","message":"the server says that more items follow and gives no way to read them; stopped after 1","exit":11}
+request 1: query($orchardId: ID!, $first: Int, $after: String, $species: Species) { trees(orchardId: $orchardId, first: $first, after: $after, species: $species) { edges { node { id } } pageInfo { hasNextPage endCursor } totalCount } }
+  variables: {"first":3,"orchardId":"o"}
+
+## ok: the API's codes
+$ orchard tree get t1
++ (server mode error)
+  exit 77
+  stderr:
+  | {"code":"frost.deep","message":"no such luck","exit":77}
+  request 1 variables: null
+  request 2 variables: {"id":"t1","orchardId":"o_main"}
++ (server mode gone)
+  exit 5
+  stderr:
+  | {"code":"tree.gone","message":"the tree is gone","exit":5}
+  request 1 variables: null
+  request 2 variables: {"id":"t1","orchardId":"o_main"}
++ (server mode null)
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"tree get found nothing","exit":5}
+  request 1 variables: null
+  request 2 variables: {"id":"t1","orchardId":"o_main"}
++ (server mode partial)
+  exit 11
+  | {"id":"t1","name":"Tree 1","species":"PEAR","heightCm":101,"price":12.3400,"plantedAt":"2025-01-15T09:30:00Z","note":null,"pin":"••••••","sensor":{"id":"s1","label":"Sensor 1","key":"••••••","code":"••••••","online":false},"tags":["a","b c"],"meta":{"x":1}}
+  stderr:
+  | {"code":"tree.FORBIDDEN","message":"one row is missing","exit":11,"path":["tree",0]}
+  request 1 variables: null
+  request 2 variables: {"id":"t1","orchardId":"o_main"}
+
+## ok: an error that quotes secrets
+$ orchard tree get t1
+server mode: quote
+exit: 11
+stdout:
+  | {"id":"t1","name":"Tree 1","species":"PEAR","heightCm":101,"price":12.3400,"plantedAt":"2025-01-15T09:30:00Z","note":null,"pin":"••••••","sensor":{"id":"s1","label":"Sensor 1","key":"••••••","code":"••••••","online":false},"tags":["a","b c"],"meta":{"x":1}}
+stderr:
+  | {"code":"partial","message":"cannot do it with {\"id\":\"t1\",\"orchardId\":\"o_main\"} and [redacted], [redacted], [redacted]","exit":11}
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"id":"t1","orchardId":"o_main"}
+
+## ok: what a handler returns
+$ orchard probe err
++ exit77
+  exit 77
+  stderr:
+  | {"code":"frozen","message":"too cold","exit":77}
++ wrapped
+  exit 77
+  stderr:
+  | {"code":"frozen","message":"too cold","exit":77}
++ silent
+  exit 5
++ plain
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"plain trouble\nsecond line","exit":1}
++ struct
+  exit 6
+  stderr:
+  | {"code":"x","message":"m","exit":6,"path":["a",1],"requestId":"r1"}
++ empty
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"an error without a message","exit":1}
+
+## ok: a panic of a handler
+$ orchard probe panic
+exit: 1
+stderr:
+  | {"code":"internal","message":"the program failed: its Go code panicked, with a value that is not shown since it may hold a secret","exit":1}
+
+## ok: what a wrapper returns
+$ orchard harvest delete h1 --yes
+env: WRAP=silent
+exit: 5
+
+## ok: an exit beside its result
+$ orchard harvest delete h1 --yes
+env: WRAP=exit
+exit: 77
+stdout:
+  | true
+stderr:
+  | {"code":"frozen","message":"after all","exit":77}
+request 1: mutation($id: ID!) { deleteHarvest(id: $id) }
+  variables: {"id":"h1"}
+
+## ok: completion sends nothing
+$ orchard __complete
++ tree ''
+  exit 0
+  | card	Show a tree with its web address.
+  | count	Count the trees.
+  | get	Get a tree.
+  | list	List the trees.
+  | plant	Plant a tree.
+  | prune	Prune old trees.
+  | remove	Remove a tree.
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ tree list --species ''
+  exit 0
+  | APPLE
+  | PEAR
+  | PLUM
+  | CHERRY
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ probe ''
+  exit 0
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
+## ok: a list's fallback in a dry run
+$ orchard tag list --dry-run
+exit: 0
+stdout:
+  | {"lookups":[{"document":"query { currentOrchard { id } }","variables":{}}],"operation":"tags","kind":"query","document":"query($orchardId: ID!) { tags(orchardId: $orchardId) }","variables":{"orchardId":"$lookup:orchardId"}}
+
+## ok: a typed secret in the handler
+$ orchard probe readkey --key-stdin
+stdin: "«typed»"
+exit: 1
+stderr:
+  | {"code":"api_error","message":"bad key [redacted]","exit":1}
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!, $id: ID!) { tree(orchardId: $orchardId, id: $id) { id name species heightCm price plantedAt note pin sensor { id label key code online } tags meta } }
+  variables: {"id":"«typed»","orchardId":"o_main"}
+
+## ok: a list of lists
+$ orchard grid
+exit: 0
+stdout:
+  | [[1,2],[3,4]]
+request 1: query { currentOrchard { id } }
+  variables: null
+request 2: query($orchardId: ID!) { grid(orchardId: $orchardId) }
+  variables: {"orchardId":"o_main"}
+

@@ -1,0 +1,1750 @@
+{
+  "app": "orchard",
+  "summary": "Trees, sensors and harvests",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "json",
+      "flag": "json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "key": "jq",
+      "flag": "jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "show-secrets",
+      "flag": "show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "key": "no-headers",
+      "flag": "no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "access-key",
+      "summary": "Commands for access-key",
+      "runs": "access-key list"
+    },
+    {
+      "name": "contract",
+      "summary": "Commands for contract",
+      "runs": "contract list"
+    },
+    {
+      "name": "harvest",
+      "summary": "Commands for harvest",
+      "runs": "harvest list"
+    },
+    {
+      "name": "reading",
+      "summary": "Commands for reading",
+      "runs": "reading list"
+    },
+    {
+      "name": "sensor",
+      "summary": "Commands for sensor",
+      "runs": "sensor list"
+    },
+    {
+      "name": "setting",
+      "summary": "Commands for setting",
+      "runs": "setting list"
+    },
+    {
+      "name": "tag",
+      "summary": "Commands for tag",
+      "runs": "tag list"
+    },
+    {
+      "name": "tree",
+      "summary": "Commands for tree",
+      "runs": "tree list"
+    },
+    {
+      "name": "vault-key",
+      "summary": "Commands for vault-key",
+      "runs": "vault-key list"
+    },
+    {
+      "name": "worker",
+      "summary": "Commands for worker"
+    }
+  ],
+  "commands": [
+    {
+      "name": "access-key create",
+      "kind": "mutation",
+      "operation": "createAccessKey",
+      "summary": "Create an access key.",
+      "doc": "Create an access key. Its token is shown once.",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "TOKEN",
+          "CREATED"
+        ]
+      },
+      "returns": "AccessKey!"
+    },
+    {
+      "name": "access-key list",
+      "kind": "query",
+      "operation": "accessKeys",
+      "summary": "List the access keys.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "TOKEN",
+          "CREATED"
+        ]
+      },
+      "returns": "[AccessKey!]!"
+    },
+    {
+      "name": "contract get",
+      "kind": "query",
+      "operation": "contract",
+      "summary": "Get a contract.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "PRICE",
+          "BIG",
+          "TERMS",
+          "SIGNED",
+          "AT"
+        ]
+      },
+      "returns": "Contract"
+    },
+    {
+      "name": "contract list",
+      "kind": "query",
+      "operation": "contracts",
+      "summary": "List the contracts.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "PRICE",
+          "BIG",
+          "TERMS",
+          "SIGNED",
+          "AT"
+        ]
+      },
+      "returns": "[Contract!]!"
+    },
+    {
+      "name": "exec",
+      "kind": "custom",
+      "summary": "Run exec",
+      "passthrough": true,
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "kind": "string",
+          "doc": "orchard id"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "grid",
+      "kind": "query",
+      "operation": "grid",
+      "summary": "The planting grid.",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "[[Int!]!]!"
+    },
+    {
+      "name": "harvest delete",
+      "kind": "mutation",
+      "operation": "deleteHarvest",
+      "summary": "Delete a harvest.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete harvest {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "harvest list",
+      "kind": "query",
+      "operation": "harvests",
+      "summary": "List the harvests.",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "count",
+          "dump",
+          "ids",
+          "json",
+          "table",
+          "tmpl",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "CRATES",
+          "PICKED ON",
+          "PICKER",
+          "NOTE"
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "items": "harvests",
+        "pageSize": 3,
+        "maxItems": 8
+      },
+      "returns": "HarvestPage!"
+    },
+    {
+      "name": "harvest move",
+      "kind": "mutation",
+      "operation": "moveHarvest",
+      "summary": "Move a harvest to another orchard.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "to-orchard-id",
+          "arg": "toOrchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "toOrchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "CRATES",
+          "PICKED ON",
+          "PICKER",
+          "NOTE"
+        ]
+      },
+      "returns": "Harvest"
+    },
+    {
+      "name": "probe",
+      "kind": "custom",
+      "summary": "Run probe",
+      "positional": [
+        {
+          "word": "CASE",
+          "required": true
+        },
+        {
+          "word": "HOW"
+        }
+      ],
+      "flags": [
+        {
+          "flag": "key-stdin",
+          "kind": "bool",
+          "doc": "read a key from stdin"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "reading list",
+      "kind": "query",
+      "operation": "readings",
+      "summary": "List the readings.",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        },
+        {
+          "flag": "page",
+          "arg": "page",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page"
+        },
+        {
+          "flag": "per-page",
+          "arg": "perPage",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "count",
+          "dump",
+          "ids",
+          "json",
+          "table",
+          "tmpl",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "VALUE",
+          "AT"
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "items": "readings",
+        "pageSize": 3,
+        "maxItems": 8
+      },
+      "returns": "ReadingPage!"
+    },
+    {
+      "name": "report",
+      "kind": "custom",
+      "summary": "Run report",
+      "flags": [
+        {
+          "flag": "mode",
+          "kind": "string",
+          "doc": "what. one of FAST|SLOW",
+          "choices": [
+            "FAST",
+            "SLOW"
+          ]
+        },
+        {
+          "flag": "n",
+          "kind": "int",
+          "doc": "how many"
+        },
+        {
+          "flag": "orchard-id",
+          "kind": "string",
+          "doc": "orchard id"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "search",
+      "kind": "query",
+      "operation": "search",
+      "summary": "Search everything.",
+      "positional": [
+        {
+          "word": "TEXT",
+          "flag": "text",
+          "arg": "text",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "text",
+          "arg": "text",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word TEXT or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[Hit!]!"
+    },
+    {
+      "name": "sensor list",
+      "kind": "query",
+      "operation": "sensors",
+      "summary": "List the sensors.",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "count",
+          "dump",
+          "ids",
+          "json",
+          "table",
+          "tmpl",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "LABEL",
+          "KEY",
+          "CODE",
+          "ONLINE"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "pageSize": 3,
+        "maxItems": 8
+      },
+      "returns": "[Sensor!]!"
+    },
+    {
+      "name": "sensor rotate",
+      "kind": "mutation",
+      "operation": "rotateSensor",
+      "summary": "Set a sensor's key.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "key-stdin",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "secret": true,
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "confirm": {
+        "message": "Rotate the key of {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "LABEL",
+          "KEY",
+          "CODE",
+          "ONLINE"
+        ]
+      },
+      "returns": "Sensor!"
+    },
+    {
+      "name": "setting export",
+      "kind": "query",
+      "operation": "exportSettings",
+      "summary": "Export the settings with their values.",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "dotenv",
+          "json",
+          "kvjson",
+          "kvyaml",
+          "plain",
+          "shell",
+          "table",
+          "yaml"
+        ],
+        "default": "dotenv",
+        "formatFlag": "format",
+        "formatShort": "f",
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET"
+        ]
+      },
+      "returns": "[Setting]!"
+    },
+    {
+      "name": "setting list",
+      "kind": "query",
+      "operation": "settings",
+      "summary": "List the settings.",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "dotenv",
+          "json",
+          "kvjson",
+          "kvyaml",
+          "plain",
+          "shell",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET"
+        ]
+      },
+      "returns": "[Setting]!"
+    },
+    {
+      "name": "setting set",
+      "kind": "mutation",
+      "operation": "setSetting",
+      "summary": "Set a setting.",
+      "positional": [
+        {
+          "word": "KEY",
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word KEY or this flag)"
+        },
+        {
+          "flag": "value-stdin",
+          "arg": "value",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "secret": true,
+          "required": true
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET"
+        ]
+      },
+      "returns": "Setting"
+    },
+    {
+      "name": "stats",
+      "kind": "query",
+      "operation": "stats",
+      "summary": "Statistics of a time span.",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        },
+        {
+          "flag": "from",
+          "arg": "from",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        },
+        {
+          "flag": "to",
+          "arg": "to",
+          "type": "Date",
+          "kind": "date",
+          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "TREES",
+          "NOTE"
+        ]
+      },
+      "returns": "Stats"
+    },
+    {
+      "name": "tag list",
+      "kind": "query",
+      "operation": "tags",
+      "summary": "List the tags.",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[String!]!"
+    },
+    {
+      "name": "tree card",
+      "kind": "query",
+      "operation": "treeCard",
+      "summary": "Show a tree with its web address.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        },
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "SPECIES",
+          "HEIGHT CM",
+          "PRICE",
+          "PLANTED",
+          "NOTE",
+          "PIN"
+        ]
+      },
+      "returns": "Tree"
+    },
+    {
+      "name": "tree count",
+      "kind": "query",
+      "operation": "countTrees",
+      "summary": "Count the trees.",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "tree get",
+      "kind": "query",
+      "operation": "tree",
+      "summary": "Get a tree.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        },
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "PIN",
+          "SENSOR",
+          "LOCK",
+          "TAGS"
+        ]
+      },
+      "returns": "Tree"
+    },
+    {
+      "name": "tree list",
+      "kind": "query",
+      "operation": "trees",
+      "summary": "List the trees.",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        },
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        },
+        {
+          "flag": "species",
+          "arg": "species",
+          "type": "Species",
+          "kind": "enum",
+          "doc": "one of APPLE|PEAR|PLUM|CHERRY",
+          "choices": [
+            "APPLE",
+            "PEAR",
+            "PLUM",
+            "CHERRY"
+          ]
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "count",
+          "dump",
+          "ids",
+          "json",
+          "table",
+          "tmpl",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "SPECIES",
+          "HEIGHT CM",
+          "PRICE",
+          "PLANTED",
+          "NOTE",
+          "PIN"
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "items": "edges.node",
+        "pageSize": 3,
+        "max": 50000,
+        "maxItems": 8
+      },
+      "returns": "TreeConnection!"
+    },
+    {
+      "name": "tree plant",
+      "kind": "mutation",
+      "operation": "plantTree",
+      "summary": "Plant a tree.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "PlantInput!",
+          "kind": "object",
+          "doc": "the whole PlantInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "orchard-id",
+          "arg": "input.orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "name",
+          "arg": "input.name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "species",
+          "arg": "input.species",
+          "type": "Species!",
+          "kind": "enum",
+          "doc": "(required) one of APPLE|PEAR|PLUM|CHERRY",
+          "required": true,
+          "choices": [
+            "APPLE",
+            "PEAR",
+            "PLUM",
+            "CHERRY"
+          ]
+        },
+        {
+          "flag": "height-cm",
+          "arg": "input.heightCm",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 100)",
+          "default": 100
+        },
+        {
+          "flag": "price",
+          "arg": "input.price",
+          "type": "Decimal",
+          "kind": "float",
+          "doc": ""
+        },
+        {
+          "flag": "planted-at",
+          "arg": "input.plantedAt",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "address-json",
+          "arg": "input.address",
+          "type": "AddressInput",
+          "kind": "object",
+          "doc": "the whole AddressInput (must hold street): JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "dump",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "SPECIES",
+          "HEIGHT CM",
+          "PRICE",
+          "PLANTED",
+          "NOTE",
+          "PIN"
+        ]
+      },
+      "returns": "Tree!"
+    },
+    {
+      "name": "tree prune",
+      "kind": "mutation",
+      "operation": "pruneTrees",
+      "summary": "Prune old trees.",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        },
+        {
+          "flag": "older-than-days",
+          "arg": "olderThanDays",
+          "type": "Int!",
+          "kind": "int",
+          "doc": "(default 30)",
+          "default": 30
+        },
+        {
+          "flag": "species",
+          "arg": "species",
+          "type": "Species",
+          "kind": "enum",
+          "doc": "one of APPLE|PEAR|PLUM|CHERRY",
+          "choices": [
+            "APPLE",
+            "PEAR",
+            "PLUM",
+            "CHERRY"
+          ]
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Prune {species} trees older than {olderThanDays}?",
+        "asks": "sometimes"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "tree remove",
+      "kind": "mutation",
+      "operation": "removeTree",
+      "summary": "Remove a tree.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "arg": "orchardId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "orchard id (from the app when left out)"
+        },
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "orchardId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Remove tree {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "vault-key get",
+      "kind": "query",
+      "operation": "vaultKey",
+      "summary": "Get a vault key.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "TOKEN",
+          "SERIAL"
+        ]
+      },
+      "returns": "VaultKey"
+    },
+    {
+      "name": "vault-key list",
+      "kind": "query",
+      "operation": "vaultKeys",
+      "summary": "List the vault keys.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "TOKEN",
+          "SERIAL"
+        ]
+      },
+      "returns": "[VaultKey!]!"
+    },
+    {
+      "name": "whereami",
+      "kind": "custom",
+      "summary": "Run whereami",
+      "flags": [
+        {
+          "flag": "orchard-id",
+          "kind": "string",
+          "doc": "orchard id"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "worker register",
+      "kind": "mutation",
+      "operation": "registerWorker",
+      "summary": "Register a worker.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "WorkerInput!",
+          "kind": "object",
+          "doc": "the whole WorkerInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "email",
+          "arg": "input.email",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "roles",
+          "arg": "input.roles",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "address-json",
+          "arg": "input.address",
+          "type": "AddressInput",
+          "kind": "object",
+          "doc": "the whole AddressInput (must hold street): JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "EMAIL",
+          "ROLE"
+        ]
+      },
+      "returns": "Worker!"
+    }
+  ],
+  "inputs": {
+    "AddressInput": {
+      "street": "String!",
+      "zip": "String"
+    },
+    "PlantInput": {
+      "orchardId": "ID!",
+      "name": "String!",
+      "species": "Species!",
+      "heightCm": "Int = 100",
+      "price": "Decimal",
+      "plantedAt": "DateTime",
+      "tags": "[String!]",
+      "address": "AddressInput"
+    },
+    "WorkerInput": {
+      "email": "String!",
+      "roles": "[String!]",
+      "address": "AddressInput"
+    }
+  },
+  "enums": {
+    "Species": [
+      "APPLE",
+      "PEAR",
+      "PLUM",
+      "CHERRY"
+    ]
+  },
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 77,
+      "name": "frozen"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
+}

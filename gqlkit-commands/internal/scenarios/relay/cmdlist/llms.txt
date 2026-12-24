@@ -1,0 +1,497 @@
+# relay
+
+> Orders, customers and products of a shop
+
+Sign-in, the server address and the app's own flags are described by `relay --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `-j, --json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations (every command takes it)
+- `--dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `relay access-token`: Commands for access-token
+- `relay api-version`: Commands for api-version; alone it runs `relay api-version list`
+- `relay customer` (also `cust`, `customers`): Customers of the shop; alone it runs `relay customer list`
+- `relay order`: Commands for order; alone it runs `relay order list`
+- `relay product`: Commands for product; alone it runs `relay product list`
+- `relay tag`: Commands for tag
+- `relay webhook`: Commands for webhook; alone it runs `relay webhook list`
+
+## Commands
+
+### `relay access-token create`
+
+Access a token create
+
+- `--title` string, required: (required)
+- `--expires-at` time: a time (RFC 3339), a day or an age (7d) (from the app when left out)
+
+Formats: json, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`.
+
+### `relay api-version list`
+
+List api versions
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `relay customer create`
+
+Customer a create
+
+- `--input-json` object: the whole CustomerInput: JSON, @file or - for stdin
+- `--display-name` string, required: (required)
+- `--email` string
+- `--phone` string
+- `--tags` string, a list: (repeat it)
+- `--default-address-json` object: the whole AddressInput: JSON, @file or - for stdin
+- `--default-address-line1` string: (required with another field of defaultAddress)
+- `--default-address-line2` string
+- `--default-address-city` string: (required with another field of defaultAddress)
+- `--default-address-country` string: (default US)
+- `--phrase-stdin` string, read from stdin, a terminal asks for it
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay customer delete ID`
+
+Delete a customer for good.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--force` bool: (default false)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay customer find`
+
+Find a customer by email or handle.
+
+- `--email` string
+- `--handle` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay customer get ID`
+
+One customer.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay customer list`
+
+List customers
+
+- `--first` int: the page size
+- `--after` string: start after this cursor
+- `--last` int
+- `--before` string
+- `-q, --query` string
+- `--reverse` bool: (default false)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay customer merge FROM_ID INTO_ID`
+
+Customer a merge
+
+- `FROM_ID` or `--from-id` string: (required: the word FROM_ID or this flag)
+- `INTO_ID` or `--into-id` string: (required: the word INTO_ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay customer update INPUT_ID`
+
+Customer an update
+
+- `--input-json` object: the whole CustomerUpdateInput: JSON, @file or - for stdin
+- `INPUT_ID` or `--id` string: (required: the word INPUT_ID or this flag)
+- `--display-name` string
+- `--email` string
+- `--phone` string
+- `--tags` string, a list: (repeat it)
+- `--default-address-json` object: the whole AddressInput: JSON, @file or - for stdin
+- `--default-address-line1` string: (required with another field of defaultAddress)
+- `--default-address-line2` string
+- `--default-address-city` string: (required with another field of defaultAddress)
+- `--default-address-country` string: (default US)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay order cancel ID`
+
+Order a cancel
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--reason` string, required: (required)
+- `--refund` bool, required: (required)
+- `--restock` bool: (default false)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay order close ID`
+
+Order a close
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--notify` bool: (default true)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay order count`
+
+Run the orders count query
+
+- `--filter-json` object: the whole OrderFilter: JSON, @file or - for stdin
+- `--status` enum, a list: of OPEN|IN_PROGRESS|CLOSED|DONE (repeat it, or split at commas)
+- `--created-after` time: a time (RFC 3339), a day or an age (7d)
+- `--customer-id` string
+- `--min-total` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `relay order create`
+
+Order a create
+
+- `--customer-id` string
+- `--line-items` object, a list, required: (required) a LineItemInput (must hold sku): JSON, @file or - for stdin (repeat it)
+- `--note` string
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay order get ID`
+
+Get an order
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay order list`
+
+Orders, newest first.
+
+- `--first` int: the page size (default 50)
+- `--after` string: start after this cursor
+- `--filter-json` object: the whole OrderFilter: JSON, @file or - for stdin
+- `--status` enum, a list: of OPEN|IN_PROGRESS|CLOSED|DONE (repeat it, or split at commas)
+- `--created-after` time: a time (RFC 3339), a day or an age (7d)
+- `--customer-id` string
+- `--min-total` string
+- `--sort-key` enum: one of CREATED_AT|TOTAL|NUMBER (default CREATED_AT)
+- `--reverse` bool: (default true)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: ids, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay product add-media`
+
+Product a media add
+
+- `--product-id` string, required: (required)
+- `--media` object, a list, required: (required) a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay product create`
+
+Product a create
+
+- `--input-json` object: the whole ProductInput: JSON, @file or - for stdin
+- `--title` string, required: (required)
+- `--vendor` string
+- `--price-json` object: the whole MoneyInput: JSON, @file or - for stdin
+- `--price-amount` string, required: (required)
+- `--price-currency` enum: one of USD|EUR|INR (default USD)
+- `--tags` string, a list: (repeat it; default [])
+- `--published-on` date: a day (YYYY-MM-DD) or an age (7d)
+- `--metadata` json: JSON, @file or - for stdin
+- `--media` object, a list: a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay product delete`
+
+Product a delete
+
+- `--id` string, required: (required)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay product featured`
+
+Get a featured
+
+- `--kind` enum: one of IMAGE|VIDEO
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay product get ID`
+
+Get a product
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay product list`
+
+List products
+
+- `--first` int: the page size
+- `--after` string: start after this cursor
+- `--vendor` string
+- `--tags` string, a list: (repeat it)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay product media`
+
+List media results
+
+- `--product-id` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay product publish IDS...`
+
+Products a publish
+
+- `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated)
+- `--on` date: a day (YYYY-MM-DD) or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay product update`
+
+Product an update
+
+- `--id` string, required: (required)
+- `--input-json` object: the whole ProductInput: JSON, @file or - for stdin
+- `--title` string, required: (required)
+- `--vendor` string
+- `--price-json` object: the whole MoneyInput: JSON, @file or - for stdin
+- `--price-amount` string, required: (required)
+- `--price-currency` enum: one of USD|EUR|INR (default USD)
+- `--tags` string, a list: (repeat it; default [])
+- `--published-on` date: a day (YYYY-MM-DD) or an age (7d)
+- `--metadata` json: JSON, @file or - for stdin
+- `--media` object, a list: a MediaInput (must hold url): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay rates`
+
+List currency rates
+
+- `--base` enum: one of USD|EUR|INR (default USD)
+- `--on` date: a day (YYYY-MM-DD) or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay search QUERY`
+
+List search results
+
+- `QUERY` or `--query` string: (required: the word QUERY or this flag)
+- `--first` int: (default 10)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay shop`
+
+The shop you are signed in to.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `relay tag add ID TAGS...`
+
+Tags an add
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `TAGS` or `--tags` string, a list: (required: the words TAGS or this flag, repeated)
+
+Formats: json, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`.
+
+### `relay tag rm ID TAGS...`
+
+Tags a remove
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `TAGS` or `--tags` string, a list: (required: the words TAGS or this flag, repeated)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`.
+
+### `relay webhook create`
+
+Webhook a create
+
+- `--topic` string, required: (required)
+- `--url` string, required: (required)
+- `--secret-stdin` string, read from stdin, a terminal asks for it
+
+Formats: env, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `relay webhook delete`
+
+Webhook a delete
+
+- `--id` string, required: (required)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `relay webhook get ID`
+
+Get a webhook
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `relay webhook list`
+
+List webhooks
+
+- `--first` int: the page size
+- `--after` string: start after this cursor
+- `--topic` string
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `relay api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 130: interrupted
