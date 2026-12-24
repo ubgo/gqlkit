@@ -190,7 +190,7 @@ tasks:
 
   # gqlkit-commands: the runner module and its example app
   commands:test:
-    desc: "The whole commands regression suite (generator goldens of the generated Go code, hooks, filters and templates, runner, the catalog paging suite and the never-breaks schema corpus through a built binary, acme end to end with its generated code, short fuzz runs); hermetic, no network. Regressions: gqlkit-commands/REGRESSIONS.md"
+    desc: "The whole commands regression suite: the generator (its sample package byte for byte, every generated package compiled), the library, the scenario apps, and every example with the commands its guide shows; hermetic, no network. Regressions: gqlkit-commands/REGRESSIONS.md"
     cmds:
       - "{{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}task commands:test:run"
 
@@ -241,34 +241,8 @@ tasks:
     cmds:
       - sh scripts/commands-screenshots.sh
 
-  commands:fuzz:
-    desc: "Fuzz the command-line parser, random schemas and random argument values for longer, one target after another with one worker each, e.g. task commands:fuzz FUZZTIME=5m PARALLEL=2 (long runs belong on the manual commands-long workflow)"
-    vars:
-      FUZZTIME: '{{.FUZZTIME | default "2m"}}'
-      PARALLEL: '{{.PARALLEL | default "1"}}'
-    # One target at a time, each taking the lock and waiting for room on its
-    # own: three targets side by side with two workers each pushed a shared
-    # laptop's load to 26 (2026-12-23).
-    cmds:
-      - for: [FuzzArgs, FuzzSchemas, FuzzValues]
-        cmd: "{{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}task commands:fuzz:one TARGET={{.ITEM}} FUZZTIME={{.FUZZTIME}} PARALLEL={{.PARALLEL}}"
-
-  # Hidden twin for testlock: one target. -parallel is the number of fuzz
-  # worker processes, each a full test binary.
-  commands:fuzz:one:
-    cmds:
-      - cd gqlkit-commands && GOWORK=off go test . -run '^$' -fuzz '^{{.TARGET}}$' -fuzztime {{.FUZZTIME}} -parallel {{.PARALLEL | default "1"}}
-
-  commands:matrix:
-    desc: "The combination matrix with many more random rows (schema shapes x hooks x flags x failures), and every generated package compiled, one row worker at a time unless PARALLEL says more, e.g. task commands:matrix ROWS=100000 PARALLEL=2 (long runs belong on the manual commands-long workflow)"
-    vars:
-      ROWS: '{{.ROWS | default "40000"}}'
-      PARALLEL: '{{.PARALLEL | default "1"}}'
-    cmds:
-      - cd gqlkit-commands && GQLKIT_MATRIX={{.ROWS}} GOWORK=off {{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}go test . -count=1 -timeout 60m -parallel {{.PARALLEL}} -v -run 'Matrix|PartialPages'
-
   examples:commands:acme:generate:
-    desc: Regenerate examples/commands/acme/cmdlist (the generated Go command list and llms.txt) from the mockapi schema with examples/commands/acme/gen/main.go
+    desc: Regenerate examples/commands/acme/cmdlist from the mockapi schema with examples/commands/acme/gen/main.go
     dir: ./examples/commands/acme
     cmds:
       - GOWORK=off go run ./gen
@@ -298,13 +272,13 @@ tasks:
       - GOWORK=off go run . {{.CLI_ARGS}}
 
   examples:commands:custom:generate:
-    desc: Regenerate examples/commands/custom/cmdlist (the widgets command list and llms.txt) from its schema with examples/commands/custom/gen/main.go
+    desc: Regenerate examples/commands/custom/cmdlist from its schema with examples/commands/custom/gen/main.go
     dir: ./examples/commands/custom
     cmds:
       - GOWORK=off go run ./gen
 
   examples:commands:custom:test:
-    desc: End-to-end test of the widgets example (docs/commands/values.md and runner.md; values, lookups, every Go extension point) against its in-process fake API; -- -update rewrites tryit/
+    desc: End-to-end test of the widgets example (docs/commands/fills.md, flags.md and runner.md) against its in-process fake API; TRYIT_UPDATE=1 writes the real outputs into the pages
     cmds:
       - "{{.TESTLOCK}} task examples:commands:custom:test:run -- {{.CLI_ARGS}}"
 
@@ -361,7 +335,7 @@ tasks:
       - GOWORK=off go run ./fakeshop
 
   examples:commands:shaping:generate:
-    desc: Regenerate examples/commands/shaping/cmdlist (the shop's command list, llms.txt and COMMANDS.md) with examples/commands/shaping/gen/main.go
+    desc: Regenerate examples/commands/shaping/cmdlist with examples/commands/shaping/gen/main.go
     dir: ./examples/commands/shaping
     cmds:
       - GOWORK=off go run ./gen

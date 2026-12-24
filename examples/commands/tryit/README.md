@@ -1,11 +1,13 @@
 # examples/commands/tryit
 
-A small Go module the command-line examples share in their tests: it reads the `console` transcripts of a guide (`$ ` lines and the output below them) so a test can run every command a page shows and compare the page's output with the real one. A guide that drifts from its program then fails a test instead of a reader.
+A small Go module the command-line examples share in their tests. It reads the `console` transcripts of a guide (`$ ` lines and the output below them) so that a test runs every command a page shows and compares the outputs. A guide that drifts from its program fails a test instead of a reader.
 
-Used by [`examples/commands/acme`](../acme/README.md), [`examples/commands/start`](../start/README.md) and [`examples/commands/output`](../output/README.md), each through a `replace tryit => ../tryit` line in its `go.mod`. It is test support, not a published package.
-
-What it reads: `NAME=value` words, the program and its arguments quoted as in a POSIX shell, and four bits of shell a guide needs (`echo WORDS | cmd`, `cmd < /dev/null`, `cmd | cat`, `cmd | head -n N`). A block right after `<!-- tryit: TAG -->` belongs to `TAG`, so a test can run it in a setting of its own. `Run.AppArgs` returns a plain command's arguments for an in-process run, and `SameOutput` lets a time made during the test differ from the page.
+`tryit.Page{Path, Tag, Run}.Check(t, least)` runs a page. After a change that is meant, let it write the real outputs into the page, and read the diff:
 
 ```sh
-cd examples/commands/tryit && GOWORK=off go test ./...
+TRYIT_UPDATE=1 GOWORK=off go test -count=1 ./...     # in the example's folder
 ```
+
+What it reads: `NAME=value` words, the program and its arguments quoted as in a POSIX shell, and the bits of shell a guide needs (`echo WORDS | cmd`, `cmd < /dev/null`, `cmd | cat`, `cmd | head -n N`, `; echo "exit $?"`). `Sandbox` runs a page's lines through `sh` in a copy of the example instead. A block right after `<!-- tryit: TAG -->` is run by a test of its own, one after `<!-- tryit: unchecked: REASON -->` by none. `Screen` takes stdout and stderr of a run in the order written.
+
+`pages_test.go` fails when a page of the command-line docs has a transcript that no test runs.
