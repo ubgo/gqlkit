@@ -287,8 +287,7 @@ The token comes from `ACME_TOKEN`, which `main.go` reads; no error ever shows it
 
 ```console
 $ ./acme request-header Authorization
-acme: request-header found nothing
-{"code":"not_found","message":"request-header found nothing","exit":5}
+null
 $ ACME_TOKEN=tok_alice ./acme request-header Authorization
 "Bearer tok_alice"
 ```

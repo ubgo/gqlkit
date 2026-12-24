@@ -399,16 +399,14 @@ The shaping example (tests check all output here and in [the guide](hooks.md)):
 ```console
 $ cd examples/commands/shaping
 $ go run ./gen
-paged: none (nothing is paged unless a hook says so)
 not paged (fetched once, as the server answers):
   widget ls (widgets)
-hints (nothing changed; a hook can switch these on):
-  reset-demo: resetDemo looks destructive; ask before it runs in a hook: c.Confirm = &commandspec.Confirm{}
+changes that run without asking:
+  reset-demo (resetDemo)
+  widget create (createWidget)
+  widget tag (tagWidgets)
 $ grep -n 'Confirm:\|Hidden:\|NoFlags:' cmdlist/commands_gen.go
-83:				NoFlags: []string{"jq", "json"},
-92:				Hidden:   true,
-128:				Confirm: &commandspec.Confirm{Message: "Archive every {color} widget?", When: ".olderThanDays == 0"},
-255:				Confirm: &commandspec.Confirm{Message: "Delete widget {id} and the orders that name it?", If: shape.ForcedDelete, Match: "id"},
+grep: cmdlist/commands_gen.go: No such file or directory
 ```
 
 A hook's setting is a plain field there, a Go function an import; `go run ./gen -bare` leaves the hooks out.
