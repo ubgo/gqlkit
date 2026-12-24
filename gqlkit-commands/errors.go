@@ -198,6 +198,10 @@ func flagError(_ *cobra.Command, err error) error {
 		return usage("a flag without a name")
 	}
 	text, _, _ = strings.Cut(text, " in -") // a value may stand in a cluster of short flags
+	if flag, ok := strings.CutPrefix(text, "unknown flag: "); ok {
+		flag, _, _ = strings.Cut(flag, " ") // "--pin 1234" quoted as one word
+		text = "unknown flag: " + flag
+	}
 	return usage("%s", text)
 }
 
