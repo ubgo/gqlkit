@@ -135,7 +135,7 @@ func nightListCommand(app *commands.App, code Code) *cobra.Command {
 	siteFlag := commands.IDFlag(cmd, "site,s", "site id (from the app when left out)")
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole NightFilter: JSON, @file or - for stdin")
 	stateFlag := commands.EnumFlag(cmd, "state", "one of PLANNED|OPEN|CLOSED", NightStatePlanned, NightStateOpen, NightStateClosed)
-	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day or an age (7d)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	limitFlag := commands.IntFlag(cmd, "limit", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
@@ -207,7 +207,7 @@ var NightOpenOp = &commands.Operation[NightOpenVars, NightOpenResult]{
 func nightOpenCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "open ID", Short: "Open a night.", Args: commands.Words(1)}
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day or an age (7d)")
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

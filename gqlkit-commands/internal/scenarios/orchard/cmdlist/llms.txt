@@ -240,8 +240,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 Statistics of a time span.
 
 - `--orchard-id` string: orchard id (from the app when left out)
-- `--from` time: a time (RFC 3339), a day or an age (7d)
-- `--to` date: a day (YYYY-MM-DD) or an age (7d)
+- `--from` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--to` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -314,7 +314,7 @@ Plant a tree.
 - `--species` enum, required: (required) one of APPLE|PEAR|PLUM|CHERRY
 - `--height-cm` int: (default 100)
 - `--price` float
-- `--planted-at` time: a time (RFC 3339), a day or an age (7d)
+- `--planted-at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 - `--tags` string, a list: (repeat it)
 - `--address-json` object: the whole AddressInput (must hold street): JSON, @file or - for stdin
 

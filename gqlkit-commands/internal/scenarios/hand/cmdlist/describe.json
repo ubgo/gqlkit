@@ -528,7 +528,7 @@
           "arg": "at",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -684,7 +684,7 @@
           "arg": "since",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d) (from the app when left out)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)"
         },
         {
           "flag": "limit",
@@ -3193,14 +3193,14 @@
           "type": "Day",
           "kind": "date",
           "required": true,
-          "doc": "(required) a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "to",
           "arg": "filter.to",
           "type": "Day",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "of-project",

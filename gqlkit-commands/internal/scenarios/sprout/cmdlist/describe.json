@@ -475,14 +475,14 @@
           "arg": "input.plantedAt",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "harvest-on",
           "arg": "input.harvestOn",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "labels",
@@ -976,21 +976,21 @@
           "arg": "since",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "until",
           "arg": "until",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "on",
           "arg": "on",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "min",

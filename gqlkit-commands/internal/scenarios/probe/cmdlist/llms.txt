@@ -70,7 +70,7 @@ Run the def query
 - `--b` bool: (default true)
 - `--e` enum: one of RED|GREEN|BLUE|deep_blue (default RED)
 - `--ss` string, a list: (repeat it; default ["a","b"])
-- `--t` time: a time (RFC 3339), a day or an age (7d) (default 2026-01-01T00:00:00Z)
+- `--t` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-01-01T00:00:00Z)
 
 Formats: json, table, yaml.
 
@@ -125,8 +125,8 @@ Run the find query
 - `--f` float
 - `--b` bool
 - `--e` enum: one of RED|GREEN|BLUE|deep_blue
-- `--t` time: a time (RFC 3339), a day or an age (7d)
-- `--d` date: a day (YYYY-MM-DD) or an age (7d)
+- `--t` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--d` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 - `--big` int
 - `--dec` float
 - `--j` json: JSON, @file or - for stdin
@@ -138,8 +138,8 @@ Run the find query
 - `--bb` bool, a list: (repeat it)
 - `--ee` enum, a list: of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
 - `--ids` string, a list: (repeat it)
-- `--tt` time, a list: a time (RFC 3339), a day or an age (7d) (repeat it)
-- `--dd` date, a list: a day (YYYY-MM-DD) or an age (7d) (repeat it)
+- `--tt` time, a list: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+- `--dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
 - `--bigs` int, a list: (repeat it)
 - `--jj` json: the whole list as JSON, @file or - for stdin
 - `--grid` json: the whole list as JSON, @file or - for stdin; each value int
@@ -170,7 +170,7 @@ Run the hdef query
 - `--i` int: (default 42)
 - `--b` bool: (default true)
 - `--ss` string, a list: (repeat it; default ["p","q"])
-- `--t` time: a time (RFC 3339), a day or an age (7d) (default 2026-02-02T00:00:00Z)
+- `--t` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-02-02T00:00:00Z)
 - `--e` enum: one of RED|GREEN|BLUE|deep_blue (default BLUE)
 - `--f` float: (default 2.5)
 - `--j` json: JSON, @file or - for stdin (default {"k":1})
@@ -373,8 +373,8 @@ Echo of every nullable kind.
 - `--f` float
 - `--b` bool
 - `--e` enum: one of RED|GREEN|BLUE|deep_blue
-- `--t` time: a time (RFC 3339), a day or an age (7d)
-- `--d` date: a day (YYYY-MM-DD) or an age (7d)
+- `--t` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--d` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 - `--big` int
 - `--dec` float
 - `--j` json: JSON, @file or - for stdin
@@ -386,8 +386,8 @@ Echo of every nullable kind.
 - `--bb` bool, a list: (repeat it)
 - `--ee` enum, a list: of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
 - `--ids` string, a list: (repeat it)
-- `--tt` time, a list: a time (RFC 3339), a day or an age (7d) (repeat it)
-- `--dd` date, a list: a day (YYYY-MM-DD) or an age (7d) (repeat it)
+- `--tt` time, a list: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+- `--dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
 - `--bigs` int, a list: (repeat it)
 - `--jj` json: the whole list as JSON, @file or - for stdin
 - `--grid` json: the whole list as JSON, @file or - for stdin; each value int
@@ -422,7 +422,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Run the pos date query
 
-- `D` or `--d` date: (required: the word D or this flag) a day (YYYY-MM-DD) or an age (7d)
+- `D` or `--d` date: (required: the word D or this flag) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -476,7 +476,7 @@ Run the pos in query
 - `--w` int, required: (required)
 - `--h` int
 - `--unit` string: (default cm)
-- `--at` time: a time (RFC 3339), a day or an age (7d)
+- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -548,7 +548,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 Run the pos time query
 
-- `T` or `--t` time: (required: the word T or this flag) a time (RFC 3339), a day or an age (7d)
+- `T` or `--t` time: (required: the word T or this flag) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -566,8 +566,8 @@ Run the put mutation
 - `--f` float
 - `--b` bool
 - `--e` enum: one of RED|GREEN|BLUE|deep_blue
-- `--t` time: a time (RFC 3339), a day or an age (7d)
-- `--d` date: a day (YYYY-MM-DD) or an age (7d)
+- `--t` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--d` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 - `--big` int
 - `--dec` float
 - `--j` json: JSON, @file or - for stdin
@@ -579,8 +579,8 @@ Run the put mutation
 - `--bb` bool, a list: (repeat it)
 - `--ee` enum, a list: of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)
 - `--ids` string, a list: (repeat it)
-- `--tt` time, a list: a time (RFC 3339), a day or an age (7d) (repeat it)
-- `--dd` date, a list: a day (YYYY-MM-DD) or an age (7d) (repeat it)
+- `--tt` time, a list: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
+- `--dd` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
 - `--bigs` int, a list: (repeat it)
 - `--jj` json: the whole list as JSON, @file or - for stdin
 - `--grid` json: the whole list as JSON, @file or - for stdin; each value int
@@ -622,7 +622,7 @@ Put an opt
 - `--w` int: (required with another field of input)
 - `--h` int
 - `--unit` string: (default cm)
-- `--at` time: a time (RFC 3339), a day or an age (7d)
+- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 - `--inputs` object, a list: a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)
 
 Formats: json, table, yaml.
@@ -684,7 +684,7 @@ Run the req query
 - `--f` float, required: (required)
 - `--b` bool, required: (required)
 - `--e` enum, required: (required) one of RED|GREEN|BLUE|deep_blue
-- `--t` time, required: (required) a time (RFC 3339), a day or an age (7d)
+- `--t` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 - `--ss` string, a list, required: (required) (repeat it)
 - `--ii` int, a list, required: (required) (repeat it)
 

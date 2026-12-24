@@ -24,7 +24,7 @@ var ReportDailyOp = &commands.Operation[ReportDailyVars, string]{
 
 func reportDailyCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "daily", Short: "The report of one day.", Args: commands.Words(0)}
-	dayFlag := commands.DateFlag(cmd, "day", "(required) The day. a day (YYYY-MM-DD) or an age (7d)")
+	dayFlag := commands.DateFlag(cmd, "day", "(required) The day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

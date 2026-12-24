@@ -1,0 +1,259 @@
+# asks
+
+> What a question says
+
+Sign-in, the server address and the app's own flags are described by `asks --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `asks by`: Commands for by
+- `asks me`: Commands for me
+- `asks plan`: Commands for plan
+
+## Commands
+
+### `asks by get`
+
+Get a by
+
+- `--of` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `asks keep`
+
+Run the keep mutation
+
+- `--id` string, required: (required)
+- `--phrase-stdin` string, required, read from stdin, a terminal asks for it: (required)
+- `--body` string: a file, or - for stdin
+- `--tags` string, a list: (repeat it)
+- `--in-json` object: the whole In: JSON, @file or - for stdin
+- `--title` string
+- `--note` string
+- `--pin-stdin` string, read from stdin
+- `--n` int: (default 7)
+- `--on` bool
+- `--ref` string
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `asks me get`
+
+Show me
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `asks plan free`
+
+Plan a free
+
+- `--preview` bool: sends the opposite of apply
+- `--replace` bool: --replace is REPLACE, --replace=false is MERGE
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `asks plan needs`
+
+Plan needs
+
+- `--preview` bool, required: (required) sends the opposite of apply
+- `--replace` bool, required: (required) --replace is REPLACE, --replace=false is MERGE
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `asks plan set`
+
+Plan a set
+
+- `--preview` bool: sends the opposite of apply (default false)
+- `--replace` bool: --replace is REPLACE, --replace=false is MERGE (default REPLACE)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `asks plan whole`
+
+Plan a whole
+
+- `--o-json` object: the whole Whole: JSON, @file or - for stdin (default {"apply":false,"mode":"REPLACE"}, which any field flag replaces)
+- `--preview` bool: sends the opposite of o.apply (default false, or true once another field of o is given)
+- `--replace` bool: --replace is REPLACE, --replace=false is MERGE (default REPLACE, or MERGE once another field of o is given)
+- `--z` int
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `asks purge`
+
+Run the purge mutation
+
+- `--id` string, required: (required)
+- `--n` int: (default 3)
+- `--on` bool: (default true)
+- `--org` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `asks rm`
+
+Run the rm mutation
+
+- `--id` string: (from the app when left out)
+- `--i-json` object: the whole I: JSON, @file or - for stdin
+- `--org` string: (from the app when left out)
+- `--force` bool: (default false)
+- `--i-n` int: (default 5)
+- `--n` int: (default 3)
+- `--on` bool: (default true)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `asks rm-shown`
+
+Run the rm mutation
+
+- `--id` string: (from the app when left out)
+- `--i-json` object: the whole I: JSON, @file or - for stdin
+- `--org` string: (from the app when left out)
+- `--force` bool: (default false)
+- `--i-n` int: (default 5)
+- `--n` int: (default 3)
+- `--on` bool: (default true)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `asks tune`
+
+Run the tune mutation
+
+- `--in-json` object: the whole Tune: JSON, @file or - for stdin (default {"n":5,"name":"d"}, which any field flag replaces)
+- `--name` string: (default d, or none once another field of in is given)
+- `--scope-json` object: the whole Scope: JSON, @file or - for stdin (default {"wide":false}, which any field flag replaces)
+- `--org` string
+- `--wide` bool: (default false, or true once another field of scope is given)
+- `--n` int: (default 5, or 1 once another field of in is given)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `asks tune-bare`
+
+Tune a bare
+
+- `--in-json` object: the whole Tune: JSON, @file or - for stdin
+- `--name` string
+- `--scope-json` object: the whole Scope: JSON, @file or - for stdin (default {"wide":false}, which any field flag replaces)
+- `--org` string
+- `--wide` bool: (default true)
+- `--n` int: (default 1)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `asks wipe`
+
+Run the wipe mutation
+
+- `--id` string
+- `--n` int
+- `--big` int
+- `--note` string
+- `--color` enum: one of RED|DARK_RED
+- `--opt-json` object: the whole Opt: JSON, @file or - for stdin
+- `--limit` int
+- `--title` string
+- `--shade` enum: one of RED|DARK_RED
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `asks api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 130: interrupted

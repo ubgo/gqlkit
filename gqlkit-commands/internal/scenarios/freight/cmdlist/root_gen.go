@@ -15,7 +15,7 @@ var ArchiveOp = &commands.Operation[ArchiveVars, int]{
 
 func archiveCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "archive", Short: "Run the archive mutation", Args: commands.Words(0)}
-	beforeFlag := commands.DateFlag(cmd, "before", "(required) a day (YYYY-MM-DD) or an age (7d)")
+	beforeFlag := commands.DateFlag(cmd, "before", "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
 	olderThanDaysFlag := commands.IntFlag(cmd, "older-than-days", "(default 30)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{

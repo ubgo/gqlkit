@@ -56,7 +56,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 Create a credential.
 
 - `LABEL` or `--label` string: (required: the word LABEL or this flag)
-- `--expires-at` time: a time (RFC 3339), a day or an age (7d)
+- `--expires-at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -179,7 +179,7 @@ Nights of a site.
 - `-s, --site` string: site id (from the app when left out)
 - `--filter-json` object: the whole NightFilter: JSON, @file or - for stdin
 - `--state` enum: one of PLANNED|OPEN|CLOSED
-- `--since` time: a time (RFC 3339), a day or an age (7d)
+- `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 - `--limit` int
 
 Formats: json, table, yaml.
@@ -191,7 +191,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 Open a night.
 
 - `ID` or `--id` string: (required: the word ID or this flag)
-- `--at` time: a time (RFC 3339), a day or an age (7d)
+- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -259,8 +259,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--no-headers`.
 Hours per band.
 
 - `-s, --site` string: site id (from the app when left out)
-- `--from` time, required: (required) a time (RFC 3339), a day or an age (7d)
-- `--to` time: a time (RFC 3339), a day or an age (7d)
+- `--from` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--to` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 

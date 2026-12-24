@@ -1,0 +1,2347 @@
+{
+  "app": "air",
+  "summary": "Radio networks, stations and shows",
+  "flags": [
+    {
+      "flag": "-o, --output",
+      "doc": "output format"
+    },
+    {
+      "flag": "--json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "flag": "--jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "flag": "--select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "flag": "--all",
+      "doc": "follow every page"
+    },
+    {
+      "flag": "--limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "flag": "-y, --yes",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "flag": "--dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "flag": "--show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "flag": "--no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "episode",
+      "summary": "Commands for episode",
+      "runs": "episode list"
+    },
+    {
+      "name": "network",
+      "summary": "Commands for network"
+    },
+    {
+      "name": "show",
+      "summary": "Commands for show",
+      "runs": "show list"
+    },
+    {
+      "name": "station",
+      "summary": "Commands for station",
+      "runs": "station list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "episode last",
+      "kind": "query",
+      "operation": "lastEpisode",
+      "summary": "The last episode, if any.",
+      "flags": [
+        {
+          "flag": "station-id",
+          "arg": "stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NUMBER",
+            "path": ".number"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          }
+        ]
+      },
+      "returns": "Episode"
+    },
+    {
+      "name": "episode list",
+      "kind": "query",
+      "operation": "episodes",
+      "summary": "Episodes of a station.",
+      "flags": [
+        {
+          "flag": "station-id",
+          "arg": "stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "EpisodeFilter",
+          "kind": "object",
+          "doc": "the whole EpisodeFilter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "q",
+          "arg": "filter.q",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "since",
+          "arg": "filter.since",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "min-number",
+          "arg": "filter.minNumber",
+          "type": "Int",
+          "kind": "int",
+          "default": 1,
+          "doc": "(default 1)"
+        },
+        {
+          "flag": "ids",
+          "arg": "filter.ids",
+          "type": "[ID!]",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
+        },
+        {
+          "flag": "page",
+          "arg": "page",
+          "type": "Int",
+          "kind": "int",
+          "default": 1,
+          "doc": "start at this page (default 1)"
+        },
+        {
+          "flag": "per-page",
+          "arg": "perPage",
+          "type": "Int",
+          "kind": "int",
+          "default": 5,
+          "doc": "the page size (default 5)"
+        }
+      ],
+      "filled": [
+        "stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NUMBER",
+            "path": ".number"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          }
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "limit": "perPage",
+        "page": "page",
+        "totalPages": ".totalPages",
+        "items": ".items",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "EpisodePage"
+    },
+    {
+      "name": "episode prioritize",
+      "kind": "mutation",
+      "operation": "setPriorities",
+      "summary": "Set priorities of many episodes.",
+      "positional": [
+        "ids"
+      ],
+      "flags": [
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]",
+          "kind": "string",
+          "list": true,
+          "required": true,
+          "listForm": "repeat the flag",
+          "doc": "(required: the words IDS or this flag, repeated)",
+          "positional": 1
+        },
+        {
+          "flag": "priority",
+          "arg": "priority",
+          "type": "Priority",
+          "kind": "enum",
+          "choices": [
+            "LOW",
+            "NORMAL",
+            "HIGH"
+          ],
+          "default": "NORMAL",
+          "doc": "one of LOW|NORMAL|HIGH (default NORMAL)"
+        },
+        {
+          "flag": "reason",
+          "arg": "reason",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NUMBER",
+            "path": ".number"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          }
+        ]
+      },
+      "returns": "[Episode!]!"
+    },
+    {
+      "name": "episode purge",
+      "kind": "mutation",
+      "operation": "purgeEpisodes",
+      "summary": "Purge old episodes.",
+      "flags": [
+        {
+          "flag": "station-id",
+          "arg": "stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "opts-json",
+          "arg": "opts",
+          "type": "PurgeOpts",
+          "kind": "object",
+          "default": {
+            "days": 0
+          },
+          "doc": "the whole PurgeOpts: JSON, @file or - for stdin (default {\"days\":0}, which any field flag replaces)"
+        },
+        {
+          "flag": "days",
+          "arg": "opts.days",
+          "type": "Int",
+          "kind": "int",
+          "default": 0,
+          "defaultWhen": [
+            {
+              "when": "opts",
+              "default": 30
+            }
+          ],
+          "doc": "(default 0, or 30 once another field of opts is given)"
+        },
+        {
+          "flag": "dry",
+          "arg": "opts.dry",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--dry=false",
+          "default": false,
+          "doc": "(default false)"
+        }
+      ],
+      "filled": [
+        "stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": {
+        "message": "Purge episodes older than {opts.days} days of {station}?",
+        "asks": "sometimes",
+        "if": "BelowAWeek"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "episode schedule",
+      "kind": "mutation",
+      "operation": "scheduleEpisode",
+      "summary": "Put an episode on air.",
+      "flags": [
+        {
+          "flag": "station-id",
+          "arg": "stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "ScheduleInput",
+          "kind": "object",
+          "doc": "the whole ScheduleInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "show-id",
+          "arg": "input.showId",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "title",
+          "arg": "input.title",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "slot-json",
+          "arg": "input.slot",
+          "type": "Slot",
+          "kind": "object",
+          "doc": "the whole Slot: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "day",
+          "arg": "input.slot.day",
+          "type": "Date",
+          "kind": "date",
+          "required": true,
+          "doc": "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "start",
+          "arg": "input.slot.start",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "minutes",
+          "arg": "input.slot.minutes",
+          "type": "Int",
+          "kind": "int",
+          "default": 30,
+          "doc": "(default 30)"
+        },
+        {
+          "flag": "priority",
+          "arg": "input.priority",
+          "type": "Priority",
+          "kind": "enum",
+          "choices": [
+            "LOW",
+            "NORMAL",
+            "HIGH"
+          ],
+          "default": "NORMAL",
+          "doc": "one of LOW|NORMAL|HIGH (default NORMAL)"
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
+        }
+      ],
+      "filled": [
+        "stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "OK",
+            "path": ".ok"
+          }
+        ]
+      },
+      "returns": "ScheduleResult"
+    },
+    {
+      "name": "me",
+      "kind": "query",
+      "operation": "me",
+      "summary": "The signed-in user.",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "EMAIL",
+            "path": ".email"
+          }
+        ]
+      },
+      "returns": "User!"
+    },
+    {
+      "name": "network current",
+      "kind": "query",
+      "operation": "currentNetwork",
+      "summary": "The network of the API key.",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ]
+      },
+      "returns": "Network"
+    },
+    {
+      "name": "network get",
+      "kind": "query",
+      "operation": "network",
+      "summary": "A network by id.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          }
+        ]
+      },
+      "returns": "Network"
+    },
+    {
+      "name": "network link",
+      "kind": "mutation",
+      "operation": "linkPartner",
+      "summary": "Sign in to a partner.",
+      "flags": [
+        {
+          "flag": "login-json",
+          "arg": "login",
+          "type": "Login",
+          "kind": "object",
+          "secret": true,
+          "doc": "the whole Login: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "user",
+          "arg": "login.user",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "phrase-stdin",
+          "arg": "login.phrase",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
+          "secret": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "note",
+          "arg": "login.note",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "filled": [
+        "networkId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "network quota",
+      "kind": "query",
+      "operation": "quota",
+      "summary": "Airtime left in a season.",
+      "flags": [
+        {
+          "flag": "season",
+          "arg": "season",
+          "type": "String",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        }
+      ],
+      "filled": [
+        "networkId",
+        "season"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int"
+    },
+    {
+      "name": "show copy",
+      "kind": "mutation",
+      "operation": "copyShow",
+      "summary": "Copy a show from one station to another.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "from-station-id",
+          "arg": "fromStationId",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "to-station-id",
+          "arg": "toStationId",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required)"
+        },
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "GENRE",
+            "path": ".genre"
+          },
+          {
+            "title": "AIRS",
+            "path": ".airsAt"
+          },
+          {
+            "title": "MINUTES",
+            "path": ".minutes"
+          },
+          {
+            "title": "STREAM KEY",
+            "path": ".streamKey"
+          }
+        ],
+        "secretPaths": [
+          ".streamKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Show"
+    },
+    {
+      "name": "show create",
+      "kind": "mutation",
+      "operation": "createShow",
+      "summary": "Create a show.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "NewShow",
+          "kind": "object",
+          "doc": "the whole NewShow: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "title",
+          "arg": "input.title",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "genre",
+          "arg": "input.genre",
+          "type": "Genre",
+          "kind": "enum",
+          "choices": [
+            "NEWS",
+            "JAZZ",
+            "ROCK",
+            "TALK"
+          ],
+          "default": "TALK",
+          "doc": "one of NEWS|JAZZ|ROCK|TALK (default TALK)"
+        },
+        {
+          "flag": "minutes",
+          "arg": "input.minutes",
+          "type": "Int",
+          "kind": "int",
+          "default": 60,
+          "doc": "(default 60)"
+        }
+      ],
+      "filled": [
+        "networkId",
+        "input.stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "GENRE",
+            "path": ".genre"
+          },
+          {
+            "title": "AIRS",
+            "path": ".airsAt"
+          },
+          {
+            "title": "MINUTES",
+            "path": ".minutes"
+          },
+          {
+            "title": "STREAM KEY",
+            "path": ".streamKey"
+          }
+        ],
+        "secretPaths": [
+          ".streamKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Show"
+    },
+    {
+      "name": "show delete",
+      "kind": "mutation",
+      "operation": "deleteShow",
+      "summary": "Delete a show.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "reason",
+          "arg": "reason",
+          "type": "String",
+          "kind": "string"
+        }
+      ],
+      "filled": [
+        "networkId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "yes",
+          "flag": "yes",
+          "short": "y"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": {
+        "message": "Delete show {id} of network {network}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "show get",
+      "kind": "query",
+      "operation": "show",
+      "summary": "One show.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        }
+      ],
+      "filled": [
+        "networkId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "GENRE",
+            "path": ".genre"
+          },
+          {
+            "title": "AIRS",
+            "path": ".airsAt"
+          },
+          {
+            "title": "MINUTES",
+            "path": ".minutes"
+          },
+          {
+            "title": "STREAM KEY",
+            "path": ".streamKey"
+          }
+        ],
+        "secretPaths": [
+          ".streamKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Show"
+    },
+    {
+      "name": "show host",
+      "kind": "mutation",
+      "operation": "hostShow",
+      "summary": "Make me the host.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        }
+      ],
+      "filled": [
+        "networkId",
+        "hostId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "GENRE",
+            "path": ".genre"
+          },
+          {
+            "title": "AIRS",
+            "path": ".airsAt"
+          },
+          {
+            "title": "MINUTES",
+            "path": ".minutes"
+          },
+          {
+            "title": "STREAM KEY",
+            "path": ".streamKey"
+          }
+        ],
+        "secretPaths": [
+          ".streamKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Show"
+    },
+    {
+      "name": "show list",
+      "kind": "query",
+      "operation": "shows",
+      "summary": "Shows of a network or one station.",
+      "flags": [
+        {
+          "flag": "station-id",
+          "arg": "stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "genre",
+          "arg": "genre",
+          "type": "Genre",
+          "kind": "enum",
+          "choices": [
+            "NEWS",
+            "JAZZ",
+            "ROCK",
+            "TALK"
+          ],
+          "doc": "one of NEWS|JAZZ|ROCK|TALK"
+        },
+        {
+          "flag": "since",
+          "arg": "since",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "default": 10,
+          "doc": "the page size (default 10)"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "filled": [
+        "networkId",
+        "stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "GENRE",
+            "path": ".genre"
+          },
+          {
+            "title": "AIRS",
+            "path": ".airsAt"
+          },
+          {
+            "title": "MINUTES",
+            "path": ".minutes"
+          },
+          {
+            "title": "STREAM KEY",
+            "path": ".streamKey"
+          }
+        ],
+        "secretPaths": [
+          ".nodes[].streamKey"
+        ],
+        "secrets": "mask"
+      },
+      "paging": {
+        "style": "relay",
+        "limit": "first",
+        "cursor": "after",
+        "items": ".nodes",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "ShowConnection!"
+    },
+    {
+      "name": "show search",
+      "kind": "query",
+      "operation": "searchShows",
+      "summary": "Search shows by text; limit is a price cap.",
+      "positional": [
+        "text"
+      ],
+      "flags": [
+        {
+          "flag": "text",
+          "arg": "text",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word TEXT or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int"
+        }
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "GENRE",
+            "path": ".genre"
+          },
+          {
+            "title": "AIRS",
+            "path": ".airsAt"
+          },
+          {
+            "title": "MINUTES",
+            "path": ".minutes"
+          },
+          {
+            "title": "STREAM KEY",
+            "path": ".streamKey"
+          }
+        ],
+        "secretPaths": [
+          ".[].streamKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "[Show!]!"
+    },
+    {
+      "name": "show update",
+      "kind": "mutation",
+      "operation": "updateShow",
+      "summary": "Change a show.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word ID or this flag)",
+          "positional": 1
+        },
+        {
+          "flag": "patch-json",
+          "arg": "patch",
+          "type": "ShowPatch",
+          "kind": "object",
+          "doc": "the whole ShowPatch: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "title",
+          "arg": "patch.title",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "genre",
+          "arg": "patch.genre",
+          "type": "Genre",
+          "kind": "enum",
+          "choices": [
+            "NEWS",
+            "JAZZ",
+            "ROCK",
+            "TALK"
+          ],
+          "doc": "one of NEWS|JAZZ|ROCK|TALK"
+        },
+        {
+          "flag": "minutes",
+          "arg": "patch.minutes",
+          "type": "Int",
+          "kind": "int"
+        },
+        {
+          "flag": "host-id",
+          "arg": "patch.hostId",
+          "type": "ID",
+          "kind": "string"
+        },
+        {
+          "flag": "end",
+          "arg": "patch.end",
+          "type": "EndMode",
+          "kind": "enum",
+          "choices": [
+            "keep",
+            "drop"
+          ],
+          "doc": "one of keep|drop"
+        }
+      ],
+      "filled": [
+        "networkId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "show-secrets",
+          "flag": "show-secrets"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "TITLE",
+            "path": ".title"
+          },
+          {
+            "title": "GENRE",
+            "path": ".genre"
+          },
+          {
+            "title": "AIRS",
+            "path": ".airsAt"
+          },
+          {
+            "title": "MINUTES",
+            "path": ".minutes"
+          },
+          {
+            "title": "STREAM KEY",
+            "path": ".streamKey"
+          }
+        ],
+        "secretPaths": [
+          ".streamKey"
+        ],
+        "secrets": "mask"
+      },
+      "returns": "Show"
+    },
+    {
+      "name": "station get",
+      "kind": "query",
+      "operation": "stationBySlug",
+      "summary": "A station by its slug.",
+      "positional": [
+        "slug"
+      ],
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "doc": "(required: the word SLUG or this flag)",
+          "positional": 1
+        }
+      ],
+      "filled": [
+        "networkId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "SLUG",
+            "path": ".slug"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "CITY",
+            "path": ".city"
+          }
+        ]
+      },
+      "returns": "Station"
+    },
+    {
+      "name": "station import",
+      "kind": "mutation",
+      "operation": "importPlaylist",
+      "summary": "Send a playlist file.",
+      "flags": [
+        {
+          "flag": "station-id",
+          "arg": "stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "data",
+          "arg": "data",
+          "type": "String",
+          "kind": "string",
+          "required": true,
+          "file": true,
+          "doc": "(required) a file, or - for stdin"
+        },
+        {
+          "flag": "options",
+          "arg": "options",
+          "type": "JSON",
+          "kind": "json",
+          "doc": "JSON, @file or - for stdin"
+        }
+      ],
+      "filled": [
+        "stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "station list",
+      "kind": "query",
+      "operation": "stations",
+      "summary": "Stations of a network.",
+      "flags": [
+        {
+          "flag": "city",
+          "arg": "city",
+          "type": "String",
+          "kind": "string"
+        },
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "default": 20,
+          "doc": "the first N items, following the pages"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "default": 0,
+          "doc": "start here (default 0)"
+        }
+      ],
+      "filled": [
+        "networkId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "all",
+          "flag": "all"
+        },
+        {
+          "key": "limit",
+          "flag": "limit"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          {
+            "title": "ID",
+            "path": ".id"
+          },
+          {
+            "title": "SLUG",
+            "path": ".slug"
+          },
+          {
+            "title": "NAME",
+            "path": ".name"
+          },
+          {
+            "title": "CITY",
+            "path": ".city"
+          }
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "limit": "limit",
+        "offset": "offset",
+        "items": ".",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "[Station!]!"
+    },
+    {
+      "name": "station mute",
+      "kind": "mutation",
+      "custom": {
+        "mode": "wrap"
+      },
+      "operation": "setMuted",
+      "summary": "Mute or unmute.",
+      "flags": [
+        {
+          "flag": "station-id",
+          "arg": "stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "muted",
+          "arg": "muted",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--muted=false",
+          "default": true,
+          "doc": "(default true)"
+        },
+        {
+          "flag": "until",
+          "arg": "until",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        }
+      ],
+      "filled": [
+        "stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "station set-key",
+      "kind": "mutation",
+      "operation": "setStreamKey",
+      "summary": "Set the stream key of a station.",
+      "flags": [
+        {
+          "flag": "station-id",
+          "arg": "stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "key-stdin",
+          "arg": "key",
+          "type": "String",
+          "kind": "bool",
+          "valueKind": "string",
+          "requiredWithoutTerminal": true,
+          "secret": true,
+          "doc": "(required)"
+        }
+      ],
+      "filled": [
+        "stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean"
+    },
+    {
+      "name": "station stats",
+      "kind": "query",
+      "operation": "listenerStats",
+      "summary": "Listener numbers of a station.",
+      "flags": [
+        {
+          "flag": "station-id",
+          "arg": "stationId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "day",
+          "arg": "day",
+          "type": "Date",
+          "kind": "date",
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "min-age",
+          "arg": "minAge",
+          "type": "Int",
+          "kind": "int",
+          "default": 18,
+          "doc": "(default 18)"
+        },
+        {
+          "flag": "share",
+          "arg": "share",
+          "type": "Float",
+          "kind": "float"
+        },
+        {
+          "flag": "live",
+          "arg": "live",
+          "type": "Boolean",
+          "kind": "bool",
+          "falseForm": "--live=false"
+        },
+        {
+          "flag": "genres",
+          "arg": "genres",
+          "type": "[Genre!]",
+          "kind": "enum",
+          "list": true,
+          "listForm": "repeat the flag, or separate with commas",
+          "choices": [
+            "NEWS",
+            "JAZZ",
+            "ROCK",
+            "TALK"
+          ],
+          "doc": "of NEWS|JAZZ|ROCK|TALK (repeat it, or split at commas)"
+        },
+        {
+          "flag": "tags",
+          "arg": "tags",
+          "type": "[String!]",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
+        },
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]",
+          "kind": "string",
+          "list": true,
+          "listForm": "repeat the flag",
+          "doc": "(repeat it)"
+        }
+      ],
+      "filled": [
+        "stationId"
+      ],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "select",
+          "flag": "select"
+        },
+        {
+          "key": "dry-run",
+          "flag": "dry-run"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          {
+            "title": "TOTAL",
+            "path": ".total"
+          },
+          {
+            "title": "PEAK",
+            "path": ".peak"
+          }
+        ]
+      },
+      "returns": "Stats"
+    },
+    {
+      "name": "whereami",
+      "kind": "custom",
+      "custom": {
+        "mode": "add"
+      },
+      "summary": "Print the network and the station",
+      "flags": [],
+      "runnerFlags": [
+        {
+          "key": "output",
+          "flag": "output",
+          "short": "o"
+        },
+        {
+          "key": "json",
+          "flag": "json"
+        },
+        {
+          "key": "jq",
+          "flag": "jq"
+        },
+        {
+          "key": "no-headers",
+          "flag": "no-headers"
+        }
+      ],
+      "confirm": null,
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    }
+  ],
+  "inputs": {
+    "EpisodeFilter": {
+      "q": "String",
+      "since": "DateTime (time)",
+      "minNumber": "Int = 1",
+      "ids": "[ID!]"
+    },
+    "Login": {
+      "user": "String!",
+      "phrase": "String!",
+      "note": "String"
+    },
+    "NewShow": {
+      "stationId": "ID",
+      "title": "String",
+      "genre": "Genre = TALK",
+      "minutes": "Int"
+    },
+    "PurgeOpts": {
+      "days": "Int = 30",
+      "dry": "Boolean = false"
+    },
+    "ScheduleInput": {
+      "showId": "ID!",
+      "title": "String",
+      "slot": "Slot!",
+      "priority": "Priority = NORMAL",
+      "tags": "[String!]"
+    },
+    "ShowPatch": {
+      "title": "String",
+      "genre": "Genre",
+      "minutes": "Int",
+      "hostId": "ID",
+      "end": "EndMode"
+    },
+    "Slot": {
+      "day": "Date! (date)",
+      "start": "String!",
+      "minutes": "Int = 30"
+    }
+  },
+  "enums": {
+    "EndMode": [
+      "keep",
+      "drop"
+    ],
+    "Genre": [
+      "NEWS",
+      "JAZZ",
+      "ROCK",
+      "TALK"
+    ],
+    "Priority": [
+      "LOW",
+      "NORMAL",
+      "HIGH"
+    ]
+  },
+  "exitCodes": {
+    "0": "ok",
+    "1": "api_error",
+    "2": "usage",
+    "3": "unauthenticated",
+    "4": "forbidden",
+    "5": "not_found",
+    "6": "conflict",
+    "7": "rate_limited",
+    "8": "unavailable",
+    "9": "schema_mismatch",
+    "10": "confirmation_required",
+    "11": "partial",
+    "12": "output_failed",
+    "70": "key_expired",
+    "130": "interrupted"
+  },
+  "subCodes": {
+    "11": [
+      "paging_loop",
+      "paging_cut",
+      "paging_capped"
+    ]
+  }
+}

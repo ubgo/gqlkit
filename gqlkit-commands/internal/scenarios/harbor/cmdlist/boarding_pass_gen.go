@@ -32,7 +32,7 @@ var BoardingPassCreateOp = &commands.Operation[BoardingPassCreateVars, BoardingP
 func boardingPassCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Create a boarding pass", Args: commands.Words(0)}
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
-	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "a time (RFC 3339), a day or an age (7d)")
+	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

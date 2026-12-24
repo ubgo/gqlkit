@@ -847,7 +847,7 @@
           "arg": "object.due",
           "type": "date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "object-lines",
@@ -1397,7 +1397,7 @@
           "arg": "_set.due",
           "type": "date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "set-memo",
@@ -1605,7 +1605,7 @@
           "arg": "_set.due",
           "type": "date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "set-memo",

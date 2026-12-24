@@ -249,10 +249,10 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 
 Run the log query
 
-- `--since` time: a time (RFC 3339), a day or an age (7d)
+- `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 - `--n` int
 - `--in-json` object: the whole Entry: JSON, @file or - for stdin
-- `--v` time: a time (RFC 3339), a day or an age (7d)
+- `--v` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 - `--in-n` int
 
 Formats: json, table, yaml.

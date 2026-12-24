@@ -2,6 +2,8 @@ package main
 
 import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/agent"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/air"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/asks"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/bits"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/clinic"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/db"
@@ -53,5 +55,7 @@ func apps() map[string][]harness.List {
 		"pager":    pager.Lists(),
 		"ties":     ties.Lists(),
 		"trap":     trap.Lists(),
+		"air":      air.Lists(),
+		"asks":     asks.Lists(),
 	}
 }

@@ -25,13 +25,13 @@ Each command's section names the ones it takes.
 Run the echo query
 
 - `--mode` string
-- `--at` time: a time (RFC 3339), a day or an age (7d)
-- `--on` date: a day (YYYY-MM-DD) or an age (7d)
+- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--on` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 - `--kind` enum: one of BIG|small|Small
 - `--kinds` enum, a list: of BIG|small|Small (repeat it, or split at commas)
 - `--tags` string, a list: (repeat it, or split at commas)
 - `--ns` int, a list: (repeat it, or split at commas)
-- `--times` time, a list: a time (RFC 3339), a day or an age (7d) (repeat it, or split at commas)
+- `--times` time, a list: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)
 - `--n` int
 - `--price` float
 

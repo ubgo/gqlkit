@@ -17,8 +17,8 @@ var ReportOp = &commands.Operation[ReportVars, ReportResult]{
 func reportCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "report", Short: "Money and visits between two times.", Args: commands.Words(0)}
 	clinicFlag := commands.IDFlag(cmd, "clinic,c", "clinic id (from the app when left out)")
-	fromFlag := commands.TimeFlag(cmd, "from", "(required) a time (RFC 3339), a day or an age (7d)")
-	toFlag := commands.TimeFlag(cmd, "to", "a time (RFC 3339), a day or an age (7d)")
+	fromFlag := commands.TimeFlag(cmd, "from", "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	toFlag := commands.TimeFlag(cmd, "to", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

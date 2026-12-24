@@ -78,7 +78,7 @@
           "arg": "at",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "tags",
@@ -171,7 +171,7 @@
           "arg": "at",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "tags",
@@ -367,14 +367,14 @@
           "arg": "at",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "on",
           "arg": "on",
           "type": "Day",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "kind",
@@ -427,7 +427,7 @@
           "kind": "time",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"
         },
         {
           "flag": "n",

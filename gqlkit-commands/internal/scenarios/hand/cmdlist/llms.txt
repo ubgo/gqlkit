@@ -111,7 +111,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 Close an incident
 
 - `--id` string, required: (required)
-- `--at` time: a time (RFC 3339), a day or an age (7d)
+- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -135,7 +135,7 @@ List deploys
 
 - `--project-id` string: (from the app when left out)
 - `--service` string
-- `--since` time: a time (RFC 3339), a day or an age (7d) (from the app when left out)
+- `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)
 - `--limit` int: (default 5)
 
 Formats: json, table, yaml.
@@ -518,8 +518,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 List usage results
 
 - `--filter-json` object: the whole UsageFilter: JSON, @file or - for stdin
-- `--from` date, required: (required) a day (YYYY-MM-DD) or an age (7d)
-- `--to` date: a day (YYYY-MM-DD) or an age (7d)
+- `--from` date, required: (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
+- `--to` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 - `--of-project` string
 - `--page` int: start at this page (default 1)
 - `--per-page` int: the page size (default 50)

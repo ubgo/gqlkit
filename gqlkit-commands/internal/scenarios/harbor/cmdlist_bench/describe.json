@@ -580,7 +580,7 @@
           "arg": "expiresAt",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -913,7 +913,7 @@
           "type": "Date",
           "kind": "date",
           "required": true,
-          "doc": "(required) a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "filled": [
@@ -3104,14 +3104,14 @@
           "arg": "since",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "day",
           "arg": "day",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -3286,7 +3286,7 @@
           "arg": "input.builtOn",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "tags",
@@ -3715,7 +3715,7 @@
           "arg": "at",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d) (from the app when left out)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)"
         }
       ],
       "filled": [
@@ -4060,7 +4060,7 @@
           "arg": "filter.after",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "state",
@@ -4192,7 +4192,7 @@
           "arg": "at",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "days",
@@ -4201,7 +4201,7 @@
           "kind": "date",
           "list": true,
           "listForm": "repeat the flag, or separate with commas",
-          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it, or split at commas)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)"
         }
       ],
       "runnerFlags": [

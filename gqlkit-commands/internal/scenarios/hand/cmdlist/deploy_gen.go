@@ -29,7 +29,7 @@ func deployListCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Short: "List deploys", Args: commands.Words(0)}
 	projectIDFlag := commands.IDFlag(cmd, "project-id", "(from the app when left out)")
 	serviceFlag := commands.StringFlag(cmd, "service", "")
-	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day or an age (7d) (from the app when left out)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)")
 	limitFlag := commands.IntFlag(cmd, "limit", "(default 5)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,

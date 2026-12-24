@@ -139,7 +139,7 @@ func orderCountCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "count", Short: "Run the orders count query", Args: commands.Words(0)}
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole OrderFilter: JSON, @file or - for stdin")
 	statusFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "status", "of OPEN|IN_PROGRESS|CLOSED|DONE (repeat it, or split at commas)", FulfillmentStatusOpen, FulfillmentStatusInProgress, FulfillmentStatusClosed, FulfillmentStatusDone))
-	createdAfterFlag := commands.TimeFlag(cmd, "created-after", "a time (RFC 3339), a day or an age (7d)")
+	createdAfterFlag := commands.TimeFlag(cmd, "created-after", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	customerIDFlag := commands.IDFlag(cmd, "customer-id", "")
 	minTotalFlag := commands.StringFlag(cmd, "min-total", "")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -301,7 +301,7 @@ func orderListCommand(app *commands.App, _ Code) *cobra.Command {
 	afterFlag := commands.StringFlag(cmd, "after", "start after this cursor")
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole OrderFilter: JSON, @file or - for stdin")
 	statusFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "status", "of OPEN|IN_PROGRESS|CLOSED|DONE (repeat it, or split at commas)", FulfillmentStatusOpen, FulfillmentStatusInProgress, FulfillmentStatusClosed, FulfillmentStatusDone))
-	createdAfterFlag := commands.TimeFlag(cmd, "created-after", "a time (RFC 3339), a day or an age (7d)")
+	createdAfterFlag := commands.TimeFlag(cmd, "created-after", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	customerIDFlag := commands.IDFlag(cmd, "customer-id", "")
 	minTotalFlag := commands.StringFlag(cmd, "min-total", "")
 	sortKeyFlag := commands.EnumFlag(cmd, "sort-key", "one of CREATED_AT|TOTAL|NUMBER (default CREATED_AT)", OrderSortKeyCreatedAt, OrderSortKeyTotal, OrderSortKeyNumber)

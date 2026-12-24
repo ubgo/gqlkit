@@ -71,7 +71,7 @@ func loanListCommand(app *commands.App, _ Code) *cobra.Command {
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "Skip this many.")
 	statusFlag := commands.EnumFlag(cmd, "status", "Only this status. one of ACTIVE|OVERDUE|RETURNED", LoanStatusActive, LoanStatusOverdue, LoanStatusReturned)
-	sinceFlag := commands.TimeFlag(cmd, "since", "Only loans since this time. a time (RFC 3339), a day or an age (7d)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "Only loans since this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
@@ -118,7 +118,7 @@ var LoanRenewOp = &commands.Operation[LoanRenewVars, int]{
 func loanRenewCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "renew ID", Short: "Renew a member's loans until a day.", Args: commands.Words(1)}
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag) The loan's id.")
-	untilFlag := commands.DateFlag(cmd, "until", "(required) The new due day. a day (YYYY-MM-DD) or an age (7d)")
+	untilFlag := commands.DateFlag(cmd, "until", "(required) The new due day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

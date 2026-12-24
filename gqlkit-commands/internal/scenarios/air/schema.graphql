@@ -25,7 +25,7 @@ input ScheduleInput { showId: ID! title: String slot: Slot! priority: Priority =
 input NewShow { stationId: ID title: String genre: Genre = TALK minutes: Int }
 input ShowPatch { title: String genre: Genre minutes: Int hostId: ID end: EndMode }
 input PurgeOpts { days: Int = 30 dry: Boolean = false }
-input Login { user: String! passphrase: String! note: String }
+input Login { user: String! phrase: String! note: String }
 
 type Query {
   "The signed-in user."

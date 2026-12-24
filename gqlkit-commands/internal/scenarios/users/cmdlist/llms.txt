@@ -35,7 +35,7 @@ Each command's section names the ones it takes.
 Invite a user until a time.
 
 - `--email` string, required: (required) Where the invitation goes.
-- `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day or an age (7d)
+- `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -45,7 +45,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 The report of one day.
 
-- `--day` date, required: (required) The day. a day (YYYY-MM-DD) or an age (7d)
+- `--day` date, required: (required) The day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -115,7 +115,7 @@ List users, a page at a time.
 
 - `--offset` int: Skip this many users.
 - `--role` enum: Only this role. one of ADMIN|MEMBER|VIEWER
-- `--since` time: Only users created after this time. a time (RFC 3339), a day or an age (7d)
+- `--since` time: Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 

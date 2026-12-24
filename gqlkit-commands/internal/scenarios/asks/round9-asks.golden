@@ -1,0 +1,227 @@
+# Scenario round9-asks: rewritten by go test -update; review every change.
+
+## generator summary
+  | changes that run without asking:
+  |   purge (purge)
+  |   wipe (wipe)
+  | notes:
+  |   command rm-shown: --n would be the flag of several arguments, so i.n is --i-n
+  |   command rm: --n would be the flag of several arguments, so i.n is --i-n
+
+## probe ok: a question that names nothing
+  | error: commandgen: command keep: Confirm.Message: {nope} is neither an argument nor a word of Confirm.With; the command has id, phrase, body, tags, in, in.title, in.note, in.pin, n, on, ref ⏎(no newline)
+
+## probe ok: a secret in the question
+  | error: commandgen: command keep: Confirm.Message: {phrase} is a secret, which a question must not show ⏎(no newline)
+
+## probe ok: one in an object
+  | error: commandgen: command keep: Confirm.Message: {in} is a secret, which a question must not show ⏎(no newline)
+
+## K14: a condition beside a stand-in
+$ asks rm --slug s
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"rm":true}}
++ --dry-run
+  exit 0
+  | {"lookups":[{"document":"query($slug: String!) { by(slug: $slug) { id } }","variables":{"slug":"s"}},{"document":"{ me { id } }","variables":{}}],"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"$lookup:i.org"},"id":"$lookup:id"},"confirm":"Remove $lookup:id?","confirmUnsure":true}
++ 
+  exit 0
+  | true
+  request 1 variables: {"slug":"s"}
+  request 2 variables: null
+  request 3 variables: {"i":{"org":"id1"},"id":"o1"}
++ --n 4
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Remove o1? There is no terminal to ask: pass --yes for yes.","exit":10}
+  request 1 variables: {"slug":"s"}
+  request 2 variables: null
++ --n 4 --yes
+  exit 0
+  | true
+  request 1 variables: {"slug":"s"}
+  request 2 variables: null
+  request 3 variables: {"i":{"org":"id1"},"id":"o1","n":4}
+
+## K14: given, the dry run knows
+$ asks rm --id a --org q --dry-run
++ 
+  exit 0
+  | {"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"q"},"id":"a"}}
++ --n 4
+  exit 0
+  | {"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"q"},"id":"a","n":4},"confirm":"Remove a?"}
+
+## K14: a question that shows a stand-in
+$ asks rm-shown --slug s
+tty: in,out,err
+stdin: "n\n"
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
+server answers: {"data":{"rm":true}}
++ --dry-run
+  exit 0
+  | {"lookups":[{"document":"query($slug: String!) { by(slug: $slug) { id } }","variables":{"slug":"s"}},{"document":"{ me { id } }","variables":{}}],"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"$lookup:i.org"},"id":"$lookup:id"},"confirm":"Remove $lookup:id?"}
++ 
+  exit 10
+  stderr:
+  | Remove o1? [y/N] asks: Remove o1? The answer was no.
+  | {"code":"confirmation_required","message":"Remove o1? The answer was no.","exit":10}
+  request 1 variables: {"slug":"s"}
+  request 2 variables: null
+
+## ok: switches with no default
+$ asks plan free --dry-run
++ 
+  exit 0
+  | {"operation":"planFree","kind":"mutation","document":"mutation($apply: Boolean, $mode: Mode) { planFree(apply: $apply, mode: $mode) { id name } }","variables":{},"confirm":"apply (none) mode (none)?"}
++ --preview
+  exit 0
+  | {"operation":"planFree","kind":"mutation","document":"mutation($apply: Boolean, $mode: Mode) { planFree(apply: $apply, mode: $mode) { id name } }","variables":{"apply":false},"confirm":"apply false mode (none)?"}
++ --preview=false --replace=false
+  exit 0
+  | {"operation":"planFree","kind":"mutation","document":"mutation($apply: Boolean, $mode: Mode) { planFree(apply: $apply, mode: $mode) { id name } }","variables":{"apply":true,"mode":"MERGE"},"confirm":"apply true mode MERGE?"}
+
+## ok: with the schema's
+$ asks plan set --dry-run
++ 
+  exit 0
+  | {"operation":"planSet","kind":"mutation","document":"mutation($apply: Boolean, $mode: Mode) { planSet(apply: $apply, mode: $mode) { id name } }","variables":{},"confirm":"apply true mode REPLACE?"}
++ --preview --replace=false
+  exit 0
+  | {"operation":"planSet","kind":"mutation","document":"mutation($apply: Boolean, $mode: Mode) { planSet(apply: $apply, mode: $mode) { id name } }","variables":{"apply":false,"mode":"MERGE"},"confirm":"apply false mode MERGE?"}
+
+## ok: needed ones
+$ asks plan needs --dry-run
++ --preview
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --replace","exit":2}
++ --preview --replace
+  exit 0
+  | {"operation":"planNeeds","kind":"mutation","document":"mutation($apply: Boolean!, $mode: Mode!) { planNeeds(apply: $apply, mode: $mode) { id name } }","variables":{"apply":false,"mode":"REPLACE"},"confirm":"apply false mode REPLACE?"}
+
+## ok: with a default object
+$ asks plan whole --dry-run
++ 
+  exit 0
+  | {"operation":"planWhole","kind":"mutation","document":"mutation($o: Whole) { planWhole(o: $o) { id name } }","variables":{},"confirm":"apply false mode REPLACE?"}
+
+## ok: what help says of them
+$ asks 
++ plan free --help
+  exit 0
+  | Plan a free
+  | 
+  | Usage:
+  |   asks plan free [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for free
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --no-headers      tables without a header row
+  |   -o, --output string   output format: json, table, yaml
+  |       --preview         sends the opposite of apply
+  |       --replace         --replace is REPLACE, --replace=false is MERGE
+  |       --select string   GraphQL selection that replaces the default
+  |   -y, --yes             answer yes to confirmations
+  | 
+  | Global Flags:
+  |       --slug string   slug
++ plan set --help
+  exit 0
+  | Plan a set
+  | 
+  | Usage:
+  |   asks plan set [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for set
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --no-headers      tables without a header row
+  |   -o, --output string   output format: json, table, yaml
+  |       --preview         sends the opposite of apply (default false)
+  |       --replace         --replace is REPLACE, --replace=false is MERGE (default REPLACE)
+  |       --select string   GraphQL selection that replaces the default
+  |   -y, --yes             answer yes to confirmations
+  | 
+  | Global Flags:
+  |       --slug string   slug
++ plan whole --help
+  exit 0
+  | Plan a whole
+  | 
+  | Usage:
+  |   asks plan whole [flags]
+  | 
+  | Flags:
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for whole
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --no-headers      tables without a header row
+  |       --o-json json     the whole Whole: JSON, @file or - for stdin (default {"apply":false,"mode":"REPLACE"}, which any field flag replaces)
+  |   -o, --output string   output format: json, table, yaml
+  |       --preview         sends the opposite of o.apply (default false, or true once another field of o is given)
+  |       --replace         --replace is REPLACE, --replace=false is MERGE (default REPLACE, or MERGE once another field of o is given)
+  |       --select string   GraphQL selection that replaces the default
+  |   -y, --yes             answer yes to confirmations
+  |       --z int
+  | 
+  | Global Flags:
+  |       --slug string   slug
+
+## ok: a switch takes one of its words
+$ asks plan free --dry-run
++ --replace=merge
+  exit 0
+  | {"operation":"planFree","kind":"mutation","document":"mutation($apply: Boolean, $mode: Mode) { planFree(apply: $apply, mode: $mode) { id name } }","variables":{"mode":"MERGE"},"confirm":"apply (none) mode MERGE?"}
++ --replace=skip
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--replace is not one of REPLACE|MERGE","exit":2}
+
+## ok: a default object in a default object
+$ asks tune --dry-run
++ 
+  exit 0
+  | {"operation":"tune","kind":"mutation","document":"mutation($in: Tune) { tune(in: $in) { id name } }","variables":{},"confirm":"n 5 wide false name d?"}
++ --in-json '{"n":3}'
+  exit 0
+  | {"operation":"tune","kind":"mutation","document":"mutation($in: Tune) { tune(in: $in) { id name } }","variables":{"in":{"n":3}},"confirm":"n 3 wide false name (none)?"}
++ --in-json '{"scope":{}}'
+  exit 0
+  | {"operation":"tune","kind":"mutation","document":"mutation($in: Tune) { tune(in: $in) { id name } }","variables":{"in":{"scope":{}}},"confirm":"n 1 wide true name (none)?"}
++ --in-json null
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--in-json must be a JSON object","exit":2}
+
+## ok: and with none around it
+$ asks tune-bare --dry-run
++ 
+  exit 0
+  | {"operation":"tuneBare","kind":"mutation","document":"mutation($in: Tune) { tuneBare(in: $in) { id name } }","variables":{},"confirm":"n (none) wide (none) name (none)?"}
++ --n 9
+  exit 0
+  | {"operation":"tuneBare","kind":"mutation","document":"mutation($in: Tune) { tuneBare(in: $in) { id name } }","variables":{"in":{"n":9}},"confirm":"n 9 wide false name (none)?"}
++ --wide
+  exit 0
+  | {"operation":"tuneBare","kind":"mutation","document":"mutation($in: Tune) { tuneBare(in: $in) { id name } }","variables":{"in":{"scope":{"wide":true}}},"confirm":"n 1 wide true name (none)?"}
+
+## ok: a list, a file and what is left out
+$ asks keep --id i --phrase-stdin
+stdin: "«given»"
++ --tags a --tags b --body «tmp»/body.txt --dry-run
+  exit 0
+  | {"operation":"keep","kind":"mutation","document":"mutation($id: ID!, $phrase: String!, $body: String, $tags: [String!], $in: In, $n: Int, $on: Boolean, $ref: String) { keep(id: $id, phrase: $phrase, body: $body, tags: $tags, in: $in, n: $n, on: $on, ref: $ref) }","variables":{"body":"text","id":"i","phrase":"[redacted]","tags":["a","b"]},"confirm":"T [\"a\",\"b\"] B text N 7 on (none) ref (none)?"}
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"T (none) B (none) N 7 on (none) ref (none)? There is no terminal to ask: pass --yes for yes.","exit":10}
+

@@ -156,7 +156,7 @@ func defCommand(app *commands.App, _ Code) *cobra.Command {
 	bFlag := commands.BoolFlag(cmd, "b", "(default true)")
 	eFlag := commands.EnumFlag(cmd, "e", "one of RED|GREEN|BLUE|deep_blue (default RED)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
 	ssFlag := commands.RepeatOrCommas(commands.StringFlag(cmd, "ss", "(repeat it, or split at commas; default [\"a\",\"b\"])"))
-	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day or an age (7d) (default 2026-01-01T00:00:00Z)")
+	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-01-01T00:00:00Z)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -296,8 +296,8 @@ func findCommand(app *commands.App, _ Code) *cobra.Command {
 	fFlag := commands.FloatFlag(cmd, "f", "")
 	bFlag := commands.BoolFlag(cmd, "b", "")
 	eFlag := commands.EnumFlag(cmd, "e", "one of RED|GREEN|BLUE|deep_blue", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
-	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day or an age (7d)")
-	dFlag := commands.DateFlag(cmd, "d", "a day (YYYY-MM-DD) or an age (7d)")
+	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	dFlag := commands.DateFlag(cmd, "d", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
 	bigFlag := commands.WholeFlag(cmd, "big", "")
 	decFlag := commands.FloatFlag(cmd, "dec", "")
 	jFlag := commands.JSONFlag(cmd, "j", "JSON, @file or - for stdin")
@@ -309,8 +309,8 @@ func findCommand(app *commands.App, _ Code) *cobra.Command {
 	bbFlag := commands.RepeatOrCommas(commands.BoolFlag(cmd, "bb", "(repeat it, or split at commas)"))
 	eeFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "ee", "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue))
 	idsFlag := commands.RepeatOrCommas(commands.IDFlag(cmd, "ids", "(repeat it, or split at commas)"))
-	ttFlag := commands.RepeatOrCommas(commands.TimeFlag(cmd, "tt", "a time (RFC 3339), a day or an age (7d) (repeat it, or split at commas)"))
-	ddFlag := commands.RepeatOrCommas(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age (7d) (repeat it, or split at commas)"))
+	ttFlag := commands.RepeatOrCommas(commands.TimeFlag(cmd, "tt", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)"))
+	ddFlag := commands.RepeatOrCommas(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)"))
 	bigsFlag := commands.RepeatOrCommas(commands.WholeFlag(cmd, "bigs", "(repeat it, or split at commas)"))
 	jjFlag := commands.JSONFlag(cmd, "jj", "the whole list as JSON, @file or - for stdin")
 	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin; each value int")
@@ -481,7 +481,7 @@ func hdefCommand(app *commands.App, _ Code) *cobra.Command {
 	iFlag := commands.IntFlag(cmd, "i", "(default 42)")
 	bFlag := commands.BoolFlag(cmd, "b", "(default true)")
 	ssFlag := commands.RepeatOrCommas(commands.StringFlag(cmd, "ss", "(repeat it, or split at commas; default [\"p\",\"q\"])"))
-	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day or an age (7d) (default 2026-02-02T00:00:00Z)")
+	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-02-02T00:00:00Z)")
 	eFlag := commands.EnumFlag(cmd, "e", "one of RED|GREEN|BLUE|deep_blue (default BLUE)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
 	fFlag := commands.FloatFlag(cmd, "f", "(default 2.5)")
 	jFlag := commands.JSONFlag(cmd, "j", "JSON, @file or - for stdin (default {\"k\":1})")
@@ -1273,8 +1273,8 @@ func optCommand(app *commands.App, _ Code) *cobra.Command {
 	fFlag := commands.FloatFlag(cmd, "f", "")
 	bFlag := commands.BoolFlag(cmd, "b", "")
 	eFlag := commands.EnumFlag(cmd, "e", "one of RED|GREEN|BLUE|deep_blue", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
-	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day or an age (7d)")
-	dFlag := commands.DateFlag(cmd, "d", "a day (YYYY-MM-DD) or an age (7d)")
+	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	dFlag := commands.DateFlag(cmd, "d", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
 	bigFlag := commands.WholeFlag(cmd, "big", "")
 	decFlag := commands.FloatFlag(cmd, "dec", "")
 	jFlag := commands.JSONFlag(cmd, "j", "JSON, @file or - for stdin")
@@ -1286,8 +1286,8 @@ func optCommand(app *commands.App, _ Code) *cobra.Command {
 	bbFlag := commands.RepeatOrCommas(commands.BoolFlag(cmd, "bb", "(repeat it, or split at commas)"))
 	eeFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "ee", "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue))
 	idsFlag := commands.RepeatOrCommas(commands.IDFlag(cmd, "ids", "(repeat it, or split at commas)"))
-	ttFlag := commands.RepeatOrCommas(commands.TimeFlag(cmd, "tt", "a time (RFC 3339), a day or an age (7d) (repeat it, or split at commas)"))
-	ddFlag := commands.RepeatOrCommas(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age (7d) (repeat it, or split at commas)"))
+	ttFlag := commands.RepeatOrCommas(commands.TimeFlag(cmd, "tt", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)"))
+	ddFlag := commands.RepeatOrCommas(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)"))
 	bigsFlag := commands.RepeatOrCommas(commands.WholeFlag(cmd, "bigs", "(repeat it, or split at commas)"))
 	jjFlag := commands.JSONFlag(cmd, "jj", "the whole list as JSON, @file or - for stdin")
 	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin; each value int")
@@ -1500,7 +1500,7 @@ var PosDateOp = &commands.Operation[PosDateVars, *bool]{
 
 func posDateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "pos-date D", Short: "Run the pos date query", Args: commands.Words(1)}
-	dFlag := commands.DateFlag(cmd, "d", "(required: the word D or this flag) a day (YYYY-MM-DD) or an age (7d)")
+	dFlag := commands.DateFlag(cmd, "d", "(required: the word D or this flag) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -1670,7 +1670,7 @@ func posInCommand(app *commands.App, _ Code) *cobra.Command {
 	wFlag := commands.IntFlag(cmd, "w", "(required)")
 	hFlag := commands.IntFlag(cmd, "h", "")
 	unitFlag := commands.StringFlag(cmd, "unit", "(default cm)")
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day or an age (7d)")
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -1936,7 +1936,7 @@ var PosTimeOp = &commands.Operation[PosTimeVars, *bool]{
 
 func posTimeCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "pos-time T", Short: "Run the pos time query", Args: commands.Words(1)}
-	tFlag := commands.TimeFlag(cmd, "t", "(required: the word T or this flag) a time (RFC 3339), a day or an age (7d)")
+	tFlag := commands.TimeFlag(cmd, "t", "(required: the word T or this flag) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -1979,8 +1979,8 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 	fFlag := commands.FloatFlag(cmd, "f", "")
 	bFlag := commands.BoolFlag(cmd, "b", "")
 	eFlag := commands.EnumFlag(cmd, "e", "one of RED|GREEN|BLUE|deep_blue", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
-	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day or an age (7d)")
-	dFlag := commands.DateFlag(cmd, "d", "a day (YYYY-MM-DD) or an age (7d)")
+	tFlag := commands.TimeFlag(cmd, "t", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	dFlag := commands.DateFlag(cmd, "d", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
 	bigFlag := commands.WholeFlag(cmd, "big", "")
 	decFlag := commands.FloatFlag(cmd, "dec", "")
 	jFlag := commands.JSONFlag(cmd, "j", "JSON, @file or - for stdin")
@@ -1992,8 +1992,8 @@ func putCommand(app *commands.App, _ Code) *cobra.Command {
 	bbFlag := commands.RepeatOrCommas(commands.BoolFlag(cmd, "bb", "(repeat it, or split at commas)"))
 	eeFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "ee", "of RED|GREEN|BLUE|deep_blue (repeat it, or split at commas)", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue))
 	idsFlag := commands.RepeatOrCommas(commands.IDFlag(cmd, "ids", "(repeat it, or split at commas)"))
-	ttFlag := commands.RepeatOrCommas(commands.TimeFlag(cmd, "tt", "a time (RFC 3339), a day or an age (7d) (repeat it, or split at commas)"))
-	ddFlag := commands.RepeatOrCommas(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age (7d) (repeat it, or split at commas)"))
+	ttFlag := commands.RepeatOrCommas(commands.TimeFlag(cmd, "tt", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)"))
+	ddFlag := commands.RepeatOrCommas(commands.DateFlag(cmd, "dd", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)"))
 	bigsFlag := commands.RepeatOrCommas(commands.WholeFlag(cmd, "bigs", "(repeat it, or split at commas)"))
 	jjFlag := commands.JSONFlag(cmd, "jj", "the whole list as JSON, @file or - for stdin")
 	gridFlag := commands.JSONFlag(cmd, "grid", "the whole list as JSON, @file or - for stdin; each value int")
@@ -2221,7 +2221,7 @@ func putOptCommand(app *commands.App, _ Code) *cobra.Command {
 	wFlag := commands.IntFlag(cmd, "w", "(required with another field of input)")
 	hFlag := commands.IntFlag(cmd, "h", "")
 	unitFlag := commands.StringFlag(cmd, "unit", "(default cm)")
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day or an age (7d)")
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	inputsFlag := commands.JSONListFlag(cmd, "inputs", "a Size or a list of them (must hold w): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -2494,7 +2494,7 @@ func reqCommand(app *commands.App, _ Code) *cobra.Command {
 	fFlag := commands.FloatFlag(cmd, "f", "(required)")
 	bFlag := commands.BoolFlag(cmd, "b", "(required)")
 	eFlag := commands.EnumFlag(cmd, "e", "(required) one of RED|GREEN|BLUE|deep_blue", ColorRed, ColorGreen, ColorBlue, ColorDeepBlue)
-	tFlag := commands.TimeFlag(cmd, "t", "(required) a time (RFC 3339), a day or an age (7d)")
+	tFlag := commands.TimeFlag(cmd, "t", "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	ssFlag := commands.RepeatOrCommas(commands.StringFlag(cmd, "ss", "(required) (repeat it, or split at commas)"))
 	iiFlag := commands.RepeatOrCommas(commands.IntFlag(cmd, "ii", "(required) (repeat it, or split at commas)"))
 	out := app.Output(cmd, commands.OutputSpec{

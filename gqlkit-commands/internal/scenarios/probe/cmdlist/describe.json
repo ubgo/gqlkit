@@ -357,7 +357,7 @@
           "type": "DateTime",
           "kind": "time",
           "default": "2026-01-01T00:00:00Z",
-          "doc": "a time (RFC 3339), a day or an age (7d) (default 2026-01-01T00:00:00Z)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-01-01T00:00:00Z)"
         }
       ],
       "runnerFlags": [
@@ -668,14 +668,14 @@
           "arg": "filter.t",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "d",
           "arg": "filter.d",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "big",
@@ -778,7 +778,7 @@
           "kind": "time",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"
         },
         {
           "flag": "dd",
@@ -787,7 +787,7 @@
           "kind": "date",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"
         },
         {
           "flag": "bigs",
@@ -999,7 +999,7 @@
           "type": "DateTime",
           "kind": "time",
           "default": "2026-02-02T00:00:00Z",
-          "doc": "a time (RFC 3339), a day or an age (7d) (default 2026-02-02T00:00:00Z)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (default 2026-02-02T00:00:00Z)"
         },
         {
           "flag": "e",
@@ -2441,14 +2441,14 @@
           "arg": "t",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "d",
           "arg": "d",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "big",
@@ -2551,7 +2551,7 @@
           "kind": "time",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"
         },
         {
           "flag": "dd",
@@ -2560,7 +2560,7 @@
           "kind": "date",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"
         },
         {
           "flag": "bigs",
@@ -2759,7 +2759,7 @@
           "type": "Date",
           "kind": "date",
           "required": true,
-          "doc": "(required: the word D or this flag) a day (YYYY-MM-DD) or an age (7d)",
+          "doc": "(required: the word D or this flag) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)",
           "positional": 1
         }
       ],
@@ -3037,7 +3037,7 @@
           "arg": "input.at",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -3389,7 +3389,7 @@
           "type": "DateTime",
           "kind": "time",
           "required": true,
-          "doc": "(required: the word T or this flag) a time (RFC 3339), a day or an age (7d)",
+          "doc": "(required: the word T or this flag) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)",
           "positional": 1
         }
       ],
@@ -3492,14 +3492,14 @@
           "arg": "input.t",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "d",
           "arg": "input.d",
           "type": "Date",
           "kind": "date",
-          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "big",
@@ -3602,7 +3602,7 @@
           "kind": "time",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a time (RFC 3339), a day or an age (7d) (repeat it)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"
         },
         {
           "flag": "dd",
@@ -3611,7 +3611,7 @@
           "kind": "date",
           "list": true,
           "listForm": "repeat the flag",
-          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)"
+          "doc": "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)"
         },
         {
           "flag": "bigs",
@@ -3897,7 +3897,7 @@
           "arg": "input.at",
           "type": "DateTime",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "inputs",
@@ -4385,7 +4385,7 @@
           "type": "DateTime",
           "kind": "time",
           "required": true,
-          "doc": "(required) a time (RFC 3339), a day or an age (7d)"
+          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "ss",

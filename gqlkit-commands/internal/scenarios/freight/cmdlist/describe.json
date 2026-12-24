@@ -98,7 +98,7 @@
           "type": "Date",
           "kind": "date",
           "required": true,
-          "doc": "(required) a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "older-than-days",

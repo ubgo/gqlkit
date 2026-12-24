@@ -26,9 +26,9 @@ var ReadingListOp = &commands.Operation[ReadingListVars, []ReadingListRow]{
 func readingListCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "list DEVICE_ID", Short: "Read a device's temperatures.", Args: commands.Words(1)}
 	deviceIDFlag := commands.IDFlag(cmd, "device-id", "(required: the word DEVICE_ID or this flag)")
-	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day or an age (7d)")
-	untilFlag := commands.TimeFlag(cmd, "until", "a time (RFC 3339), a day or an age (7d)")
-	onFlag := commands.DateFlag(cmd, "on", "a day (YYYY-MM-DD) or an age (7d)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	untilFlag := commands.TimeFlag(cmd, "until", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	onFlag := commands.DateFlag(cmd, "on", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
 	minFlag := commands.FloatFlag(cmd, "min", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,

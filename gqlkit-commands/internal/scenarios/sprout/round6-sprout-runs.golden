@@ -838,8 +838,8 @@ stdout:
   | - `--height` float
   | - `--price` string
   | - `--count` int
-  | - `--planted-at` time: a time (RFC 3339), a day or an age (7d)
-  | - `--harvest-on` date: a day (YYYY-MM-DD) or an age (7d)
+  | - `--planted-at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--harvest-on` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
   | - `--labels` string, a list: (repeat it)
   | - `--meta` json: JSON, @file or - for stdin
   | - `--bed-id` string
@@ -908,9 +908,9 @@ stdout:
   | Read a device's temperatures.
   | 
   | - `DEVICE_ID` or `--device-id` string: (required: the word DEVICE_ID or this flag)
-  | - `--since` time: a time (RFC 3339), a day or an age (7d)
-  | - `--until` time: a time (RFC 3339), a day or an age (7d)
-  | - `--on` date: a day (YYYY-MM-DD) or an age (7d)
+  | - `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--until` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--on` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
   | - `--min` float
   | 
   | Formats: json, table, yaml.

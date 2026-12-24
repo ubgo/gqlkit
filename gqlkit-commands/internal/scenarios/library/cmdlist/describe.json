@@ -752,7 +752,7 @@
           "arg": "since",
           "type": "DateTime",
           "kind": "time",
-          "doc": "Only loans since this time. a time (RFC 3339), a day or an age (7d)"
+          "doc": "Only loans since this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -857,7 +857,7 @@
           "type": "Date",
           "kind": "date",
           "required": true,
-          "doc": "(required) The new due day. a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "(required) The new due day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [

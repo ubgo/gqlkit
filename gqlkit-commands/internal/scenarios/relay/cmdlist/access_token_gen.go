@@ -30,7 +30,7 @@ var AccessTokenCreateOp = &commands.Operation[AccessTokenCreateVars, AccessToken
 func accessTokenCreateCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create", Short: "Access a token create", Args: commands.Words(0)}
 	titleFlag := commands.StringFlag(cmd, "title", "(required)")
-	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "a time (RFC 3339), a day or an age (7d) (from the app when left out)")
+	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (from the app when left out)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select:  true,
 		Formats: []commands.Format{commands.JSON, commands.YAML},

@@ -93,8 +93,8 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 Money and visits between two times.
 
 - `-c, --clinic` string: clinic id (from the app when left out)
-- `--from` time, required: (required) a time (RFC 3339), a day or an age (7d)
-- `--to` time: a time (RFC 3339), a day or an age (7d)
+- `--from` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--to` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml; yaml without a flag.
 
@@ -156,8 +156,8 @@ The visits of the clinic.
 
 - `-c, --clinic` string: clinic id (from the app when left out)
 - `--state` enum, a list: of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
-- `--since` time: a time (RFC 3339), a day or an age (7d)
-- `--until` time: a time (RFC 3339), a day or an age (7d)
+- `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--until` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 - `--order` enum: one of NEWEST|OLDEST (default NEWEST)
 - `--cursor` string: start after this cursor
 
@@ -178,7 +178,7 @@ Plan a visit.
 
 - `-c, --clinic` string: clinic id (from the app when left out)
 - `--pet-id` string, required: (required)
-- `--at` time, required: (required) a time (RFC 3339), a day or an age (7d)
+- `--at` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 - `--notes` string
 
 Formats: json, table, yaml.
@@ -190,7 +190,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 Remove every visit older than a time.
 
 - `-c, --clinic` string: clinic id (from the app when left out)
-- `--before` time, required: (required) a time (RFC 3339), a day or an age (7d)
+- `--before` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 - `--really` bool: sends the opposite of dryRun (default false)
 
 May ask before it runs; pass --yes without a terminal (else exit 10).

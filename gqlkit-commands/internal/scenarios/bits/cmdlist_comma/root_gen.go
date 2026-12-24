@@ -16,13 +16,13 @@ var EchoOp = &commands.Operation[EchoVars, *string]{
 func echoCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "echo", Short: "Run the echo query", Args: commands.Words(0)}
 	modeFlag := commands.StringFlag(cmd, "mode", "")
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day or an age (7d)")
-	onFlag := commands.DateFlag(cmd, "on", "a day (YYYY-MM-DD) or an age (7d)")
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	onFlag := commands.DateFlag(cmd, "on", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
 	kindFlag := commands.EnumFlag(cmd, "kind", "one of BIG|small|Small", KindBig, KindSmall, Kind_Small)
 	kindsFlag := commands.RepeatOrCommas(commands.EnumFlag(cmd, "kinds", "of BIG|small|Small (repeat it, or split at commas)", KindBig, KindSmall, Kind_Small))
 	tagsFlag := commands.RepeatOrCommas(commands.StringFlag(cmd, "tags", "(repeat it, or split at commas)"))
 	nsFlag := commands.RepeatOrCommas(commands.IntFlag(cmd, "ns", "(repeat it, or split at commas)"))
-	timesFlag := commands.RepeatOrCommas(commands.TimeFlag(cmd, "times", "a time (RFC 3339), a day or an age (7d) (repeat it, or split at commas)"))
+	timesFlag := commands.RepeatOrCommas(commands.TimeFlag(cmd, "times", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead) (repeat it, or split at commas)"))
 	nFlag := commands.IntFlag(cmd, "n", "")
 	priceFlag := commands.FloatFlag(cmd, "price", "")
 	out := app.Output(cmd, commands.OutputSpec{

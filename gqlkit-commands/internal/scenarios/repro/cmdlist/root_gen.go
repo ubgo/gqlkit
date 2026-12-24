@@ -821,10 +821,10 @@ var LogOp = &commands.Operation[LogVars, *int]{
 
 func logCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "log", Short: "Run the log query", Args: commands.Words(0)}
-	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day or an age (7d)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	nFlag := commands.WholeFlag(cmd, "n", "")
 	inJSONFlag := commands.JSONFlag(cmd, "in-json", "the whole Entry: JSON, @file or - for stdin")
-	vFlag := commands.TimeFlag(cmd, "v", "a time (RFC 3339), a day or an age (7d)")
+	vFlag := commands.TimeFlag(cmd, "v", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	inNFlag := commands.WholeFlag(cmd, "in-n", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{

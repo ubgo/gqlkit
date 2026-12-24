@@ -25,8 +25,8 @@ var TotalGetOp = &commands.Operation[TotalGetVars, TotalGetResult]{
 
 func totalGetCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "get", Short: "Get totals", Args: commands.Words(0)}
-	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day or an age (7d)")
-	dayFlag := commands.DateFlag(cmd, "day", "a day (YYYY-MM-DD) or an age (7d)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
+	dayFlag := commands.DateFlag(cmd, "day", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{

@@ -97,7 +97,7 @@ var CloseIncidentOp = &commands.Operation[CloseIncidentVars, bool]{
 func closeIncidentCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "close-incident", Short: "Close an incident", Args: commands.Words(0)}
 	idFlag := commands.IDFlag(cmd, "id", "(required)")
-	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day or an age (7d)")
+	atFlag := commands.TimeFlag(cmd, "at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,
@@ -553,8 +553,8 @@ var UsageOp = &commands.Operation[UsageVars, UsageResult]{
 func usageCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "usage", Short: "List usage results", Args: commands.Words(0)}
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole UsageFilter: JSON, @file or - for stdin")
-	fromFlag := commands.DateFlag(cmd, "from", "(required) a day (YYYY-MM-DD) or an age (7d)")
-	toFlag := commands.DateFlag(cmd, "to", "a day (YYYY-MM-DD) or an age (7d)")
+	fromFlag := commands.DateFlag(cmd, "from", "(required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
+	toFlag := commands.DateFlag(cmd, "to", "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)")
 	ofProjectFlag := commands.StringFlag(cmd, "of-project", "")
 	pageFlag := commands.IntFlag(cmd, "page", "start at this page (default 1)")
 	perPageFlag := commands.IntFlag(cmd, "per-page", "the page size (default 50)")

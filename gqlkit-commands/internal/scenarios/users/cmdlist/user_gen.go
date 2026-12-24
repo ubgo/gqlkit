@@ -204,7 +204,7 @@ func userListCommand(app *commands.App, _ Code) *cobra.Command {
 	allFlag := commands.AllFlag(cmd, app)
 	offsetFlag := commands.IntFlag(cmd, "offset", "Skip this many users.")
 	roleFlag := commands.EnumFlag(cmd, "role", "Only this role. one of ADMIN|MEMBER|VIEWER", RoleAdmin, RoleMember, RoleViewer)
-	sinceFlag := commands.TimeFlag(cmd, "since", "Only users created after this time. a time (RFC 3339), a day or an age (7d)")
+	sinceFlag := commands.TimeFlag(cmd, "since", "Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

@@ -35,7 +35,7 @@ var CredentialCreateOp = &commands.Operation[CredentialCreateVars, CredentialCre
 func credentialCreateCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "create LABEL", Short: "Create a credential.", Args: commands.Words(1)}
 	labelFlag := commands.StringFlag(cmd, "label", "(required: the word LABEL or this flag)")
-	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "a time (RFC 3339), a day or an age (7d)")
+	expiresAtFlag := commands.TimeFlag(cmd, "expires-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

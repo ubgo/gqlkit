@@ -1072,7 +1072,7 @@ stdout:
   | 
   | Run the archive mutation
   | 
-  | - `--before` date, required: (required) a day (YYYY-MM-DD) or an age (7d)
+  | - `--before` date, required: (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
   | - `--older-than-days` int: (default 30)
   | 
   | May ask before it runs; pass --assume-yes without a terminal (else exit 10).

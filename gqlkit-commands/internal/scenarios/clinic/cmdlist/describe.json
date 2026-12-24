@@ -585,14 +585,14 @@
           "type": "Time",
           "kind": "time",
           "required": true,
-          "doc": "(required) a time (RFC 3339), a day or an age (7d)"
+          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "to",
           "arg": "to",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "filled": [
@@ -1054,14 +1054,14 @@
           "arg": "since",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "until",
           "arg": "until",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "order",
@@ -1213,7 +1213,7 @@
           "type": "Time",
           "kind": "time",
           "required": true,
-          "doc": "(required) a time (RFC 3339), a day or an age (7d)"
+          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "notes",
@@ -1317,7 +1317,7 @@
           "type": "Time",
           "kind": "time",
           "required": true,
-          "doc": "(required) a time (RFC 3339), a day or an age (7d)"
+          "doc": "(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "really",

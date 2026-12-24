@@ -105,7 +105,7 @@ Runner flags: `--output`, `--json`, `--query`, `--select`, `--all`, `--limit`, `
 Create a boarding pass
 
 - `--name` string, required: (required)
-- `--expires-at` time: a time (RFC 3339), a day or an age (7d)
+- `--expires-at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -156,7 +156,7 @@ Runner flags: `--output`, `--json`, `--query`, `--yes`, `--dry-run`.
 Close a harbor
 
 - `-H, --harbor` string: harbor id (from the app when left out)
-- `--until` date, required: (required) a day (YYYY-MM-DD) or an age (7d)
+- `--until` date, required: (required) a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -471,8 +471,8 @@ Runner flags: `--output`, `--json`, `--query`, `--select`, `--yes`, `--dry-run`,
 
 Get totals
 
-- `--since` time: a time (RFC 3339), a day or an age (7d)
-- `--day` date: a day (YYYY-MM-DD) or an age (7d)
+- `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--day` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -520,7 +520,7 @@ Register a vessel.
 - `--label` string, required: (required) Der Name. Bitte kurz.
 - `--state` enum: one of AT_SEA|MOORED|DRY_DOCK|RETIRED (default MOORED)
 - `--length-m` float
-- `--built-on` date: a day (YYYY-MM-DD) or an age (7d)
+- `--built-on` date: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 - `--tags` string, a list: (repeat it)
 - `--home-json` object: the whole GeoInput (must hold lat, lng): JSON, @file or - for stdin
 - `--contact-json` object: the whole ContactInput (must hold name): JSON, @file or - for stdin
@@ -575,7 +575,7 @@ Move a vessel to a berth.
 
 - `VESSEL_ID` or `--vessel-id` string: (required: the word VESSEL_ID or this flag)
 - `--berth-id` string: (from the app when left out)
-- `--at` time: a time (RFC 3339), a day or an age (7d)
+- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 
@@ -628,7 +628,7 @@ Find voyages.
 - `--filter-json` object: the whole VoyageFilter: JSON, @file or - for stdin
 - `--from` string
 - `--to` string
-- `--after` time: a time (RFC 3339), a day or an age (7d)
+- `--after` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 - `--state` enum, a list: of AT_SEA|MOORED|DRY_DOCK|RETIRED (repeat it, or split at commas)
 - `--filter-limit` int
 - `--and` object, a list: a VoyageFilter or a list of them: JSON, @file or - for stdin (repeat it)
@@ -644,8 +644,8 @@ Runner flags: `--output`, `--json`, `--query`, `--select`, `--yes`, `--dry-run`,
 
 Get a weather
 
-- `--at` time: a time (RFC 3339), a day or an age (7d)
-- `--days` date, a list: a day (YYYY-MM-DD) or an age (7d) (repeat it)
+- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--days` date, a list: a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead) (repeat it)
 
 Formats: json, table, yaml.
 

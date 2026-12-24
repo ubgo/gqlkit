@@ -83,7 +83,7 @@ stderr:
 $ clinic describe --json visit purge
 exit: 0
 stdout:
-  | {"app":"clinic","version":"v1.0.0","command":{"name":"visit purge","kind":"mutation","operation":"purgeVisits","summary":"Remove every visit older than a time.","flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"before","arg":"before","type":"Time","kind":"time","required":true,"doc":"(required) a time (RFC 3339), a day or an age (7d)"},{"flag":"really","arg":"dryRun","type":"Boolean","kind":"bool","falseForm":"--really=false","sends":{"true":false,"false":true},"default":false,"doc":"sends the opposite of dryRun (default false)"}],"filled":["clinicId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"confirm":{"message":"Remove visits before {before}?","asks":"sometimes","if":"Really"},"output":{"formats":["json","table","yaml"]},"returns":"Int!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"clinic_closed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"clinic","version":"v1.0.0","command":{"name":"visit purge","kind":"mutation","operation":"purgeVisits","summary":"Remove every visit older than a time.","flags":[{"flag":"clinic","short":"c","arg":"clinicId","type":"ID","kind":"string","doc":"clinic id (from the app when left out)"},{"flag":"before","arg":"before","type":"Time","kind":"time","required":true,"doc":"(required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"},{"flag":"really","arg":"dryRun","type":"Boolean","kind":"bool","falseForm":"--really=false","sends":{"true":false,"false":true},"default":false,"doc":"sends the opposite of dryRun (default false)"}],"filled":["clinicId"],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"}],"confirm":{"message":"Remove visits before {before}?","asks":"sometimes","if":"Really"},"output":{"formats":["json","table","yaml"]},"returns":"Int!"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","71":"clinic_closed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## F9: another
 $ clinic describe --json visit cancel
@@ -101,7 +101,7 @@ stdout:
   |   clinic visit purge [flags]
   | 
   | Flags:
-  |       --before time     (required) a time (RFC 3339), a day or an age (7d)
+  |       --before time     (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   |   -c, --clinic string   clinic id (from the app when left out)
   |       --dry-run         print the request and send nothing
   |   -h, --help            help for purge
@@ -262,8 +262,8 @@ stdout:
   | Money and visits between two times.
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
-  | - `--from` time, required: (required) a time (RFC 3339), a day or an age (7d)
-  | - `--to` time: a time (RFC 3339), a day or an age (7d)
+  | - `--from` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--to` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml; yaml without a flag.
   | 
@@ -325,8 +325,8 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `--state` enum, a list: of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
-  | - `--since` time: a time (RFC 3339), a day or an age (7d)
-  | - `--until` time: a time (RFC 3339), a day or an age (7d)
+  | - `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--until` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | - `--order` enum: one of NEWEST|OLDEST (default NEWEST)
   | - `--cursor` string: start after this cursor
   | 
@@ -347,7 +347,7 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `--pet-id` string, required: (required)
-  | - `--at` time, required: (required) a time (RFC 3339), a day or an age (7d)
+  | - `--at` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | - `--notes` string
   | 
   | Formats: json, table, yaml.
@@ -359,7 +359,7 @@ stdout:
   | Remove every visit older than a time.
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
-  | - `--before` time, required: (required) a time (RFC 3339), a day or an age (7d)
+  | - `--before` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | - `--really` bool: sends the opposite of dryRun (default false)
   | 
   | May ask before it runs; pass --yes without a terminal (else exit 10).
@@ -599,9 +599,9 @@ stdout:
   |   -o, --output string   output format: json, table, yaml
   |       --select string   GraphQL selection that replaces the default
   |       --show-secrets    print secret fields unmasked
-  |       --since time      a time (RFC 3339), a day or an age (7d)
+  |       --since time      a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   |       --state string    of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
-  |       --until time      a time (RFC 3339), a day or an age (7d)
+  |       --until time      a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 ## F16: in the page
 $ clinic describe --llms
@@ -702,8 +702,8 @@ stdout:
   | Money and visits between two times.
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
-  | - `--from` time, required: (required) a time (RFC 3339), a day or an age (7d)
-  | - `--to` time: a time (RFC 3339), a day or an age (7d)
+  | - `--from` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--to` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml; yaml without a flag.
   | 
@@ -765,8 +765,8 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `--state` enum, a list: of PLANNED|DONE|CANCELLED|NO_SHOW (repeat it, or split at commas)
-  | - `--since` time: a time (RFC 3339), a day or an age (7d)
-  | - `--until` time: a time (RFC 3339), a day or an age (7d)
+  | - `--since` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+  | - `--until` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | - `--order` enum: one of NEWEST|OLDEST (default NEWEST)
   | - `--cursor` string: start after this cursor
   | 
@@ -787,7 +787,7 @@ stdout:
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
   | - `--pet-id` string, required: (required)
-  | - `--at` time, required: (required) a time (RFC 3339), a day or an age (7d)
+  | - `--at` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | - `--notes` string
   | 
   | Formats: json, table, yaml.
@@ -799,7 +799,7 @@ stdout:
   | Remove every visit older than a time.
   | 
   | - `-c, --clinic` string: clinic id (from the app when left out)
-  | - `--before` time, required: (required) a time (RFC 3339), a day or an age (7d)
+  | - `--before` time, required: (required) a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | - `--really` bool: sends the opposite of dryRun (default false)
   | 
   | May ask before it runs; pass --yes without a terminal (else exit 10).

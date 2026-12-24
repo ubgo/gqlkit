@@ -139,7 +139,7 @@ Loans, a page at a time.
 
 - `--offset` int: Skip this many.
 - `--status` enum: Only this status. one of ACTIVE|OVERDUE|RETURNED
-- `--since` time: Only loans since this time. a time (RFC 3339), a day or an age (7d)
+- `--since` time: Only loans since this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
 
@@ -152,7 +152,7 @@ Runner flags: `--output`, `--jq`, `--select`, `--all`, `--limit`, `--force`, `--
 Renew a member's loans until a day.
 
 - `ID` or `--id` string: (required: the word ID or this flag) The loan's id.
-- `--until` date, required: (required) The new due day. a day (YYYY-MM-DD) or an age (7d)
+- `--until` date, required: (required) The new due day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
 
 Formats: json, table, yaml.
 

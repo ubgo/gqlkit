@@ -270,7 +270,7 @@ func treePlantCommand(app *commands.App, code Code) *cobra.Command {
 	speciesFlag := commands.EnumFlag(cmd, "species", "(required) one of APPLE|PEAR|PLUM|CHERRY", SpeciesApple, SpeciesPear, SpeciesPlum, SpeciesCherry)
 	heightCmFlag := commands.IntFlag(cmd, "height-cm", "(default 100)")
 	priceFlag := commands.FloatFlag(cmd, "price", "")
-	plantedAtFlag := commands.TimeFlag(cmd, "planted-at", "a time (RFC 3339), a day or an age (7d)")
+	plantedAtFlag := commands.TimeFlag(cmd, "planted-at", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
 	addressJSONFlag := commands.JSONFlag(cmd, "address-json", "the whole AddressInput (must hold street): JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{

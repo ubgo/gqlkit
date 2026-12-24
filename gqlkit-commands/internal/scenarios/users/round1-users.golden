@@ -207,7 +207,7 @@ stdout:
   |       --role string     Only this role. one of ADMIN|MEMBER|VIEWER
   |       --select string   GraphQL selection that replaces the default
   |       --show-secrets    print secret fields unmasked
-  |       --since time      Only users created after this time. a time (RFC 3339), a day or an age (7d)
+  |       --since time      Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 
 ## B10
 $ acme user list --jq '.items|length'
@@ -369,7 +369,7 @@ stdout:
   | Invite a user until a time.
   | 
   | - `--email` string, required: (required) Where the invitation goes.
-  | - `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day or an age (7d)
+  | - `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml.
   | 
@@ -379,7 +379,7 @@ stdout:
   | 
   | The report of one day.
   | 
-  | - `--day` date, required: (required) The day. a day (YYYY-MM-DD) or an age (7d)
+  | - `--day` date, required: (required) The day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml.
   | 
@@ -449,7 +449,7 @@ stdout:
   | 
   | - `--offset` int: Skip this many users.
   | - `--role` enum: Only this role. one of ADMIN|MEMBER|VIEWER
-  | - `--since` time: Only users created after this time. a time (RFC 3339), a day or an age (7d)
+  | - `--since` time: Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | 
   | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
   | 
@@ -528,7 +528,7 @@ stdout:
 $ acme describe --json user
 exit: 0
 stdout:
-  | {"app":"acme","version":"v1.0.0","command":{"name":"user","kind":"group","summary":"Read and change users","commands":["create","delete","get","list","set-key","stats"],"runs":"user list","flags":[{"flag":"limit","arg":"limit","type":"Int","kind":"int","default":20,"doc":"the first N items, following the pages"},{"flag":"offset","arg":"offset","type":"Int","kind":"int","doc":"Skip this many users."},{"flag":"role","arg":"role","type":"Role","kind":"enum","choices":["ADMIN","MEMBER","VIEWER"],"doc":"Only this role. one of ADMIN|MEMBER|VIEWER"},{"flag":"since","arg":"createdAfter","type":"DateTime","kind":"time","doc":"Only users created after this time. a time (RFC 3339), a day or an age (7d)"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"all","flag":"all"},{"key":"limit","flag":"limit"},{"key":"dry-run","flag":"dry-run","short":"n"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"bare"}],"confirm":null,"output":{"formats":["apikeys","env","json","keys","table","yaml"],"terminal":"table","columns":[{"title":"ID","path":".id"},{"title":"NAME","path":".name"},{"title":"EMAIL","path":".email"},{"title":"ROLE","path":".role"},{"title":"API KEY","path":".apiKey"},{"title":"CREATED","path":".createdAt"}],"secretPaths":[".items[].apiKey"],"secrets":"mask"},"paging":{"style":"offset","limit":"limit","offset":"offset","total":".totalCount","items":".items","pageSize":100,"maxItems":10000},"returns":"UserPage!"},"enums":{"Role":["ADMIN","MEMBER","VIEWER"]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+  | {"app":"acme","version":"v1.0.0","command":{"name":"user","kind":"group","summary":"Read and change users","commands":["create","delete","get","list","set-key","stats"],"runs":"user list","flags":[{"flag":"limit","arg":"limit","type":"Int","kind":"int","default":20,"doc":"the first N items, following the pages"},{"flag":"offset","arg":"offset","type":"Int","kind":"int","doc":"Skip this many users."},{"flag":"role","arg":"role","type":"Role","kind":"enum","choices":["ADMIN","MEMBER","VIEWER"],"doc":"Only this role. one of ADMIN|MEMBER|VIEWER"},{"flag":"since","arg":"createdAfter","type":"DateTime","kind":"time","doc":"Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"all","flag":"all"},{"key":"limit","flag":"limit"},{"key":"dry-run","flag":"dry-run","short":"n"},{"key":"show-secrets","flag":"show-secrets"},{"key":"no-headers","flag":"bare"}],"confirm":null,"output":{"formats":["apikeys","env","json","keys","table","yaml"],"terminal":"table","columns":[{"title":"ID","path":".id"},{"title":"NAME","path":".name"},{"title":"EMAIL","path":".email"},{"title":"ROLE","path":".role"},{"title":"API KEY","path":".apiKey"},{"title":"CREATED","path":".createdAt"}],"secretPaths":[".items[].apiKey"],"secrets":"mask"},"paging":{"style":"offset","limit":"limit","offset":"offset","total":".totalCount","items":".items","pageSize":100,"maxItems":10000},"returns":"UserPage!"},"enums":{"Role":["ADMIN","MEMBER","VIEWER"]},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 
 ## B18: time forms
 $ acme user list --since 24h -n
@@ -983,7 +983,7 @@ stdout:
   | Invite a user until a time.
   | 
   | - `--email` string, required: (required) Where the invitation goes.
-  | - `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day or an age (7d)
+  | - `--expires-at` time, required: (required) When the invitation ends. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml.
   | 
@@ -993,7 +993,7 @@ stdout:
   | 
   | The report of one day.
   | 
-  | - `--day` date, required: (required) The day. a day (YYYY-MM-DD) or an age (7d)
+  | - `--day` date, required: (required) The day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)
   | 
   | Formats: json, table, yaml.
   | 
@@ -1063,7 +1063,7 @@ stdout:
   | 
   | - `--offset` int: Skip this many users.
   | - `--role` enum: Only this role. one of ADMIN|MEMBER|VIEWER
-  | - `--since` time: Only users created after this time. a time (RFC 3339), a day or an age (7d)
+  | - `--since` time: Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
   | 
   | Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
   | 

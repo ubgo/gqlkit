@@ -84,7 +84,7 @@
           "type": "DateTime",
           "kind": "time",
           "required": true,
-          "doc": "(required) When the invitation ends. a time (RFC 3339), a day or an age (7d)"
+          "doc": "(required) When the invitation ends. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -129,7 +129,7 @@
           "type": "Date",
           "kind": "date",
           "required": true,
-          "doc": "(required) The day. a day (YYYY-MM-DD) or an age (7d)"
+          "doc": "(required) The day. a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
@@ -603,7 +603,7 @@
           "arg": "createdAfter",
           "type": "DateTime",
           "kind": "time",
-          "doc": "Only users created after this time. a time (RFC 3339), a day or an age (7d)"
+          "doc": "Only users created after this time. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         }
       ],
       "runnerFlags": [
