@@ -9,6 +9,7 @@
 package fakeapi
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -141,7 +142,9 @@ func selected(set ast.SelectionSet, data any) any {
 	}
 	b, _ := json.Marshal(data)
 	var v any
-	_ = json.Unmarshal(b, &v)
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.UseNumber()
+	_ = dec.Decode(&v)
 	return pick(set, v)
 }
 

@@ -327,7 +327,7 @@ A hook runs before each request reaches `Send`, or after each answer, for the co
 `audit` prints each request's command and variables on stderr when `WIDGETS_AUDIT=1`, secrets as `[redacted]`:
 
 <!-- ds:block id=custom-audit-592k85gm -->
-**audit** · [`examples/commands/custom/hooks.go:21-33`](../../examples/commands/custom/hooks.go#L21-L33)
+**audit** · [`examples/commands/custom/hooks.go:22-34`](../../examples/commands/custom/hooks.go#L22-L34)
 
 ```go
 func audit(getenv func(string) string, app *commands.App) commands.Hook {
@@ -364,7 +364,7 @@ The first line is the workspace fallback: hooks see lookups too.
 `checkkey` refuses a signing key under 16 characters, so it is registered with `app.Hook(names.HookCheckKey, checkKey, commands.NeedsSecrets)`. A hook that returns an error stops the command with exit 1 (`hook_failed`), or with the exit of a `commands.Exit` error:
 
 <!-- ds:block id=custom-checkkey-ssurm5kx -->
-**checkKey** · [`examples/commands/custom/hooks.go:39-45`](../../examples/commands/custom/hooks.go#L39-L45)
+**checkKey** · [`examples/commands/custom/hooks.go:40-46`](../../examples/commands/custom/hooks.go#L40-L46)
 
 ```go
 func checkKey(h *commands.HookCtx) error {
@@ -392,12 +392,14 @@ exit 2
 An after hook gets the answer's `Data` and may change, add or drop fields. Register one that adds a field a format reads with `commands.AddsFields`, or the format is refused before sending. `spelling` rewrites the colour `grey` to `gray`:
 
 <!-- ds:block id=custom-spelling-bct2jfc5 -->
-**spelling** · [`examples/commands/custom/hooks.go:50-59`](../../examples/commands/custom/hooks.go#L50-L59)
+**spelling** · [`examples/commands/custom/hooks.go:51-62`](../../examples/commands/custom/hooks.go#L51-L62)
 
 ```go
 func spelling(h *commands.HookCtx) error {
 	var data any
-	if err := json.Unmarshal(h.Data, &data); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(h.Data))
+	dec.UseNumber() // a float64 would round an id past 2^53
+	if err := dec.Decode(&data); err != nil {
 		return err
 	}
 	respell(data)
@@ -406,7 +408,7 @@ func spelling(h *commands.HookCtx) error {
 	return err
 }
 ```
-<!-- /ds:block hash=c0fd8b -->
+<!-- /ds:block hash=971c12 -->
 
 <!-- ds:block id=custom-out-list-w9dr8je4 title="output" -->
 **output** · [`examples/commands/custom/tryit/list.txt:1-2`](../../examples/commands/custom/tryit/list.txt#L1-L2)
@@ -417,7 +419,7 @@ $ widgets widget list
 ```
 <!-- /ds:block hash=e54450 -->
 
-Decoding into `any` sorts keys; a struct does not.
+Into an `any`, `json.Unmarshal` rounds an id past 2^53, hence `UseNumber`; keys are sorted. A struct does neither.
 
 A field added under a secret field's name is masked; a secret moved to another name shows. Text replacing an object with secrets is refused (`hook_failed`).
 
@@ -508,7 +510,7 @@ What a handler gets:
 | `c.Value(name)`, `c.RequireValue(name)` | A [value](values.md#values) with its source, or the exit-2 error naming the sources tried. |
 | `c.Call(command, vars) (*Result, error)` | Run a generated command by name. `vars` by argument name, filled ones optional; no confirmation. `--dry-run`: the request, `nil, nil`. A query's `null` object is the exit-5 `not_found` error. Vars, [any Go value](input.md), are checked as flags (`"overdue"` sends `OVERDUE`); a wrong one is exit 2. Data with errors: [below](#answers-that-are-not-whole). Paged: one page. The command a handler replaces starts from the run's arguments and pages under `--all` and `--limit`. |
 | `c.CallAll(command, vars) (*Result, error)` | `c.Call` following every page, as `--all` does, up to `Paging.MaxItems` (`paging_capped` when more follow); one list. `--dry-run`: the first page's request, `nil, nil`. Not paged: exit 1 (`internal`). |
-| `c.Query(doc, vars, &out) error` | Send a document through `Send` and the hooks; decodes `data` into `out` (when not nil). Data with errors: an error, no `out`. `--dry-run`: prints the request (secrets `[redacted]`), sends nothing. |
+| `c.Query(doc, vars, &out) error` | Send a document through `Send` and the hooks; decodes `data` into `out` (when not nil; a number in an `any` is a `json.Number`). Data with errors: an error, no `out`. `--dry-run`: prints the request (secrets `[redacted]`), sends nothing. |
 | `c.Print(v) error` | Write `v` (a `*Result`, `json.RawMessage` or any Go value) through the selected format, with `--jq` and masking: a `*Result` at its command's secret fields, any other value by field name, any case (`c.Query` aliases followed), and [the secrets of its answers](../choosing/commands-secrets.md#what-a-handler-prints), unless `--show-secrets` or `SecretsShow`; in mask mode always. A partial `*Result` prints, then returns its error. A format the value cannot fill is exit 12 naming the field; an empty/nil list prints nothing (JSON: `[]`). |
 | `c.DryRun() bool` | `--dry-run` was given. |
 | `c.IsTerminal() bool` | Stdin is a terminal. |
@@ -517,9 +519,9 @@ What a handler gets:
 | `c.MaskSecrets() bool`, `c.Mask() string` | Whether [mask mode](agents.md#secrets) is on, and the text a masked value prints. |
 | `c.Now()` | The app's clock (`Options.Now` in tests). |
 
-A `Ctx` may be used from several goroutines: lookups are shared, prints stay whole. Your `Send`, hooks and `Value` then run at once too.
+A `Ctx` may be used from several goroutines: lookups are shared, prints stay whole. Your `Send`, hooks and `Value` then do too.
 
-`*commands.Result`, from `c.Call` or `c.CallAll`, has `Raw` (the unwrapped answer as JSON, real values), `Decode(&v) error` and `Partial() error` (an answer's exit-11 error: errors, cut pages).
+`*commands.Result`, from `c.Call` or `c.CallAll`, has `Raw` (the unwrapped answer as JSON, real values), `Decode(&v) error` (numbers as in `c.Query`) and `Partial() error` (an answer's exit-11 error: errors, cut pages).
 
 ### Answers that are not whole
 
@@ -532,7 +534,7 @@ Data with errors, or a cut list, is a `*Result` and no error. How your handler o
 | asked either, but returns `nil` | exit 0 |
 | returns another error | that |
 
-The first answer not dealt with counts. Before saying that a change is done, return `res.Partial()`, as `rotateKey` does.
+The first answer not dealt with counts. Before saying a change is done, return `res.Partial()`, as `rotateKey` does.
 
 ## Errors and exit codes from Go
 
@@ -542,7 +544,7 @@ The first answer not dealt with counts. Before saying that a change is done, ret
 | `commands.PassExit(err)` | Pass a child's `*exec.ExitError` code on silently (128+n for signal n); `nil` and other errors pass through. |
 | `commands.SilentExit(code)` | End silently with `code`. Codes outside 0 to 255 are exit 1, in a line. |
 
-Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a name your code got wrong (a command, argument or value) is exit 1 (`internal`), as is a panic. A nil pointer returned as an `error` is no error. Return `c.Call` and `c.Query` errors unchanged.
+Any other error from a handler is exit 1 (`api_error`), a failed write to `c.Stdout` 12; a wrong command, argument or value name is exit 1 (`internal`), as is a panic. A nil pointer as an `error` is none. Return `c.Call` and `c.Query` errors unchanged.
 
 <!-- ds:block id=custom-out-exec-missing-9wrmqp9y title="output" -->
 **output** · [`examples/commands/custom/tryit/exec-missing.txt:1-3`](../../examples/commands/custom/tryit/exec-missing.txt#L1-L3)
@@ -556,7 +558,7 @@ exit 2
 
 ## Mount options
 
-`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root, on its own copy (one list may be mounted many times); `commands.MustMount` panics instead (a test catches it).
+`commands.Mount(root, list, commands.Options{...}) (*commands.App, error)` mounts the list under the app's root, on its own copy (one list may be mounted many times); `commands.MustMount` panics instead. `app.Root()` is the root command.
 
 | Option | Meaning |
 |---|---|
@@ -567,10 +569,8 @@ exit 2
 | `MaskSecrets` | `func() bool`: the app's [mask mode](agents.md#secrets) for this run. With it on, `describe --llms` says secret fields stay masked even with `--show-secrets`. |
 | `Version` | Shown by `describe`. |
 | `Stdin`, `Stdout`, `Stderr` | Replace the streams (tests). Default: the process's. |
-| `Terminal` | `&commands.Terminal{In, Out, Err}`: which streams are terminals (tests). |
-| `Now` | Replace the clock (tests). |
-
-`app.Root()` is the root command.
+| `Terminal` | `&commands.Terminal{In, Out, Err}`: which are terminals (tests). |
+| `Now` | The clock (tests). |
 
 ### Step 10 — Rename translation flags and keep the API's names
 
@@ -664,7 +664,7 @@ func (s *session) run(c call) result {
 ```
 <!-- /ds:block hash=0e580b -->
 
-With every stream a terminal and `stdin` set to `"the-new-key-1234567\ny\n"`, `rotate-key` prompts for both on stderr (`TestPromptsOnATerminal`).
+With every stream a terminal, `rotate-key` prompts for both on stderr (`TestPromptsOnATerminal`).
 
 ## Try it
 
@@ -676,13 +676,12 @@ ok  	examples/commands/custom	0.468s
 ok  	examples/commands/custom/gen	0.205s
 ```
 
-`go test -update` rewrites the `tryit/` files; `ds refresh` copies them here.
+`go test -update` rewrites `tryit/`; `ds refresh` copies it here.
 
 ## Pitfalls
 
 - **`c.Call` of a missing object is an error** (`widget show found nothing`), never a `Result` of `null`; `showWidget` words it anew.
 - **A dry run fills nothing** (`c.Query`, `c.Call`, `c.CallAll`): check `c.DryRun()` first, as `whereami` does.
-- **A hook without `NeedsSecrets` sees `[redacted]`.**
 - **An answer's unselected field is dropped**: a fake `Send` may answer whole rows.
 - **An added command takes only the words its `Positional` names** ([`CustomSpec`](generator.md#custom-commands)); the handler checks for fewer (`len(c.Args)`).
 - **`*Ctx` is not a `context.Context`**: pass `c.Context` where one is needed.

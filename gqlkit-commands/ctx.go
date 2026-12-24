@@ -2,7 +2,6 @@ package commands
 
 import (
 	"context"
-	"encoding/json"
 	"io"
 	"os"
 	"reflect"
@@ -226,7 +225,8 @@ func (c *Ctx) prepareCall(what specText, name string, vars map[string]any, pages
 func (c *Ctx) DryRun() bool { return c.inv.g.dryRun }
 
 // Query runs a raw GraphQL document with the app's auth and errors and
-// decodes the data object into out (when not nil). Under --dry-run it
+// decodes the data object into out (when not nil) as Result.Decode does: a
+// number in an any is a json.Number. Under --dry-run it
 // prints the request, sends nothing, leaves out untouched and returns nil,
 // as Call does: a mutation never runs in a dry run. A document with two
 // operations is refused, since a request names none. A variable the
@@ -255,7 +255,7 @@ func (c *Ctx) Query(doc string, vars map[string]any, out any) error {
 	if out == nil {
 		return nil
 	}
-	return json.Unmarshal(ans.Data, out)
+	return decodeInto(ans.Data, out)
 }
 
 // Name is the running command's name.

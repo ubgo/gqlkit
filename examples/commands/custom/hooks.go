@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 
@@ -49,7 +50,9 @@ func checkKey(h *commands.HookCtx) error {
 // ds:def id=custom-spelling-bct2jfc5
 func spelling(h *commands.HookCtx) error {
 	var data any
-	if err := json.Unmarshal(h.Data, &data); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(h.Data))
+	dec.UseNumber() // a float64 would round an id past 2^53
+	if err := dec.Decode(&data); err != nil {
 		return err
 	}
 	respell(data)

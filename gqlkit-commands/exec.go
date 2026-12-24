@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"hash/maphash"
@@ -38,12 +39,26 @@ type Result struct {
 	doc string
 }
 
-// Decode unmarshals the answer into v.
+// Decode unmarshals the answer into v, as encoding/json does but for a
+// number in an any (map[string]any, []any): it is a json.Number, with the
+// digits the server sent. A float64 would round an id past 2^53, and the next
+// Ctx.Call would act on another one. Decode into a float64 or an int64, or
+// ask the json.Number for one (Float64, Int64), to count with it.
 func (r *Result) Decode(v any) error {
 	if r == nil || len(r.Raw) == 0 {
 		return fmt.Errorf("no answer")
 	}
-	return json.Unmarshal(r.Raw, v)
+	return decodeInto(r.Raw, v)
+}
+
+// decodeInto is json.Unmarshal with a json.Number for each number in an any.
+func decodeInto(b []byte, v any) error {
+	if !json.Valid(b) {
+		return json.Unmarshal(b, v) // its own error, of more than one value too
+	}
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.UseNumber()
+	return dec.Decode(v)
 }
 
 // Partial is the exit-11 error of an answer that is not whole (nil when

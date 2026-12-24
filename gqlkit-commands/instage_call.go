@@ -2,7 +2,6 @@ package commands
 
 import (
 	"cmp"
-	"encoding/json"
 	"slices"
 	"strings"
 	"time"
@@ -138,7 +137,7 @@ func heldSecret(c *commandspec.Command, whole *commandspec.Arg, text string) *co
 		return nil
 	}
 	var v any
-	broken := json.Unmarshal([]byte(text), &v) != nil
+	broken := decodeInto([]byte(text), &v) != nil
 	obj, isObj := v.(map[string]any)
 	for _, a := range c.Args {
 		if a.Var != whole.Var || a.Field == "" || !a.Secret {

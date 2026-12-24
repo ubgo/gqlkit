@@ -311,3 +311,16 @@ func TestPublishedLlmsMatchesDescribe(t *testing.T) {
 		t.Errorf("cmdlist/llms.txt differs from describe --llms:\n--- generated\n%s\n--- describe\n%s", got, r.output)
 	}
 }
+
+// TestSpellingKeepsEveryNumber: the hook rewrites a colour and nothing else,
+// however large or odd the numbers of the answer are.
+func TestSpellingKeepsEveryNumber(t *testing.T) {
+	const answer = `{"list":[{"big":-98765432109876543210,"color":"grey","id":9007199254740993,"price":1.10,"rate":2.50E-7}]}`
+	h := &commands.HookCtx{Data: []byte(answer)}
+	if err := spelling(h); err != nil {
+		t.Fatal(err)
+	}
+	if want := strings.Replace(answer, "grey", "gray", 1); string(h.Data) != want {
+		t.Errorf("%s, want %s", h.Data, want)
+	}
+}
