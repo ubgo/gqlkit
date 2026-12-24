@@ -1111,7 +1111,7 @@ $ orchard setting list --select
   request 2 variables: {"orchardId":"o_main"}
 + 'key secret: value value: secret'
   exit 0
-  | [{"key":"API_URL","secret":"••••••","value":"••••••"},{"key":"DOOR","secret":"••••••","value":"••••••"},{"key":"LOG_LEVEL","secret":"••••••","value":"••••••"}]
+  | [{"key":"API_URL","secret":"••••••","value":false},{"key":"DOOR","secret":"••••••","value":true},{"key":"LOG_LEVEL","secret":"••••••","value":false}]
   request 1 variables: null
   request 2 variables: {"orchardId":"o_main"}
 + 'key v: value s: secret'

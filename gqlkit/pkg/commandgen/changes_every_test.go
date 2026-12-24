@@ -32,7 +32,8 @@ func everySetting() *commandspec.List {
 			"note": {Kind: commandspec.FormatTemplate, Text: "{{.id}}"},
 			"own":  {Kind: commandspec.FormatGo, Name: "own"},
 		}},
-		Secrets: commandspec.Secrets{Fields: []string{"Boat.key", "Boat.pin"}, When: map[string]string{"Boat.pin": "hidden"}, AlwaysMask: []string{"pin"}},
+		Secrets: commandspec.Secrets{Fields: []string{"Boat.key", "Boat.pin"}, When: map[string]string{"Boat.pin": "hidden"}, AlwaysMask: []string{"pin"},
+			Types: map[string]map[string]commandspec.SecretField{"Boat": {"key": {Type: "String!", By: []string{"Boat.key"}}, "pin": {Type: "String", By: []string{"Boat.pin"}}}}},
 		Paging: commandspec.Paging{
 			Relay:    &commandspec.RelayPaging{First: "first", After: "after", PageInfo: "pageInfo", HasNext: "hasNextPage", End: "endCursor", Items: []string{"nodes"}},
 			Cursor:   &commandspec.CursorPaging{Limit: []string{"limit"}, Cursor: []string{"cursor"}, Next: []string{"next"}, Items: "items"},
@@ -252,7 +253,7 @@ var notCompared = map[string]string{
 	"CustomSpec.Mode": appsCode, "Confirm.If other": appsCode, "Column.Func other": appsCode,
 
 	"Command.List": fromOther, "Command.SelectPlaceholder": fromOther, "Command.Answer": fromOther, "AnswerTypes.Lists": fromOther, "AnswerTypes.Any": fromOther, "AnswerTypes.Scalars": fromOther,
-	"Command.SelectSecrets": fromOther, "Secrets.AlwaysMask": fromOther, "List.Types": fromOther, "Arg.Needs": fromOther, "Arg.List": fromOther, "Arg.Global": fromOther, "Arg.FlagYields": fromOther,
+	"Command.SelectSecrets": fromOther, "Secrets.AlwaysMask": fromOther, "Secrets.Types": fromOther, "SecretField.Type": fromOther, "SecretField.By": fromOther, "List.Types": fromOther, "Arg.Needs": fromOther, "Arg.List": fromOther, "Arg.Global": fromOther, "Arg.FlagYields": fromOther,
 	"Arg.Items gone": olderList, "BoolMap.Flag": "Arg.Flag is the same name, and its line tells", "Invert.Flag": "Arg.Flag is the same name, and its line tells",
 	"Arg.Var": "Arg.Name is made of it, and its line tells", "Arg.Field": "Arg.Name is made of it, and its line tells",
 	"Arg.SendDefault":   "who applies the default, the runner or the server; the default is the same",

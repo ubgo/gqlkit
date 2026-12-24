@@ -3,6 +3,7 @@ package commandgen
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -30,13 +31,13 @@ func (g *generator) checkSecrets() error {
 		}
 	}
 	if len(errs) == 0 {
-		g.list.Secrets.AlwaysMask = g.alwaysMask()
+		g.list.Secrets.AlwaysMask, g.list.Secrets.Types = g.alwaysMask(), g.secretTypes()
 	}
 	return errors.Join(errs...)
 }
 
-// alwaysMask is List.Secrets.AlwaysMask: a hand-written selection is masked
-// by field name (the runner has no schema), so a condition of A.value that
+// alwaysMask is List.Secrets.AlwaysMask: a hand-written selection (api graphql) is
+// masked by field name, so a condition of A.value that
 // B.value does not have is safe only while B has no field of the
 // condition's name.
 func (g *generator) alwaysMask() []string {
@@ -55,38 +56,133 @@ func (g *generator) alwaysMask() []string {
 	return slices.Compact(out)
 }
 
-// secretKey is the List.Secrets.Fields entry that makes a field secret, or
-// "". A field read through an interface is the same value as the field of
-// the object behind it, so naming either makes both secret.
-func (g *generator) secretKey(def *ast.Definition, field string) string {
-	types := append([]string{def.Name}, def.Interfaces...)
+// secretKeys are the List.Secrets.Fields entries that make a field secret. A
+// field read through an interface is the same value as the field of the
+// object behind it, so naming either makes both secret. An object's own
+// entry speaks for it alone.
+func (g *generator) secretKeys(def *ast.Definition, field string) []string {
+	var types []string
+	add := func(d *ast.Definition) { types = append(append(types, d.Name), d.Interfaces...) }
+	add(def)
 	if def.Kind == ast.Interface {
 		for _, t := range g.schema.GetPossibleTypes(def) {
-			types = append(types, t.Name)
+			add(t)
 		}
+	} else if own := def.Name + "." + field; slices.Contains(g.list.Secrets.Fields, own) {
+		return []string{own}
 	}
+	var keys []string
 	for _, t := range types {
-		if key := t + "." + field; slices.Contains(g.list.Secrets.Fields, key) {
-			return key
+		if key := t + "." + field; slices.Contains(g.list.Secrets.Fields, key) && !slices.Contains(keys, key) {
+			keys = append(keys, key)
 		}
 	}
-	return ""
+	return keys
+}
+
+// secretTypes is List.Secrets.Types for the whole schema: the fields named
+// like a secret one, and those that lead on to one.
+func (g *generator) secretTypes() map[string]map[string]commandspec.SecretField {
+	if len(g.list.Secrets.Fields) == 0 {
+		return nil
+	}
+	named := func(field string) bool {
+		return slices.ContainsFunc(g.list.Secrets.Fields, func(key string) bool {
+			_, name, _ := strings.Cut(key, ".")
+			return strings.EqualFold(name, field)
+		})
+	}
+	out := map[string]map[string]commandspec.SecretField{}
+	put := func(def *ast.Definition, name string, f commandspec.SecretField) {
+		if out[def.Name] == nil {
+			out[def.Name] = map[string]commandspec.SecretField{}
+		}
+		out[def.Name][name] = f
+	}
+	for _, def := range g.schema.Types {
+		if !isComposite(def) || def.BuiltIn {
+			continue
+		}
+		for _, f := range def.Fields {
+			if !named(f.Name) {
+				continue
+			}
+			sf := commandspec.SecretField{By: g.secretKeys(def, f.Name)}
+			if len(sf.By) > 0 {
+				sf.Type = f.Type.String()
+			}
+			put(def, f.Name, sf)
+		}
+	}
+	// leads reports whether a selection of a type can ask for a field in out.
+	leads := func(typ string) bool {
+		def := g.schema.Types[typ]
+		return out[typ] != nil || def != nil && slices.ContainsFunc(g.schema.GetPossibleTypes(def), func(t *ast.Definition) bool { return out[t.Name] != nil })
+	}
+	for grown := true; grown; {
+		grown = false
+		for _, def := range g.schema.Types {
+			if !isComposite(def) || def.BuiltIn {
+				continue
+			}
+			for _, f := range def.Fields {
+				if sf := out[def.Name][f.Name]; sf.Type == "" && leads(f.Type.Name()) {
+					sf.Type = f.Type.String()
+					put(def, f.Name, sf)
+					grown = true
+				}
+			}
+		}
+	}
+	return out
+}
+
+// keepSecretTypes leaves in List.Secrets.Types what the runner reads: the
+// types --select can reach, and every secret field.
+func (g *generator) keepSecretTypes() {
+	reached := map[string]bool{}
+	for _, c := range g.list.Commands {
+		if c.SelectPlaceholder != "" && c.Document != "" {
+			g.reach(commandspec.NamedType(c.Returns), true, reached)
+		}
+	}
+	for typ, fields := range g.list.Secrets.Types {
+		if reached[typ] {
+			continue
+		}
+		maps.DeleteFunc(fields, func(name string, f commandspec.SecretField) bool {
+			return !slices.Contains(f.By, typ+"."+name)
+		})
+		if len(fields) == 0 {
+			delete(g.list.Secrets.Types, typ)
+		}
+	}
 }
 
 // findSecrets sets the secret fields of a command: the paths of the ones
 // its document selects, with their conditions, and the ones --select could
 // ask for.
-func (g *generator) findSecrets(c *commandspec.Command, op *ast.OperationDefinition) {
+func (g *generator) findSecrets(c *commandspec.Command, op *ast.OperationDefinition, frags ast.FragmentDefinitionList) {
 	root, ok := op.SelectionSet[0].(*ast.Field)
 	if !ok {
 		return
 	}
-	when := map[string]string{}
 	def := g.schema.Query
 	if op.Operation == ast.Mutation {
 		def = g.schema.Mutation
 	}
-	g.secretPaths(def, ast.SelectionSet{root}, "", c, when)
+	path := "."
+	if root.Definition.Type.Elem != nil {
+		path = ".[]"
+	}
+	paths, when := commandspec.SecretFieldsAsked(g.list, root.Definition.Type.Name(), path, root.SelectionSet, frags)
+	if secret, w := commandspec.SecretBy(g.list, g.secretKeys(def, root.Name)); secret {
+		paths = append([]string{path}, paths...)
+		if w != "" {
+			when[path] = w
+		}
+	}
+	c.SecretPaths = paths
 	if len(when) > 0 {
 		c.SecretWhen = when
 	}
@@ -95,54 +191,10 @@ func (g *generator) findSecrets(c *commandspec.Command, op *ast.OperationDefinit
 	}
 }
 
-// secretPaths adds the secret fields of a selection to the command. Paths
-// start at the root field's value, so the root field itself is "."; path is
-// "" for the operation's own selection.
-func (g *generator) secretPaths(def *ast.Definition, set ast.SelectionSet, path string, c *commandspec.Command, when map[string]string) {
-	for _, s := range set {
-		switch v := s.(type) {
-		case *ast.InlineFragment:
-			if inner := g.schema.Types[v.TypeCondition]; inner != nil {
-				g.secretPaths(inner, v.SelectionSet, path, c, when)
-			}
-		case *ast.Field:
-			fd := def.Fields.ForName(v.Name)
-			if fd == nil {
-				continue
-			}
-			p := strings.TrimSuffix(path, ".") + "." + v.Alias
-			if path == "" {
-				p = "."
-			}
-			if fd.Type.Elem != nil {
-				p += "[]"
-			}
-			if key := g.secretKey(def, v.Name); key != "" {
-				w := g.list.Secrets.When[key]
-				switch {
-				case !slices.Contains(c.SecretPaths, p):
-					c.SecretPaths = append(c.SecretPaths, p)
-					if w != "" {
-						when[p] = w
-					}
-				case when[p] != w:
-					// Two members of a union answer one path under different
-					// conditions: masked always, since the path cannot tell them.
-					delete(when, p)
-				}
-			}
-			if inner := g.schema.Types[fd.Type.Name()]; inner != nil && len(v.SelectionSet) > 0 {
-				g.secretPaths(inner, v.SelectionSet, p, c, when)
-			}
-		}
-	}
-}
-
-// reachableSecrets are the secret fields a selection that starts at a type
-// can name, through any number of objects, sorted.
-func (g *generator) reachableSecrets(typeName string) []string {
-	var out []string
-	seen := map[string]bool{}
+// reach adds the types a selection that starts at a type can ask fields of,
+// through any number of objects; interfaces: with those of each object, which
+// a fragment may name.
+func (g *generator) reach(typeName string, interfaces bool, seen map[string]bool) {
 	todo := []string{typeName}
 	for len(todo) > 0 {
 		def := g.schema.Types[todo[0]]
@@ -151,14 +203,27 @@ func (g *generator) reachableSecrets(typeName string) []string {
 			continue
 		}
 		seen[def.Name] = true
+		if interfaces {
+			todo = append(todo, def.Interfaces...)
+		}
 		for _, t := range g.schema.GetPossibleTypes(def) {
 			todo = append(todo, t.Name)
 		}
 		for _, f := range def.Fields {
-			if key := g.secretKey(def, f.Name); key != "" {
-				out = append(out, key)
-			}
 			todo = append(todo, f.Type.Name())
+		}
+	}
+}
+
+// reachableSecrets are the secret fields a selection that starts at a type
+// can name, sorted.
+func (g *generator) reachableSecrets(typeName string) []string {
+	seen := map[string]bool{}
+	g.reach(typeName, false, seen)
+	var out []string
+	for typ := range seen {
+		for _, f := range g.list.Secrets.Types[typ] {
+			out = append(out, f.By...)
 		}
 	}
 	slices.Sort(out)

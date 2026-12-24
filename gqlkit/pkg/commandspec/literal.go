@@ -153,12 +153,12 @@ func (ck *checker) literals(key string, c *Command, a *Arg) {
 	}
 	plain := *a
 	plain.Choices = nil
-	for _, ch := range a.Choices {
+	for i, ch := range a.Choices {
 		if a.Kind == ArgEnum {
 			break // its choices are its values
 		}
 		if why := ck.word(&plain, ch); why != "" {
-			ck.bad("%s: Choices: %q %s", key, ch, why)
+			ck.bad("%s: Choices[%d] %s", key, i, why)
 		}
 	}
 	typ := a.Type

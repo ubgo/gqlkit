@@ -211,7 +211,7 @@ func (c *Ctx) prepareCall(what specText, name string, vars map[string]any, pages
 	if err != nil {
 		return nil, nil, err
 	}
-	return cmd, cl.asks(cmd, doc), nil
+	return cmd, c.inv.asks(cl, cmd, doc), nil
 }
 
 // DryRun reports whether --dry-run was given; Call and Query then print the

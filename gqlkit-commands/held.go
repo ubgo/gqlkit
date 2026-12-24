@@ -150,7 +150,7 @@ func (inv *invocation) readAnswer(h *heldSecrets, got heldAnswer) {
 		return
 	}
 	if c := got.call.asked; c != nil {
-		h.addLists(c)
+		h.addLists(c, got.call.secretPaths)
 		if root, ok := v.(*output.Object); ok {
 			text := output.SameText(output.Exact(root.Values[got.call.field]))
 			if !slices.Contains(h.roots[text], c) {
@@ -163,10 +163,10 @@ func (inv *invocation) readAnswer(h *heldSecrets, got heldAnswer) {
 	walkPlain(output.Exact(left), "", func(v any, _ string) { h.showValue(v) }, nil)
 }
 
-// addLists adds the names under which c's answer has a secret list: the
+// addLists adds the names under which an answer of c has a secret list: the
 // last name of a path that ends in [].
-func (h *heldSecrets) addLists(c *commandspec.Command) {
-	for name, depth := range secretLists(c) {
+func (h *heldSecrets) addLists(c *commandspec.Command, paths []string) {
+	for name, depth := range secretLists(c, paths) {
 		if was, ok := h.lists[name]; ok {
 			depth = min(depth, was)
 		}
@@ -181,12 +181,12 @@ func (inv *invocation) heldLists() map[string]int {
 	return maps.Clone(h.lists)
 }
 
-// secretLists are the fields of c's answer that are secret lists, by name
+// secretLists are the secret paths of an answer of c that are lists, by name
 // (output.Fold), with how many lists are in one another; 0 for a secret
 // that is masked whole.
-func secretLists(c *commandspec.Command) map[string]int {
+func secretLists(c *commandspec.Command, paths []string) map[string]int {
 	out := map[string]int{}
-	for _, p := range c.SecretPaths {
+	for _, p := range paths {
 		short := strings.TrimRight(p, "[]")
 		depth := (len(p) - len(short)) / len("[]")
 		name := short[strings.LastIndex(short, ".")+1:]
@@ -203,13 +203,13 @@ func secretLists(c *commandspec.Command) map[string]int {
 }
 
 // replaceSecrets replaces the secrets of a call's data object: at the paths
-// of the command whose answer it is, else (--select, a document of the
-// app's, a field a hook added) by name.
+// its document has them at, else (a document of the app's, a field a hook
+// added) by name.
 func (inv *invocation) replaceSecrets(c *call, v any, fn func(any) any) any {
 	root, ok := v.(*output.Object)
 	if ok && c.asked != nil {
 		if x, there := root.Get(c.field); there {
-			root.Set(c.field, output.ReplaceWhen(x, c.asked.SecretPaths, c.asked.SecretWhen, fn))
+			root.Set(c.field, output.ReplaceWhen(x, c.secretPaths, c.secretWhen, fn))
 		}
 	}
 	if !c.own || inv.did.hooked.Load() {

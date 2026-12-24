@@ -189,7 +189,7 @@ func (inv *invocation) admitGenerated(cc *cobra.Command, c *commandspec.Command,
 	if err != nil {
 		return nil, err
 	}
-	p.cl, p.vars = cl.asks(c, doc), output.Clone(cl.vars).(map[string]any)
+	p.cl, p.vars = inv.asks(cl, c, doc), output.Clone(cl.vars).(map[string]any)
 	return p, inv.confirm(c, p.cl)
 }
 
@@ -283,12 +283,15 @@ func foundNothing(c *commandspec.Command) bool {
 
 // asks gives the call of a generated command its document. The types below
 // the answer's root field go with the command's own document only: a
-// selection a person wrote (--select) has none.
-func (cl *call) asks(c *commandspec.Command, doc string) *call {
+// selection a person wrote (--select) has none, but its secret fields are
+// known (picked).
+func (inv *invocation) asks(cl *call, c *commandspec.Command, doc string) *call {
 	cl.asked = c
 	cl.doc, cl.returns, cl.leaf = doc, c.Returns, c.SelectPlaceholder == ""
+	at := secretsAsked(inv.list, c, doc)
+	cl.own, cl.secretPaths, cl.secretWhen = at.known, at.paths, at.when
 	if doc == c.Document {
-		cl.types, cl.own, cl.secretPaths, cl.secretWhen = c.Answer, true, c.SecretPaths, c.SecretWhen
+		cl.types = c.Answer
 	}
 	return cl
 }
@@ -315,6 +318,8 @@ func (inv *invocation) document(c *commandspec.Command) (string, error) {
 	}
 	doc := strings.Replace(c.Document, c.SelectionText(), "{ "+inv.g.selectSet+" }", 1)
 	inv.written.add(doc)
+	at := secretsAsked(inv.list, c, doc)
+	inv.picked.Store(&at)
 	return doc, nil
 }
 

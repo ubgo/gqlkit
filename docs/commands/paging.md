@@ -316,7 +316,7 @@ func pageOwnNames(m *commandgen.Model) error {
 ```
 <!-- /ds:block hash=42573c -->
 
-`Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.meta.totalPages`) is selected in the document for you, and one the document cannot select (a misspelt field, a field a filter dropped) fails generation. Beside the items the document selects the page's scalars and its single objects' scalars (`page { total limit offset }`), so a total is in the answer; another list of the page is not asked for.
+`Next`, `HasNext`, `TotalPages` and `Items` are jq paths into the answer; a nested path (`.meta.totalPages`) is selected in the document for you, even where `FilterFields` drops it (a note says so); a misspelt field fails generation. Beside the items the document selects the page's scalars and its single objects' scalars (`page { total limit offset }`), so a total is in the answer; another list of the page is not asked for.
 
 ### Try it
 

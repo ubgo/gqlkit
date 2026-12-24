@@ -166,6 +166,7 @@ func (g *generator) finish() error {
 	}
 	for _, c := range l.Commands {
 		g.keepForPaging(c)
+		g.noteDropped(c)
 	}
 	sort.SliceStable(l.Commands, func(i, j int) bool { return l.Commands[i].Name < l.Commands[j].Name })
 	return nil
@@ -313,7 +314,7 @@ func (g *generator) command(rf rootField, op *Operation) (*commandspec.Command, 
 		Secrets: commandspec.SecretsMask,
 		Args:    []*commandspec.Arg{},
 	}
-	cmd.Summary = firstSentence(cmd.Doc)
+	cmd.Summary = commandspec.FirstSentence(cmd.Doc)
 	if err := g.buildArgs(cmd, op); err != nil {
 		return nil, err
 	}

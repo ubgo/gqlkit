@@ -21,8 +21,9 @@ type hintFunc func(c *commandspec.Command, kind, text string)
 func (g *generator) hintShape(op *Operation, c *commandspec.Command, sh shape, hint hintFunc) {
 	switch {
 	case c.Paging == nil && op.Paging != "":
-		// A hook may have filled or dropped an argument the style needs.
-		if found := g.shapeOf(op.Paging, c, op.Field, g.schema.Types[op.Field.Type.Name()]); found != nil {
+		// A hook may have dropped an argument the style needs, or filled
+		// one: then the app says where the pages are, and no hint is due.
+		if found := g.shapeOf(op.Paging, c, op.Field, g.schema.Types[op.Field.Type.Name()]); found != nil && !fillsPaging(c, found.paging) {
 			hint(c, HintPaging, fmt.Sprintf("%s looks like %s paging; %s", op.Name, op.Paging, g.pageHint(op, c, *found)))
 		}
 	case c.Paging == nil && sh.itemType != nil && g.isConnection(sh.itemType) && (c.Output == nil || c.Output.From == ""):
@@ -32,6 +33,15 @@ func (g *generator) hintShape(op *Operation, c *commandspec.Command, sh shape, h
 			hint(c, HintTable, text+line)
 		}
 	}
+}
+
+// fillsPaging reports whether the app fills an argument that paging p would
+// use.
+func fillsPaging(c *commandspec.Command, p *commandspec.PagingSpec) bool {
+	return slices.ContainsFunc(pagingArgs(p), func(part pagingPart) bool {
+		a := c.Arg(part.text)
+		return a != nil && a.Source != nil
+	})
 }
 
 // pageHint is the line of a hook that pages a command whose answer has the

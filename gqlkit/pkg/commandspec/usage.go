@@ -113,16 +113,40 @@ func CommandArgNotes(l *List, c *Command, a *Arg) []string {
 	case a.Secret:
 		// The stdin note names the value.
 	case a.Kind == ArgObject || a.Kind == ArgJSON:
+		text := "JSON"
+		if form := JSONForm(l, a); form != "" {
+			text += ": " + form
+		}
 		if ref := OrDefault(l.Flags.FileRef, ""); ref != "" {
-			notes = append(notes, "JSON, "+ref+"file or -")
+			notes = append(notes, text+", "+ref+"file or -")
 		} else {
-			notes = append(notes, "JSON, or - for stdin")
+			notes = append(notes, text+", or - for stdin")
 		}
 	}
 	if f := SecretFields(l, a); len(f) > 0 {
 		notes = append(notes, "inline JSON may not hold "+strings.Join(f, ", ")+": give it with - or a file")
 	}
 	return notes
+}
+
+// ObjectItems reports whether an argument is a list of input objects. Its
+// flag takes one object or a JSON list of them each time, since a list can
+// be no object: a list of lists, or of a scalar that is any JSON, takes one
+// item each time.
+func (l *List) ObjectItems(a *Arg) bool {
+	return a.List && a.Kind == ArgJSON && a.Items == nil && strings.LastIndex(a.Type, "[") <= 0 && l.Inputs[NamedType(a.Type)] != nil
+}
+
+// JSONForm says what the JSON of a list argument is each time its flag is
+// given; "" for an argument that is no list of JSON.
+func JSONForm(l *List, a *Arg) string {
+	switch {
+	case l.ObjectItems(a):
+		return "an object or a list of them"
+	case a.List && a.Kind == ArgJSON:
+		return "one item"
+	}
+	return ""
 }
 
 // itemsNote says what the innermost values of a list of lists are, which
@@ -202,13 +226,16 @@ func SecretFields(l *List, whole *Arg) []string {
 	return out
 }
 
-// StdinValue names what a secret's --<flag>-stdin reads: "text", "JSON"
-// or "JSON object".
+// StdinValue names what a secret's --<flag>-stdin reads: "text", "JSON",
+// "JSON list" or "JSON object".
 func StdinValue(a *Arg) string {
 	switch a.Kind {
 	case ArgObject:
 		return "JSON object"
 	case ArgJSON:
+		if a.List {
+			return "JSON list"
+		}
 		return "JSON"
 	}
 	return "text"
