@@ -481,7 +481,7 @@
           "arg": "items",
           "type": "[VariableInput!]!",
           "kind": "object",
-          "doc": "(required) a VariableInput: @file or - for stdin, it holds a secret (repeat it)",
+          "doc": "(required) a VariableInput (must hold key, value): @file or - for stdin, it holds a secret (repeat it)",
           "secret": true,
           "required": true,
           "repeat": true
@@ -743,7 +743,7 @@
           "arg": "input.parts",
           "type": "[PartInput!]",
           "kind": "object",
-          "doc": "a PartInput: JSON, @file or - for stdin (repeat it)",
+          "doc": "a PartInput (must hold name): JSON, @file or - for stdin (repeat it)",
           "repeat": true
         }
       ],

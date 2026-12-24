@@ -38,7 +38,7 @@ func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
 	styleBorderFlag := commands.EnumFlag(cmd, "style-border", "one of RED|BLUE", ColorRed, ColorBlue)
 	signingKeyFlag := commands.SecretFlag(cmd, "signing-key", "The key the widget signs with.")
 	metadataFlag := commands.JSONFlag(cmd, "metadata", "Any JSON. JSON, @file or - for stdin")
-	partsFlag := commands.JSONListFlag(cmd, "parts", "a PartInput: JSON, @file or - for stdin (repeat it)")
+	partsFlag := commands.JSONListFlag(cmd, "parts", "a PartInput (must hold name): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
 		Formats: []commands.Format{

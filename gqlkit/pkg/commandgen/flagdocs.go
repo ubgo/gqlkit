@@ -38,9 +38,12 @@ func (g *generator) flagDoc(c *commandspec.Command, a *commandspec.Arg) string {
 		}
 		marks = append(marks, repeat)
 	}
-	if a.Fill != nil {
+	switch {
+	case a.Fill != nil:
 		marks = append(marks, "from the app when left out")
-	} else if a.Default != nil {
+	case a.Default != nil && a.Invert != nil: // "default true" would read as the switch's own
+		marks = append(marks, a.Name+" is "+docValue(a.Default)+" without this flag")
+	case a.Default != nil:
 		marks = append(marks, "default "+docValue(a.Default))
 	}
 	doc := commandspec.LineText(a.Doc)
@@ -94,13 +97,37 @@ func (g *generator) jsonDoc(c *commandspec.Command, a *commandspec.Arg) string {
 	name := commandspec.NamedType(a.Type)
 	switch {
 	case a.Kind == commandspec.ArgObject:
-		return "the whole " + name + ": " + how
+		return "the whole " + name + g.mustHold(c, a) + ": " + how
 	case g.objectList(c, a):
-		return article(strings.ToLower(name)) + " " + name + ": " + how
+		return article(strings.ToLower(name)) + " " + name + g.mustHold(c, a) + ": " + how
 	case a.List:
 		return "the whole list as " + how
 	}
 	return how
+}
+
+// mustHold names the fields the JSON of an input object needs, where no flag
+// of its own says so.
+func (g *generator) mustHold(c *commandspec.Command, a *commandspec.Arg) string {
+	var names []string
+	for _, f := range g.inputType(commandspec.NamedType(a.Type)).Fields {
+		if f.Type.NonNull && f.DefaultValue == nil && c.Arg(a.Name+"."+f.Name) == nil && c.Whole(a.Name+"."+f.Name) == nil {
+			names = append(names, f.Name)
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	return " (must hold " + strings.Join(names, ", ") + ")"
+}
+
+// limitDoc is the help of --limit on a paged command.
+func (g *generator) limitDoc(c *commandspec.Command) string {
+	doc := runnerDocs[commandspec.FlagLimit]
+	if a := c.Arg(c.Paging.Limit); a != nil && a.Default != nil && g.isRunnerLimit(c, a) {
+		doc += "; one page without it (default " + docValue(a.Default) + ")"
+	}
+	return doc
 }
 
 // objectList is whether an argument is a plain list of input objects: its

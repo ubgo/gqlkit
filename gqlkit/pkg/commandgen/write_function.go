@@ -137,7 +137,7 @@ func (w *fn) declareFlags() {
 	paging := func() {
 		rename(commandspec.FlagLimit)
 		rename(commandspec.FlagAll)
-		f.p(`limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")`)
+		f.p("limitFlag := commands.LimitFlag(cmd, app, %q)", w.g.limitDoc(c))
 		f.p("allFlag := commands.AllFlag(cmd, app)")
 	}
 	placed := c.Paging == nil

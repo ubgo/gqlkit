@@ -356,13 +356,30 @@ func (p *plan) aboutFlag(c *commandspec.Command, a *commandspec.Arg) aboutFlag {
 	case a.Invert != nil:
 		sends(false, true)
 	}
-	if a.Default != nil {
-		if b, err := plainJSON(a.Default, ""); err == nil {
+	if v := switchDefault(a); v != nil {
+		if b, err := plainJSON(v, ""); err == nil {
 			raw := json.RawMessage(bytes.TrimSpace(b))
 			f.Default = &raw
 		}
 	}
 	return f
+}
+
+// switchDefault is an argument's default as its flag gives it: what a switch
+// sends the opposite of is the opposite, and one of two words is on or off.
+func switchDefault(a *commandspec.Arg) any {
+	on, isBool := a.Default.(bool)
+	switch {
+	case a.Invert != nil && isBool:
+		return !on
+	case a.Bool != nil && a.Default == a.Bool.True:
+		return true
+	case a.Bool != nil && a.Default == a.Bool.False:
+		return false
+	case a.Bool != nil:
+		return nil
+	}
+	return a.Default
 }
 
 func (p *plan) aboutAdded(c *commandspec.Command, d *aboutCommand) {
