@@ -17,16 +17,28 @@ import (
 // long says whether the long matrix runs: more triples, more seeds.
 var long = os.Getenv("GQLKIT_MATRIX") == "long"
 
+// typical are kinds that stand for the others in what only some get: one of
+// each way to read a flag, with and without null and a default.
+var typical = []string{"s", "er", "bd", "le", "j"}
+
+func (c combo) typical() bool { return slices.Contains(typical, c.kind.name) }
+
 // chosen are the combinations of a run: every pair, and triples. The normal
-// run takes the triples of a filled argument with a flag, and of a question,
-// on a few kinds; the long run takes all.
+// run leaves out what is one more setting beside one the type refuses alone,
+// and takes only the triples of a filled argument with a flag, and of a
+// question, on typical kinds. The long run takes all.
 func chosen() []combo {
 	return combos(3, func(c combo) bool {
-		if c.settings.size() < 3 || long {
+		s := c.settings
+		if long || s.size() < 2 {
 			return true
 		}
-		return slices.Contains([]string{"s", "er", "bd", "le"}, c.kind.name) &&
-			(c.settings.has(flagName) && c.settings.has(sources) || c.settings.has(ask))
+		if raced && (s.size() > 2 || !c.typical()) {
+			return false
+		}
+		possible := true
+		each(s, func(one setting) { possible = possible && fits(one, c.kind) })
+		return possible && (s.size() == 2 || c.typical() && (s.has(flagName) && s.has(sources) || s.has(ask)))
 	})
 }
 
@@ -82,7 +94,8 @@ func parallel(n int, f func(i int)) {
 func TestArguments(t *testing.T) {
 	t.Parallel()
 	report := newReport(t)
-	accepted := verdicts(t, chosen(), report)
+	all := chosen()
+	accepted := verdicts(t, all, report)
 	const perApp = 400
 	var apps []app
 	at := make([]string, len(accepted))
@@ -114,14 +127,19 @@ func TestArguments(t *testing.T) {
 		broken[i] = true
 		report.add("does not compile | "+accepted[i].settings.String(), "hook     "+accepted[i].String()+"\ncompiler "+why)
 	})
-	var trials []trial
-	for i, c := range accepted {
-		if !broken[i] {
-			trials = append(trials, c.trials(at[i], fmt.Sprint("c", i))...)
+	played := program.play(t, jobs(func(yield func(trial) bool) {
+		for i, c := range accepted {
+			if broken[i] {
+				continue
+			}
+			for _, tr := range c.trials(at[i], fmt.Sprint("c", i)) {
+				if !yield(tr) {
+					return
+				}
+			}
 		}
-	}
-	judge(t, program, trials, report)
-	t.Logf("%d combinations, %d commands, %d command lines", len(chosen()), len(accepted), len(trials))
+	}, report))
+	t.Logf("%d combinations, %d commands, %d command lines", len(all), len(accepted), played)
 }
 
 // trials are the command lines of one command, each with every end its
@@ -159,7 +177,7 @@ func (c combo) trials(app, name string) []trial {
 		if end != "" {
 			tr.ends = map[string]string{function: end}
 		}
-		for _, tr.in = range c.inputs() {
+		for _, tr.in = range c.inputs(long || s.size() < 2 && !raced || s.size() < 3 && c.typical()) {
 			out = append(out, tr)
 		}
 	}

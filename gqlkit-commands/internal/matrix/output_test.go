@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -146,16 +147,16 @@ var filters = []string{"", ".", "tojson", "tojson|@base64", "tojson|explode|impl
 func leaked(text string) string {
 	raw := secretMark
 	quoted, _ := json.Marshal(raw)
-	for name, form := range map[string]string{
-		"as it is": raw, "in JSON": strings.Trim(string(quoted), `"`), "in a URL": url.QueryEscape(raw), "in a path": url.PathEscape(raw),
-		"in base64": base64.StdEncoding.EncodeToString([]byte(raw)), "in base64 for URLs": base64.RawURLEncoding.EncodeToString([]byte(raw)),
-		"in hex": hex.EncodeToString([]byte(raw)), "in part": "SECRETMARK",
+	for _, form := range [][2]string{
+		{"as it is", raw}, {"in JSON", strings.Trim(string(quoted), `"`)}, {"in a URL", url.QueryEscape(raw)}, {"in a path", url.PathEscape(raw)},
+		{"in base64", base64.StdEncoding.EncodeToString([]byte(raw))}, {"in base64 for URLs", base64.RawURLEncoding.EncodeToString([]byte(raw))},
+		{"in hex", hex.EncodeToString([]byte(raw))}, {"in part", "SECRETMARK"},
 	} {
-		if strings.Contains(text, form) {
-			return name
+		if strings.Contains(text, form[1]) {
+			return form[0]
 		}
 	}
-	// A longer text in base64 holds it at one of three offsets.
+	// A longer text in base64 holds it at some offset.
 	for _, word := range strings.FieldsFunc(text, func(r rune) bool { return !strings.ContainsRune(base64Letters, r) }) {
 		if plain, err := base64.StdEncoding.DecodeString(word); err == nil && strings.Contains(string(plain), "SECRETMARK") {
 			return "in base64"
@@ -207,7 +208,7 @@ func (o printed) viewings() []viewing {
 					add(show, "--show-secrets")
 					add(bare, "--no-headers")
 					add(compact, "--json")
-					own := format != "" && !contains(builtins, format)
+					own := format != "" && !slices.Contains(builtins, format)
 					table := format == "table"
 					v := viewing{
 						run:  run{App: "output", Command: o.field, Args: args, Answers: []json.RawMessage{data}, Mask: mask},
@@ -228,15 +229,6 @@ func (o printed) viewings() []viewing {
 	return out
 }
 
-func contains(list []string, s string) bool {
-	for _, one := range list {
-		if one == s {
-			return true
-		}
-	}
-	return false
-}
-
 func (v viewing) check(s seen) string {
 	form := leaked(s.Out + s.Err)
 	switch {
@@ -251,7 +243,7 @@ func (v viewing) check(s seen) string {
 	case form != "" && !v.visible:
 		return "shows a secret " + form
 	case v.fails:
-		if s.Exit == 0 && !contains(v.run.Args, "--dry-run") {
+		if s.Exit == 0 && !slices.Contains(v.run.Args, "--dry-run") {
 			return "exit 0 though the server gave an error"
 		}
 	case s.Exit != 0:
@@ -269,8 +261,8 @@ func (v viewing) check(s seen) string {
 // flat says that a table may leave the field out: it stands deeper than a
 // row, or jq made another shape of it.
 func (v viewing) flat() bool {
-	table := contains(v.run.Args, "table")
-	return table && (v.run.Command == "owner" || contains(v.run.Args, "--jq"))
+	table := slices.Contains(v.run.Args, "table")
+	return table && (v.run.Command == "owner" || slices.Contains(v.run.Args, "--jq"))
 }
 
 // TestOutputAndSecrets prints marked secrets in every format with every flag,
@@ -296,16 +288,17 @@ func TestOutputAndSecrets(t *testing.T) {
 	}})
 	all = append(all, typedSecrets()...)
 	program := compile(t, []app{a}, func(name, why string) { t.Errorf("%s does not compile: %s", name, why) })
-	runs := make([]run, len(all))
-	for i, v := range all {
-		runs[i] = v.run
+	var runs []job
+	for _, v := range all {
+		runs = append(runs, job{v.run, func(s seen) { v.judge(report, s) }})
 	}
-	program.play(t, runs, func(i int, s seen) {
-		v := all[i]
-		if wrong := v.check(s); wrong != "" {
-			mask := map[bool]string{true: " (mask mode)"}[v.run.Mask]
-			report.add(v.run.Command+" | "+wrong, fmt.Sprintf("hook      %s\n$ %s%s\ngot       exit %d %s %s\nexpected  secret shown %t, refused %t", v.hook, v.run.line(), mask, s.Exit, strings.TrimSpace(s.Out), s.fault(), v.visible, v.refused))
-		}
-	})
+	program.play(t, slices.Values(runs))
 	t.Logf("%d command lines", len(runs))
+}
+
+func (v viewing) judge(report *report, s seen) {
+	if wrong := v.check(s); wrong != "" {
+		mask := map[bool]string{true: " (mask mode)"}[v.run.Mask]
+		report.add(v.run.Command+" | "+wrong, fmt.Sprintf("hook      %s\n$ %s%s\ngot       exit %d %s %s\nexpected  secret shown %t, refused %t", v.hook, v.run.line(), mask, s.Exit, strings.TrimSpace(s.Out), s.fault(), v.visible, v.refused))
+	}
 }

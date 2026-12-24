@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -144,7 +145,8 @@ func (p pair) clashes() (must, may []clash) {
 	return must, may
 }
 
-func (p pair) inputs() []input {
+// inputs are the ways to call the command; brief ones have no JSON.
+func (p pair) inputs(brief bool) []input {
 	one := func(flag, path, v string) input {
 		in := input{name: flag, args: []string{flag, v}, gifts: []gift{{path: path, value: v}}}
 		if v == "1" {
@@ -160,11 +162,16 @@ func (p pair) inputs() []input {
 		flags = append(flags, one("--"+path[len(path)-1:], path, "1"))
 	}
 	out := append([]input{{name: "nothing"}, v.and(w)}, flags...)
+	if brief && !long {
+		return out
+	}
 	for _, o := range p.family.objects {
 		in := input{name: "--x-json " + o, args: []string{"--x-json", o}, gifts: []gift{{"x", value(o), true}}}
-		out = append(out, in)
+		out = append(out, in, in.and(v), in.and(w))
 		for _, f := range flags {
-			out = append(out, in.and(f))
+			if long {
+				out = append(out, in.and(f))
+			}
 		}
 	}
 	return out
@@ -192,6 +199,9 @@ func (p pair) trials(name string) []trial {
 	var out []trial
 	for _, vEnd := range ends(p.v) {
 		for _, wEnd := range ends(p.w) {
+			if vEnd != "" && wEnd != "" && vEnd != wEnd && !long {
+				continue
+			}
 			tr := trial{
 				hook: p.String(), group: p.family.field + " | " + orNothing(p.v) + ", " + orNothing(p.w), app: "pairs", command: name, required: p.family.required,
 				values: map[string]json.RawMessage{"FillV": json.RawMessage(`"FILLv"`), "FillW": json.RawMessage(`"FILLw"`)},
@@ -219,7 +229,7 @@ func (p pair) trials(name string) []trial {
 				}
 				tr.sources = append(tr.sources, s)
 			}
-			for _, tr.in = range p.inputs() {
+			for _, tr.in = range p.inputs(vEnd == "notset" && wEnd == "notset") {
 				out = append(out, tr)
 			}
 		}
@@ -240,7 +250,10 @@ func TestSiblings(t *testing.T) {
 	cfg.InputObjects.Flatten = commandspec.Ptr(3)
 	pairs := app{name: "pairs", sdl: siblingSDL, flatten: 3}
 	var trials []trial
-	for _, f := range families {
+	for i, f := range families {
+		if raced && !long && i%2 == 1 {
+			continue
+		}
 		for _, v := range fieldSettings {
 			for _, w := range fieldSettings {
 				p := pair{f, v, w}
@@ -256,6 +269,6 @@ func TestSiblings(t *testing.T) {
 		}
 	}
 	program := compile(t, []app{pairs}, func(name, why string) { t.Errorf("%s does not compile: %s", name, why) })
-	judge(t, program, trials, report)
-	t.Logf("%d commands, %d command lines", len(pairs.recipes), len(trials))
+	played := program.play(t, jobs(slices.Values(trials), report))
+	t.Logf("%d commands, %d command lines", len(pairs.recipes), played)
 }

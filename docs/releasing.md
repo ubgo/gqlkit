@@ -166,7 +166,7 @@ git push origin gqlkit-sdl/v0.1.0
 
 1. If the release needs a newer `gqlkit` (a change in `pkg/commandspec` or `pkg/commandgen`), release `gqlkit` first, from the same commit or an earlier one, and set the `require github.com/ubgo/gqlkit/gqlkit` line in `gqlkit-commands/go.mod` to that version before tagging. The require may name the `gqlkit` version that is tagged in the same step: the replace keeps the in-repo build working until the tag exists.
 2. Edit `gqlkit-commands/CHANGELOG.md` — add the new version section.
-3. Run `task commands:test`: the generator, the library with its scenario apps, and every example with the commands its guide shows.
+3. Run `task commands:test`: the generator, the library with its scenario apps, and every example with the commands its guide shows. After a change of the generator, also run the long matrix: `task commands:test:matrix-long`, or the manual workflow `commands-long` (`gh workflow run commands-long.yml --ref <branch>`).
 4. Tag and push the module tag, then check the module resolves through the proxy:
 
 ```bash

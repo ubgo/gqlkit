@@ -3,6 +3,7 @@ package matrix
 import (
 	"encoding/json"
 	"math/bits"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandgen"
@@ -132,7 +133,7 @@ func (c combo) apply(m *commandgen.Model, cmd *commandspec.Command) error {
 		case noFlag:
 			arg.Flag = ""
 		case choices:
-			arg.Choices = c.kind.choices
+			arg.Choices = slices.Clone(c.kind.choices) // the generator writes into it
 			if arg.Choices == nil {
 				arg.Choices = []string{"sv", "tv"}
 			}

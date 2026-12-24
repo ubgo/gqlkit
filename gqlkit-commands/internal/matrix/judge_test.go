@@ -3,9 +3,9 @@ package matrix
 import (
 	"encoding/json"
 	"fmt"
+	"iter"
 	"slices"
 	"strings"
-	"testing"
 )
 
 // trial is one input of one command.
@@ -51,107 +51,114 @@ func (tr trial) expected() request {
 	return model(tr.in.gifts, tr.sources, tr.required)
 }
 
-// judge runs every trial, as it is, as a dry run and, where the command asks,
-// without an answer; and holds each against the model.
-func judge(t *testing.T, p program, trials []trial, report *report) {
-	t.Helper()
-	var runs []run
-	var checks []func(seen)
-	add := func(r run, check func(seen)) { runs, checks = append(runs, r), append(checks, check) }
-	for _, tr := range trials {
-		want := tr.expected()
-		fail := func(what string, r run, s seen, expected string) {
-			got := fmt.Sprintf("exit %d", s.Exit)
-			for _, one := range s.Sent {
-				got += " " + string(one)
-			}
-			if s.Err != "" {
-				got += " " + s.fault()
-			}
-			if slices.Contains(r.Args, "--dry-run") {
-				got += " " + strings.TrimSpace(s.Out)
-			}
-			if s.Panic != "" {
-				got += " panic: " + s.Panic
-			}
-			mode := ""
-			for _, name := range sorted(tr.ends) {
-				mode += "\nfunction  " + name + " " + map[string]string{"notset": "returns commands.ErrNotSet", "nil": "returns its type's empty value", "lookup": "needs a lookup"}[tr.ends[name]]
-			}
-			report.add(what+" | "+tr.group, "hook      "+tr.hook+mode+"\n$ "+r.line()+"\ngot       "+got+"\nexpected  "+expected)
-		}
-		mayRefuse := want.refused || want.mayRefuse
-		sent := "exit 2, nothing sent"
-		if !want.refused {
-			sent = text(want.sent)
-			if want.mayRefuse {
-				sent += ", or exit 2"
-			}
-		}
-		// matches says whether a refusal, or a request, is the one expected.
-		matches := func(refused bool, got json.RawMessage) bool {
-			if refused {
-				return mayRefuse
-			}
-			return !want.refused && text(value(string(got))) == text(want.sent)
-		}
-		if !tr.looksUp() {
-			var yes []string
-			if tr.asks {
-				yes = []string{"--yes"}
-			}
-			r := tr.run(yes...)
-			add(r, func(s seen) {
-				refused := s.Exit == exitUsage && len(s.Sent) == 0
-				if s.Panic != "" || !refused && (s.Exit != 0 || len(s.Sent) != 1) || !matches(refused, first(s.Sent)) {
-					fail("sends", r, s, sent)
-				}
-				if !refused && len(s.Called) != len(want.asked) && !want.refused {
-					fail("calls the app's functions "+fmt.Sprint(s.Called), r, s, fmt.Sprint(len(want.asked), " calls"))
-				}
-			})
-		}
-		dry := tr.run("--dry-run")
-		asked := ""
-		if tr.asks && !tr.looksUp() {
-			r := tr.run()
-			add(r, func(s seen) {
-				if s.Exit == exitUsage && mayRefuse {
+// jobs are the runs of every trial: as it is, as a dry run and, where the
+// command asks, without an answer; each held against the model.
+func jobs(trials iter.Seq[trial], report *report) iter.Seq[job] {
+	return func(yield func(job) bool) {
+		for tr := range trials {
+			for _, j := range tr.jobs(report) {
+				if !yield(j) {
 					return
 				}
-				question, _, ends := strings.Cut(s.fault(), noAnswer)
-				asked = question
-				switch {
-				case want.refused:
-				case s.Exit != exitAsks || len(s.Sent) > 0 || !ends:
-					fail("asks", r, s, "exit 10 and nothing sent")
-				case !slices.Contains(tr.question(want.sent), question):
-					fail("asks", r, s, strings.Join(tr.question(want.sent), " or ")+", before it sends "+sent)
-				}
-			})
+			}
 		}
-		add(dry, func(s seen) {
-			var line struct {
-				Variables     json.RawMessage
-				Confirm       string
-				ConfirmUnsure bool
+	}
+}
+
+func (tr trial) jobs(report *report) (out []job) {
+	add := func(r run, look func(seen)) { out = append(out, job{r, look}) }
+	want := tr.expected()
+	fail := func(what string, r run, s seen, expected string) {
+		got := fmt.Sprintf("exit %d", s.Exit)
+		for _, one := range s.Sent {
+			got += " " + string(one)
+		}
+		if s.Err != "" {
+			got += " " + s.fault()
+		}
+		if slices.Contains(r.Args, "--dry-run") {
+			got += " " + strings.TrimSpace(s.Out)
+		}
+		if s.Panic != "" {
+			got += " panic: " + s.Panic
+		}
+		mode := ""
+		for _, name := range sorted(tr.ends) {
+			mode += "\nfunction  " + name + " " + map[string]string{"notset": "returns commands.ErrNotSet", "nil": "returns its type's empty value", "lookup": "needs a lookup"}[tr.ends[name]]
+		}
+		report.add(what+" | "+tr.group, "hook      "+tr.hook+mode+"\n$ "+r.line()+"\ngot       "+got+"\nexpected  "+expected)
+	}
+	mayRefuse := want.refused || want.mayRefuse
+	sent := "exit 2, nothing sent"
+	if !want.refused {
+		sent = text(want.sent)
+		if want.mayRefuse {
+			sent += ", or exit 2"
+		}
+	}
+	// matches says whether a refusal, or a request, is the one expected.
+	matches := func(refused bool, got json.RawMessage) bool {
+		if refused {
+			return mayRefuse
+		}
+		return !want.refused && text(value(string(got))) == text(want.sent)
+	}
+	if !tr.looksUp() {
+		var yes []string
+		if tr.asks {
+			yes = []string{"--yes"}
+		}
+		r := tr.run(yes...)
+		add(r, func(s seen) {
+			refused := s.Exit == exitUsage && len(s.Sent) == 0
+			if s.Panic != "" || !refused && (s.Exit != 0 || len(s.Sent) != 1) || !matches(refused, first(s.Sent)) {
+				fail("sends", r, s, sent)
 			}
-			refused := s.Exit == exitUsage
-			if !refused && json.Unmarshal([]byte(s.Out), &line) != nil || len(s.Sent) > 0 || s.Panic != "" || !refused && s.Exit != 0 || !matches(refused, hiddenAs(line.Variables, tr.secret)) {
-				fail("prints on a dry run", dry, s, sent)
-				return
-			}
-			if refused || !tr.asks {
-				return
-			}
-			if asked != "" && line.Confirm != asked {
-				fail("prints another question than the run asks", dry, s, asked)
-			} else if !slices.Contains(tr.question(want.sent), line.Confirm) {
-				fail("prints the question", dry, s, strings.Join(tr.question(want.sent), " or "))
+			if !refused && len(s.Called) != len(want.asked) && !want.refused {
+				fail("calls the app's functions "+fmt.Sprint(s.Called), r, s, fmt.Sprint(len(want.asked), " calls"))
 			}
 		})
 	}
-	p.play(t, runs, func(i int, s seen) { checks[i](s) })
+	dry := tr.run("--dry-run")
+	asked := ""
+	if tr.asks && !tr.looksUp() {
+		r := tr.run()
+		add(r, func(s seen) {
+			if s.Exit == exitUsage && mayRefuse {
+				return
+			}
+			question, _, ends := strings.Cut(s.fault(), noAnswer)
+			asked = question
+			switch {
+			case want.refused:
+			case s.Exit != exitAsks || len(s.Sent) > 0 || !ends:
+				fail("asks", r, s, "exit 10 and nothing sent")
+			case !slices.Contains(tr.question(want.sent), question):
+				fail("asks", r, s, strings.Join(tr.question(want.sent), " or ")+", before it sends "+sent)
+			}
+		})
+	}
+	add(dry, func(s seen) {
+		var line struct {
+			Variables     json.RawMessage
+			Confirm       string
+			ConfirmUnsure bool
+		}
+		refused := s.Exit == exitUsage
+		if !refused && json.Unmarshal([]byte(s.Out), &line) != nil || len(s.Sent) > 0 || s.Panic != "" || !refused && s.Exit != 0 || !matches(refused, hiddenAs(line.Variables, tr.secret)) {
+			fail("prints on a dry run", dry, s, sent)
+			return
+		}
+		if refused || !tr.asks {
+			return
+		}
+		if asked != "" && line.Confirm != asked {
+			fail("prints another question than the run asks", dry, s, asked)
+		} else if !slices.Contains(tr.question(want.sent), line.Confirm) {
+			fail("prints the question", dry, s, strings.Join(tr.question(want.sent), " or "))
+		}
+	})
+	return out
 }
 
 func first(sent []json.RawMessage) json.RawMessage {

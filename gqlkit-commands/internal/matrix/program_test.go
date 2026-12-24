@@ -8,7 +8,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"io"
+	"iter"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -255,47 +255,55 @@ func (p program) faults(out string) map[string]string {
 	return found
 }
 
-// play runs the command lines and hands each with what it did to look, in
-// order.
-func (p program) play(t *testing.T, runs []run, look func(i int, s seen)) {
+// job is a command line and who looks at what it did.
+type job struct {
+	run  run
+	look func(seen)
+}
+
+// play runs the jobs in order. The player is started anew now and then:
+// cobra keeps every flag with a completion for as long as a program lives,
+// and one process for all would need gigabytes.
+func (p program) play(t *testing.T, jobs iter.Seq[job]) (played int) {
 	t.Helper()
-	cmd := exec.Command(p.binary)
-	cmd.Dir = p.dir
-	var errs bytes.Buffer
-	cmd.Stderr = &errs
-	in, err := cmd.StdinPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	out, err := cmd.StdoutPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	go func() {
-		e := json.NewEncoder(in)
-		for _, r := range runs {
-			if e.Encode(r) != nil {
-				break // the player ended; its stderr says why
+	const most = 8000
+	next, stop := iter.Pull(jobs)
+	defer stop()
+	for more := true; more; {
+		var some []job
+		for len(some) < most {
+			var j job
+			if j, more = next(); !more {
+				break
 			}
+			some = append(some, j)
 		}
-		_ = in.Close()
-	}()
-	d := json.NewDecoder(out)
-	n := 0
-	for ; ; n++ {
+		p.start(t, some)
+		played += len(some)
+	}
+	return played
+}
+
+func (p program) start(t *testing.T, jobs []job) {
+	t.Helper()
+	var in, out, errs bytes.Buffer
+	e := json.NewEncoder(&in)
+	for _, j := range jobs {
+		if err := e.Encode(j.run); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cmd := exec.Command(p.binary)
+	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = p.dir, &in, &out, &errs
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("the player: %v\n%s", err, errs.String())
+	}
+	d := json.NewDecoder(&out)
+	for _, j := range jobs {
 		var s seen
 		if err := d.Decode(&s); err != nil {
-			if !errors.Is(err, io.EOF) {
-				t.Error(err)
-			}
-			break
+			t.Fatalf("%s: the player says nothing: %v", j.run.line(), err)
 		}
-		look(n, s)
-	}
-	if err := cmd.Wait(); err != nil || n != len(runs) {
-		t.Fatalf("the player did %d of %d runs: %v\n%s", n, len(runs), err, errs.String())
+		j.look(s)
 	}
 }

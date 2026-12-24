@@ -222,6 +222,20 @@ tasks:
       - cd examples/commands/start && GOWORK=off go test -count=1 ./...
       - cd examples/commands/tryit && GOWORK=off go test -count=1 ./...
 
+  commands:test:matrix-long:
+    desc: "The long matrix of generated commands: every triple of settings and more random paging servers, against an independent model (minutes; the normal size is part of commands:test). GQLKIT_MATRIX_REPORT=<file> also writes every failure, not one of each group"
+    cmds:
+      - "{{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}task commands:test:matrix-long:run -- {{.CLI_ARGS}}"
+
+  # Hidden twin for testlock, as commands:test:run.
+  commands:test:matrix-long:run:
+    dir: ./gqlkit-commands
+    env:
+      GOWORK: "off"
+      GQLKIT_MATRIX: long
+    cmds:
+      - go test ./internal/matrix -count=1 -timeout 60m -v {{.CLI_ARGS}}
+
   commands:lint:
     desc: Lint the command-line packages with stricter rules than task lint (wrapped errors, unused parameters, long or branching functions, duplicate blocks; rules in .golangci.commands.yml) and check their comments and docs for the removed config's wording, commented-out code, docs word budgets and repeated paragraphs, that every example lives under examples/, and that no doc names an unreleased module version (scripts/check-commands-source.py)
     cmds:

@@ -111,8 +111,10 @@ func (c combo) json(flag, path, text string) []input {
 	return []input{hidden, in}
 }
 
-// inputs are all the ways to call the command.
-func (c combo) inputs() []input {
+// inputs are the ways to call the command: nothing, the flag, the word, JSON,
+// null at every level, an empty text, and two ways at once. In full every
+// JSON is given beside every flag, too.
+func (c combo) inputs(full bool) []input {
 	k := input{name: "another argument", args: []string{"--" + other, otherWord}, gifts: []gift{{path: other, value: otherWord}}}
 	typed, word := c.typed(), c.word()
 	out := append([]input{{name: "nothing"}, k, k.and(typed[0])}, typed...)
@@ -122,33 +124,40 @@ func (c combo) inputs() []input {
 	if !c.place.object() {
 		return out
 	}
-	inner := c.place.path[:len(c.place.path)-len(".v")]
+	inner := strings.TrimSuffix(c.place.path, ".v")
 	n := input{name: "--n", args: []string{"--n", "1"}, gifts: []gift{{path: inner + ".n", value: value("1")}}}
 	out = append(out, n, n.and(typed[0]))
-	v := c.kind.inJSON
-	objects := []string{`null`, `{}`, `{"v":` + v + `}`, `{"v":null}`, `{"n":1}`, `{"n":null}`}
-	flag := "--x-json"
-	if c.place.deep() {
-		flag = "--d-json"
-		m := input{name: "--m", args: []string{"--m", "1"}, gifts: []gift{{path: "x.m", value: value("1")}}}
-		out = append(out, m, m.and(typed[0]))
-		whole := []string{`null`, `{}`, `{"m":1}`}
-		for _, o := range objects {
-			whole = append(whole, `{"d":`+o+`}`)
-		}
-		for _, text := range whole {
-			for _, in := range c.json("--x-json", "x", text) {
-				out = append(out, in, in.and(typed[0]), in.and(m))
+	holds := `{"v":` + c.kind.inJSON + `}`
+	give := func(flag, path, text, own string, near input) {
+		for _, in := range c.json(flag, path, text) {
+			out = append(out, in)
+			if full || text == own {
+				out = append(out, in.and(typed[0]))
+				for _, w := range word {
+					out = append(out, in.and(w))
+				}
+			}
+			if full {
+				out = append(out, in.and(near))
 			}
 		}
 	}
-	for _, text := range objects {
-		for _, in := range c.json(flag, inner, text) {
-			out = append(out, in, in.and(typed[0]), in.and(n))
-			for _, w := range word {
-				out = append(out, in.and(w))
-			}
+	objects := []string{`null`, `{}`, holds, `{"v":null}`, `{"n":1}`, `{"n":null}`}
+	if !c.place.deep() {
+		for _, text := range objects {
+			give("--x-json", "x", text, holds, n)
 		}
+		return out
+	}
+	m := input{name: "--m", args: []string{"--m", "1"}, gifts: []gift{{path: "x.m", value: value("1")}}}
+	out = append(out, m, m.and(typed[0]))
+	for _, text := range objects {
+		if full || text == `null` || text == holds {
+			give("--d-json", "x.d", text, holds, n)
+		}
+	}
+	for _, text := range append(below(objects...), `{"m":1}`) {
+		give("--x-json", "x", text, below(holds)[2], m)
 	}
 	return out
 }

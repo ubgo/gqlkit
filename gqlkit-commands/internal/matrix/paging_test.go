@@ -224,29 +224,29 @@ func TestPaging(t *testing.T) {
 	t.Logf("seeds %d, %d runs of each style", seeds, each)
 	for _, seed := range seeds {
 		r := rand.New(rand.NewPCG(seed, 0))
-		var readings []reading
-		var runs []run
+		var all []job
 		for _, s := range styles {
 			for range each {
 				g := random(r, s)
-				readings, runs = append(readings, g), append(runs, g.run)
+				all = append(all, job{g.run, func(s seen) { g.judge(report, seed, s) }})
 			}
 		}
-		program.play(t, runs, func(i int, s seen) {
-			g := readings[i]
-			wrong := g.check(s)
-			if wrong == "" {
-				return
-			}
-			group := g.run.Command + " | " + wrong
-			if g.run.Server.Fault != "" {
-				group += " | " + g.run.Server.Fault
-			}
-			if slices.Contains(g.run.Args, "--select") {
-				group += " | --select"
-			}
-			report.add(group, fmt.Sprintf("hook      %s, seed %d\nserver    %+v\n$ %s\ngot       exit %d %v after %d requests %s\nexpected  %v, capped %t",
-				g.run.Command, seed, *g.run.Server, g.run.line(), s.Exit, ids(s.Out), len(s.Sent), s.fault(), g.want, g.capped))
-		})
+		program.play(t, slices.Values(all))
 	}
+}
+
+func (g reading) judge(report *report, seed uint64, s seen) {
+	wrong := g.check(s)
+	if wrong == "" {
+		return
+	}
+	group := g.run.Command + " | " + wrong
+	if g.run.Server.Fault != "" {
+		group += " | " + g.run.Server.Fault
+	}
+	if slices.Contains(g.run.Args, "--select") {
+		group += " | --select"
+	}
+	report.add(group, fmt.Sprintf("hook      %s, seed %d\nserver    %+v\n$ %s\ngot       exit %d %v after %d requests %s\nexpected  %v, capped %t",
+		g.run.Command, seed, *g.run.Server, g.run.line(), s.Exit, ids(s.Out), len(s.Sent), s.fault(), g.want, g.capped))
 }

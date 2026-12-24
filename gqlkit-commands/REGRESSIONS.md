@@ -11,6 +11,8 @@ The rewrite that generates plain Go took the code that most of the older tests d
 
 A new bug gets a row in the first part, with a test that rebuilds it from nothing.
 
+Beside the single tests stands a matrix, `internal/matrix`: every pair of settings with every kind of input, random paged lists, and marked secrets in every format, each held against a model that knows neither the generator nor the library. A failure prints the hook, the command line, what was sent and what was expected. `task commands:test:matrix-long` runs every triple.
+
 ## Bugs with a test
 
 | Bug | Fix | Test |
