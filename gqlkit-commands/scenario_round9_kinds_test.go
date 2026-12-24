@@ -52,9 +52,7 @@ func round9KindsHook(m *commandgen.Model) error {
 }
 
 func round9KindsProbes() []scenProbe {
-	arg := func(note, field, name, fails string, set func(a *commandspec.Arg)) scenProbe {
-		return scenProbe{note: note, fails: fails, opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error { set(m.Field(field).Arg(name)); return nil })}}
-	}
+	arg := argProbe
 	byDefault := func(v any) func(a *commandspec.Arg) { return func(a *commandspec.Arg) { a.Default = v } }
 	return []scenProbe{
 		arg("K56: a decimal for a list of lists of Int", "setGrid", "f", "5.0", byDefault("5.0")),

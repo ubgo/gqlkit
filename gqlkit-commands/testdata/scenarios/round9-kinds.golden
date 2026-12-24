@@ -460,6 +460,9 @@ $ kinds find
   exit 0
   | 1
   request 1 variables: {"at":"2026-01-02T00:00:00Z"}
+
+## ok: and one day
+$ kinds find
 + --day 1d
   exit 0
   | 1

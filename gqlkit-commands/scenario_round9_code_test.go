@@ -54,8 +54,8 @@ func round9CodeHook(m *commandgen.Model) error {
 		"kv":   {Kind: commandspec.FormatKeyValue, Key: "id", Value: "name", Style: "json"},
 	}
 	m.Hooks.After = []commandspec.HookRef{{Hook: "refused", Commands: []string{"product create"}}, {Hook: "spelling", Commands: []string{"row list"}}}
-	errs := round7Renames(m, map[string]string{"me": "me", "widget": "widget show", "gadget": "gadget show", "gadgets": "gadget list", "one": "one", "rows": "row list", "parts": "part list", "users": "user list", "drop": "drop", "del": "del", "wipe": "wipe", "createProduct": "product create", "deleteProduct": "product delete", "file": "file"})
-	errs = append(errs, m.FillAll("org", "org"), m.Fill(m.Field("file"), "d.org", "org"),
+	names := map[string]string{"me": "me", "widget": "widget show", "gadget": "gadget show", "gadgets": "gadget list", "one": "one", "rows": "row list", "parts": "part list", "users": "user list", "drop": "drop", "del": "del", "wipe": "wipe", "createProduct": "product create", "deleteProduct": "product delete", "file": "file"}
+	errs := append(round7Renames(m, names), m.FillAll("org", "org"), m.Fill(m.Field("file"), "d.org", "org"),
 		m.Page(m.Field("parts"), commandspec.PagingSpec{Style: commandspec.PagingRelay}), m.Page(m.Field("users"), commandspec.PagingSpec{Style: commandspec.PagingOffset}))
 
 	m.Field("widget").Custom = &commandspec.CustomSpec{Mode: commandspec.ModeReplace}

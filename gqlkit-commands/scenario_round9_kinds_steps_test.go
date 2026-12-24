@@ -93,7 +93,8 @@ func round9KindsRuns() []step {
 	return []step{
 		ln("K68: the forms of a time", "find").exits(2).sends().says("7d (a week ago), +7d (a week ahead)").never("7d ago", "+7d ahead").each(v("--at '7d ago'"), v("--at '+7d ahead'"), v("--day '7d ago'")),
 		ln("ok: one time in many forms", "find").exits(0).each(
-			v("--at 7d").sends(`{"at":"2026-12-16T12:00:00Z"}`), v("--at 168h").sends(`{"at":"2026-12-16T12:00:00Z"}`), v("--at 1w").sends(`{"at":"2026-12-16T12:00:00Z"}`), v("--at 2026-01-02").sends(`{"at":"2026-01-02T00:00:00Z"}`),
+			v("--at 7d").sends(`{"at":"2026-12-16T12:00:00Z"}`), v("--at 168h").sends(`{"at":"2026-12-16T12:00:00Z"}`), v("--at 1w").sends(`{"at":"2026-12-16T12:00:00Z"}`), v("--at 2026-01-02").sends(`{"at":"2026-01-02T00:00:00Z"}`)),
+		ln("ok: and one day", "find").exits(0).each(
 			v("--day 1d").sends(`{"day":"2026-12-22"}`), v("--day 24h").sends(`{"day":"2026-12-22"}`), v("--days 1d --days 24h").sends(`{"days":["2026-12-22","2026-12-22"]}`)),
 		ln("ok: a day nobody has", "find").exits(2).sends().each(v("--at 2026-02-30"), v("--day 2026-13-01"), v("--at '2026-01-02 10:00'")),
 		ln("ok: text from the app's settings names no file", "").env("APP_v", "@go.mod").each(v("set-word-by").exits(0).sends(`{"f":"@go.mod"}`), v("set-json-by").exits(2).sends()),

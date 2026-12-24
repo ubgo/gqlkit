@@ -368,6 +368,11 @@ func positionalProbe(note, field, arg string) scenProbe {
 	})}}
 }
 
+// argProbe is a probe that sets something on an argument of field.
+func argProbe(note, field, name, fails string, set func(a *commandspec.Arg)) scenProbe {
+	return scenProbe{note: note, fails: fails, opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error { set(m.Field(field).Arg(name)); return nil })}}
+}
+
 // scenRun is one run's environment, for the app's Go code.
 type scenRun struct {
 	env    map[string]string

@@ -2,11 +2,8 @@ package commands
 
 import "strconv"
 
-const (
-	round9Network = `"network":"net1"`
-	// round9Slow is an error that stands beside an answer.
-	round9Slow = `"errors":[{"message":"slow replica"}]`
-)
+// round9Slow is an error that stands beside an answer.
+const round9Slow = `"errors":[{"message":"slow replica"}]`
 
 // round9AirFindings are the findings tester A shows with air itself: K7, K9,
 // K10 and K12.
