@@ -435,6 +435,11 @@ server mode: raw 401 {}
   stderr:
   | {"code":"unauthenticated","message":"the server answered HTTP 401","exit":3}
   request 1 variables: null
++ row list
+  exit 3
+  stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401","exit":3}
+  request 1 variables: null
 + gadget list -o table
   exit 3
   stderr:
@@ -455,6 +460,11 @@ server mode: raw 429 {}
   | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
   request 1 variables: null
 + again
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: null
++ row list
   exit 7
   stderr:
   | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
@@ -483,6 +493,11 @@ server mode: raw 503 <html>
   stderr:
   | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
   request 1 variables: null
++ row list
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: null
 + gadget list -o table
   exit 8
   stderr:
@@ -503,6 +518,11 @@ server mode: raw 200 {"data":
   | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
   request 1 variables: null
 + again
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ row list
   exit 1
   stderr:
   | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}

@@ -93,7 +93,7 @@ func round9CodeEnds() []step {
 // alike whatever asks, and one answer prints alike however it is written.
 func round9CodeAnswers() []step {
 	fails := func(note, mode string, exit int) step {
-		return ln("ok: "+note, "").mode(mode).exits(exit).each(v("gadget list"), v("again"), v("gadget list -o table"), v("api graphql --query '{ rows { id } }'"))
+		return ln("ok: "+note, "").mode(mode).exits(exit).each(v("gadget list"), v("again"), v("row list").never("after hook failed"), v("gadget list -o table"), v("api graphql --query '{ rows { id } }'"))
 	}
 	const (
 		one = `"id":"1","name":"é/x","n":1.5,"token":"` + round9Stream + `","at":"2025-01-02T03:04:05Z","data":{"b":1,"a":[1,2]},"ok":true`

@@ -27,14 +27,15 @@ const (
 
 // saidRun is one run of the test's app: its API and what the app does.
 type saidRun struct {
-	answer http.HandlerFunc // nil: a row
-	send   func(url string) Sender
-	before Hook
-	after  Hook
-	format Renderer
-	then   func(c *Ctx) error // what a handler does after its request
-	args   []string
-	stdout io.Writer
+	answer  http.HandlerFunc // nil: a row
+	send    func(url string) Sender
+	before  Hook
+	after   Hook
+	secrets bool // after is registered with NeedsSecrets
+	format  Renderer
+	then    func(c *Ctx) error // what a handler does after its request
+	args    []string
+	stdout  io.Writer
 }
 
 // says answers with a status and a body.
@@ -210,13 +211,17 @@ func (r saidRun) run(t *testing.T, list []byte, wrap bool, way, field string) (i
 		}
 		return h
 	}
+	var needs []HookOption
+	if r.secrets {
+		needs = append(needs, NeedsSecrets)
+	}
 	a.Hook("before", hookOr(r.before))
 	a.Hook("after", func(h *HookCtx) error {
 		if h.Command == "fail" || h.Command == "deny" {
 			return nil
 		}
 		return hookOr(r.after)(h)
-	})
+	}, needs...)
 	a.Format("card", func(w io.Writer, v any) error {
 		if r.format == nil {
 			return nil
