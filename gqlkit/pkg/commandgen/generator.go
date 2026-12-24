@@ -120,6 +120,7 @@ func (g *generator) finish() error {
 	}
 	g.resolveNames()
 	slices.SortStableFunc(l.Commands, func(a, b *commandspec.Command) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(g.documents, func(a, b *document) int { return strings.Compare(a.name, b.name) }) // a hook may range over a map
 	if err := g.checkNames(); err != nil {
 		return err
 	}
