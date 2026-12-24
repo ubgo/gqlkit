@@ -96,6 +96,8 @@ func check(t *testing.T, page string, least int) {
 
 func TestFillsPage(t *testing.T) { check(t, "../../../docs/commands/fills.md", 6) }
 
+func TestFlagsPage(t *testing.T) { check(t, "../../../docs/commands/flags.md", 1) }
+
 func TestRunnerPage(t *testing.T) { check(t, "../../../docs/commands/runner.md", 8) }
 
 // TestLookupsAreSentOncePerRun: the project needs the workspace too, and the

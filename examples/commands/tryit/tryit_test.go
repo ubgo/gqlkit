@@ -30,15 +30,9 @@ func TestRuns(t *testing.T) {
 	if r := runs[2]; r.Stdin == nil || *r.Stdin != "" || r.Head != 2 || r.Shown("a\nb\nc\n") != "a\nb\n" {
 		t.Errorf("run 3: %+v", r)
 	}
-	if _, err := runs[0].AppArgs("app"); err == nil {
-		t.Error("AppArgs accepted a piped command")
-	}
 	tagged, err := Runs(page, "other")
-	if err != nil || len(tagged) != 1 {
+	if err != nil || len(tagged) != 1 || tagged[0].Args[1] != "x" {
 		t.Fatalf("tagged: %v %v", tagged, err)
-	}
-	if args, err := tagged[0].AppArgs("other"); err != nil || len(args) != 1 || args[0] != "x" {
-		t.Errorf("AppArgs: %v %v", args, err)
 	}
 }
 

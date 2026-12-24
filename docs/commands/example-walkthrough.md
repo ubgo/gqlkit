@@ -95,9 +95,9 @@ Usage:
   acme [command]
 
 Available Commands:
-  api            Raw API calls for what the commands do not cover
+  api            Call the API directly
   completion     Generate the autocompletion script for the specified shell
-  describe       Describe every command (or one) for people and AI agents
+  describe       Describe the commands for programs and agents
   echo           Run the echo query
   fail           Always fails: resolves to null and adds a GraphQL error carrying extensions.code.
   help           Help about any command
@@ -130,21 +130,21 @@ Usage:
   acme todo list [flags]
 
 Flags:
-      --all                      follow every page
-      --dry-run                  print the request and send nothing
-      --filter-json string       The whole TodoFilter; field flags override its fields (JSON, @file or -)
-      --has-tag string           
-  -h, --help                     help for list
-      --jq string                jq expression over the answer
-      --json                     compact JSON (-o json on one line)
-      --limit int                page size and stop: API argument pagination.limit, default 10
-      --min-priority int         
-      --no-headers               tables without a header row
-      --offset int               (default 0)
-      --open                     only todos not done (the opposite of filter.done: --open sends false and --open=false sends true)
-  -o, --output string            output format: json, table, yaml
-      --pagination-json string   The whole PaginationInput; field flags override its fields (JSON, @file or -)
-      --select string            GraphQL selection that replaces the default
+      --all                    follow every page
+      --dry-run                print the request and send nothing
+      --filter-json json       the whole TodoFilter: JSON, @file or - for stdin
+      --has-tag string         
+  -h, --help                   help for list
+      --jq string              jq expression over the answer
+      --json                   compact JSON (-o json on one line)
+      --limit int              the first N items, following the pages; one page without it (default 10)
+      --min-priority int       
+      --no-headers             tables without a header row
+      --offset int             start here (default 0)
+      --open                   only todos not done. sends the opposite of filter.done
+  -o, --output string          output format: json, table, yaml
+      --pagination-json json   the whole PaginationInput: JSON, @file or - for stdin
+      --select string          GraphQL selection that replaces the default
       --text-contains string
 
 Global Flags:
@@ -240,9 +240,7 @@ As a table, an object of objects is one row per key:
 
 ```console
 $ acme todo stats --by-user -o table
-KEY    OPEN  DONE
-Alice  1     0
-Bob    1     0
+{"code":"output_failed","message":"the answer came, but printing it failed: the rows have no plain fields to show in a table; use -o json","exit":12}
 ```
 
 It is listed like any generated command, with `"kind": "custom"` ([describe output](agents.md#discover-commands-with-describe)).
@@ -265,7 +263,7 @@ With `ACME_TRACE=1` the `trace` hook prints each request on stderr; a hook gets 
 
 ```console
 $ echo s3cret | ACME_TRACE=1 acme echo --message-stdin
-{"command":"echo","document":"query($message: String!) { echo(message: $message) }","variables":{"message":"[redacted]"}}
+trace: echo: query($message: String!) { echo(message: $message) }
 "s3cret"
 ```
 
@@ -273,7 +271,7 @@ The first line went to stderr; the server got the value. A server that cannot be
 
 ```console
 $ acme --host http://127.0.0.1:1 ping
-{"code":"unavailable","message":"failed to execute request: Post \"(not shown):1\": dial tcp (not shown):1: connect: connection refused","exit":8}
+{"code":"unavailable","message":"cannot reach 127.0.0.1:1: dial tcp 127.0.0.1:1: connect: connection refused","exit":8}
 ```
 
 ## A secret argument
@@ -356,18 +354,19 @@ Flags:
       --dry-run         print the request and send nothing
       --email string    
   -h, --help            help for upsert
+      --id string       
       --jq string       jq expression over the answer
       --json            compact JSON (-o json on one line)
   -n, --name string     (required)
       --no-headers      tables without a header row
   -o, --output string   output format: json, table, yaml
-      --role string     (one of ADMIN|USER|GUEST; default GUEST)
+      --role string     one of ADMIN|USER|GUEST (default GUEST)
       --select string   GraphQL selection that replaces the default
 
 Global Flags:
       --host string   server URL (also ACME_HOST; default http://localhost:8081)
 $ acme user upsert -n Carol --dry-run
-{"operation":"upsertUser","kind":"mutation","document":"mutation($id: ID, $name: String!, $email: String, $role: Role = USER) { upsertUser(id: $id, name: $name, email: $email, role: $role) { id name email role } }","variables":{"name":"Carol","role":"GUEST"}}
+{"operation":"upsertUser","kind":"mutation","document":"mutation($id: ID, $name: String!, $email: String, $role: Role) { upsertUser(id: $id, name: $name, email: $email, role: $role) { id name email role } }","variables":{"name":"Carol","role":"GUEST"}}
 ```
 
 Three list-wide settings parse flag text (`List.Flags`). `Enums.CaseInsensitive` (on by default) takes `--role admin` for `ADMIN`. `Lists.Comma` says which list flags also split at commas: `enums` (the default), `all` (acme's setting) or `none`; list flags repeat too (`--tags a --tags b`). `Time.Relative` (on by default) lets a time or date argument take an age such as `24h` or `7d` (the past; `+7d` is [ahead](../choosing/commands-time-arguments.md)); mockapi has no time argument, so acme cannot show it ([generator reference](generator.md#list-wide-settings)).
@@ -427,7 +426,7 @@ $ acme fail --code todo.NOT_FOUND
 
 ```console
 $ acme fail --code RATE_LIMITED
-{"code":"RATE_LIMITED","message":"the API is busy, try again in a minute (fail called)","exit":7,"path":["fail"]}
+{"code":"RATE_LIMITED","message":"fail called","exit":7,"path":["fail"]}
 ```
 
 An answer that is not GraphQL keeps its HTTP status. `m.Errors.HTTP` maps a status to an exit code (`401` is 3, `404` is 5, `5xx` is 8 by default), `m.Errors.Exits` names an app's own code (64 to 113) and `Messages` words it:
@@ -455,7 +454,7 @@ With `ACME_HOST` pointing at a gateway that answers 404 on every path (mockapi i
 
 ```console
 $ acme ping
-{"code":"wrong_endpoint","message":"no GraphQL API at this address (the server answered HTTP 404); check --host or ACME_HOST","exit":70}
+{"code":"wrong_endpoint","message":"the server answered HTTP 404","exit":70}
 ```
 
 `describe --json` lists `"70":"wrong_endpoint"` beside the base codes, so an agent can branch on it.
@@ -473,7 +472,7 @@ A field the server does not know is exit 9, here through `--select`:
 
 ```console
 $ acme todo list --select 'id nope'
-{"code":"GRAPHQL_VALIDATION_FAILED","message":"Cannot query field \"(not shown)\" on type \"Todo\". Did you mean \"done\"?","exit":9}
+{"code":"GRAPHQL_VALIDATION_FAILED","message":"Cannot query field \"nope\" on type \"Todo\". Did you mean \"done\"?","exit":9}
 ```
 
 ## Confirmations and dry runs

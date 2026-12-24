@@ -1,4 +1,4 @@
-# docsync ledger format=2 extract=6 repo=gqlkit commit=e2e1614 scanned_at=2026-12-24T06:30:33Z
+# docsync ledger format=2 extract=6 repo=gqlkit commit=b87e9e5 scanned_at=2026-12-24T06:32:58Z
 id	repo	kind	file	symbol	lines	hash	owner	stability	env	args
 acme-sender-6t4qkz2p	gqlkit	func	examples/commands/acme/main.go	sender	55-77	95e6b39f7b5946af94fad9cbc13c8040ecf4bced3cf888a355cf3ff332d43a96		stable		id=acme-sender-6t4qkz2p
 acme-todostats-3nq8vx5r	gqlkit	func	examples/commands/acme/main.go	todoStats	92-117	48885b0b2189858a8af2981e013c339cf925c5722dd189dcfc314a1fbad5cb19		stable		id=acme-todostats-3nq8vx5r

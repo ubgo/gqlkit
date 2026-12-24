@@ -161,8 +161,8 @@ ID  TEXT                    DONE   PRIORITY  USER
 1   Try the ping query      false            Alice
 2   Create your first todo  false            Bob
 $ acme todo delete 1 < /dev/null
-acme: todo delete changes data; pass --yes to run it without a terminal.
-{"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
+acme: Delete todo 1? There is no terminal to ask: pass --yes for yes.
+{"code":"confirmation_required","message":"Delete todo 1? There is no terminal to ask: pass --yes for yes.","exit":10}
 ```
 
 ![How a command line is built: gen/main.go and commandgen write the command list at build time; the app mounts it with gqlkit-commands and sends each request through its own Send](docs/assets/commands-architecture.svg)

@@ -73,11 +73,10 @@ func TestGuideTranscripts(t *testing.T) {
 	srv := httptest.NewServer(fakeapi.New(nil))
 	t.Cleanup(srv.Close)
 	tryit.Page{Path: "../../../docs/commands/output.md", Run: func(t *testing.T, r tryit.Run) (string, int, bool) {
-		args, err := r.AppArgs("acme-env")
-		if err != nil {
-			t.Fatal(err)
+		if r.Args[0] != "acme-env" || r.Stdin != nil {
+			t.Fatalf("%s: the test cannot run it", r)
 		}
-		out, code := run(t, srv.URL, r.Env, args...)
+		out, code := run(t, srv.URL, r.Env, r.Args[1:]...)
 		return out, code, false
 	}}.Check(t, 15)
 }

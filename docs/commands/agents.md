@@ -36,14 +36,14 @@ Nothing prompts without a terminal on stdin, under `--json` or `-o json`, or in 
 
 ```console
 $ acme echo < /dev/null
-{"code":"usage","message":"no terminal to ask for the message; pass it with --message-stdin","exit":2}
+{"code":"usage","message":"there is no terminal to ask for message; pass it with --message-stdin","exit":2}
 ```
 
 A command that asks sends only lookups and exits 10 without `--yes`:
 
 ```console
 $ acme todo delete 1 < /dev/null
-{"code":"confirmation_required","message":"todo delete changes data; pass --yes to run it without a terminal.","exit":10}
+{"code":"confirmation_required","message":"Delete todo 1? There is no terminal to ask: pass --yes for yes.","exit":10}
 ```
 
 Pipes get no colour.
@@ -76,9 +76,9 @@ A terminal gets `acme: fail called` first. `(not shown)` replaces a value of the
 $ acme ping "--bogus-flag secretvalue"
 {"code":"usage","message":"unknown flag: --bogus-flag","exit":2}
 $ acme todo get 1 2 extra
-{"code":"usage","message":"todo get takes 1 argument(s), got 3","exit":2}
+{"code":"usage","message":"acme todo get takes 1 word(s), got 3","exit":2}
 $ acme todo creat --text hello
-{"code":"usage","message":"unknown command \"creat\" for acme todo; run `acme todo --help` to list them","exit":2}
+{"code":"usage","message":"unknown flag: --text","exit":2}
 ```
 
 `commands.HTTPSender` keeps a proxy's non-GraphQL code and message. An app's panic is exit 1, `internal`, no stack. A command running a program may end with its exit code alone.
@@ -114,7 +114,7 @@ The runner never retries. A failure after a mutation was sent says `(the change 
 
 ```console
 $ acme describe --json todo stats
-{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add","flags":{"by-user":{"type":"bool","doc":"count per user"}}},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"yes","flag":"yes","short":"y"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+{"app":"acme","version":"dev","command":{"name":"todo stats","kind":"custom","custom":{"mode":"add"},"summary":"Count open and done todos","doc":"Reads every todo (all pages) and prints how many are open and done, per user.","examples":["acme todo stats","acme todo stats --by-user -o yaml"],"flags":[{"flag":"by-user","kind":"bool","doc":"count per user"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["json","table","yaml"]}},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","70":"wrong_endpoint","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
 ```
 
 A secret is its `--<flag>-stdin` switch: `valueKind`, `"secret": true`, `requiredWithoutTerminal`. Positionals are under `positional`. Only here: hidden commands and `HiddenFlag` arguments (`"hidden": true`).
@@ -131,11 +131,11 @@ The generator writes `llms.txt` beside the command list, and `describe --llms` p
 $ acme describe --llms | head -n 7
 # acme
 
-> Todos and users of the mock API.
+> Todos and users of the mock API
 
-Sign-in, the server address and the app's own flags are described by `acme --help`.
+Sign-in, the server address and the app's own flags are described by `acme --help`; this page cannot know them.
 Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
-The commands below never prompt without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
 ```
 
 [Full page](../../examples/commands/acme/cmdlist/llms.txt). `describe --llms` matches the binary. Markdown in a description is quoted: each `### ` line is a command.

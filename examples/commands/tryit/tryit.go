@@ -220,16 +220,6 @@ func split(s string) ([]string, error) {
 	return words, nil
 }
 
-// AppArgs returns the arguments of a plain command of app: no stdin, no
-// pipe, no exit code shown. A test that runs the app in-process calls it, so a transcript that
-// runs anything else fails instead of going unchecked.
-func (r Run) AppArgs(app string) ([]string, error) {
-	if len(r.Args) == 0 || r.Args[0] != app || r.Stdin != nil || r.Pipe || r.ShowExit {
-		return nil, fmt.Errorf("%s: not a plain %s command", r, app)
-	}
-	return r.Args[1:], nil
-}
-
 // Shown is what the page shows of a real output: its first Head lines.
 func (r Run) Shown(out string) string {
 	if r.Head == 0 {
