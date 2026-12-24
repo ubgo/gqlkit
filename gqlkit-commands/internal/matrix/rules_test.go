@@ -88,7 +88,7 @@ func (c combo) clashes() []clash {
 			out = append(out, clash{settingNames[one], "switches on the schema's default of x.n"})
 		})
 	}
-	if s.has(choices) && !s.has(sources) && c.kind.schema != "" && !slices.Contains(c.kind.choices, strings.Trim(c.kind.schema, `"`)) {
+	if s.has(choices) && !s.has(sources&^(fill|whenGiven)) && c.kind.schema != "" && !slices.Contains(c.kind.choices, strings.Trim(c.kind.schema, `"`)) {
 		out = append(out, clash{"Choices", "the schema's default"})
 	}
 	if s.all(sameDefault|choices) && !slices.Contains(c.kind.choices, strings.Trim(c.kind.schema, `"`)) {
