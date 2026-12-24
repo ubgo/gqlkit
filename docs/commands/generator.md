@@ -289,7 +289,7 @@ Never edit these files. Commit them: the git diff reviews a hook or a schema cha
 
 A required value is a value and an optional one a pointer. A nullable field of an input object is a `commands.Opt[T]`, since JSON can say `null` there, which clears a field, and a pointer cannot tell that from a field left out: `commands.Some(v)`, `commands.Null[T]()`, `v.Get()`. An ID is a `commands.ID`, a time a `commands.Time`, a decimal a `json.Number` with every digit kept, an `ArgString` scalar its own type, one without a kind a `json.RawMessage`, and a secret a `commands.Secret`, which prints `[redacted]`.
 
-There is no `any`: a renamed argument or field stops compiling where your Go uses it.
+There is no `any`: a renamed argument stops compiling where your Go uses it.
 
 ## What fails the generation
 
@@ -315,7 +315,7 @@ The message names the command and both settings.
 
 A clash that the schema alone makes does not fail: an API argument called `output` keeps `--output`, the library's flag is `--cli-output` on that command, and the summary says so.
 
-`Mount` checks the rest: a missing function in `Code`, and a command's flag that your root has too.
+`Mount` checks the rest: a missing function in `Code`, and a command's flag your root has.
 
 ## Related
 
