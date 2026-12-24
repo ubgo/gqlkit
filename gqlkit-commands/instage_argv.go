@@ -257,3 +257,49 @@ func (inv *invocation) flagTakesWord(c *cobra.Command, name, short string, rest 
 	f := lookupFlag(named, name, short)
 	return f != nil && f.NoOptDefVal == ""
 }
+
+// refuseTwoStdinReaders fails when a run would read stdin twice: a secret's
+// --<flag>-stdin, or a "-" given to a JSON, input-object or file argument
+// (as a flag, a positional word or one item of a list), each counts once.
+func (inv *invocation) refuseTwoStdinReaders(fs Flags, c *commandspec.Command, positional []*commandspec.Arg, args []string, preset map[string]any) error {
+	var readers []specText
+	for _, a := range c.Args {
+		if _, ok := preset[a.Name]; ok {
+			continue
+		}
+		var words []string
+		switch {
+		case a.Secret:
+			if a.Flag != "" && fs.Bool(a.Flag+"-stdin") {
+				words = []string{stdinPath}
+			}
+		case a.File || takesJSON(a):
+			if i := slices.Index(positional, a); i >= 0 && i < len(args) {
+				words = args[i : i+1]
+				if a.Variadic {
+					words = args[i:]
+				}
+			}
+			switch {
+			case a.Flag == "" || !fs.Changed(a.Flag):
+			case a.List:
+				words = append(slices.Clone(words), fs.Strings(a.Flag)...)
+			default:
+				words = append(slices.Clone(words), fs.String(a.Flag))
+			}
+			words = commandspec.ListItems(inv.list, a, words)
+		}
+		for _, w := range words {
+			if w == stdinPath {
+				readers = append(readers, specText(argLabel(a)))
+			}
+		}
+	}
+	switch {
+	case len(readers) < 2:
+		return nil
+	case readers[0] == readers[1]:
+		return usage("%s reads stdin (-) more than once; give it one time", readers[0])
+	}
+	return usage("%s and %s both read stdin; pass one of them another way", readers[0], readers[1])
+}

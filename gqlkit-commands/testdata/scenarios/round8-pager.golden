@@ -1,0 +1,711 @@
+# Scenario round8-pager: rewritten by go test -run TestScenarios/round8-pager -update; review every change.
+
+## generator summary
+  | paged:
+  |   cur-in (curIn): cursor
+  |   cur-size (curSize): cursor
+  |   edge (edge): relay
+  |   live (live): offset
+  |   live-cur (liveCur): cursor
+  |   live-num (liveNum): page
+  |   num-size (numSize): page
+  |   off-in (offIn): offset
+  |   off-req (offReq): offset
+  |   off-size (offSize): offset
+  |   orders (orders): offset
+  |   posts (posts): cursor
+  |   relay (relay): relay
+  |   start (start): offset
+  |   start-cur (startCur): cursor
+  |   start-num (startNum): page
+  |   valued (valued): offset
+  |   zero (zero): page
+  | not paged (fetched once, as the server answers):
+  |   conn (conn)
+  |   edge-conn (edgeConn)
+  |   edge-off (edgeOff)
+  |   orders-cur (ordersCur)
+  |   picked (picked)
+  | hints (nothing changed; a hook can switch these on):
+  |   conn: conn looks like relay paging; page it in a hook: m.Page(m.Field("conn"), commandspec.PagingSpec{Style: "relay"})
+  |   edge-conn: edgeConn looks like relay paging; page it in a hook: m.Page(m.Field("edgeConn"), commandspec.PagingSpec{Style: "relay"})
+  |   edge-off: edgeOff looks like offset paging; page it in a hook: m.Page(m.Field("edgeOff"), commandspec.PagingSpec{Style: "offset", Limit: "limit", Offset: "offset", Items: "[.edges[].node]"})
+  |   orders-cur: ordersCur looks like cursor paging; its answer has more than one list, so the style alone cannot page it; in a hook, page it with Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".facets" and Items, the one of .facets, .orders that holds the items
+  | notes:
+  |   command edge-off: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+  |   command orders-cur: --limit is the API's argument limit, sent as given; the runner adds no --limit here (where it needs one, it is --cli-limit)
+
+## probe J16: a style alone where an answer has two lists
+  | error: commandgen: hook: Page orders: the answer of orders has more than one list (.warnings, .orders), and the offset style alone cannot tell which holds the items; name its parts: Limit: "limit", Offset: "offset", Items: ".warnings", and Items, one of these lists ⏎(no newline)
+
+## probe J16: the cursor style too
+  | error: commandgen: hook: Page orders-cur: the answer of ordersCur has more than one list (.facets, .orders), and the cursor style alone cannot tell which holds the items; name its parts: Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".facets", and Items, one of these lists ⏎(no newline)
+
+## probe J15, J16: what the hints say of both
+  | conn: conn looks like relay paging; page it in a hook: m.Page(m.Field("conn"), commandspec.PagingSpec{Style: "relay"})
+  | edge-conn: edgeConn looks like relay paging; page it in a hook: m.Page(m.Field("edgeConn"), commandspec.PagingSpec{Style: "relay"})
+  | edge-off: edgeOff looks like offset paging; page it in a hook: m.Page(m.Field("edgeOff"), commandspec.PagingSpec{Style: "offset", Limit: "limit", Offset: "offset", Items: "[.edges[].node]"})
+  | orders-cur: ordersCur looks like cursor paging; its answer has more than one list, so the style alone cannot page it; in a hook, page it with Limit: "limit", Cursor: "after", Next: ".nextCursor", Items: ".facets" and Items, the one of .facets, .orders that holds the items ⏎(no newline)
+
+## probe J15: the hint as printed
+  | built ⏎(no newline)
+
+## probe J22: items of two lists
+  | error: commandgen: command orders: Paging.Items: [.warnings[], .orders[]] reads .warnings and .orders; a run counts the rows of a page to tell where the pages end, so Items gives one item for each row of one list it names ([.rows[] | select(.live)], [.rows[] | {id, lines}]); the page style may name HasNext or TotalPages instead ⏎(no newline)
+
+## probe J22: items of no list it names
+  | error: commandgen: command live: Paging.Items: [.. | objects] does not say which list of the answer it reads; a run counts the rows of a page to tell where the pages end, so Items gives one item for each row of one list it names ([.rows[] | select(.live)], [.rows[] | {id, lines}]); the page style may name HasNext or TotalPages instead ⏎(no newline)
+
+## probe ok: a path nothing has
+  | error: commandgen: command live-cur: Paging.Next .nxt: the document does not select "nxt"; it has more, next, pages, rows, total ⏎(no newline)
+
+## probe ok: an end that is no Boolean
+  | error: commandgen: command live-cur: Paging.HasNext .total: .total is a number (Int), not a boolean ⏎(no newline)
+
+## probe ok: a style nobody knows
+  | error: commandgen: hook: Page live: style "sideways" is not one of relay, cursor, offset, page ⏎(no newline)
+
+## probe ok: an argument the command has not
+  | error: commandgen: hook: Page live: no argument skip; the command has limit, offset ⏎(no newline)
+
+## J22: a filter ends no offset run
+$ pager live
++ --all --jq 'map(.id)'
+  exit 0
+  | ["1","3","4","6"]
+  request 1 variables: {"limit":2,"offset":0}
+  request 2 variables: {"limit":2,"offset":2}
+  request 3 variables: {"limit":2,"offset":4}
+  request 4 variables: {"limit":2,"offset":6}
++ --limit 3 --jq 'map(.id)'
+  exit 0
+  | ["1","3","4"]
+  request 1 variables: {"limit":3,"offset":0}
+  request 2 variables: {"limit":1,"offset":3}
++ --all -o ids
+  exit 0
+  | 1
+  | 3
+  | 4
+  | 6
+  request 1 variables: {"limit":2,"offset":0}
+  request 2 variables: {"limit":2,"offset":2}
+  request 3 variables: {"limit":2,"offset":4}
+  request 4 variables: {"limit":2,"offset":6}
++ --limit 2 --offset 1 --jq 'map(.id)'
+  exit 0
+  | ["3","4"]
+  request 1 variables: {"limit":2,"offset":1}
+  request 2 variables: {"limit":1,"offset":3}
+
+## J22: nor a numbered one
+$ pager live-num
++ --all --jq 'map(.id)'
+  exit 0
+  | ["1","3","4","6"]
+  request 1 variables: {"page":1,"size":2}
+  request 2 variables: {"page":2,"size":2}
+  request 3 variables: {"page":3,"size":2}
+  request 4 variables: {"page":4,"size":2}
++ --limit 3 --jq 'map(.id)'
+  exit 0
+  | ["1","3","4"]
+  request 1 variables: {"page":1,"size":2}
+  request 2 variables: {"page":2,"size":2}
+
+## J22: as by cursor
+$ pager live-cur
++ --all --jq 'map(.id)'
+  exit 0
+  | ["1","3","4","6"]
+  request 1 variables: {"limit":2}
+  request 2 variables: {"after":"2","limit":2}
+  request 3 variables: {"after":"4","limit":2}
+
+## J37, J59: a null node is a row
+$ pager 
++ edge --all --jq length (server mode n=9 null=1)
+  exit 0
+  | 9
+  request 1 variables: {"first":2}
+  request 2 variables: {"after":"2","first":2}
+  request 3 variables: {"after":"4","first":2}
+  request 4 variables: {"after":"6","first":2}
+  request 5 variables: {"after":"8","first":2}
++ relay --all --jq length (server mode n=9 null=1)
+  exit 0
+  | 9
+  request 1 variables: {"first":2}
+  request 2 variables: {"after":"2","first":2}
+  request 3 variables: {"after":"4","first":2}
+  request 4 variables: {"after":"6","first":2}
+  request 5 variables: {"after":"8","first":2}
++ edge --all --jq length (server mode n=9 null=4 noedge)
+  exit 0
+  | 9
+  request 1 variables: {"first":2}
+  request 2 variables: {"after":"2","first":2}
+  request 3 variables: {"after":"4","first":2}
+  request 4 variables: {"after":"6","first":2}
+  request 5 variables: {"after":"8","first":2}
++ edge --limit 3 --jq 'map(.id)' (server mode null=1)
+  exit 0
+  | [null,"2","3"]
+  request 1 variables: {"first":2}
+  request 2 variables: {"after":"2","first":1}
++ relay --limit 3 --jq 'map(.id)' (server mode null=1)
+  exit 0
+  | [null,"2","3"]
+  request 1 variables: {"first":2}
+  request 2 variables: {"after":"2","first":1}
++ edge --all --select id (server mode n=2 null=2)
+  exit 0
+  | {"id":"1"}
+  | null
+  request 1 variables: {"first":2}
++ edge --all --jq 'map(select(. != null)) | length' (server mode n=9 null=1)
+  exit 0
+  | 8
+  request 1 variables: {"first":2}
+  request 2 variables: {"after":"2","first":2}
+  request 3 variables: {"after":"4","first":2}
+  request 4 variables: {"after":"6","first":2}
+  request 5 variables: {"after":"8","first":2}
+
+## J21: no such page
+$ pager 
+server mode: none
++ edge
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"edge found nothing","exit":5}
+  request 1 variables: null
++ edge --all
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"edge found nothing","exit":5}
+  request 1 variables: {"first":2}
++ edge --limit 2
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"edge found nothing","exit":5}
+  request 1 variables: {"first":2}
++ live-cur
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"live-cur found nothing","exit":5}
+  request 1 variables: null
++ live-cur --all
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"live-cur found nothing","exit":5}
+  request 1 variables: {"limit":2}
++ cur-size --limit 1
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"cur-size found nothing","exit":5}
+  request 1 variables: {"pg":{"limit":1}}
++ num-size --all
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"num-size found nothing","exit":5}
+  request 1 variables: {"pg":{"page":1,"size":2}}
++ live-cur --all --jq length
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"live-cur found nothing","exit":5}
+  request 1 variables: {"limit":2}
+
+## J21: a list that is null is an empty one
+$ pager off-req
+server mode: none
++ --all
+  exit 0
+  request 1 variables: {"page":{"limit":2,"offset":0}}
++ --limit 2
+  exit 0
+  request 1 variables: {"page":{"limit":2,"offset":0}}
+
+## J16: the orders, not the warnings
+$ pager orders --all -o ids
+exit: 0
+stdout:
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 6
+request 1: query($limit: Int, $offset: Int) { orders(limit: $limit, offset: $offset) { orders { id n live parent } total } }
+  variables: {"limit":2,"offset":0}
+request 2: query($limit: Int, $offset: Int) { orders(limit: $limit, offset: $offset) { orders { id n live parent } total } }
+  variables: {"limit":2,"offset":2}
+request 3: query($limit: Int, $offset: Int) { orders(limit: $limit, offset: $offset) { orders { id n live parent } total } }
+  variables: {"limit":2,"offset":4}
+request 4: query($limit: Int, $offset: Int) { orders(limit: $limit, offset: $offset) { orders { id n live parent } total } }
+  variables: {"limit":2,"offset":6}
+
+## J2: a default of the schema's
+$ pager start
++ --help
+  exit 0
+  | List start results
+  | 
+  | Usage:
+  |   pager start [flags]
+  | 
+  | Flags:
+  |       --all             follow every page
+  |       --dry-run         print the request and send nothing
+  |   -h, --help            help for start
+  |       --jq string       jq expression over the answer
+  |       --json            compact JSON (-o json on one line)
+  |       --limit int       page size and stop: API argument limit, default 4
+  |       --no-headers      tables without a header row
+  |       --offset int      (default 3)
+  |   -o, --output string   output format: ids, json, table, yaml
+  |       --select string   GraphQL selection that replaces the default
++ 
+  exit 0
+  | [{"id":"4","n":4,"live":true,"parent":"6"},{"id":"5","n":5,"live":false,"parent":"7"},{"id":"6","n":6,"live":true,"parent":"8"}]
+  request 1 variables: null
++ --limit 2 --jq 'map(.id)'
+  exit 0
+  | ["4","5"]
+  request 1 variables: {"limit":2,"offset":3}
++ --all --jq 'map(.id)'
+  exit 0
+  | ["4","5","6"]
+  request 1 variables: {"limit":2,"offset":3}
+  request 2 variables: {"limit":2,"offset":5}
++ --all --offset 0 --jq length
+  exit 0
+  | 6
+  request 1 variables: {"limit":2,"offset":0}
+  request 2 variables: {"limit":2,"offset":2}
+  request 3 variables: {"limit":2,"offset":4}
+  request 4 variables: {"limit":2,"offset":6}
+
+## J2: of a hook's, for a page
+$ pager start-num
++ 
+  exit 0
+  | {"rows":[{"id":"2","n":2,"live":false,"parent":"4"}],"next":"2","more":true,"pages":6,"total":6}
+  request 1 variables: {"no":2}
++ --limit 1 --jq 'map(.id)'
+  exit 0
+  | ["2"]
+  request 1 variables: {"no":2}
++ --all --size 2 --jq 'map(.id)'
+  exit 0
+  | ["3","4","5","6"]
+  request 1 variables: {"no":2,"size":2}
+  request 2 variables: {"no":3,"size":2}
++ --all --no 1 --size 3 --jq length
+  exit 0
+  | 6
+  request 1 variables: {"no":1,"size":3}
+  request 2 variables: {"no":2,"size":3}
+
+## J2: for a cursor
+$ pager start-cur
++ --limit 1 --jq 'map(.id)'
+  exit 0
+  | ["3"]
+  request 1 variables: {"limit":1}
++ --all --jq 'map(.id)'
+  exit 0
+  | ["3","4","5","6"]
+  request 1 variables: {"limit":2}
+  request 2 variables: {"after":"4","limit":2}
+
+## J2: a value's default, for size and start
+$ pager valued
++ 
+  exit 0
+  | [{"id":"3","n":3,"live":true,"parent":"5"},{"id":"4","n":4,"live":true,"parent":"6"},{"id":"5","n":5,"live":false,"parent":"7"}]
+  request 1 variables: {"limit":3,"offset":2}
++ --all --jq 'map(.id)'
+  exit 0
+  | ["3","4","5","6"]
+  request 1 variables: {"limit":3,"offset":2}
+  request 2 variables: {"limit":3,"offset":5}
++ --from 4 --all --jq 'map(.id)'
+  exit 0
+  | ["5","6"]
+  request 1 variables: {"limit":3,"offset":4}
+
+## J24: a start beside a size the API needs
+$ pager 
++ cur-size --after 3 --all --jq 'map(.id)'
+  exit 0
+  | ["4","5","6"]
+  request 1 variables: {"pg":{"after":"3","limit":2}}
+  request 2 variables: {"pg":{"after":"5","limit":2}}
++ cur-size --after 3 --limit 2
+  exit 0
+  | {"id":"4","n":4,"live":true,"parent":"6"}
+  | {"id":"5","n":5,"live":false,"parent":"7"}
+  request 1 variables: {"pg":{"after":"3","limit":2}}
++ off-size --offset 2 --all --jq length
+  exit 0
+  | 4
+  request 1 variables: {"pg":{"limit":2,"offset":2}}
+  request 2 variables: {"pg":{"limit":2,"offset":4}}
+  request 3 variables: {"pg":{"limit":2,"offset":6}}
++ num-size --page 2 --all --jq 'map(.id)'
+  exit 0
+  | ["3","4","5","6"]
+  request 1 variables: {"pg":{"page":2,"size":2}}
+  request 2 variables: {"pg":{"page":3,"size":2}}
++ num-size --page 1 --all --jq length
+  exit 0
+  | 6
+  request 1 variables: {"pg":{"page":1,"size":2}}
+  request 2 variables: {"pg":{"page":2,"size":2}}
+  request 3 variables: {"pg":{"page":3,"size":2}}
++ num-size --page 2 --limit 2 --jq 'map(.id)'
+  exit 0
+  | ["3","4"]
+  request 1 variables: {"pg":{"page":2,"size":2}}
+
+## J24: one page alone still needs it
+$ pager 
++ cur-size --after 3
+  exit 2
+  stderr:
+  | {"code":"usage","message":"cur-size: needs pg.limit: give it in --limit or --pg-json","exit":2}
++ off-size --offset 2
+  exit 2
+  stderr:
+  | {"code":"usage","message":"off-size: needs pg.limit: give it in --limit or --pg-json","exit":2}
++ num-size --page 2
+  exit 2
+  stderr:
+  | {"code":"usage","message":"num-size: needs pg.size: give it in --size or --pg-json","exit":2}
+
+## J58: an object the run fills itself
+$ pager 
++ off-in --all --jq length
+  exit 0
+  | 6
+  request 1 variables: {"page":{"limit":2,"offset":0}}
+  request 2 variables: {"page":{"limit":2,"offset":2}}
+  request 3 variables: {"page":{"limit":2,"offset":4}}
+  request 4 variables: {"page":{"limit":2,"offset":6}}
++ off-in --limit 3 --jq length
+  exit 0
+  | 3
+  request 1 variables: {"page":{"limit":3,"offset":0}}
++ off-in --all --offset 4 --jq length
+  exit 0
+  | 2
+  request 1 variables: {"page":{"limit":2,"offset":4}}
+  request 2 variables: {"page":{"limit":2,"offset":6}}
++ off-req --all --jq length
+  exit 0
+  | 6
+  request 1 variables: {"page":{"limit":2,"offset":0}}
+  request 2 variables: {"page":{"limit":2,"offset":2}}
+  request 3 variables: {"page":{"limit":2,"offset":4}}
+  request 4 variables: {"page":{"limit":2,"offset":6}}
++ cur-in --all --jq length
+  exit 0
+  | 6
+  request 1 variables: {"page":{"limit":2}}
+  request 2 variables: {"page":{"after":"2","limit":2}}
+  request 3 variables: {"page":{"after":"4","limit":2}}
++ off-in --all --dry-run
+  exit 0
+  | {"operation":"offIn","kind":"query","document":"query($page: OffIn!) { offIn(page: $page) { id n live parent } }","variables":{"page":{"limit":2,"offset":0}}}
+
+## J58: but not one a plain run needs
+$ pager 
++ off-in
+  exit 2
+  stderr:
+  | {"code":"usage","message":"off-in: page is required: give --page-json or its field flags","exit":2}
++ cur-in
+  exit 2
+  stderr:
+  | {"code":"usage","message":"cur-in: page is required: give --page-json or its field flags","exit":2}
+
+## J28: --select without what Items reads
+$ pager live-num --select id
++ -o table
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for live, which the pages of live-num are read by","exit":2}
++ -o ids
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for live, which the pages of live-num are read by","exit":2}
++ --all
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for live, which the pages of live-num are read by","exit":2}
++ --limit 2
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for live, which the pages of live-num are read by","exit":2}
++ -o table --no-headers
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for live, which the pages of live-num are read by","exit":2}
+
+## J28: on a terminal with no format
+$ pager live-num --select id
+tty: out
+exit: 2
+stderr:
+  | {"code":"usage","message":"--select must ask for live, which the pages of live-num are read by","exit":2}
+
+## J28: JSON prints the page
+$ pager live-num --select id -o json
+exit: 0
+stdout:
+  | {"rows":[{"id":"1"},{"id":"2"},{"id":"3"},{"id":"4"}],"next":"4","more":true,"pages":2,"total":6}
+request 1: query($page: Int, $size: Int) { liveNum(page: $page, size: $size) { rows { id } next more pages total } }
+  variables: null
+
+## J28: with it
+$ pager live-num --select 'live id' -o ids
+exit: 0
+stdout:
+  | 1
+  | 3
+  | 4
+request 1: query($page: Int, $size: Int) { liveNum(page: $page, size: $size) { rows { live id } next more pages total } }
+  variables: null
+
+## ok: Output.From gives the rows of a table
+$ pager picked
++ -o table --no-headers --select 'id live'
+  exit 0
+  | 1  true
+  | 3  true
+  | 4  true
+  | 6  true
+  request 1 variables: null
++ --select id
+  exit 0
+  | [{"id":"1"},{"id":"2"},{"id":"3"},{"id":"4"},{"id":"5"},{"id":"6"}]
+  request 1 variables: null
+
+## J29: the cursor's field itself
+$ pager posts --all --json --select
++ 'x: id'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for id, which the pages of posts are read by","exit":2}
++ 'id: parent'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for id itself, with no other field under that name and no @skip or @include: the pages of posts are read by it","exit":2}
++ 'id: live'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for id itself, with no other field under that name and no @skip or @include: the pages of posts are read by it","exit":2}
++ 'id @skip(if: true)'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for id, which the pages of posts are read by","exit":2}
++ '... @include(if: false) { id }'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for id, which the pages of posts are read by","exit":2}
++ n
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--select must ask for id, which the pages of posts are read by","exit":2}
+
+## J29: beside another
+$ pager posts --all --json --select 'id x: parent'
+exit: 0
+stdout:
+  | {"id":"1","x":"3"}
+  | {"id":"2","x":"4"}
+  | {"id":"3","x":"5"}
+  | {"id":"4","x":"6"}
+  | {"id":"5","x":"7"}
+  | {"id":"6","x":"8"}
+request 1: query($first: Int, $startAfter: ID) { posts(first: $first, startAfter: $startAfter) { id x: parent } }
+  variables: {"first":2}
+request 2: query($first: Int, $startAfter: ID) { posts(first: $first, startAfter: $startAfter) { id x: parent } }
+  variables: {"first":2,"startAfter":"2"}
+request 3: query($first: Int, $startAfter: ID) { posts(first: $first, startAfter: $startAfter) { id x: parent } }
+  variables: {"first":2,"startAfter":"4"}
+request 4: query($first: Int, $startAfter: ID) { posts(first: $first, startAfter: $startAfter) { id x: parent } }
+  variables: {"first":2,"startAfter":"6"}
+
+## J56: m.Select on a connection that is not paged
+$ pager 
++ conn --first 2
+  exit 0
+  | {"nodes":[{"id":"1"},{"id":"2"}],"pageInfo":{"hasNextPage":true,"endCursor":"2"}}
+  request 1 variables: {"first":2}
++ edge-conn --first 2
+  exit 0
+  | {"edges":[{"node":{"id":"1"},"cursor":"c"},{"node":{"id":"2"},"cursor":"c"}],"pageInfo":{"hasNextPage":true,"endCursor":"2"},"total":6}
+  request 1 variables: {"first":2}
+
+## ok: pages counted from 0
+$ pager zero
++ 
+  exit 0
+  | {"rows":[{"id":"1","n":1,"live":true,"parent":"3"},{"id":"2","n":2,"live":false,"parent":"4"},{"id":"3","n":3,"live":true,"parent":"5"},{"id":"4","n":4,"live":true,"parent":"6"}],"next":"4","more":true,"pages":2,"total":6}
+  request 1 variables: null
++ --all --jq length
+  exit 0
+  | 6
+  request 1 variables: {"no":0,"size":2}
+  request 2 variables: {"no":1,"size":2}
+  request 3 variables: {"no":2,"size":2}
++ --no 1 --all --size 2 --jq length
+  exit 0
+  | 4
+  request 1 variables: {"no":1,"size":2}
+  request 2 variables: {"no":2,"size":2}
++ --size 4 --all --jq length
+  exit 0
+  | 6
+  request 1 variables: {"no":0,"size":4}
+  request 2 variables: {"no":1,"size":4}
+
+## ok: every row once
+$ pager 
+server mode: n=11
++ relay --all --jq length
+  exit 0
+  | 11
+  request 1 variables: {"first":2}
+  request 2 variables: {"after":"2","first":2}
+  request 3 variables: {"after":"4","first":2}
+  request 4 variables: {"after":"6","first":2}
+  request 5 variables: {"after":"8","first":2}
+  request 6 variables: {"after":"10","first":2}
++ posts --all --jq length
+  exit 0
+  | 11
+  request 1 variables: {"first":2}
+  request 2 variables: {"first":2,"startAfter":"2"}
+  request 3 variables: {"first":2,"startAfter":"4"}
+  request 4 variables: {"first":2,"startAfter":"6"}
+  request 5 variables: {"first":2,"startAfter":"8"}
+  request 6 variables: {"first":2,"startAfter":"10"}
+  request 7 variables: {"first":2,"startAfter":"11"}
++ edge --all --jq '[.[].n] | add'
+  exit 0
+  | 66
+  request 1 variables: {"first":2}
+  request 2 variables: {"after":"2","first":2}
+  request 3 variables: {"after":"4","first":2}
+  request 4 variables: {"after":"6","first":2}
+  request 5 variables: {"after":"8","first":2}
+  request 6 variables: {"after":"10","first":2}
+
+## ok: more than a run collects
+$ pager relay
+server mode: n=20
++ --all --jq length
+  exit 11
+  | 12
+  stderr:
+  | {"code":"paging_capped","message":"relay: stopped at 12 items, the most one run collects, and more items follow; pass --limit N to read up to N items","exit":11}
+  request 1 variables: {"first":2}
+  request 2 variables: {"after":"2","first":2}
+  request 3 variables: {"after":"4","first":2}
+  request 4 variables: {"after":"6","first":2}
+  request 5 variables: {"after":"8","first":2}
+  request 6 variables: {"after":"10","first":2}
++ --limit 15 --jq length
+  exit 0
+  | 15
+  request 1 variables: {"first":2}
+  request 2 variables: {"after":"2","first":2}
+  request 3 variables: {"after":"4","first":2}
+  request 4 variables: {"after":"6","first":2}
+  request 5 variables: {"after":"8","first":2}
+  request 6 variables: {"after":"10","first":2}
+  request 7 variables: {"after":"12","first":2}
+  request 8 variables: {"after":"14","first":1}
++ --limit 0
+  exit 2
+  stderr:
+  | {"code":"usage","message":"invalid value for \"--limit\" flag: it takes a whole number, 1 or more","exit":2}
+
+## ok: a cursor that repeats
+$ pager cur-in --all --json
+server answers: {"data":{"curIn":{"rows":[{"id":"1"}],"next":"7"}}}
+exit: 11
+stdout:
+  | {"id":"1"}
+  | {"id":"1"}
+stderr:
+  | {"code":"paging_loop","message":"cur-in: page 2 gave a next cursor the server already gave; stopped after 2 items instead of reading the same pages again","exit":11}
+request 1: query($page: CurIn!) { curIn(page: $page) { rows { id n live parent } next more pages total } }
+  variables: {"page":{"limit":2}}
+request 2: query($page: CurIn!) { curIn(page: $page) { rows { id n live parent } next more pages total } }
+  variables: {"page":{"after":"7","limit":2}}
+
+## ok: a page that is not there
+$ pager cur-in --all --json
+server answers: {"data":{"curIn":{"rows":[{"id":"1"}],"next":"7"}}}
+server answers: {"data":{"curIn":null}}
+exit: 11
+stdout:
+  | {"id":"1"}
+stderr:
+  | {"code":"paging_cut","message":"cur-in: page 2 is null where a page was due; stopped after 1 items","exit":11}
+request 1: query($page: CurIn!) { curIn(page: $page) { rows { id n live parent } next more pages total } }
+  variables: {"page":{"limit":2}}
+request 2: query($page: CurIn!) { curIn(page: $page) { rows { id n live parent } next more pages total } }
+  variables: {"page":{"after":"7","limit":2}}
+
+## ok: an error on the second page
+$ pager cur-in --all --json
+server answers: {"data":{"curIn":{"rows":[{"id":"1"}],"next":"7"}}}
+server answers: {"errors":[{"message":"tired"}]}
+exit: 1
+stdout:
+  | {"id":"1"}
+stderr:
+  | {"code":"api_error","message":"tired","exit":1}
+request 1: query($page: CurIn!) { curIn(page: $page) { rows { id n live parent } next more pages total } }
+  variables: {"page":{"limit":2}}
+request 2: query($page: CurIn!) { curIn(page: $page) { rows { id n live parent } next more pages total } }
+  variables: {"page":{"after":"7","limit":2}}
+
+## ok: rows of null
+$ pager cur-in --all --jq length
+server answers: {"data":{"curIn":{"rows":null,"next":null}}}
+exit: 0
+stdout:
+  | 0
+request 1: query($page: CurIn!) { curIn(page: $page) { rows { id n live parent } next more pages total } }
+  variables: {"page":{"limit":2}}
+
+## ok: a wrapper that reads the pages twice
+$ pager relay --all --jq length
+exit: 0
+stdout:
+  | 6
+request 1: query($first: Int, $after: String) { relay(first: $first, after: $after) { nodes { id n live parent } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+request 2: query($first: Int, $after: String) { relay(first: $first, after: $after) { nodes { id n live parent } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"2","first":2}
+request 3: query($first: Int, $after: String) { relay(first: $first, after: $after) { nodes { id n live parent } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"4","first":2}
+request 4: query($first: Int, $after: String) { relay(first: $first, after: $after) { nodes { id n live parent } pageInfo { hasNextPage endCursor } } }
+  variables: {"first":2}
+request 5: query($first: Int, $after: String) { relay(first: $first, after: $after) { nodes { id n live parent } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"2","first":2}
+request 6: query($first: Int, $after: String) { relay(first: $first, after: $after) { nodes { id n live parent } pageInfo { hasNextPage endCursor } } }
+  variables: {"after":"4","first":2}
+
+## ok: describe tells the paging
+$ pager describe --json edge
+exit: 0
+stdout:
+  | {"app":"pager","version":"v1.0.0","command":{"name":"edge","kind":"query","operation":"edge","summary":"List edge results","flags":[{"flag":"first","arg":"first","type":"Int","kind":"int"},{"flag":"after","arg":"after","type":"String","kind":"string"}],"runnerFlags":[{"key":"output","flag":"output","short":"o"},{"key":"json","flag":"json"},{"key":"jq","flag":"jq"},{"key":"select","flag":"select"},{"key":"all","flag":"all"},{"key":"limit","flag":"limit"},{"key":"dry-run","flag":"dry-run"},{"key":"no-headers","flag":"no-headers"}],"confirm":null,"output":{"formats":["ids","json","table","yaml"],"columns":[{"title":"ID","path":".id"},{"title":"N","path":".n"},{"title":"LIVE","path":".live"},{"title":"PARENT","path":".parent"}]},"paging":{"style":"relay","limit":"first","cursor":"after","next":".pageInfo.endCursor","hasNext":".pageInfo.hasNextPage","items":"[.edges[].node]"},"returns":"EdgeConn"},"exitCodes":{"0":"ok","1":"api_error","2":"usage","3":"unauthenticated","4":"forbidden","5":"not_found","6":"conflict","7":"rate_limited","8":"unavailable","9":"schema_mismatch","10":"confirmation_required","11":"partial","12":"output_failed","130":"interrupted"},"subCodes":{"11":["paging_loop","paging_cut","paging_capped"]}}
+

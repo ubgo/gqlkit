@@ -423,6 +423,10 @@ func docExits() []docExit {
 		{exit: commandspec.ExitUsage, unsent: true, run: shopRun(func(e *env) { e.appValues = map[string]string{} }, "var", "list"), claims: []docClaim{
 			{"values.md", "(a missing required one is "}, {"values.md", "is typed is used, or the run is "}, {"values.md", "| `Fallback` query | missing and required: "},
 		}},
+		{exit: commandspec.ExitUsage, unsent: true, run: func(t *testing.T) (int, int) {
+			e := givenEnv(t, "", "", nil)
+			return e.run("", "makeMove", "--from-ws-id", "A", "--to-ws-id", "B").code, len(e.fake.requests())
+		}, claims: []docClaim{{"values.md", "a lookup that reads it is "}}},
 		{exit: commandspec.ExitAPIError, run: shopRun(func(e *env) {
 			e.value = func(_ context.Context, _ *cobra.Command, _ string) (string, bool, error) {
 				_, err := Query(context.Background(), "query { me { id } }", nil)

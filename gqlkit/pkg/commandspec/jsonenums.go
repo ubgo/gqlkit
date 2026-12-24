@@ -97,28 +97,38 @@ func sameEnum(l *List, a *Arg) bool {
 
 // jsonEnums are the enums inside the JSON of argument a, breadth first,
 // so the nearest places come first. A type is not entered again inside
-// itself.
+// itself, but for one entered where fields have flags of their own
+// (FieldFlagLevels): those deeper down have none. A field found again in such
+// a type is not listed twice.
 func jsonEnums(l *List, c *Command, a *Arg) []*jsonEnum {
 	type object struct {
 		name, path string
-		within     []string
+		on, ends   []string // the types on the way, and those not to enter again
+		level      int
+		again      bool // a type on the way was entered before
 	}
+	found := map[string]bool{}
+	levels := FieldFlagLevels(c, a)
 	var out []*jsonEnum
 	byName := map[string]*jsonEnum{}
-	queue := []object{{NamedType(a.Type), listBrackets(a.Type), nil}}
+	queue := []object{{NamedType(a.Type), listBrackets(a.Type), nil, nil, 1, false}}
 	for visits := 0; len(queue) > 0 && visits < maxJSONVisits; visits++ {
 		o := queue[0]
 		queue = queue[1:]
-		within := append(slices.Clone(o.within), o.name)
+		on, ends := append(slices.Clone(o.on), o.name), slices.Clone(o.ends)
+		if o.level > levels {
+			ends = append(ends, o.name)
+		}
 		for _, f := range l.Inputs[o.name].Fields {
 			path := strings.TrimPrefix(o.path+"."+f.Name, ".")
 			typ := NamedType(f.Type)
 			switch {
 			case l.Inputs[typ] != nil:
-				if !slices.Contains(within, typ) {
-					queue = append(queue, object{typ, path + listBrackets(f.Type), within})
+				if !slices.Contains(ends, typ) {
+					queue = append(queue, object{typ, path + listBrackets(f.Type), on, ends, o.level + 1, o.again || slices.Contains(on, typ)})
 				}
-			case len(f.Choices) > 0 && !hasOwnFlag(c, a.Name+"."+path):
+			case len(f.Choices) > 0 && !hasOwnFlag(c, a.Name+"."+path) && (!o.again || !found[o.name+"."+f.Name]):
+				found[o.name+"."+f.Name] = true
 				e := byName[typ]
 				if e == nil {
 					e = &jsonEnum{name: typ, choices: f.Choices}

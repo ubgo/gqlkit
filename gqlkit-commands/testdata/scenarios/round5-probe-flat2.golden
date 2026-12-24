@@ -25,7 +25,11 @@
   |   scalar Slug: arguments take it as a string; set Config.Scalars["Slug"] (one of string, int, float, bool, time, date, json) to parse it
   |   item-grid: itemGrid answers rows with no plain field, so a terminal prints JSON and -o table is refused; make every item a row, with columns, a jq path each, in a hook: c.Output = &commandspec.CommandOutput{From: "[.[] | values | .[]]", Columns: commandspec.Columns(".id")}
   | notes:
+  |   find: filter.next.size.w is required when filter.next.size is given and only --filter-json gives it
+  |   find: filter.next.sizes[].w is required when filter.next.sizes is given and only --filter-json gives it
   |   find: filter.sizes[].w is required when filter.sizes is given and only --filter-json gives it
+  |   put: input.next.size.w is required when input.next.size is given and only --input-json gives it
+  |   put: input.next.sizes[].w is required when input.next.sizes is given and only --input-json gives it
   |   put: input.sizes[].w is required when input.sizes is given and only --input-json gives it
 
 ## ok: fields two levels down

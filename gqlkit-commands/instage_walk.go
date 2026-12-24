@@ -183,7 +183,7 @@ func (w *typeWalk) nullText() specText {
 // as "give the null there"): the field's own where it has one (for a null,
 // where that flag gave it, in flagged), else the argument's. A null the app
 // gave (a Ctx.Call variable) came from no flag.
-func (inv *invocation) checkWalk(c *commandspec.Command, a *commandspec.Arg, w *typeWalk, flagged map[*commandspec.Arg]bool) error {
+func (sc *valueScope) checkWalk(c *commandspec.Command, a *commandspec.Arg, w *typeWalk, flagged map[*commandspec.Arg]bool) error {
 	flagOf := func(field string) *commandspec.Arg {
 		i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool {
 			return f.Var == a.Var && f.Field == field && field != "" && f.Flag != ""
@@ -198,7 +198,7 @@ func (inv *invocation) checkWalk(c *commandspec.Command, a *commandspec.Arg, w *
 			return usage("%s: %s; it came from %s", specText(c.Name), w.nullText(), specText(argLabel(f)))
 		}
 		if flagged[a] {
-			return usage("%s: %s; it came from %s", specText(c.Name), w.nullText(), inv.labelOf(a))
+			return usage("%s: %s; it came from %s", specText(c.Name), w.nullText(), sc.labelOf(a))
 		}
 		return usage("%s: %s", specText(c.Name), w.nullText()) // the app gave it
 	}
@@ -213,7 +213,7 @@ func (inv *invocation) checkWalk(c *commandspec.Command, a *commandspec.Arg, w *
 	}
 	for _, p := range w.missing {
 		if i := slices.IndexFunc(c.Args, func(f *commandspec.Arg) bool { return f.Var == a.Var && f.Field == p.field && p.field != "" }); i >= 0 {
-			add(inv.flagsFor(c.Args[i]))
+			add(sc.flagsFor(c.Args[i]))
 		}
 		if f := flagOf(p.field); f != nil {
 			add(specText(argLabel(f)))
@@ -223,7 +223,7 @@ func (inv *invocation) checkWalk(c *commandspec.Command, a *commandspec.Arg, w *
 	if len(at) > 1 {
 		it = "them"
 	}
-	return usage("%s: needs %s: give %s in %s", specText(c.Name), joinedTexts(at, ", "), it, joinedTexts(append(labels, inv.labelOf(a)), " or "))
+	return usage("%s: needs %s: give %s in %s", specText(c.Name), joinedTexts(at, ", "), it, joinedTexts(append(labels, sc.labelOf(a)), " or "))
 }
 
 // missingAt names the missing fields, sorted by field, a list's by item.

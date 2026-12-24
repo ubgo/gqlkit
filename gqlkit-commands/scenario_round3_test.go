@@ -276,13 +276,19 @@ func round3Setup(a *App, r *scenRun) {
 		_, err := fmt.Fprintf(w, "| rows |\n|---|\n| %d |\n", len(rows))
 		return err
 	})
-	a.Hook("audit", func(h *HookCtx) error {
+	a.Hook("audit", round3Audit(r))
+}
+
+// round3Audit is a hook that prints the variables it is shown, where the
+// step's environment asks for it.
+func round3Audit(r *scenRun) func(h *HookCtx) error {
+	return func(h *HookCtx) error {
 		if r.getenv("AUDIT") == "1" {
 			b, _ := json.Marshal(h.Variables)
 			_, _ = fmt.Fprintf(r.stderr, "audit: %s %s\n", h.Command, b)
 		}
 		return nil
-	})
+	}
 }
 
 func round3Shipments() []obj {

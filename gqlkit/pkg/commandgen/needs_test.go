@@ -33,7 +33,9 @@ func TestRequiredObjectFieldsNoted(t *testing.T) {
 		1: {"input", []string{"extra.name", "owner", "owner.name", "parts", "parts[].sku"}},
 		// owner is not a need at 2: its required --input-owner-name sends
 		// it (blind test 3, D6).
-		2: {"input", []string{"extra.name", "parts", "parts[].sku"}},
+		// A team is a type that holds itself: the one below the flags still
+		// needs its name (blind test 8, J45).
+		2: {"input", []string{"extra.name", "extra.team.name", "owner.team.name", "parts", "parts[].sku"}},
 	} {
 		res, err := genWith(t, needsSDL, Config{Naming: Naming{Command: GroupVerb()}, InputObjects: InputObjects{Flatten: &levels}})
 		if err != nil {
@@ -52,7 +54,7 @@ func TestRequiredObjectFieldsNoted(t *testing.T) {
 		// With no field flags (flatten 0) every field is the JSON's: no note.
 		// A field with its own flag (extra.name at flatten 2) is not in the note.
 		// It goes with its optional object, so it is noted apart.
-		noted := want.needs[1:]
+		noted := slices.DeleteFunc(slices.Clone(want.needs), func(n string) bool { return n == "extra.name" || strings.Contains(n, ".team.") })
 		extra := "thing create: input.extra.name is required when input.extra is given and only --" + whole.Flag + " gives it"
 		if slices.Contains(res.Summary.Notes, extra) != (levels == 1) {
 			t.Errorf("flatten %d: summary notes %q, want %q: %v", levels, res.Summary.Notes, extra, levels == 1)
