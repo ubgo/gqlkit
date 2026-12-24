@@ -13,12 +13,14 @@ import (
 // when the edge type has one.
 const relayCur = "cursor"
 
-// matchArg finds a flag-taking argument by one of the names, directly or as
-// the last part of a flattened input field ("pagination.limit").
+// matchArg finds an argument that takes one value by one of the names,
+// directly or as the last part of a flattened input field
+// ("pagination.limit"). One the app fills counts: m.Fill before m.Page gives
+// what m.Page before m.Fill does.
 func matchArg(args []*commandspec.Arg, names []string) string {
 	for _, n := range names {
 		for _, a := range args {
-			if a.Kind == commandspec.ArgObject || a.Source != nil {
+			if a.Kind == commandspec.ArgObject {
 				continue
 			}
 			if a.Name == n || strings.HasSuffix(a.Name, "."+n) {
