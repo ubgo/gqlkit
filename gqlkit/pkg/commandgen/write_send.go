@@ -94,12 +94,9 @@ func (w *fn) shown(a *commandspec.Arg) string {
 	// What the server takes while an object on the way is left out.
 	without, differs := make([]string, strings.Count(a.Field, ".")+1), false
 	for level := range without {
-		without[level] = none
-		if v, set := w.g.defaultWithout(w.c, a, level); set {
-			without[level] = noValue
-			if v != nil {
-				without[level] = docValue(v)
-			}
+		without[level] = noValue // nothing of the object is sent
+		if v, set := w.g.defaultWithout(w.c, a, level); set && v != nil {
+			without[level] = docValue(v)
 		}
 		differs = differs || without[level] != none
 	}

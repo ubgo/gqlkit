@@ -1427,7 +1427,7 @@
           "arg": "filter.createdAfter",
           "type": "Time",
           "kind": "time",
-          "doc": "a time (RFC 3339), a day or an age (7d)"
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
         },
         {
           "flag": "first",

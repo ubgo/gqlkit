@@ -70,9 +70,9 @@ func (g *generator) takesDoc(c *commandspec.Command, a *commandspec.Arg) string 
 	case len(a.Choices) > 0:
 		takes = "one of " + choiceList(a.Choices)
 	case a.Kind == commandspec.ArgTime:
-		takes = "a time (RFC 3339), a day or an age (7d)"
+		takes = "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
 	case a.Kind == commandspec.ArgDate:
-		takes = "a day (YYYY-MM-DD) or an age (7d)"
+		takes = "a day (YYYY-MM-DD) or an age: 7d (a week ago), +7d (a week ahead)"
 	}
 	if by := g.pagedBy(c, a); by != "" && takes == "" && a.Doc == "" {
 		takes = pageDocs[by]

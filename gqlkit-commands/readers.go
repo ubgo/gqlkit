@@ -18,6 +18,7 @@ import (
 var (
 	errBelowOne  = errors.New("must be 1 or more")
 	errEmptyItem = errors.New("has an empty item")
+	errJSONList  = errors.New("takes one item at a time, not a JSON list of them; give each on its own")
 )
 
 func readID(text string) (ID, error) {

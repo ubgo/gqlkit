@@ -216,7 +216,7 @@ func widgetListCommand(app *commands.App, code Code) *cobra.Command {
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole WidgetFilter: JSON, @file or - for stdin")
 	colorFlag := commands.EnumFlag(cmd, "color", "one of RED|BLUE", ColorRed, ColorBlue)
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(repeat it)"))
-	createdAfterFlag := commands.TimeFlag(cmd, "created-after", "a time (RFC 3339), a day or an age (7d)")
+	createdAfterFlag := commands.TimeFlag(cmd, "created-after", "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)")
 	firstFlag := commands.IntFlag(cmd, "first", "the page size")
 	afterFlag := commands.StringFlag(cmd, "after", "start after this cursor")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")

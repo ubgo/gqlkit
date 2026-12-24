@@ -376,6 +376,13 @@ func RepeatOrCommas[T any](f *Flag[T]) *Flag[[]T] {
 	})
 }
 
+// isJSONList is whether a text is a list as JSON, which would be read as one
+// item: "[\"a\",\"b\"]" as one ID.
+func isJSONList(text string) bool {
+	var list []json.RawMessage
+	return strings.HasPrefix(strings.TrimSpace(text), "[") && json.Unmarshal([]byte(text), &list) == nil
+}
+
 func listOf[T any](f *Flag[T], split func(text string) ([]string, error)) *Flag[[]T] {
 	e := f.entry
 	e.list = true
@@ -385,6 +392,9 @@ func listOf[T any](f *Flag[T], split func(text string) ([]string, error)) *Flag[
 			return out, nil
 		}
 		for _, text := range texts {
+			if !e.plain && isJSONList(text) {
+				return nil, errJSONList
+			}
 			items, err := split(text)
 			if err != nil {
 				return nil, err

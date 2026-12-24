@@ -64,8 +64,9 @@ func Do[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 }
 
 // Lookup is Do for a value a command needs: a query, sent once a run for the
-// same variables. On a dry run the request printed lists it, and it returns
-// ErrDryRun.
+// same variables. An answer with an error beside its data is that error, by its
+// own exit code: 11 would say that the command had run. On a dry run the request
+// printed lists the lookup, and it returns ErrDryRun.
 func Lookup[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 	o := operation(*op)
 	sent, err := varsOf(c, o.Document, vars)
@@ -75,6 +76,9 @@ func Lookup[V, R any](c *Ctx, op *Operation[V, R], vars V) (out R, err error) {
 	a, err := c.lookup(&o, sent)
 	if err != nil {
 		return out, err
+	}
+	if a.partial != nil {
+		return out, c.app.lookupFailed(a.partial, o.Command)
 	}
 	return read[R](a, &o)
 }

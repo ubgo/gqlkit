@@ -224,7 +224,7 @@ Widgets of a workspace, newest first
 - `--filter-json` object: the whole WidgetFilter: JSON, @file or - for stdin
 - `--color` enum: one of RED|BLUE
 - `--tags` string, a list: (repeat it)
-- `--created-after` time: a time (RFC 3339), a day or an age (7d)
+- `--created-after` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
 - `--first` int: the page size
 - `--after` string: start after this cursor
 

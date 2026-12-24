@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os/exec"
 	"strings"
 	"testing"
@@ -356,6 +357,44 @@ func TestAShortFlagGivenEmpty(t *testing.T) {
 		})
 		if code != 0 || got != want {
 			t.Errorf("%s: exit %d, %q, want %q: %s", line, code, got, want, stderr)
+		}
+	}
+}
+
+// A lookup whose answer came with an error found nothing for sure, and what
+// needs it does not run.
+func TestALookupInPart(t *testing.T) {
+	t.Parallel()
+	for name, x := range map[string]struct {
+		errs string
+		exit int
+		code string
+	}{"no code": {`{"message":"slow replica"}`, 1, "api_error"}, "the app's code": {`{"message":"slow replica","extensions":{"code":"AUTH_EXPIRED"}}`, 3, "AUTH_EXPIRED"}} {
+		s := &session{t: t, answer: func(asked) string {
+			return `{"data":{"workspace":{"id":"ws1","name":"W"}},"errors":[` + x.errs + `]}`
+		}}
+		code := s.run("widget", "delete", "draft-1", "-y")
+		if e := s.failure(); code != x.exit || e.Code != x.code || len(s.sent()) != 0 || !strings.Contains(e.Message, "slow replica (the lookup WorkspaceInfo failed)") {
+			t.Errorf("%s: exit %d, %d requests: %s", name, code, len(s.sent()), s.stderr.String())
+		}
+	}
+}
+
+// ["a","b"] is two IDs written in one flag, not one with brackets in it.
+func TestAJSONListIsNoItem(t *testing.T) {
+	t.Parallel()
+	for args, want := range map[string]string{`--id ["a","b"]`: "", `--id ["a"]`: "", `--id [] --id a`: "", "--id []": "[]", "--id [a] --id b": "[[a] b]", "--id a": "[a]"} {
+		got := ""
+		code, stderr, _ := one(t, args, func(app *commands.App, cmd *cobra.Command) {
+			ids := commands.Repeat(commands.IDFlag(cmd, "id", ""))
+			app.Run(cmd, func(*commands.Ctx, []string) error {
+				v, _, err := ids.Get()
+				got = fmt.Sprint(v)
+				return err
+			})
+		})
+		if want == "" && (code != 2 || !strings.Contains(stderr, "one item at a time")) || want != "" && (code != 0 || got != want) {
+			t.Errorf("%s: exit %d, %s, want %s: %s", args, code, got, want, stderr)
 		}
 	}
 }

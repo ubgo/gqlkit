@@ -242,6 +242,19 @@ func (a *App) answerError(resp *Response) *Error {
 	return e
 }
 
+// lookupFailed is the error of a lookup whose answer came in part.
+func (a *App) lookupFailed(partial *Error, name string) error {
+	e := *partial
+	code := e.Code
+	if code == CodePartial {
+		code = ""
+	}
+	e.Exit = a.exitFor(code, 0)
+	e.Code = cmpText(code, a.exitName(e.Exit))
+	e.Message += " (the lookup " + name + " failed)"
+	return &e
+}
+
 // exitName is the name of an exit code, for an error the server gave no code.
 func (a *App) exitName(exit int) string {
 	if name, ok := a.set.ExitNames[exit]; ok {
