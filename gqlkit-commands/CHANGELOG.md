@@ -53,6 +53,7 @@ Why: a program that reads a command line needs to know what it takes, what it se
 
 ### Fixed
 
+- The shell offers the choices of a word (`user roles ada <Tab>`), as it does those of its flag, and `describe <Tab>` the names of commands and groups, one word at a time. `CompleteWords` is what the generated code calls.
 - `commands.ErrNotSet` that a command written in Go returns is exit 2, as it is where the same function fills an argument; it was exit 1.
 - A question shows a typed `null` as `null` and an empty text as `""`; both looked like the default, which is not what was sent. The question of `--dry-run` is the run's where only a lookup gives an object.
 - A nil list or nil JSON from a function of `Code` is "no value" in an input object too, as it is for an argument.

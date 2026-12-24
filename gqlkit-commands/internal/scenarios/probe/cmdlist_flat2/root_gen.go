@@ -1703,6 +1703,7 @@ func posEnumCommand(app *commands.App, _ Code) *cobra.Command {
 		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
+	cmd.ValidArgsFunction = commands.CompleteWords(eFlag)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
 		var vars PosEnumVars
 		eValue, given, err := eFlag.Word(words, 0)
@@ -1737,6 +1738,7 @@ func posEnumsCommand(app *commands.App, _ Code) *cobra.Command {
 		Without: []string{commands.FlagNoHeaders},
 	})
 	app.DryRun(cmd)
+	cmd.ValidArgsFunction = commands.CompleteWords(restFlag)
 	app.Run(cmd, func(c *commands.Ctx, words []string) error {
 		var vars PosEnumsVars
 		var err error

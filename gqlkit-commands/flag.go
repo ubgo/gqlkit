@@ -42,6 +42,8 @@ type entry struct {
 	// early judges the value before the command starts, for a flag that is
 	// read only when it sends.
 	early func() error
+	// choices are the values the shell offers.
+	choices []string
 	// refused is why the flag may not be typed at all.
 	refused string
 }
@@ -127,6 +129,8 @@ func newFlag[T any](e *entry, one func(text string) (T, error)) *Flag[T] {
 		all: func(texts []string) (T, error) { return one(texts[0]) },
 	}
 }
+
+func (f *Flag[T]) word() *entry { return f.entry }
 
 // Given is whether the person typed the flag. It does not read it.
 func (f *Flag[T]) Given() bool { return f.entry.typed }
@@ -265,12 +269,11 @@ func SwitchFlag[E ~string](cmd *cobra.Command, name, doc string, on, off E) *Fla
 // EnumFlag takes one of choices, in any case, and sends it as written there.
 func EnumFlag[E ~string](cmd *cobra.Command, name, doc string, choices ...E) *Flag[E] {
 	e := newEntry(cmd, name, doc, "string")
+	for _, c := range choices {
+		e.choices = append(e.choices, string(c))
+	}
 	if cmd != nil {
-		texts := make([]string, len(choices))
-		for i, c := range choices {
-			texts[i] = string(c)
-		}
-		_ = cmd.RegisterFlagCompletionFunc(e.name, cobra.FixedCompletions(texts, cobra.ShellCompDirectiveNoFileComp))
+		_ = cmd.RegisterFlagCompletionFunc(e.name, cobra.FixedCompletions(e.choices, cobra.ShellCompDirectiveNoFileComp))
 	}
 	return newFlag(e, func(text string) (E, error) { return readEnum(text, choices) })
 }

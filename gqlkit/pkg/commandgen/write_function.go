@@ -62,6 +62,13 @@ func (p *plan) function(f *goFile, c *commandspec.Command) {
 	if len(words) > 0 {
 		param = "words"
 	}
+	if slices.ContainsFunc(words, func(a *commandspec.Arg) bool { return len(a.Choices) > 0 }) {
+		names := make([]string, len(words))
+		for i, a := range words {
+			names[i] = w.flags[a]
+		}
+		f.p("cmd.ValidArgsFunction = commands.CompleteWords(%s)", strings.Join(names, ", "))
+	}
 	f.p("app.Run(cmd, func(c *commands.Ctx, %s []string) error {", param)
 	f.p("var vars %s", p.vars[c].name)
 	start := f.body.Len()

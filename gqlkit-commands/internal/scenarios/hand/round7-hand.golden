@@ -40,6 +40,37 @@
   |   command backup restore: --dry-run is the API's argument dryRun; the runner's flag is --cli-dry-run here
   |   command set-variables: mutation setVariables would be "variable set", which is taken; rename it in a hook to choose
 
+## I21: the shell offers the choices of a word
+$ hand __complete user roles
++ ''
+  exit 0
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ ada ''
+  exit 0
+  | owner
+  | admin
+  | member
+  | guest
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ ada owner ''
+  exit 0
+  | owner
+  | admin
+  | member
+  | guest
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ --login ada ''
+  exit 0
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
+
 ## I2: any role that asks
 $ hand user roles ada
 + owner

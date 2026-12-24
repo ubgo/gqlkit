@@ -234,7 +234,7 @@ Flags:
 Use "acme [command] --help" for more information about a command.
 ```
 
-`describe` and `api` come with the library; `completion` and `help` are cobra's. [`GroupVerb`](generator.md#config) made `todos` into `todo list`, `todo` into `todo get` and `createTodo` into `todo create`.
+`describe` and `api` come with the library; `completion` and `help` are cobra's. With the completion script installed, Tab offers commands, flags, enum values for a flag or a word, and what `describe` can name. [`GroupVerb`](generator.md#config) made `todos` into `todo list`, `todo` into `todo get` and `createTodo` into `todo create`.
 
 On a terminal a list prints as a table:
 

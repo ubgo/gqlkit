@@ -513,11 +513,44 @@ stderr:
   | {"code":"usage","message":"the page size (first) must be 1 or more","exit":2}
 
 ## C15: describe completes command paths
-$ lib __complete describe ''
-exit: 0
-stdout:
+$ lib __complete describe
++ ''
+  exit 0
+  | book
+  | branch
+  | catalog
+  | loan
+  | member
   | :4
-stderr:
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ b li
+  exit 0
+  | by-ids
+  | card
+  | get
+  | list
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ books ''
+  exit 0
+  | by-ids
+  | card
+  | get
+  | list
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ loan list ''
+  exit 0
+  | :4
+  stderr:
+  | Completion ended with directive: ShellCompDirectiveNoFileComp
++ nope ''
+  exit 0
+  | :4
+  stderr:
   | Completion ended with directive: ShellCompDirectiveNoFileComp
 
 ## C15: a time flag does not complete files

@@ -57,6 +57,22 @@ func completes(c *cobra.Command) {
 	}
 }
 
+// CompleteWords offers the shell the choices of a command's words, which are
+// the flags that read them. After the last word it offers nothing.
+func CompleteWords(words ...interface{ word() *entry }) cobra.CompletionFunc {
+	return func(_ *cobra.Command, args []string, _ string) ([]cobra.Completion, cobra.ShellCompDirective) {
+		i := min(len(args), len(words)-1)
+		switch e := words[i].word(); {
+		case len(args) > i && !e.list:
+			return nil, cobra.ShellCompDirectiveNoFileComp
+		case e.stdin != nil: // it takes a file
+			return nil, cobra.ShellCompDirectiveDefault
+		default:
+			return e.choices, cobra.ShellCompDirectiveNoFileComp
+		}
+	}
+}
+
 // completesLetter answers the shell for a long flag of one letter, --x of an
 // API's argument x: cobra looks it up as the short form of another flag.
 func (a *App) completesLetter(args []string) bool {

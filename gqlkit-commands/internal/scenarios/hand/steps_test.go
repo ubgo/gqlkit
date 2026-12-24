@@ -19,6 +19,8 @@ func handFindings() []h.Step {
 		return `{"data":{"logs":{"lines":` + items + `,"next":` + next + `}}}`
 	}
 	return []h.Step{
+		h.Ln("I21: the shell offers the choices of a word", "__complete user roles").Exits(0).Sends().Each(h.V("''").Shows(":4\n").Never("owner"),
+			h.V("ada ''").Shows("owner\nadmin\nmember\nguest\n:4\n"), h.V("ada owner ''").Shows("guest\n:4\n"), h.V("--login ada ''")),
 		h.Ln("I2: any role that asks", "user roles ada").Each(
 			asked(h.V("member guest").Exits(0).Sends(`{"login":"ada","roles":["member","guest"]}`), "owner", "owner member", "member owner")...),
 		h.Ln("I3: a default inside a list's item", "port set --service s").Each(
