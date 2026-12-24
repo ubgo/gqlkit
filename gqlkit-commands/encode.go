@@ -15,8 +15,9 @@ var (
 )
 
 // encode is v as a decoded JSON value, with what as gives in the place of every
-// Secret. It is encoding/json, but for types that hold a Secret: these it walks
-// itself, since Secret hides from encoding/json.
+// Secret. It is encoding/json, but for types that hold a Secret or a list. These
+// it walks itself: Secret hides from encoding/json, and a nil slice is an empty
+// list here, not null.
 func encode(v reflect.Value, as func(Secret) any) (any, error) {
 	if !v.IsValid() {
 		return nil, nil
@@ -25,7 +26,7 @@ func encode(v reflect.Value, as func(Secret) any) (any, error) {
 	if t == secretType {
 		return as(v.Interface().(Secret)), nil
 	}
-	if !holdsSecretType(t, nil) {
+	if !walked(t, nil) {
 		raw, err := output.Marshal(v.Interface())
 		if err != nil {
 			return nil, err
@@ -39,9 +40,6 @@ func encode(v reflect.Value, as func(Secret) any) (any, error) {
 		}
 		return encode(v.Elem(), as)
 	case reflect.Slice, reflect.Array:
-		if v.Kind() == reflect.Slice && v.IsNil() {
-			return nil, nil
-		}
 		list := make([]any, v.Len())
 		for i := range list {
 			x, err := encode(v.Index(i), as)
@@ -119,6 +117,39 @@ func leftOut(v reflect.Value, options string) bool {
 		return false
 	}
 	return v.IsZero()
+}
+
+// walked is whether encode walks a type itself.
+func walked(t reflect.Type, seen map[reflect.Type]bool) bool {
+	switch {
+	case t == rawType, t == reflect.TypeFor[[]byte]():
+		return false
+	case holdsSecretType(t, nil), t.Implements(reflect.TypeFor[optional]()):
+		return true
+	case t.Implements(reflect.TypeFor[json.Marshaler]()):
+		return false // it says itself how it is written
+	}
+	if t.Kind() == reflect.Slice {
+		return true
+	}
+	if seen[t] {
+		return false
+	}
+	if seen == nil {
+		seen = map[reflect.Type]bool{}
+	}
+	seen[t] = true
+	switch t.Kind() {
+	case reflect.Pointer, reflect.Array, reflect.Map:
+		return walked(t.Elem(), seen)
+	case reflect.Struct:
+		for i := range t.NumField() {
+			if walked(t.Field(i).Type, seen) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // holdsSecretType is whether a value of the type may hold a Secret; seen are
