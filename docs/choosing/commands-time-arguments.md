@@ -27,7 +27,7 @@ Scalars: map[string]string{"DateTime": commandspec.ArgTime, "Date": commandspec.
 | an age: `7d`, `-7d`, `24h` | that long before now, in UTC | the UTC day then |
 | `+7d`, `+36h` | that long after now, in UTC | the UTC day then |
 
-An age is a Go duration in `s`, `m` or `h` (`90s`, `30m`, `24h`, `1h30m`), or a number of days or weeks alone (`7d`, `1.5d`, `0d`, `2w`). `1y`, `7D`, ` 7d`, `1w2d`, a bare number (`7`, `0`), a unit below a second (`500ms`) and a time that is not RFC 3339 (no zone, `9:00:00`, `,5` for a fraction, a zone of `+24:00`) are refused with exit 2, naming the forms. Help, `describe` (`forms`) and `llms.txt` name them for each flag. Ages need `Flags.Time.Relative` (on by default; off, only the dates and times are taken).
+An age is a Go duration in `s`, `m` or `h` (`90s`, `30m`, `24h`, `1h30m`), or a number of days or weeks alone (`7d`, `1.5d`, `0d`, `2w`). `1y`, `7D`, `1e1d`, ` 7d`, `1w2d`, a bare number (`7`, `0`), a unit below a second (`500ms`) and a time that is not RFC 3339 (no zone, `9:00:00`, `,5` for a fraction, a zone of `+24:00`) are refused with exit 2, naming the forms. Help, `describe` (`forms`) and `llms.txt` name them for each flag. Ages need `Flags.Time.Relative` (on by default; off, only the dates and times are taken).
 
 ## If X, then Y
 

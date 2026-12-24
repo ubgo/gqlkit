@@ -249,16 +249,23 @@ func (ck *checker) errors() {
 		if status == HTTP5xx {
 			continue
 		}
-		if n, err := strconv.Atoi(status); err != nil || n < 100 || n > 599 {
+		if n, ok := codeOf(status); !ok || n < 100 || n > 599 {
 			ck.bad("Errors.HTTP.%s: not an HTTP status or \"5xx\"", status)
 		}
 	}
 	for code := range e.Exits {
-		n, err := strconv.Atoi(code)
-		if err != nil || n < ExitAppMin || n > ExitAppMax {
+		n, ok := codeOf(code)
+		if !ok || n < ExitAppMin || n > ExitAppMax {
 			ck.bad("Errors.Exits.%s: app exit codes are %d to %d", code, ExitAppMin, ExitAppMax)
 		}
 	}
+}
+
+// codeOf reads a map's key that is a number, as the runner looks it up: "0404"
+// and "+404" would never be found.
+func codeOf(key string) (int, bool) {
+	n, err := strconv.Atoi(key)
+	return n, err == nil && strconv.Itoa(n) == key
 }
 
 // exits checks that a map gives only base exit codes but success, and the

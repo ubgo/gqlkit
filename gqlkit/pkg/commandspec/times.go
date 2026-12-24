@@ -89,6 +89,11 @@ func relativeTime(s string, now time.Time) (time.Time, bool) {
 // ageUnits are the suffixes of an age that time.ParseDuration does not know.
 var ageUnits = map[string]time.Duration{"d": 24 * time.Hour, "w": 7 * 24 * time.Hour}
 
+// plainNumber is a number of days or weeks as people write one: digits, and
+// a point with digits on either side of it. strconv.ParseFloat takes more
+// (1e1, 1_0, 0x1p4, inf), which no page names.
+var plainNumber = regexp.MustCompile(`^[+-]?(?:\d+\.?\d*|\.\d+)$`)
+
 // ReadAge reads a length of time: a Go duration (0 and "500ms" too) or a
 // number of days ("7d") or weeks ("2w"). An age (ReadTime) takes fewer forms.
 // A number of days that does not fit a time.Duration is refused: converting
@@ -103,7 +108,7 @@ func ReadAge(s string) (time.Duration, bool) {
 			continue
 		}
 		v, err := strconv.ParseFloat(n, 64)
-		if err != nil || math.IsNaN(v) || math.Abs(v*float64(unit)) >= math.MaxInt64 {
+		if err != nil || !plainNumber.MatchString(n) || math.Abs(v*float64(unit)) >= math.MaxInt64 {
 			return 0, false
 		}
 		return time.Duration(v * float64(unit)), true

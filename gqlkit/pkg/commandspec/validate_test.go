@@ -69,6 +69,8 @@ func TestValidate(t *testing.T) {
 		{"errors: segment 0", &List{Errors: Errors{Segment: map[string]int{"x": 0}}}, "Errors.Segment.x: exit 0 is success"},
 		{"errors: http 0", &List{Errors: Errors{HTTP: map[string]int{"404": 0}}}, "Errors.HTTP.404: exit 0 is success"},
 		{"errors: exit 0 named", &List{Errors: Errors{Exits: map[string]string{"0": "x"}}}, "64 to 113"},
+		{"errors: http status with a zero", &List{Errors: Errors{HTTP: map[string]int{"0404": 1}}}, "Errors.HTTP.0404: not an HTTP status"},
+		{"errors: app exit with a sign", &List{Errors: Errors{Exits: map[string]string{"+64": "gone"}}}, "Errors.Exits.+64: app exit codes are"},
 		{"errors: http status", &List{Errors: Errors{HTTP: map[string]int{"4xx": 1}}}, "Errors.HTTP.4xx: not an HTTP status"},
 		{"errors: exits range", &List{Errors: Errors{Exits: map[string]string{"12": "x"}}}, "64 to 113"},
 		{"hooks", &List{Hooks: Hooks{After: []HookRef{{}}}}, "hook name is required"},

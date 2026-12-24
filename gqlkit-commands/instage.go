@@ -464,11 +464,12 @@ type itemCount int
 func (n *itemCount) String() string { return strconv.Itoa(int(*n)) }
 
 func (n *itemCount) Set(s string) error {
-	v, err := strconv.Atoi(s)
-	if err != nil || !pageSizeOK(v) {
+	v, ok := commandspec.ReadWord(commandspec.ArgInt, s)
+	whole, _ := v.(int64)
+	if size := int(whole); !ok || int64(size) != whole || !pageSizeOK(size) {
 		return takesError{pageSizeNoun}
 	}
-	*n = itemCount(v)
+	*n = itemCount(whole)
 	return nil
 }
 
