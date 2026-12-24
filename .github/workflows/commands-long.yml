@@ -1,0 +1,45 @@
+# Manual only: the long matrix of gqlkit-commands (every triple of settings,
+# more seeds of the paging servers) is too heavy for a shared machine, so
+# before a release it runs here, each test in its own job, in parallel.
+# There is no push or pull_request trigger on purpose.
+#
+#   gh workflow run commands-long.yml --ref <branch>
+
+name: commands-long
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    name: ${{ matrix.test }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [TestArguments, TestSiblings, TestPaging]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: gqlkit-commands/go.mod
+          cache-dependency-path: gqlkit-commands/go.sum
+      - name: Matrix
+        working-directory: gqlkit-commands
+        env:
+          GOWORK: "off"
+          GQLKIT_MATRIX: long
+          GQLKIT_MATRIX_REPORT: ${{ runner.temp }}/failures
+        run: go test ./internal/matrix -count=1 -timeout 50m -v -run '^${{ matrix.test }}$'
+      # The log shows one example of each group of failures; this has them all.
+      - name: Keep every failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failures-${{ matrix.test }}
+          path: ${{ runner.temp }}/failures.*
+          if-no-files-found: ignore
