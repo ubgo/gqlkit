@@ -50,6 +50,7 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 - A hook that uses an argument or a command that is not there is told its line, not a Go trace. A name `Naming.Flag` makes that is no flag name, and `Choices`, `Bool` or `File` beside a fill without a flag, are refused.
 - Two columns of `Columns` with one title have the title of their whole path (`OWNER NAME`), and a column of longer jq that of the field it starts from.
 - The generator settles its own copies of what a hook hands over. It wrote into the slices and structs themselves, so one `Confirm` without a message on two commands asked about the first on both.
+- A short form that is no ASCII letter or digit (`-`, `$`) is refused wherever a hook gives one.
 - `Choices` on an enum whose values differ in case alone: a value that is left out is refused, where it was sent as the choice it looks like.
 - A field of an input type that one command marks secret (`Arg.Secret`, `SecretFields`) is secret in every command and at every depth: its own flag is read from stdin, and JSON around it is refused in the command line. It was the marked command and path alone.
 - A command whose `Formats` leave out `json` prints one of them where nobody names a format: the table of a list, else the first. It printed JSON in a pipe.

@@ -56,8 +56,8 @@ func (g *generator) nameFlags(c *commandspec.Command) error {
 		if name != "" && !commandspec.FlagPattern.MatchString(name) {
 			bad("%s: %q is not a flag name: letters, digits, '-', '_' and '.', without the leading dashes", who.what, name)
 		}
-		if short != "" && len(short) != 1 {
-			bad("%s: Short %q must be one letter", who.what, short)
+		if short != "" && !commandspec.ShortPattern.MatchString(short) {
+			bad("%s: Short %q must be one ASCII letter or digit", who.what, short)
 		}
 		t.take(t.names, "--", name, who)
 		t.take(t.shorts, "-", short, who)

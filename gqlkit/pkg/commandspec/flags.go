@@ -32,9 +32,9 @@ var EverywhereFlags = []string{FlagYes}
 // FlagPattern is what a flag may be called.
 var FlagPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
-// shortPattern is a runner flag's short form: one ASCII letter or
-// digit (pflag panics on a longer one).
-var shortPattern = regexp.MustCompile(`^[A-Za-z0-9]$`)
+// ShortPattern is what a short form may be: one ASCII letter or digit (pflag
+// panics on a longer one).
+var ShortPattern = regexp.MustCompile(`^[A-Za-z0-9]$`)
 
 // CheckFlagSettings reports a setting that cannot be mounted: a key that is
 // not a runner flag, Everywhere on a flag not in EverywhereFlags,
@@ -55,7 +55,7 @@ func CheckFlagSettings(set map[string]FlagSetting) error {
 			return fmt.Errorf("Config.Flags[%q] sets both Everywhere and Off", k)
 		case f.Name != "" && !FlagPattern.MatchString(f.Name):
 			return fmt.Errorf("Config.Flags[%q].Name %q is not a flag name: letters, digits, '-', '_' and '.', without the leading dashes", k, f.Name)
-		case f.Short != "" && !shortPattern.MatchString(f.Short):
+		case f.Short != "" && !ShortPattern.MatchString(f.Short):
 			return fmt.Errorf("Config.Flags[%q].Short %q must be one ASCII letter or digit", k, f.Short)
 		}
 	}

@@ -591,6 +591,7 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 | An argument called `_` had the flag `--_-json`. | `gqlkit/pkg/commandgen` `TestWhatIsSaidIsSo`; `bits/help.golden`: `--arg-json` |
 | Blind test 8, J69: a `--jq` that fails over every answer (`.name \| @tvs`, `. \| @csv`, `.name - "a"`, `-.name`, `1/0`, `.name \| todate`) was sent, the change ran and its answer was lost to exit 12; `.b \| length` of a nullable boolean was refused. The check had a hand-written list of a few functions, took a `String` for any plain value and knew nothing of null. | `gqlkit/pkg/commandgen` `TestJQIsTriedBeforeAChange` |
 | A run that a failed lookup ended before its change did not say that nothing else was sent (v1: K7). | `internal/scenarios/air` steps K7 |
+| Blind test 6, H19: names nobody can type passed: a blank or `$` in an alias, a short form `-`, a format `a b`, a `Short` without its flag. | `gqlkit/pkg/commandgen` `TestConflicts` (H19), `repro` probes H19 |
 
 ## Promises that are broken
 
@@ -599,7 +600,6 @@ What the first version had fixed and the rewrite does not do. They are known and
 | Bug of the first version | Now |
 |---|---|
 | Value completion registered each flag in cobra's process-wide map at `Mount`; the map keeps the flag, whose value points into the app, so every mounted app stayed in memory (125 KB a mount) and the fuzz runs ran out of memory (G51). | The values are registered at `Mount` again, so every mounted app stays in memory. A program mounts one; the scenario apps forget them by hand (`harness/release.go`). |
-| Blind test 6, H19: names nobody can type passed (a blank or `$` in an alias, a short form `-`, a format `a b`, a negative `Width`, a `Short` without its flag) | A short form `-` still passes, and help shows it as `--, --id`. A blank or `$` in an alias, a format of two words and a `Short` without a flag are refused (`repro`, probes H19). `Width` is gone. |
 | Blind test 7, I21 (follow-up): completion offered an enum's values for its flag and nothing for its positional word. | Completion offers nothing for a positional word with choices (`hand user roles bob <Tab>`); its flag has them. |
 | Blind test 8, J6: JSON on stdin that starts wrong was refused only after 512 bytes or the end. `TestStdinThatIsNoJSONIsRefusedAtOnce` gave 2 MB in one piece. | JSON on stdin is read to its end before a wrong start is refused; from a program that never ends, only at 256 MiB. |
 | Blind test 8, J42: the paging page said a paging path whose field a filter dropped fails generation; a nested one was asked for and printed without a word, and only a top-level one failed. No test filtered a field that paging reads. | A field the paging reads is asked for and printed though `FilterFields` drops it, and neither the summary nor a page says so. |
