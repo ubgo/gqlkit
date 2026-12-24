@@ -60,6 +60,7 @@ var settings = commands.Settings{
 		"SortDir":     {"ASC", "DESC"},
 		"VesselState": {"AT_SEA", "MOORED", "DRY_DOCK", "RETIRED"},
 	},
+	Inputs:   []string{"ContactInput", "DeviceInput", "GeoInput", "LoginInput", "OrderInput", "PageInput", "PhoneInput", "VesselInput", "VesselPatch", "VoyageFilter"},
 	Describe: describe,
 	Llms:     llms,
 }

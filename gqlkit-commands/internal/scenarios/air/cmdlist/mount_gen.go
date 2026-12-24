@@ -54,6 +54,7 @@ var settings = commands.Settings{
 		"Genre":    {"NEWS", "JAZZ", "ROCK", "TALK"},
 		"Priority": {"LOW", "NORMAL", "HIGH"},
 	},
+	Inputs:   []string{"EpisodeFilter", "Login", "NewShow", "PurgeOpts", "ScheduleInput", "ShowPatch", "Slot"},
 	Describe: describe,
 	Llms:     llms,
 }

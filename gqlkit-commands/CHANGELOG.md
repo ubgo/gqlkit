@@ -59,6 +59,8 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - `--jq` that calls a function with an argument no value makes right (`splits(1)`, `ltrimstr(1)`, `test("(")`) is exit 2 before anything is sent, also in a query, and the line names the call. It blamed the answer, or ended in cut text, after the request. An error after the answer is a whole sentence: `cannot divide number by: number`.
 - JSON on stdin (`--input-json -`) that starts wrong is refused at its first character. It was read to its end first, so a wrong program that never ends was waited for.
 - An app that was mounted and has run is let go of. cobra keeps every completion it is told for the life of the process, so they are told only when a shell asks for one: 200 apps in one process, as in tests, left 54 MB.
+- A server that sends its last page again and again, past the end by its own count (a total, a number of pages), ends the run with `paging_loop`, exit 11, and the repeated items are not printed. Equal pages without that are no fault.
+- `api graphql --var-stdin` refuses the JSON of an input object at its first wrong character, as `--input-json -` does.
 - A nil list or nil JSON from a function of `Code` is "no value" in an input object too, as it is for an argument.
 - A secret that an optional object requires is asked for on a terminal once the object is given, and a missing field of such an object is named with its flag.
 - A total, or a number of pages, that is smaller than what already came no longer ends a paged run with a cut list and exit 0: the run goes on until an empty page.

@@ -42,6 +42,7 @@ var settings = commands.Settings{
 	Enums: map[string][]string{
 		"Species": {"APPLE", "PEAR", "PLUM", "CHERRY"},
 	},
+	Inputs:   []string{"AddressInput", "PlantInput", "WorkerInput"},
 	Describe: describe,
 	Llms:     llms,
 }

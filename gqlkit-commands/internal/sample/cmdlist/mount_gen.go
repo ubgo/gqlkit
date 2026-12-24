@@ -71,6 +71,7 @@ var settings = commands.Settings{
 		"JobState":   {"RUNNING", "DONE", "FAILED"},
 		"Visibility": {"PUBLIC", "PRIVATE"},
 	},
+	Inputs:   []string{"CreateWidgetInput", "EventFilter", "PageInput", "PartInput", "StyleInput", "VariableInput", "WidgetFilter"},
 	Describe: describe,
 	Llms:     llms,
 }

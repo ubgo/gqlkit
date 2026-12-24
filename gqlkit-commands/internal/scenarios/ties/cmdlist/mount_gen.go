@@ -48,6 +48,7 @@ var settings = commands.Settings{
 	Enums: map[string][]string{
 		"Size": {"BIG", "SMALL"},
 	},
+	Inputs:   []string{"Filter", "FilterReq", "Slot"},
 	Describe: describe,
 	Llms:     llms,
 }

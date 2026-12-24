@@ -46,6 +46,7 @@ var settings = commands.Settings{
 	Enums: map[string][]string{
 		"Dir": {"ASC", "DESC"},
 	},
+	Inputs:   []string{"EventFilter", "PageInput", "UserFilter"},
 	Describe: describe,
 	Llms:     llms,
 }

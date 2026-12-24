@@ -43,6 +43,7 @@ var settings = commands.Settings{
 		"SortOrder":  {"NEWEST", "OLDEST"},
 		"VisitState": {"PLANNED", "DONE", "CANCELLED", "NO_SHOW"},
 	},
+	Inputs:   []string{"DoseInput", "InsuranceInput", "PetInput"},
 	Describe: describe,
 	Llms:     llms,
 }

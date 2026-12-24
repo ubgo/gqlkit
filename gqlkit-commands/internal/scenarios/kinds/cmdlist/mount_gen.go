@@ -31,6 +31,7 @@ var settings = commands.Settings{
 	Enums: map[string][]string{
 		"Color": {"RED", "BLUE"},
 	},
+	Inputs:   []string{"Cell", "Filter"},
 	Describe: describe,
 	Llms:     llms,
 }

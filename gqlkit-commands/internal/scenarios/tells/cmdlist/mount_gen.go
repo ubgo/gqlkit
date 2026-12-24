@@ -31,6 +31,7 @@ var settings = commands.Settings{
 	Enums: map[string][]string{
 		"Power": {"ON", "OFF"},
 	},
+	Inputs:   []string{"Address", "Auth", "Lock", "Opts", "Part", "Site"},
 	Describe: describe,
 	Llms:     llms,
 }

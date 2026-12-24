@@ -47,6 +47,7 @@ var settings = commands.Settings{
 		"LoanStatus": {"ACTIVE", "OVERDUE", "RETURNED"},
 		"Role":       {"READER", "LIBRARIAN"},
 	},
+	Inputs:   []string{"BranchInput", "SectionInput", "ShelfInput"},
 	Describe: describe,
 	Llms:     llms,
 }

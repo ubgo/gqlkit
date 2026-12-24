@@ -30,6 +30,7 @@ var settings = commands.Settings{
 		"Kind":  {"BIG", "small", "Small"},
 		"Level": {"LOW", "HIGH"},
 	},
+	Inputs:   []string{"Grid", "Opts", "Order", "Place", "Ticket"},
 	Describe: describe,
 	Llms:     llms,
 }

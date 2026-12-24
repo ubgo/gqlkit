@@ -51,6 +51,7 @@ var settings = commands.Settings{
 	Enums: map[string][]string{
 		"State": {"ON", "OFF"},
 	},
+	Inputs:   []string{"Draft"},
 	Describe: describe,
 	Llms:     llms,
 }

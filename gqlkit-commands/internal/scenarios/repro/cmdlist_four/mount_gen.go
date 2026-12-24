@@ -35,6 +35,7 @@ var settings = commands.Settings{
 		"Level":    {"low", "LOW"},
 		"Role":     {"ADMIN", "USER"},
 	},
+	Inputs:   []string{"Creds", "Draft", "Drop", "Entry", "Mark", "Money", "NewUser", "OnConflict", "Port", "Product"},
 	Describe: describe,
 	Llms:     llms,
 }

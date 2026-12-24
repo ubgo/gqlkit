@@ -599,6 +599,8 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 | Shell completion: `__complete describe ''` offered nothing; date and time flags and `--confirm` fell back to file names (blind test 2, C15). | `internal/scenarios/library` steps C15 |
 | Blind test 8, J6: JSON on stdin that starts wrong was refused only after 512 bytes or the end, and after the rewrite only at the end. | `TestAWrongStartOfJSONIsRefusedAtOnce` (a pipe nobody closes; right starts a byte at a time) |
 | Value completion registered each flag in cobra's process-wide map at `Mount`; the map keeps the flag, whose value points into the app, so every mounted app stayed in memory (125 KB a mount, 270 KB after the rewrite) and the fuzz runs ran out of memory (G51). | `TestAMountedAppIsLetGoOf` (200 apps); the scenarios no longer reach into cobra to forget them |
+| `api graphql --var-stdin` read a program that never ends up to 4 MiB before it refused the wrong JSON of an input object. | `TestAWrongStartOfJSONIsRefusedAtOnce` |
+| A server that gives its last page again past the end, by its own count, had its items printed again up to `MaxItems`. | `TestPagesStop` (the last page again; equal pages that are honest); `internal/matrix` `TestPaging`, servers `repeats` and `equal` |
 
 ## Promises that are broken
 

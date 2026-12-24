@@ -14,12 +14,50 @@ import (
 func TestAWrongStartOfJSONIsRefusedAtOnce(t *testing.T) {
 	t.Parallel()
 	const mark = "\ufeff"
-	args := []string{"widget", "list", "--filter-json", "-"}
+	flag := []string{"widget", "list", "--filter-json", "-"}
+	variable := []string{"api", "graphql", "--query", "mutation($i: CreateWidgetInput!) { createWidget(input: $i) { id } }", "--var-stdin", "i"}
 	long := strings.Repeat(" \n", 5000)
+	for _, args := range [][]string{flag, variable} {
+		wrongStarts(t, args)
+	}
+	for name, before := range map[string]string{"nothing": "", "blanks": long, "a mark": mark, "a mark and blanks": mark + long} {
+		t.Run("JSON after "+name, func(t *testing.T) {
+			t.Parallel()
+			for args, text := range map[*[]string]string{&flag: `{}`, &variable: `{"name":"x"}`} {
+				s := &session{t: t, stdin: iotest.OneByteReader(strings.NewReader(before + text))}
+				if code := s.run(*args...); code != 0 || len(s.sent()) != 1 {
+					t.Errorf("%s: exit %d, sent %d: %s", (*args)[1], code, len(s.sent()), s.stderr.String())
+				}
+			}
+		})
+	}
+	// A text and a scalar that may be one are read to the end.
+	for _, kind := range []string{"String", "Phrase"} {
+		s := &session{t: t, stdin: strings.NewReader("yes\n")}
+		if code := s.run("api", "graphql", "--query", "mutation($p: "+kind+") { createWidget(name: $p) { id } }", "--var-stdin", "p"); code != 0 {
+			t.Errorf("%s: exit %d: %s", kind, code, s.stderr.String())
+		}
+	}
+	for text, want := range map[string]string{"": "--filter-json is not JSON: EOF", long: "--filter-json is not JSON: EOF"} {
+		s := &session{t: t, stdin: strings.NewReader(text)}
+		if code := s.run(flag...); code != 2 || s.failure().Message != want {
+			t.Errorf("empty: exit %d: %s", code, s.stderr.String())
+		}
+	}
+}
+
+// wrongStarts gives a command every wrong start on a pipe that stays open.
+func wrongStarts(t *testing.T, args []string) {
+	const mark = "\ufeff"
+	long := strings.Repeat(" \n", 5000)
+	label := "--filter-json"
+	if args[0] == "api" {
+		label = "--var-stdin"
+	}
 	for name, start := range map[string]string{
 		"one letter": "y", "a page": "<html>\n", "blanks": " \t\r\n y", "many blanks": long + "<", "a mark": mark + "y", "a mark and blanks": mark + " }", "two marks": mark + mark + "{", "two bytes": "é", "no UTF-8": "\xff",
 	} {
-		t.Run(name, func(t *testing.T) {
+		t.Run(label+" "+name, func(t *testing.T) {
 			t.Parallel()
 			in, out := io.Pipe()
 			t.Cleanup(func() { _ = out.Close() })
@@ -29,9 +67,9 @@ func TestAWrongStartOfJSONIsRefusedAtOnce(t *testing.T) {
 			go func() { ended <- s.run(args...) }()
 			select {
 			case code := <-ended:
-				want := "--filter-json is not JSON: invalid character"
+				want := label + " is not JSON: invalid character"
 				if name == "no UTF-8" {
-					want = "--filter-json is not UTF-8 text"
+					want = label + " is not UTF-8 text"
 				}
 				if got := s.failure().Message; code != 2 || len(s.sent()) > 0 || !strings.HasPrefix(got, want) {
 					t.Errorf("exit %d, sent %d: %s", code, len(s.sent()), got)
@@ -40,20 +78,5 @@ func TestAWrongStartOfJSONIsRefusedAtOnce(t *testing.T) {
 				t.Error("it still waits for the rest of stdin")
 			}
 		})
-	}
-	for name, before := range map[string]string{"nothing": "", "blanks": long, "a mark": mark, "a mark and blanks": mark + long} {
-		t.Run("JSON after "+name, func(t *testing.T) {
-			t.Parallel()
-			s := &session{t: t, stdin: iotest.OneByteReader(strings.NewReader(before + `{}`))}
-			if code := s.run(args...); code != 0 || len(s.sent()) != 1 {
-				t.Errorf("exit %d, sent %d: %s", code, len(s.sent()), s.stderr.String())
-			}
-		})
-	}
-	for text, want := range map[string]string{"": "--filter-json is not JSON: EOF", long: "--filter-json is not JSON: EOF"} {
-		s := &session{t: t, stdin: strings.NewReader(text)}
-		if code := s.run(args...); code != 2 || s.failure().Message != want {
-			t.Errorf("empty: exit %d: %s", code, s.stderr.String())
-		}
 	}
 }

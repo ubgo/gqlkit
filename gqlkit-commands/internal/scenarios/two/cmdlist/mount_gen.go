@@ -29,6 +29,7 @@ var settings = commands.Settings{
 	Enums: map[string][]string{
 		"Mode": {"FAST", "SLOW"},
 	},
+	Inputs:   []string{"Filter", "Range"},
 	Describe: describe,
 	Llms:     llms,
 }

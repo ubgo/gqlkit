@@ -32,6 +32,7 @@ var settings = commands.Settings{
 		"Color":      {"RED", "GREEN", "BLUE"},
 		"WidgetSort": {"NAME", "NEWEST"},
 	},
+	Inputs:   []string{"SizeInput", "WidgetInput"},
 	Describe: describe,
 	Llms:     llms,
 }

@@ -135,9 +135,9 @@ func (g *generator) nearChoices(a *commandspec.Arg, t *ast.Type) (near []string)
 	return near
 }
 
-// enumValues writes the values of the enums a variable may have, by which api
-// graphql reads one.
-func (p *plan) enumValues(f *goFile) {
+// variableTypes writes the values of the enums a variable may have and the names
+// of the input objects, by which api graphql reads one.
+func (p *plan) variableTypes(f *goFile) {
 	taken := map[string]bool{}
 	for _, d := range p.g.schema.Types {
 		for _, x := range d.Fields {
@@ -147,13 +147,19 @@ func (p *plan) enumValues(f *goFile) {
 			}
 		}
 	}
-	var lines []string
+	var lines, inputs []string
 	for _, name := range sortedKeys(taken) {
+		if d := p.g.schema.Types[name]; d != nil && d.Kind == ast.InputObject && taken[name] {
+			inputs = append(inputs, name)
+		}
 		if values := enumValues(p.g.schema.Types[name]); taken[name] && len(values) > 0 && !p.g.schema.Types[name].BuiltIn {
 			lines = append(lines, fmt.Sprintf("%q: {%s},", name, quotedList(values)))
 		}
 	}
 	if len(lines) > 0 {
 		f.p("Enums: map[string][]string{\n%s\n},", strings.Join(lines, "\n"))
+	}
+	if len(inputs) > 0 {
+		f.p("Inputs: []string{%s},", quotedList(inputs))
 	}
 }

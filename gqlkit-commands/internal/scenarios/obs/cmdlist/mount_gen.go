@@ -64,6 +64,7 @@ var settings = commands.Settings{
 		"Band":       {"RADIO", "INFRARED", "VISIBLE", "XRAY"},
 		"NightState": {"PLANNED", "OPEN", "CLOSED"},
 	},
+	Inputs:   []string{"BudgetInput", "Coords", "LoginInput", "NightFilter", "ProposalInput", "TargetInput", "TeamInput"},
 	Describe: describe,
 	Llms:     llms,
 }
