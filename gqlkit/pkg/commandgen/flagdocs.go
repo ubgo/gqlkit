@@ -39,26 +39,8 @@ func (g *generator) flagDoc(c *commandspec.Command, a *commandspec.Arg) string {
 		}
 		marks = append(marks, repeat)
 	}
-	without, differs := g.twoDefaults(c, a)
-	switch {
-	case a.Fill != nil:
-		marks = append(marks, "from the app when left out")
-	case differs:
-		mark := "default " + docValue(without)
-		if a.Default != nil {
-			mark += ", or " + docValue(a.Default)
-		} else {
-			mark += ", or none"
-		}
-		marks = append(marks, mark+" once another field of "+parentOf(a)+" is given")
-	case a.Kind == commandspec.ArgObject && a.Default != nil && g.hasFieldFlags(c, a):
-		marks = append(marks, "default "+docValue(a.Default)+", which any field flag replaces")
-	case a.Default != nil:
-		def := a.Default
-		if on, isBool := def.(bool); isBool && a.Invert != nil {
-			def = !on // what the switch is, not what it sends
-		}
-		marks = append(marks, "default "+docValue(def))
+	if def := g.defaultDoc(c, a); def != "" {
+		marks = append(marks, def)
 	}
 	doc := commandspec.LineText(a.Doc)
 	if doc != "" && takes != "" && !commandspec.EndsSentence(doc) {
@@ -174,6 +156,30 @@ func (g *generator) objectList(c *commandspec.Command, a *commandspec.Arg) bool 
 func (g *generator) neededBeside(a *commandspec.Arg) bool {
 	return a.Field != "" && !a.Required && a.Kind != commandspec.ArgObject &&
 		strings.HasSuffix(a.Type, "!") && a.Default == nil && g.givenBy(a) == ""
+}
+
+// defaultDoc says what an argument is when nobody gives it.
+func (g *generator) defaultDoc(c *commandspec.Command, a *commandspec.Arg) string {
+	without, differs := g.twoDefaults(c, a)
+	switch {
+	case a.Fill != nil:
+		return "from the app when left out"
+	case differs:
+		own := "none"
+		if a.Default != nil {
+			own = docValue(a.Default)
+		}
+		return "default " + docValue(without) + ", or " + own + " once another field of " + parentOf(a) + " is given"
+	case a.Default == nil:
+		return ""
+	case a.Kind == commandspec.ArgObject && g.hasFieldFlags(c, a):
+		return "default " + docValue(a.Default) + ", which any field flag replaces"
+	}
+	def := a.Default
+	if on, isBool := def.(bool); isBool && a.Invert != nil {
+		def = !on // what the switch is, not what it sends
+	}
+	return "default " + docValue(def)
 }
 
 // hasFieldFlags is whether a flag gives a field of an object.

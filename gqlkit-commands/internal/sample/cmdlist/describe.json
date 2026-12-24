@@ -1675,7 +1675,7 @@
       "color": "Color = RED",
       "style": "StyleInput",
       "signingKey": "String",
-      "metadata": "JSON",
+      "metadata": "JSON (any JSON)",
       "parts": "[PartInput!]",
       "source": "String"
     },
@@ -1704,7 +1704,7 @@
       "teamId": "ID",
       "color": "Color",
       "tags": "[String!]",
-      "createdAfter": "Time"
+      "createdAfter": "Time (time)"
     }
   },
   "enums": {

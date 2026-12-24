@@ -19,7 +19,9 @@ type Mutation {
 }
 input Dose { drug: String! mg: Float! note: String }
 input Box { size: Int! lid: Lid }
-input Lid { color: String! }
+input Lid { color: String! zip: Zip loose: [Loose!] }
+scalar Zip
+scalar Loose
 `
 
 // texts is a hook over textsSDL.
@@ -39,7 +41,7 @@ func TestWhatTextsSay(t *testing.T) {
 	if err := os.WriteFile(schema, []byte(textsSDL), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	res, err := Build(Config{Schema: []string{schema}, Package: "list", Naming: Naming{Command: func(op *Operation) string { return op.Name }}}, Hook(texts))
+	res, err := Build(Config{Schema: []string{schema}, Package: "list", Scalars: map[string]string{"Zip": commandspec.ArgString}, Naming: Naming{Command: func(op *Operation) string { return op.Name }}}, Hook(texts))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,6 +60,7 @@ func TestWhatTextsSay(t *testing.T) {
 		"a list of lists of an enum":   {all.String(), "the whole list as JSON, @file or - for stdin; each value one of MERGE|REPLACE", nil},
 		"of numbers":                   {all.String(), "each value int", nil},
 		"as described":                 {describe, `"items": { "type": "Mode", "kind": "enum", "choices": [ "MERGE", "REPLACE" ] }`, nil},
+		"scalars of the schema":        {describe, `"zip": "Zip (string)", "loose": "[Loose!] (any JSON)"`, nil},
 		"its help":                     {all.String(), "sends the opposite of dryRun (default false)", []string{"dryRun (default true)"}},
 		"the fields of an item":        {all.String(), "a Dose or a list of them (must hold drug, mg): JSON", nil},
 		"of an object below the flags": {all.String(), "the whole Lid (must hold color): JSON", []string{"the whole Box (must hold"}},

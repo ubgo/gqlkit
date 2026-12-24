@@ -90,7 +90,7 @@ func (p *plan) aboutTypes(d *about) {
 	for _, in := range p.objects {
 		var f fields
 		for _, x := range in.Fields {
-			text := x.Type.String()
+			text := x.Type.String() + g.scalarWords(x.Type.Name())
 			if x.DefaultValue != nil {
 				text += " = " + x.DefaultValue.String()
 			}
@@ -344,4 +344,17 @@ func (p *plan) aboutAdded(c *commandspec.Command, d *aboutCommand) {
 		}
 		d.Flags = append(d.Flags, about)
 	}
+}
+
+// scalarWords says what a scalar of the schema's own takes, whose name says
+// nothing: " (time)". It is empty for any other type.
+func (g *generator) scalarWords(name string) string {
+	d := g.schema.Types[name]
+	switch {
+	case d == nil || d.Kind != ast.Scalar || d.BuiltIn:
+		return ""
+	case g.anyScalar(name), g.kindOf(name) == commandspec.ArgJSON:
+		return " (any JSON)"
+	}
+	return " (" + g.kindOf(name) + ")"
 }
