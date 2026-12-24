@@ -147,7 +147,10 @@ func (a *App) Run(cmd *cobra.Command, run func(c *Ctx, words []string) error) {
 		if err := c.flags.check(a); err != nil {
 			return err
 		}
-		return run(c, words)
+		if err := run(c, words); !nilPointer(err) {
+			return err
+		}
+		return nil
 	}
 }
 
@@ -169,7 +172,7 @@ func (a *App) Execute(args []string) int {
 func (a *App) execute() (err error) {
 	defer func() {
 		if p := recover(); p != nil {
-			err = internal("the program failed: %v", p)
+			err = panicked(p)
 		}
 	}()
 	cmd, err := a.root.ExecuteContextC(a.run.ctx)

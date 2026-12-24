@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"reflect"
 	"regexp"
+	"runtime"
 	"strings"
 	"syscall"
 
@@ -81,6 +83,22 @@ func internal(format string, args ...any) error {
 	return &Error{Code: CodeInternal, Message: fmt.Sprintf(format, args...), Exit: ExitAPIError}
 }
 
+// panicked is a bug in the app's Go. What it panicked with is shown only where
+// Go made it: a text of the app's may hold a secret.
+func panicked(p any) error {
+	if fault, ok := p.(runtime.Error); ok {
+		return internal("the program failed: %v", fault)
+	}
+	return internal("the program failed: its Go code panicked, with a value that is not shown since it may hold a secret")
+}
+
+// nilPointer is whether err is a nil pointer of some error type, which an app
+// that returns its own type makes of "no error".
+func nilPointer(err error) bool {
+	v := reflect.ValueOf(err)
+	return v.Kind() == reflect.Pointer && v.IsNil()
+}
+
 // finish is the one way out of a run: it gives the exit code of err and writes
 // its line. Nothing else in this package writes an error.
 func (r *run) finish(err error) int {
@@ -98,13 +116,20 @@ func (r *run) finish(err error) int {
 	if e == nil {
 		return ExitOK
 	}
+	if holes := r.holes.Load(); holes != nil && e.Code == CodeOutputFailed {
+		whole := *e
+		whole.Message += "; and the answer was not whole: " + holes.Message
+		e = &whole
+	}
 	var quiet silent
 	if errors.As(err, &quiet) && r.ctx.Err() == nil {
 		return exitCode(int(quiet))
 	}
 	line := *e
-	line.Exit = exitCode(e.Exit)
 	line.Message = r.secrets.hide(cmpText(e.Message, "an error without a message"))
+	if line.Exit = exitCode(e.Exit); line.Exit != e.Exit && e.Exit != ExitOK {
+		line.Message += fmt.Sprintf(" (exit code %d is none a program can have)", e.Exit)
+	}
 	if !e.own {
 		line.Message += r.changeNote()
 	}

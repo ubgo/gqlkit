@@ -126,7 +126,7 @@ func (c *Ctx) writeOptions() output.Options {
 	tty := c.app.terminal().Out
 	o := output.Options{
 		Context: c.run.ctx, Pretty: tty && !c.flags.json.on(), NoHeaders: c.flags.noHeaders.on(), Terminal: tty,
-		PlainColumns: c.flags.reshapes() != "", Mask: c.app.set.Mask, Now: c.Now(), Note: c.run.note, Holes: c.run.holes.Load(),
+		PlainColumns: c.flags.reshapes() != "", Mask: c.app.set.Mask, Now: c.Now(), Note: c.run.note, Holes: c.run.holes.Load() != nil,
 	}
 	return o
 }

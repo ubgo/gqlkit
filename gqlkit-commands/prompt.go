@@ -100,7 +100,16 @@ func (r *run) await(read func() (string, error)) (string, error) {
 		err  error
 	}
 	done := make(chan result, 1)
-	go func() { text, err := read(); done <- result{text, err} }()
+	go func() {
+		var got result
+		defer func() { done <- got }()
+		defer func() {
+			if p := recover(); p != nil {
+				got.err = panicked(p) // a reader of the app's
+			}
+		}()
+		got.text, got.err = read()
+	}()
 	select {
 	case got := <-done:
 		return got.text, got.err

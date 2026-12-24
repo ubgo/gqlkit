@@ -106,7 +106,7 @@ func (a *App) nameOn(cmd *cobra.Command, key string) (name, short string) {
 
 var ownDocs = map[string]string{
 	FlagOutput:      "output format: ",
-	FlagJSON:        "compact JSON (-o json on one line)",
+	FlagJSON:        "compact JSON",
 	FlagJQ:          "jq expression over the answer",
 	FlagSelect:      "GraphQL selection that replaces the default",
 	FlagShowSecrets: "print secret fields unmasked",
@@ -127,7 +127,16 @@ func (a *App) add(cmd *cobra.Command, f *ownFlag, key, more string) {
 	default:
 		f.toggle = true
 	}
-	addOwn(cmd, f, name, short, ownDocs[key]+more)
+	doc := ownDocs[key]
+	if key == FlagJSON {
+		switch long, letter := a.nameOn(cmd, FlagOutput); {
+		case letter != "":
+			doc += " (-" + letter + " json on one line)"
+		case long != "":
+			doc += " (--" + long + " json on one line)"
+		}
+	}
+	addOwn(cmd, f, name, short, doc+more)
 }
 
 func addOwn(cmd *cobra.Command, f *ownFlag, name, short, doc string) {

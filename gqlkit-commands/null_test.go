@@ -138,6 +138,23 @@ func TestNullForNeededJSON(t *testing.T) {
 	}
 }
 
+// --select has no type to check, but a list that must be there must be there.
+func TestNullUnderSelect(t *testing.T) {
+	t.Parallel()
+	for null, want := range map[bool]int{false: commands.ExitAPIError, true: 0} {
+		op := &commands.Operation[noVars, []int]{Command: "x", Field: "x", Kind: commands.KindQuery, Document: "{ x { a } }", Selection: "a", NullAnswer: null}
+		build := func(app *commands.App) *cobra.Command {
+			cmd := &cobra.Command{Use: "x", Args: commands.Words(0)}
+			out := app.Output(cmd, commands.OutputSpec{Select: true, Formats: []commands.Format{commands.JSON}})
+			app.Run(cmd, func(c *commands.Ctx, _ []string) error { return commands.Run(c, out, op, noVars{}) })
+			return cmd
+		}
+		if code, _, errs, _ := oneCommand(t, build, "x --select b", `{"x":null}`); code != want {
+			t.Errorf("may be null %v: exit %d, want %d: %s", null, code, want, errs)
+		}
+	}
+}
+
 // A row the server could not give is null beside an error. The pairs of the
 // others print, and the error says what is missing.
 func TestPairsOfAPartialAnswer(t *testing.T) {

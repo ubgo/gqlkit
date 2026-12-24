@@ -54,7 +54,16 @@ func (o *stdout) one(p []byte) (int, error) {
 		err error
 	}
 	written := make(chan result, 1)
-	go func() { n, err := o.w.Write(p); written <- result{n, err} }()
+	go func() {
+		var got result
+		defer func() { written <- got }()
+		defer func() {
+			if p := recover(); p != nil {
+				got.err = panicked(p) // a writer of the app's
+			}
+		}()
+		got.n, got.err = o.w.Write(p)
+	}()
 	var r result
 	select {
 	case r = <-written:

@@ -73,7 +73,7 @@ func (c *Ctx) answerOf(op *operation, resp *Response, fields []SecretField) (*an
 	}
 	c.run.secrets.keepSecrets(v, fields)
 	if partial != nil {
-		c.run.holes.Store(true)
+		c.run.holes.Store(partial)
 	}
 	return &answer{v: v, secrets: fields, partial: partial, mayBeNull: op.NullAnswer}, nil
 }
