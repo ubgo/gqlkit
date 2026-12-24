@@ -1,0 +1,42 @@
+enum Color { GRAY GREEN ORANGE }
+
+type Project {
+  id: ID!
+  slug: String!
+  name: String!
+  archived: Boolean!
+}
+
+type Environment {
+  id: ID!
+  name: String!
+  color: Color!
+}
+
+input ProjectInput {
+  slug: String!
+  name: String
+  color: Color = GRAY
+}
+
+extend type Query {
+  "Your projects."
+  projects: [Project!]!
+  "A project by its slug."
+  projectBySlug(slug: String!): Project
+  "The environments of a project."
+  environments(projectId: ID!): [Environment!]!
+}
+
+extend type Mutation {
+  "Create a project."
+  createProject(input: ProjectInput!): Project!
+  "Archive a project, or bring it back."
+  archiveProject(projectId: ID!, archived: Boolean = true): Project!
+  "Delete an environment and all it holds."
+  deleteEnvironment(projectId: ID!, environmentId: ID!): Boolean!
+}
+
+extend type Project {
+  environments: [Environment!]!
+}

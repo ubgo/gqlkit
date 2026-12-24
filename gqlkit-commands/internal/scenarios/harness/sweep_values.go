@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -308,13 +309,16 @@ func (w *sweeper) required(object string, have []typed) []typed {
 		}
 		w.marks++
 		t, _ := w.typeOf(p.Arg)
-		kind := "string"
+		kind, file := "string", ""
 		for _, f := range w.c.Flags {
 			if f.Arg == p.Arg && p.Arg != "" {
-				kind = f.Kind
+				if kind = f.Kind; f.File {
+					file = w.flag(f).words[1] // the word names a file, too
+				}
 			}
 		}
 		text, _ := w.value(t, kind, p.Arg)
+		text = cmp.Or(file, text)
 		if t != nil && w.s.Schema.Types[t.Name()].Kind == ast.Enum {
 			text = w.s.Schema.Types[t.Name()].EnumValues[0].Name
 		}

@@ -1,0 +1,31 @@
+enum ImportMode { MERGE REPLACE }
+
+type Variable {
+  key: String!
+  value: String!
+  "Whether the value is hidden."
+  secret: Boolean!
+}
+
+type ImportResult {
+  added: Int!
+  removed: Int!
+}
+
+extend type Query {
+  "The variables of an environment."
+  variables(projectId: ID!, environmentId: ID!, prefix: String): [Variable!]!
+  "One variable."
+  variable(projectId: ID!, environmentId: ID!, key: String!): Variable
+  "Every variable, for a program to read."
+  exportVariables(projectId: ID!, environmentId: ID!): [Variable!]!
+}
+
+extend type Mutation {
+  "Set a variable."
+  setVariable(projectId: ID!, environmentId: ID!, key: String!, value: String!, secret: Boolean = true): Variable!
+  "Remove variables."
+  unsetVariables(projectId: ID!, environmentId: ID!, keys: [String!]!): Int!
+  "Import a file of variables."
+  importVariables(projectId: ID!, environmentId: ID!, text: String!, mode: ImportMode = MERGE, quiet: Boolean = false): ImportResult!
+}

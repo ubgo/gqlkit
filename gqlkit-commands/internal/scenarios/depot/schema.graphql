@@ -1,0 +1,335 @@
+scalar DateTime
+scalar Json
+
+enum Color { RED GREEN BLUE }
+enum OrderStatus { OPEN CLOSED CANCELLED }
+enum ShipmentStatus { WAITING MOVING ARRIVED }
+enum Level { INFO WARNING URGENT }
+enum Role { VIEWER PACKER MANAGER }
+enum SortBy { NEWEST OLDEST NAME }
+enum CountState { DONE RUNNING FAILED }
+
+"Which part of a list."
+input ListInput {
+  "how many rows"
+  limit: Int
+  "rows to skip"
+  offset: Int
+  "the order of the rows"
+  sort: SortBy
+}
+
+type PageInfo { total: Int! }
+
+type OrderLine { sku: String! quantity: Int! }
+input OrderLineInput { sku: String! quantity: Int! = 1 }
+
+input WidgetFilter { color: Color binId: ID lowStock: Boolean = false }
+input AlertFilter { level: Level seen: Boolean }
+
+type Workspace { id: ID! name: String! }
+type StockRow { bin: String! widgets: Int! grams: Int! }
+type StockSummary { at: DateTime! total: Int! byBin: [StockRow!]! byColor: Json! }
+type Count { id: ID! state: CountState! done: Int! }
+type CountResult { counted: Int! missing: [String!]! }
+
+type Widget {
+  id: ID!
+  sku: String!
+  name: String!
+  color: Color!
+  grams: Int!
+  tags: [String!]!
+  bin: Bin
+  updatedAt: DateTime!
+}
+type WidgetPage { rows: [Widget!]! page: PageInfo! }
+input WidgetInput {
+  workspaceId: ID!
+  "its sku"
+  sku: String!
+  "its name"
+  name: String!
+  "its color"
+  color: Color = RED
+  "its grams"
+  grams: Int!
+  "its tags"
+  tags: [String!]
+}
+
+type Bin {
+  id: ID!
+  code: String!
+  full: Boolean!
+  shelf: Shelf
+}
+type BinPage { rows: [Bin!]! page: PageInfo! }
+input BinInput {
+  workspaceId: ID!
+  "its code"
+  code: String!
+  "its shelf"
+  shelfId: ID
+}
+
+type Shelf {
+  id: ID!
+  code: String!
+  rows: Int!
+}
+type ShelfPage { rows: [Shelf!]! page: PageInfo! }
+input ShelfInput {
+  workspaceId: ID!
+  "its code"
+  code: String!
+  "its rows"
+  rows: Int! = 4
+}
+
+type Supplier {
+  id: ID!
+  name: String!
+  country: String!
+  email: String
+}
+type SupplierPage { rows: [Supplier!]! page: PageInfo! }
+input SupplierInput {
+  workspaceId: ID!
+  "its name"
+  name: String!
+  "its country"
+  country: String!
+  "its email"
+  email: String
+}
+
+type Order {
+  id: ID!
+  number: Int!
+  status: OrderStatus!
+  supplier: Supplier!
+  cents: Int!
+  lines: [OrderLine!]!
+  placedAt: DateTime!
+}
+type OrderPage { rows: [Order!]! page: PageInfo! }
+input OrderInput {
+  workspaceId: ID!
+  "its supplier"
+  supplierId: ID!
+  "its lines"
+  lines: [OrderLineInput!]!
+}
+
+type Shipment {
+  id: ID!
+  order: Order!
+  carrier: Carrier
+  status: ShipmentStatus!
+  dueAt: DateTime!
+}
+type ShipmentPage { rows: [Shipment!]! page: PageInfo! }
+input ShipmentInput {
+  workspaceId: ID!
+  "its order"
+  orderId: ID!
+  "its carrier"
+  carrierId: ID
+  "its dueAt"
+  dueAt: DateTime
+}
+
+type Return {
+  id: ID!
+  reason: String!
+  approved: Boolean!
+  widget: Widget!
+}
+type ReturnPage { rows: [Return!]! page: PageInfo! }
+input ReturnInput {
+  workspaceId: ID!
+  "its widget"
+  widgetId: ID!
+  "its reason"
+  reason: String!
+}
+
+type Carrier {
+  id: ID!
+  name: String!
+  phone: String
+}
+type CarrierPage { rows: [Carrier!]! page: PageInfo! }
+input CarrierInput {
+  workspaceId: ID!
+  "its name"
+  name: String!
+  "its phone"
+  phone: String
+}
+
+type Label {
+  id: ID!
+  text: String!
+  copies: Int!
+}
+type LabelPage { rows: [Label!]! page: PageInfo! }
+input LabelInput {
+  workspaceId: ID!
+  "its text"
+  text: String!
+  "its copies"
+  copies: Int = 1
+}
+
+type Alert {
+  id: ID!
+  level: Level!
+  text: String!
+  seen: Boolean!
+  at: DateTime!
+}
+type AlertPage { rows: [Alert!]! page: PageInfo! }
+
+type Operator {
+  id: ID!
+  name: String!
+  email: String!
+  role: Role!
+}
+type OperatorPage { rows: [Operator!]! page: PageInfo! }
+
+type Movement {
+  id: ID!
+  widget: Widget!
+  from: Bin
+  to: Bin
+  quantity: Int!
+  at: DateTime!
+}
+type MovementPage { rows: [Movement!]! page: PageInfo! }
+
+type Query {
+  "Who the key belongs to."
+  me: Operator
+  "The workspaces of your key."
+  workspaces: [Workspace!]!
+  "What is in stock."
+  stockSummary(workspaceId: ID!): StockSummary!
+  "Where a shipment is."
+  trackShipment(workspaceId: ID!, id: ID!): [String!]!
+  "How far a count is."
+  countStatus(id: ID!): Count!
+  "What a count found."
+  countResult(id: ID!): CountResult!
+  "The widgets of the depot."
+  widgets(workspaceId: ID!, list: ListInput, filter: WidgetFilter): WidgetPage!
+  "One widget."
+  widget(workspaceId: ID!, id: ID!): Widget
+  "The bins of the depot."
+  bins(workspaceId: ID!, list: ListInput): BinPage!
+  "One bin."
+  bin(workspaceId: ID!, id: ID!): Bin
+  "The shelves of the depot."
+  shelves(workspaceId: ID!, list: ListInput): ShelfPage!
+  "One shelf."
+  shelf(workspaceId: ID!, id: ID!): Shelf
+  "The suppliers of the depot."
+  suppliers(workspaceId: ID!, list: ListInput): SupplierPage!
+  "One supplier."
+  supplier(workspaceId: ID!, id: ID!): Supplier
+  "The orders of the depot."
+  orders(workspaceId: ID!, list: ListInput): OrderPage!
+  "One order."
+  order(workspaceId: ID!, id: ID!): Order
+  "The shipments of the depot."
+  shipments(workspaceId: ID!, list: ListInput): ShipmentPage!
+  "One shipment."
+  shipment(workspaceId: ID!, id: ID!): Shipment
+  "The returns of the depot."
+  returns(workspaceId: ID!, list: ListInput): ReturnPage!
+  "One return."
+  return(workspaceId: ID!, id: ID!): Return
+  "The carriers of the depot."
+  carriers(workspaceId: ID!, list: ListInput): CarrierPage!
+  "One carrier."
+  carrier(workspaceId: ID!, id: ID!): Carrier
+  "The labels of the depot."
+  labels(workspaceId: ID!, list: ListInput): LabelPage!
+  "One label."
+  label(workspaceId: ID!, id: ID!): Label
+  "The alerts of the depot."
+  alerts(workspaceId: ID!, list: ListInput, filter: AlertFilter): AlertPage!
+  "One alert."
+  alert(workspaceId: ID!, id: ID!): Alert
+  "The operators of the depot."
+  operators(workspaceId: ID!, list: ListInput): OperatorPage!
+  "One operator."
+  operator(workspaceId: ID!, id: ID!): Operator
+  "The movements of the depot."
+  movements(workspaceId: ID!, list: ListInput): MovementPage!
+  "One movement."
+  movement(workspaceId: ID!, id: ID!): Movement
+}
+
+type Mutation {
+  "Add a widget."
+  createWidget(input: WidgetInput!): Widget!
+  "Delete a widget."
+  deleteWidget(workspaceId: ID!, id: ID!): Boolean!
+  "Add a bin."
+  createBin(input: BinInput!): Bin!
+  "Delete a bin."
+  deleteBin(workspaceId: ID!, id: ID!): Boolean!
+  "Add a shelf."
+  createShelf(input: ShelfInput!): Shelf!
+  "Delete a shelf."
+  deleteShelf(workspaceId: ID!, id: ID!): Boolean!
+  "Add a supplier."
+  createSupplier(input: SupplierInput!): Supplier!
+  "Delete a supplier."
+  deleteSupplier(workspaceId: ID!, id: ID!): Boolean!
+  "Add a order."
+  createOrder(input: OrderInput!): Order!
+  "Add a shipment."
+  createShipment(input: ShipmentInput!): Shipment!
+  "Add a return."
+  createReturn(input: ReturnInput!): Return!
+  "Add a carrier."
+  createCarrier(input: CarrierInput!): Carrier!
+  "Delete a carrier."
+  deleteCarrier(workspaceId: ID!, id: ID!): Boolean!
+  "Add a label."
+  createLabel(input: LabelInput!): Label!
+  "Delete a label."
+  deleteLabel(workspaceId: ID!, id: ID!): Boolean!
+  "Put widgets into another bin."
+  moveWidget(workspaceId: ID!, id: ID!, toBinId: ID!, quantity: Int = 1): Movement!
+  "Change the tags of a widget."
+  tagWidget(workspaceId: ID!, id: ID!, tags: [String!]!): Widget!
+  "Close an order."
+  closeOrder(workspaceId: ID!, id: ID!): Order!
+  "Cancel an order."
+  cancelOrder(workspaceId: ID!, id: ID!, reason: String): Order!
+  "Book a shipment in."
+  receiveShipment(workspaceId: ID!, id: ID!, at: DateTime): Shipment!
+  "Give a shipment to a carrier."
+  assignCarrier(workspaceId: ID!, id: ID!, carrierId: ID!): Shipment!
+  "Approve a return."
+  approveReturn(workspaceId: ID!, id: ID!, approved: Boolean = true): Return!
+  "Print a label."
+  printLabel(workspaceId: ID!, id: ID!, copies: Int = 1): Label!
+  "Mark alerts as seen."
+  ackAlerts(workspaceId: ID!, ids: [ID!]!): Int!
+  "Invite an operator."
+  inviteOperator(workspaceId: ID!, email: String!, role: Role = VIEWER): Operator!
+  "Change what an operator may do."
+  setOperatorRole(workspaceId: ID!, id: ID!, role: Role!): Operator!
+  "Remove an operator."
+  removeOperator(workspaceId: ID!, id: ID!): Boolean!
+  "Empty the bins nobody uses."
+  tidyBins(workspaceId: ID!, olderThanDays: Int = 30): Int!
+  "Start to count the stock."
+  startCount(workspaceId: ID!, binId: ID): Count!
+}

@@ -66,10 +66,31 @@ func (sc *Scenario) play(t *testing.T) {
 		p.probe(x, tmp)
 	}
 	p.steps(tmp)
+	if sc.Complete {
+		for _, name := range sc.untold(res.Model.Commands) {
+			t.Errorf("no step says what `%s %s` must do", sc.App, name)
+		}
+	}
 	compare(t, sc.Name+".golden", p.tx.String())
 	if !sc.swept {
 		t.Run("sweep", func(t *testing.T) { sc.sweep(t, res) })
 	}
+}
+
+// untold are the commands no line with an expectation runs.
+func (sc *Scenario) untold(all []*commandspec.Command) []string {
+	var out []string
+	for _, c := range all {
+		runs := func(line string, expects int) bool { return expects > 0 && strings.HasPrefix(line+" ", c.Name+" ") }
+		if !slices.ContainsFunc(sc.Steps, func(st Step) bool {
+			return runs(st.line, len(st.expects)) || slices.ContainsFunc(st.over, func(v Step) bool {
+				return runs(strings.TrimSpace(st.line+" "+v.line), len(st.expects)+len(v.expects))
+			})
+		}) {
+			out = append(out, c.Name)
+		}
+	}
+	return out
 }
 
 // sweep types every flag of the scenario's list (Sweep).

@@ -1,0 +1,3553 @@
+{
+  "app": "depot",
+  "summary": "Widgets, orders and shipments of a depot",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "json",
+      "flag": "json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "key": "jq",
+      "flag": "jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
+      "doc": "answer yes to confirmations",
+      "everywhere": true
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "no-headers",
+      "flag": "no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "alert",
+      "summary": "Commands for alert",
+      "runs": "alert list"
+    },
+    {
+      "name": "bin",
+      "summary": "Commands for bin",
+      "runs": "bin list"
+    },
+    {
+      "name": "carrier",
+      "summary": "Commands for carrier",
+      "runs": "carrier list"
+    },
+    {
+      "name": "label",
+      "summary": "Commands for label",
+      "runs": "label list"
+    },
+    {
+      "name": "movement",
+      "summary": "Commands for movement",
+      "runs": "movement list"
+    },
+    {
+      "name": "operator",
+      "summary": "Commands for operator",
+      "runs": "operator list"
+    },
+    {
+      "name": "order",
+      "summary": "Commands for order",
+      "runs": "order list"
+    },
+    {
+      "name": "return",
+      "summary": "Commands for return",
+      "runs": "return list"
+    },
+    {
+      "name": "shelf",
+      "summary": "Commands for shelf",
+      "runs": "shelf list"
+    },
+    {
+      "name": "shipment",
+      "summary": "Commands for shipment",
+      "runs": "shipment list"
+    },
+    {
+      "name": "stock",
+      "summary": "Commands for stock"
+    },
+    {
+      "name": "supplier",
+      "aliases": [
+        "sup"
+      ],
+      "summary": "Commands for supplier",
+      "runs": "supplier list"
+    },
+    {
+      "name": "widget",
+      "aliases": [
+        "w"
+      ],
+      "summary": "Commands for widget",
+      "runs": "widget list"
+    },
+    {
+      "name": "workspace",
+      "summary": "Commands for workspace",
+      "runs": "workspace list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "alert ack",
+      "kind": "mutation",
+      "operation": "ackAlerts",
+      "summary": "Mark alerts as seen.",
+      "positional": [
+        {
+          "word": "IDS",
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "kind": "string",
+          "doc": "(required: the words IDS or this flag, repeated)",
+          "repeat": true
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "alert get",
+      "kind": "query",
+      "operation": "alert",
+      "summary": "One alert.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "LEVEL",
+          "TEXT",
+          "SEEN",
+          "AT"
+        ]
+      },
+      "returns": "Alert"
+    },
+    {
+      "name": "alert list",
+      "kind": "query",
+      "operation": "alerts",
+      "summary": "The alerts of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        },
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "AlertFilter",
+          "kind": "object",
+          "doc": "the whole AlertFilter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "level",
+          "arg": "filter.level",
+          "type": "Level",
+          "kind": "enum",
+          "doc": "one of INFO|WARNING|URGENT",
+          "choices": [
+            "INFO",
+            "WARNING",
+            "URGENT"
+          ]
+        },
+        {
+          "flag": "seen",
+          "arg": "filter.seen",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": ""
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "LEVEL",
+          "TEXT",
+          "SEEN",
+          "AT"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "AlertPage!"
+    },
+    {
+      "name": "bin create",
+      "kind": "mutation",
+      "operation": "createBin",
+      "summary": "Add a bin.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "BinInput!",
+          "kind": "object",
+          "doc": "the whole BinInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "code",
+          "arg": "input.code",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) its code",
+          "required": true
+        },
+        {
+          "flag": "shelf-id",
+          "arg": "input.shelfId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "its shelf"
+        }
+      ],
+      "filled": [
+        "input.workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "CODE",
+          "FULL"
+        ]
+      },
+      "returns": "Bin!"
+    },
+    {
+      "name": "bin delete",
+      "kind": "mutation",
+      "operation": "deleteBin",
+      "summary": "Delete a bin.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete bin {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "bin get",
+      "kind": "query",
+      "operation": "bin",
+      "summary": "One bin.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "CODE",
+          "FULL"
+        ]
+      },
+      "returns": "Bin"
+    },
+    {
+      "name": "bin list",
+      "kind": "query",
+      "operation": "bins",
+      "summary": "The bins of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "CODE",
+          "FULL"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "BinPage!"
+    },
+    {
+      "name": "bin tidy",
+      "kind": "mutation",
+      "operation": "tidyBins",
+      "summary": "Empty the bins nobody uses.",
+      "flags": [
+        {
+          "flag": "older-than-days",
+          "arg": "olderThanDays",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 30)",
+          "default": 30
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Empty every bin older than {olderThanDays} days?",
+        "asks": "sometimes"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "carrier create",
+      "kind": "mutation",
+      "operation": "createCarrier",
+      "summary": "Add a carrier.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "CarrierInput!",
+          "kind": "object",
+          "doc": "the whole CarrierInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "name",
+          "arg": "input.name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) its name",
+          "required": true
+        },
+        {
+          "flag": "phone",
+          "arg": "input.phone",
+          "type": "String",
+          "kind": "string",
+          "doc": "its phone"
+        }
+      ],
+      "filled": [
+        "input.workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "PHONE"
+        ]
+      },
+      "returns": "Carrier!"
+    },
+    {
+      "name": "carrier delete",
+      "kind": "mutation",
+      "operation": "deleteCarrier",
+      "summary": "Delete a carrier.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete carrier {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "carrier get",
+      "kind": "query",
+      "operation": "carrier",
+      "summary": "One carrier.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "PHONE"
+        ]
+      },
+      "returns": "Carrier"
+    },
+    {
+      "name": "carrier list",
+      "kind": "query",
+      "operation": "carriers",
+      "summary": "The carriers of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PHONE"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "CarrierPage!"
+    },
+    {
+      "name": "label create",
+      "kind": "mutation",
+      "operation": "createLabel",
+      "summary": "Add a label.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "LabelInput!",
+          "kind": "object",
+          "doc": "the whole LabelInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "text",
+          "arg": "input.text",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) its text",
+          "required": true
+        },
+        {
+          "flag": "copies",
+          "arg": "input.copies",
+          "type": "Int",
+          "kind": "int",
+          "doc": "its copies (default 2)",
+          "default": 2
+        }
+      ],
+      "filled": [
+        "input.workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "TEXT",
+          "COPIES"
+        ]
+      },
+      "returns": "Label!"
+    },
+    {
+      "name": "label delete",
+      "kind": "mutation",
+      "operation": "deleteLabel",
+      "summary": "Delete a label.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete label {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "label get",
+      "kind": "query",
+      "operation": "label",
+      "summary": "One label.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "TEXT",
+          "COPIES"
+        ]
+      },
+      "returns": "Label"
+    },
+    {
+      "name": "label list",
+      "kind": "query",
+      "operation": "labels",
+      "summary": "The labels of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "TEXT",
+          "COPIES"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "LabelPage!"
+    },
+    {
+      "name": "label print",
+      "kind": "mutation",
+      "operation": "printLabel",
+      "summary": "Print a label.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "copies",
+          "arg": "copies",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 1)",
+          "default": 1
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "TEXT",
+          "COPIES"
+        ]
+      },
+      "returns": "Label!"
+    },
+    {
+      "name": "movement get",
+      "kind": "query",
+      "operation": "movement",
+      "summary": "One movement.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "QUANTITY",
+          "AT"
+        ]
+      },
+      "returns": "Movement"
+    },
+    {
+      "name": "movement list",
+      "kind": "query",
+      "operation": "movements",
+      "summary": "The movements of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "AT",
+          "SKU",
+          "WAY",
+          "QUANTITY"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "MovementPage!"
+    },
+    {
+      "name": "operator get",
+      "kind": "query",
+      "operation": "operator",
+      "summary": "One operator.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE"
+        ]
+      },
+      "returns": "Operator"
+    },
+    {
+      "name": "operator invite",
+      "kind": "mutation",
+      "operation": "inviteOperator",
+      "summary": "Invite an operator.",
+      "positional": [
+        {
+          "word": "EMAIL",
+          "flag": "email",
+          "arg": "email",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "email",
+          "arg": "email",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word EMAIL or this flag)"
+        },
+        {
+          "flag": "role",
+          "arg": "role",
+          "type": "Role",
+          "kind": "enum",
+          "doc": "one of VIEWER|PACKER|MANAGER (default VIEWER)",
+          "choices": [
+            "VIEWER",
+            "PACKER",
+            "MANAGER"
+          ],
+          "default": "VIEWER"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE"
+        ]
+      },
+      "returns": "Operator!"
+    },
+    {
+      "name": "operator list",
+      "kind": "query",
+      "operation": "operators",
+      "summary": "The operators of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "OperatorPage!"
+    },
+    {
+      "name": "operator remove",
+      "kind": "mutation",
+      "operation": "removeOperator",
+      "summary": "Remove an operator.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Remove operator {id} from {workspace}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "operator role",
+      "kind": "mutation",
+      "operation": "setOperatorRole",
+      "summary": "Change what an operator may do.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        },
+        {
+          "word": "ROLE",
+          "flag": "role",
+          "arg": "role",
+          "type": "Role!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "role",
+          "arg": "role",
+          "type": "Role!",
+          "kind": "enum",
+          "doc": "(required: the word ROLE or this flag) one of VIEWER|PACKER|MANAGER",
+          "choices": [
+            "VIEWER",
+            "PACKER",
+            "MANAGER"
+          ]
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE"
+        ]
+      },
+      "returns": "Operator!"
+    },
+    {
+      "name": "order cancel",
+      "kind": "mutation",
+      "operation": "cancelOrder",
+      "summary": "Cancel an order.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "reason",
+          "arg": "reason",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "confirm": {
+        "message": "Cancel order {id} ({reason})?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NUMBER",
+          "STATUS",
+          "CENTS",
+          "PLACED"
+        ]
+      },
+      "returns": "Order!"
+    },
+    {
+      "name": "order close",
+      "kind": "mutation",
+      "operation": "closeOrder",
+      "summary": "Close an order.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NUMBER",
+          "STATUS",
+          "CENTS",
+          "PLACED"
+        ]
+      },
+      "returns": "Order!"
+    },
+    {
+      "name": "order create",
+      "kind": "mutation",
+      "operation": "createOrder",
+      "summary": "Add a order.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "OrderInput!",
+          "kind": "object",
+          "doc": "the whole OrderInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "supplier-id",
+          "arg": "input.supplierId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required) its supplier",
+          "required": true
+        },
+        {
+          "flag": "lines",
+          "arg": "input.lines",
+          "type": "[OrderLineInput!]!",
+          "kind": "object",
+          "doc": "(required) its lines. an OrderLineInput or a list of them (must hold sku): JSON, @file or - for stdin (repeat it)",
+          "required": true,
+          "repeat": true
+        }
+      ],
+      "filled": [
+        "input.workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NUMBER",
+          "STATUS",
+          "CENTS",
+          "PLACED"
+        ]
+      },
+      "returns": "Order!"
+    },
+    {
+      "name": "order get",
+      "kind": "query",
+      "operation": "order",
+      "summary": "One order.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NUMBER",
+          "STATUS",
+          "CENTS",
+          "PLACED"
+        ]
+      },
+      "returns": "Order"
+    },
+    {
+      "name": "order list",
+      "kind": "query",
+      "operation": "orders",
+      "summary": "The orders of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "NUMBER",
+          "STATUS",
+          "NAME",
+          "EUR",
+          "ITEMS"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "OrderPage!"
+    },
+    {
+      "name": "return approve",
+      "kind": "mutation",
+      "operation": "approveReturn",
+      "summary": "Approve a return.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "reject",
+          "arg": "approved",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "sends the opposite of approved (default false)",
+          "sends": {
+            "true": false,
+            "false": true
+          },
+          "default": false
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "REASON",
+          "APPROVED"
+        ]
+      },
+      "returns": "Return!"
+    },
+    {
+      "name": "return create",
+      "kind": "mutation",
+      "operation": "createReturn",
+      "summary": "Add a return.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "ReturnInput!",
+          "kind": "object",
+          "doc": "the whole ReturnInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "widget-id",
+          "arg": "input.widgetId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required) its widget",
+          "required": true
+        },
+        {
+          "flag": "reason",
+          "arg": "input.reason",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) its reason",
+          "required": true
+        }
+      ],
+      "filled": [
+        "input.workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "REASON",
+          "APPROVED"
+        ]
+      },
+      "returns": "Return!"
+    },
+    {
+      "name": "return get",
+      "kind": "query",
+      "operation": "return",
+      "summary": "One return.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "REASON",
+          "APPROVED"
+        ]
+      },
+      "returns": "Return"
+    },
+    {
+      "name": "return list",
+      "kind": "query",
+      "operation": "returns",
+      "summary": "The returns of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "REASON",
+          "APPROVED"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "ReturnPage!"
+    },
+    {
+      "name": "shelf create",
+      "kind": "mutation",
+      "operation": "createShelf",
+      "summary": "Add a shelf.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "ShelfInput!",
+          "kind": "object",
+          "doc": "the whole ShelfInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "code",
+          "arg": "input.code",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) its code",
+          "required": true
+        },
+        {
+          "flag": "rows",
+          "arg": "input.rows",
+          "type": "Int!",
+          "kind": "int",
+          "doc": "its rows (default 4)",
+          "default": 4
+        }
+      ],
+      "filled": [
+        "input.workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "CODE",
+          "ROWS"
+        ]
+      },
+      "returns": "Shelf!"
+    },
+    {
+      "name": "shelf delete",
+      "kind": "mutation",
+      "operation": "deleteShelf",
+      "summary": "Delete a shelf.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete shelf {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "shelf get",
+      "kind": "query",
+      "operation": "shelf",
+      "summary": "One shelf.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "CODE",
+          "ROWS"
+        ]
+      },
+      "returns": "Shelf"
+    },
+    {
+      "name": "shelf list",
+      "kind": "query",
+      "operation": "shelves",
+      "summary": "The shelves of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "CODE",
+          "ROWS"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "ShelfPage!"
+    },
+    {
+      "name": "shipment assign",
+      "kind": "mutation",
+      "operation": "assignCarrier",
+      "summary": "Give a shipment to a carrier.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        },
+        {
+          "word": "CARRIER_ID",
+          "flag": "carrier-id",
+          "arg": "carrierId",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "carrier-id",
+          "arg": "carrierId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word CARRIER_ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "STATUS",
+          "DUE"
+        ]
+      },
+      "returns": "Shipment!"
+    },
+    {
+      "name": "shipment create",
+      "kind": "mutation",
+      "operation": "createShipment",
+      "summary": "Add a shipment.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "ShipmentInput!",
+          "kind": "object",
+          "doc": "the whole ShipmentInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "order-id",
+          "arg": "input.orderId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required) its order",
+          "required": true
+        },
+        {
+          "flag": "carrier-id",
+          "arg": "input.carrierId",
+          "type": "ID",
+          "kind": "string",
+          "doc": "its carrier"
+        },
+        {
+          "flag": "due-at",
+          "arg": "input.dueAt",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "its dueAt. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        }
+      ],
+      "filled": [
+        "input.workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "STATUS",
+          "DUE"
+        ]
+      },
+      "returns": "Shipment!"
+    },
+    {
+      "name": "shipment get",
+      "kind": "query",
+      "operation": "shipment",
+      "summary": "One shipment.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "STATUS",
+          "DUE"
+        ]
+      },
+      "returns": "Shipment"
+    },
+    {
+      "name": "shipment list",
+      "kind": "query",
+      "operation": "shipments",
+      "summary": "The shipments of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NUMBER",
+          "CARRIER",
+          "STATUS"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "ShipmentPage!"
+    },
+    {
+      "name": "shipment receive",
+      "kind": "mutation",
+      "operation": "receiveShipment",
+      "summary": "Book a shipment in.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "at",
+          "arg": "at",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "STATUS",
+          "DUE"
+        ]
+      },
+      "returns": "Shipment!"
+    },
+    {
+      "name": "shipment track",
+      "kind": "query",
+      "operation": "trackShipment",
+      "summary": "Where a shipment is.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[String!]!"
+    },
+    {
+      "name": "stock count",
+      "kind": "custom",
+      "summary": "Count the stock and wait for the result",
+      "flags": [
+        {
+          "flag": "bin",
+          "kind": "string",
+          "doc": "count one bin only"
+        },
+        {
+          "flag": "every",
+          "kind": "duration",
+          "doc": "how often to look. a length of time: 90m, 1h30m, 7d or 2w"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "stock summary",
+      "kind": "query",
+      "operation": "stockSummary",
+      "summary": "What is in stock.",
+      "flags": [],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "BIN",
+          "WIDGETS",
+          "PERCENT"
+        ]
+      },
+      "returns": "StockSummary!"
+    },
+    {
+      "name": "supplier create",
+      "kind": "mutation",
+      "operation": "createSupplier",
+      "summary": "Add a supplier.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "SupplierInput!",
+          "kind": "object",
+          "doc": "the whole SupplierInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "name",
+          "arg": "input.name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) its name",
+          "required": true
+        },
+        {
+          "flag": "country",
+          "arg": "input.country",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) its country",
+          "required": true
+        },
+        {
+          "flag": "email",
+          "arg": "input.email",
+          "type": "String",
+          "kind": "string",
+          "doc": "its email"
+        }
+      ],
+      "filled": [
+        "input.workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "COUNTRY",
+          "EMAIL"
+        ]
+      },
+      "returns": "Supplier!"
+    },
+    {
+      "name": "supplier delete",
+      "kind": "mutation",
+      "operation": "deleteSupplier",
+      "summary": "Delete a supplier.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete supplier {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "supplier get",
+      "kind": "query",
+      "operation": "supplier",
+      "summary": "One supplier.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "COUNTRY",
+          "EMAIL"
+        ]
+      },
+      "returns": "Supplier"
+    },
+    {
+      "name": "supplier list",
+      "kind": "query",
+      "operation": "suppliers",
+      "summary": "The suppliers of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "COUNTRY",
+          "EMAIL"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "SupplierPage!"
+    },
+    {
+      "name": "whoami",
+      "kind": "query",
+      "operation": "me",
+      "summary": "Who the key belongs to.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "ROLE"
+        ]
+      },
+      "returns": "Operator"
+    },
+    {
+      "name": "widget create",
+      "kind": "mutation",
+      "operation": "createWidget",
+      "summary": "Add a widget.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "WidgetInput!",
+          "kind": "object",
+          "doc": "the whole WidgetInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "sku",
+          "arg": "input.sku",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) its sku",
+          "required": true
+        },
+        {
+          "flag": "name",
+          "arg": "input.name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) its name",
+          "required": true
+        },
+        {
+          "flag": "color",
+          "arg": "input.color",
+          "type": "Color",
+          "kind": "enum",
+          "doc": "its color. one of RED|GREEN|BLUE (default RED)",
+          "choices": [
+            "RED",
+            "GREEN",
+            "BLUE"
+          ],
+          "default": "RED"
+        },
+        {
+          "flag": "grams",
+          "arg": "input.grams",
+          "type": "Int!",
+          "kind": "int",
+          "doc": "(required) its grams",
+          "required": true
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "its tags (repeat it)",
+          "repeat": true
+        }
+      ],
+      "filled": [
+        "input.workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "SKU",
+          "NAME",
+          "COLOR",
+          "GRAMS",
+          "UPDATED"
+        ]
+      },
+      "returns": "Widget!"
+    },
+    {
+      "name": "widget delete",
+      "kind": "mutation",
+      "operation": "deleteWidget",
+      "summary": "Delete a widget.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete widget {id}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "widget get",
+      "kind": "query",
+      "operation": "widget",
+      "summary": "One widget.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "SKU",
+          "NAME",
+          "COLOR",
+          "GRAMS",
+          "UPDATED"
+        ]
+      },
+      "returns": "Widget"
+    },
+    {
+      "name": "widget list",
+      "kind": "query",
+      "operation": "widgets",
+      "summary": "The widgets of the depot.",
+      "flags": [
+        {
+          "flag": "list-json",
+          "arg": "list",
+          "type": "ListInput",
+          "kind": "object",
+          "doc": "the whole ListInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "offset",
+          "arg": "list.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "rows to skip"
+        },
+        {
+          "flag": "sort",
+          "arg": "list.sort",
+          "type": "SortBy",
+          "kind": "enum",
+          "doc": "the order of the rows. one of NEWEST|OLDEST|NAME",
+          "choices": [
+            "NEWEST",
+            "OLDEST",
+            "NAME"
+          ]
+        },
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "WidgetFilter",
+          "kind": "object",
+          "doc": "the whole WidgetFilter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "color",
+          "arg": "filter.color",
+          "type": "Color",
+          "kind": "enum",
+          "doc": "one of RED|GREEN|BLUE",
+          "choices": [
+            "RED",
+            "GREEN",
+            "BLUE"
+          ]
+        },
+        {
+          "flag": "bin-id",
+          "arg": "filter.binId",
+          "type": "ID",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "low-stock",
+          "arg": "filter.lowStock",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "(default false)",
+          "default": false
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "SKU",
+          "NAME",
+          "BIN",
+          "KG",
+          "TAGS"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "items": "rows",
+        "pageSize": 4,
+        "max": 200,
+        "maxItems": 20
+      },
+      "returns": "WidgetPage!"
+    },
+    {
+      "name": "widget move",
+      "kind": "mutation",
+      "operation": "moveWidget",
+      "summary": "Put widgets into another bin.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        },
+        {
+          "word": "TO_BIN_ID",
+          "flag": "to-bin-id",
+          "arg": "toBinId",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "to-bin-id",
+          "arg": "toBinId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word TO_BIN_ID or this flag)"
+        },
+        {
+          "flag": "quantity",
+          "arg": "quantity",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 1)",
+          "default": 1
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "QUANTITY",
+          "AT"
+        ]
+      },
+      "returns": "Movement!"
+    },
+    {
+      "name": "widget tag",
+      "kind": "mutation",
+      "operation": "tagWidget",
+      "summary": "Change the tags of a widget.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        },
+        {
+          "word": "TAGS",
+          "flag": "tags",
+          "arg": "tags",
+          "type": "[String!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "tags",
+          "arg": "tags",
+          "type": "[String!]!",
+          "kind": "string",
+          "doc": "(required: the words TAGS or this flag, repeated)",
+          "repeat": true
+        }
+      ],
+      "filled": [
+        "workspaceId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "SKU",
+          "NAME",
+          "COLOR",
+          "GRAMS",
+          "UPDATED"
+        ]
+      },
+      "returns": "Widget!"
+    },
+    {
+      "name": "workspace list",
+      "kind": "query",
+      "operation": "workspaces",
+      "summary": "The workspaces of your key.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME"
+        ]
+      },
+      "returns": "[Workspace!]!"
+    }
+  ],
+  "inputs": {
+    "AlertFilter": {
+      "level": "Level",
+      "seen": "Boolean"
+    },
+    "BinInput": {
+      "workspaceId": "ID!",
+      "code": "String!",
+      "shelfId": "ID"
+    },
+    "CarrierInput": {
+      "workspaceId": "ID!",
+      "name": "String!",
+      "phone": "String"
+    },
+    "LabelInput": {
+      "workspaceId": "ID!",
+      "text": "String!",
+      "copies": "Int = 1"
+    },
+    "ListInput": {
+      "limit": "Int",
+      "offset": "Int",
+      "sort": "SortBy"
+    },
+    "OrderInput": {
+      "workspaceId": "ID!",
+      "supplierId": "ID!",
+      "lines": "[OrderLineInput!]!"
+    },
+    "OrderLineInput": {
+      "sku": "String!",
+      "quantity": "Int! = 1"
+    },
+    "ReturnInput": {
+      "workspaceId": "ID!",
+      "widgetId": "ID!",
+      "reason": "String!"
+    },
+    "ShelfInput": {
+      "workspaceId": "ID!",
+      "code": "String!",
+      "rows": "Int! = 4"
+    },
+    "ShipmentInput": {
+      "workspaceId": "ID!",
+      "orderId": "ID!",
+      "carrierId": "ID",
+      "dueAt": "DateTime (time)"
+    },
+    "SupplierInput": {
+      "workspaceId": "ID!",
+      "name": "String!",
+      "country": "String!",
+      "email": "String"
+    },
+    "WidgetFilter": {
+      "color": "Color",
+      "binId": "ID",
+      "lowStock": "Boolean = false"
+    },
+    "WidgetInput": {
+      "workspaceId": "ID!",
+      "sku": "String!",
+      "name": "String!",
+      "color": "Color = RED",
+      "grams": "Int!",
+      "tags": "[String!]"
+    }
+  },
+  "enums": {
+    "Color": [
+      "RED",
+      "GREEN",
+      "BLUE"
+    ],
+    "Level": [
+      "INFO",
+      "WARNING",
+      "URGENT"
+    ],
+    "Role": [
+      "VIEWER",
+      "PACKER",
+      "MANAGER"
+    ],
+    "SortBy": [
+      "NEWEST",
+      "OLDEST",
+      "NAME"
+    ]
+  },
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 70,
+      "name": "no_operator"
+    },
+    {
+      "exit": 71,
+      "name": "depot_shut"
+    },
+    {
+      "exit": 72,
+      "name": "limit_reached"
+    },
+    {
+      "exit": 73,
+      "name": "stock"
+    },
+    {
+      "exit": 129,
+      "name": "interrupted"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    },
+    {
+      "exit": 143,
+      "name": "interrupted"
+    }
+  ]
+}

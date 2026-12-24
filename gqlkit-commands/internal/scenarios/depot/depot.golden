@@ -1,0 +1,933 @@
+# Scenario depot: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   alert list (alerts): offset
+  |   bin list (bins): offset
+  |   carrier list (carriers): offset
+  |   label list (labels): offset
+  |   movement list (movements): offset
+  |   operator list (operators): offset
+  |   order list (orders): offset
+  |   return list (returns): offset
+  |   shelf list (shelves): offset
+  |   shipment list (shipments): offset
+  |   supplier list (suppliers): offset
+  |   widget list (widgets): offset
+  | not paged (fetched once, as the server answers):
+  |   shipment track (trackShipment)
+  |   stock summary (stockSummary)
+  |   workspace list (workspaces)
+  | changes that run without asking:
+  |   alert ack (ackAlerts)
+  |   bin create (createBin)
+  |   carrier create (createCarrier)
+  |   label create (createLabel)
+  |   label print (printLabel)
+  |   operator invite (inviteOperator)
+  |   operator role (setOperatorRole)
+  |   order close (closeOrder)
+  |   order create (createOrder)
+  |   return approve (approveReturn)
+  |   return create (createReturn)
+  |   shelf create (createShelf)
+  |   shipment assign (assignCarrier)
+  |   shipment create (createShipment)
+  |   shipment receive (receiveShipment)
+  |   supplier create (createSupplier)
+  |   widget create (createWidget)
+  |   widget move (moveWidget)
+  |   widget tag (tagWidget)
+
+## every row of every list
+$ depot 
++ widget list --all --jq 'map(.id) | join(",")'
+  exit 0
+  | "w1,w2,w3,w4,w5,w6,w7,w8,w9"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
+  request 3 variables: {"list":{"limit":4,"offset":4},"workspaceId":"ws1"}
+  request 4 variables: {"list":{"limit":4,"offset":8},"workspaceId":"ws1"}
++ bin list --all --jq 'map(.id) | join(",")'
+  exit 0
+  | "b1,b2,b3"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
++ shelf list --all --jq 'map(.id) | join(",")'
+  exit 0
+  | "s1,s2"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
++ supplier list --all --jq 'map(.id) | join(",")'
+  exit 0
+  | "u1,u2,u3,u4,u5"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
+  request 3 variables: {"list":{"limit":4,"offset":4},"workspaceId":"ws1"}
++ order list --all --jq 'map(.id) | join(",")'
+  exit 0
+  | "o1,o2,o3,o4,o5,o6"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
+  request 3 variables: {"list":{"limit":4,"offset":4},"workspaceId":"ws1"}
++ shipment list --all --jq 'map(.id) | join(",")'
+  exit 0
+  | "h1,h2,h3,h4"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
++ return list --all --jq 'map(.id) | join(",")'
+  exit 0
+  | "r1"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
++ carrier list --all --jq 'map(.id) | join(",")'
+  exit 0
+  | "c1,c2"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
++ label list --all --jq 'map(.id) | join(",")'
+  exit 0
+  | "l1,l2,l3"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
++ operator list --all --jq 'map(.id) | join(",")'
+  exit 0
+  | "p1"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
++ movement list --all --jq 'map(.id) | join(",")'
+  exit 0
+  | "m1,m2,m3,m4,m5,m6,m7"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
+  request 3 variables: {"list":{"limit":4,"offset":4},"workspaceId":"ws1"}
+
+## more than one run reads
+$ depot alert list --all --jq length
+exit: 11
+stdout:
+  | 20
+stderr:
+  | {"code":"paging_capped","message":"stopped at 20 items, the most one run collects, and more follow; pass --limit N to read up to N","exit":11}
+request 1: query { workspaces { id name } }
+  variables: null
+request 2: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
+request 3: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"list":{"limit":4,"offset":4},"workspaceId":"ws1"}
+request 4: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"list":{"limit":4,"offset":8},"workspaceId":"ws1"}
+request 5: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"list":{"limit":4,"offset":12},"workspaceId":"ws1"}
+request 6: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"list":{"limit":4,"offset":16},"workspaceId":"ws1"}
+
+## but for as many as are asked for
+$ depot alert list --limit 22 --jq length
+exit: 0
+stdout:
+  | 22
+request 1: query { workspaces { id name } }
+  variables: null
+request 2: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
+request 3: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"list":{"limit":4,"offset":4},"workspaceId":"ws1"}
+request 4: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"list":{"limit":4,"offset":8},"workspaceId":"ws1"}
+request 5: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"list":{"limit":4,"offset":12},"workspaceId":"ws1"}
+request 6: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"list":{"limit":4,"offset":16},"workspaceId":"ws1"}
+request 7: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"list":{"limit":2,"offset":20},"workspaceId":"ws1"}
+
+## one page, with its total
+$ depot bin list --select id
+exit: 0
+stdout:
+  | {"rows":[{"id":"b1"},{"id":"b2"},{"id":"b3"}],"page":{"total":3}}
+request 1: query { workspaces { id name } }
+  variables: null
+request 2: query($workspaceId: ID!, $list: ListInput) { bins(workspaceId: $workspaceId, list: $list) { rows { id } page { total } } }
+  variables: {"workspaceId":"ws1"}
+
+## some rows from a place
+$ depot widget list --select id
++ --limit 2
+  exit 0
+  | {"id":"w1"}
+  | {"id":"w2"}
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":2,"offset":0},"workspaceId":"ws1"}
++ --limit 6 --offset 2 --sort name --jq 'map(.id) | join("")'
+  exit 0
+  | "w3w4w5w6w7w8"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":2,"sort":"NAME"},"workspaceId":"ws1"}
+  request 3 variables: {"list":{"limit":2,"offset":6,"sort":"NAME"},"workspaceId":"ws1"}
++ --offset 8 --jq '.rows | length'
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"list":{"offset":8},"workspaceId":"ws1"}
+
+## a server that gives less than it is asked for
+$ depot widget list --limit 9 --jq length --list-json '{"sort":"OLDEST"}'
+exit: 0
+stdout:
+  | 9
+request 1: query { workspaces { id name } }
+  variables: null
+request 2: query($workspaceId: ID!, $list: ListInput, $filter: WidgetFilter) { widgets(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id sku name color grams tags bin { id code full shelf { id code rows } } updatedAt } page { total } } }
+  variables: {"list":{"limit":4,"offset":0,"sort":"OLDEST"},"workspaceId":"ws1"}
+request 3: query($workspaceId: ID!, $list: ListInput, $filter: WidgetFilter) { widgets(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id sku name color grams tags bin { id code full shelf { id code rows } } updatedAt } page { total } } }
+  variables: {"list":{"limit":4,"offset":4,"sort":"OLDEST"},"workspaceId":"ws1"}
+request 4: query($workspaceId: ID!, $list: ListInput, $filter: WidgetFilter) { widgets(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id sku name color grams tags bin { id code full shelf { id code rows } } updatedAt } page { total } } }
+  variables: {"list":{"limit":1,"offset":8,"sort":"OLDEST"},"workspaceId":"ws1"}
+
+## filters
+$ depot widget list --color red --bin-id b1 --low-stock
+exit: 0
+stdout:
+  | {"rows":[{"id":"w1","sku":"SKU-1","name":"Widget 1","color":"GREEN","grams":250,"tags":["new","GREEN"],"bin":{"id":"b1","code":"B-1","full":false,"shelf":{"id":"s1","code":"S-1","rows":4}},"updatedAt":"2026-12-01T10:00:00Z"},{"id":"w2","sku":"SKU-2","name":"Widget 2","color":"BLUE","grams":500,"tags":["new","BLUE"],"bin":{"id":"b2","code":"B-2","full":true,"shelf":{"id":"s1","code":"S-1","rows":4}},"updatedAt":"2026-12-01T10:00:00Z"},{"id":"w3","sku":"SKU-3","name":"Widget 3","color":"RED","grams":750,"tags":["new","RED"],"bin":{"id":"b3","code":"B-3","full":false,"shelf":{"id":"s1","code":"S-1","rows":4}},"updatedAt":"2026-12-01T10:00:00Z"}],"page":{"total":9}}
+request 1: query { workspaces { id name } }
+  variables: null
+request 2: query($workspaceId: ID!, $list: ListInput, $filter: WidgetFilter) { widgets(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id sku name color grams tags bin { id code full shelf { id code rows } } updatedAt } page { total } } }
+  variables: {"filter":{"binId":"b1","color":"RED","lowStock":true},"workspaceId":"ws1"}
+
+## filters of alerts
+$ depot alert list --seen=false --level urgent
+exit: 0
+stdout:
+  | {"rows":[{"id":"a1","level":"WARNING","text":"low stock","seen":false,"at":"2026-12-01T10:00:00Z"},{"id":"a2","level":"WARNING","text":"low stock","seen":false,"at":"2026-12-01T10:00:00Z"},{"id":"a3","level":"WARNING","text":"low stock","seen":false,"at":"2026-12-01T10:00:00Z"}],"page":{"total":25}}
+request 1: query { workspaces { id name } }
+  variables: null
+request 2: query($workspaceId: ID!, $list: ListInput, $filter: AlertFilter) { alerts(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id level text seen at } page { total } } }
+  variables: {"filter":{"level":"URGENT","seen":false},"workspaceId":"ws1"}
+
+## a group alone, and by its other name
+$ depot 
++ order --limit 1 --jq '.[0].number'
+  exit 0
+  | 1001
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":1,"offset":0},"workspaceId":"ws1"}
++ w --limit 1 --jq length
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":1,"offset":0},"workspaceId":"ws1"}
++ sup list --limit 1 --jq '.[0].name'
+  exit 0
+  | "Acme 1"
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":1,"offset":0},"workspaceId":"ws1"}
+
+## workspaces
+$ depot workspace list
+exit: 0
+stdout:
+  | [{"id":"ws1","name":"North"}]
+request 1: query { workspaces { id name } }
+  variables: null
+
+## one of each
+$ depot 
++ widget get w1 --jq .bin.code
+  exit 0
+  | "B-1"
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ bin get b1 --jq .full
+  exit 0
+  | false
+  request 1 variables: null
+  request 2 variables: {"id":"b1","workspaceId":"ws1"}
++ shelf get s1 --jq .rows
+  exit 0
+  | 4
+  request 1 variables: null
+  request 2 variables: {"id":"s1","workspaceId":"ws1"}
++ supplier get u1 --jq .country
+  exit 0
+  | "NL"
+  request 1 variables: null
+  request 2 variables: {"id":"u1","workspaceId":"ws1"}
++ order get o1 --jq .number
+  exit 0
+  | 1001
+  request 1 variables: null
+  request 2 variables: {"id":"o1","workspaceId":"ws1"}
++ shipment get h1 --jq .status
+  exit 0
+  | "MOVING"
+  request 1 variables: null
+  request 2 variables: {"id":"h1","workspaceId":"ws1"}
++ return get r1 --jq .reason
+  exit 0
+  | "too red"
+  request 1 variables: null
+  request 2 variables: {"id":"r1","workspaceId":"ws1"}
++ carrier get c1 --jq .phone
+  exit 0
+  | null
+  request 1 variables: null
+  request 2 variables: {"id":"c1","workspaceId":"ws1"}
++ label get l1 --jq .copies
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"id":"l1","workspaceId":"ws1"}
++ alert get a1 --jq .level
+  exit 0
+  | "WARNING"
+  request 1 variables: null
+  request 2 variables: {"id":"a1","workspaceId":"ws1"}
++ operator get p1 --jq .role
+  exit 0
+  | "PACKER"
+  request 1 variables: null
+  request 2 variables: {"id":"p1","workspaceId":"ws1"}
++ movement get m1 --jq .quantity
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"id":"m1","workspaceId":"ws1"}
+
+## none there
+$ depot 
++ widget get none
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"widget get found nothing","exit":5}
+  request 1 variables: null
+  request 2 variables: {"id":"none","workspaceId":"ws1"}
++ return get none
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"return get found nothing","exit":5}
+  request 1 variables: null
+  request 2 variables: {"id":"none","workspaceId":"ws1"}
++ movement get none
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"movement get found nothing","exit":5}
+  request 1 variables: null
+  request 2 variables: {"id":"none","workspaceId":"ws1"}
+
+## a blank id
+$ depot widget get ''
+exit: 2
+stderr:
+  | {"code":"usage","message":"ID is empty, and an id is not","exit":2}
+
+## a list of texts
+$ depot shipment track h1
+exit: 0
+stdout:
+  | ["left North","at sea"]
+request 1: query { workspaces { id name } }
+  variables: null
+request 2: query($workspaceId: ID!, $id: ID!) { trackShipment(workspaceId: $workspaceId, id: $id) }
+  variables: {"id":"h1","workspaceId":"ws1"}
+
+## new ones
+$ depot 
++ widget create --sku A --name Cog --grams 5 --tags x --tags y
+  exit 0
+  | {"id":"w8","sku":"SKU-8","name":"Widget 8","color":"BLUE","grams":2000,"tags":["new","BLUE"],"bin":{"id":"b8","code":"B-8","full":true,"shelf":{"id":"s1","code":"S-1","rows":4}},"updatedAt":"2026-12-01T10:00:00Z"}
+  request 1 variables: null
+  request 2 variables: {"input":{"grams":5,"name":"Cog","sku":"A","tags":["x","y"],"workspaceId":"ws1"}}
++ bin create --code B --shelf-id s1
+  exit 0
+  | {"id":"b8","code":"B-8","full":true,"shelf":{"id":"s1","code":"S-1","rows":4}}
+  request 1 variables: null
+  request 2 variables: {"input":{"code":"B","shelfId":"s1","workspaceId":"ws1"}}
++ shelf create --code S
+  exit 0
+  | {"id":"s8","code":"S-8","rows":4}
+  request 1 variables: null
+  request 2 variables: {"input":{"code":"S","workspaceId":"ws1"}}
++ supplier create --name Acme --country NL --input-json '{"email":null}'
+  exit 0
+  | {"id":"u8","name":"Acme 8","country":"NL","email":null}
+  request 1 variables: null
+  request 2 variables: {"input":{"country":"NL","email":null,"name":"Acme","workspaceId":"ws1"}}
++ order create --supplier-id u1 --lines '{"sku":"A","quantity":2}' --lines '{"sku":"B"}'
+  exit 0
+  | {"id":"o8","number":1008,"status":"OPEN","supplier":{"id":"u1","name":"Acme 1","country":"NL","email":null},"cents":10000,"lines":[{"sku":"SKU-1","quantity":8},{"sku":"SKU-2","quantity":1}],"placedAt":"2026-12-01T10:00:00Z"}
+  request 1 variables: null
+  request 2 variables: {"input":{"lines":[{"quantity":2,"sku":"A"},{"sku":"B"}],"supplierId":"u1","workspaceId":"ws1"}}
++ shipment create --order-id o1 --due-at 2026-12-31
+  exit 0
+  | {"id":"h8","order":{"id":"o8","number":1008,"status":"OPEN","supplier":{"id":"u1","name":"Acme 1","country":"NL","email":null},"cents":10000,"lines":[{"sku":"SKU-1","quantity":8},{"sku":"SKU-2","quantity":1}],"placedAt":"2026-12-01T10:00:00Z"},"carrier":null,"status":"MOVING","dueAt":"2026-12-01T10:00:00Z"}
+  request 1 variables: null
+  request 2 variables: {"input":{"dueAt":"2026-12-31T00:00:00Z","orderId":"o1","workspaceId":"ws1"}}
++ return create --widget-id w1 --reason 'too red'
+  exit 0
+  | {"id":"r8","reason":"too red","approved":false,"widget":{"id":"w8","sku":"SKU-8","name":"Widget 8","color":"BLUE","grams":2000,"tags":["new","BLUE"],"bin":{"id":"b8","code":"B-8","full":true},"updatedAt":"2026-12-01T10:00:00Z"}}
+  request 1 variables: null
+  request 2 variables: {"input":{"reason":"too red","widgetId":"w1","workspaceId":"ws1"}}
++ carrier create --name Fast
+  exit 0
+  | {"id":"c8","name":"Carrier 8","phone":null}
+  request 1 variables: null
+  request 2 variables: {"input":{"name":"Fast","workspaceId":"ws1"}}
++ label create --text Hi
+  exit 0
+  | {"id":"l8","text":"Handle with care","copies":1}
+  request 1 variables: null
+  request 2 variables: {"input":{"copies":2,"text":"Hi","workspaceId":"ws1"}}
++ label create --text Hi --copies 1
+  exit 0
+  | {"id":"l8","text":"Handle with care","copies":1}
+  request 1 variables: null
+  request 2 variables: {"input":{"copies":1,"text":"Hi","workspaceId":"ws1"}}
+
+## one that lacks something
+$ depot 
++ widget create --sku A --name Cog
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --grams (or grams in --input-json)","exit":2}
++ order create --supplier-id u1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --lines (or lines in --input-json)","exit":2}
++ shelf create --rows 0.5 --code S
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--rows is not a whole number","exit":2}
+
+## the workspace is not the person's to give
+$ depot carrier create --name Fast --input-json '{"workspaceId":"other"}'
+exit: 2
+stderr:
+  | {"code":"usage","message":"--input-json gives input.workspaceId, which the command itself fills; leave it out","exit":2}
+
+## gone
+$ depot 
++ widget delete w1 -y
+  exit 0
+  | true
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ bin delete b1 -y
+  exit 0
+  | true
+  request 1 variables: null
+  request 2 variables: {"id":"b1","workspaceId":"ws1"}
++ shelf delete s1 -y
+  exit 0
+  | true
+  request 1 variables: null
+  request 2 variables: {"id":"s1","workspaceId":"ws1"}
++ supplier delete u1 -y
+  exit 0
+  | true
+  request 1 variables: null
+  request 2 variables: {"id":"u1","workspaceId":"ws1"}
++ carrier delete c1 -y
+  exit 0
+  | true
+  request 1 variables: null
+  request 2 variables: {"id":"c1","workspaceId":"ws1"}
++ label delete l1 -y
+  exit 0
+  | true
+  request 1 variables: null
+  request 2 variables: {"id":"l1","workspaceId":"ws1"}
+
+## asked first
+$ depot 
++ widget delete w1
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Delete widget w1? There is no terminal to ask: pass --yes for yes.","exit":10}
+  request 1 variables: null
++ order cancel o1 --reason late
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Cancel order o1 (late)? There is no terminal to ask: pass --yes for yes.","exit":10}
+  request 1 variables: null
++ order cancel o1
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Cancel order o1 ((none))? There is no terminal to ask: pass --yes for yes.","exit":10}
+  request 1 variables: null
++ bin tidy --older-than-days 3
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Empty every bin older than 3 days? There is no terminal to ask: pass --yes for yes.","exit":10}
+  request 1 variables: null
+
+## an operator goes, with the workspace's name
+$ depot operator remove p1
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Remove operator p1 from North? There is no terminal to ask: pass --yes for yes.","exit":10}
+  request 1 variables: null
++ -w ws9
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Remove operator p1 from ws9? There is no terminal to ask: pass --yes for yes.","exit":10}
+  request 1 variables: null
++ -y
+  exit 0
+  | true
+  request 1 variables: null
+  request 2 variables: {"id":"p1","workspaceId":"ws1"}
+
+## bins are tidied
+$ depot bin tidy
++ 
+  exit 0
+  | 2
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws1"}
++ --older-than-days 7
+  exit 0
+  | 2
+  request 1 variables: null
+  request 2 variables: {"olderThanDays":7,"workspaceId":"ws1"}
++ --older-than-days 6 -y
+  exit 0
+  | 2
+  request 1 variables: null
+  request 2 variables: {"olderThanDays":6,"workspaceId":"ws1"}
+
+## a widget moves
+$ depot widget move w1 b2
++ --jq .quantity
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"id":"w1","toBinId":"b2","workspaceId":"ws1"}
++ --quantity 3
+  exit 0
+  | {"id":"m1","widget":{"id":"w1","sku":"SKU-1","name":"Widget 1","color":"GREEN","grams":250,"tags":["new","GREEN"],"bin":{"id":"b1","code":"B-1","full":false},"updatedAt":"2026-12-01T10:00:00Z"},"from":null,"to":{"id":"b1","code":"B-1","full":false,"shelf":{"id":"s1","code":"S-1","rows":4}},"quantity":1,"at":"2026-12-01T10:00:00Z"}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","quantity":3,"toBinId":"b2","workspaceId":"ws1"}
+
+## and has tags
+$ depot widget tag w1
++ a 'b c' --jq .tags
+  exit 0
+  | ["a","b c"]
+  request 1 variables: null
+  request 2 variables: {"id":"w1","tags":["a","b c"],"workspaceId":"ws1"}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing TAGS (or --tags)","exit":2}
+
+## an order ends
+$ depot order
++ close o1 --jq .status
+  exit 0
+  | "CLOSED"
+  request 1 variables: null
+  request 2 variables: {"id":"o1","workspaceId":"ws1"}
++ cancel o1 --reason late -y --jq .status
+  exit 0
+  | "CANCELLED"
+  request 1 variables: null
+  request 2 variables: {"id":"o1","reason":"late","workspaceId":"ws1"}
+
+## a shipment
+$ depot shipment
++ receive h1 --at 1d --jq .id
+  exit 0
+  | "h1"
+  request 1 variables: null
+  request 2 variables: {"at":"2026-12-22T12:00:00Z","id":"h1","workspaceId":"ws1"}
++ assign h1 c1
+  exit 0
+  | {"id":"h1","order":{"id":"o1","number":1001,"status":"OPEN","supplier":{"id":"u1","name":"Acme 1","country":"NL","email":null},"cents":1250,"lines":[{"sku":"SKU-1","quantity":1},{"sku":"SKU-2","quantity":1}],"placedAt":"2026-12-01T10:00:00Z"},"carrier":null,"status":"MOVING","dueAt":"2026-12-01T10:00:00Z"}
+  request 1 variables: null
+  request 2 variables: {"carrierId":"c1","id":"h1","workspaceId":"ws1"}
+
+## a return
+$ depot return approve r1 --jq .approved
++ 
+  exit 0
+  | true
+  request 1 variables: null
+  request 2 variables: {"id":"r1","workspaceId":"ws1"}
++ --reject
+  exit 0
+  | false
+  request 1 variables: null
+  request 2 variables: {"approved":false,"id":"r1","workspaceId":"ws1"}
+
+## a label
+$ depot label print l1 --copies 3
+exit: 0
+stdout:
+  | {"id":"l1","text":"Handle with care","copies":1}
+request 1: query { workspaces { id name } }
+  variables: null
+request 2: mutation($workspaceId: ID!, $id: ID!, $copies: Int) { printLabel(workspaceId: $workspaceId, id: $id, copies: $copies) { id text copies } }
+  variables: {"copies":3,"id":"l1","workspaceId":"ws1"}
+
+## alerts are seen
+$ depot alert ack a1 a2
+exit: 0
+stdout:
+  | 2
+request 1: query { workspaces { id name } }
+  variables: null
+request 2: mutation($workspaceId: ID!, $ids: [ID!]!) { ackAlerts(workspaceId: $workspaceId, ids: $ids) }
+  variables: {"ids":["a1","a2"],"workspaceId":"ws1"}
+
+## operators
+$ depot operator
++ invite bob@example.com --role manager --jq .role
+  exit 0
+  | "MANAGER"
+  request 1 variables: null
+  request 2 variables: {"email":"bob@example.com","role":"MANAGER","workspaceId":"ws1"}
++ role p2 viewer --jq .role
+  exit 0
+  | "VIEWER"
+  request 1 variables: null
+  request 2 variables: {"id":"p2","role":"VIEWER","workspaceId":"ws1"}
+
+## no such role
+$ depot operator role p2 king
+exit: 2
+stderr:
+  | {"code":"usage","message":"ROLE is not one of VIEWER|PACKER|MANAGER","exit":2}
+
+## --yes where nothing is asked
+$ depot 
++ widget list -y --limit 1 --jq length
+  exit 0
+  | 1
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":1,"offset":0},"workspaceId":"ws1"}
++ whoami --yes --jq .name
+  exit 0
+  | "Alice"
+  request 1 variables: null
++ workspace list -y --jq length
+  exit 0
+  | 1
+  request 1 variables: null
++ stock count -y --jq .counted
+  exit 0
+  | 42
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws1"}
+  request 3 variables: {"id":"count1"}
+  request 4 variables: {"id":"count1"}
+  request 5 variables: {"id":"count1"}
+  request 6 variables: {"id":"count1"}
+
+## columns by path and by jq
+$ depot -o table
++ widget list --limit 2
+  exit 0
+  | ID  SKU    NAME      BIN  KG    TAGS
+  | w1  SKU-1  Widget 1  B-1  0.25  new,GREEN
+  | w2  SKU-2  Widget 2  B-2  0.5   new,BLUE
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":2,"offset":0},"workspaceId":"ws1"}
++ order list --limit 2
+  exit 0
+  | NUMBER  STATUS  NAME    EUR   ITEMS
+  | 1001    OPEN    Acme 1  12.5  2
+  | 1002    OPEN    Acme 1  25    3
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":2,"offset":0},"workspaceId":"ws1"}
++ shipment list --limit 1
+  exit 0
+  | ID  NUMBER  CARRIER  STATUS
+  | h1  1001             MOVING
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":1,"offset":0},"workspaceId":"ws1"}
++ movement list --limit 1
+  exit 0
+  | AT       SKU    WAY      QUANTITY
+  | 22d ago  SKU-1  - > B-1  1
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":1,"offset":0},"workspaceId":"ws1"}
+
+## rows that jq makes
+$ depot stock summary
++ -o table
+  exit 0
+  | BIN  WIDGETS  PERCENT
+  | B-1  3        100
+  | B-2  1        100
+  | B-3  0        0
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws1"}
++ --jq .byColor
+  exit 0
+  | {"BLUE":1,"RED":3}
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws1"}
++ --jq '.byBin | map(.widgets) | add'
+  exit 0
+  | 4
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws1"}
+
+## ids for the next command
+$ depot -o ids
++ widget list --limit 3
+  exit 0
+  | w1
+  | w2
+  | w3
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":3,"offset":0},"workspaceId":"ws1"}
++ order list
+  exit 0
+  | o1
+  | o2
+  | o3
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws1"}
++ shipment list --all
+  exit 0
+  | h1
+  | h2
+  | h3
+  | h4
+  request 1 variables: null
+  request 2 variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
+
+## codes
+$ depot widget get w1
++ (server mode code DEPOT_SHUT)
+  exit 71
+  stderr:
+  | {"code":"DEPOT_SHUT","message":"the depot says no","exit":71}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode code DEPOT_SHUT.now)
+  exit 1
+  stderr:
+  | {"code":"DEPOT_SHUT.now","message":"the depot says no","exit":1}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode code stock.none)
+  exit 6
+  stderr:
+  | {"code":"stock.none","message":"the depot says no","exit":6}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode code stock.low)
+  exit 73
+  stderr:
+  | {"code":"stock.low","message":"the depot says no","exit":73}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode code stock.)
+  exit 73
+  stderr:
+  | {"code":"stock.","message":"the depot says no","exit":73}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode code widget.NOT_FOUND)
+  exit 5
+  stderr:
+  | {"code":"widget.NOT_FOUND","message":"the depot says no","exit":5}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode code NOT_FOUND.widget)
+  exit 5
+  stderr:
+  | {"code":"NOT_FOUND.widget","message":"the depot says no","exit":5}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode code NOT_FOUNDED)
+  exit 1
+  stderr:
+  | {"code":"NOT_FOUNDED","message":"the depot says no","exit":1}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode code stock.NOT_FOUND)
+  exit 5
+  stderr:
+  | {"code":"stock.NOT_FOUND","message":"the depot says no","exit":5}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode code plan.QUOTA.day)
+  exit 72
+  stderr:
+  | {"code":"plan.QUOTA.day","message":"the depot says no","exit":72}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode code other)
+  exit 1
+  stderr:
+  | {"code":"other","message":"the depot says no","exit":1}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
+
+## a status without a code
+$ depot widget get w1
++ (server mode raw 429 slow down)
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode raw 401 who)
+  exit 3
+  stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401","exit":3}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
++ (server mode raw 502 bad)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: null
+  request 2 variables: {"id":"w1","workspaceId":"ws1"}
+
+## a code on a list's second page
+$ depot widget list --all --select id
+server mode: raw@3 503 busy
+exit: 8
+stdout:
+  | {"id":"w1"}
+  | {"id":"w2"}
+  | {"id":"w3"}
+  | {"id":"w4"}
+  | {"id":"w5"}
+  | {"id":"w6"}
+  | {"id":"w7"}
+  | {"id":"w8"}
+stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+request 1: query { workspaces { id name } }
+  variables: null
+request 2: query($workspaceId: ID!, $list: ListInput, $filter: WidgetFilter) { widgets(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id } page { total } } }
+  variables: {"list":{"limit":4,"offset":0},"workspaceId":"ws1"}
+request 3: query($workspaceId: ID!, $list: ListInput, $filter: WidgetFilter) { widgets(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id } page { total } } }
+  variables: {"list":{"limit":4,"offset":4},"workspaceId":"ws1"}
+request 4: query($workspaceId: ID!, $list: ListInput, $filter: WidgetFilter) { widgets(workspaceId: $workspaceId, list: $list, filter: $filter) { rows { id } page { total } } }
+  variables: {"list":{"limit":4,"offset":8},"workspaceId":"ws1"}
+
+## a wrapper with an exit of its own
+$ depot whoami
++ --jq .email
+  exit 0
+  | "alice@example.com"
+  request 1 variables: null
++ (server mode nobody)
+  exit 70
+  stderr:
+  | {"code":"no_operator","message":"this key belongs to no operator","exit":70}
+  request 1 variables: null
++ (server mode code x.NOT_FOUND)
+  exit 70
+  stderr:
+  | {"code":"no_operator","message":"this key belongs to no operator","exit":70}
+  request 1 variables: null
++ (server mode code DEPOT_SHUT)
+  exit 71
+  stderr:
+  | {"code":"DEPOT_SHUT","message":"the depot says no","exit":71}
+  request 1 variables: null
++ --dry-run
+  exit 0
+  | {"operation":"me","kind":"query","document":"query { me { id name email role } }","variables":{}}
+
+## a count, looked at until it is done
+$ depot stock count
++ 
+  exit 0
+  | {"counted":42,"missing":["SKU-7"],"looks":3}
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws1"}
+  request 3 variables: {"id":"count1"}
+  request 4 variables: {"id":"count1"}
+  request 5 variables: {"id":"count1"}
+  request 6 variables: {"id":"count1"}
++ --bin b1 --every 5s -o table
+  exit 0
+  | COUNTED  LOOKS
+  | 42       3
+  request 1 variables: null
+  request 2 variables: {"binId":"b1","workspaceId":"ws1"}
+  request 3 variables: {"id":"count1"}
+  request 4 variables: {"id":"count1"}
+  request 5 variables: {"id":"count1"}
+  request 6 variables: {"id":"count1"}
++ (server mode fails)
+  exit 73
+  stderr:
+  | {"code":"stock.count","message":"the count failed","exit":73}
+  request 1 variables: null
+  request 2 variables: {"workspaceId":"ws1"}
+  request 3 variables: {"id":"count1"}
++ --every soon
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--every is not a length of time: use one like 90m, 7d or 2w","exit":2}
+
+## a dry run shows all three requests
+$ depot stock count -w ws1 --bin b1 --dry-run
+exit: 0
+stdout:
+  | {"kind":"mutation","document":"mutation($workspaceId: ID!, $binId: ID) { startCount(workspaceId: $workspaceId, binId: $binId) { id state } }","variables":{"binId":"b1","workspaceId":"ws1"}}
+  | {"kind":"query","document":"query($id: ID!) { countStatus(id: $id) { state done } }","variables":{"id":"<id of the count>"}}
+  | {"kind":"query","document":"query($id: ID!) { countResult(id: $id) { counted missing } }","variables":{"id":"<id of the count>"}}
+
+## the workspace somebody names
+$ depot bin list --jq .page.total
++ -w ws2
+  exit 0
+  | 3
+  request 1 variables: {"workspaceId":"ws2"}
++ --workspace ws2
+  exit 0
+  | 3
+  request 1 variables: {"workspaceId":"ws2"}
+
+## or the environment
+$ depot bin list
+env: DEPOT_WORKSPACE=ws3
+exit: 0
+stdout:
+  | {"rows":[{"id":"b1","code":"B-1","full":false,"shelf":{"id":"s1","code":"S-1","rows":4}},{"id":"b2","code":"B-2","full":true,"shelf":{"id":"s1","code":"S-1","rows":4}},{"id":"b3","code":"B-3","full":false,"shelf":{"id":"s1","code":"S-1","rows":4}}],"page":{"total":3}}
+request 1: query($workspaceId: ID!, $list: ListInput) { bins(workspaceId: $workspaceId, list: $list) { rows { id code full shelf { id code rows } } page { total } } }
+  variables: {"workspaceId":"ws3"}
+
+## a key with two
+$ depot bin list
+server mode: two
+exit: 2
+stderr:
+  | {"code":"usage","message":"missing --workspace: the key has several","exit":2}
+request 1: query { workspaces { id name } }
+  variables: null
+
+## no use for it
+$ depot 
++ workspace list -w ws1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"workspace list does not use --workspace","exit":2}
++ whoami -w ws1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"whoami does not use --workspace","exit":2}
++ bin list -w ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--workspace is empty","exit":2}
+
+## a dry run
+$ depot widget delete w1 --dry-run
+exit: 0
+stdout:
+  | {"lookups":[{"document":"query { workspaces { id name } }","variables":{}}],"operation":"deleteWidget","kind":"mutation","document":"mutation($workspaceId: ID!, $id: ID!) { deleteWidget(workspaceId: $workspaceId, id: $id) }","variables":{"id":"w1","workspaceId":"$lookup:workspaceId"},"confirm":"Delete widget w1?"}
+
