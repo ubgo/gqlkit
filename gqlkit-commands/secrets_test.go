@@ -352,17 +352,17 @@ func TestOptionalSecret(t *testing.T) {
 	}
 }
 
-// A field that is named as a secret one of another type prints, by whatever
-// document asks for it. Where nobody knows the type, the name decides.
-func TestPublicFieldOfASecretsName(t *testing.T) {
+// "api graphql" masks by the field's name alone, whatever type it stands on:
+// a type that holds a secret and that no hook named must not print one.
+func TestRawDocumentMasksByName(t *testing.T) {
 	t.Parallel()
 	set := commands.Settings{
 		RawAPI: true, Mask: "XX", Secrets: map[string]string{"token": ""}, Public: []string{"Badge.token"},
 		Leads: map[string]map[string]string{"query": {"badge": "Badge", "deep": "Deep"}, "Deep": {"badge": "Badge"}, "Badge": {}},
 	}
 	for doc, want := range map[string]string{
-		"{ x: badge { token } }": "open", "{ x: badge { t: token } }": "open", "{ x: sess { token } }": "XX", "{ x: sess { t: token } }": "XX", "{ x: deep { badge { token } } }": "open", "{ x: deep { sess { token } } }": "XX",
-		"{ x: badge { sess { token } } }": "XX", "query { x: deep { ...F } } fragment F on Deep { badge { ... { token } } }": "open", "{ x: any { ... on Badge { token } } }": "open", "{ x: any { ... on Sess { token } } }": "XX",
+		"{ x: badge { token } }": "XX", "{ x: badge { t: token } }": "XX", "{ x: sess { token } }": "XX", "{ x: sess { t: token } }": "XX", "{ x: deep { badge { token } } }": "XX", "{ x: deep { sess { token } } }": "XX",
+		"{ x: badge { sess { token } } }": "XX", "query { x: deep { ...F } } fragment F on Deep { badge { ... { token } } }": "XX", "{ x: any { ... on Badge { token } } }": "XX", "{ x: any { ... on Sess { token } } }": "XX",
 		"mutation { x: badge { token } }": "XX", // a mutation of that name may give anything
 	} {
 		name := "token"

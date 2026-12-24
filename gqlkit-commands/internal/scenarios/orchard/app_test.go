@@ -100,7 +100,7 @@ func code(r *h.Run) cmdlist.Code {
 			return next()
 		},
 		TreeCard: func(c *commands.Ctx, a cmdlist.TreeCardArgs, _ func() error) error {
-			card, err := commands.Do(c, cmdlist.TreeCardOp, cmdlist.TreeCardVars{OrchardID: a.OrchardID, ID: a.ID})
+			card, err := commands.Do(c, cmdlist.TreeCardOp, cmdlist.TreeCardVars(a))
 			if err != nil {
 				return err
 			}
