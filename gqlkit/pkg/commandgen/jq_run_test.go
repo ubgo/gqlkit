@@ -120,7 +120,7 @@ var jqMissed = []string{
 func TestJQIsTriedBeforeAChange(t *testing.T) {
 	t.Parallel()
 	bin := program(t, jqSDL, jqMain, Config{Scalars: map[string]string{"JSON": commandspec.ArgJSON, "Long": commandspec.ArgInt, "DateTime": commandspec.ArgTime}}, func(m *Model) error {
-		m.App.Name, m.Secrets.Fields = "acme", []string{"Saved.pin"}
+		m.App.Name, m.Secrets.Fields = "acme", []string{"Saved.pin", "Plain.pin"}
 		if err := m.Select(m.Field("save"), "id name count price size ok state at note deletedAt pin tags meta owner { id name email } parent { id name email } errors { field message }"); err != nil {
 			return err
 		}

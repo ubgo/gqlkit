@@ -224,7 +224,7 @@ func TestRegressionGeneratedCode(t *testing.T) {
 		"the exit of an interrupt in an error map":         {code["mount_gen.go"], `return 130`, ""},
 		"the columns of a selection":                       {command("items"), `commands.Table( commands.Col("ID", ".id"), commands.Col("B", ".b"), )`, `".a"`},
 		"a secret with and without a condition":            {root, `Secrets: []commands.SecretField{ {Path: "value"}, }`, `When: "hidden"`},
-		"and by its name":                                  {code["mount_gen.go"], `Secrets: map[string]string{ "value": "", }`, `"value": "hidden"`},
+		"and by its name":                                  {code["mount_gen.go"], `Secrets: map[string]string{ "Open.value": "hidden", "value": "", }`, ` "value": "hidden"`},
 		"a needed switch with a default is not needed":     {command("import"), "vars.Apply = true", `Missing("--preview")`},
 		"and is not said to be required in llms.txt":       {code["llms.txt"], "--preview", "opposite of apply (required"},
 	} {
