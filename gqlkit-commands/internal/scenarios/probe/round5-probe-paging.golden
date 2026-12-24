@@ -716,6 +716,7 @@ request 3: query($first: Int, $after: String, $last: Int, $before: String) { rel
 $ probe num --all
 server answers: {"data":{"num":{"rows":[{"id":"1","name":"n1"},{"id":"2","name":"n2"},{"id":"3","name":"n3"},{"id":"4","name":"n4"},{"id":"5","name":"n5"},{"id":"6","name":"n6"},{"id":"7","name":"n7"},{"id":"8","name":"n8"},{"id":"9","name":"n9"},{"id":"10","name":"n10"}],"totalPages":3}}}
 server answers: {"data":{"num":{"rows":[{"id":"11","name":"n11"},{"id":"12","name":"n12"},{"id":"13","name":"n13"},{"id":"14","name":"n14"},{"id":"15","name":"n15"},{"id":"16","name":"n16"},{"id":"17","name":"n17"},{"id":"18","name":"n18"},{"id":"19","name":"n19"},{"id":"20","name":"n20"}],"totalPages":1}}}
+server answers: {"data":{"num":{"rows":[],"totalPages":1}}}
 exit: 11
 stdout:
   | {"id":"1","name":"n1"}
@@ -744,6 +745,8 @@ request 1: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage
   variables: {"page":1,"perPage":10}
 request 2: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
   variables: {"page":2,"perPage":10}
+request 3: query($page: Int, $perPage: Int) { num(page: $page, perPage: $perPage) { rows { id name price big at day tags dim { w h } owner { id name } active meta color owners { id name } } totalPages meta { hasMore total } } }
+  variables: {"page":3,"perPage":10}
 
 ## ok: a null page where 3 were said
 $ probe num --all

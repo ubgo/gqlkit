@@ -257,7 +257,7 @@ func probePaging() []h.Step {
 		relayAll("ok: a repeated cursor", 11, "paging_loop", relay(one, "true", `"a"`), relay(two, "true", `"b"`), relay(three, "true", `"a"`)),
 		relayAll("ok: no cursor", 11, "paging_cut", relay(one, "true", "null")),
 		relayAll("ok: an empty page", 11, "paging_loop", relay(one, "true", `"a"`), relay("[]", "true", `"b"`)),
-		h.Ln("ok: fewer pages than before", "num --all").Answer(h.Data("num", `{"rows":`+h.RowsJSON(1, 10)+`,"totalPages":3}`), h.Data("num", `{"rows":`+h.RowsJSON(11, 10)+`,"totalPages":1}`)).Exits(11).Says("paging_cut"),
+		h.Ln("ok: fewer pages than before", "num --all").Answer(h.Data("num", `{"rows":`+h.RowsJSON(1, 10)+`,"totalPages":3}`), h.Data("num", `{"rows":`+h.RowsJSON(11, 10)+`,"totalPages":1}`), h.Data("num", `{"rows":[],"totalPages":1}`)).Exits(11).Says("paging_cut"),
 		h.Ln("ok: a null page where 3 were said", "num --all").Answer(h.Data("num", `{"rows":`+h.RowsJSON(1, 10)+`,"totalPages":3}`), h.Data("num", "null")).Exits(11).Says("paging_cut"),
 		h.Ln("ok: the cap", "off --all --jq length").Answer(h.Data("off", h.RowsJSON(1, 10))).Exits(11).Says("paging_capped").Prints("50\n"),
 		h.Ln("ok: --limit above the cap", "off --limit 60 --jq length").Answer(h.Data("off", h.RowsJSON(1, 60))).Exits(0).Prints("60\n"),
