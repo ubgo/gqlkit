@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/itchyny/gojq"
@@ -40,6 +39,9 @@ type check struct {
 	wrong *Reason
 	// tries counts what the whole expression has asked and read (spend).
 	tries *int
+	// whole follows the values that are known whole (truth.go), which only a
+	// condition is asked about.
+	whole bool
 }
 
 // Misses is what the expression makes of in, and why it can never work
@@ -281,13 +283,12 @@ func (c *check) read(q *gojq.Query, in *Value, s scope) *Value {
 	case gojq.OpAnd, gojq.OpOr:
 		// The right side runs only where the left one does not decide.
 		l := c.query(q.Left, in, s)
-		c.query(q.Right, in, s)
-		return firstFailed(l, &Value{Kind: Bool})
+		r := c.query(q.Right, in, s)
+		return firstFailed(l, c.both(q.Op, l, r))
 	case gojq.OpEq, gojq.OpNe, gojq.OpGt, gojq.OpGe, gojq.OpLt, gojq.OpLe:
 		l, r := c.query(q.Left, in, s), c.query(q.Right, in, s)
-		c.compare(l, r)
-		c.compare(r, l)
-		return firstFailed(l, r, &Value{Kind: Bool})
+		c.compare(q.Op, l, r)
+		return firstFailed(l, r, c.compared(q.Op, l, r))
 	case gojq.OpAdd, gojq.OpSub, gojq.OpMul, gojq.OpDiv, gojq.OpMod:
 		return c.arithmetic(q.Op, c.query(q.Left, in, s), c.query(q.Right, in, s))
 	}
@@ -430,24 +431,9 @@ func (i *idCompares) add(v, lit *Value) bool {
 	case Text:
 		i.text[v.Name] = true
 	case Number:
-		i.numbers = append(i.numbers, idCompare{v.Name, fmt.Sprintf("%s, compared with %s", v.What(), lit.literal)})
+		i.numbers = append(i.numbers, idCompare{v.Name, fmt.Sprintf("%s, compared with %s", v.What(), lit.said())})
 	default:
 		return false
 	}
 	return true
-}
-
-// compare checks v against a value the expression spells: one of another
-// kind never equals it, nor does a text its enum lacks.
-func (c *check) compare(v, lit *Value) {
-	switch {
-	case lit.literal == "" || v.literal != "" || v.Name == "" || v.Kind == Unknown || lit.Kind == Null:
-	case c.ids.add(v, lit):
-	case v.Kind != lit.Kind:
-		c.miss("%s, compared with %s", v.What(), lit.literal)
-	case len(v.Enum) > 0:
-		if text, err := strconv.Unquote(lit.literal); err == nil && !slices.Contains(v.Enum, text) {
-			c.miss("%s has no value %s; it has %s", strings.Trim(v.Type, "!"), lit.literal, Names(v.Enum))
-		}
-	}
 }

@@ -7,6 +7,7 @@ package jqshape
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -61,6 +62,9 @@ type Value struct {
 	literal string
 	// exact is the one value it is, for one made of literals alone.
 	exact []any
+	// among are all the values it can be, null included, for one jq made of
+	// others that are known whole (all).
+	among []any
 	// fails: the expression fails at every run, wherever there is a value
 	// to read at all, and absent: it finds null at every run, for the
 	// field it reads is not there.
@@ -113,12 +117,26 @@ func (v *Value) orFailing() *Value {
 
 // orNull is v, or null: an item of a list that may have none.
 func (v *Value) orNull() *Value {
-	if v == nil || v.MayNull || v.fails != nil || v.null() || v.Kind == None || v.every != nil {
+	switch {
+	case v == nil || v.MayNull || v.fails != nil || v.null() || v.every != nil:
 		return v
+	case v.Kind == None:
+		return &Value{Kind: Null}
 	}
 	may := *v
+	if all := v.all(); all != nil {
+		may.among = append(slices.Clone(all), nil)
+	}
 	may.MayNull, may.literal, may.exact = true, "", nil
 	return &may
+}
+
+// piece is a value of v's kind that is not v: a part of it, or its items in
+// another order.
+func (v *Value) piece() *Value {
+	out := *v
+	out.literal, out.exact, out.among, out.Enum = "", nil, nil, nil
+	return &out
 }
 
 // merged is a value that is a or b.

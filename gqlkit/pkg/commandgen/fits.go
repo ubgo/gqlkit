@@ -121,15 +121,25 @@ func jqFits(setting, text string, in *jqValue, either bool) (*jqValue, error) {
 	return out, nil
 }
 
+// neverAsks is the Confirm.When that says in so many words that a command
+// does not ask: an app that sets it by a condition of its own means it.
+const neverAsks = "false"
+
 // confirmFits checks that Confirm.When reads variables the command sends:
 // one it lacks (the schema renamed the argument) is null at every run, so
-// the question would never be asked. If wins over When, and an added
-// command has no variables.
+// the question would never be asked; nor would it where the condition holds
+// for no value they can have. If wins over When, and an added command has no
+// variables.
 func (g *generator) confirmFits(c *commandspec.Command) []error {
 	if c.Confirm == nil || c.Confirm.If != nil || c.Document == "" {
 		return nil
 	}
-	_, err := jqFits("Confirm.When", c.Confirm.When, g.variables(c), false)
+	const setting = "Confirm.When"
+	when, sent := c.Confirm.When, g.variables(c)
+	_, err := jqFits(setting, when, sent, false)
+	if err == nil && when != neverAsks && jqshape.NeverTrue(when, sent) {
+		err = &fitError{setting, when, "it is false or null for every value the command can send, so the command never asks (take the Confirm away if it should not)"}
+	}
 	return one(err)
 }
 

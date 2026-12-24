@@ -51,9 +51,14 @@ func TestConfirmConditionAsksOnAnyTrueResult(t *testing.T) {
 				if mode != "" {
 					c.Custom = &commandspec.CustomSpec{Mode: mode}
 				}
-				c.Confirm = &commandspec.Confirm{When: when}
+				c.Confirm = &commandspec.Confirm{When: "true"}
 				return nil
 			}))
+			// The generator refuses one that never holds; the runner's rule
+			// is for any list, one made by hand too.
+			l := decodeList(t, list)
+			l.Command("grant").Confirm.When = when
+			list = listJSON(t, l)
 			for roles, code := range want {
 				e := newEnv(t, list)
 				e.fake.on("grant", `true`)

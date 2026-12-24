@@ -360,7 +360,7 @@ Each fails `Generate`:
 - arguments: what one sends (`Kind`, `List`, `File`, `Bool`, `Invert`, `Choices`, `Default`) fits its type, as does a `Pick`; `Field` names an input field; a required one can be given, unless `Hidden`;
 - lookups: one query; `Pick` reads one plain value the query selects, values give the variables it needs, `NotFound` names `Uses`;
 - paging: the style has its parts, the document selects what `Items`, `Next`, `HasNext` and `TotalPages` read, of the right kind, as are the arguments;
-- what `Confirm.When` reads: a variable, input field or enum value the command lacks, a comparison with another kind (an ID or time is text; not keys jq builds);
+- what `Confirm.When` reads: a variable, input field or enum value the command lacks, a comparison of two kinds (an ID or time is text; not keys jq builds), what never holds;
 - what `Output` reads: a column with no `Path` or `Func`; a column, `From`, `Path`, `Key`, `Value` or template field the document lacks (a note where an after hook or wrapper may add it; in `Output.Formats`, one no command has);
 - closed sets (`commandspec.ValidateList`): kinds, sources, format kinds, paging styles, `NoFlags`, exit codes, secrets modes, custom modes, flag types;
 - custom commands: `replace` and `wrap` on a generated command, a wrap with no `Positional` or `Passthrough`;

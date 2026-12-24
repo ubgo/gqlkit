@@ -163,7 +163,7 @@ func (c *check) call(f *gojq.Func, in *Value, s scope) *Value {
 		if n == 2 {
 			over = c.firstOf(f.Args[0], in, s)
 		}
-		c.each(f.Args[n-1], func(q *gojq.Query) { c.compare(over, c.query(q, in, s)) })
+		c.each(f.Args[n-1], func(q *gojq.Query) { c.compare(gojq.OpEq, over, c.query(q, in, s)) })
 		return firstFailed(over, &Value{Kind: Bool})
 	case "isempty":
 		arg(0, in) // one that fails after a first value is not empty
@@ -191,8 +191,7 @@ func (c *check) hasKey(in, k *Value) *Value {
 
 // result is what any other function gives (results), its closures read.
 func (c *check) result(f *gojq.Func, args []*Value, in *Value, s scope) *Value {
-	kind, ok := results[f.Name]
-	if !ok {
+	if _, ok := results[f.Name]; !ok {
 		return Any
 	}
 	for i, a := range args {
@@ -207,7 +206,7 @@ func (c *check) result(f *gojq.Func, args []*Value, in *Value, s scope) *Value {
 			return v
 		}
 	}
-	return &Value{Kind: kind}
+	return c.given(f.Name, in, args)
 }
 
 // selected is what select(is) gives of in.
@@ -265,7 +264,7 @@ func (c *check) itemsCall(f *gojq.Func, in *Value, s scope) *Value {
 		}
 		return is
 	case "sort", "reverse", "unique":
-		return in
+		return in.piece()
 	case "min", "max":
 		return c.items(in).orNull()
 	case "sort_by", "unique_by", "min_by", "max_by", "group_by":

@@ -221,7 +221,7 @@ func (c *check) try(t *gojq.Try, in *Value, s scope) *Value {
 	instead := c.query(t.Catch, Any, s)
 	switch {
 	case body.fails != nil:
-		return instead
+		return instead.orNull() // over null the body may give null
 	case body.absent != nil && !body.absent.orFails && namesOnly.MatchString(t.Body.String()):
 		return body
 	}
@@ -318,11 +318,7 @@ func (c *check) slice(v, from, to *Value) *Value {
 	case c.failsAll(".[$a0:$a1]", v.operand(), from.operand(), to.operand()):
 		return c.fail("it takes a part of "+cmp.Or(v.kindName(), "a value")+" from or up to what is no number", "%s, and a part of it is from a number up to a number", v.What())
 	}
-	v = v.orNull()
-	if v.literal != "" || v.exact != nil {
-		v = &Value{Kind: v.Kind, Elem: v.Elem} // not the one it was
-	}
-	return v
+	return v.piece().orNull()
 }
 
 // item is v[key].
