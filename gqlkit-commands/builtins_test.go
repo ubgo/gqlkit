@@ -1,0 +1,57 @@
+package commands_test
+
+import (
+	"strings"
+	"testing"
+)
+
+// cobra's own commands are held to the rules of the others: a word that is no
+// command is exit 2, and --yes on every command is on them too.
+func TestCobrasOwnCommands(t *testing.T) {
+	t.Parallel()
+	for line, want := range map[string]int{
+		"help nope": 2, "help widget nope": 2, "completion nope": 2, "help": 0, "help widget get": 0, "completion": 0, "completion bash": 0,
+		"help -y": 0, "completion bash -y": 0,
+	} {
+		s := &session{t: t}
+		if code := s.run(strings.Fields(line)...); code != want {
+			t.Errorf("%s: exit %d, want %d: %s", line, code, want, s.stderr.String())
+		}
+	}
+}
+
+// A shell offers the values a flag takes, and file names only where a file may
+// stand.
+func TestCompletion(t *testing.T) {
+	t.Parallel()
+	const none = ":4\n"
+	for line, want := range map[string]string{
+		"widget get ":                  none,
+		"widget get w1 -o ":            "card\njson\ntable\nyaml\n" + none,
+		"variable export --format ":    "dotenv\njson\nshell\n" + none,
+		"job list --state ":            "RUNNING\nDONE\nFAILED\n" + none,
+		"widget list --created-after ": none,
+		"widget list ":                 none,
+		"widget share w1 --note-file ": ":0\n",
+		"variable import --items ":     ":0\n",
+		"api graphql --file ":          ":0\n",
+		"api graphql --query ":         none,
+		"widget list --created-after=": none,
+	} {
+		s := &session{t: t}
+		if code := s.run(append([]string{"__complete"}, strings.Split(line, " ")...)...); code != 0 || s.stdout.String() != want {
+			t.Errorf("%s: exit %d, offers %q, want %q", line, code, s.stdout.String(), want)
+		}
+	}
+}
+
+// What --jq gives is JSON on a terminal too: it has no columns.
+func TestJQOnATerminal(t *testing.T) {
+	t.Parallel()
+	for _, line := range [][]string{{"widget", "list", "--jq", ".nodes[0].name"}, {"widget", "list", "--all", "--jq", ".[0].name"}} {
+		s := &session{t: t, out: true}
+		if code := s.run(line...); code != 0 || s.stdout.String() != "\"Gear\"\n" {
+			t.Errorf("%v: exit %d, printed %q: %s", line, code, s.stdout.String(), s.stderr.String())
+		}
+	}
+}

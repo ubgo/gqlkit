@@ -92,6 +92,9 @@ func (a *App) Add(cmds ...*cobra.Command) error {
 	if len(faults) > 0 {
 		return errors.Join(faults...)
 	}
+	for _, c := range cmds {
+		each(c, completes)
+	}
 	a.root.AddCommand(cmds...)
 	return nil
 }
@@ -150,6 +153,7 @@ func (a *App) Execute(args []string) int {
 	a.root.SetIn(a.run.in)
 	a.root.SetOut(a.run.out)
 	a.root.SetErr(a.opts.Stderr)
+	a.cobraBuiltins()
 	a.everywhere()
 	return a.run.finish(a.run.endDryRun(a.execute()))
 }
