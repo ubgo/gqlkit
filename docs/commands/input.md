@@ -47,7 +47,7 @@ Numbers are sent with every digit typed. Forms JSON lacks are sent as the number
 
 ## Text
 
-Text is sent byte for byte, a NUL and a byte order mark in it included; a secret read from stdin loses one last newline, a file argument none. Text that is not UTF-8 is refused from every source, since JSON cannot carry it; convert it first (`iconv -f latin1 -t utf-8`). So is half of an emoji in JSON (`"\ud83d"`, as JavaScript's `slice` may leave). A byte order mark before JSON is skipped. JSON from stdin whose first character starts none is refused there, the rest unread, also while the stream stays open.
+Text is sent byte for byte, a NUL and byte order mark included; a secret read from stdin loses one last newline, a file argument none. Text that is not UTF-8 is refused from every source, since JSON cannot carry it; convert it first (`iconv -f latin1 -t utf-8`). So is half of an emoji in JSON (`"\ud83d"`, as JavaScript's `slice` may leave). A byte order mark before JSON is skipped. JSON from stdin whose first character starts none is refused there, the rest unread, even while the stream is open.
 
 An enum value or a choice is taken in any case (`--role admin` is `ADMIN`), unless the app turned that off. Written exactly it is that; `Low`, of both `low` and `LOW`, is refused; so is a value the app left out.
 
@@ -59,7 +59,7 @@ Help and `llms.txt` name, on the JSON's flag, the fields it must hold and the va
 
 ## What a flag left out means
 
-The server applies the schema's defaults. Of `purge(opts: Opts = {days: 0})` with `days: Int = 30` in `Opts`, the first field flag drops the whole default object: `purge` uses days 0, `purge --force` 30. Help says so: `default 0, or 30 once another field of opts is given`, and `which any field flag replaces` on `--opts-json`. Without a default object, a field's default counts once its object is given.
+The server applies the schema's defaults (or your own document's). Of `purge(opts: Opts = {days: 0})` with `days: Int = 30` in `Opts`, the first field flag drops the whole default object: `purge` uses days 0, `purge --force` 30. Help says so: `default 0, or 30 once another field of opts is given`, and `which any field flag replaces` on `--opts-json`. Without a default object, a field's default counts once its object is given.
 
 ## Secrets in a document
 

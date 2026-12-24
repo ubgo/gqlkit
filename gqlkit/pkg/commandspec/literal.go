@@ -500,7 +500,8 @@ func (a *Arg) anyText() bool { return a.Kind == ArgString && len(a.Choices) == 0
 
 // PlainValue is a value written in a schema or a document (a default) as a
 // plain JSON value: an empty list is an empty list, never nil (no value),
-// and a whole number past int64 keeps its digits (json.Number).
+// a whole number is a float64, or an int64 where that would round it, and
+// one past int64 keeps its digits (json.Number).
 func PlainValue(v *ast.Value) any {
 	if v == nil {
 		return nil
@@ -520,6 +521,9 @@ func PlainValue(v *ast.Value) any {
 		return out
 	}
 	if x, err := v.Value(nil); err == nil {
+		if n, isInt := x.(int64); isInt && n <= 1<<53 && n >= -1<<53 {
+			return float64(n) // as Arg.Default holds it, so two of them compare
+		}
 		return x
 	}
 	if v.Kind == ast.IntValue {

@@ -172,7 +172,7 @@ func (g *generator) settleCommand(c *commandspec.Command) error {
 	dropSentNeeds(c)
 	wholeDocs(c)
 	for _, a := range c.Args {
-		if err := g.settleDefault(a); err != nil {
+		if err := g.settleDefault(c, a); err != nil {
 			return fmt.Errorf("command %s: argument %s: Default %w", c.Name, a.Name, err)
 		}
 	}

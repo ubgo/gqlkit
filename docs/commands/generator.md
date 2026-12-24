@@ -206,12 +206,12 @@ func behaviour(m *commandgen.Model) error {
 | `Name` | the argument, or `input.title` for a field | Used by `c.Arg`, hooks and `--dry-run`. |
 | `Var`, `Field` | the variable and the input field path | Where it goes. |
 | `Type`, `Kind`, `List` | from the schema and `Config.Scalars` | The flag's kind: `string`, `int`, `float`, `bool`, `enum`, `time`, `date`, `json`, `object`. |
-| `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole-object flag (kind `object`): it or a field flag must send the object. |
+| `Required` | non-null with no default | Missing: exit 2. Help says "required" when nothing else covers it (`a.Needed()`). On a whole object: it or a field flag must send it. |
 | `Needs` | the required fields no flag of their own gives | On an input object or list: paths at every depth, `[]` per list level (`phones[].number`; `[].sku` in a list argument). Help, `describe --json` and `llms.txt` say "must hold ...", under an optional object "when `auth.tls` is given". A call lacking one is exit 2 (`needs input.phones[1].number`). At most 64. |
 | `Items` | from the schema | On a list of lists of scalars or enums (kind `json`): how an innermost value is read. |
-| `Default`, `SendDefault` | the schema default, not sent | A hook's default is sent without the flag (`SendDefault`), read as its text (`7d` at each run, JSON for a JSON argument); one the flag refuses, or not UTF-8, fails generation. A `Required` argument's is always sent. Help shows both, a field's [as its object's default gives it](input.md#what-a-flag-left-out-means). |
-| `Choices` | enum values | The only values taken, by every way in, in any case. Not for a bool, JSON, a file or a secret. |
-| `Flag`, `Short` | `Naming.Flag` of the name | The flag and its one-letter alias; `""` is none. |
+| `Default`, `SendDefault` | the schema default, not sent | A hook's default is sent without the flag (`SendDefault`; with none, nothing is), read as its text (`7d` at each run, JSON for a JSON argument); one the flag refuses, or not UTF-8, fails generation. A `Required` argument's is always sent. Help shows both, a field's [as its object's default gives it](input.md#what-a-flag-left-out-means). |
+| `Choices` | enum values | The only values taken, however given, in any case. Not for a bool, JSON, a file or a secret. |
+| `Flag`, `Short` | `Naming.Flag` of the name | The flag, its one-letter alias; `""`: none. |
 | `Positional`, `Variadic` | 0 | Set with `m.Positional`. |
 | `Secret` | false | Read only from `--<flag>-stdin` or a no-echo prompt; a non-positional string, JSON, input object or list of them. With `c.Whole("input").Secret = true` an object's JSON comes only from `--input-json-stdin`, its field flags go (with a note) and its required fields join `Needs`. A secret field (`c.Arg("input.password").Secret = true`) is refused in inline JSON: stdin (`--input-json -`), a file or `--password-stdin` gives it. |
 | `File` | false | Takes a path (`-`: stdin), sends the file's text. Not with `Secret`: pipe the file (`--key-stdin < server.pem`). |
