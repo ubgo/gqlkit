@@ -14,7 +14,7 @@ import (
 
 func TestScenario(t *testing.T) {
 	h.Play(t, &h.Scenario{
-		Name: "round9-kinds", App: "kinds", List: kinds.Lists()[0],
+		Unswept: unswept, Name: "round9-kinds", App: "kinds", List: kinds.Lists()[0],
 		Mount: func(root *cobra.Command, o commands.Options, r *h.Run) (h.Executor, error) {
 			return cmdlist.Mount(root, cmdlist.Code{Word: func(*commands.Ctx) (string, error) { return r.Env("APP_v"), nil }}, o)
 		},

@@ -21,7 +21,7 @@ const typed = "saffron-kettle"
 func TestScenario(t *testing.T) {
 	lists := obs.Lists()
 	h.Play(t, &h.Scenario{
-		Name: "round8-obs", App: "obs", List: lists[0], Mount: mount, Resolve: Resolve, InSecrets: map[string]string{"typed": typed},
+		Allowed: sweepAllows, Name: "round8-obs", App: "obs", List: lists[0], Mount: mount, Resolve: Resolve, InSecrets: map[string]string{"typed": typed},
 		OutSecrets: map[string]string{"scope": Scope, "setting": Setting, "robot": Robot, "code": Code, "fresh": Fresh}, Token: "tok-sentinel-r8o", Steps: steps(),
 		Probes: []h.Probe{hooks.ArgProbe("J2: a default for where the pages start", "logs", "offset", "Paging.Offset", func(a *commandspec.Arg) { a.Default = 2 })},
 	}, &h.Scenario{

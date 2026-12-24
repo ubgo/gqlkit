@@ -13,7 +13,7 @@ import (
 
 func TestScenario(t *testing.T) {
 	h.Play(t, &h.Scenario{
-		Name: "round8-pager", App: "pager", List: pager.Lists()[0],
+		Allowed: sweepAllows, Name: "round8-pager", App: "pager", List: pager.Lists()[0],
 		Mount: func(root *cobra.Command, o commands.Options, _ *h.Run) (h.Executor, error) {
 			return cmdlist.Mount(root, cmdlist.Code{}, o)
 		},

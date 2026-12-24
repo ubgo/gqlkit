@@ -26,7 +26,7 @@ const (
 func TestScenario(t *testing.T) {
 	scenario := func(name string, steps []h.Step) *h.Scenario {
 		return &h.Scenario{
-			Name: "round7-orchard" + name, App: "orchard", List: orchard.Lists()[0], Mount: mount, Resolve: Resolve,
+			Unswept: unswept, Allowed: sweepAllows, Name: "round7-orchard" + name, App: "orchard", List: orchard.Lists()[0], Mount: mount, Resolve: Resolve,
 			InSecrets: map[string]string{"typed": typed, "marked": marked},
 			OutSecrets: map[string]string{
 				"pin": TreePin, "key": SensorKey, "setting": Setting, "token": KeyToken, "vault": Vault, "part": Part, "serial": Serial, "price": Price, "clause": Clause, "code": Code,

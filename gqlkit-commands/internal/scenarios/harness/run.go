@@ -31,7 +31,10 @@ var userinfo = regexp.MustCompile(`USERINFO\(([^,]*),([^)]*)\)`)
 func (p *player) run(sc *Scenario, i int, st Step, shape, work string) (Result, []Request) {
 	p.t.Helper()
 	p.srv.begin(st.mode, st.answers, shape)
-	args, err := shellWords(sc.fill(st.line, work))
+	args, err := st.args, error(nil)
+	if args == nil {
+		args, err = shellWords(sc.fill(st.line, work))
+	}
 	if err != nil {
 		p.t.Fatalf("%s: %v", st.line, err)
 	}
