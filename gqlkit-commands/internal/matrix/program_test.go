@@ -31,9 +31,12 @@ type recipe struct {
 // app is one generated package: a schema and what is made of it.
 type app struct {
 	name, sdl string
-	flatten   int // InputObjects.Flatten; 0 is two levels
+	flatten   int // InputObjects.Flatten; 0 is two levels, -1 none
 	hook      func(*commandgen.Model) error
 	recipes   []recipe
+	// code is Go of the app beside the generated: the body of a function that
+	// may set fields of the Code struct, before a run gives the rest.
+	code string
 }
 
 // run is a command line for the player (testdata/player), which has the same
@@ -98,8 +101,8 @@ func (a app) generate(dir string, skip map[string]bool) error {
 	if !strings.Contains(a.sdl, "scalar DateTime") {
 		cfg.Scalars = nil
 	}
-	if a.flatten > 0 {
-		cfg.InputObjects.Flatten = commandspec.Ptr(a.flatten)
+	if a.flatten != 0 {
+		cfg.InputObjects.Flatten = commandspec.Ptr(max(0, a.flatten))
 	}
 	res, err := commandgen.Build(cfg, commandgen.Hook(func(m *commandgen.Model) error {
 		off := false
@@ -131,12 +134,12 @@ func (a app) generate(dir string, skip map[string]bool) error {
 	if err != nil {
 		return err
 	}
-	list := "package cmdlist\n\nimport (\n\t\"github.com/spf13/cobra\"\n\tcommands \"github.com/ubgo/gqlkit/gqlkit-commands\"\n)\n\n" +
+	list := "package cmdlist\n\nimport (\n\t\"encoding/json\"\n\n\t\"github.com/spf13/cobra\"\n\tcommands \"github.com/ubgo/gqlkit/gqlkit-commands\"\n)\n\n" +
 		"// List are the commands, by name.\nvar List = map[string]func(*commands.App, Code) *cobra.Command{\n"
 	for _, n := range names {
 		list += fmt.Sprintf("\t%q: %sCommand,\n", n, n)
 	}
-	res.Files["matrix_list.go"] = []byte(list + "}\n\n// Settings are the package's.\nvar Settings = settings\n")
+	res.Files["matrix_list.go"] = []byte(list + "}\n\n// Settings are the package's.\nvar Settings = settings\n\n// Wire is the app's own part of code.\nfunc Wire(code *Code) {\n" + a.code + "\n}\n\nvar _ json.RawMessage // for code\n")
 	if err := os.MkdirAll(filepath.Join(dir, a.name), 0o700); err != nil {
 		return err
 	}
@@ -197,7 +200,7 @@ func (p program) build(apps []app) (string, error) {
 	}
 	for _, a := range apps {
 		main += fmt.Sprintf("\t%s %q\n", a.name, module+appPath+"/"+a.name)
-		table += fmt.Sprintf("\t\t%q: player.Of(%s.Settings, %s.List),\n", a.name, a.name, a.name)
+		table += fmt.Sprintf("\t\t%q: player.Of(%s.Settings, %s.List, %s.Wire),\n", a.name, a.name, a.name, a.name)
 		files, err := os.ReadDir(filepath.Join(p.dir, a.name))
 		if err != nil {
 			return "", err
