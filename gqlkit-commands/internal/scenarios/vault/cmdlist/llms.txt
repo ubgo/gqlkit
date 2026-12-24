@@ -1,0 +1,278 @@
+# vault
+
+> Variables of your projects
+
+Sign-in, the server address and the app's own flags are described by `vault --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `vault env`: Environments; alone it runs `vault env list`
+- `vault key`: Access keys; alone it runs `vault key list`
+- `vault me`: You
+- `vault project`: Projects; alone it runs `vault project list`
+- `vault var` (also `vars`): The variables of an environment; alone it runs `vault var list`
+
+## Commands
+
+### `vault compose FILE [SERVICE] -- COMMAND...`
+
+Run a service with the variables
+
+- `FILE` word
+- `SERVICE` word
+- `-d, --detach` bool: do not wait
+- `-- COMMAND...` the program to run
+
+Runner flags: `--dry-run`.
+
+### `vault env delete`
+
+Delete an environment and all it holds.
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `vault env list`
+
+The environments of a project.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `vault export`
+
+Every variable, for a program to read.
+
+Formats: dotenv, json, shell, table, yaml; dotenv without a flag; also --format.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `vault history`
+
+What was changed, newest first.
+
+- `--since` time: no older ones. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+- `--first` int: how many (default 20)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `vault key create NAME`
+
+Make an access key.
+
+- `NAME` or `--name` string: (required: the word NAME or this flag) what it is for
+- `--role` enum: what it may do. one of READER|WRITER (default READER)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `vault key list`
+
+The access keys of a project.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `vault key revoke ID`
+
+Revoke an access key.
+
+- `ID` or `--id` string: (required: the word ID or this flag) the id of the key
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `vault me rename NAME`
+
+Change the name shown for you.
+
+- `NAME` or `--name` string: (required: the word NAME or this flag) the new name
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `vault project archive`
+
+Archive a project, or bring it back.
+
+- `--restore` bool: bring it back. sends the opposite of archived (default false)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `vault project create INPUT_SLUG`
+
+Create a project.
+
+- `--input-json` object: the whole ProjectInput: JSON, @file or - for stdin
+- `INPUT_SLUG` or `--slug` string: (required: the word INPUT_SLUG or this flag) the short name
+- `--name` string: the long name
+- `--color` enum: the color of its first environment. one of GRAY|GREEN|ORANGE|PURPLE (default GREEN)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `vault project get SLUG`
+
+A project by its slug.
+
+- `SLUG` or `--slug` string: (required: the word SLUG or this flag) the short name
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `vault project list`
+
+Your projects.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `vault run -- COMMAND...`
+
+Run a program with the variables
+
+- `--only` string, a list: give it only these keys (repeat it)
+- `-- COMMAND...` the program to run
+
+### `vault status`
+
+Show the project and environment in use
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--no-headers`.
+
+### `vault var get KEY`
+
+One variable.
+
+- `KEY` or `--key` string: (required: the word KEY or this flag) the key
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `vault var import TEXT`
+
+Import a file of variables.
+
+- `TEXT` or `--text` string: (required: the word TEXT or this flag) a dotenv file. a file, or - for stdin
+- `--replace` bool: remove what the file has not. --replace is REPLACE, --replace=false is MERGE (default MERGE)
+- `--report` bool: say what was changed. sends the opposite of quiet (default true)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `vault var list`
+
+The variables of an environment.
+
+- `--prefix` string: keys that start so
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `vault var set KEY`
+
+Set a variable.
+
+- `KEY` or `--key` string: (required: the word KEY or this flag) the key
+- `--value-stdin` string, required, read from stdin, a terminal asks for it: (required) the value
+- `--secret` bool: hide the value (default true)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `vault var unset KEYS...`
+
+Remove variables.
+
+- `KEYS` or `--keys` string, a list: (required: the words KEYS or this flag, repeated) the keys
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `vault whoami`
+
+Who is signed in.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `vault api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 129: interrupted
+- 130: interrupted
+- 143: interrupted

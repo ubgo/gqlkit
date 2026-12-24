@@ -1,0 +1,753 @@
+# depot
+
+> Widgets, orders and shipments of a depot
+
+Sign-in, the server address and the app's own flags are described by `depot --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations (every command takes it)
+- `--dry-run`: print the request and send nothing
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `depot alert`: Commands for alert; alone it runs `depot alert list`
+- `depot bin`: Commands for bin; alone it runs `depot bin list`
+- `depot carrier`: Commands for carrier; alone it runs `depot carrier list`
+- `depot label`: Commands for label; alone it runs `depot label list`
+- `depot movement`: Commands for movement; alone it runs `depot movement list`
+- `depot operator`: Commands for operator; alone it runs `depot operator list`
+- `depot order`: Commands for order; alone it runs `depot order list`
+- `depot return`: Commands for return; alone it runs `depot return list`
+- `depot shelf`: Commands for shelf; alone it runs `depot shelf list`
+- `depot shipment`: Commands for shipment; alone it runs `depot shipment list`
+- `depot stock`: Commands for stock
+- `depot supplier` (also `sup`): Commands for supplier; alone it runs `depot supplier list`
+- `depot widget` (also `w`): Commands for widget; alone it runs `depot widget list`
+- `depot workspace`: Commands for workspace; alone it runs `depot workspace list`
+
+## Commands
+
+### `depot alert ack IDS...`
+
+Mark alerts as seen.
+
+- `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `depot alert get ID`
+
+One alert.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot alert list`
+
+The alerts of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+- `--filter-json` object: the whole AlertFilter: JSON, @file or - for stdin
+- `--level` enum: one of INFO|WARNING|URGENT
+- `--seen` bool
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot bin create`
+
+Add a bin.
+
+- `--input-json` object: the whole BinInput: JSON, @file or - for stdin
+- `--code` string, required: (required) its code
+- `--shelf-id` string: its shelf
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot bin delete ID`
+
+Delete a bin.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `depot bin get ID`
+
+One bin.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot bin list`
+
+The bins of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot bin tidy`
+
+Empty the bins nobody uses.
+
+- `--older-than-days` int: (default 30)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `depot carrier create`
+
+Add a carrier.
+
+- `--input-json` object: the whole CarrierInput: JSON, @file or - for stdin
+- `--name` string, required: (required) its name
+- `--phone` string: its phone
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot carrier delete ID`
+
+Delete a carrier.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `depot carrier get ID`
+
+One carrier.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot carrier list`
+
+The carriers of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot label create`
+
+Add a label.
+
+- `--input-json` object: the whole LabelInput: JSON, @file or - for stdin
+- `--text` string, required: (required) its text
+- `--copies` int: its copies (default 2)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot label delete ID`
+
+Delete a label.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `depot label get ID`
+
+One label.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot label list`
+
+The labels of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot label print ID`
+
+Print a label.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--copies` int: (default 1)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot movement get ID`
+
+One movement.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot movement list`
+
+The movements of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot operator get ID`
+
+One operator.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot operator invite EMAIL`
+
+Invite an operator.
+
+- `EMAIL` or `--email` string: (required: the word EMAIL or this flag)
+- `--role` enum: one of VIEWER|PACKER|MANAGER (default VIEWER)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot operator list`
+
+The operators of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot operator remove ID`
+
+Remove an operator.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `depot operator role ID ROLE`
+
+Change what an operator may do.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `ROLE` or `--role` enum: (required: the word ROLE or this flag) one of VIEWER|PACKER|MANAGER
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot order cancel ID`
+
+Cancel an order.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--reason` string
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot order close ID`
+
+Close an order.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot order create`
+
+Add a order.
+
+- `--input-json` object: the whole OrderInput: JSON, @file or - for stdin
+- `--supplier-id` string, required: (required) its supplier
+- `--lines` object, a list, required: (required) its lines. an OrderLineInput or a list of them (must hold sku): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot order get ID`
+
+One order.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot order list`
+
+The orders of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: ids, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot return approve ID`
+
+Approve a return.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--reject` bool: sends the opposite of approved (default false)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot return create`
+
+Add a return.
+
+- `--input-json` object: the whole ReturnInput: JSON, @file or - for stdin
+- `--widget-id` string, required: (required) its widget
+- `--reason` string, required: (required) its reason
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot return get ID`
+
+One return.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot return list`
+
+The returns of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot shelf create`
+
+Add a shelf.
+
+- `--input-json` object: the whole ShelfInput: JSON, @file or - for stdin
+- `--code` string, required: (required) its code
+- `--rows` int: its rows (default 4)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot shelf delete ID`
+
+Delete a shelf.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `depot shelf get ID`
+
+One shelf.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot shelf list`
+
+The shelves of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot shipment assign ID CARRIER_ID`
+
+Give a shipment to a carrier.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `CARRIER_ID` or `--carrier-id` string: (required: the word CARRIER_ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot shipment create`
+
+Add a shipment.
+
+- `--input-json` object: the whole ShipmentInput: JSON, @file or - for stdin
+- `--order-id` string, required: (required) its order
+- `--carrier-id` string: its carrier
+- `--due-at` time: its dueAt. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot shipment get ID`
+
+One shipment.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot shipment list`
+
+The shipments of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: ids, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot shipment receive ID`
+
+Book a shipment in.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--at` time: a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot shipment track ID`
+
+Where a shipment is.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `depot stock count`
+
+Count the stock and wait for the result
+
+- `--bin` string: count one bin only
+- `--every` duration: how often to look. a length of time: 90m, 1h30m, 7d or 2w
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot stock summary`
+
+What is in stock.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot supplier create`
+
+Add a supplier.
+
+- `--input-json` object: the whole SupplierInput: JSON, @file or - for stdin
+- `--name` string, required: (required) its name
+- `--country` string, required: (required) its country
+- `--email` string: its email
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot supplier delete ID`
+
+Delete a supplier.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `depot supplier get ID`
+
+One supplier.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot supplier list`
+
+The suppliers of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot whoami`
+
+Who the key belongs to.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot widget create`
+
+Add a widget.
+
+- `--input-json` object: the whole WidgetInput: JSON, @file or - for stdin
+- `--sku` string, required: (required) its sku
+- `--name` string, required: (required) its name
+- `--color` enum: its color. one of RED|GREEN|BLUE (default RED)
+- `--grams` int, required: (required) its grams
+- `--tags` string, a list: its tags (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot widget delete ID`
+
+Delete a widget.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `depot widget get ID`
+
+One widget.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot widget list`
+
+The widgets of the depot.
+
+- `--list-json` object: the whole ListInput: JSON, @file or - for stdin
+- `--offset` int: rows to skip
+- `--sort` enum: the order of the rows. one of NEWEST|OLDEST|NAME
+- `--filter-json` object: the whole WidgetFilter: JSON, @file or - for stdin
+- `--color` enum: one of RED|GREEN|BLUE
+- `--bin-id` string
+- `--low-stock` bool: (default false)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: ids, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot widget move ID TO_BIN_ID`
+
+Put widgets into another bin.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `TO_BIN_ID` or `--to-bin-id` string: (required: the word TO_BIN_ID or this flag)
+- `--quantity` int: (default 1)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot widget tag ID TAGS...`
+
+Change the tags of a widget.
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `TAGS` or `--tags` string, a list: (required: the words TAGS or this flag, repeated)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot workspace list`
+
+The workspaces of your key.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `depot api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 20 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 70: no_operator
+- 71: depot_shut
+- 72: limit_reached
+- 73: stock
+- 129: interrupted
+- 130: interrupted
+- 143: interrupted

@@ -1,0 +1,12 @@
+"A change somebody made: what it says is for everybody to read."
+type Change {
+  id: ID!
+  key: String!
+  value: String!
+  at: DateTime!
+}
+
+extend type Query {
+  "What was changed, newest first."
+  changes(projectId: ID!, environmentId: ID!, since: DateTime, first: Int = 20): [Change!]!
+}

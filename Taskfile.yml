@@ -223,7 +223,7 @@ tasks:
       - cd examples/commands/tryit && GOWORK=off go test -count=1 ./...
 
   commands:test:matrix-long:
-    desc: "The long matrix of generated commands: every triple of settings and more random paging servers, against an independent model (minutes; the normal size is part of commands:test). GQLKIT_MATRIX_REPORT=<file> also writes every failure, not one of each group"
+    desc: "The long matrix of generated commands: every triple of settings, every four that can stand together, and more random paging servers, against an independent model (minutes; the normal size is part of commands:test). GQLKIT_MATRIX_REPORT=<file> also writes every failure, not one of each group"
     cmds:
       - "{{.TESTLOCK}} {{if .TESTLOCK}}machine-limits run -- {{end}}task commands:test:matrix-long:run -- {{.CLI_ARGS}}"
 

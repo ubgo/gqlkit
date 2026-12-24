@@ -1,0 +1,662 @@
+# Scenario vault: rewritten by go test -update; review every change.
+
+## generator summary
+  | not paged (fetched once, as the server answers):
+  |   env list (environments)
+  |   export (exportVariables)
+  |   history (changes)
+  |   key list (accessKeys)
+  |   project list (projects)
+  |   var list (variables)
+  | changes that run without asking:
+  |   key create (createAccessKey)
+  |   key revoke (revokeAccessKey)
+  |   me rename (renameViewer)
+  |   project archive (archiveProject)
+  |   project create (createProject)
+  |   var set (setVariable)
+
+## who
+$ vault whoami
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice"}
+request 1: query { viewer { id name } }
+  variables: null
+
+## projects need no project
+$ vault project list
++ --jq 'map(.slug)'
+  exit 0
+  | ["web","ops"]
+  request 1 variables: null
++ --jq '.[0].environments | map(.name)'
+  exit 0
+  | ["dev","prod"]
+  request 1 variables: null
+
+## one project
+$ vault project get
++ ops --select 'id name'
+  exit 0
+  | {"id":"p_ops","name":"Tools"}
+  request 1 variables: {"slug":"ops"}
++ nope
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"project get found nothing","exit":5}
+  request 1 variables: {"slug":"nope"}
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing SLUG (or --slug)","exit":2}
+
+## environments
+$ vault env list -p web
+exit: 0
+stdout:
+  | [{"id":"e1","name":"dev","color":"GRAY"},{"id":"e2","name":"prod","color":"PURPLE"}]
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: query($projectId: ID!) { environments(projectId: $projectId) { id name color } }
+  variables: {"projectId":"p_web"}
+
+## variables are masked by their own field
+$ vault var list -p web
++ 
+  exit 0
+  | [{"key":"API_URL","value":"https://api.example.com","secret":false},{"key":"DB_WORD","value":"••••••","secret":true},{"key":"LOG_LEVEL","value":"info","secret":false},{"key":"MAIL_WORD","value":"••••••","secret":true}]
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ -o table
+  exit 0
+  | KEY        VALUE                    KIND
+  | API_URL    https://api.example.com  plain
+  | DB_WORD    ••••••                   secret
+  | LOG_LEVEL  info                     plain
+  | MAIL_WORD  ••••••                   secret
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ --prefix LOG --jq 'map(.value)'
+  exit 0
+  | ["info"]
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","prefix":"LOG","projectId":"p_web"}
++ --select 'key value' --jq '.[0].value'
+  exit 0
+  | "••••••"
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
+
+## a group's other name
+$ vault vars list -p web --jq length
+exit: 0
+stdout:
+  | 4
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: query($projectId: ID!, $environmentId: ID!, $prefix: String) { variables(projectId: $projectId, environmentId: $environmentId, prefix: $prefix) { key value secret } }
+  variables: {"environmentId":"e1","projectId":"p_web"}
+
+## one variable
+$ vault var get -p web
++ LOG_LEVEL --jq .value
+  exit 0
+  | "info"
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","key":"LOG_LEVEL","projectId":"p_web"}
++ DB_WORD --jq .value
+  exit 0
+  | "••••••"
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","key":"DB_WORD","projectId":"p_web"}
++ NOPE
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"var get found nothing","exit":5}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","key":"NOPE","projectId":"p_web"}
+
+## and shown when asked
+$ vault var get DB_WORD -p web --show-secrets --jq .value
+exit: 0
+stdout:
+  | "«db»"
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: query($projectId: ID!, $environmentId: ID!, $key: String!) { variable(projectId: $projectId, environmentId: $environmentId, key: $key) { key value secret } }
+  variables: {"environmentId":"e1","key":"DB_WORD","projectId":"p_web"}
+
+## but not to an agent
+$ vault var get DB_WORD -p web --show-secrets --jq .value
+env: AGENT=1
+exit: 0
+stdout:
+  | "••••••"
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: query($projectId: ID!, $environmentId: ID!, $key: String!) { variable(projectId: $projectId, environmentId: $environmentId, key: $key) { key value secret } }
+  variables: {"environmentId":"e1","key":"DB_WORD","projectId":"p_web"}
+
+## a field of the same name that is public
+$ vault history -p web
++ --jq '.[0].value'
+  exit 0
+  | "from debug to info"
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ --since 7d --first 5
+  exit 0
+  | [{"id":"c1","key":"LOG_LEVEL","value":"from debug to info","at":"2026-12-01T10:00:00Z"}]
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","first":5,"projectId":"p_web","since":"2026-12-16T12:00:00Z"}
++ -o table
+  exit 0
+  | ID  KEY        VALUE               AT
+  | c1  LOG_LEVEL  from debug to info  22d ago
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
+
+## keys
+$ vault key list -p web
+exit: 0
+stdout:
+  | [{"id":"k1","name":"ci","role":"READER","token":null}]
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: query($projectId: ID!) { accessKeys(projectId: $projectId) { id name role token } }
+  variables: {"projectId":"p_web"}
+
+## a new name
+$ vault me rename 'Alice B'
+exit: 0
+stdout:
+  | {"id":"u1","name":"Alice B"}
+request 1: mutation($name: String!) { renameViewer(name: $name) { id name } }
+  variables: {"name":"Alice B"}
+
+## a project with a default
+$ vault project create shop
++ 
+  exit 0
+  | {"id":"p_new","slug":"shop","name":"","archived":false,"environments":[{"id":"e9","name":"dev","color":"GREEN"}]}
+  request 1 variables: {"input":{"color":"GREEN","slug":"shop"}}
++ --color orange --name Shop
+  exit 0
+  | {"id":"p_new","slug":"shop","name":"Shop","archived":false,"environments":[{"id":"e9","name":"dev","color":"ORANGE"}]}
+  request 1 variables: {"input":{"color":"ORANGE","name":"Shop","slug":"shop"}}
++ --input-json '{"color":null}'
+  exit 0
+  | {"id":"p_new","slug":"shop","name":"","archived":false,"environments":[{"id":"e9","name":"dev","color":"GRAY"}]}
+  request 1 variables: {"input":{"color":null,"slug":"shop"}}
+
+## a switch that sends the opposite
+$ vault project archive -p web --jq .archived
++ 
+  exit 0
+  | true
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"projectId":"p_web"}
++ --restore
+  exit 0
+  | false
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"archived":false,"projectId":"p_web"}
++ --restore=false
+  exit 0
+  | true
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"archived":true,"projectId":"p_web"}
+
+## a question with names from a lookup
+$ vault env delete -p web -e prod
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Delete prod of Web shop? There is no terminal to ask: pass --yes for yes.","exit":10}
+  request 1 variables: {"slug":"web"}
++ --yes
+  exit 0
+  | true
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e2","projectId":"p_web"}
+
+## a secret value
+$ vault var set -p web
+stdin: "«typed»\n"
++ NEW --value-stdin
+  exit 0
+  | {"key":"NEW","value":"••••••","secret":true}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","key":"NEW","projectId":"p_web","value":"«typed»"}
++ NEW --value-stdin --secret=false
+  exit 0
+  | {"key":"NEW","value":"«typed»","secret":false}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","key":"NEW","projectId":"p_web","secret":false,"value":"«typed»"}
++ NEW --value x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--value is secret and cannot be given on the command line; use --value-stdin or run on a terminal to be asked","exit":2}
++ NEW
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no terminal to ask for value; pass it with --value-stdin","exit":2}
+
+## an error that quotes it
+$ vault var set NEW -p web --value-stdin
+server mode: quotes
+stdin: "«typed»\n"
+exit: 1
+stderr:
+  | {"code":"BAD_VALUE","message":"cannot store [redacted]","exit":1}
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: mutation($projectId: ID!, $environmentId: ID!, $key: String!, $value: String!, $secret: Boolean) { setVariable(projectId: $projectId, environmentId: $environmentId, key: $key, value: $value, secret: $secret) { key value secret } }
+  variables: {"environmentId":"e1","key":"NEW","projectId":"p_web","value":"«typed»"}
+
+## a dry run hides it
+$ vault var set NEW -p web --value-stdin --dry-run
+stdin: "«typed»\n"
+exit: 0
+stdout:
+  | {"lookups":[{"document":"query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }","variables":{"slug":"web"}}],"operation":"setVariable","kind":"mutation","document":"mutation($projectId: ID!, $environmentId: ID!, $key: String!, $value: String!, $secret: Boolean) { setVariable(projectId: $projectId, environmentId: $environmentId, key: $key, value: $value, secret: $secret) { key value secret } }","variables":{"environmentId":"$lookup:environmentId","key":"NEW","projectId":"$lookup:projectId","value":"[redacted]"}}
+
+## words to the end
+$ vault var unset -p web -e prod A B
++ 
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Remove [\"A\",\"B\"] from prod? There is no terminal to ask: pass --yes for yes.","exit":10}
+  request 1 variables: {"slug":"web"}
++ --yes
+  exit 0
+  | 2
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e2","keys":["A","B"],"projectId":"p_web"}
+
+## a file as a word
+$ vault var import -p web «tmp»/vars.env
++ 
+  exit 0
+  | {"added":2,"removed":0}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web","text":"A=1\nB=two words\n"}
++ --replace=false
+  exit 0
+  | {"added":2,"removed":0}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","mode":"MERGE","projectId":"p_web","text":"A=1\nB=two words\n"}
++ --report
+  exit 0
+  | {"added":2,"removed":0}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web","quiet":false,"text":"A=1\nB=two words\n"}
++ --replace
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Replace every variable of dev in Web shop? There is no terminal to ask: pass --yes for yes.","exit":10}
+  request 1 variables: {"slug":"web"}
++ --replace --yes
+  exit 0
+  | {"added":2,"removed":0}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","mode":"REPLACE","projectId":"p_web","text":"A=1\nB=two words\n"}
++ --replace true
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--replace takes no word after it: write --replace=true, or put the word after -- if it is one of its own","exit":2}
+
+## a file from stdin
+$ vault var import -p web -
+stdin: "A=1\nB=two words\n"
+exit: 0
+stdout:
+  | {"added":2,"removed":0}
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: mutation($projectId: ID!, $environmentId: ID!, $text: String!, $mode: ImportMode, $quiet: Boolean) { importVariables(projectId: $projectId, environmentId: $environmentId, text: $text, mode: $mode, quiet: $quiet) { added removed } }
+  variables: {"environmentId":"e1","projectId":"p_web","text":"A=1\nB=two words\n"}
+
+## no such file
+$ vault var import -p web «tmp»/none.env
+exit: 2
+stderr:
+  | {"code":"usage","message":"TEXT cannot be read: open «tmp»/none.env: no such file or directory","exit":2}
+
+## a key is shown once
+$ vault key create ci -p web --role writer --jq .token
+exit: 0
+stdout:
+  | "«key»"
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: mutation($projectId: ID!, $name: String!, $role: Role) { createAccessKey(projectId: $projectId, name: $name, role: $role) { id name role token } }
+  variables: {"name":"ci","projectId":"p_web","role":"WRITER"}
+
+## and never to an agent
+$ vault key create ci -p web --jq .token
+env: AGENT=1
+exit: 0
+stdout:
+  | "••••••"
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: mutation($projectId: ID!, $name: String!, $role: Role) { createAccessKey(projectId: $projectId, name: $name, role: $role) { id name role token } }
+  variables: {"name":"ci","projectId":"p_web"}
+
+## a key goes
+$ vault key revoke k1
+exit: 0
+stdout:
+  | true
+request 1: mutation($id: ID!) { revokeAccessKey(id: $id) }
+  variables: {"id":"k1"}
+
+## an export for programs
+$ vault export -p web -e prod
++ 
+  exit 0
+  | API_URL=https://api.example.com
+  | DB_WORD='«db»'
+  | LOG_LEVEL=info
+  | MAIL_WORD="«mail»"
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e2","projectId":"p_web"}
++ -f shell
+  exit 0
+  | export API_URL='https://api.example.com'
+  | export DB_WORD='«db»'
+  | export LOG_LEVEL='info'
+  | export MAIL_WORD='it'\''s-a-lantern'
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e2","projectId":"p_web"}
++ -f json
+  exit 0
+  | {"API_URL":"https://api.example.com","DB_WORD":"«db»","LOG_LEVEL":"info","MAIL_WORD":"«mail»"}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e2","projectId":"p_web"}
++ --format yaml
+  exit 0
+  | API_URL: "https://api.example.com"
+  | DB_WORD: "«db»"
+  | LOG_LEVEL: "info"
+  | MAIL_WORD: "«mail»"
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e2","projectId":"p_web"}
+
+## a table is for people
+$ vault export -p web -f table
+exit: 0
+stdout:
+  | KEY        VALUE
+  | API_URL    https://api.example.com
+  | DB_WORD    ••••••
+  | LOG_LEVEL  info
+  | MAIL_WORD  ••••••
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: query($projectId: ID!, $environmentId: ID!) { exportVariables(projectId: $projectId, environmentId: $environmentId) { key value secret } }
+  variables: {"environmentId":"e1","projectId":"p_web"}
+
+## an agent gets masks
+$ vault export -p web
+env: AGENT=1
++ 
+  exit 0
+  | API_URL=https://api.example.com
+  | DB_WORD='••••••'
+  | LOG_LEVEL=info
+  | MAIL_WORD='••••••'
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ -f shell
+  exit 0
+  | export API_URL='https://api.example.com'
+  | export DB_WORD='••••••'
+  | export LOG_LEVEL='info'
+  | export MAIL_WORD='••••••'
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ -f json
+  exit 0
+  | {"API_URL":"https://api.example.com","DB_WORD":"••••••","LOG_LEVEL":"info","MAIL_WORD":"••••••"}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ -f yaml
+  exit 0
+  | API_URL: "https://api.example.com"
+  | DB_WORD: "••••••"
+  | LOG_LEVEL: "info"
+  | MAIL_WORD: "••••••"
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ --show-secrets
+  exit 0
+  | API_URL=https://api.example.com
+  | DB_WORD='••••••'
+  | LOG_LEVEL=info
+  | MAIL_WORD='••••••'
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
+
+## a partial answer
+$ vault export -p web -f json
+server mode: partial
+exit: 11
+stdout:
+  | {"API_URL":"https://api.example.com","DB_WORD":"«db»","LOG_LEVEL":"info","MAIL_WORD":"«mail»"}
+stderr:
+  | {"code":"partial","message":"one is locked","exit":11}
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: query($projectId: ID!, $environmentId: ID!) { exportVariables(projectId: $projectId, environmentId: $environmentId) { key value secret } }
+  variables: {"environmentId":"e1","projectId":"p_web"}
+
+## no such format
+$ vault export -p web -f xml
+exit: 2
+stderr:
+  | {"code":"usage","message":"there is no format \"xml\" here; use one of dotenv, json, shell, table, yaml","exit":2}
+
+## a program with the variables
+$ vault run -p web
++ -- server --port 80 -e x
+  exit 0
+  | API_URL=https://api.example.com
+  | DB_WORD=«db»
+  | LOG_LEVEL=info
+  | MAIL_WORD=«mail»
+  | server|--port|80|-e|x
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ -e prod -- server -- --help
+  exit 0
+  | API_URL=https://api.example.com
+  | DB_WORD=«db»
+  | LOG_LEVEL=info
+  | MAIL_WORD=«mail»
+  | server|--|--help
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e2","projectId":"p_web"}
++ --only LOG_LEVEL --only API_URL -- a
+  exit 0
+  | API_URL=https://api.example.com
+  | LOG_LEVEL=info
+  | a
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ --only NOPE -- a
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"not every key of --only is there","exit":5}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ -- fail
+  exit 9
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
+
+## no program
+$ vault run -p web
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing a program after --","exit":2}
++ server
+  exit 2
+  stderr:
+  | {"code":"usage","message":"vault run takes 0 word(s) before --, got 1; put the program to run after --","exit":2}
++ --
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing a program after --","exit":2}
+
+## a file, a service and words
+$ vault compose -p web stack.yml
++ 
+  exit 0
+  | stack.yml: service "", detached false, 4 variables, []
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ api -d -- up --build
+  exit 0
+  | stack.yml: service "api", detached true, 4 variables, ["up" "--build"]
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","projectId":"p_web"}
++ api more
+  exit 2
+  stderr:
+  | {"code":"usage","message":"vault compose takes 2 word(s) before --, got 3; put the program to run after --","exit":2}
++ --dry-run -- up
+  exit 0
+  | {"lookups":[{"document":"query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }","variables":{"slug":"web"}}]}
+
+## no file
+$ vault compose -p web -- up
+exit: 2
+stderr:
+  | {"code":"usage","message":"missing FILE","exit":2}
+
+## both names cost one request
+$ vault status
+env: VAULT_PROJECT=web
++ 
+  exit 0
+  | {"project":"Web shop","environment":"dev"}
+  request 1 variables: {"slug":"web"}
++ -e prod
+  exit 0
+  | {"project":"Web shop","environment":"prod"}
+  request 1 variables: {"slug":"web"}
++ -p ops -o table
+  exit 0
+  | PROJECT  ENVIRONMENT
+  | Tools    dev
+  request 1 variables: {"slug":"ops"}
+
+## the environment's variable
+$ vault status --jq .environment
+env: VAULT_ENV=prod
+env: VAULT_PROJECT=web
++ 
+  exit 0
+  | "prod"
+  request 1 variables: {"slug":"web"}
++ -e dev
+  exit 0
+  | "dev"
+  request 1 variables: {"slug":"web"}
+
+## no project
+$ vault 
++ var list
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --project (or VAULT_PROJECT)","exit":2}
++ status
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --project (or VAULT_PROJECT)","exit":2}
++ run -- a
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --project (or VAULT_PROJECT)","exit":2}
+
+## a project that is not there
+$ vault var list -p nope
+exit: 5
+stderr:
+  | {"code":"not_found","message":"no project nope","exit":5}
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"nope"}
+
+## an environment that is not there
+$ vault var list -p web -e nope
+exit: 5
+stderr:
+  | {"code":"not_found","message":"no environment nope in Web shop","exit":5}
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+
+## a flag the command has no use for
+$ vault 
++ project list -p web
+  exit 2
+  stderr:
+  | {"code":"usage","message":"project list does not use --project","exit":2}
++ env list -p web -e prod
+  exit 2
+  stderr:
+  | {"code":"usage","message":"env list does not use --env","exit":2}
+  request 1 variables: {"slug":"web"}
++ key revoke k1 -e prod
+  exit 2
+  stderr:
+  | {"code":"usage","message":"key revoke does not use --env","exit":2}
+
+## an empty one
+$ vault var list -p ''
+env: VAULT_PROJECT=web
+exit: 2
+stderr:
+  | {"code":"usage","message":"--project is empty","exit":2}
+
+## one given twice
+$ vault var list -p web -p ops
+exit: 2
+stderr:
+  | {"code":"usage","message":"--project is given twice","exit":2}
+
+## a dry run looks nothing up
+$ vault var list -p web --dry-run
+exit: 0
+stdout:
+  | {"lookups":[{"document":"query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }","variables":{"slug":"web"}}],"operation":"variables","kind":"query","document":"query($projectId: ID!, $environmentId: ID!, $prefix: String) { variables(projectId: $projectId, environmentId: $environmentId, prefix: $prefix) { key value secret } }","variables":{"environmentId":"$lookup:environmentId","projectId":"$lookup:projectId"}}
+
+## not allowed
+$ vault var list -p web
+server mode: denied
+exit: 1
+stderr:
+  | {"code":"FORBIDDEN","message":"not yours","exit":1}
+request 1: query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }
+  variables: {"slug":"web"}
+request 2: query($projectId: ID!, $environmentId: ID!, $prefix: String) { variables(projectId: $projectId, environmentId: $environmentId, prefix: $prefix) { key value secret } }
+  variables: {"environmentId":"e1","projectId":"p_web"}
+
+## a raw document
+$ vault api graphql --query
++ '{ variables(projectId: "p_web", environmentId: "e1") { key value secret } }' --jq '.variables | map(.value)'
+  exit 0
+  | ["https://api.example.com","••••••","info","••••••"]
+  request 1 variables: null
++ '{ variables(projectId: "p_web", environmentId: "e1") { v: value } }'
+  exit 0
+  | {"variables":[{"v":"••••••"},{"v":"••••••"},{"v":"••••••"},{"v":"••••••"}]}
+  request 1 variables: null
++ '{ changes(projectId: "p_web", environmentId: "e1") { key value } }'
+  exit 0
+  | {"changes":[{"key":"LOG_LEVEL","value":"••••••"}]}
+  request 1 variables: null
+

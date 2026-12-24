@@ -23,18 +23,29 @@ var typical = []string{"s", "er", "bd", "le", "j"}
 
 func (c combo) typical() bool { return slices.Contains(typical, c.kind.name) }
 
-// chosen are the combinations of a run: every pair, and triples. The normal
-// run leaves out what is one more setting beside one the type refuses alone,
-// and takes only the triples of a filled argument with a flag, and of a
-// question, on typical kinds. The long run takes all.
+// chosen are the combinations of a run: every pair, triples, and fours. Few
+// fours can stand together: of 71,900 the design allows 917 (the generator
+// takes 742 of them); of fives 66, and no six. The
+// normal run leaves out what is one more setting beside one the type refuses
+// alone, and takes only the triples of a filled argument with a flag, and of a
+// question, and the allowed fours and fives, on typical kinds. The long run
+// takes all, and of the fives the allowed ones.
 func chosen() []combo {
-	return combos(3, func(c combo) bool {
+	most := 5
+	if raced && !long {
+		most = 2
+	}
+	return combos(most, func(c combo) bool {
 		s := c.settings
-		if long || s.size() < 2 {
+		switch {
+		case s.size() == 5:
+			return (long || c.typical()) && len(c.clashes()) == 0
+		case long || s.size() < 2:
 			return true
-		}
-		if raced && (s.size() > 2 || !c.typical()) {
+		case raced && !c.typical():
 			return false
+		case s.size() == 4:
+			return c.typical() && len(c.clashes()) == 0
 		}
 		possible := true
 		each(s, func(one setting) { possible = possible && fits(one, c.kind) })
@@ -139,7 +150,11 @@ func TestArguments(t *testing.T) {
 			}
 		}
 	}, report))
-	t.Logf("%d combinations, %d commands, %d command lines", len(all), len(accepted), played)
+	of := map[int]int{}
+	for _, c := range accepted {
+		of[c.settings.size()]++
+	}
+	t.Logf("%d combinations, %d commands (by their number of settings: %v), %d command lines", len(all), len(accepted), of, played)
 }
 
 // trials are the command lines of one command, each with every end its

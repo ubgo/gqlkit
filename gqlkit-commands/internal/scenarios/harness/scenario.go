@@ -60,6 +60,8 @@ type Scenario struct {
 	Steps  []Step
 	// Unswept and Allowed are the sweep's (Sweep).
 	Unswept, Allowed map[string]string
+	// Complete says that every command has a line with an expectation by hand.
+	Complete bool
 	// swept: another scenario of the folder sweeps the same list.
 	swept bool
 }

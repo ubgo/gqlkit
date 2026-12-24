@@ -1,0 +1,23 @@
+enum Role { READER WRITER }
+
+type AccessKey {
+  id: ID!
+  name: String!
+  role: Role!
+  "Shown once, when the key is made."
+  token: String
+}
+
+extend type Query {
+  "The access keys of a project."
+  accessKeys(projectId: ID!): [AccessKey!]!
+}
+
+extend type Mutation {
+  "Make an access key."
+  createAccessKey(projectId: ID!, name: String!, role: Role = READER): AccessKey!
+  "Revoke an access key."
+  revokeAccessKey(id: ID!): Boolean!
+}
+
+extend enum Color { PURPLE }

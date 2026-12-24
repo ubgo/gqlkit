@@ -36,11 +36,7 @@ func main() {
 // write replaces one generated package, seen from the app's folder as its
 // test sees it.
 func write(app string, l harness.List) error {
-	cfg := l.Filled()
-	for i, s := range cfg.Schema {
-		cfg.Schema[i] = filepath.Join(root, app, s)
-	}
-	cfg.Output = filepath.Join(root, app, cfg.Output)
+	cfg := from(filepath.Join(root, app), l)
 	res, err := commandgen.Build(cfg, l.Opts...)
 	if err != nil {
 		return err
@@ -57,4 +53,16 @@ func write(app string, l harness.List) error {
 		}
 	}
 	return nil
+}
+
+// from is the config of a list with the paths seen from another folder than
+// its app's.
+func from(dir string, l harness.List) commandgen.Config {
+	cfg := l.Filled()
+	cfg.Schema = slices.Clone(cfg.Schema)
+	for i, s := range cfg.Schema {
+		cfg.Schema[i] = filepath.Join(dir, s)
+	}
+	cfg.Output = filepath.Join(dir, cfg.Output)
+	return cfg
 }

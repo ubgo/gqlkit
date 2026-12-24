@@ -8,6 +8,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/clinic"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/code"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/db"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/depot"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/examples"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/fills"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/freight"
@@ -32,6 +33,7 @@ import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/two"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/upgrade"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/users"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/vault"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/wholes"
 )
 
@@ -69,5 +71,7 @@ func apps() map[string][]harness.List {
 		"pages":    pages.Lists(),
 		"tells":    tells.Lists(),
 		"wholes":   wholes.Lists(),
+		"vault":    vault.Lists(),
+		"depot":    depot.Lists(),
 	}
 }

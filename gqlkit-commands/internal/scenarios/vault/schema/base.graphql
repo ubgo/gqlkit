@@ -1,0 +1,16 @@
+scalar DateTime
+
+type Query {
+  "Who is signed in."
+  viewer: Viewer!
+}
+
+type Mutation {
+  "Change the name shown for you."
+  renameViewer(name: String!): Viewer!
+}
+
+type Viewer {
+  id: ID!
+  name: String!
+}

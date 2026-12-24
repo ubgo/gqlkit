@@ -1,0 +1,1078 @@
+{
+  "app": "vault",
+  "summary": "Variables of your projects",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "json",
+      "flag": "json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "key": "jq",
+      "flag": "jq",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
+      "doc": "answer yes to confirmations"
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "show-secrets",
+      "flag": "show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "key": "no-headers",
+      "flag": "no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "env",
+      "summary": "Environments",
+      "runs": "env list"
+    },
+    {
+      "name": "key",
+      "summary": "Access keys",
+      "runs": "key list"
+    },
+    {
+      "name": "me",
+      "summary": "You"
+    },
+    {
+      "name": "project",
+      "summary": "Projects",
+      "runs": "project list"
+    },
+    {
+      "name": "var",
+      "aliases": [
+        "vars"
+      ],
+      "summary": "The variables of an environment",
+      "runs": "var list"
+    }
+  ],
+  "commands": [
+    {
+      "name": "compose",
+      "kind": "custom",
+      "summary": "Run a service with the variables",
+      "positional": [
+        {
+          "word": "FILE",
+          "required": true
+        },
+        {
+          "word": "SERVICE"
+        }
+      ],
+      "passthrough": true,
+      "flags": [
+        {
+          "flag": "detach",
+          "short": "d",
+          "kind": "bool",
+          "doc": "do not wait"
+        }
+      ],
+      "runnerFlags": [
+        "dry-run"
+      ]
+    },
+    {
+      "name": "env delete",
+      "kind": "mutation",
+      "operation": "deleteEnvironment",
+      "summary": "Delete an environment and all it holds.",
+      "flags": [],
+      "filled": [
+        "projectId",
+        "environmentId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete {environment} of {project}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "env list",
+      "kind": "query",
+      "operation": "environments",
+      "summary": "The environments of a project.",
+      "flags": [],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "COLOR"
+        ]
+      },
+      "returns": "[Environment!]!"
+    },
+    {
+      "name": "export",
+      "kind": "query",
+      "operation": "exportVariables",
+      "summary": "Every variable, for a program to read.",
+      "flags": [],
+      "filled": [
+        "projectId",
+        "environmentId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "dotenv",
+          "json",
+          "shell",
+          "table",
+          "yaml"
+        ],
+        "default": "dotenv",
+        "formatFlag": "format",
+        "formatShort": "f",
+        "columns": [
+          "KEY",
+          "VALUE"
+        ]
+      },
+      "returns": "[Variable!]!"
+    },
+    {
+      "name": "history",
+      "kind": "query",
+      "operation": "changes",
+      "summary": "What was changed, newest first.",
+      "flags": [
+        {
+          "flag": "since",
+          "arg": "since",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "no older ones. a time (RFC 3339), a day, or an age: 7d (a week ago), +7d (a week ahead)"
+        },
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "how many (default 20)",
+          "default": 20
+        }
+      ],
+      "filled": [
+        "projectId",
+        "environmentId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "KEY",
+          "VALUE",
+          "AT"
+        ]
+      },
+      "returns": "[Change!]!"
+    },
+    {
+      "name": "key create",
+      "kind": "mutation",
+      "operation": "createAccessKey",
+      "summary": "Make an access key.",
+      "positional": [
+        {
+          "word": "NAME",
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word NAME or this flag) what it is for"
+        },
+        {
+          "flag": "role",
+          "arg": "role",
+          "type": "Role",
+          "kind": "enum",
+          "doc": "what it may do. one of READER|WRITER (default READER)",
+          "choices": [
+            "READER",
+            "WRITER"
+          ],
+          "default": "READER"
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "ROLE",
+          "TOKEN"
+        ]
+      },
+      "returns": "AccessKey!"
+    },
+    {
+      "name": "key list",
+      "kind": "query",
+      "operation": "accessKeys",
+      "summary": "The access keys of a project.",
+      "flags": [],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "ROLE",
+          "TOKEN"
+        ]
+      },
+      "returns": "[AccessKey!]!"
+    },
+    {
+      "name": "key revoke",
+      "kind": "mutation",
+      "operation": "revokeAccessKey",
+      "summary": "Revoke an access key.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag) the id of the key"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "me rename",
+      "kind": "mutation",
+      "operation": "renameViewer",
+      "summary": "Change the name shown for you.",
+      "positional": [
+        {
+          "word": "NAME",
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word NAME or this flag) the new name"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME"
+        ]
+      },
+      "returns": "Viewer!"
+    },
+    {
+      "name": "project archive",
+      "kind": "mutation",
+      "operation": "archiveProject",
+      "summary": "Archive a project, or bring it back.",
+      "flags": [
+        {
+          "flag": "restore",
+          "arg": "archived",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "bring it back. sends the opposite of archived (default false)",
+          "sends": {
+            "true": false,
+            "false": true
+          },
+          "default": false
+        }
+      ],
+      "filled": [
+        "projectId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "SLUG",
+          "NAME",
+          "ARCHIVED"
+        ]
+      },
+      "returns": "Project!"
+    },
+    {
+      "name": "project create",
+      "kind": "mutation",
+      "operation": "createProject",
+      "summary": "Create a project.",
+      "positional": [
+        {
+          "word": "INPUT_SLUG",
+          "flag": "slug",
+          "arg": "input.slug",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "ProjectInput!",
+          "kind": "object",
+          "doc": "the whole ProjectInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "slug",
+          "arg": "input.slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word INPUT_SLUG or this flag) the short name"
+        },
+        {
+          "flag": "name",
+          "arg": "input.name",
+          "type": "String",
+          "kind": "string",
+          "doc": "the long name"
+        },
+        {
+          "flag": "color",
+          "arg": "input.color",
+          "type": "Color",
+          "kind": "enum",
+          "doc": "the color of its first environment. one of GRAY|GREEN|ORANGE|PURPLE (default GREEN)",
+          "choices": [
+            "GRAY",
+            "GREEN",
+            "ORANGE",
+            "PURPLE"
+          ],
+          "default": "GREEN"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "SLUG",
+          "NAME",
+          "ARCHIVED"
+        ]
+      },
+      "returns": "Project!"
+    },
+    {
+      "name": "project get",
+      "kind": "query",
+      "operation": "projectBySlug",
+      "summary": "A project by its slug.",
+      "positional": [
+        {
+          "word": "SLUG",
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "slug",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word SLUG or this flag) the short name"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "SLUG",
+          "NAME",
+          "ARCHIVED"
+        ]
+      },
+      "returns": "Project"
+    },
+    {
+      "name": "project list",
+      "kind": "query",
+      "operation": "projects",
+      "summary": "Your projects.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "SLUG",
+          "NAME",
+          "ARCHIVED"
+        ]
+      },
+      "returns": "[Project!]!"
+    },
+    {
+      "name": "run",
+      "kind": "custom",
+      "summary": "Run a program with the variables",
+      "passthrough": true,
+      "flags": [
+        {
+          "flag": "only",
+          "kind": "string",
+          "doc": "give it only these keys (repeat it)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": []
+    },
+    {
+      "name": "status",
+      "kind": "custom",
+      "summary": "Show the project and environment in use",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "var get",
+      "kind": "query",
+      "operation": "variable",
+      "summary": "One variable.",
+      "positional": [
+        {
+          "word": "KEY",
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word KEY or this flag) the key"
+        }
+      ],
+      "filled": [
+        "projectId",
+        "environmentId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET"
+        ]
+      },
+      "returns": "Variable"
+    },
+    {
+      "name": "var import",
+      "kind": "mutation",
+      "operation": "importVariables",
+      "summary": "Import a file of variables.",
+      "positional": [
+        {
+          "word": "TEXT",
+          "flag": "text",
+          "arg": "text",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "text",
+          "arg": "text",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word TEXT or this flag) a dotenv file. a file, or - for stdin",
+          "file": true
+        },
+        {
+          "flag": "replace",
+          "arg": "mode",
+          "type": "ImportMode",
+          "kind": "bool",
+          "doc": "remove what the file has not. --replace is REPLACE, --replace=false is MERGE (default MERGE)",
+          "sends": {
+            "true": "REPLACE",
+            "false": "MERGE"
+          },
+          "default": false
+        },
+        {
+          "flag": "report",
+          "arg": "quiet",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "say what was changed. sends the opposite of quiet (default true)",
+          "sends": {
+            "true": false,
+            "false": true
+          },
+          "default": true
+        }
+      ],
+      "filled": [
+        "projectId",
+        "environmentId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "confirm": {
+        "message": "Replace every variable of {environment} in {project}?",
+        "asks": "sometimes"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ADDED",
+          "REMOVED"
+        ]
+      },
+      "returns": "ImportResult!"
+    },
+    {
+      "name": "var list",
+      "kind": "query",
+      "operation": "variables",
+      "summary": "The variables of an environment.",
+      "flags": [
+        {
+          "flag": "prefix",
+          "arg": "prefix",
+          "type": "String",
+          "kind": "string",
+          "doc": "keys that start so"
+        }
+      ],
+      "filled": [
+        "projectId",
+        "environmentId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "KEY",
+          "VALUE",
+          "KIND"
+        ]
+      },
+      "returns": "[Variable!]!"
+    },
+    {
+      "name": "var set",
+      "kind": "mutation",
+      "operation": "setVariable",
+      "summary": "Set a variable.",
+      "positional": [
+        {
+          "word": "KEY",
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word KEY or this flag) the key"
+        },
+        {
+          "flag": "value-stdin",
+          "arg": "value",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) the value",
+          "secret": true,
+          "required": true
+        },
+        {
+          "flag": "secret",
+          "arg": "secret",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "hide the value (default true)",
+          "default": true
+        }
+      ],
+      "filled": [
+        "projectId",
+        "environmentId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET"
+        ]
+      },
+      "returns": "Variable!"
+    },
+    {
+      "name": "var unset",
+      "kind": "mutation",
+      "operation": "unsetVariables",
+      "summary": "Remove variables.",
+      "positional": [
+        {
+          "word": "KEYS",
+          "flag": "keys",
+          "arg": "keys",
+          "type": "[String!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "keys",
+          "arg": "keys",
+          "type": "[String!]!",
+          "kind": "string",
+          "doc": "(required: the words KEYS or this flag, repeated) the keys",
+          "repeat": true
+        }
+      ],
+      "filled": [
+        "projectId",
+        "environmentId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Remove {keys} from {environment}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "whoami",
+      "kind": "query",
+      "operation": "viewer",
+      "summary": "Who is signed in.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "jq",
+        "select",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME"
+        ]
+      },
+      "returns": "Viewer!"
+    }
+  ],
+  "inputs": {
+    "ProjectInput": {
+      "slug": "String!",
+      "name": "String",
+      "color": "Color = GRAY"
+    }
+  },
+  "enums": {
+    "Color": [
+      "GRAY",
+      "GREEN",
+      "ORANGE",
+      "PURPLE"
+    ],
+    "ImportMode": [
+      "MERGE",
+      "REPLACE"
+    ],
+    "Role": [
+      "READER",
+      "WRITER"
+    ]
+  },
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 129,
+      "name": "interrupted"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    },
+    {
+      "exit": 143,
+      "name": "interrupted"
+    }
+  ]
+}
