@@ -153,7 +153,9 @@ func (w *fn) send() {
 	if c.Confirm == nil || c.Confirm.If == "" {
 		args = w.argsLiteral()
 	}
-	f.p("return commands.Wrap(c, %s, code.%s, func() error {\nreturn commands.Run(c, out, %s, vars)\n})", args, codeName(c), op)
+	f.p("return commands.Wrap(c, %s, code.%s, func() error {", args, codeName(c))
+	w.fits() // a wrapper may print something else, and not call this
+	f.p("return commands.Run(c, out, %s, vars)\n})", op)
 }
 
 // pages is the paging of a command: the arguments, the fields of the answer

@@ -30,6 +30,11 @@ var ServiceCreateOp = &commands.Operation[ServiceCreateVars, ServiceCreateResult
 	Command: "service create", Field: "createService", Kind: commands.KindMutation,
 	Document:  "mutation($projectId: ID!, $spec: ServiceSpec!, $wait: Boolean) { createService(projectId: $projectId, spec: $spec, wait: $wait) { id name env health replicas cpu image version url project { id slug name team { slug title } envs labels archived createdAt budget } deployedAt ports matrix } }",
 	Selection: "id name env health replicas cpu image version url project { id slug name team { slug title } envs labels archived createdAt budget } deployedAt ports matrix",
+	Samples: []string{
+		`{"cpu":7,"deployedAt":"2026-01-31T12:00:00Z","env":"DEV","health":"OK","id":"abc","image":"abc","matrix":[[7]],"name":"abc","ports":[7],"project":{"archived":true,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","name":"abc","slug":"abc","team":{"slug":"abc","title":"abc"}},"replicas":7,"url":"abc"}`,
+		`{"cpu":0,"deployedAt":"2026-01-31T12:00:00Z","env":"PROD","health":"UNKNOWN","id":7,"image":"abc","matrix":[[0]],"name":"abc","ports":[0],"project":{"archived":false,"createdAt":"2026-01-31T12:00:00Z","envs":["PROD"],"id":7,"name":"abc","slug":"abc","team":{"slug":"abc","title":"abc"}},"replicas":0,"url":"abc"}`,
+		`{"cpu":null,"deployedAt":null,"env":"DEV","health":"OK","id":"abc","image":null,"matrix":null,"name":"abc","ports":null,"project":{"archived":true,"budget":null,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","labels":null,"name":"abc","slug":"abc","team":{"slug":"abc","title":"abc"}},"replicas":7,"url":null,"version":null}`,
+	},
 }
 
 func serviceCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -147,6 +152,9 @@ func serviceCreateCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Wait, err = waitFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ServiceCreateOp); err != nil {
+			return err
+		}
 		if !projectIDFlag.Given() {
 			if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
 				return err
@@ -163,6 +171,11 @@ var ServiceDeployOp = &commands.Operation[ServiceDeployVars, ServiceDeployResult
 	Command: "service deploy", Field: "deploy", Kind: commands.KindMutation,
 	Document:  "mutation($projectId: ID!, $service: String!, $version: SemVer!, $env: Env! = PROD, $strategy: String) { deploy(projectId: $projectId, service: $service, version: $version, env: $env, strategy: $strategy) { id service { id name env health replicas cpu image version url project { id slug name envs labels archived createdAt budget } deployedAt ports matrix } version by { id login name role lastSeen teams { slug title } } at took ok logBytes } }",
 	Selection: "id service { id name env health replicas cpu image version url project { id slug name envs labels archived createdAt budget } deployedAt ports matrix } version by { id login name role lastSeen teams { slug title } } at took ok logBytes",
+	Samples: []string{
+		`{"at":"2026-01-31T12:00:00Z","by":{"id":"abc","lastSeen":"2026-01-31T12:00:00Z","login":"abc","name":"abc","role":"owner","teams":[{"slug":"abc","title":"abc"}]},"id":"abc","ok":true,"service":{"cpu":7,"deployedAt":"2026-01-31T12:00:00Z","env":"DEV","health":"OK","id":"abc","image":"abc","matrix":[[7]],"name":"abc","ports":[7],"project":{"archived":true,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","name":"abc","slug":"abc"},"replicas":7,"url":"abc"}}`,
+		`{"at":"2026-01-31T12:00:00Z","by":{"id":7,"lastSeen":"2026-01-31T12:00:00Z","login":"abc","name":"abc","role":"guest","teams":[{"slug":"abc","title":"abc"}]},"id":7,"ok":false,"service":{"cpu":0,"deployedAt":"2026-01-31T12:00:00Z","env":"PROD","health":"UNKNOWN","id":7,"image":"abc","matrix":[[0]],"name":"abc","ports":[0],"project":{"archived":false,"createdAt":"2026-01-31T12:00:00Z","envs":["PROD"],"id":7,"name":"abc","slug":"abc"},"replicas":0,"url":"abc"}}`,
+		`{"at":"2026-01-31T12:00:00Z","by":null,"id":"abc","logBytes":null,"ok":true,"service":{"cpu":null,"deployedAt":null,"env":"DEV","health":"OK","id":"abc","image":null,"matrix":null,"name":"abc","ports":null,"project":{"archived":true,"budget":null,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","labels":null,"name":"abc","slug":"abc"},"replicas":7,"url":null,"version":null},"took":null}`,
+	},
 }
 
 func serviceDeployCommand(app *commands.App, code Code) *cobra.Command {
@@ -214,6 +227,9 @@ func serviceDeployCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Strategy, err = strategyFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ServiceDeployOp); err != nil {
 			return err
 		}
 		if !projectIDFlag.Given() {
@@ -340,6 +356,7 @@ func serviceListCommand(app *commands.App, code Code) *cobra.Command {
 var ServiceRestartOp = &commands.Operation[ServiceRestartVars, bool]{
 	Command: "service restart", Field: "restart", Kind: commands.KindMutation,
 	Document: "mutation($projectId: ID!, $services: [String!]!) { restart(projectId: $projectId, services: $services) }",
+	Samples:  []string{"true", "false"},
 }
 
 func serviceRestartCommand(app *commands.App, code Code) *cobra.Command {
@@ -369,6 +386,9 @@ func serviceRestartCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("SERVICES (or --services)")
 		}
 		vars.Services = servicesValue
+		if err := commands.Fits(c, ServiceRestartOp); err != nil {
+			return err
+		}
 		if !projectIDFlag.Given() {
 			if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
 				return err
@@ -384,6 +404,7 @@ func serviceRestartCommand(app *commands.App, code Code) *cobra.Command {
 var ServiceScaleOp = &commands.Operation[ServiceScaleVars, bool]{
 	Command: "service scale", Field: "scale", Kind: commands.KindMutation,
 	Document: "mutation($projectId: ID!, $service: String!, $replicas: Int!) { scale(projectId: $projectId, service: $service, replicas: $replicas) }",
+	Samples:  []string{"true", "false"},
 }
 
 func serviceScaleCommand(app *commands.App, code Code) *cobra.Command {
@@ -422,6 +443,9 @@ func serviceScaleCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("REPLICAS (or --replicas)")
 		}
 		vars.Replicas = replicasValue
+		if err := commands.Fits(c, ServiceScaleOp); err != nil {
+			return err
+		}
 		if !projectIDFlag.Given() {
 			if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
 				return err

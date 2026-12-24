@@ -266,7 +266,7 @@ Show a tree with its web address.
 
 Formats: json, table, yaml.
 
-Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--no-headers`.
 
 ### `orchard tree count`
 

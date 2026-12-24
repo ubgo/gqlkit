@@ -9,6 +9,11 @@ type CustomSpec struct {
 	// the command's name.
 	Code string
 
+	// OwnRequest says that a wrapper sends a request of its own instead of
+	// calling next. The command then has no --select and no --show-secrets,
+	// which reach the generated request alone.
+	OwnRequest bool
+
 	// The rest is for ModeAdd.
 
 	// Positional are its words: "KEY" is required, "[KEY]" optional and

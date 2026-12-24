@@ -93,6 +93,10 @@ var AccountLoginOp = &commands.Operation[AccountLoginVars, AccountLoginResult]{
 	Command: "account login", Field: "login", Kind: commands.KindMutation,
 	Document:  "mutation($email: String!, $pin: String!) { login(email: $email, pin: $pin) { id token person { id name email } } }",
 	Selection: "id token person { id name email }",
+	Samples: []string{
+		`{"id":"abc","person":{"email":"abc","id":"abc","name":"abc"},"token":"abc"}`,
+		`{"id":7,"person":{"email":"abc","id":7,"name":"abc"},"token":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "token"},
 	},
@@ -132,6 +136,9 @@ func accountLoginCommand(app *commands.App, code Code) *cobra.Command {
 			return pinFlag.Missing()
 		}
 		vars.Pin = pinValue
+		if err := commands.Fits(c, AccountLoginOp); err != nil {
+			return err
+		}
 
 		args := AccountLoginArgs{Email: vars.Email, Pin: vars.Pin}
 		if commands.When(c, args.withDefaults(), code.WeakPin) {

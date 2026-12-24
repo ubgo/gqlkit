@@ -28,6 +28,7 @@ func todoGroup(app *commands.App, code Code) *cobra.Command {
 var TodoCompleteAllOp = &commands.Operation[TodoCompleteAllVars, int]{
 	Command: "todo complete-all", Field: "completeAllTodos", Kind: commands.KindMutation,
 	Document: "mutation { completeAllTodos }",
+	Samples:  []string{"7", "0"},
 }
 
 func todoCompleteAllCommand(app *commands.App, _ Code) *cobra.Command {
@@ -44,6 +45,9 @@ func todoCompleteAllCommand(app *commands.App, _ Code) *cobra.Command {
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		var vars TodoCompleteAllVars
+		if err := commands.Fits(c, TodoCompleteAllOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Mark every todo done?"); err != nil {
 			return err
@@ -58,6 +62,11 @@ var TodoCreateOp = &commands.Operation[TodoCreateVars, TodoCreateResult]{
 	Command: "todo create", Field: "createTodo", Kind: commands.KindMutation,
 	Document:  "mutation($input: NewTodo!) { createTodo(input: $input) { id text done priority tags user { id name email role } createdAt metadata } }",
 	Selection: "id text done priority tags user { id name email role } createdAt metadata",
+	Samples: []string{
+		`{"createdAt":"2026-01-31T12:00:00Z","done":true,"id":"abc","priority":7,"tags":["abc"],"text":"abc","user":{"email":"abc","id":"abc","name":"abc","role":"ADMIN"}}`,
+		`{"createdAt":"2026-01-31T12:00:00Z","done":false,"id":7,"priority":0,"tags":["abc"],"text":"abc","user":{"email":"abc","id":7,"name":"abc","role":"GUEST"}}`,
+		`{"createdAt":"2026-01-31T12:00:00Z","done":true,"id":"abc","metadata":null,"priority":null,"tags":["abc"],"text":"abc","user":{"email":null,"id":"abc","name":"abc","role":"ADMIN"}}`,
+	},
 }
 
 func todoCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -113,6 +122,9 @@ func todoCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[NewTodo](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, TodoCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, TodoCreateOp, vars)
 	})
@@ -123,6 +135,7 @@ func todoCreateCommand(app *commands.App, _ Code) *cobra.Command {
 var TodoDeleteOp = &commands.Operation[TodoDeleteVars, bool]{
 	Command: "todo delete", Field: "deleteTodo", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!) { deleteTodo(id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func todoDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -148,6 +161,9 @@ func todoDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, TodoDeleteOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Delete todo " + commands.Word(c, "id", vars.ID) + "?"); err != nil {
 			return err
@@ -413,6 +429,11 @@ var TodoUpdateOp = &commands.Operation[TodoUpdateVars, *TodoUpdateResult]{
 	Command: "todo update", Field: "updateTodo", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $input: UpdateTodoInput!) { updateTodo(id: $id, input: $input) { id text done priority tags user { id name email role } createdAt metadata } }",
 	Selection: "id text done priority tags user { id name email role } createdAt metadata",
+	Samples: []string{
+		`{"createdAt":"2026-01-31T12:00:00Z","done":true,"id":"abc","priority":7,"tags":["abc"],"text":"abc","user":{"email":"abc","id":"abc","name":"abc","role":"ADMIN"}}`,
+		`{"createdAt":"2026-01-31T12:00:00Z","done":false,"id":7,"priority":0,"tags":["abc"],"text":"abc","user":{"email":"abc","id":7,"name":"abc","role":"GUEST"}}`,
+		`{"createdAt":"2026-01-31T12:00:00Z","done":true,"id":"abc","metadata":null,"priority":null,"tags":["abc"],"text":"abc","user":{"email":null,"id":"abc","name":"abc","role":"ADMIN"}}`,
+	},
 }
 
 func todoUpdateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -472,6 +493,9 @@ func todoUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[UpdateTodoInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, TodoUpdateOp); err != nil {
 			return err
 		}
 

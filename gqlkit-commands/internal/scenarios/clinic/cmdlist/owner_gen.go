@@ -21,6 +21,10 @@ var OwnerResetPhraseOp = &commands.Operation[OwnerResetPhraseVars, OwnerResetPhr
 	Command: "owner reset-phrase", Field: "resetPortalPhrase", Kind: commands.KindMutation,
 	Document:  "mutation($clinicId: ID!, $ownerId: ID!, $phrase: String) { resetPortalPhrase(clinicId: $clinicId, ownerId: $ownerId, phrase: $phrase) { id name portalPhrase } }",
 	Selection: "id name portalPhrase",
+	Samples: []string{
+		`{"id":"abc","name":"abc","portalPhrase":"abc"}`,
+		`{"id":7,"name":"abc","portalPhrase":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "portalPhrase"},
 	},
@@ -59,6 +63,9 @@ func ownerResetPhraseCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.OwnerID = ownerIDValue
 		if vars.Phrase, err = phraseFlag.Optional(c); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, OwnerResetPhraseOp); err != nil {
 			return err
 		}
 		if !clinicFlag.Given() {

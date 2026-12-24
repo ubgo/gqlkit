@@ -25,6 +25,10 @@ var CredentialCreateOp = &commands.Operation[CredentialCreateVars, CredentialCre
 	Command: "credential create", Field: "createCredential", Kind: commands.KindMutation,
 	Document:  "mutation($label: String!, $expiresAt: DateTime) { createCredential(label: $label, expiresAt: $expiresAt) { id label token codes createdAt } }",
 	Selection: "id label token codes createdAt",
+	Samples: []string{
+		`{"codes":["abc"],"createdAt":"2026-01-31T12:00:00Z","id":"abc","label":"abc","token":"abc"}`,
+		`{"codes":["abc"],"createdAt":"2026-01-31T12:00:00Z","id":7,"label":"abc","token":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "token"},
 		{Path: "codes"},
@@ -61,6 +65,9 @@ func credentialCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		vars.Label = labelValue
 		if vars.ExpiresAt, err = expiresAtFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CredentialCreateOp); err != nil {
 			return err
 		}
 
@@ -109,6 +116,7 @@ func credentialListCommand(app *commands.App, _ Code) *cobra.Command {
 var CredentialRevokeOp = &commands.Operation[CredentialRevokeVars, int]{
 	Command: "credential revoke", Field: "revokeCredentials", Kind: commands.KindMutation,
 	Document: "mutation($ids: [ID!]!) { revokeCredentials(ids: $ids) }",
+	Samples:  []string{"7", "0"},
 }
 
 func credentialRevokeCommand(app *commands.App, code Code) *cobra.Command {
@@ -134,6 +142,9 @@ func credentialRevokeCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("IDS (or --ids)")
 		}
 		vars.Ids = idsValue
+		if err := commands.Fits(c, CredentialRevokeOp); err != nil {
+			return err
+		}
 
 		args := CredentialRevokeArgs{Ids: vars.Ids}
 		if commands.When(c, args.withDefaults(), code.Several) {

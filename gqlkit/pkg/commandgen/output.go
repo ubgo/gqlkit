@@ -99,7 +99,7 @@ func (g *generator) hasHeaders(c *commandspec.Command) bool {
 
 // takesSelect is whether --select does something.
 func (g *generator) takesSelect(c *commandspec.Command) bool {
-	return !added(c) && c.Selection != "" && g.printsBuiltin(c) && !slices.Contains(c.NoFlags, commandspec.FlagSelect)
+	return !added(c) && !ownRequest(c) && c.Selection != "" && g.printsBuiltin(c) && !slices.Contains(c.NoFlags, commandspec.FlagSelect)
 }
 
 // rowsPath is jq from the answer to the rows of a table: Output.From, else a

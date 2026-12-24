@@ -27,6 +27,11 @@ var MembershipsDeleteOp = &commands.Operation[MembershipsDeleteVars, *Membership
 	Command: "memberships delete", Field: "delete_memberships_by_pk", Kind: commands.KindMutation,
 	Document:  "mutation($tenant_id: Int!, $user_id: uuid!) { delete_memberships_by_pk(tenant_id: $tenant_id, user_id: $user_id) { tenant_id user_id role user { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } } }",
 	Selection: "tenant_id user_id role user { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key }",
+	Samples: []string{
+		`{"role":"abc","tenant_id":7,"user":{"api_key":"abc","balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":"abc"}}`,
+		`{"role":"abc","tenant_id":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}}`,
+		`{"role":"abc","tenant_id":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "user.api_key"},
 	},
@@ -64,6 +69,9 @@ func membershipsDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("USER_ID (or --user-id)")
 		}
 		vars.UserID = userIDValue
+		if err := commands.Fits(c, MembershipsDeleteOp); err != nil {
+			return err
+		}
 		if !tenantFlag.Given() {
 			if vars.TenantID, err = commands.Fill(c, "tenant_id", code.TenantID); err != nil {
 				return err
@@ -83,6 +91,11 @@ var MembershipsDeleteManyOp = &commands.Operation[MembershipsDeleteManyVars, *Me
 	Command: "memberships delete-many", Field: "delete_memberships", Kind: commands.KindMutation,
 	Document:  "mutation($where: memberships_bool_exp!) { delete_memberships(where: $where) { affected_rows returning { tenant_id user_id role user { id email name balance login_count settings created_at api_key } } } }",
 	Selection: "affected_rows returning { tenant_id user_id role user { id email name balance login_count settings created_at api_key } }",
+	Samples: []string{
+		`{"affected_rows":7,"returning":[{"role":"abc","tenant_id":7,"user":{"api_key":"abc","balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":7,"name":"abc"}}]}`,
+		`{"affected_rows":0,"returning":[{"role":"abc","tenant_id":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":0,"name":"abc"}}]}`,
+		`{"affected_rows":7,"returning":[{"role":"abc","tenant_id":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","login_count":7,"name":null,"settings":null}}]}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "returning.user.api_key"},
 	},
@@ -132,6 +145,9 @@ func membershipsDeleteManyCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Where, err = commands.Decode[Memberships_bool_exp](whereObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, MembershipsDeleteManyOp); err != nil {
 			return err
 		}
 
@@ -204,6 +220,11 @@ var MembershipsInsertOp = &commands.Operation[MembershipsInsertVars, *Membership
 	Command: "memberships insert", Field: "insert_memberships_one", Kind: commands.KindMutation,
 	Document:  "mutation($object: memberships_insert_input!) { insert_memberships_one(object: $object) { tenant_id user_id role user { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } } }",
 	Selection: "tenant_id user_id role user { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key }",
+	Samples: []string{
+		`{"role":"abc","tenant_id":7,"user":{"api_key":"abc","balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":"abc"}}`,
+		`{"role":"abc","tenant_id":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}}`,
+		`{"role":"abc","tenant_id":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "user.api_key"},
 	},
@@ -250,6 +271,9 @@ func membershipsInsertCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Object, err = commands.Decode[Memberships_insert_input](objectObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, MembershipsInsertOp); err != nil {
 			return err
 		}
 
@@ -337,6 +361,11 @@ var MembershipsUpdateOp = &commands.Operation[MembershipsUpdateVars, *Membership
 	Command: "memberships update", Field: "update_memberships_by_pk", Kind: commands.KindMutation,
 	Document:  "mutation($pk_columns: memberships_pk_columns_input!, $_set: memberships_set_input) { update_memberships_by_pk(pk_columns: $pk_columns, _set: $_set) { tenant_id user_id role user { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } } }",
 	Selection: "tenant_id user_id role user { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key }",
+	Samples: []string{
+		`{"role":"abc","tenant_id":7,"user":{"api_key":"abc","balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":"abc"}}`,
+		`{"role":"abc","tenant_id":0,"user":{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}}`,
+		`{"role":"abc","tenant_id":7,"user":{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "user.api_key"},
 	},
@@ -402,6 +431,9 @@ func membershipsUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 				return err
 			}
 			vars.Set = &setValue
+		}
+		if err := commands.Fits(c, MembershipsUpdateOp); err != nil {
+			return err
 		}
 
 		return commands.Run(c, out, MembershipsUpdateOp, vars)

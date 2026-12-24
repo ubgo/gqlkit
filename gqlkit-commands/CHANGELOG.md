@@ -45,6 +45,8 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - `describe --json GROUP`; `runnerFlags`, `groups`, `filled`, `inputs`, `enums` and `appFlags` in the description.
 - `api graphql --var-stdin NAME` reads a variable, a secret one, from stdin.
 - `commands.Lookup`, `Do`, `Print`, `ErrNotSet` and `Missing` for the app's Go, and `MarkSecret` for a Sender that does not use `HTTPSender`.
+- A `--jq` that fits no answer of a mutation (`.name | keys` of a text) is exit 2 before anything is sent; the change ran and its answer was lost to exit 12. `--select` asks for another answer, which is not checked.
+- `commands.Do` in a wrapper is exit 2 while `--select` or `--show-secrets` is typed, which it does not reach; `Custom.OwnRequest` in the hook takes both flags away.
 - `commands.End` ends the program by the signal after Ctrl-C, so a shell loop around it stops.
 - `paging_cut` (exit 11): the server says that more follows and gives no way to it.
 - A failure after a mutation was sent says `(the change had run)` or `(the change was sent and may have run)`; not where a proxy answered with an HTTP error and no GraphQL, which is exit 8 alone.

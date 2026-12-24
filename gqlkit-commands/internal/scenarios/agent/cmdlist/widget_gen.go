@@ -103,6 +103,11 @@ var WidgetCreateOp = &commands.Operation[WidgetCreateVars, WidgetCreateResult]{
 	Command: "widget create", Field: "createWidget", Kind: commands.KindMutation,
 	Document:  "mutation($name: String!, $kind: Kind!) { createWidget(name: $name, kind: $kind) { id name kind price apiKey } }",
 	Selection: "id name kind price apiKey",
+	Samples: []string{
+		`{"apiKey":"abc","id":"abc","kind":"BOLT","name":"abc","price":7}`,
+		`{"apiKey":"abc","id":7,"kind":"GEAR","name":"abc","price":0}`,
+		`{"apiKey":null,"id":"abc","kind":"BOLT","name":"abc","price":7}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "apiKey"},
 	},
@@ -142,6 +147,9 @@ func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Kind, _, err = kindFlag.Get(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, WidgetCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, WidgetCreateOp, vars)
 	})
@@ -152,6 +160,7 @@ func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {
 var WidgetDeleteOp = &commands.Operation[WidgetDeleteVars, bool]{
 	Command: "widget delete", Field: "deleteWidget", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!) { deleteWidget(id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func widgetDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -177,6 +186,9 @@ func widgetDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, WidgetDeleteOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Run `gadgetry widget delete`?"); err != nil {
 			return err
@@ -358,6 +370,11 @@ var WidgetRotateKeyRawOp = &commands.Operation[WidgetRotateKeyRawVars, WidgetRot
 	Command: "widget rotate-key-raw", Field: "rotateKey", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $reason: String) { rotateKey(id: $id, reason: $reason) { id name kind price apiKey } }",
 	Selection: "id name kind price apiKey",
+	Samples: []string{
+		`{"apiKey":"abc","id":"abc","kind":"BOLT","name":"abc","price":7}`,
+		`{"apiKey":"abc","id":7,"kind":"GEAR","name":"abc","price":0}`,
+		`{"apiKey":null,"id":"abc","kind":"BOLT","name":"abc","price":7}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "apiKey"},
 	},
@@ -392,6 +409,9 @@ func widgetRotateKeyRawCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Reason, err = reasonFlag.Optional(c); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, WidgetRotateKeyRawOp); err != nil {
 			return err
 		}
 

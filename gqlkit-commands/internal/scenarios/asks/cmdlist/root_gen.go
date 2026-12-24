@@ -11,6 +11,7 @@ import (
 var KeepOp = &commands.Operation[KeepVars, *int]{
 	Command: "keep", Field: "keep", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $phrase: String!, $body: String, $tags: [String!], $in: In, $n: Int, $on: Boolean, $ref: String) { keep(id: $id, phrase: $phrase, body: $body, tags: $tags, in: $in, n: $n, on: $on, ref: $ref) }",
+	Samples:  []string{"7", "0"},
 }
 
 func keepCommand(app *commands.App, _ Code) *cobra.Command {
@@ -93,6 +94,9 @@ func keepCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Ref, err = refFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, KeepOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("T " + commands.Word(c, "tags", vars.Tags, "(none)") + " B " + commands.Word(c, "body", vars.Body, "(none)") + " N " + commands.Word(c, "n", vars.N, "7") + " on " + commands.Word(c, "on", vars.On, "(none)") + " ref " + commands.Word(c, "ref", vars.Ref, "(none)") + "?"); err != nil {
 			return err
@@ -106,6 +110,7 @@ func keepCommand(app *commands.App, _ Code) *cobra.Command {
 var PurgeOp = &commands.Operation[PurgeVars, *bool]{
 	Command: "purge", Field: "purge", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $n: Int, $on: Boolean, $org: ID) { purge(id: $id, n: $n, on: $on, org: $org) }",
+	Samples:  []string{"true", "false"},
 }
 
 func purgeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -141,6 +146,9 @@ func purgeCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Org, err = orgFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PurgeOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PurgeOp, vars)
 	})
@@ -151,6 +159,7 @@ func purgeCommand(app *commands.App, _ Code) *cobra.Command {
 var RmOp = &commands.Operation[RmVars, *bool]{
 	Command: "rm", Field: "rm", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }",
+	Samples:  []string{"true", "false"},
 }
 
 func rmCommand(app *commands.App, code Code) *cobra.Command {
@@ -204,6 +213,9 @@ func rmCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.On, err = onFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, RmOp); err != nil {
+			return err
+		}
 		if !idFlag.Given() {
 			if vars.ID, err = commands.Fill(c, "id", code.BySlug); err != nil {
 				return err
@@ -235,6 +247,7 @@ func rmCommand(app *commands.App, code Code) *cobra.Command {
 var RmShownOp = &commands.Operation[RmShownVars, *bool]{
 	Command: "rm-shown", Field: "rm", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }",
+	Samples:  []string{"true", "false"},
 }
 
 func rmShownCommand(app *commands.App, code Code) *cobra.Command {
@@ -288,6 +301,9 @@ func rmShownCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.On, err = onFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, RmShownOp); err != nil {
+			return err
+		}
 		if !idFlag.Given() {
 			if vars.ID, err = commands.Fill(c, "id", code.BySlug); err != nil {
 				return err
@@ -317,6 +333,11 @@ var TuneOp = &commands.Operation[TuneVars, *TuneResult]{
 	Command: "tune", Field: "tune", Kind: commands.KindMutation,
 	Document:  "mutation($in: Tune) { tune(in: $in) { id name } }",
 	Selection: "id name",
+	Samples: []string{
+		`{"id":"abc","name":"abc"}`,
+		`{"id":7,"name":"abc"}`,
+		`{"id":"abc","name":null}`,
+	},
 }
 
 func tuneCommand(app *commands.App, _ Code) *cobra.Command {
@@ -371,6 +392,9 @@ func tuneCommand(app *commands.App, _ Code) *cobra.Command {
 			}
 			vars.In = &inValue
 		}
+		if err := commands.Fits(c, TuneOp); err != nil {
+			return err
+		}
 
 		inNWord := "5"
 		if vars.In != nil {
@@ -401,6 +425,11 @@ var TuneBareOp = &commands.Operation[TuneBareVars, *TuneBareResult]{
 	Command: "tune-bare", Field: "tuneBare", Kind: commands.KindMutation,
 	Document:  "mutation($in: Tune) { tuneBare(in: $in) { id name } }",
 	Selection: "id name",
+	Samples: []string{
+		`{"id":"abc","name":"abc"}`,
+		`{"id":7,"name":"abc"}`,
+		`{"id":"abc","name":null}`,
+	},
 }
 
 func tuneBareCommand(app *commands.App, _ Code) *cobra.Command {
@@ -455,6 +484,9 @@ func tuneBareCommand(app *commands.App, _ Code) *cobra.Command {
 			}
 			vars.In = &inValue
 		}
+		if err := commands.Fits(c, TuneBareOp); err != nil {
+			return err
+		}
 
 		inNWord := "(none)"
 		if vars.In != nil {
@@ -485,6 +517,7 @@ func tuneBareCommand(app *commands.App, _ Code) *cobra.Command {
 var WipeOp = &commands.Operation[WipeVars, *string]{
 	Command: "wipe", Field: "wipe", Kind: commands.KindMutation,
 	Document: "mutation($id: ID, $n: Int, $big: Long, $note: String, $color: Color, $opt: Opt) { wipe(id: $id, n: $n, big: $big, note: $note, color: $color, opt: $opt) }",
+	Samples:  []string{`"abc"`},
 }
 
 func wipeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -547,6 +580,9 @@ func wipeCommand(app *commands.App, _ Code) *cobra.Command {
 				return err
 			}
 			vars.Opt = &optValue
+		}
+		if err := commands.Fits(c, WipeOp); err != nil {
+			return err
 		}
 
 		return commands.Run(c, out, WipeOp, vars)

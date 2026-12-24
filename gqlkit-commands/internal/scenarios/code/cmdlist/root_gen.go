@@ -30,6 +30,7 @@ func againCommand(app *commands.App, code Code) *cobra.Command {
 var DelOp = &commands.Operation[DelVars, *int]{
 	Command: "del", Field: "del", Kind: commands.KindMutation,
 	Document: "mutation($id: BigInt!) { del(id: $id) }",
+	Samples:  []string{"7", "0"},
 }
 
 func delCommand(app *commands.App, _ Code) *cobra.Command {
@@ -51,6 +52,9 @@ func delCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--id")
 		}
 		if vars.ID, _, err = idFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, DelOp); err != nil {
 			return err
 		}
 
@@ -82,6 +86,7 @@ func discardCommand(app *commands.App, code Code) *cobra.Command {
 var DropOp = &commands.Operation[DropVars, *bool]{
 	Command: "drop", Field: "drop", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!) { drop(id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func dropCommand(app *commands.App, _ Code) *cobra.Command {
@@ -103,6 +108,9 @@ func dropCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--id")
 		}
 		if vars.ID, _, err = idFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, DropOp); err != nil {
 			return err
 		}
 
@@ -140,6 +148,11 @@ var FileOp = &commands.Operation[FileVars, *FileResult]{
 	Command: "file", Field: "file", Kind: commands.KindMutation,
 	Document:  "mutation($org: ID!, $d: Draft, $t: DateTime, $e: State, $ids: [ID!], $n: Int) { file(org: $org, d: $d, t: $t, e: $e, ids: $ids, n: $n) { id name color paintedBy } }",
 	Selection: "id name color paintedBy",
+	Samples: []string{
+		`{"color":"abc","id":"abc","name":"abc","paintedBy":"abc"}`,
+		`{"color":"abc","id":7,"name":"abc","paintedBy":"abc"}`,
+		`{"color":null,"id":"abc","name":null,"paintedBy":null}`,
+	},
 }
 
 func fileCommand(app *commands.App, code Code) *cobra.Command {
@@ -199,6 +212,9 @@ func fileCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.N, err = nFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, FileOp); err != nil {
 			return err
 		}
 		if !orgFlag.Given() {
@@ -381,6 +397,7 @@ func sweepCommand(app *commands.App, code Code) *cobra.Command {
 var WipeOp = &commands.Operation[WipeVars, *int]{
 	Command: "wipe", Field: "wipe", Kind: commands.KindMutation,
 	Document: "mutation($org: ID!, $ids: [ID!]) { wipe(org: $org, ids: $ids) }",
+	Samples:  []string{"7", "0"},
 }
 
 func wipeCommand(app *commands.App, code Code) *cobra.Command {
@@ -416,6 +433,9 @@ func wipeCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		return commands.Wrap(c, WipeArgs{Org: vars.Org, Ids: vars.Ids}, code.Wipe, func() error {
+			if err := commands.Fits(c, WipeOp); err != nil {
+				return err
+			}
 			return commands.Run(c, out, WipeOp, vars)
 		})
 	})

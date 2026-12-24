@@ -20,6 +20,7 @@ func certificateGroup(app *commands.App, code Code) *cobra.Command {
 var CertificateSetOp = &commands.Operation[CertificateSetVars, bool]{
 	Command: "certificate set", Field: "setCertificate", Kind: commands.KindMutation,
 	Document: "mutation($projectId: ID!, $tls: TLSInput!) { setCertificate(projectId: $projectId, tls: $tls) }",
+	Samples:  []string{"true", "false"},
 }
 
 func certificateSetCommand(app *commands.App, code Code) *cobra.Command {
@@ -60,6 +61,9 @@ func certificateSetCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Tls, err = commands.Decode[TLSInput](tlsObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CertificateSetOp); err != nil {
 			return err
 		}
 		if !projectIDFlag.Given() {

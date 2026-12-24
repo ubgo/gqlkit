@@ -216,6 +216,8 @@ func (g *generator) checkKind(c *commandspec.Command) error {
 		return fmt.Errorf("Custom.Mode wrap and %s do not go together; write a command of your own (ModeAdd)", with)
 	}
 	switch {
+	case x.OwnRequest:
+		return errors.New("Custom.OwnRequest is for a wrapper (ModeWrap); a command written in Go has only the flags it names")
 	case c.Paging != nil:
 		return errors.New("Custom.Mode add and paging do not go together; a command written in Go pages by itself")
 	case len(c.Args) > 0:
@@ -235,6 +237,10 @@ func added(c *commandspec.Command) bool {
 func wrapped(c *commandspec.Command) bool {
 	return c.Custom != nil && c.Custom.Mode == commandspec.ModeWrap
 }
+
+// ownRequest is whether a wrapper sends a request of its own, which the flags
+// that change the generated one do not reach.
+func ownRequest(c *commandspec.Command) bool { return wrapped(c) && c.Custom.OwnRequest }
 
 func (g *generator) buildCommands() error {
 	var errs []error

@@ -164,12 +164,13 @@ func ownCommands(m *commandgen.Model) error {
 |---|---|
 | `Mode` | `ModeAdd` for a command of your own, `ModeWrap` for Go around a generated one. |
 | `Code` | The name of its function in `Code`; by default from the command's name (`WidgetExistsCommand`). |
+| `OwnRequest` | The wrapper sends [its own request](runner.md#run-go-around-a-generated-command). |
 | `Positional` | Its words: `KEY` is required, `[KEY]` optional, `KEY...` a list. |
 | `Passthrough` | Everything after `--` is another program's command line. |
 | `Flags` | Its flags: `string`, `bool`, `int`, `strings` or `duration`, with `Doc`, `Short`, `Required`, `Choices`. |
 | `DryRun`, `Asks` | Give it `--dry-run` and `--yes`. The output flags come with `Command.Output`. |
 
-A command has only the flags it says it uses, so none is there that does nothing. [The app's Go](runner.md) shows the handlers.
+A command has only the flags it says it uses. [The app's Go](runner.md) shows the handlers.
 
 ## Settings of the whole list
 
@@ -259,6 +260,9 @@ func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Force, err = forceFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, WidgetDeleteOp); err != nil {
+			return err
+		}
 
 		args := WidgetDeleteArgs{ID: vars.ID, Force: vars.Force}
 		if commands.When(c, args.withDefaults(), code.DeletesOrders) {
@@ -272,7 +276,7 @@ func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 }
 ```
 
-Never edit these files. Commit them: the git diff of a generation is the review of a hook or of a schema change.
+Never edit these files. Commit them: the git diff is the review of a hook or a schema change.
 
 ## The types
 
@@ -289,7 +293,7 @@ There is no `any` in the generated code: an argument or a field the schema renam
 
 ## What fails the generation
 
-Two settings of one thing are never settled by an order you would have to know. The message names the command, the argument and both settings.
+Two settings that disagree are refused. The message names the command, the argument and both settings.
 
 | What | For example |
 |---|---|

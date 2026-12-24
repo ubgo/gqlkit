@@ -20,6 +20,7 @@ func brokerPinGroup(app *commands.App, code Code) *cobra.Command {
 var BrokerPinSetOp = &commands.Operation[BrokerPinSetVars, bool]{
 	Command: "broker-pin set", Field: "setBrokerPin", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $pin: String!) { setBrokerPin(id: $id, pin: $pin) }",
+	Samples:  []string{"true", "false"},
 }
 
 func brokerPinSetCommand(app *commands.App, _ Code) *cobra.Command {
@@ -52,6 +53,9 @@ func brokerPinSetCommand(app *commands.App, _ Code) *cobra.Command {
 			return pinFlag.Missing()
 		}
 		vars.Pin = pinValue
+		if err := commands.Fits(c, BrokerPinSetOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, BrokerPinSetOp, vars)
 	})

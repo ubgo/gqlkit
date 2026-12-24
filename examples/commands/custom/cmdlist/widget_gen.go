@@ -31,6 +31,7 @@ func widgetGroup(app *commands.App, code Code) *cobra.Command {
 var WidgetDeleteOp = &commands.Operation[WidgetDeleteVars, bool]{
 	Command: "widget delete", Field: "deleteWidget", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $id: ID!) { deleteWidget(workspaceId: $workspaceId, id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -68,6 +69,9 @@ func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		return commands.Wrap(c, WidgetDeleteArgs{ID: vars.ID}, code.AroundDelete, func() error {
+			if err := commands.Fits(c, WidgetDeleteOp); err != nil {
+				return err
+			}
 			return commands.Run(c, out, WidgetDeleteOp, vars)
 		})
 	})
@@ -301,6 +305,11 @@ var WidgetPaintOp = &commands.Operation[WidgetPaintVars, WidgetPaintResult]{
 	Command: "widget paint", Field: "paintWidget", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $id: ID!, $color: String!, $paintedBy: ID!) { paintWidget(workspaceId: $workspaceId, id: $id, color: $color, paintedBy: $paintedBy) { id name color paintedBy } }",
 	Selection: "id name color paintedBy",
+	Samples: []string{
+		`{"color":"abc","id":"abc","name":"abc","paintedBy":"abc"}`,
+		`{"color":"abc","id":7,"name":"abc","paintedBy":7}`,
+		`{"color":"abc","id":"abc","name":"abc","paintedBy":null}`,
+	},
 }
 
 func widgetPaintCommand(app *commands.App, code Code) *cobra.Command {
@@ -339,6 +348,9 @@ func widgetPaintCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("COLOR (or --color)")
 		}
 		vars.Color = colorValue
+		if err := commands.Fits(c, WidgetPaintOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -356,6 +368,11 @@ var WidgetRenameOp = &commands.Operation[WidgetRenameVars, WidgetRenameResult]{
 	Command: "widget rename", Field: "renameWidget", Kind: commands.KindMutation,
 	Document:  "mutation($workspaceId: ID!, $id: ID!, $name: String!) { renameWidget(workspaceId: $workspaceId, id: $id, name: $name) { widget { id name color paintedBy } userErrors { message } } }",
 	Selection: "widget { id name color paintedBy } userErrors { message }",
+	Samples: []string{
+		`{"userErrors":[{"message":"abc"}],"widget":{"color":"abc","id":"abc","name":"abc","paintedBy":"abc"}}`,
+		`{"userErrors":[{"message":"abc"}],"widget":{"color":"abc","id":7,"name":"abc","paintedBy":7}}`,
+		`{"userErrors":[{"message":"abc"}],"widget":null}`,
+	},
 }
 
 func widgetRenameCommand(app *commands.App, code Code) *cobra.Command {
@@ -385,6 +402,9 @@ func widgetRenameCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("NAME (or --name)")
 		}
 		vars.Name = nameValue
+		if err := commands.Fits(c, WidgetRenameOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -437,6 +457,7 @@ func widgetRotateKeyCommand(app *commands.App, code Code) *cobra.Command {
 var WidgetSetKeyOp = &commands.Operation[WidgetSetKeyVars, bool]{
 	Command: "widget set-key", Field: "setWidgetKey", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $id: ID!, $key: String!) { setWidgetKey(workspaceId: $workspaceId, id: $id, key: $key) }",
+	Samples:  []string{"true", "false"},
 }
 
 func widgetSetKeyCommand(app *commands.App, code Code) *cobra.Command {
@@ -470,6 +491,9 @@ func widgetSetKeyCommand(app *commands.App, code Code) *cobra.Command {
 			return keyFlag.Missing()
 		}
 		vars.Key = keyValue
+		if err := commands.Fits(c, WidgetSetKeyOp); err != nil {
+			return err
+		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}

@@ -28,6 +28,11 @@ var CustomerCreateOp = &commands.Operation[CustomerCreateVars, CustomerCreateRes
 	Command: "customer create", Field: "customerCreate", Kind: commands.KindMutation,
 	Document:  "mutation($input: CustomerInput!) { customerCreate(input: $input) { customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } userErrors { message field code } } }",
 	Selection: "customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } userErrors { message field code }",
+	Samples: []string{
+		`{"customer":{"createdAt":"2026-01-31T12:00:00Z","defaultAddress":{"city":"abc","country":"abc","line1":"abc","line2":"abc"},"displayName":"abc","email":"abc","handle":"abc","id":"abc","orders":{"totalCount":7},"phone":"abc","tags":["abc"]},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"customer":{"createdAt":"2026-01-31T12:00:00Z","defaultAddress":{"city":"abc","country":"abc","line1":"abc","line2":"abc"},"displayName":"abc","email":"abc","handle":"abc","id":7,"orders":{"totalCount":0},"phone":"abc","tags":["abc"]},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"customer":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func customerCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -109,6 +114,9 @@ func customerCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[CustomerInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, CustomerCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, CustomerCreateOp, vars)
 	})
@@ -120,6 +128,11 @@ var CustomerDeleteOp = &commands.Operation[CustomerDeleteVars, CustomerDeleteRes
 	Command: "customer delete", Field: "customerDelete", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $force: Boolean) { customerDelete(id: $id, force: $force) { deletedCustomerId userErrors { message field code } } }",
 	Selection: "deletedCustomerId userErrors { message field code }",
+	Samples: []string{
+		`{"deletedCustomerId":"abc","userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"deletedCustomerId":7,"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"deletedCustomerId":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func customerDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -149,6 +162,9 @@ func customerDeleteCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.Force, err = forceFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CustomerDeleteOp); err != nil {
 			return err
 		}
 
@@ -321,6 +337,11 @@ var CustomerMergeOp = &commands.Operation[CustomerMergeVars, CustomerMergeResult
 	Command: "customer merge", Field: "customerMerge", Kind: commands.KindMutation,
 	Document:  "mutation($fromId: ID!, $intoId: ID!) { customerMerge(fromId: $fromId, intoId: $intoId) { customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } userErrors { message field code } } }",
 	Selection: "customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } userErrors { message field code }",
+	Samples: []string{
+		`{"customer":{"createdAt":"2026-01-31T12:00:00Z","defaultAddress":{"city":"abc","country":"abc","line1":"abc","line2":"abc"},"displayName":"abc","email":"abc","handle":"abc","id":"abc","orders":{"totalCount":7},"phone":"abc","tags":["abc"]},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"customer":{"createdAt":"2026-01-31T12:00:00Z","defaultAddress":{"city":"abc","country":"abc","line1":"abc","line2":"abc"},"displayName":"abc","email":"abc","handle":"abc","id":7,"orders":{"totalCount":0},"phone":"abc","tags":["abc"]},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"customer":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func customerMergeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -358,6 +379,9 @@ func customerMergeCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("INTO_ID (or --into-id)")
 		}
 		vars.IntoID = intoIDValue
+		if err := commands.Fits(c, CustomerMergeOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, CustomerMergeOp, vars)
 	})
@@ -369,6 +393,11 @@ var CustomerUpdateOp = &commands.Operation[CustomerUpdateVars, CustomerUpdateRes
 	Command: "customer update", Field: "customerUpdate", Kind: commands.KindMutation,
 	Document:  "mutation($input: CustomerUpdateInput!) { customerUpdate(input: $input) { customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } userErrors { message field code } } }",
 	Selection: "customer { id displayName handle email phone numberOfOrders tags defaultAddress { line1 line2 city country } orders { totalCount } createdAt } userErrors { message field code }",
+	Samples: []string{
+		`{"customer":{"createdAt":"2026-01-31T12:00:00Z","defaultAddress":{"city":"abc","country":"abc","line1":"abc","line2":"abc"},"displayName":"abc","email":"abc","handle":"abc","id":"abc","orders":{"totalCount":7},"phone":"abc","tags":["abc"]},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"customer":{"createdAt":"2026-01-31T12:00:00Z","defaultAddress":{"city":"abc","country":"abc","line1":"abc","line2":"abc"},"displayName":"abc","email":"abc","handle":"abc","id":7,"orders":{"totalCount":0},"phone":"abc","tags":["abc"]},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"customer":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func customerUpdateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -446,6 +475,9 @@ func customerUpdateCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[CustomerUpdateInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CustomerUpdateOp); err != nil {
 			return err
 		}
 

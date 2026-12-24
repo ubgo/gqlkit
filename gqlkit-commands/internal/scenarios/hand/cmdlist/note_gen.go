@@ -21,6 +21,11 @@ var NoteAddOp = &commands.Operation[NoteAddVars, NoteAddResult]{
 	Command: "note add", Field: "addNote", Kind: commands.KindMutation,
 	Document:  "mutation($incidentId: ID!, $body: String!) { addNote(incidentId: $incidentId, body: $body) { id body author { id login name role lastSeen teams { slug title } } at } }",
 	Selection: "id body author { id login name role lastSeen teams { slug title } } at",
+	Samples: []string{
+		`{"at":"2026-01-31T12:00:00Z","author":{"id":"abc","lastSeen":"2026-01-31T12:00:00Z","login":"abc","name":"abc","role":"owner","teams":[{"slug":"abc","title":"abc"}]},"body":"abc","id":"abc"}`,
+		`{"at":"2026-01-31T12:00:00Z","author":{"id":7,"lastSeen":"2026-01-31T12:00:00Z","login":"abc","name":"abc","role":"guest","teams":[{"slug":"abc","title":"abc"}]},"body":"abc","id":7}`,
+		`{"at":"2026-01-31T12:00:00Z","author":{"id":"abc","lastSeen":null,"login":"abc","name":null,"role":"owner","teams":[{"slug":"abc","title":"abc"}]},"body":"abc","id":"abc"}`,
+	},
 }
 
 func noteAddCommand(app *commands.App, _ Code) *cobra.Command {
@@ -53,6 +58,9 @@ func noteAddCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--body")
 		}
 		if vars.Body, _, err = bodyFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, NoteAddOp); err != nil {
 			return err
 		}
 

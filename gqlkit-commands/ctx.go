@@ -22,6 +22,8 @@ type Ctx struct {
 	app   *App
 	run   *run
 	flags *runnerFlags
+	// wrapping is set in a wrapped command: whether its request was sent.
+	wrapping *atomic.Bool
 }
 
 // DryRun is whether --dry-run was given.
@@ -64,6 +66,7 @@ func Wrap[A any](c *Ctx, args A, f func(c *Ctx, args A, next func() error) error
 		return err
 	}
 	var sent atomic.Bool
+	c.wrapping = &sent
 	return f(c, args, func() error {
 		if sent.Swap(true) {
 			return internal("the wrapper of %s calls next a second time, which would send the request again", c.app.nameOf(c.Cmd))

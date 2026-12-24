@@ -7,10 +7,8 @@ var unswept = map[string]string{
 
 // sweepAllows are flags that do nothing under the sweep, with the reason.
 var sweepAllows = map[string]string{
-	"report --orchard-id":      "the app's own Go does nothing with it",
-	"report --n":               "the app's own Go does nothing with it",
-	"report --mode":            "the app's own Go does nothing with it",
-	"exec --orchard-id":        "the app's own Go does nothing with it",
-	"tree card --select":       "OPEN FAULT: the wrapper sends its own request with Do, which --select does not reach, and nobody says so",
-	"tree card --show-secrets": "the wrapper prints with Print, where a Secret is the mask",
+	"report --orchard-id": "the app's own Go does nothing with it",
+	"report --n":          "the app's own Go does nothing with it",
+	"report --mode":       "the app's own Go does nothing with it",
+	"exec --orchard-id":   "the app's own Go does nothing with it",
 }

@@ -27,6 +27,7 @@ func widgetGroup(app *commands.App, code Code) *cobra.Command {
 var WidgetArchiveOp = &commands.Operation[WidgetArchiveVars, int]{
 	Command: "widget archive", Field: "archiveWidgets", Kind: commands.KindMutation,
 	Document: "mutation($color: Color!, $olderThanDays: Int) { archiveWidgets(color: $color, olderThanDays: $olderThanDays) }",
+	Samples:  []string{"7", "0"},
 }
 
 func widgetArchiveCommand(app *commands.App, _ Code) *cobra.Command {
@@ -53,6 +54,9 @@ func widgetArchiveCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.OlderThanDays, err = olderThanDaysFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, WidgetArchiveOp); err != nil {
 			return err
 		}
 
@@ -94,6 +98,11 @@ var WidgetCreateOp = &commands.Operation[WidgetCreateVars, WidgetCreateResult]{
 	Command: "widget create", Field: "createWidget", Kind: commands.KindMutation,
 	Document:  "mutation($input: WidgetInput!) { createWidget(input: $input) { id name color tags priceCents size { width height } archived } }",
 	Selection: "id name color tags priceCents size { width height } archived",
+	Samples: []string{
+		`{"archived":true,"color":"RED","id":"abc","name":"abc","priceCents":7,"size":{"height":7,"width":7},"tags":["abc"]}`,
+		`{"archived":false,"color":"BLUE","id":7,"name":"abc","priceCents":0,"size":{"height":0,"width":0},"tags":["abc"]}`,
+		`{"archived":true,"color":"RED","id":"abc","name":"abc","priceCents":7,"size":null,"tags":["abc"]}`,
+	},
 }
 
 func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -169,6 +178,9 @@ func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if !inputObject.Has("color") {
 			vars.Input.Color = commands.Some(ColorGreen)
 		}
+		if err := commands.Fits(c, WidgetCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, WidgetCreateOp, vars)
 	})
@@ -179,6 +191,7 @@ func widgetCreateCommand(app *commands.App, _ Code) *cobra.Command {
 var WidgetDeleteOp = &commands.Operation[WidgetDeleteVars, bool]{
 	Command: "widget delete", Field: "deleteWidget", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $force: Boolean) { deleteWidget(id: $id, force: $force) }",
+	Samples:  []string{"true", "false"},
 }
 
 func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -206,6 +219,9 @@ func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.Force, err = forceFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, WidgetDeleteOp); err != nil {
 			return err
 		}
 
@@ -312,6 +328,11 @@ var WidgetTagOp = &commands.Operation[WidgetTagVars, []WidgetTagRow]{
 	Command: "widget tag", Field: "tagWidgets", Kind: commands.KindMutation,
 	Document:  "mutation($tag: String!, $ids: [ID!]!) { tagWidgets(tag: $tag, ids: $ids) { id name color tags priceCents size { width height } archived } }",
 	Selection: "id name color tags priceCents size { width height } archived",
+	Samples: []string{
+		`[{"archived":true,"color":"RED","id":"abc","name":"abc","priceCents":7,"size":{"height":7,"width":7},"tags":["abc"]}]`,
+		`[{"archived":false,"color":"BLUE","id":7,"name":"abc","priceCents":0,"size":{"height":0,"width":0},"tags":["abc"]}]`,
+		`[{"archived":true,"color":"RED","id":"abc","name":"abc","priceCents":7,"size":null,"tags":["abc"]}]`,
+	},
 }
 
 func widgetTagCommand(app *commands.App, _ Code) *cobra.Command {
@@ -352,6 +373,9 @@ func widgetTagCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("IDS (or --ids)")
 		}
 		vars.Ids = idsValue
+		if err := commands.Fits(c, WidgetTagOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, WidgetTagOp, vars)
 	})

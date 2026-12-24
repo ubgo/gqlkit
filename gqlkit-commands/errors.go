@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -203,12 +204,8 @@ func (r *run) asError(err error) *Error {
 // commandLine is whether err is cobra's about the command line. It has no type
 // for these.
 func commandLine(err error) bool {
-	for _, start := range []string{"unknown command ", "required flag(s) ", "if any flags in the group ", "at least one of the flags in the group "} {
-		if strings.HasPrefix(err.Error(), start) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc([]string{"unknown command ", "required flag(s) ", "if any flags in the group ", "at least one of the flags in the group "},
+		func(start string) bool { return strings.HasPrefix(err.Error(), start) })
 }
 
 // changeNote says what became of a change the run sent before it failed, since

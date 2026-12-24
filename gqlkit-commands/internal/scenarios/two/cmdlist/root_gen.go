@@ -13,6 +13,11 @@ var BulkOp = &commands.Operation[BulkVars, []BulkRow]{
 	Document:   "mutation($ids: [ID!]!, $name: String!) { bulk(ids: $ids, name: $name) { id name n big f at parts { sku qty } tags } }",
 	Selection:  "id name n big f at parts { sku qty } tags",
 	NullAnswer: true,
+	Samples: []string{
+		`[{"at":"2026-01-31T12:00:00Z","big":7,"f":7,"id":"abc","n":7,"name":"abc","parts":[{"qty":7,"sku":"abc"}],"tags":["abc"]}]`,
+		`[{"at":"2026-01-31T12:00:00Z","big":0,"f":0,"id":7,"n":0,"name":"abc","parts":[{"qty":0,"sku":"abc"}],"tags":["abc"]}]`,
+		`[{"at":null,"big":null,"f":null,"id":"abc","n":null,"name":null,"parts":null,"tags":null}]`,
+	},
 }
 
 func bulkCommand(app *commands.App, _ Code) *cobra.Command {
@@ -54,6 +59,9 @@ func bulkCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("NAME (or --name)")
 		}
 		vars.Name = nameValue
+		if err := commands.Fits(c, BulkOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, BulkOp, vars)
 	})
@@ -835,6 +843,11 @@ var SetTOp = &commands.Operation[SetTVars, *SetTResult]{
 	Command: "set-t", Field: "setT", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $name: String) { setT(id: $id, name: $name) { id name n big f at parts { sku qty } tags } }",
 	Selection: "id name n big f at parts { sku qty } tags",
+	Samples: []string{
+		`{"at":"2026-01-31T12:00:00Z","big":7,"f":7,"id":"abc","n":7,"name":"abc","parts":[{"qty":7,"sku":"abc"}],"tags":["abc"]}`,
+		`{"at":"2026-01-31T12:00:00Z","big":0,"f":0,"id":7,"n":0,"name":"abc","parts":[{"qty":0,"sku":"abc"}],"tags":["abc"]}`,
+		`{"at":null,"big":null,"f":null,"id":"abc","n":null,"name":null,"parts":null,"tags":null}`,
+	},
 }
 
 func setTCommand(app *commands.App, _ Code) *cobra.Command {
@@ -867,6 +880,9 @@ func setTCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Name, err = nameFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, SetTOp); err != nil {
 			return err
 		}
 

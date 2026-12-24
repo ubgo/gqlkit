@@ -242,6 +242,8 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | The matrix of v2: with a `Fill` that had no value beside a `FillWhenGiven`, the function of the second was called for an object nobody sent, and a dry run printed that object. Whether the object is there was asked after all the fills. | `gqlkit-commands/internal/matrix` `TestSiblings` (Fill, FillWhenGiven) |
 | The matrix of v2: `Build` wrote into the `Choices` a hook gave. So one `Confirm` given to two commands asked about the first of them on both, as its empty message was filled in. | `gqlkit/pkg/commandgen` `TestAHookKeepsWhatItGave` |
 | The matrix of v2: a message named another setting than the hook used: `Default` for a `Set` beside a flag, `Fill` for a `FillWhenGiven`, `Confirm` for `Custom.Asks`, and a `Secret` that another command had set. | `gqlkit/pkg/commandgen` `TestConflicts`, `TestSecretInAFixedValue` |
+| Left open by the rewrite: a change ran and its answer was lost to exit 12 where `--jq` could fit no answer of the command. | `gqlkit/pkg/commandgen` `TestJQIsTriedBeforeAChange`, `TestAnEndlessJQIsTriedForASecond` |
+| Left open by the rewrite: `--select` and `--show-secrets` did nothing on a command whose wrapper sends its own request, without a word. | `TestAWrappersOwnRequest`, `gqlkit/pkg/commandgen` `TestAWrapperWithItsOwnRequest`, app `orchard` (the sweep) |
 
 ## Bugs replayed by a scenario app
 

@@ -27,6 +27,11 @@ var UserCreateOp = &commands.Operation[UserCreateVars, UserCreateResult]{
 	Command: "user create", Field: "createUser", Kind: commands.KindMutation,
 	Document:  "mutation($input: CreateUserInput!) { createUser(input: $input) { id name email role apiKey address { street city } phones { kind number } createdAt } }",
 	Selection: "id name email role apiKey address { street city } phones { kind number } createdAt",
+	Samples: []string{
+		`{"address":{"city":"abc","street":"abc"},"apiKey":"abc","createdAt":"2026-01-31T12:00:00Z","email":"abc","id":"abc","name":"abc","phones":[{"kind":"abc","number":"abc"}],"role":"ADMIN"}`,
+		`{"address":{"city":"abc","street":"abc"},"apiKey":"abc","createdAt":"2026-01-31T12:00:00Z","email":"abc","id":7,"name":"abc","phones":[{"kind":"abc","number":"abc"}],"role":"VIEWER"}`,
+		`{"address":null,"apiKey":null,"createdAt":"2026-01-31T12:00:00Z","email":"abc","id":"abc","name":"abc","phones":[{"kind":null,"number":"abc"}],"role":"ADMIN"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "apiKey"},
 	},
@@ -96,6 +101,9 @@ func userCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[CreateUserInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, UserCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, UserCreateOp, vars)
 	})
@@ -106,6 +114,7 @@ func userCreateCommand(app *commands.App, _ Code) *cobra.Command {
 var UserDeleteOp = &commands.Operation[UserDeleteVars, bool]{
 	Command: "user delete", Field: "deleteUser", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!) { deleteUser(id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func userDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -131,6 +140,9 @@ func userDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, UserDeleteOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Delete user " + commands.Word(c, "id", vars.ID) + "?"); err != nil {
 			return err
@@ -251,6 +263,11 @@ var UserSetKeyOp = &commands.Operation[UserSetKeyVars, UserSetKeyResult]{
 	Command: "user set-key", Field: "setApiKey", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $key: String!) { setApiKey(id: $id, key: $key) { id name email role apiKey address { street city } phones { kind number } createdAt } }",
 	Selection: "id name email role apiKey address { street city } phones { kind number } createdAt",
+	Samples: []string{
+		`{"address":{"city":"abc","street":"abc"},"apiKey":"abc","createdAt":"2026-01-31T12:00:00Z","email":"abc","id":"abc","name":"abc","phones":[{"kind":"abc","number":"abc"}],"role":"ADMIN"}`,
+		`{"address":{"city":"abc","street":"abc"},"apiKey":"abc","createdAt":"2026-01-31T12:00:00Z","email":"abc","id":7,"name":"abc","phones":[{"kind":"abc","number":"abc"}],"role":"VIEWER"}`,
+		`{"address":null,"apiKey":null,"createdAt":"2026-01-31T12:00:00Z","email":"abc","id":"abc","name":"abc","phones":[{"kind":null,"number":"abc"}],"role":"ADMIN"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "apiKey"},
 	},
@@ -293,6 +310,9 @@ func userSetKeyCommand(app *commands.App, _ Code) *cobra.Command {
 			return keyFlag.Missing()
 		}
 		vars.Key = keyValue
+		if err := commands.Fits(c, UserSetKeyOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, UserSetKeyOp, vars)
 	})

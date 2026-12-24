@@ -21,6 +21,11 @@ var AccessTokenCreateOp = &commands.Operation[AccessTokenCreateVars, AccessToken
 	Command: "access-token create", Field: "accessTokenCreate", Kind: commands.KindMutation,
 	Document:  "mutation($title: String!, $expiresAt: DateTime) { accessTokenCreate(title: $title, expiresAt: $expiresAt) { accessToken { id title token createdAt } userErrors { message field code } } }",
 	Selection: "accessToken { id title token createdAt } userErrors { message field code }",
+	Samples: []string{
+		`{"accessToken":{"createdAt":"2026-01-31T12:00:00Z","id":"abc","title":"abc","token":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"accessToken":{"createdAt":"2026-01-31T12:00:00Z","id":7,"title":"abc","token":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"accessToken":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "accessToken.token"},
 	},
@@ -46,6 +51,9 @@ func accessTokenCreateCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.ExpiresAt, err = expiresAtFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, AccessTokenCreateOp); err != nil {
 			return err
 		}
 		if vars.ExpiresAt == nil {

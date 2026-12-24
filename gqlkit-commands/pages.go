@@ -249,9 +249,7 @@ func Pages[V, R any](c *Ctx, _ *Output, op *Operation[V, R], vars V, p Pager, re
 	if limited {
 		w.most = limit
 	}
-	if err := w.begin(); err != nil {
-		return err
-	}
+	w.begin()
 	return w.run()
 }
 
@@ -303,12 +301,9 @@ type walk struct {
 // after it cut the pages gives some, a broken one gives them for ever.
 const maxIdle = 100
 
-func (w *walk) begin() error {
+func (w *walk) begin() {
 	c := w.c
-	var err error
-	if w.format, err = c.flags.out.format(c.app, c.flags); err != nil {
-		return err
-	}
+	w.format = c.format()
 	w.stream = w.format.f.Kind == commandspec.FormatJSON && !c.flags.jq.given && !c.app.terminal().Out
 	w.size = w.pageSize
 	given := valueAt(w.vars, w.limitVar)
@@ -334,7 +329,6 @@ func (w *walk) begin() error {
 	if w.position == nil {
 		w.position = w.start
 	}
-	return nil
 }
 
 func (w *walk) run() error {
@@ -447,10 +441,7 @@ func withAt(vars map[string]any, path string, v any) map[string]any {
 
 // take prints or keeps a page's items, and finds where the next page starts.
 func (w *walk) take(a *answer) (done bool, err error) {
-	page, shown := a.v, a.v
-	if w.c.masks(w.op.ShowSecrets, w.format) {
-		shown = maskIn(page, a.secrets, w.c.Mask())
-	}
+	page, shown := a.v, w.c.masked(a.v, a.secrets, w.op.ShowSecrets, w.format)
 	items, ok := output.ListAt(shown, w.items)
 	if !ok {
 		return true, wrongPage(cmpText(w.items, "answer"), "a list")

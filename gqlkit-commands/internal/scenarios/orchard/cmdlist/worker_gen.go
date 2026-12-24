@@ -21,6 +21,10 @@ var WorkerRegisterOp = &commands.Operation[WorkerRegisterVars, WorkerRegisterRes
 	Command: "worker register", Field: "registerWorker", Kind: commands.KindMutation,
 	Document:  "mutation($input: WorkerInput!) { registerWorker(input: $input) { id email role } }",
 	Selection: "id email role",
+	Samples: []string{
+		`{"email":"abc","id":"abc","role":"abc"}`,
+		`{"email":"abc","id":7,"role":"abc"}`,
+	},
 }
 
 func workerRegisterCommand(app *commands.App, _ Code) *cobra.Command {
@@ -64,6 +68,9 @@ func workerRegisterCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[WorkerInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, WorkerRegisterOp); err != nil {
 			return err
 		}
 

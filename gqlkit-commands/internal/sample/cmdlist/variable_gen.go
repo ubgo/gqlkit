@@ -68,6 +68,10 @@ var VariableImportOp = &commands.Operation[VariableImportVars, []VariableImportR
 	Command: "variable import", Field: "importVariables", Kind: commands.KindMutation,
 	Document:  "mutation($projectId: ID!, $items: [VariableInput!]!, $mode: ImportMode) { importVariables(projectId: $projectId, items: $items, mode: $mode) { key value secret } }",
 	Selection: "key value secret",
+	Samples: []string{
+		`[{"key":"abc","secret":true,"value":"abc"}]`,
+		`[{"key":"abc","secret":false,"value":"abc"}]`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "value", When: "secret"},
 	},
@@ -108,6 +112,9 @@ func variableImportCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Mode, err = modeFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, VariableImportOp); err != nil {
 			return err
 		}
 		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
@@ -177,6 +184,10 @@ var VariableSetOp = &commands.Operation[VariableSetVars, VariableSetResult]{
 	Command: "variable set", Field: "setVariable", Kind: commands.KindMutation,
 	Document:  "mutation($projectId: ID!, $key: String!, $value: String!) { setVariable(projectId: $projectId, key: $key, value: $value) { key value secret } }",
 	Selection: "key value secret",
+	Samples: []string{
+		`{"key":"abc","secret":true,"value":"abc"}`,
+		`{"key":"abc","secret":false,"value":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "value", When: "secret"},
 	},
@@ -217,6 +228,9 @@ func variableSetCommand(app *commands.App, code Code) *cobra.Command {
 			return valueFlag.Missing()
 		}
 		vars.Value = valueValue
+		if err := commands.Fits(c, VariableSetOp); err != nil {
+			return err
+		}
 		if vars.ProjectID, err = commands.Fill(c, "projectId", code.ProjectID); err != nil {
 			return err
 		}

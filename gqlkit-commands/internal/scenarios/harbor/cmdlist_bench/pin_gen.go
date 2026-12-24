@@ -20,6 +20,7 @@ func pinGroup(app *commands.App, code Code) *cobra.Command {
 var PinSetOp = &commands.Operation[PinSetVars, bool]{
 	Command: "pin set", Field: "setPin", Kind: commands.KindMutation,
 	Document: "mutation($personId: ID!, $pin: String!) { setPin(personId: $personId, pin: $pin) }",
+	Samples:  []string{"true", "false"},
 }
 
 func pinSetCommand(app *commands.App, _ Code) *cobra.Command {
@@ -52,6 +53,9 @@ func pinSetCommand(app *commands.App, _ Code) *cobra.Command {
 			return pinFlag.Missing()
 		}
 		vars.Pin = pinValue
+		if err := commands.Fits(c, PinSetOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PinSetOp, vars)
 	})

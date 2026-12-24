@@ -54,6 +54,7 @@ func activityCommand(app *commands.App, code Code) *cobra.Command {
 var ArchiveProjectOp = &commands.Operation[ArchiveProjectVars, bool]{
 	Command: "archive-project", Field: "archiveProject", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $archived: Boolean! = true) { archiveProject(id: $id, archived: $archived) }",
+	Samples:  []string{"true", "false"},
 }
 
 func archiveProjectCommand(app *commands.App, _ Code) *cobra.Command {
@@ -82,6 +83,9 @@ func archiveProjectCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Archived, err = restoreFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, ArchiveProjectOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, ArchiveProjectOp, vars)
 	})
@@ -92,6 +96,7 @@ func archiveProjectCommand(app *commands.App, _ Code) *cobra.Command {
 var CloseIncidentOp = &commands.Operation[CloseIncidentVars, bool]{
 	Command: "close-incident", Field: "closeIncident", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $at: Time) { closeIncident(id: $id, at: $at) }",
+	Samples:  []string{"true", "false"},
 }
 
 func closeIncidentCommand(app *commands.App, _ Code) *cobra.Command {
@@ -117,6 +122,9 @@ func closeIncidentCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.At, err = atFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CloseIncidentOp); err != nil {
 			return err
 		}
 
@@ -201,6 +209,7 @@ func healthCommand(app *commands.App, code Code) *cobra.Command {
 var InviteOp = &commands.Operation[InviteVars, bool]{
 	Command: "invite", Field: "invite", Kind: commands.KindMutation,
 	Document: "mutation($login: String!, $role: Role! = member, $team: String) { invite(login: $login, role: $role, team: $team) }",
+	Samples:  []string{"true", "false"},
 }
 
 func inviteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -234,6 +243,9 @@ func inviteCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		if vars.Role == nil {
 			vars.Role = commands.Ptr(RoleGuest)
+		}
+		if err := commands.Fits(c, InviteOp); err != nil {
+			return err
 		}
 
 		return commands.Run(c, out, InviteOp, vars)
@@ -282,6 +294,7 @@ func latestCommand(app *commands.App, code Code) *cobra.Command {
 var LogoutOp = &commands.Operation[LogoutVars, bool]{
 	Command: "logout", Field: "logout", Kind: commands.KindMutation,
 	Document: "mutation { logout }",
+	Samples:  []string{"true", "false"},
 }
 
 func logoutCommand(app *commands.App, _ Code) *cobra.Command {
@@ -297,6 +310,9 @@ func logoutCommand(app *commands.App, _ Code) *cobra.Command {
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		var vars LogoutVars
+		if err := commands.Fits(c, LogoutOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, LogoutOp, vars)
 	})
@@ -368,6 +384,7 @@ func quotaCommand(app *commands.App, code Code) *cobra.Command {
 var RenameProjectOp = &commands.Operation[RenameProjectVars, bool]{
 	Command: "rename-project", Field: "renameProject", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $slug: String!) { renameProject(id: $id, slug: $slug) }",
+	Samples:  []string{"true", "false"},
 }
 
 func renameProjectCommand(app *commands.App, _ Code) *cobra.Command {
@@ -398,6 +415,9 @@ func renameProjectCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Slug, _, err = slugFlag.Get(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, RenameProjectOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, RenameProjectOp, vars)
 	})
@@ -408,6 +428,7 @@ func renameProjectCommand(app *commands.App, _ Code) *cobra.Command {
 var SetVariablesOp = &commands.Operation[SetVariablesVars, int]{
 	Command: "set-variables", Field: "setVariables", Kind: commands.KindMutation,
 	Document: "mutation($projectId: ID!, $variables: [VariableInput!]!, $mode: String) { setVariables(projectId: $projectId, variables: $variables, mode: $mode) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setVariablesCommand(app *commands.App, code Code) *cobra.Command {
@@ -445,6 +466,9 @@ func setVariablesCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Mode, err = replaceFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, SetVariablesOp); err != nil {
 			return err
 		}
 		if !projectIDFlag.Given() {
@@ -495,6 +519,7 @@ func tagsCommand(app *commands.App, _ Code) *cobra.Command {
 var UnsetVariablesOp = &commands.Operation[UnsetVariablesVars, int]{
 	Command: "unset-variables", Field: "unsetVariables", Kind: commands.KindMutation,
 	Document: "mutation($projectId: ID!, $keys: [String!]!, $env: Env! = PROD) { unsetVariables(projectId: $projectId, keys: $keys, env: $env) }",
+	Samples:  []string{"7", "0"},
 }
 
 func unsetVariablesCommand(app *commands.App, code Code) *cobra.Command {
@@ -526,6 +551,9 @@ func unsetVariablesCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.Keys = keysValue
 		if vars.Env, err = envFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, UnsetVariablesOp); err != nil {
 			return err
 		}
 		if !projectIDFlag.Given() {

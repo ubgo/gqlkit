@@ -25,6 +25,11 @@ var WebhookCreateOp = &commands.Operation[WebhookCreateVars, WebhookCreateResult
 	Command: "webhook create", Field: "webhookCreate", Kind: commands.KindMutation,
 	Document:  "mutation($topic: String!, $url: URL!, $secret: String) { webhookCreate(topic: $topic, url: $url, secret: $secret) { webhook { id topic url signingSecret } userErrors { message field code } } }",
 	Selection: "webhook { id topic url signingSecret } userErrors { message field code }",
+	Samples: []string{
+		`{"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}],"webhook":{"id":"abc","signingSecret":"abc","topic":"abc"}}`,
+		`{"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}],"webhook":{"id":7,"signingSecret":"abc","topic":"abc"}}`,
+		`{"userErrors":[{"code":"abc","field":null,"message":"abc"}],"webhook":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "webhook.signingSecret"},
 	},
@@ -68,6 +73,9 @@ func webhookCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Secret, err = secretFlag.Optional(c); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, WebhookCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, WebhookCreateOp, vars)
 	})
@@ -79,6 +87,11 @@ var WebhookDeleteOp = &commands.Operation[WebhookDeleteVars, WebhookDeleteResult
 	Command: "webhook delete", Field: "webhookDelete", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!) { webhookDelete(id: $id) { webhook { id topic url signingSecret } userErrors { message field code } } }",
 	Selection: "webhook { id topic url signingSecret } userErrors { message field code }",
+	Samples: []string{
+		`{"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}],"webhook":{"id":"abc","signingSecret":"abc","topic":"abc"}}`,
+		`{"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}],"webhook":{"id":7,"signingSecret":"abc","topic":"abc"}}`,
+		`{"userErrors":[{"code":"abc","field":null,"message":"abc"}],"webhook":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "webhook.signingSecret"},
 	},
@@ -108,6 +121,9 @@ func webhookDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--id")
 		}
 		if vars.ID, _, err = idFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, WebhookDeleteOp); err != nil {
 			return err
 		}
 

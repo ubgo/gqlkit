@@ -22,6 +22,11 @@ var TagAddOp = &commands.Operation[TagAddVars, TagAddResult]{
 	Command: "tag add", Field: "tagsAdd", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { __typename id } userErrors { message field code } } }",
 	Selection: "node { __typename id } userErrors { message field code }",
+	Samples: []string{
+		`{"node":{"__typename":"abc","id":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"node":{"__typename":"abc","id":7},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"node":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func tagAddCommand(app *commands.App, _ Code) *cobra.Command {
@@ -51,6 +56,9 @@ func tagAddCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("TAGS (or --tags)")
 		}
 		vars.Tags = tagsValue
+		if err := commands.Fits(c, TagAddOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, TagAddOp, vars)
 	})
@@ -62,6 +70,11 @@ var TagRmOp = &commands.Operation[TagRmVars, TagRmResult]{
 	Command: "tag rm", Field: "tagsRemove", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $tags: [String!]!) { tagsRemove(id: $id, tags: $tags) { node { __typename id } userErrors { message field code } } }",
 	Selection: "node { __typename id } userErrors { message field code }",
+	Samples: []string{
+		`{"node":{"__typename":"abc","id":"abc"},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"node":{"__typename":"abc","id":7},"userErrors":[{"code":"abc","field":["abc"],"message":"abc"}]}`,
+		`{"node":null,"userErrors":[{"code":"abc","field":null,"message":"abc"}]}`,
+	},
 }
 
 func tagRmCommand(app *commands.App, code Code) *cobra.Command {
@@ -92,6 +105,9 @@ func tagRmCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("TAGS (or --tags)")
 		}
 		vars.Tags = tagsValue
+		if err := commands.Fits(c, TagRmOp); err != nil {
+			return err
+		}
 
 		args := TagRmArgs{ID: vars.ID, Tags: vars.Tags}
 		if commands.When(c, args.withDefaults(), code.ManyTags) {

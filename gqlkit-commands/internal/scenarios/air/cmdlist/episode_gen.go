@@ -153,6 +153,11 @@ var EpisodePrioritizeOp = &commands.Operation[EpisodePrioritizeVars, []EpisodePr
 	Command: "episode prioritize", Field: "setPriorities", Kind: commands.KindMutation,
 	Document:  "mutation($ids: [ID!]!, $priority: Priority! = NORMAL, $reason: String) { setPriorities(ids: $ids, priority: $priority, reason: $reason) { id number title } }",
 	Selection: "id number title",
+	Samples: []string{
+		`[{"id":"abc","number":7,"title":"abc"}]`,
+		`[{"id":7,"number":0,"title":"abc"}]`,
+		`[{"id":"abc","number":7,"title":null}]`,
+	},
 }
 
 func episodePrioritizeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -190,6 +195,9 @@ func episodePrioritizeCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Reason, err = reasonFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, EpisodePrioritizeOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, EpisodePrioritizeOp, vars)
 	})
@@ -200,6 +208,7 @@ func episodePrioritizeCommand(app *commands.App, _ Code) *cobra.Command {
 var EpisodePurgeOp = &commands.Operation[EpisodePurgeVars, int]{
 	Command: "episode purge", Field: "purgeEpisodes", Kind: commands.KindMutation,
 	Document: "mutation($stationId: ID, $opts: PurgeOpts) { purgeEpisodes(stationId: $stationId, opts: $opts) }",
+	Samples:  []string{"7", "0"},
 }
 
 func episodePurgeCommand(app *commands.App, code Code) *cobra.Command {
@@ -244,6 +253,9 @@ func episodePurgeCommand(app *commands.App, code Code) *cobra.Command {
 			}
 			vars.Opts = &optsValue
 		}
+		if err := commands.Fits(c, EpisodePurgeOp); err != nil {
+			return err
+		}
 		if vars.StationID == nil {
 			if vars.StationID, err = commands.FillOptional(c, "stationId", code.StationID); err != nil {
 				return err
@@ -274,6 +286,11 @@ var EpisodeScheduleOp = &commands.Operation[EpisodeScheduleVars, *EpisodeSchedul
 	Command: "episode schedule", Field: "scheduleEpisode", Kind: commands.KindMutation,
 	Document:  "mutation($stationId: ID, $input: ScheduleInput!) { scheduleEpisode(stationId: $stationId, input: $input) { ok episode { id number title } problems { field message } } }",
 	Selection: "ok episode { id number title } problems { field message }",
+	Samples: []string{
+		`{"episode":{"id":"abc","number":7,"title":"abc"},"ok":true,"problems":[{"field":"abc","message":"abc"}]}`,
+		`{"episode":{"id":7,"number":0,"title":"abc"},"ok":false,"problems":[{"field":"abc","message":"abc"}]}`,
+		`{"episode":null,"ok":true,"problems":null}`,
+	},
 }
 
 func episodeScheduleCommand(app *commands.App, code Code) *cobra.Command {
@@ -346,6 +363,9 @@ func episodeScheduleCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Input, err = commands.Decode[ScheduleInput](inputObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, EpisodeScheduleOp); err != nil {
 			return err
 		}
 		if vars.StationID == nil {

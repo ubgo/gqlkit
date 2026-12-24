@@ -24,6 +24,10 @@ var BranchCreateOp = &commands.Operation[BranchCreateVars, BranchCreateResult]{
 	Command: "branch create", Field: "createBranch", Kind: commands.KindMutation,
 	Document:  "mutation($input: BranchInput!) { createBranch(input: $input) { id name opens } }",
 	Selection: "id name opens",
+	Samples: []string{
+		`{"id":"abc","name":"abc","opens":"abc"}`,
+		`{"id":7,"name":"abc","opens":"abc"}`,
+	},
 }
 
 func branchCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -76,6 +80,9 @@ func branchCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[BranchInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, BranchCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, BranchCreateOp, vars)
 	})
@@ -86,6 +93,7 @@ func branchCreateCommand(app *commands.App, _ Code) *cobra.Command {
 var BranchDeleteOp = &commands.Operation[BranchDeleteVars, bool]{
 	Command: "branch delete", Field: "deleteBranch", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $force: Boolean) { deleteBranch(id: $id, force: $force) }",
+	Samples:  []string{"true", "false"},
 }
 
 func branchDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -114,6 +122,9 @@ func branchDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.Force, err = forceFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, BranchDeleteOp); err != nil {
 			return err
 		}
 

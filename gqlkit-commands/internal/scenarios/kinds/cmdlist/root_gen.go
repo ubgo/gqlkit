@@ -77,6 +77,7 @@ func lookCommand(app *commands.App, _ Code) *cobra.Command {
 var SetAnyOp = &commands.Operation[SetAnyVars, *int]{
 	Command: "set-any", Field: "setAny", Kind: commands.KindMutation,
 	Document: "mutation($f: [JSON!]!) { setAny(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setAnyCommand(app *commands.App, _ Code) *cobra.Command {
@@ -106,6 +107,9 @@ func setAnyCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = commands.Decode[[]json.RawMessage](fObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetAnyOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetAnyOp, vars)
 	})
@@ -116,6 +120,7 @@ func setAnyCommand(app *commands.App, _ Code) *cobra.Command {
 var SetAnyByOp = &commands.Operation[SetAnyByVars, *int]{
 	Command: "set-any-by", Field: "setAnyBy", Kind: commands.KindMutation,
 	Document: "mutation($f: [JSON!]!) { setAnyBy(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setAnyByCommand(app *commands.App, _ Code) *cobra.Command {
@@ -145,6 +150,9 @@ func setAnyByCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = commands.Decode[[]json.RawMessage](fObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetAnyByOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetAnyByOp, vars)
 	})
@@ -155,6 +163,7 @@ func setAnyByCommand(app *commands.App, _ Code) *cobra.Command {
 var SetCellsByOp = &commands.Operation[SetCellsByVars, *int]{
 	Command: "set-cells-by", Field: "setCellsBy", Kind: commands.KindMutation,
 	Document: "mutation($f: [[Cell!]!]!) { setCellsBy(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setCellsByCommand(app *commands.App, _ Code) *cobra.Command {
@@ -184,6 +193,9 @@ func setCellsByCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = commands.Decode[[][]Cell](fObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetCellsByOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetCellsByOp, vars)
 	})
@@ -194,6 +206,7 @@ func setCellsByCommand(app *commands.App, _ Code) *cobra.Command {
 var SetGridOp = &commands.Operation[SetGridVars, *int]{
 	Command: "set-grid", Field: "setGrid", Kind: commands.KindMutation,
 	Document: "mutation($f: [[Int!]!]!) { setGrid(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setGridCommand(app *commands.App, _ Code) *cobra.Command {
@@ -223,6 +236,9 @@ func setGridCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = commands.Decode[[][]int](fObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetGridOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetGridOp, vars)
 	})
@@ -233,6 +249,7 @@ func setGridCommand(app *commands.App, _ Code) *cobra.Command {
 var SetGridByOp = &commands.Operation[SetGridByVars, *int]{
 	Command: "set-grid-by", Field: "setGridBy", Kind: commands.KindMutation,
 	Document: "mutation($f: [[Int!]!]!) { setGridBy(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setGridByCommand(app *commands.App, _ Code) *cobra.Command {
@@ -262,6 +279,9 @@ func setGridByCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = commands.Decode[[][]int](fObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetGridByOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetGridByOp, vars)
 	})
@@ -272,6 +292,7 @@ func setGridByCommand(app *commands.App, _ Code) *cobra.Command {
 var SetJSONOp = &commands.Operation[SetJSONVars, *int]{
 	Command: "set-json", Field: "setJson", Kind: commands.KindMutation,
 	Document: "mutation($f: JSON!) { setJson(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setJSONCommand(app *commands.App, _ Code) *cobra.Command {
@@ -295,6 +316,9 @@ func setJSONCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = fFlag.Raw(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetJSONOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetJSONOp, vars)
 	})
@@ -305,6 +329,7 @@ func setJSONCommand(app *commands.App, _ Code) *cobra.Command {
 var SetJSONByOp = &commands.Operation[SetJSONByVars, *int]{
 	Command: "set-json-by", Field: "setJsonBy", Kind: commands.KindMutation,
 	Document: "mutation($f: JSON!) { setJsonBy(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setJSONByCommand(app *commands.App, _ Code) *cobra.Command {
@@ -328,6 +353,9 @@ func setJSONByCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = fFlag.Raw(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetJSONByOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetJSONByOp, vars)
 	})
@@ -338,6 +366,7 @@ func setJSONByCommand(app *commands.App, _ Code) *cobra.Command {
 var SetJSONFellOp = &commands.Operation[SetJSONFellVars, *int]{
 	Command: "set-json-fell", Field: "setJsonFell", Kind: commands.KindMutation,
 	Document: "mutation($f: JSON!) { setJsonFell(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setJSONFellCommand(app *commands.App, _ Code) *cobra.Command {
@@ -361,6 +390,9 @@ func setJSONFellCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = fFlag.Raw(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetJSONFellOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetJSONFellOp, vars)
 	})
@@ -371,6 +403,7 @@ func setJSONFellCommand(app *commands.App, _ Code) *cobra.Command {
 var SetJSONFoundOp = &commands.Operation[SetJSONFoundVars, *int]{
 	Command: "set-json-found", Field: "setJsonFound", Kind: commands.KindMutation,
 	Document: "mutation($f: JSON!) { setJsonFound(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setJSONFoundCommand(app *commands.App, _ Code) *cobra.Command {
@@ -394,6 +427,9 @@ func setJSONFoundCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = fFlag.Raw(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetJSONFoundOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetJSONFoundOp, vars)
 	})
@@ -404,6 +440,7 @@ func setJSONFoundCommand(app *commands.App, _ Code) *cobra.Command {
 var SetLongOp = &commands.Operation[SetLongVars, *int]{
 	Command: "set-long", Field: "setLong", Kind: commands.KindMutation,
 	Document: "mutation($f: Long) { setLong(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setLongCommand(app *commands.App, _ Code) *cobra.Command {
@@ -424,6 +461,9 @@ func setLongCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = fFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetLongOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetLongOp, vars)
 	})
@@ -434,6 +474,7 @@ func setLongCommand(app *commands.App, _ Code) *cobra.Command {
 var SetOnOp = &commands.Operation[SetOnVars, *int]{
 	Command: "set-on", Field: "setOn", Kind: commands.KindMutation,
 	Document: "mutation($f: Boolean) { setOn(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setOnCommand(app *commands.App, _ Code) *cobra.Command {
@@ -454,6 +495,9 @@ func setOnCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = fFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetOnOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetOnOp, vars)
 	})
@@ -464,6 +508,7 @@ func setOnCommand(app *commands.App, _ Code) *cobra.Command {
 var SetRateOp = &commands.Operation[SetRateVars, *int]{
 	Command: "set-rate", Field: "setRate", Kind: commands.KindMutation,
 	Document: "mutation($f: Float) { setRate(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setRateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -487,6 +532,9 @@ func setRateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F == nil {
 			vars.F = commands.Ptr(json.Number("9007199254740993"))
 		}
+		if err := commands.Fits(c, SetRateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetRateOp, vars)
 	})
@@ -497,6 +545,7 @@ func setRateCommand(app *commands.App, _ Code) *cobra.Command {
 var SetRateFoundOp = &commands.Operation[SetRateFoundVars, *int]{
 	Command: "set-rate-found", Field: "setRateFound", Kind: commands.KindMutation,
 	Document: "mutation($f: Float) { setRateFound(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setRateFoundCommand(app *commands.App, _ Code) *cobra.Command {
@@ -517,6 +566,9 @@ func setRateFoundCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = fFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetRateFoundOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetRateFoundOp, vars)
 	})
@@ -527,6 +579,7 @@ func setRateFoundCommand(app *commands.App, _ Code) *cobra.Command {
 var SetRatesOp = &commands.Operation[SetRatesVars, *int]{
 	Command: "set-rates", Field: "setRates", Kind: commands.KindMutation,
 	Document: "mutation($f: [[Float!]!]) { setRates(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setRatesCommand(app *commands.App, _ Code) *cobra.Command {
@@ -558,6 +611,9 @@ func setRatesCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F == nil {
 			vars.F = [][]json.Number{[]json.Number{json.Number("9007199254740993"), json.Number("0.1000000000000000055511")}}
 		}
+		if err := commands.Fits(c, SetRatesOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetRatesOp, vars)
 	})
@@ -568,6 +624,7 @@ func setRatesCommand(app *commands.App, _ Code) *cobra.Command {
 var SetShadesOp = &commands.Operation[SetShadesVars, *int]{
 	Command: "set-shades", Field: "setShades", Kind: commands.KindMutation,
 	Document: "mutation($f: [[Color!]!]!) { setShades(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setShadesCommand(app *commands.App, _ Code) *cobra.Command {
@@ -597,6 +654,9 @@ func setShadesCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = commands.Decode[[][]Color](fObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetShadesOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetShadesOp, vars)
 	})
@@ -607,6 +667,7 @@ func setShadesCommand(app *commands.App, _ Code) *cobra.Command {
 var SetShadesByOp = &commands.Operation[SetShadesByVars, *int]{
 	Command: "set-shades-by", Field: "setShadesBy", Kind: commands.KindMutation,
 	Document: "mutation($f: [[Color!]!]!) { setShadesBy(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setShadesByCommand(app *commands.App, _ Code) *cobra.Command {
@@ -636,6 +697,9 @@ func setShadesByCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.F, err = commands.Decode[[][]Color](fObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, SetShadesByOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SetShadesByOp, vars)
 	})
@@ -646,6 +710,7 @@ func setShadesByCommand(app *commands.App, _ Code) *cobra.Command {
 var SetWordByOp = &commands.Operation[SetWordByVars, *int]{
 	Command: "set-word-by", Field: "setWordBy", Kind: commands.KindMutation,
 	Document: "mutation($f: String!) { setWordBy(f: $f) }",
+	Samples:  []string{"7", "0"},
 }
 
 func setWordByCommand(app *commands.App, code Code) *cobra.Command {
@@ -662,6 +727,9 @@ func setWordByCommand(app *commands.App, code Code) *cobra.Command {
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		var vars SetWordByVars
 		var err error
+		if err := commands.Fits(c, SetWordByOp); err != nil {
+			return err
+		}
 		if vars.F, err = commands.Fill(c, "f", code.Word); err != nil {
 			return err
 		}

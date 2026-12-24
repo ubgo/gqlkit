@@ -53,6 +53,11 @@ var PlantCreateOp = &commands.Operation[PlantCreateVars, PlantCreateResult]{
 	Command: "plant create", Field: "createPlant", Kind: commands.KindMutation,
 	Document:  "mutation($input: NewPlant!) { createPlant(input: $input) { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } }",
 	Selection: "id name status organic height price count plantedAt harvestOn labels meta bed { id name note }",
+	Samples: []string{
+		`{"bed":{"id":"abc","name":"abc","note":"abc"},"count":7,"harvestOn":"2026-01-31","height":7,"id":"abc","labels":["abc"],"name":"abc","organic":true,"plantedAt":"2026-01-31T12:00:00Z","status":"SEEDLING"}`,
+		`{"bed":{"id":7,"name":"abc","note":"abc"},"count":0,"harvestOn":"2026-01-31","height":0,"id":7,"labels":["abc"],"name":"abc","organic":false,"plantedAt":"2026-01-31T12:00:00Z","status":"SOLD"}`,
+		`{"bed":null,"count":7,"harvestOn":null,"height":null,"id":"abc","labels":["abc"],"meta":null,"name":"abc","organic":true,"plantedAt":null,"price":null,"status":"SEEDLING"}`,
+	},
 }
 
 func plantCreateCommand(app *commands.App, _ Code) *cobra.Command {
@@ -135,6 +140,9 @@ func plantCreateCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[NewPlant](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PlantCreateOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PlantCreateOp, vars)
 	})
@@ -145,6 +153,7 @@ func plantCreateCommand(app *commands.App, _ Code) *cobra.Command {
 var PlantDeleteOp = &commands.Operation[PlantDeleteVars, bool]{
 	Command: "plant delete", Field: "deletePlant", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!) { deletePlant(id: $id) }",
+	Samples:  []string{"true", "false"},
 }
 
 func plantDeleteCommand(app *commands.App, _ Code) *cobra.Command {
@@ -170,6 +179,9 @@ func plantDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, PlantDeleteOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Remove plant " + commands.Word(c, "id", vars.ID) + "?"); err != nil {
 			return err
@@ -283,6 +295,7 @@ func plantListCommand(app *commands.App, _ Code) *cobra.Command {
 var PlantMoveOp = &commands.Operation[PlantMoveVars, int]{
 	Command: "plant move", Field: "movePlants", Kind: commands.KindMutation,
 	Document: "mutation($ids: [ID!]!, $bedId: ID!) { movePlants(ids: $ids, bedId: $bedId) }",
+	Samples:  []string{"7", "0"},
 }
 
 func plantMoveCommand(app *commands.App, _ Code) *cobra.Command {
@@ -316,6 +329,9 @@ func plantMoveCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("BED_ID (or --bed-id)")
 		}
 		vars.BedID = bedIDValue
+		if err := commands.Fits(c, PlantMoveOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PlantMoveOp, vars)
 	})

@@ -12,6 +12,11 @@ var AssignCaptainOp = &commands.Operation[AssignCaptainVars, AssignCaptainResult
 	Command: "assign-captain", Field: "assignCaptain", Kind: commands.KindMutation,
 	Document:  "mutation($vesselId: ID!, $personId: ID!) { assignCaptain(vesselId: $vesselId, personId: $personId) { id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta } }",
 	Selection: "id label bridgeCode state lengthM tonnage builtOn updatedAt captain { id name email pin } berth { id number free pricePerDay grid } tags meta",
+	Samples: []string{
+		`{"berth":{"free":true,"grid":[[7]],"id":"abc","number":7},"bridgeCode":"abc","builtOn":"2026-01-31","captain":{"email":"abc","id":"abc","name":"abc","pin":"abc"},"id":"abc","label":"abc","lengthM":7,"state":"AT_SEA","tags":["abc"],"tonnage":7,"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"berth":{"free":false,"grid":[[0]],"id":7,"number":0},"bridgeCode":"abc","builtOn":"2026-01-31","captain":{"email":"abc","id":7,"name":"abc","pin":"abc"},"id":7,"label":"abc","lengthM":0,"state":"RETIRED","tags":["abc"],"tonnage":0,"updatedAt":"2026-01-31T12:00:00Z"}`,
+		`{"berth":null,"bridgeCode":null,"builtOn":null,"captain":null,"id":"abc","label":"abc","lengthM":null,"meta":null,"state":"AT_SEA","tags":["abc"],"tonnage":null,"updatedAt":"2026-01-31T12:00:00Z"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "bridgeCode"},
 		{Path: "captain.pin"},
@@ -55,6 +60,9 @@ func assignCaptainCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.PersonID, _, err = personIDFlag.Get(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, AssignCaptainOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, AssignCaptainOp, vars)
 	})
@@ -66,6 +74,11 @@ var CloseHarborOp = &commands.Operation[CloseHarborVars, CloseHarborResult]{
 	Command: "close-harbor", Field: "closeHarbor", Kind: commands.KindMutation,
 	Document:  "mutation($harborId: ID!, $until: Date!) { closeHarbor(harborId: $harborId, until: $until) { ok id message warnings } }",
 	Selection: "ok id message warnings",
+	Samples: []string{
+		`{"id":"abc","message":"abc","ok":true,"warnings":["abc"]}`,
+		`{"id":7,"message":"abc","ok":false,"warnings":["abc"]}`,
+		`{"id":null,"message":null,"ok":true,"warnings":null}`,
+	},
 }
 
 func closeHarborCommand(app *commands.App, code Code) *cobra.Command {
@@ -95,6 +108,9 @@ func closeHarborCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("--until")
 		}
 		if vars.Until, _, err = untilFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CloseHarborOp); err != nil {
 			return err
 		}
 		if !harborFlag.Given() {
@@ -163,6 +179,11 @@ var LoginOp = &commands.Operation[LoginVars, LoginResult]{
 	Command: "login", Field: "login", Kind: commands.KindMutation,
 	Document:  "mutation($input: LoginInput!) { login(input: $input) { id name phrase createdAt expiresAt } }",
 	Selection: "id name phrase createdAt expiresAt",
+	Samples: []string{
+		`{"createdAt":"2026-01-31T12:00:00Z","expiresAt":"2026-01-31T12:00:00Z","id":"abc","name":"abc","phrase":"abc"}`,
+		`{"createdAt":"2026-01-31T12:00:00Z","expiresAt":"2026-01-31T12:00:00Z","id":7,"name":"abc","phrase":"abc"}`,
+		`{"createdAt":"2026-01-31T12:00:00Z","expiresAt":null,"id":"abc","name":"abc","phrase":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "phrase"},
 	},
@@ -218,6 +239,9 @@ func loginCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Input, err = commands.Decode[LoginInput](inputObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, LoginOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, LoginOp, vars)
 	})
@@ -228,6 +252,7 @@ func loginCommand(app *commands.App, _ Code) *cobra.Command {
 var PingMutationOp = &commands.Operation[PingMutationVars, string]{
 	Command: "ping-mutation", Field: "ping", Kind: commands.KindMutation,
 	Document: "mutation($text: String) { ping(text: $text) }",
+	Samples:  []string{`"abc"`},
 }
 
 func pingMutationCommand(app *commands.App, _ Code) *cobra.Command {
@@ -248,6 +273,9 @@ func pingMutationCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Text, err = textFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PingMutationOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PingMutationOp, vars)
 	})
@@ -259,6 +287,11 @@ var PlaceOrdersOp = &commands.Operation[PlaceOrdersVars, []PlaceOrdersRow]{
 	Command: "place-orders", Field: "placeOrders", Kind: commands.KindMutation,
 	Document:  "mutation($orders: [OrderInput!]!) { placeOrders(orders: $orders) { ok id message warnings } }",
 	Selection: "ok id message warnings",
+	Samples: []string{
+		`[{"id":"abc","message":"abc","ok":true,"warnings":["abc"]}]`,
+		`[{"id":7,"message":"abc","ok":false,"warnings":["abc"]}]`,
+		`[{"id":null,"message":null,"ok":true,"warnings":null}]`,
+	},
 }
 
 func placeOrdersCommand(app *commands.App, _ Code) *cobra.Command {
@@ -293,6 +326,9 @@ func placeOrdersCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.Orders, err = commands.Decode[[]OrderInput](ordersObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PlaceOrdersOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, PlaceOrdersOp, vars)
 	})
@@ -303,6 +339,7 @@ func placeOrdersCommand(app *commands.App, _ Code) *cobra.Command {
 var PurgeAllOp = &commands.Operation[PurgeAllVars, int]{
 	Command: "purge-all", Field: "purgeAll", Kind: commands.KindMutation,
 	Document: "mutation($confirm: String) { purgeAll(confirm: $confirm) }",
+	Samples:  []string{"7", "0"},
 }
 
 func purgeAllCommand(app *commands.App, _ Code) *cobra.Command {
@@ -321,6 +358,9 @@ func purgeAllCommand(app *commands.App, _ Code) *cobra.Command {
 		var vars PurgeAllVars
 		var err error
 		if vars.Confirm, err = confirmFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, PurgeAllOp); err != nil {
 			return err
 		}
 

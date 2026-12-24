@@ -11,6 +11,7 @@ import (
 var WipeOp = &commands.Operation[WipeVars, *int]{
 	Command: "wipe", Field: "wipe", Kind: commands.KindMutation,
 	Document: "mutation($org: ID!, $ids: [ID!]) { wipe(org: $org, ids: $ids) }",
+	Samples:  []string{"7", "0"},
 }
 
 func wipeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -37,6 +38,9 @@ func wipeCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Ids, _, err = idsFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, WipeOp); err != nil {
 			return err
 		}
 

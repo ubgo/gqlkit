@@ -24,6 +24,11 @@ var BoardingPassCreateOp = &commands.Operation[BoardingPassCreateVars, BoardingP
 	Command: "boarding-pass create", Field: "createBoardingPass", Kind: commands.KindMutation,
 	Document:  "mutation($name: String!, $expiresAt: DateTime) { createBoardingPass(name: $name, expiresAt: $expiresAt) { id name phrase createdAt expiresAt } }",
 	Selection: "id name phrase createdAt expiresAt",
+	Samples: []string{
+		`{"createdAt":"2026-01-31T12:00:00Z","expiresAt":"2026-01-31T12:00:00Z","id":"abc","name":"abc","phrase":"abc"}`,
+		`{"createdAt":"2026-01-31T12:00:00Z","expiresAt":"2026-01-31T12:00:00Z","id":7,"name":"abc","phrase":"abc"}`,
+		`{"createdAt":"2026-01-31T12:00:00Z","expiresAt":null,"id":"abc","name":"abc","phrase":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "phrase"},
 	},
@@ -58,6 +63,9 @@ func boardingPassCreateCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.ExpiresAt, err = expiresAtFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, BoardingPassCreateOp); err != nil {
 			return err
 		}
 
@@ -107,6 +115,11 @@ var BoardingPassRevokeOp = &commands.Operation[BoardingPassRevokeVars, *Boarding
 	Command: "boarding-pass revoke", Field: "revokeBoardingPass", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!) { revokeBoardingPass(id: $id) { ok id message warnings } }",
 	Selection: "ok id message warnings",
+	Samples: []string{
+		`{"id":"abc","message":"abc","ok":true,"warnings":["abc"]}`,
+		`{"id":7,"message":"abc","ok":false,"warnings":["abc"]}`,
+		`{"id":null,"message":null,"ok":true,"warnings":null}`,
+	},
 }
 
 func boardingPassRevokeCommand(app *commands.App, _ Code) *cobra.Command {
@@ -132,6 +145,9 @@ func boardingPassRevokeCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--id")
 		}
 		if vars.ID, _, err = idFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, BoardingPassRevokeOp); err != nil {
 			return err
 		}
 

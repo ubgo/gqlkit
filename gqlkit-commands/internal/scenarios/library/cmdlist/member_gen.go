@@ -127,6 +127,11 @@ var MemberRegisterOp = &commands.Operation[MemberRegisterVars, MemberRegisterRes
 	Command: "member register", Field: "registerMember", Kind: commands.KindMutation,
 	Document:  "mutation($name: String!, $phrase: String!, $role: Role) { registerMember(name: $name, phrase: $phrase, role: $role) { id name email role apiKey joined } }",
 	Selection: "id name email role apiKey joined",
+	Samples: []string{
+		`{"apiKey":"abc","email":"abc","id":"abc","joined":"2026-01-31T12:00:00Z","name":"abc","role":"READER"}`,
+		`{"apiKey":"abc","email":"abc","id":7,"joined":"2026-01-31T12:00:00Z","name":"abc","role":"LIBRARIAN"}`,
+		`{"apiKey":null,"email":"abc","id":"abc","joined":"2026-01-31T12:00:00Z","name":"abc","role":"READER"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "apiKey"},
 	},
@@ -171,6 +176,9 @@ func memberRegisterCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		vars.Phrase = phraseValue
 		if vars.Role, err = roleFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, MemberRegisterOp); err != nil {
 			return err
 		}
 

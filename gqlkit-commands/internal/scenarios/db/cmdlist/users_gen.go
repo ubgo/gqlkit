@@ -30,6 +30,11 @@ var UsersDeleteOp = &commands.Operation[UsersDeleteVars, *UsersDeleteResult]{
 	Command: "users delete", Field: "delete_users_by_pk", Kind: commands.KindMutation,
 	Document:  "mutation($id: uuid!) { delete_users_by_pk(id: $id) { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } }",
 	Selection: "id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key",
+	Samples: []string{
+		`{"api_key":"abc","balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":"abc"}`,
+		`{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}`,
+		`{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "api_key"},
 	},
@@ -67,6 +72,9 @@ func usersDeleteCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("ID (or --id)")
 		}
 		vars.ID = idValue
+		if err := commands.Fits(c, UsersDeleteOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Delete this row?"); err != nil {
 			return err
@@ -81,6 +89,11 @@ var UsersDeleteManyOp = &commands.Operation[UsersDeleteManyVars, *UsersDeleteMan
 	Command: "users delete-many", Field: "delete_users", Kind: commands.KindMutation,
 	Document:  "mutation($where: users_bool_exp!) { delete_users(where: $where) { affected_rows returning { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } } }",
 	Selection: "affected_rows returning { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key }",
+	Samples: []string{
+		`{"affected_rows":7,"returning":[{"api_key":"abc","balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":"abc"}]}`,
+		`{"affected_rows":0,"returning":[{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}]}`,
+		`{"affected_rows":7,"returning":[{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}]}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "returning.api_key"},
 	},
@@ -152,6 +165,9 @@ func usersDeleteManyCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Where, err = commands.Decode[Users_bool_exp](whereObject); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, UsersDeleteManyOp); err != nil {
+			return err
+		}
 
 		args := UsersDeleteManyArgs{Where: vars.Where}
 		if commands.When(c, args.withDefaults(), code.ManyUsers) {
@@ -217,6 +233,11 @@ var UsersInsertOp = &commands.Operation[UsersInsertVars, *UsersInsertResult]{
 	Command: "users insert", Field: "insert_users_one", Kind: commands.KindMutation,
 	Document:  "mutation($object: users_insert_input!, $on_conflict: users_on_conflict) { insert_users_one(object: $object, on_conflict: $on_conflict) { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } }",
 	Selection: "id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key",
+	Samples: []string{
+		`{"api_key":"abc","balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":"abc"}`,
+		`{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}`,
+		`{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "api_key"},
 	},
@@ -322,6 +343,9 @@ func usersInsertCommand(app *commands.App, _ Code) *cobra.Command {
 			}
 			vars.OnConflict = &onConflictValue
 		}
+		if err := commands.Fits(c, UsersInsertOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, UsersInsertOp, vars)
 	})
@@ -333,6 +357,11 @@ var UsersInsertManyOp = &commands.Operation[UsersInsertManyVars, *UsersInsertMan
 	Command: "users insert-many", Field: "insert_users", Kind: commands.KindMutation,
 	Document:  "mutation($objects: [users_insert_input!]!, $on_conflict: users_on_conflict) { insert_users(objects: $objects, on_conflict: $on_conflict) { affected_rows returning { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } } }",
 	Selection: "affected_rows returning { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key }",
+	Samples: []string{
+		`{"affected_rows":7,"returning":[{"api_key":"abc","balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":"abc"}]}`,
+		`{"affected_rows":0,"returning":[{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}]}`,
+		`{"affected_rows":7,"returning":[{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}]}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "returning.api_key"},
 	},
@@ -396,6 +425,9 @@ func usersInsertManyCommand(app *commands.App, _ Code) *cobra.Command {
 				return err
 			}
 			vars.OnConflict = &onConflictValue
+		}
+		if err := commands.Fits(c, UsersInsertManyOp); err != nil {
+			return err
 		}
 
 		return commands.Run(c, out, UsersInsertManyOp, vars)
@@ -626,6 +658,11 @@ var UsersUpdateOp = &commands.Operation[UsersUpdateVars, *UsersUpdateResult]{
 	Command: "users update", Field: "update_users_by_pk", Kind: commands.KindMutation,
 	Document:  "mutation($pk_columns: users_pk_columns_input!, $_set: users_set_input, $_inc: users_inc_input, $_append: users_append_input) { update_users_by_pk(pk_columns: $pk_columns, _set: $_set, _inc: $_inc, _append: $_append) { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } }",
 	Selection: "id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key",
+	Samples: []string{
+		`{"api_key":"abc","balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":"abc"}`,
+		`{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}`,
+		`{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "api_key"},
 	},
@@ -749,6 +786,9 @@ func usersUpdateCommand(app *commands.App, code Code) *cobra.Command {
 			}
 			vars.Append = &appendValue
 		}
+		if err := commands.Fits(c, UsersUpdateOp); err != nil {
+			return err
+		}
 
 		args := UsersUpdateArgs{PkColumns: vars.PkColumns, Set: vars.Set, Inc: vars.Inc, Append: vars.Append}
 		if commands.When(c, args.withDefaults(), code.MuchMoney) {
@@ -768,6 +808,11 @@ var UsersUpdateManyOp = &commands.Operation[UsersUpdateManyVars, *UsersUpdateMan
 	Command: "users update-many", Field: "update_users", Kind: commands.KindMutation,
 	Document:  "mutation($where: users_bool_exp!, $_set: users_set_input, $_inc: users_inc_input) { update_users(where: $where, _set: $_set, _inc: $_inc) { affected_rows returning { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key } } }",
 	Selection: "affected_rows returning { id email name balance login_count settings created_at invoices { tenant_id number user_id status total due lines memo } api_key }",
+	Samples: []string{
+		`{"affected_rows":7,"returning":[{"api_key":"abc","balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":"abc"}]}`,
+		`{"affected_rows":0,"returning":[{"api_key":"abc","balance":0,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":"2026-01-31","memo":"abc","number":0,"status":"void","tenant_id":0,"total":0}],"login_count":0,"name":"abc"}]}`,
+		`{"affected_rows":7,"returning":[{"api_key":null,"balance":7,"created_at":"2026-01-31T12:00:00Z","email":"abc","invoices":[{"due":null,"lines":null,"memo":null,"number":7,"status":"draft","tenant_id":7,"total":7}],"login_count":7,"name":null,"settings":null}]}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "returning.api_key"},
 	},
@@ -895,6 +940,9 @@ func usersUpdateManyCommand(app *commands.App, _ Code) *cobra.Command {
 				return err
 			}
 			vars.Inc = &incValue
+		}
+		if err := commands.Fits(c, UsersUpdateManyOp); err != nil {
+			return err
 		}
 
 		return commands.Run(c, out, UsersUpdateManyOp, vars)

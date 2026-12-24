@@ -25,6 +25,11 @@ var SettingDeleteOp = &commands.Operation[SettingDeleteVars, SettingDeleteResult
 	Command: "setting delete", Field: "deleteSetting", Kind: commands.KindMutation,
 	Document:  "mutation($harborId: ID!, $key: String!) { deleteSetting(harborId: $harborId, key: $key) { ok id message warnings } }",
 	Selection: "ok id message warnings",
+	Samples: []string{
+		`{"id":"abc","message":"abc","ok":true,"warnings":["abc"]}`,
+		`{"id":7,"message":"abc","ok":false,"warnings":["abc"]}`,
+		`{"id":null,"message":null,"ok":true,"warnings":null}`,
+	},
 }
 
 func settingDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -54,6 +59,9 @@ func settingDeleteCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("--key")
 		}
 		if vars.Key, _, err = keyFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, SettingDeleteOp); err != nil {
 			return err
 		}
 		if !harborFlag.Given() {
@@ -169,6 +177,11 @@ var SettingSetOp = &commands.Operation[SettingSetVars, SettingSetResult]{
 	Command: "setting set", Field: "setSetting", Kind: commands.KindMutation,
 	Document:  "mutation($harborId: ID!, $key: String!, $value: String!, $mode: MergeMode, $apply: Boolean) { setSetting(harborId: $harborId, key: $key, value: $value, mode: $mode, apply: $apply) { key value secret note } }",
 	Selection: "key value secret note",
+	Samples: []string{
+		`{"key":"abc","note":"abc","secret":true,"value":"abc"}`,
+		`{"key":"abc","note":"abc","secret":false,"value":"abc"}`,
+		`{"key":"abc","note":null,"secret":true,"value":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "value", When: "secret"},
 	},
@@ -217,6 +230,9 @@ func settingSetCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Apply, err = applyFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, SettingSetOp); err != nil {
 			return err
 		}
 		if !harborFlag.Given() {

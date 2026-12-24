@@ -20,6 +20,7 @@ func portGroup(app *commands.App, code Code) *cobra.Command {
 var PortSetOp = &commands.Operation[PortSetVars, bool]{
 	Command: "port set", Field: "setPorts", Kind: commands.KindMutation,
 	Document: "mutation($service: ID!, $ports: [PortInput!]!) { setPorts(service: $service, ports: $ports) }",
+	Samples:  []string{"true", "false"},
 }
 
 func portSetCommand(app *commands.App, code Code) *cobra.Command {
@@ -56,6 +57,9 @@ func portSetCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.Ports, err = commands.Decode[[]PortInput](portsObject); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, PortSetOp); err != nil {
 			return err
 		}
 

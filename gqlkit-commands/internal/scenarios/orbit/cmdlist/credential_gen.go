@@ -69,6 +69,10 @@ var CredentialImportOp = &commands.Operation[CredentialImportVars, []CredentialI
 	Command: "credential import", Field: "importCredentials", Kind: commands.KindMutation,
 	Document:  "mutation($payload: JSON!, $label: String) { importCredentials(payload: $payload, label: $label) { id label token createdAt scopes } }",
 	Selection: "id label token createdAt scopes",
+	Samples: []string{
+		`[{"createdAt":"2026-01-31T12:00:00Z","id":"abc","label":"abc","scopes":["abc"],"token":"abc"}]`,
+		`[{"createdAt":"2026-01-31T12:00:00Z","id":7,"label":"abc","scopes":["abc"],"token":"abc"}]`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "token"},
 	},
@@ -103,6 +107,9 @@ func credentialImportCommand(app *commands.App, _ Code) *cobra.Command {
 			return err
 		}
 		if vars.Label, err = labelFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, CredentialImportOp); err != nil {
 			return err
 		}
 

@@ -41,6 +41,7 @@ func helpTopicCommand(app *commands.App, _ Code) *cobra.Command {
 var ResetDemoOp = &commands.Operation[ResetDemoVars, bool]{
 	Command: "reset-demo", Field: "resetDemo", Kind: commands.KindMutation,
 	Document: "mutation { resetDemo }",
+	Samples:  []string{"true", "false"},
 }
 
 func resetDemoCommand(app *commands.App, _ Code) *cobra.Command {
@@ -59,6 +60,9 @@ func resetDemoCommand(app *commands.App, _ Code) *cobra.Command {
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		var vars ResetDemoVars
+		if err := commands.Fits(c, ResetDemoOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, ResetDemoOp, vars)
 	})

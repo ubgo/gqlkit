@@ -106,6 +106,11 @@ var SettingSetOp = &commands.Operation[SettingSetVars, SettingSetResult]{
 	Command: "setting set", Field: "setSetting", Kind: commands.KindMutation,
 	Document:  "mutation($house: ID!, $key: String!, $value: String!) { setSetting(house: $house, key: $key, value: $value) { key value secret } }",
 	Selection: "key value secret",
+	Samples: []string{
+		`{"key":"abc","secret":true,"value":"abc"}`,
+		`{"key":"abc","secret":false,"value":"abc"}`,
+		`{"key":"abc","secret":true,"value":null}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "value", When: "secret"},
 	},
@@ -154,6 +159,9 @@ func settingSetCommand(app *commands.App, _ Code) *cobra.Command {
 			return valueFlag.Missing()
 		}
 		vars.Value = valueValue
+		if err := commands.Fits(c, SettingSetOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, SettingSetOp, vars)
 	})

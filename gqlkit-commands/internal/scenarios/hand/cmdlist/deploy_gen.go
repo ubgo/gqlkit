@@ -87,6 +87,11 @@ var DeployRollbackOp = &commands.Operation[DeployRollbackVars, *DeployRollbackRe
 	Command: "deploy rollback", Field: "rollback", Kind: commands.KindMutation,
 	Document:  "mutation($deployId: ID!) { rollback(deployId: $deployId) { id service { id name env health replicas cpu image version url project { id slug name envs labels archived createdAt budget } deployedAt ports matrix } version by { id login name role lastSeen teams { slug title } } at took ok logBytes } }",
 	Selection: "id service { id name env health replicas cpu image version url project { id slug name envs labels archived createdAt budget } deployedAt ports matrix } version by { id login name role lastSeen teams { slug title } } at took ok logBytes",
+	Samples: []string{
+		`{"at":"2026-01-31T12:00:00Z","by":{"id":"abc","lastSeen":"2026-01-31T12:00:00Z","login":"abc","name":"abc","role":"owner","teams":[{"slug":"abc","title":"abc"}]},"id":"abc","ok":true,"service":{"cpu":7,"deployedAt":"2026-01-31T12:00:00Z","env":"DEV","health":"OK","id":"abc","image":"abc","matrix":[[7]],"name":"abc","ports":[7],"project":{"archived":true,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","name":"abc","slug":"abc"},"replicas":7,"url":"abc"}}`,
+		`{"at":"2026-01-31T12:00:00Z","by":{"id":7,"lastSeen":"2026-01-31T12:00:00Z","login":"abc","name":"abc","role":"guest","teams":[{"slug":"abc","title":"abc"}]},"id":7,"ok":false,"service":{"cpu":0,"deployedAt":"2026-01-31T12:00:00Z","env":"PROD","health":"UNKNOWN","id":7,"image":"abc","matrix":[[0]],"name":"abc","ports":[0],"project":{"archived":false,"createdAt":"2026-01-31T12:00:00Z","envs":["PROD"],"id":7,"name":"abc","slug":"abc"},"replicas":0,"url":"abc"}}`,
+		`{"at":"2026-01-31T12:00:00Z","by":null,"id":"abc","logBytes":null,"ok":true,"service":{"cpu":null,"deployedAt":null,"env":"DEV","health":"OK","id":"abc","image":null,"matrix":null,"name":"abc","ports":null,"project":{"archived":true,"budget":null,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","labels":null,"name":"abc","slug":"abc"},"replicas":7,"url":null,"version":null},"took":null}`,
+	},
 }
 
 func deployRollbackCommand(app *commands.App, _ Code) *cobra.Command {
@@ -119,6 +124,9 @@ func deployRollbackCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("DEPLOY_ID (or --deploy-id)")
 		}
 		vars.DeployID = deployIDValue
+		if err := commands.Fits(c, DeployRollbackOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Roll back " + commands.Word(c, "deployId", vars.DeployID) + "?"); err != nil {
 			return err

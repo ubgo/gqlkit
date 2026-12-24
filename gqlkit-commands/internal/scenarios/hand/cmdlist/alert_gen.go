@@ -21,6 +21,11 @@ var AlertAckOp = &commands.Operation[AlertAckVars, []AlertAckRow]{
 	Command: "alert ack", Field: "ackAlerts", Kind: commands.KindMutation,
 	Document:  "mutation($ids: [ID!]!) { ackAlerts(ids: $ids) { id title since service { id name env health replicas cpu image version url project { id slug name envs labels archived createdAt budget } deployedAt ports matrix } } }",
 	Selection: "id title since service { id name env health replicas cpu image version url project { id slug name envs labels archived createdAt budget } deployedAt ports matrix }",
+	Samples: []string{
+		`[{"id":"abc","service":{"cpu":7,"deployedAt":"2026-01-31T12:00:00Z","env":"DEV","health":"OK","id":"abc","image":"abc","matrix":[[7]],"name":"abc","ports":[7],"project":{"archived":true,"createdAt":"2026-01-31T12:00:00Z","envs":["DEV"],"id":"abc","name":"abc","slug":"abc"},"replicas":7,"url":"abc"},"since":"2026-01-31T12:00:00Z","title":"abc"}]`,
+		`[{"id":7,"service":{"cpu":0,"deployedAt":"2026-01-31T12:00:00Z","env":"PROD","health":"UNKNOWN","id":7,"image":"abc","matrix":[[0]],"name":"abc","ports":[0],"project":{"archived":false,"createdAt":"2026-01-31T12:00:00Z","envs":["PROD"],"id":7,"name":"abc","slug":"abc"},"replicas":0,"url":"abc"},"since":"2026-01-31T12:00:00Z","title":"abc"}]`,
+		`[{"id":"abc","service":null,"since":"2026-01-31T12:00:00Z","title":"abc"}]`,
+	},
 }
 
 func alertAckCommand(app *commands.App, _ Code) *cobra.Command {
@@ -50,6 +55,9 @@ func alertAckCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("IDS (or --ids)")
 		}
 		vars.Ids = idsValue
+		if err := commands.Fits(c, AlertAckOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, AlertAckOp, vars)
 	})

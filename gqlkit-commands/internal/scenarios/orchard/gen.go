@@ -87,6 +87,7 @@ func shapes(m *commandgen.Model) error {
 	for _, field := range []string{"deleteHarvest", "vaultKeys", "treeCard"} {
 		m.Field(field).Custom = &commandspec.CustomSpec{Mode: commandspec.ModeWrap}
 	}
+	m.Field("treeCard").Custom.OwnRequest = true
 	errs := []error{m.Positional(m.Field("setSetting"), "key"), m.Positional(m.Field("search"), "text")}
 	for _, field := range []string{"tree", "treeCard", "removeTree", "rotateSensor", "deleteHarvest", "vaultKey", "moveHarvest", "contract"} {
 		errs = append(errs, m.Positional(m.Field(field), "id"))

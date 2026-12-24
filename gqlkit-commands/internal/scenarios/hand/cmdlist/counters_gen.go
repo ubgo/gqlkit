@@ -21,6 +21,7 @@ func countersGroup(app *commands.App, code Code) *cobra.Command {
 var CountersResetOp = &commands.Operation[CountersResetVars, *bool]{
 	Command: "counters reset", Field: "resetCounters", Kind: commands.KindMutation,
 	Document: "mutation { resetCounters }",
+	Samples:  []string{"true", "false"},
 }
 
 func countersResetCommand(app *commands.App, _ Code) *cobra.Command {
@@ -39,6 +40,9 @@ func countersResetCommand(app *commands.App, _ Code) *cobra.Command {
 	app.DryRun(cmd)
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		var vars CountersResetVars
+		if err := commands.Fits(c, CountersResetOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, CountersResetOp, vars)
 	})

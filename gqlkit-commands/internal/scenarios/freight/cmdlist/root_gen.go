@@ -11,6 +11,7 @@ import (
 var ArchiveOp = &commands.Operation[ArchiveVars, int]{
 	Command: "archive", Field: "archive", Kind: commands.KindMutation,
 	Document: "mutation($before: Date!, $olderThanDays: Int) { archive(before: $before, olderThanDays: $olderThanDays) }",
+	Samples:  []string{"7", "0"},
 }
 
 func archiveCommand(app *commands.App, code Code) *cobra.Command {
@@ -37,6 +38,9 @@ func archiveCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		if vars.OlderThanDays, err = olderThanDaysFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ArchiveOp); err != nil {
 			return err
 		}
 
@@ -171,6 +175,7 @@ func pingCommand(app *commands.App, _ Code) *cobra.Command {
 var PurgeWarehouseOp = &commands.Operation[PurgeWarehouseVars, int]{
 	Command: "purge-warehouse", Field: "purgeWarehouse", Kind: commands.KindMutation,
 	Document: "mutation($id: ID!, $keepDays: Int) { purgeWarehouse(id: $id, keepDays: $keepDays) }",
+	Samples:  []string{"7", "0"},
 }
 
 func purgeWarehouseCommand(app *commands.App, _ Code) *cobra.Command {
@@ -200,6 +205,9 @@ func purgeWarehouseCommand(app *commands.App, _ Code) *cobra.Command {
 		if vars.KeepDays, err = keepDaysFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, PurgeWarehouseOp); err != nil {
+			return err
+		}
 
 		if err := c.Confirm("Purge warehouse " + commands.Word(c, "id", vars.ID) + " keeping " + commands.Word(c, "keepDays", vars.KeepDays, "(none)") + " days?"); err != nil {
 			return err
@@ -214,6 +222,11 @@ var RelabelOp = &commands.Operation[RelabelVars, []RelabelRow]{
 	Command: "relabel", Field: "relabel", Kind: commands.KindMutation,
 	Document:  "mutation($ids: [ID!]!, $carrier: Carrier!, $force: Boolean) { relabel(ids: $ids, carrier: $carrier, force: $force) { id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn } }",
 	Selection: "id reference status carrier trackingSecret shipper { __typename ... on Person { id name } ... on Company { id name apiToken } } label { url pdfToken } createdOn",
+	Samples: []string{
+		`[{"carrier":"FASTCO","createdOn":"2026-01-31","id":"abc","label":{"pdfToken":"abc","url":"abc"},"reference":"abc","shipper":{"__typename":"abc","apiToken":"abc","id":"abc","name":"abc"},"status":"DRAFT","trackingSecret":"abc"}]`,
+		`[{"carrier":"SEACO","createdOn":"2026-01-31","id":7,"label":{"pdfToken":"abc","url":"abc"},"reference":"abc","shipper":{"__typename":"abc","apiToken":"abc","id":7,"name":"abc"},"status":"CANCELLED","trackingSecret":"abc"}]`,
+		`[{"carrier":null,"createdOn":null,"id":"abc","label":null,"reference":"abc","shipper":null,"status":"DRAFT","trackingSecret":null}]`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "trackingSecret"},
 		{Path: "shipper.apiToken"},
@@ -265,6 +278,9 @@ func relabelCommand(app *commands.App, code Code) *cobra.Command {
 		if vars.Force, err = forceFlag.Optional(); err != nil {
 			return err
 		}
+		if err := commands.Fits(c, RelabelOp); err != nil {
+			return err
+		}
 
 		args := RelabelArgs{Ids: vars.Ids, Carrier: vars.Carrier, Force: vars.Force}
 		if commands.When(c, args.withDefaults(), code.MoreThanTwo) {
@@ -281,6 +297,7 @@ func relabelCommand(app *commands.App, code Code) *cobra.Command {
 var RotateCarrierKeyOp = &commands.Operation[RotateCarrierKeyVars, string]{
 	Command: "rotate-carrier-key", Field: "rotateCarrierKey", Kind: commands.KindMutation,
 	Document:    "mutation($carrier: Carrier!, $key: String!) { rotateCarrierKey(carrier: $carrier, key: $key) }",
+	Samples:     []string{`"abc"`},
 	ShowSecrets: true, Sensitive: true,
 }
 
@@ -314,6 +331,9 @@ func rotateCarrierKeyCommand(app *commands.App, _ Code) *cobra.Command {
 			return keyFlag.Missing()
 		}
 		vars.Key = keyValue
+		if err := commands.Fits(c, RotateCarrierKeyOp); err != nil {
+			return err
+		}
 
 		return commands.Run(c, out, RotateCarrierKeyOp, vars)
 	})

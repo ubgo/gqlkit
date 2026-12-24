@@ -23,6 +23,10 @@ var AccessKeyCreateOp = &commands.Operation[AccessKeyCreateVars, AccessKeyCreate
 	Command: "access-key create", Field: "createAccessKey", Kind: commands.KindMutation,
 	Document:  "mutation($name: String!) { createAccessKey(name: $name) { id name token createdAt } }",
 	Selection: "id name token createdAt",
+	Samples: []string{
+		`{"createdAt":"2026-01-31T12:00:00Z","id":"abc","name":"abc","token":"abc"}`,
+		`{"createdAt":"2026-01-31T12:00:00Z","id":7,"name":"abc","token":"abc"}`,
+	},
 	Secrets: []commands.SecretField{
 		{Path: "token"},
 	},
@@ -56,6 +60,9 @@ func accessKeyCreateCommand(app *commands.App, _ Code) *cobra.Command {
 			return commands.Missing("--name")
 		}
 		if vars.Name, _, err = nameFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, AccessKeyCreateOp); err != nil {
 			return err
 		}
 

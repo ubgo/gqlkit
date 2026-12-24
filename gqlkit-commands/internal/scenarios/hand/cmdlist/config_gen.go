@@ -20,6 +20,7 @@ func configGroup(app *commands.App, code Code) *cobra.Command {
 var ConfigUploadOp = &commands.Operation[ConfigUploadVars, bool]{
 	Command: "config upload", Field: "uploadConfig", Kind: commands.KindMutation,
 	Document: "mutation($projectId: ID!, $path: String!, $content: String!) { uploadConfig(projectId: $projectId, path: $path, content: $content) }",
+	Samples:  []string{"true", "false"},
 }
 
 func configUploadCommand(app *commands.App, code Code) *cobra.Command {
@@ -52,6 +53,9 @@ func configUploadCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("--file")
 		}
 		if vars.Content, _, err = fileFlag.Get(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, ConfigUploadOp); err != nil {
 			return err
 		}
 		if !projectIDFlag.Given() {

@@ -108,6 +108,7 @@ func userListCommand(app *commands.App, _ Code) *cobra.Command {
 var UserRolesOp = &commands.Operation[UserRolesVars, bool]{
 	Command: "user roles", Field: "setRoles", Kind: commands.KindMutation,
 	Document: "mutation($login: String!, $roles: [Role!]!) { setRoles(login: $login, roles: $roles) }",
+	Samples:  []string{"true", "false"},
 }
 
 func userRolesCommand(app *commands.App, code Code) *cobra.Command {
@@ -142,6 +143,9 @@ func userRolesCommand(app *commands.App, code Code) *cobra.Command {
 			return commands.Missing("ROLES (or --roles)")
 		}
 		vars.Roles = rolesValue
+		if err := commands.Fits(c, UserRolesOp); err != nil {
+			return err
+		}
 
 		args := UserRolesArgs{Login: vars.Login, Roles: vars.Roles}
 		if commands.When(c, args.withDefaults(), code.MakesOwner) {

@@ -26,6 +26,11 @@ var WidgetCreateOp = &commands.Operation[WidgetCreateVars, WidgetCreateResult]{
 	Command: "widget create", Field: "createWidget", Kind: commands.KindMutation,
 	Document:  "mutation($input: CreateWidgetInput!) { createWidget(input: $input) { id name color owner { id name } createdAt tags } }",
 	Selection: "id name color owner { id name } createdAt tags",
+	Samples: []string{
+		`{"color":"RED","createdAt":"2026-01-31T12:00:00Z","id":"abc","name":"abc","owner":{"id":"abc","name":"abc"},"tags":["abc"]}`,
+		`{"color":"BLUE","createdAt":"2026-01-31T12:00:00Z","id":7,"name":"abc","owner":{"id":7,"name":"abc"},"tags":["abc"]}`,
+		`{"color":null,"createdAt":"2026-01-31T12:00:00Z","id":"abc","name":"abc","owner":null,"tags":["abc"]}`,
+	},
 }
 
 func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
@@ -98,6 +103,9 @@ func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
 			return err
 		}
 		vars.Input.Source = commands.Some("cli")
+		if err := commands.Fits(c, WidgetCreateOp); err != nil {
+			return err
+		}
 		if vars.Input.WorkspaceID, err = commands.Fill(c, "input.workspaceId", code.WorkspaceID); err != nil {
 			return err
 		}
@@ -111,6 +119,7 @@ func widgetCreateCommand(app *commands.App, code Code) *cobra.Command {
 var WidgetDeleteOp = &commands.Operation[WidgetDeleteVars, bool]{
 	Command: "widget delete", Field: "deleteWidget", Kind: commands.KindMutation,
 	Document: "mutation($workspaceId: ID!, $id: ID!, $force: Boolean) { deleteWidget(workspaceId: $workspaceId, id: $id, force: $force) }",
+	Samples:  []string{"true", "false"},
 }
 
 func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
@@ -138,6 +147,9 @@ func widgetDeleteCommand(app *commands.App, code Code) *cobra.Command {
 		}
 		vars.ID = idValue
 		if vars.Force, err = forceFlag.Optional(); err != nil {
+			return err
+		}
+		if err := commands.Fits(c, WidgetDeleteOp); err != nil {
 			return err
 		}
 		if vars.WorkspaceID, err = commands.Fill(c, "workspaceId", code.WorkspaceID); err != nil {
@@ -295,6 +307,11 @@ var WidgetShareOp = &commands.Operation[WidgetShareVars, WidgetShareResult]{
 	Command: "widget share", Field: "shareWidget", Kind: commands.KindMutation,
 	Document:  "mutation($id: ID!, $visibility: Visibility, $note: String, $silent: Boolean, $days: Int, $tags: [String!]) { shareWidget(id: $id, visibility: $visibility, note: $note, silent: $silent, days: $days, tags: $tags) { id name color owner { id name } createdAt tags } }",
 	Selection: "id name color owner { id name } createdAt tags",
+	Samples: []string{
+		`{"color":"RED","createdAt":"2026-01-31T12:00:00Z","id":"abc","name":"abc","owner":{"id":"abc","name":"abc"},"tags":["abc"]}`,
+		`{"color":"BLUE","createdAt":"2026-01-31T12:00:00Z","id":7,"name":"abc","owner":{"id":7,"name":"abc"},"tags":["abc"]}`,
+		`{"color":null,"createdAt":"2026-01-31T12:00:00Z","id":"abc","name":"abc","owner":null,"tags":["abc"]}`,
+	},
 }
 
 func widgetShareCommand(app *commands.App, _ Code) *cobra.Command {
@@ -347,6 +364,9 @@ func widgetShareCommand(app *commands.App, _ Code) *cobra.Command {
 		}
 		if vars.Days == nil {
 			vars.Days = commands.Ptr(7)
+		}
+		if err := commands.Fits(c, WidgetShareOp); err != nil {
+			return err
 		}
 
 		if err := c.Confirm("Share " + commands.Word(c, "id", vars.ID) + "?"); err != nil {
