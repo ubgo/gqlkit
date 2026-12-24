@@ -10,12 +10,12 @@ Available Commands:
   bulk  Run the bulk mutation
   camel-case-field Run the camel case field query
   clash  Get a clash
-  clash-list  Get a clash list
+  clash-list  Run the clash list query
   cur-before  Get a cur before
   def-obj  Get a def obj
   describe  Describe the commands for programs and agents
   filt  List filt results
-  id-list  List id list results
+  id-list  Run the id list query
   int-cursor  Get an int cursor
   kvs  Show the kvs
   mapped  Run the mapped query
@@ -73,7 +73,7 @@ Get a clash
   + --all --cli-json --cli-select --limit
 
 ## two clash-list
-Get a clash list
+Run the clash list query
   --after string  start after this cursor
   --cli-all  follow every page
   --cli-limit int  the first N items, following the pages
@@ -123,7 +123,7 @@ List filt results
   + --all --cli-json --cli-select --dry-run --jq --limit --no-headers --output
 
 ## two id-list
-List id list results
+Run the id list query
   + --dry-run --jq --json --output
 
 ## two int-cursor

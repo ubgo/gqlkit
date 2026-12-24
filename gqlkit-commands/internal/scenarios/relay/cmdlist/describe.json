@@ -101,7 +101,7 @@
       "name": "access-token create",
       "kind": "mutation",
       "operation": "accessTokenCreate",
-      "summary": "Access a token create",
+      "summary": "Create an access token",
       "flags": [
         {
           "flag": "title",
@@ -165,7 +165,7 @@
       "name": "customer create",
       "kind": "mutation",
       "operation": "customerCreate",
-      "summary": "Customer a create",
+      "summary": "Create a customer",
       "flags": [
         {
           "flag": "input-json",
@@ -522,7 +522,7 @@
       "name": "customer merge",
       "kind": "mutation",
       "operation": "customerMerge",
-      "summary": "Customer a merge",
+      "summary": "Merge a customer",
       "positional": [
         {
           "word": "FROM_ID",
@@ -582,7 +582,7 @@
       "name": "customer update",
       "kind": "mutation",
       "operation": "customerUpdate",
-      "summary": "Customer an update",
+      "summary": "Update a customer",
       "positional": [
         {
           "word": "INPUT_ID",
@@ -702,7 +702,7 @@
       "name": "order cancel",
       "kind": "mutation",
       "operation": "orderCancel",
-      "summary": "Order a cancel",
+      "summary": "Cancel an order",
       "positional": [
         {
           "word": "ID",
@@ -776,7 +776,7 @@
       "name": "order close",
       "kind": "mutation",
       "operation": "orderClose",
-      "summary": "Order a close",
+      "summary": "Close an order",
       "positional": [
         {
           "word": "ID",
@@ -895,7 +895,7 @@
       "name": "order create",
       "kind": "mutation",
       "operation": "orderCreate",
-      "summary": "Order a create",
+      "summary": "Create an order",
       "flags": [
         {
           "flag": "customer-id",
@@ -1123,7 +1123,7 @@
       "name": "product add-media",
       "kind": "mutation",
       "operation": "productMediaAdd",
-      "summary": "Product a media add",
+      "summary": "Add product media",
       "flags": [
         {
           "flag": "product-id",
@@ -1170,7 +1170,7 @@
       "name": "product create",
       "kind": "mutation",
       "operation": "productCreate",
-      "summary": "Product a create",
+      "summary": "Create a product",
       "flags": [
         {
           "flag": "input-json",
@@ -1285,7 +1285,7 @@
       "name": "product delete",
       "kind": "mutation",
       "operation": "productDelete",
-      "summary": "Product a delete",
+      "summary": "Delete a product",
       "flags": [
         {
           "flag": "id",
@@ -1525,7 +1525,7 @@
       "name": "product publish",
       "kind": "mutation",
       "operation": "productsPublish",
-      "summary": "Products a publish",
+      "summary": "Publish products",
       "positional": [
         {
           "word": "IDS",
@@ -1578,7 +1578,7 @@
       "name": "product update",
       "kind": "mutation",
       "operation": "productUpdate",
-      "summary": "Product an update",
+      "summary": "Update a product",
       "flags": [
         {
           "flag": "id",
@@ -1833,7 +1833,7 @@
       "name": "tag add",
       "kind": "mutation",
       "operation": "tagsAdd",
-      "summary": "Tags an add",
+      "summary": "Add tags",
       "positional": [
         {
           "word": "ID",
@@ -1889,7 +1889,7 @@
       "name": "tag rm",
       "kind": "mutation",
       "operation": "tagsRemove",
-      "summary": "Tags a remove",
+      "summary": "Remove tags",
       "positional": [
         {
           "word": "ID",
@@ -1949,7 +1949,7 @@
       "name": "webhook create",
       "kind": "mutation",
       "operation": "webhookCreate",
-      "summary": "Webhook a create",
+      "summary": "Create a webhook",
       "flags": [
         {
           "flag": "topic",
@@ -2006,7 +2006,7 @@
       "name": "webhook delete",
       "kind": "mutation",
       "operation": "webhookDelete",
-      "summary": "Webhook a delete",
+      "summary": "Delete a webhook",
       "flags": [
         {
           "flag": "id",

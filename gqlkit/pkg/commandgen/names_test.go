@@ -1,6 +1,7 @@
 package commandgen
 
 import (
+	"maps"
 	"strings"
 	"testing"
 
@@ -83,5 +84,39 @@ func TestAliasKeepsItsGroup(t *testing.T) {
 	}
 	if got := m.Field("ls").Name; got != "ls" {
 		t.Errorf("the ls query is named %q, want ls", got)
+	}
+}
+
+// A summary made from a name reads its verb where it stands, first or last, and
+// says no odd sentence where it finds none.
+func TestSummariesMadeFromNames(t *testing.T) {
+	t.Parallel()
+	want := map[string]string{
+		"createTodo": "Create a todo", "accessTokenCreate": "Create an access token", "productMediaAdd": "Add product media", "orderAdd": "Add an order", "tagsAdd": "Add tags",
+		"signIn": "Sign in", "signInB": "Run the sign in b mutation", "logOut": "Log out", "archiveAllWidgets": "Archive all widgets", "saveNext": "Save the next",
+		"deleteUsersByPk": "Delete users by pk", "insertUsersOne": "Insert a user", "chatbotSetFavorite": "Run the chatbot set favorite mutation", "getOrCreateChannel": "Run the get or create channel mutation",
+		"requestPasswordReset": "Run the request password reset mutation", "zoneWord": "Run the zone word mutation", "setOn": "Run the set on mutation", "deploy": "Run the deploy mutation",
+		"createSshKey": "Create an ssh key", "createUrl": "Create a url", "createUniversity": "Create a university", "createUninstallJob": "Create an uninstall job", "createEuRegion": "Create a eu region",
+	}
+	queries := map[string]string{
+		"clashList": "Run the clash list query", "crewOf": "Run the crew of query", "searchUsers": "Search users", "latest": "Get the latest", "itemBySlug": "Get an item by slug", "listCrew": "List crew",
+	}
+	sdl := "type Thing { id: ID! }\ntype Query {"
+	for _, name := range sortedKeys(queries) {
+		sdl += " " + name + "(id: ID): Thing"
+	}
+	sdl += " }\ntype Mutation {"
+	for _, name := range sortedKeys(want) {
+		sdl += " " + name + ": Boolean"
+	}
+	m, err := front(t, sdl+" }", Config{}, Hook(named))
+	if err != nil {
+		t.Fatal(err)
+	}
+	maps.Copy(want, queries)
+	for _, name := range sortedKeys(want) {
+		if got := m.Field(name).Summary; got != want[name] {
+			t.Errorf("%s: %q, want %q", name, got, want[name])
+		}
 	}
 }

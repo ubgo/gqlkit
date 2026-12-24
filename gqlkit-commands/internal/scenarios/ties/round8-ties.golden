@@ -265,7 +265,7 @@ $ ties
 $ ties sign-in --help
 exit: 0
 stdout:
-  | Sign an in
+  | Sign in
   | 
   | Usage:
   |   ties sign-in [flags]

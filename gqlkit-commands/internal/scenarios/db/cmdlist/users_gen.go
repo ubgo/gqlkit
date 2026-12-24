@@ -42,7 +42,7 @@ var UsersDeleteOp = &commands.Operation[UsersDeleteVars, *UsersDeleteResult]{
 }
 
 func usersDeleteCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "delete ID", Short: "Delete a users by pk", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "delete ID", Short: "Delete users by pk", Args: commands.Words(1)}
 	idFlag := commands.StringFlag(cmd, "id", "(required: the word ID or this flag)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
@@ -193,7 +193,7 @@ var UsersGetOp = &commands.Operation[UsersGetVars, UsersGetResult]{
 }
 
 func usersGetCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "get ID", Short: "Get a users by pk", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "get ID", Short: "Get users by pk", Args: commands.Words(1)}
 	idFlag := commands.StringFlag(cmd, "id", "(required: the word ID or this flag)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true, Secrets: true,
@@ -245,7 +245,7 @@ var UsersInsertOp = &commands.Operation[UsersInsertVars, *UsersInsertResult]{
 }
 
 func usersInsertCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "insert", Short: "Insert a users one", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "insert", Short: "Insert a user", Args: commands.Words(0)}
 	objectJSONFlag := commands.JSONFlag(cmd, "object-json", "the whole users_insert_input: @file or - for stdin, since it can hold a secret").Secrets("api_key")
 	objectIDFlag := commands.StringFlag(cmd, "object-id", "")
 	objectEmailFlag := commands.StringFlag(cmd, "object-email", "")
@@ -670,7 +670,7 @@ var UsersUpdateOp = &commands.Operation[UsersUpdateVars, *UsersUpdateResult]{
 }
 
 func usersUpdateCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "update PK_COLUMNS_ID", Short: "Update a users by pk", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "update PK_COLUMNS_ID", Short: "Update users by pk", Args: commands.Words(1)}
 	pkColumnsJSONFlag := commands.JSONFlag(cmd, "pk-columns-json", "the whole users_pk_columns_input: JSON, @file or - for stdin")
 	pkColumnsIDFlag := commands.StringFlag(cmd, "pk-columns-id", "(required: the word PK_COLUMNS_ID or this flag)")
 	setJSONFlag := commands.JSONFlag(cmd, "set-json", "the whole users_set_input: JSON, @file or - for stdin")

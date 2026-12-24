@@ -262,7 +262,7 @@ var LatestOp = &commands.Operation[LatestVars, LatestResult]{
 }
 
 func latestCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "latest", Short: "Get a latest", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "latest", Short: "Get the latest", Args: commands.Words(0)}
 	projectIDFlag := commands.IDFlag(cmd, "project-id", "(from the app when left out)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,

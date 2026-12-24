@@ -30,7 +30,7 @@ var TagAddOp = &commands.Operation[TagAddVars, TagAddResult]{
 }
 
 func tagAddCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "add ID TAGS...", Short: "Tags an add", Args: commands.AnyWords()}
+	cmd := &cobra.Command{Use: "add ID TAGS...", Short: "Add tags", Args: commands.AnyWords()}
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(required: the words TAGS or this flag, repeated)"))
 	out := app.Output(cmd, commands.OutputSpec{
@@ -78,7 +78,7 @@ var TagRmOp = &commands.Operation[TagRmVars, TagRmResult]{
 }
 
 func tagRmCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "rm ID TAGS...", Short: "Tags a remove", Args: commands.AnyWords()}
+	cmd := &cobra.Command{Use: "rm ID TAGS...", Short: "Remove tags", Args: commands.AnyWords()}
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	tagsFlag := commands.Repeat(commands.StringFlag(cmd, "tags", "(required: the words TAGS or this flag, repeated)"))
 	app.Asks(cmd)

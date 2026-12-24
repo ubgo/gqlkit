@@ -13,7 +13,7 @@ Available Commands:
   memberships  Commands for memberships
   move-invoice  Move an invoice
   rebuild-search-index Rebuild a search index
-  search-users  List search users
+  search-users  Search users
   users  Commands for users
 
 ## db api
@@ -40,8 +40,8 @@ Commands for events
 Alone it runs `db events list`.
 Available Commands:
   delete-many Delete events
-  get  Get an events by pk
-  insert  Insert an events one
+  get  Get events by pk
+  insert  Insert an event
   list  List events
   --limit int  the first N items, following the pages; one page without it (default 20)
   + --all --dry-run --jq --json --no-headers --offset --order-by --output --select --where-id-json --where-json --where-kind-json
@@ -51,13 +51,13 @@ Delete events
   + --dry-run --jq --json --no-headers --output --select --where-id-json --where-json --where-kind-json --yes
 
 ## db events get
-Get an events by pk
+Get events by pk
   db events get ID [flags]
   --id int  (required: the word ID or this flag)
   + --dry-run --jq --json --no-headers --output --select
 
 ## db events insert
-Insert an events one
+Insert an event
   --object-json json  the whole events_insert_input: JSON, @file or - for stdin
   --object-kind string
   --object-payload json  JSON, @file or - for stdin
@@ -72,14 +72,14 @@ List events
 Commands for invoices
 Alone it runs `db invoices list`.
 Available Commands:
-  delete  Delete an invoices by pk
+  delete  Delete invoices by pk
   delete-many Delete invoices
-  get  Get an invoices by pk
-  insert  Insert an invoices one
+  get  Get invoices by pk
+  insert  Insert an invoice
   insert-many Insert invoices
   list  List invoices
   stats  Get an invoices aggregate
-  update  Update an invoices by pk
+  update  Update invoices by pk
   update-many Update invoices
   --order-by json  an invoices_order_by or a list of them: JSON, @file or - for stdin (repeat it)
   --where-and json  an invoices_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
@@ -88,7 +88,7 @@ Available Commands:
   + --all --dry-run --jq --json --limit --no-headers --offset --output --select --show-secrets --where-memo-json --where-not-json --where-number-json --where-tenant-id-json --where-total-json --where-user-id-json
 
 ## db invoices delete
-Delete an invoices by pk
+Delete invoices by pk
   db invoices delete NUMBER [flags]
   --number int  (required: the word NUMBER or this flag)
   + --dry-run --jq --json --no-headers --output --select --show-secrets --tenant --yes
@@ -101,13 +101,13 @@ Delete invoices
   + --dry-run --jq --json --no-headers --output --select --show-secrets --where-memo-json --where-not-json --where-number-json --where-tenant-id-json --where-total-json --where-user-id-json --yes
 
 ## db invoices get
-Get an invoices by pk
+Get invoices by pk
   db invoices get NUMBER [flags]
   --number int  (required: the word NUMBER or this flag)
   + --dry-run --jq --json --no-headers --output --select --show-secrets --tenant
 
 ## db invoices insert
-Insert an invoices one
+Insert an invoice
   --object-due time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   --object-json json  the whole invoices_insert_input: JSON, @file or - for stdin
   --object-lines json  JSON, @file or - for stdin
@@ -140,7 +140,7 @@ Get an invoices aggregate
   + --dry-run --jq --json --no-headers --output --select --show-secrets --where-memo-json --where-not-json --where-number-json --where-tenant-id-json --where-total-json --where-user-id-json
 
 ## db invoices update
-Update an invoices by pk
+Update invoices by pk
   db invoices update PK_COLUMNS_NUMBER [flags]
   --inc-json json  the whole invoices_inc_input: JSON, @file or - for stdin
   --inc-total number
@@ -171,19 +171,19 @@ Update invoices
 Commands for memberships
 Alone it runs `db memberships list`.
 Available Commands:
-  delete  Delete a memberships by pk
+  delete  Delete memberships by pk
   delete-many Delete memberships
-  get  Get a memberships by pk
-  insert  Insert a memberships one
+  get  Get memberships by pk
+  insert  Insert a membership
   list  List memberships
-  update  Update a memberships by pk
+  update  Update memberships by pk
   --where-and json  a memberships_bool_exp or a list of them: JSON, @file or - for stdin (repeat it)
   --where-json json  the whole memberships_bool_exp: JSON, @file or - for stdin
   --where-role-json json  the whole String_comparison_exp: JSON, @file or - for stdin
   + --all --dry-run --jq --json --limit --no-headers --offset --output --select --show-secrets --where-tenant-id-json --where-user-id-json
 
 ## db memberships delete
-Delete a memberships by pk
+Delete memberships by pk
   db memberships delete USER_ID [flags]
   --user-id string  (required: the word USER_ID or this flag)
   + --dry-run --jq --json --no-headers --output --select --show-secrets --tenant --yes
@@ -196,13 +196,13 @@ Delete memberships
   + --dry-run --jq --json --no-headers --output --select --show-secrets --where-tenant-id-json --where-user-id-json --yes
 
 ## db memberships get
-Get a memberships by pk
+Get memberships by pk
   db memberships get USER_ID [flags]
   --user-id string  (required: the word USER_ID or this flag)
   + --dry-run --jq --json --no-headers --output --select --show-secrets --tenant
 
 ## db memberships insert
-Insert a memberships one
+Insert a membership
   --object-json json  the whole memberships_insert_input: JSON, @file or - for stdin
   --object-role string
   --object-tenant-id int
@@ -217,7 +217,7 @@ List memberships
   + --all --dry-run --jq --json --limit --no-headers --offset --output --select --show-secrets --where-tenant-id-json --where-user-id-json
 
 ## db memberships update
-Update a memberships by pk
+Update memberships by pk
   db memberships update PK_COLUMNS_USER_ID [flags]
   --pk-columns-json json  the whole memberships_pk_columns_input: JSON, @file or - for stdin
   --pk-columns-tenant-id int  (required)
@@ -238,7 +238,7 @@ Rebuild a search index
   + --dry-run --jq --json --output
 
 ## db search-users
-List search users
+Search users
   --args-json json  the whole search_users_args: JSON, @file or - for stdin
   --args-min-balance number
   --args-term string  (default "")
@@ -249,14 +249,14 @@ List search users
 Commands for users
 Alone it runs `db users list`.
 Available Commands:
-  delete  Delete a users by pk
+  delete  Delete users by pk
   delete-many Delete users
-  get  Get a users by pk
-  insert  Insert a users one
+  get  Get users by pk
+  insert  Insert a user
   insert-many Insert users
   list  fetch data from the table: users
   stats  Get a users aggregate
-  update  Update a users by pk
+  update  Update users by pk
   update-many Update users
   --distinct-on string  of email|name|balance (repeat it, or split at commas)
   --order-by json  a users_order_by or a list of them: JSON, @file or - for stdin (repeat it)
@@ -266,7 +266,7 @@ Available Commands:
   + --all --dry-run --jq --json --limit --no-headers --offset --output --select --show-secrets --where-and --where-balance-json --where-email-json --where-invoices-json --where-login-count-json --where-name-json --where-or
 
 ## db users delete
-Delete a users by pk
+Delete users by pk
   db users delete ID [flags]
   --id string  (required: the word ID or this flag)
   + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
@@ -279,13 +279,13 @@ Delete users
   + --dry-run --jq --json --no-headers --output --select --show-secrets --where-and --where-balance-json --where-email-json --where-invoices-json --where-login-count-json --where-name-json --where-or --yes
 
 ## db users get
-Get a users by pk
+Get users by pk
   db users get ID [flags]
   --id string  (required: the word ID or this flag)
   + --dry-run --jq --json --no-headers --output --select --show-secrets
 
 ## db users insert
-Insert a users one
+Insert a user
   --object-api-key-stdin  (secret: read from stdin)
   --object-balance number
   --object-email string
@@ -330,7 +330,7 @@ Get a users aggregate
   + --dry-run --jq --json --no-headers --output --select --show-secrets --where-and --where-balance-json --where-email-json --where-invoices-json --where-login-count-json --where-name-json --where-or
 
 ## db users update
-Update a users by pk
+Update users by pk
   db users update PK_COLUMNS_ID [flags]
   --append-json json  the whole users_append_input: JSON, @file or - for stdin
   --append-settings json  JSON, @file or - for stdin

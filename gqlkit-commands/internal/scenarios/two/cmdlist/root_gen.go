@@ -205,7 +205,7 @@ var ClashListOp = &commands.Operation[ClashListVars, ClashListResult]{
 }
 
 func clashListCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "clash-list", Short: "Get a clash list", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "clash-list", Short: "Run the clash list query", Args: commands.Words(0)}
 	limit2Flag := commands.IntFlag(cmd, "limit", "")
 	all2Flag := commands.BoolFlag(cmd, "all", "")
 	afterFlag := commands.StringFlag(cmd, "after", "start after this cursor")
@@ -499,7 +499,7 @@ var IDListOp = &commands.Operation[IDListVars, []commands.ID]{
 }
 
 func idListCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "id-list", Short: "List id list results", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "id-list", Short: "Run the id list query", Args: commands.Words(0)}
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

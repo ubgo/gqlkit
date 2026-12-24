@@ -23,16 +23,16 @@ Available Commands:
   set-slot  Set a slot
   set-text  Set a text
   set-yes  Set a yes
-  sign-in  Sign an in
-  sign-in-b  Sign an in b
+  sign-in  Sign in
+  sign-in-b  Run the sign in b mutation
   store  Run the store mutation
   tasks  Tasks of a project.
   tasks-req  List tasks req
   team-tasks  List team tasks
   todos  Todos of a workspace, or of all.
-  todos-by  List todos by
-  todos-for  List todos for
-  todos-in  List todos in
+  todos-by  Run the todos by query
+  todos-for  Run the todos for query
+  todos-in  Run the todos in query
   todos-req  List todos req
   upload  Run the upload mutation
   who  Say which workspace
@@ -133,13 +133,13 @@ Set a yes
   + --dry-run --jq --json --output
 
 ## ties sign-in
-Sign an in
+Sign in
   --pin-stdin  (required) (secret: read from stdin)
   -u, --user string  (required)
   + --dry-run --jq --json --output
 
 ## ties sign-in-b
-Sign an in b
+Run the sign in b mutation
   --pin-stdin  (required) (secret: read from stdin)
   -u, --user string  (required)
   + --dry-run --jq --json --output
@@ -168,17 +168,17 @@ Todos of a workspace, or of all.
   + --done --dry-run --jq --json --no-headers --output --select
 
 ## ties todos-by
-List todos by
+Run the todos by query
   --filter-json json  the whole FilterReq: JSON, @file or - for stdin
   + --done --dry-run --jq --json --no-headers --output --select
 
 ## ties todos-for
-List todos for
+Run the todos for query
   --filter-json json  the whole FilterReq: JSON, @file or - for stdin
   + --done --dry-run --jq --json --no-headers --output --select
 
 ## ties todos-in
-List todos in
+Run the todos in query
   --filter-json json  the whole Filter: JSON, @file or - for stdin
   + --done --dry-run --jq --json --no-headers --output --select
 

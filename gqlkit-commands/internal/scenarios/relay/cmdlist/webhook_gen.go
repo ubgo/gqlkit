@@ -38,7 +38,7 @@ var WebhookCreateOp = &commands.Operation[WebhookCreateVars, WebhookCreateResult
 }
 
 func webhookCreateCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "create", Short: "Webhook a create", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "create", Short: "Create a webhook", Args: commands.Words(0)}
 	topicFlag := commands.StringFlag(cmd, "topic", "(required)")
 	urlFlag := commands.StringFlag(cmd, "url", "(required)")
 	secretFlag := commands.SecretFlag(cmd, "secret", "")
@@ -99,7 +99,7 @@ var WebhookDeleteOp = &commands.Operation[WebhookDeleteVars, WebhookDeleteResult
 }
 
 func webhookDeleteCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "delete", Short: "Webhook a delete", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "delete", Short: "Delete a webhook", Args: commands.Words(0)}
 	idFlag := commands.IDFlag(cmd, "id", "(required)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{

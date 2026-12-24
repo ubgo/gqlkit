@@ -254,7 +254,7 @@ var DelNullOp = &commands.Operation[DelNullVars, *DelNullResult]{
 }
 
 func delNullCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "del-null", Short: "Del a null", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "del-null", Short: "Run the del null mutation", Args: commands.Words(0)}
 	idFlag := commands.IDFlag(cmd, "id", "(required)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
@@ -1048,7 +1048,7 @@ var OffInOp = &commands.Operation[OffInVars, []OffInRow]{
 }
 
 func offInCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "off-in", Short: "List off in results", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "off-in", Short: "Run the off in query", Args: commands.Words(0)}
 	pageJSONFlag := commands.JSONFlag(cmd, "page-json", "the whole PageIn: JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,

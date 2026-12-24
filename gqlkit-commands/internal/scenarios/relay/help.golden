@@ -23,11 +23,11 @@ Available Commands:
 ## relay access-token
 Commands for access-token
 Available Commands:
-  create  Access a token create
+  create  Create an access token
   + --yes
 
 ## relay access-token create
-Access a token create
+Create an access token
   --expires-at time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)
   -o, --output string  output format: json, yaml
   --title string  (required)
@@ -64,13 +64,13 @@ Alone it runs `relay customer list`.
 Aliases:
   customer, cust, customers
 Available Commands:
-  create  Customer a create
+  create  Create a customer
   delete  Delete a customer for good.
   find  Find a customer by email or handle.
   get  One customer.
   list  List customers
-  merge  Customer a merge
-  update  Customer an update
+  merge  Merge a customer
+  update  Update a customer
   --before string
   --last int
   -q, --query string
@@ -78,7 +78,7 @@ Available Commands:
   + --after --all --dry-run --first --jq --json --limit --no-headers --output --select --yes
 
 ## relay customer create
-Customer a create
+Create a customer
   --city string  (required with another field of input.defaultAddress)
   --country string  (default US)
   --default-address-json json  the whole AddressInput: JSON, @file or - for stdin
@@ -119,14 +119,14 @@ Aliases:
   + --after --all --dry-run --first --jq --json --limit --no-headers --output --select --yes
 
 ## relay customer merge
-Customer a merge
+Merge a customer
   relay customer merge FROM_ID INTO_ID [flags]
   --from-id string  (required: the word FROM_ID or this flag)
   --into-id string  (required: the word INTO_ID or this flag)
   + --dry-run --jq --json --no-headers --output --select --yes
 
 ## relay customer update
-Customer an update
+Update a customer
   relay customer update INPUT_ID [flags]
   --city string  (required with another field of input.defaultAddress)
   --country string  (default US)
@@ -151,10 +151,10 @@ Describe the commands for programs and agents
 Commands for order
 Alone it runs `relay order list`.
 Available Commands:
-  cancel  Order a cancel
-  close  Order a close
+  cancel  Cancel an order
+  close  Close an order
   count  Run the orders count query
-  create  Order a create
+  create  Create an order
   get  List order results
   list  Orders, newest first.
   --created-after time  a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
@@ -168,7 +168,7 @@ Available Commands:
   + --after --all --customer-id --dry-run --jq --json --limit --no-headers --select --yes
 
 ## relay order cancel
-Order a cancel
+Cancel an order
   relay order cancel ID [flags]
   --reason string  (required)
   --refund  (required)
@@ -176,7 +176,7 @@ Order a cancel
   + --dry-run --id --jq --json --no-headers --output --select --yes
 
 ## relay order close
-Order a close
+Close an order
   relay order close ID [flags]
   --notify  (default true)
   + --dry-run --id --jq --json --no-headers --output --select --yes
@@ -190,7 +190,7 @@ Run the orders count query
   + --customer-id --dry-run --jq --json --output --yes
 
 ## relay order create
-Order a create
+Create an order
   --line-items json  (required) a LineItemInput or a list of them (must hold sku): JSON, @file or - for stdin (repeat it)
   --note string
   + --customer-id --dry-run --jq --json --no-headers --output --select --yes
@@ -216,25 +216,25 @@ Orders, newest first.
 Commands for product
 Alone it runs `relay product list`.
 Available Commands:
-  add-media  Product a media add
-  create  Product a create
-  delete  Product a delete
+  add-media  Add product media
+  create  Create a product
+  delete  Delete a product
   featured  Get a featured
   get  Get a product
   list  List products
   media  List media results
-  publish  Products a publish
-  update  Product an update
+  publish  Publish products
+  update  Update a product
   + --after --all --dry-run --first --jq --json --limit --no-headers --output --select --tags --vendor --yes
 
 ## relay product add-media
-Product a media add
+Add product media
   --media json  (required) a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)
   --product-id string  (required)
   + --dry-run --jq --json --no-headers --output --select --yes
 
 ## relay product create
-Product a create
+Create a product
   --amount string  (required)
   --currency string  one of USD|EUR|INR (default USD)
   --input-json json  the whole ProductInput: JSON, @file or - for stdin
@@ -247,7 +247,7 @@ Product a create
   + --dry-run --jq --json --no-headers --output --select --vendor --yes
 
 ## relay product delete
-Product a delete
+Delete a product
   --id string  (required)
   + --dry-run --jq --json --no-headers --output --select --yes
 
@@ -271,14 +271,14 @@ List media results
   + --dry-run --jq --json --no-headers --output --select --yes
 
 ## relay product publish
-Products a publish
+Publish products
   relay product publish IDS... [flags]
   --ids string  (required: the words IDS or this flag, repeated)
   --on time  a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
   + --dry-run --jq --json --no-headers --output --select --yes
 
 ## relay product update
-Product an update
+Update a product
   --amount string  (required)
   --currency string  one of USD|EUR|INR (default USD)
   --id string  (required)
@@ -311,19 +311,19 @@ The shop you are signed in to.
 ## relay tag
 Commands for tag
 Available Commands:
-  add  Tags an add
-  rm  Tags a remove
+  add  Add tags
+  rm  Remove tags
   + --yes
 
 ## relay tag add
-Tags an add
+Add tags
   relay tag add ID TAGS... [flags]
   -o, --output string  output format: json, yaml
   --tags string  (required: the words TAGS or this flag, repeated)
   + --dry-run --id --jq --json --select --show-secrets --yes
 
 ## relay tag rm
-Tags a remove
+Remove tags
   relay tag rm ID TAGS... [flags]
   -o, --output string  output format: json, yaml
   --tags string  (required: the words TAGS or this flag, repeated)
@@ -333,15 +333,15 @@ Tags a remove
 Commands for webhook
 Alone it runs `relay webhook list`.
 Available Commands:
-  create  Webhook a create
-  delete  Webhook a delete
+  create  Create a webhook
+  delete  Delete a webhook
   get  Get a webhook
   list  List webhooks
   --topic string
   + --after --all --dry-run --first --jq --json --limit --no-headers --output --select --show-secrets --yes
 
 ## relay webhook create
-Webhook a create
+Create a webhook
   -o, --output string  output format: env, json, table, yaml
   --secret-stdin  (secret: read from stdin)
   --topic string  (required)
@@ -349,7 +349,7 @@ Webhook a create
   + --dry-run --jq --json --no-headers --select --show-secrets --yes
 
 ## relay webhook delete
-Webhook a delete
+Delete a webhook
   --id string  (required)
   + --dry-run --jq --json --no-headers --output --select --show-secrets --yes
 

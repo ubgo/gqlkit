@@ -37,7 +37,7 @@ var CustomerCreateOp = &commands.Operation[CustomerCreateVars, CustomerCreateRes
 }
 
 func customerCreateCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "create", Short: "Customer a create", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "create", Short: "Create a customer", Args: commands.Words(0)}
 	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole CustomerInput: @file or - for stdin, since it can hold a secret").Secrets("phrase")
 	displayNameFlag := commands.StringFlag(cmd, "display-name", "(required)")
 	emailFlag := commands.StringFlag(cmd, "email", "")
@@ -346,7 +346,7 @@ var CustomerMergeOp = &commands.Operation[CustomerMergeVars, CustomerMergeResult
 }
 
 func customerMergeCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "merge FROM_ID INTO_ID", Short: "Customer a merge", Args: commands.Words(2)}
+	cmd := &cobra.Command{Use: "merge FROM_ID INTO_ID", Short: "Merge a customer", Args: commands.Words(2)}
 	fromIDFlag := commands.IDFlag(cmd, "from-id", "(required: the word FROM_ID or this flag)")
 	intoIDFlag := commands.IDFlag(cmd, "into-id", "(required: the word INTO_ID or this flag)")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -402,7 +402,7 @@ var CustomerUpdateOp = &commands.Operation[CustomerUpdateVars, CustomerUpdateRes
 }
 
 func customerUpdateCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "update INPUT_ID", Short: "Customer an update", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "update INPUT_ID", Short: "Update a customer", Args: commands.Words(1)}
 	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole CustomerUpdateInput: JSON, @file or - for stdin")
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word INPUT_ID or this flag)")
 	displayNameFlag := commands.StringFlag(cmd, "display-name", "")

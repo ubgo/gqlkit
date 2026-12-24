@@ -17,7 +17,7 @@ Available Commands:
   file-as  Run file-as
   gadget  Commands for gadget
   me  Show me
-  one  Get an one
+  one  Get one
   part  Commands for part
   product  Commands for product
   row  Commands for row
@@ -105,7 +105,7 @@ Show me
   + --dry-run --jq --json --no-headers --output --select
 
 ## code one
-Get an one
+Get one
   + --dry-run --id --jq --json --no-headers --output --select
 
 ## code part

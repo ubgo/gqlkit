@@ -95,7 +95,7 @@ var EventsGetOp = &commands.Operation[EventsGetVars, EventsGetResult]{
 }
 
 func eventsGetCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "get ID", Short: "Get an events by pk", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "get ID", Short: "Get events by pk", Args: commands.Words(1)}
 	idFlag := commands.WholeFlag(cmd, "id", "(required: the word ID or this flag)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
@@ -140,7 +140,7 @@ var EventsInsertOp = &commands.Operation[EventsInsertVars, *EventsInsertResult]{
 }
 
 func eventsInsertCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "insert", Short: "Insert an events one", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "insert", Short: "Insert an event", Args: commands.Words(0)}
 	objectJSONFlag := commands.JSONFlag(cmd, "object-json", "the whole events_insert_input: JSON, @file or - for stdin")
 	objectKindFlag := commands.StringFlag(cmd, "object-kind", "")
 	objectPayloadFlag := commands.JSONFlag(cmd, "object-payload", "JSON, @file or - for stdin")

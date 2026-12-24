@@ -167,7 +167,7 @@
       "name": "alert ack",
       "kind": "mutation",
       "operation": "ackAlerts",
-      "summary": "Ack alerts",
+      "summary": "Run the ack alerts mutation",
       "positional": [
         {
           "word": "IDS",
@@ -780,7 +780,7 @@
       "name": "latest",
       "kind": "query",
       "operation": "latest",
-      "summary": "Get a latest",
+      "summary": "Get the latest",
       "flags": [
         {
           "flag": "project-id",

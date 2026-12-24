@@ -32,7 +32,7 @@ var PlanFreeOp = &commands.Operation[PlanFreeVars, *PlanFreeResult]{
 }
 
 func planFreeCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "free", Short: "Plan a free", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "free", Short: "Run the plan free mutation", Args: commands.Words(0)}
 	previewFlag := commands.InvertFlag(cmd, "preview", "sends the opposite of apply")
 	replaceFlag := commands.SwitchFlag(cmd, "replace", "--replace is REPLACE, --replace=false is MERGE", ModeReplace, ModeMerge)
 	app.Asks(cmd)
@@ -82,7 +82,7 @@ var PlanNeedsOp = &commands.Operation[PlanNeedsVars, *PlanNeedsResult]{
 }
 
 func planNeedsCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "needs", Short: "Plan needs", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "needs", Short: "Run the plan needs mutation", Args: commands.Words(0)}
 	previewFlag := commands.InvertFlag(cmd, "preview", "(required) sends the opposite of apply")
 	replaceFlag := commands.SwitchFlag(cmd, "replace", "(required) --replace is REPLACE, --replace=false is MERGE", ModeReplace, ModeMerge)
 	app.Asks(cmd)
@@ -138,7 +138,7 @@ var PlanSetOp = &commands.Operation[PlanSetVars, *PlanSetResult]{
 }
 
 func planSetCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "set", Short: "Plan a set", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "set", Short: "Set a plan", Args: commands.Words(0)}
 	previewFlag := commands.InvertFlag(cmd, "preview", "sends the opposite of apply (default false)")
 	replaceFlag := commands.SwitchFlag(cmd, "replace", "--replace is REPLACE, --replace=false is MERGE (default REPLACE)", ModeReplace, ModeMerge)
 	app.Asks(cmd)
@@ -188,7 +188,7 @@ var PlanWholeOp = &commands.Operation[PlanWholeVars, *PlanWholeResult]{
 }
 
 func planWholeCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "whole", Short: "Plan a whole", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "whole", Short: "Run the plan whole mutation", Args: commands.Words(0)}
 	oJSONFlag := commands.JSONFlag(cmd, "o-json", "the whole Whole: JSON, @file or - for stdin (default {\"apply\":false,\"mode\":\"REPLACE\"}, which any field flag replaces)")
 	previewFlag := commands.InvertFlag(cmd, "preview", "sends the opposite of o.apply (default false, or true once another field of o is given)")
 	replaceFlag := commands.SwitchFlag(cmd, "replace", "--replace is REPLACE, --replace=false is MERGE (default REPLACE, or MERGE once another field of o is given)", ModeReplace, ModeMerge)

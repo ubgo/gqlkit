@@ -24,7 +24,7 @@ Each command's section names the ones it takes.
 
 ### `fills at-station`
 
-At a station
+Run the at station mutation
 
 - `--station` string: (from the app when left out)
 
@@ -34,7 +34,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `fills at-station-opt`
 
-At a station opt
+Run the at station opt mutation
 
 - `--station` string: (from the app when left out)
 
@@ -62,7 +62,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `fills del-zone`
 
-Del a zone
+Run the del zone mutation
 
 - `--zone` string: (from the app when left out)
 
@@ -95,7 +95,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 ### `fills list-crew`
 
-List a crew
+List crew
 
 Formats: json, table, yaml.
 
@@ -139,7 +139,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `fills many-zone`
 
-Many a zone
+Run the many zone mutation
 
 - `--zone` string: (from the app when left out)
 - `--ids` string, a list: (repeat it)
@@ -170,7 +170,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `fills one`
 
-Get an one
+Get one
 
 Formats: json, table, yaml.
 
@@ -225,7 +225,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `fills save-next`
 
-Save a next
+Save the next
 
 - `--name` string
 
@@ -246,7 +246,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `fills sign-in`
 
-Sign an in
+Sign in
 
 - `--name` string, required: (required)
 - `--org-id` string
@@ -284,7 +284,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 ### `fills zone-word ZONE`
 
-Zone a word
+Run the zone word mutation
 
 - `ZONE` or `--zone` string: (required: the word ZONE or this flag)
 

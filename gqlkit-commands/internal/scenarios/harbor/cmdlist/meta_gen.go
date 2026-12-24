@@ -26,7 +26,7 @@ var MetaSetOp = &commands.Operation[MetaSetVars, json.RawMessage]{
 }
 
 func metaSetCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "set", Short: "Set a meta", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "set", Short: "Set meta", Args: commands.Words(0)}
 	idFlag := commands.IDFlag(cmd, "id", "(required)")
 	metaFlag := commands.JSONFlag(cmd, "meta", "(required) JSON, @file or - for stdin").NotNull()
 	out := app.Output(cmd, commands.OutputSpec{

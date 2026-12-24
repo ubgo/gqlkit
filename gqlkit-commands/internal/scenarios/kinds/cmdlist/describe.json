@@ -213,7 +213,7 @@
       "name": "set-any",
       "kind": "mutation",
       "operation": "setAny",
-      "summary": "Set an any",
+      "summary": "Set any",
       "flags": [
         {
           "flag": "f",
@@ -243,7 +243,7 @@
       "name": "set-any-by",
       "kind": "mutation",
       "operation": "setAnyBy",
-      "summary": "Set an any by",
+      "summary": "Run the set any by mutation",
       "flags": [
         {
           "flag": "f",
@@ -273,7 +273,7 @@
       "name": "set-cells-by",
       "kind": "mutation",
       "operation": "setCellsBy",
-      "summary": "Set a cells by",
+      "summary": "Run the set cells by mutation",
       "flags": [
         {
           "flag": "f",
@@ -333,7 +333,7 @@
       "name": "set-grid-by",
       "kind": "mutation",
       "operation": "setGridBy",
-      "summary": "Set a grid by",
+      "summary": "Run the set grid by mutation",
       "flags": [
         {
           "flag": "f",
@@ -363,7 +363,7 @@
       "name": "set-json",
       "kind": "mutation",
       "operation": "setJson",
-      "summary": "Set a json",
+      "summary": "Set json",
       "flags": [
         {
           "flag": "f",
@@ -393,7 +393,7 @@
       "name": "set-json-by",
       "kind": "mutation",
       "operation": "setJsonBy",
-      "summary": "Set a json by",
+      "summary": "Run the set json by mutation",
       "flags": [
         {
           "flag": "f",
@@ -512,7 +512,7 @@
       "name": "set-on",
       "kind": "mutation",
       "operation": "setOn",
-      "summary": "Set an on",
+      "summary": "Run the set on mutation",
       "flags": [
         {
           "flag": "f",
@@ -665,7 +665,7 @@
       "name": "set-shades-by",
       "kind": "mutation",
       "operation": "setShadesBy",
-      "summary": "Set a shades by",
+      "summary": "Run the set shades by mutation",
       "flags": [
         {
           "flag": "f",
@@ -695,7 +695,7 @@
       "name": "set-word-by",
       "kind": "mutation",
       "operation": "setWordBy",
-      "summary": "Set a word by",
+      "summary": "Run the set word by mutation",
       "flags": [],
       "filled": [
         "f"

@@ -281,7 +281,7 @@
       "name": "clash-list",
       "kind": "query",
       "operation": "clashList",
-      "summary": "Get a clash list",
+      "summary": "Run the clash list query",
       "flags": [
         {
           "flag": "limit",
@@ -674,7 +674,7 @@
       "name": "id-list",
       "kind": "query",
       "operation": "idList",
-      "summary": "List id list results",
+      "summary": "Run the id list query",
       "flags": [],
       "runnerFlags": [
         "output",

@@ -92,7 +92,7 @@
       "name": "cur-in",
       "kind": "query",
       "operation": "curIn",
-      "summary": "List cur in results",
+      "summary": "Run the cur in query",
       "flags": [
         {
           "flag": "page-json",
@@ -536,7 +536,7 @@
       "name": "off-in",
       "kind": "query",
       "operation": "offIn",
-      "summary": "List off in results",
+      "summary": "Run the off in query",
       "flags": [
         {
           "flag": "page-json",
@@ -950,7 +950,7 @@
       "name": "start-cur",
       "kind": "query",
       "operation": "startCur",
-      "summary": "Start a cur",
+      "summary": "List start cur results",
       "flags": [
         {
           "flag": "after",
@@ -997,7 +997,7 @@
       "name": "start-num",
       "kind": "query",
       "operation": "startNum",
-      "summary": "Start a num",
+      "summary": "List start num results",
       "flags": [
         {
           "flag": "no",

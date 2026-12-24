@@ -68,7 +68,7 @@ Runner flags: `--cli-output`, `--cli-json`, `--cli-jq`, `--cli-select`, `--cli-d
 
 ### `two clash-list`
 
-Get a clash list
+Run the clash list query
 
 - `--limit` int
 - `--all` bool
@@ -137,7 +137,7 @@ Runner flags: `--output`, `--cli-json`, `--jq`, `--cli-select`, `--dry-run`, `--
 
 ### `two id-list`
 
-List id list results
+Run the id list query
 
 Formats: json, table, yaml.
 

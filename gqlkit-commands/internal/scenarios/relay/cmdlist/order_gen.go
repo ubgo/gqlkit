@@ -36,7 +36,7 @@ var OrderCancelOp = &commands.Operation[OrderCancelVars, OrderCancelResult]{
 }
 
 func orderCancelCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "cancel ID", Short: "Order a cancel", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "cancel ID", Short: "Cancel an order", Args: commands.Words(1)}
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	reasonFlag := commands.StringFlag(cmd, "reason", "(required)")
 	refundFlag := commands.BoolFlag(cmd, "refund", "(required)")
@@ -108,7 +108,7 @@ var OrderCloseOp = &commands.Operation[OrderCloseVars, OrderCloseResult]{
 }
 
 func orderCloseCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "close ID", Short: "Order a close", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "close ID", Short: "Close an order", Args: commands.Words(1)}
 	idFlag := commands.IDFlag(cmd, "id", "(required: the word ID or this flag)")
 	notifyFlag := commands.BoolFlag(cmd, "notify", "(default true)")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -215,7 +215,7 @@ var OrderCreateOp = &commands.Operation[OrderCreateVars, OrderCreateResult]{
 }
 
 func orderCreateCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "create", Short: "Order a create", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "create", Short: "Create an order", Args: commands.Words(0)}
 	customerIDFlag := commands.IDFlag(cmd, "customer-id", "")
 	lineItemsFlag := commands.JSONListFlag(cmd, "line-items", "(required) a LineItemInput or a list of them (must hold sku): JSON, @file or - for stdin (repeat it)")
 	noteFlag := commands.StringFlag(cmd, "note", "")

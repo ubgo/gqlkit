@@ -46,7 +46,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `db events get ID`
 
-Get an events by pk
+Get events by pk
 
 - `ID` or `--id` int: (required: the word ID or this flag)
 
@@ -56,7 +56,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 ### `db events insert`
 
-Insert an events one
+Insert an event
 
 - `--object-json` object: the whole events_insert_input: JSON, @file or - for stdin
 - `--object-kind` string
@@ -86,7 +86,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 
 ### `db invoices delete NUMBER`
 
-Delete an invoices by pk
+Delete invoices by pk
 
 - `-t, --tenant` int: tenant number (from the app when left out)
 - `NUMBER` or `--number` int: (required: the word NUMBER or this flag)
@@ -119,7 +119,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `db invoices get NUMBER`
 
-Get an invoices by pk
+Get invoices by pk
 
 - `-t, --tenant` int: tenant number (from the app when left out)
 - `NUMBER` or `--number` int: (required: the word NUMBER or this flag)
@@ -130,7 +130,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 
 ### `db invoices insert`
 
-Insert an invoices one
+Insert an invoice
 
 - `--object-json` object: the whole invoices_insert_input: JSON, @file or - for stdin
 - `--object-tenant-id` int
@@ -198,7 +198,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 
 ### `db invoices update PK_COLUMNS_NUMBER`
 
-Update an invoices by pk
+Update invoices by pk
 
 - `--pk-columns-json` object: the whole invoices_pk_columns_input: JSON, @file or - for stdin
 - `-t, --tenant` int: tenant number (from the app when left out)
@@ -242,7 +242,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 
 ### `db memberships delete USER_ID`
 
-Delete a memberships by pk
+Delete memberships by pk
 
 - `-t, --tenant` int: tenant number (from the app when left out)
 - `USER_ID` or `--user-id` string: (required: the word USER_ID or this flag)
@@ -271,7 +271,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `db memberships get USER_ID`
 
-Get a memberships by pk
+Get memberships by pk
 
 - `-t, --tenant` int: tenant number (from the app when left out)
 - `USER_ID` or `--user-id` string: (required: the word USER_ID or this flag)
@@ -282,7 +282,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 
 ### `db memberships insert`
 
-Insert a memberships one
+Insert a membership
 
 - `--object-json` object: the whole memberships_insert_input: JSON, @file or - for stdin
 - `--object-tenant-id` int
@@ -312,7 +312,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 
 ### `db memberships update PK_COLUMNS_USER_ID`
 
-Update a memberships by pk
+Update memberships by pk
 
 - `--pk-columns-json` object: the whole memberships_pk_columns_input: JSON, @file or - for stdin
 - `--pk-columns-tenant-id` int, required: (required)
@@ -348,7 +348,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `db search-users`
 
-List search users
+Search users
 
 - `--args-json` object: the whole search_users_args: JSON, @file or - for stdin
 - `--args-term` string: (default "")
@@ -361,7 +361,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 
 ### `db users delete ID`
 
-Delete a users by pk
+Delete users by pk
 
 - `ID` or `--id` string: (required: the word ID or this flag)
 
@@ -394,7 +394,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `db users get ID`
 
-Get a users by pk
+Get users by pk
 
 - `ID` or `--id` string: (required: the word ID or this flag)
 
@@ -404,7 +404,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 
 ### `db users insert`
 
-Insert a users one
+Insert a user
 
 - `--object-json` object: the whole users_insert_input: @file or - for stdin, since it can hold a secret
 - `--object-id` string
@@ -486,7 +486,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-sec
 
 ### `db users update PK_COLUMNS_ID`
 
-Update a users by pk
+Update users by pk
 
 - `--pk-columns-json` object: the whole users_pk_columns_input: JSON, @file or - for stdin
 - `PK_COLUMNS_ID` or `--pk-columns-id` string: (required: the word PK_COLUMNS_ID or this flag)

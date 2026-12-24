@@ -16,7 +16,7 @@ Available Commands:
   rm  Run the rm mutation
   rm-shown  Run the rm mutation
   tune  Run the tune mutation
-  tune-bare  Tune a bare
+  tune-bare  Run the tune bare mutation
   wipe  Run the wipe mutation
   --slug string  slug
 
@@ -36,10 +36,10 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
 ## asks by
 Commands for by
 Available Commands:
-  get  Get a by
+  get  Run the by query
 
 ## asks by get
-Get a by
+Run the by query
   --of string  (required)
   + --dry-run --jq --json --no-headers --output --select
 
@@ -76,31 +76,31 @@ Show me
 ## asks plan
 Commands for plan
 Available Commands:
-  free  Plan a free
-  needs  Plan needs
-  set  Plan a set
-  whole  Plan a whole
+  free  Run the plan free mutation
+  needs  Run the plan needs mutation
+  set  Set a plan
+  whole  Run the plan whole mutation
 
 ## asks plan free
-Plan a free
+Run the plan free mutation
   --preview  sends the opposite of apply
   --replace  --replace is REPLACE, --replace=false is MERGE
   + --dry-run --jq --json --no-headers --output --select --yes
 
 ## asks plan needs
-Plan needs
+Run the plan needs mutation
   --preview  (required) sends the opposite of apply
   --replace  (required) --replace is REPLACE, --replace=false is MERGE
   + --dry-run --jq --json --no-headers --output --select --yes
 
 ## asks plan set
-Plan a set
+Set a plan
   --preview  sends the opposite of apply (default false)
   --replace  --replace is REPLACE, --replace=false is MERGE (default REPLACE)
   + --dry-run --jq --json --no-headers --output --select --yes
 
 ## asks plan whole
-Plan a whole
+Run the plan whole mutation
   --o-json json  the whole Whole: JSON, @file or - for stdin (default {"apply":false,"mode":"REPLACE"}, which any field flag replaces)
   --preview  sends the opposite of o.apply (default false, or true once another field of o is given)
   --replace  --replace is REPLACE, --replace=false is MERGE (default REPLACE, or MERGE once another field of o is given)
@@ -148,7 +148,7 @@ Run the tune mutation
   + --dry-run --jq --json --no-headers --output --select --yes
 
 ## asks tune-bare
-Tune a bare
+Run the tune bare mutation
   --in-json json  the whole Tune: JSON, @file or - for stdin
   --n int  (default 1)
   --name string

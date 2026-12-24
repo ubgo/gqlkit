@@ -7,34 +7,34 @@
 The fills app
 Available Commands:
   api  Call the API directly
-  at-station  At a station
-  at-station-opt At a station opt
+  at-station  Run the at station mutation
+  at-station-opt Run the at station opt mutation
   clear  Run the clear mutation
   create-user  Create a user
-  del-zone  Del a zone
+  del-zone  Run the del zone mutation
   describe  Describe the commands for programs and agents
   keep  Run the keep mutation
   list  Rows of an org, a team and a project.
-  list-crew  List a crew
+  list-crew  List crew
   make-show  Make a show
   make-show-opt  Make a show opt
   make-show-req  Make a show req
-  many-zone  Many a zone
+  many-zone  Run the many zone mutation
   mk  Run the mk mutation
   move-user  Move a user
-  one  Get an one
+  one  Get one
   pair  Get a pair
   post  Run the post mutation
   rm  Run the rm mutation
   save-bare  Save a bare
   save-found  Save a found
-  save-next  Save a next
+  save-next  Save the next
   save-own  Save an own
-  sign-in  Sign an in
+  sign-in  Sign in
   sw  Run the sw mutation
   two  Get a two
   two-crew  Get a two crew
-  zone-word  Zone a word
+  zone-word  Run the zone word mutation
   --org string  the organization
   --slug string  project slug
   --target string  where to (default "main")
@@ -54,11 +54,11 @@ Sends any document through the app's sign-in and error mapping. It asks nothing:
   + --dry-run --jq --json --no-headers --output
 
 ## fills at-station
-At a station
+Run the at station mutation
   + --dry-run --jq --json --output --station
 
 ## fills at-station-opt
-At a station opt
+Run the at station opt mutation
   + --dry-run --jq --json --output --station
 
 ## fills clear
@@ -71,7 +71,7 @@ Create a user
   + --dry-run --jq --json --output
 
 ## fills del-zone
-Del a zone
+Run the del zone mutation
   --zone string  (from the app when left out)
   + --dry-run --jq --json --output
 
@@ -96,7 +96,7 @@ Rows of an org, a team and a project.
   + --dry-run --jq --json --no-headers --output --select
 
 ## fills list-crew
-List a crew
+List crew
   + --dry-run --jq --json --no-headers --output --select
 
 ## fills make-show
@@ -118,7 +118,7 @@ Make a show req
   + --dry-run --jq --json --output --station
 
 ## fills many-zone
-Many a zone
+Run the many zone mutation
   --ids string  (repeat it)
   --zone string  (from the app when left out)
   + --dry-run --jq --json --output
@@ -134,7 +134,7 @@ Move a user
   + --dry-run --jq --json --output
 
 ## fills one
-Get an one
+Get one
   + --dry-run --jq --json --no-headers --output --select
 
 ## fills pair
@@ -160,7 +160,7 @@ Save a found
   + --dry-run --jq --json --name --output
 
 ## fills save-next
-Save a next
+Save the next
   + --dry-run --jq --json --name --output
 
 ## fills save-own
@@ -169,7 +169,7 @@ Save an own
   + --dry-run --jq --json --name --output
 
 ## fills sign-in
-Sign an in
+Sign in
   --name string  (required)
   --org-id string
   + --dry-run --jq --json --output
@@ -189,7 +189,7 @@ Get a two crew
   + --dry-run --jq --json --no-headers --output --select
 
 ## fills zone-word
-Zone a word
+Run the zone word mutation
   fills zone-word ZONE [flags]
   --zone string  (required: the word ZONE or this flag)
   + --dry-run --jq --json --output

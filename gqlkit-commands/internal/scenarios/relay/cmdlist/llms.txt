@@ -35,7 +35,7 @@ Each command's section names the ones it takes.
 
 ### `relay access-token create`
 
-Access a token create
+Create an access token
 
 - `--title` string, required: (required)
 - `--expires-at` time: a time (RFC 3339), a day (its start in UTC), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead) (from the app when left out)
@@ -54,7 +54,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 
 ### `relay customer create`
 
-Customer a create
+Create a customer
 
 - `--input-json` object: the whole CustomerInput: @file or - for stdin, since it can hold a secret
 - `--display-name` string, required: (required)
@@ -125,7 +125,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--y
 
 ### `relay customer merge FROM_ID INTO_ID`
 
-Customer a merge
+Merge a customer
 
 - `FROM_ID` or `--from-id` string: (required: the word FROM_ID or this flag)
 - `INTO_ID` or `--into-id` string: (required: the word INTO_ID or this flag)
@@ -136,7 +136,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay customer update INPUT_ID`
 
-Customer an update
+Update a customer
 
 - `--input-json` object: the whole CustomerUpdateInput: JSON, @file or - for stdin
 - `INPUT_ID` or `--id` string: (required: the word INPUT_ID or this flag)
@@ -156,7 +156,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay order cancel ID`
 
-Order a cancel
+Cancel an order
 
 - `ID` or `--id` string: (required: the word ID or this flag)
 - `--reason` string, required: (required)
@@ -171,7 +171,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay order close ID`
 
-Order a close
+Close an order
 
 - `ID` or `--id` string: (required: the word ID or this flag)
 - `--notify` bool: (default true)
@@ -196,7 +196,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 
 ### `relay order create`
 
-Order a create
+Create an order
 
 - `--customer-id` string
 - `--line-items` object, a list, required: (required) a LineItemInput or a list of them (must hold sku): JSON, @file or - for stdin (repeat it)
@@ -240,7 +240,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--y
 
 ### `relay product add-media`
 
-Product a media add
+Add product media
 
 - `--product-id` string, required: (required)
 - `--media` object, a list, required: (required) a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)
@@ -251,7 +251,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay product create`
 
-Product a create
+Create a product
 
 - `--input-json` object: the whole ProductInput: JSON, @file or - for stdin
 - `--title` string, required: (required)
@@ -272,7 +272,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay product delete`
 
-Product a delete
+Delete a product
 
 - `--id` string, required: (required)
 
@@ -329,7 +329,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay product publish IDS...`
 
-Products a publish
+Publish products
 
 - `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated)
 - `--on` date: a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)
@@ -340,7 +340,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay product update`
 
-Product an update
+Update a product
 
 - `--id` string, required: (required)
 - `--input-json` object: the whole ProductInput: JSON, @file or - for stdin
@@ -390,7 +390,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay tag add ID TAGS...`
 
-Tags an add
+Add tags
 
 - `ID` or `--id` string: (required: the word ID or this flag)
 - `TAGS` or `--tags` string, a list: (required: the words TAGS or this flag, repeated)
@@ -401,7 +401,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay tag rm ID TAGS...`
 
-Tags a remove
+Remove tags
 
 - `ID` or `--id` string: (required: the word ID or this flag)
 - `TAGS` or `--tags` string, a list: (required: the words TAGS or this flag, repeated)
@@ -414,7 +414,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay webhook create`
 
-Webhook a create
+Create a webhook
 
 - `--topic` string, required: (required)
 - `--url` string, required: (required)
@@ -426,7 +426,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `relay webhook delete`
 
-Webhook a delete
+Delete a webhook
 
 - `--id` string, required: (required)
 

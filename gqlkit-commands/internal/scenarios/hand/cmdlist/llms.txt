@@ -53,7 +53,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 ### `hand alert ack IDS...`
 
-Ack alerts
+Run the ack alerts mutation
 
 - `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated)
 
@@ -198,7 +198,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `hand latest`
 
-Get a latest
+Get the latest
 
 - `--project-id` string: (from the app when left out)
 

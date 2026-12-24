@@ -433,7 +433,7 @@ var TuneBareOp = &commands.Operation[TuneBareVars, *TuneBareResult]{
 }
 
 func tuneBareCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "tune-bare", Short: "Tune a bare", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "tune-bare", Short: "Run the tune bare mutation", Args: commands.Words(0)}
 	inJSONFlag := commands.JSONFlag(cmd, "in-json", "the whole Tune: JSON, @file or - for stdin")
 	nameFlag := commands.StringFlag(cmd, "name", "")
 	scopeJSONFlag := commands.JSONFlag(cmd, "scope-json", "the whole Scope: JSON, @file or - for stdin (default {\"wide\":false}, which any field flag replaces)")

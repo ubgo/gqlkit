@@ -321,7 +321,7 @@
       "name": "del-null",
       "kind": "mutation",
       "operation": "delNull",
-      "summary": "Del a null",
+      "summary": "Run the del null mutation",
       "flags": [
         {
           "flag": "id",
@@ -1107,7 +1107,7 @@
       "name": "off-in",
       "kind": "query",
       "operation": "offIn",
-      "summary": "List off in results",
+      "summary": "Run the off in query",
       "flags": [
         {
           "flag": "page-json",

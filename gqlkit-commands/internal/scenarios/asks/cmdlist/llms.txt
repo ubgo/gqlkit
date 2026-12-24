@@ -30,7 +30,7 @@ Each command's section names the ones it takes.
 
 ### `asks by get`
 
-Get a by
+Run the by query
 
 - `--of` string, required: (required)
 
@@ -70,7 +70,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 ### `asks plan free`
 
-Plan a free
+Run the plan free mutation
 
 - `--preview` bool: sends the opposite of apply
 - `--replace` bool: --replace is REPLACE, --replace=false is MERGE
@@ -83,7 +83,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `asks plan needs`
 
-Plan needs
+Run the plan needs mutation
 
 - `--preview` bool, required: (required) sends the opposite of apply
 - `--replace` bool, required: (required) --replace is REPLACE, --replace=false is MERGE
@@ -96,7 +96,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `asks plan set`
 
-Plan a set
+Set a plan
 
 - `--preview` bool: sends the opposite of apply (default false)
 - `--replace` bool: --replace is REPLACE, --replace=false is MERGE (default REPLACE)
@@ -109,7 +109,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `asks plan whole`
 
-Plan a whole
+Run the plan whole mutation
 
 - `--o-json` object: the whole Whole: JSON, @file or - for stdin (default {"apply":false,"mode":"REPLACE"}, which any field flag replaces)
 - `--preview` bool: sends the opposite of o.apply (default false, or true once another field of o is given)
@@ -190,7 +190,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `-
 
 ### `asks tune-bare`
 
-Tune a bare
+Run the tune bare mutation
 
 - `--in-json` object: the whole Tune: JSON, @file or - for stdin
 - `--name` string

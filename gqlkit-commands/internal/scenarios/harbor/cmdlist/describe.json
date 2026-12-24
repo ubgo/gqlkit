@@ -1140,7 +1140,7 @@
       "name": "meta set",
       "kind": "mutation",
       "operation": "setMeta",
-      "summary": "Set a meta",
+      "summary": "Set meta",
       "flags": [
         {
           "flag": "id",

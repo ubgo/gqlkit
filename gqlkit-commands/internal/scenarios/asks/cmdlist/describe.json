@@ -69,7 +69,7 @@
       "name": "by get",
       "kind": "query",
       "operation": "by",
-      "summary": "Get a by",
+      "summary": "Run the by query",
       "flags": [
         {
           "flag": "of",
@@ -246,7 +246,7 @@
       "name": "plan free",
       "kind": "mutation",
       "operation": "planFree",
-      "summary": "Plan a free",
+      "summary": "Run the plan free mutation",
       "flags": [
         {
           "flag": "preview",
@@ -301,7 +301,7 @@
       "name": "plan needs",
       "kind": "mutation",
       "operation": "planNeeds",
-      "summary": "Plan needs",
+      "summary": "Run the plan needs mutation",
       "flags": [
         {
           "flag": "preview",
@@ -358,7 +358,7 @@
       "name": "plan set",
       "kind": "mutation",
       "operation": "planSet",
-      "summary": "Plan a set",
+      "summary": "Set a plan",
       "flags": [
         {
           "flag": "preview",
@@ -415,7 +415,7 @@
       "name": "plan whole",
       "kind": "mutation",
       "operation": "planWhole",
-      "summary": "Plan a whole",
+      "summary": "Run the plan whole mutation",
       "flags": [
         {
           "flag": "o-json",
@@ -814,7 +814,7 @@
       "name": "tune-bare",
       "kind": "mutation",
       "operation": "tuneBare",
-      "summary": "Tune a bare",
+      "summary": "Run the tune bare mutation",
       "flags": [
         {
           "flag": "in-json",

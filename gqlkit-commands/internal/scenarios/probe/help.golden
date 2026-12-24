@@ -13,7 +13,7 @@ Available Commands:
   deep  List deep results
   def  Run the def query
   del  Run the del mutation
-  del-null  Del a null
+  del-null  Run the del null mutation
   describe  Describe the commands for programs and agents
   echo-print  Print what is given
   find  Run the find query
@@ -35,7 +35,7 @@ Available Commands:
   num-short  List num short results
   num-str  Get a num str
   off  List off results
-  off-in  List off in results
+  off-in  Run the off in query
   off-obj  List off obj results
   opt  Echo of every nullable kind.
   pos-big  Run the pos big query
@@ -110,7 +110,7 @@ Run the del mutation
   + --dry-run --id --jq --json --output --yes
 
 ## probe del-null
-Del a null
+Run the del null mutation
   --id string  (required)
   + --dry-run --jq --json --no-headers --output --select
 
@@ -221,7 +221,7 @@ List off results
   + --all --dry-run --jq --json --limit --no-headers --offset --select
 
 ## probe off-in
-List off in results
+Run the off in query
   --limit int  the first N items, following the pages; one page without it (default 5)
   --offset int  start here (default 0)
   + --all --dry-run --jq --json --no-headers --output --page-json --select

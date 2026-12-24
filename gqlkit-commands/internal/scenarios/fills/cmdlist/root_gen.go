@@ -15,7 +15,7 @@ var AtStationOp = &commands.Operation[AtStationVars, *bool]{
 }
 
 func atStationCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "at-station", Short: "At a station", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "at-station", Short: "Run the at station mutation", Args: commands.Words(0)}
 	stationFlag := commands.IDFlag(cmd, "station", "(from the app when left out)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -54,7 +54,7 @@ var AtStationOptOp = &commands.Operation[AtStationOptVars, *bool]{
 }
 
 func atStationOptCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "at-station-opt", Short: "At a station opt", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "at-station-opt", Short: "Run the at station opt mutation", Args: commands.Words(0)}
 	stationFlag := commands.IDFlag(cmd, "station", "(from the app when left out)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -166,7 +166,7 @@ var DelZoneOp = &commands.Operation[DelZoneVars, *bool]{
 }
 
 func delZoneCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "del-zone", Short: "Del a zone", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "del-zone", Short: "Run the del zone mutation", Args: commands.Words(0)}
 	zoneFlag := commands.IDFlag(cmd, "zone", "(from the app when left out)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -309,7 +309,7 @@ var ListCrewOp = &commands.Operation[ListCrewVars, []ListCrewRow]{
 }
 
 func listCrewCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "list-crew", Short: "List a crew", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "list-crew", Short: "List crew", Args: commands.Words(0)}
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
@@ -513,7 +513,7 @@ var ManyZoneOp = &commands.Operation[ManyZoneVars, *bool]{
 }
 
 func manyZoneCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "many-zone", Short: "Many a zone", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "many-zone", Short: "Run the many zone mutation", Args: commands.Words(0)}
 	zoneFlag := commands.IDFlag(cmd, "zone", "(from the app when left out)")
 	idsFlag := commands.Repeat(commands.IDFlag(cmd, "ids", "(repeat it)"))
 	out := app.Output(cmd, commands.OutputSpec{
@@ -634,7 +634,7 @@ var OneOp = &commands.Operation[OneVars, OneResult]{
 }
 
 func oneCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "one", Short: "Get an one", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "one", Short: "Get one", Args: commands.Words(0)}
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,
 		Formats: []commands.Format{
@@ -847,7 +847,7 @@ var SaveNextOp = &commands.Operation[SaveNextVars, *string]{
 }
 
 func saveNextCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "save-next", Short: "Save a next", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "save-next", Short: "Save the next", Args: commands.Words(0)}
 	nameFlag := commands.StringFlag(cmd, "name", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -922,7 +922,7 @@ var SignInOp = &commands.Operation[SignInVars, *string]{
 }
 
 func signInCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "sign-in", Short: "Sign an in", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "sign-in", Short: "Sign in", Args: commands.Words(0)}
 	nameFlag := commands.StringFlag(cmd, "name", "(required)")
 	orgIDFlag := commands.IDFlag(cmd, "org-id", "")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -1073,7 +1073,7 @@ var ZoneWordOp = &commands.Operation[ZoneWordVars, *bool]{
 }
 
 func zoneWordCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "zone-word ZONE", Short: "Zone a word", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "zone-word ZONE", Short: "Run the zone word mutation", Args: commands.Words(1)}
 	zoneFlag := commands.IDFlag(cmd, "zone", "(required: the word ZONE or this flag)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{

@@ -71,7 +71,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `kinds set-any`
 
-Set an any
+Set any
 
 - `--f` json, required: (required) the whole list as JSON, @file or - for stdin
 
@@ -81,7 +81,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `kinds set-any-by`
 
-Set an any by
+Run the set any by mutation
 
 - `--f` json, required: (required) the whole list as JSON, @file or - for stdin
 
@@ -91,7 +91,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `kinds set-cells-by`
 
-Set a cells by
+Run the set cells by mutation
 
 - `--f` json, required: (required) the whole list as JSON, @file or - for stdin
 
@@ -111,7 +111,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `kinds set-grid-by`
 
-Set a grid by
+Run the set grid by mutation
 
 - `--f` json, required: (required) the whole list as JSON, @file or - for stdin
 
@@ -121,7 +121,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `kinds set-json`
 
-Set a json
+Set json
 
 - `--f` json, required: (required) JSON, @file or - for stdin
 
@@ -131,7 +131,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `kinds set-json-by`
 
-Set a json by
+Run the set json by mutation
 
 - `--f` json, required: (required) JSON, @file or - for stdin
 
@@ -171,7 +171,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `kinds set-on`
 
-Set an on
+Run the set on mutation
 
 - `--f` bool
 
@@ -221,7 +221,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `kinds set-shades-by`
 
-Set a shades by
+Run the set shades by mutation
 
 - `--f` json, required: (required) the whole list as JSON, @file or - for stdin
 
@@ -231,7 +231,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `kinds set-word-by`
 
-Set a word by
+Run the set word by mutation
 
 Formats: json, table, yaml.
 

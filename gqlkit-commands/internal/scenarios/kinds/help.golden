@@ -11,23 +11,23 @@ Available Commands:
   describe  Describe the commands for programs and agents
   find  Run the find query
   look  What a lookup and a fallback find.
-  set-any  Set an any
-  set-any-by  Set an any by
-  set-cells-by  Set a cells by
+  set-any  Set any
+  set-any-by  Run the set any by mutation
+  set-cells-by  Run the set cells by mutation
   set-grid  Set a grid
-  set-grid-by  Set a grid by
-  set-json  Set a json
-  set-json-by  Set a json by
+  set-grid-by  Run the set grid by mutation
+  set-json  Set json
+  set-json-by  Run the set json by mutation
   set-json-fell  Set a json fell
   set-json-found Set a json found
   set-long  Set a long
-  set-on  Set an on
+  set-on  Run the set on mutation
   set-rate  Set a rate
   set-rate-found Set a rate found
   set-rates  Set rates
   set-shades  Set shades
-  set-shades-by  Set a shades by
-  set-word-by  Set a word by
+  set-shades-by  Run the set shades by mutation
+  set-word-by  Run the set word by mutation
   user  Commands for user
   widget  Commands for widget
 
@@ -82,15 +82,15 @@ What a lookup and a fallback find.
   + --dry-run --jq --json --output
 
 ## kinds set-any
-Set an any
+Set any
   + --dry-run --f --jq --json --output
 
 ## kinds set-any-by
-Set an any by
+Run the set any by mutation
   + --dry-run --f --jq --json --output
 
 ## kinds set-cells-by
-Set a cells by
+Run the set cells by mutation
   + --dry-run --f --jq --json --output
 
 ## kinds set-grid
@@ -98,16 +98,16 @@ Set a grid
   + --dry-run --f --jq --json --output
 
 ## kinds set-grid-by
-Set a grid by
+Run the set grid by mutation
   + --dry-run --f --jq --json --output
 
 ## kinds set-json
-Set a json
+Set json
   --f json  (required) JSON, @file or - for stdin
   + --dry-run --jq --json --output
 
 ## kinds set-json-by
-Set a json by
+Run the set json by mutation
   --f json  (required) JSON, @file or - for stdin
   + --dry-run --jq --json --output
 
@@ -127,7 +127,7 @@ Set a long
   + --dry-run --jq --json --output
 
 ## kinds set-on
-Set an on
+Run the set on mutation
   --f
   + --dry-run --jq --json --output
 
@@ -151,11 +151,11 @@ Set shades
   + --dry-run --f --jq --json --output
 
 ## kinds set-shades-by
-Set a shades by
+Run the set shades by mutation
   + --dry-run --f --jq --json --output
 
 ## kinds set-word-by
-Set a word by
+Run the set word by mutation
   + --dry-run --jq --json --output
 
 ## kinds user

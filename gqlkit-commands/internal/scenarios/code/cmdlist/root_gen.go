@@ -307,7 +307,7 @@ var OneOp = &commands.Operation[OneVars, OneResult]{
 }
 
 func oneCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "one", Short: "Get an one", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "one", Short: "Get one", Args: commands.Words(0)}
 	idFlag := commands.IDFlag(cmd, "id", "(required)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,

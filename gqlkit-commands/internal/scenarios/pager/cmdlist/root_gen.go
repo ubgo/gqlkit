@@ -47,7 +47,7 @@ var CurInOp = &commands.Operation[CurInVars, CurInResult]{
 }
 
 func curInCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "cur-in", Short: "List cur in results", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "cur-in", Short: "Run the cur in query", Args: commands.Words(0)}
 	pageJSONFlag := commands.JSONFlag(cmd, "page-json", "the whole CurIn: JSON, @file or - for stdin")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
 	allFlag := commands.AllFlag(cmd, app)
@@ -475,7 +475,7 @@ var OffInOp = &commands.Operation[OffInVars, []*OffInRow]{
 }
 
 func offInCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "off-in", Short: "List off in results", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "off-in", Short: "Run the off in query", Args: commands.Words(0)}
 	pageJSONFlag := commands.JSONFlag(cmd, "page-json", "the whole OffIn: JSON, @file or - for stdin")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
 	allFlag := commands.AllFlag(cmd, app)
@@ -885,7 +885,7 @@ var StartCurOp = &commands.Operation[StartCurVars, StartCurResult]{
 }
 
 func startCurCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "start-cur", Short: "Start a cur", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "start-cur", Short: "List start cur results", Args: commands.Words(0)}
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")
 	allFlag := commands.AllFlag(cmd, app)
 	afterFlag := commands.StringFlag(cmd, "after", "start after this cursor (default 2)")
@@ -927,7 +927,7 @@ var StartNumOp = &commands.Operation[StartNumVars, StartNumResult]{
 }
 
 func startNumCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "start-num", Short: "Start a num", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "start-num", Short: "List start num results", Args: commands.Words(0)}
 	noFlag := commands.IntFlag(cmd, "no", "start at this page")
 	sizeFlag := commands.IntFlag(cmd, "size", "the page size (default 1)")
 	limitFlag := commands.LimitFlag(cmd, app, "the first N items, following the pages")

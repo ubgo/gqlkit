@@ -135,7 +135,7 @@
       "name": "events get",
       "kind": "query",
       "operation": "events_by_pk",
-      "summary": "Get an events by pk",
+      "summary": "Get events by pk",
       "positional": [
         {
           "word": "ID",
@@ -181,7 +181,7 @@
       "name": "events insert",
       "kind": "mutation",
       "operation": "insert_events_one",
-      "summary": "Insert an events one",
+      "summary": "Insert an event",
       "flags": [
         {
           "flag": "object-json",
@@ -313,7 +313,7 @@
       "name": "invoices delete",
       "kind": "mutation",
       "operation": "delete_invoices_by_pk",
-      "summary": "Delete an invoices by pk",
+      "summary": "Delete invoices by pk",
       "positional": [
         {
           "word": "NUMBER",
@@ -478,7 +478,7 @@
       "name": "invoices get",
       "kind": "query",
       "operation": "invoices_by_pk",
-      "summary": "Get an invoices by pk",
+      "summary": "Get invoices by pk",
       "positional": [
         {
           "word": "NUMBER",
@@ -540,7 +540,7 @@
       "name": "invoices insert",
       "kind": "mutation",
       "operation": "insert_invoices_one",
-      "summary": "Insert an invoices one",
+      "summary": "Insert an invoice",
       "flags": [
         {
           "flag": "object-json",
@@ -899,7 +899,7 @@
       "name": "invoices update",
       "kind": "mutation",
       "operation": "update_invoices_by_pk",
-      "summary": "Update an invoices by pk",
+      "summary": "Update invoices by pk",
       "positional": [
         {
           "word": "PK_COLUMNS_NUMBER",
@@ -1171,7 +1171,7 @@
       "name": "memberships delete",
       "kind": "mutation",
       "operation": "delete_memberships_by_pk",
-      "summary": "Delete a memberships by pk",
+      "summary": "Delete memberships by pk",
       "positional": [
         {
           "word": "USER_ID",
@@ -1302,7 +1302,7 @@
       "name": "memberships get",
       "kind": "query",
       "operation": "memberships_by_pk",
-      "summary": "Get a memberships by pk",
+      "summary": "Get memberships by pk",
       "positional": [
         {
           "word": "USER_ID",
@@ -1359,7 +1359,7 @@
       "name": "memberships insert",
       "kind": "mutation",
       "operation": "insert_memberships_one",
-      "summary": "Insert a memberships one",
+      "summary": "Insert a membership",
       "flags": [
         {
           "flag": "object-json",
@@ -1499,7 +1499,7 @@
       "name": "memberships update",
       "kind": "mutation",
       "operation": "update_memberships_by_pk",
-      "summary": "Update a memberships by pk",
+      "summary": "Update memberships by pk",
       "positional": [
         {
           "word": "PK_COLUMNS_USER_ID",
@@ -1656,7 +1656,7 @@
       "name": "search-users",
       "kind": "query",
       "operation": "search_users",
-      "summary": "List search users",
+      "summary": "Search users",
       "flags": [
         {
           "flag": "args-json",
@@ -1721,7 +1721,7 @@
       "name": "users delete",
       "kind": "mutation",
       "operation": "delete_users_by_pk",
-      "summary": "Delete a users by pk",
+      "summary": "Delete users by pk",
       "positional": [
         {
           "word": "ID",
@@ -1882,7 +1882,7 @@
       "name": "users get",
       "kind": "query",
       "operation": "users_by_pk",
-      "summary": "Get a users by pk",
+      "summary": "Get users by pk",
       "positional": [
         {
           "word": "ID",
@@ -1933,7 +1933,7 @@
       "name": "users insert",
       "kind": "mutation",
       "operation": "insert_users_one",
-      "summary": "Insert a users one",
+      "summary": "Insert a user",
       "flags": [
         {
           "flag": "object-json",
@@ -2420,7 +2420,7 @@
       "name": "users update",
       "kind": "mutation",
       "operation": "update_users_by_pk",
-      "summary": "Update a users by pk",
+      "summary": "Update users by pk",
       "positional": [
         {
           "word": "PK_COLUMNS_ID",

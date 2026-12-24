@@ -42,7 +42,7 @@ var InvoicesDeleteOp = &commands.Operation[InvoicesDeleteVars, *InvoicesDeleteRe
 }
 
 func invoicesDeleteCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "delete NUMBER", Short: "Delete an invoices by pk", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "delete NUMBER", Short: "Delete invoices by pk", Args: commands.Words(1)}
 	tenantFlag := commands.IntFlag(cmd, "tenant,t", "tenant number (from the app when left out)")
 	numberFlag := commands.IntFlag(cmd, "number", "(required: the word NUMBER or this flag)")
 	app.Asks(cmd)
@@ -199,7 +199,7 @@ var InvoicesGetOp = &commands.Operation[InvoicesGetVars, InvoicesGetResult]{
 }
 
 func invoicesGetCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "get NUMBER", Short: "Get an invoices by pk", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "get NUMBER", Short: "Get invoices by pk", Args: commands.Words(1)}
 	tenantFlag := commands.IntFlag(cmd, "tenant,t", "tenant number (from the app when left out)")
 	numberFlag := commands.IntFlag(cmd, "number", "(required: the word NUMBER or this flag)")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -261,7 +261,7 @@ var InvoicesInsertOp = &commands.Operation[InvoicesInsertVars, *InvoicesInsertRe
 }
 
 func invoicesInsertCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "insert", Short: "Insert an invoices one", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "insert", Short: "Insert an invoice", Args: commands.Words(0)}
 	objectJSONFlag := commands.JSONFlag(cmd, "object-json", "the whole invoices_insert_input: JSON, @file or - for stdin")
 	objectTenantIDFlag := commands.IntFlag(cmd, "object-tenant-id", "")
 	objectNumberFlag := commands.IntFlag(cmd, "object-number", "")
@@ -594,7 +594,7 @@ var InvoicesUpdateOp = &commands.Operation[InvoicesUpdateVars, *InvoicesUpdateRe
 }
 
 func invoicesUpdateCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "update PK_COLUMNS_NUMBER", Short: "Update an invoices by pk", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "update PK_COLUMNS_NUMBER", Short: "Update invoices by pk", Args: commands.Words(1)}
 	pkColumnsJSONFlag := commands.JSONFlag(cmd, "pk-columns-json", "the whole invoices_pk_columns_input: JSON, @file or - for stdin")
 	tenantFlag := commands.IntFlag(cmd, "tenant,t", "tenant number (from the app when left out)")
 	pkColumnsNumberFlag := commands.IntFlag(cmd, "pk-columns-number", "(required: the word PK_COLUMNS_NUMBER or this flag)")

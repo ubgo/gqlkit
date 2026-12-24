@@ -768,7 +768,7 @@ stdout:
   |   help            Help about any command
   |   incident        Commands for incident
   |   invite          Run the invite mutation
-  |   latest          Get a latest
+  |   latest          Get the latest
   |   log             Commands for log
   |   logout          Run the logout mutation
   |   note            Commands for note

@@ -20,7 +20,7 @@ Available Commands:
   health  List health matrix results
   incident  Commands for incident
   invite  Run the invite mutation
-  latest  Get a latest
+  latest  Get the latest
   log  Commands for log
   logout  Run the logout mutation
   note  Commands for note
@@ -49,10 +49,10 @@ List activity results
 ## hand alert
 Commands for alert
 Available Commands:
-  ack  Ack alerts
+  ack  Run the ack alerts mutation
 
 ## hand alert ack
-Ack alerts
+Run the ack alerts mutation
   hand alert ack IDS... [flags]
   --ids string  (required: the words IDS or this flag, repeated)
   + --dry-run --jq --json --no-headers --output --select
@@ -185,7 +185,7 @@ Run the invite mutation
   + --dry-run --jq --json --output
 
 ## hand latest
-Get a latest
+Get the latest
   + --dry-run --jq --json --no-headers --output --project-id --select
 
 ## hand log

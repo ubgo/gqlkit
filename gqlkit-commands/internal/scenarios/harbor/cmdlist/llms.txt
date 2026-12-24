@@ -286,7 +286,7 @@ Runner flags: `--output`, `--json`, `--query`, `--select`, `--yes`, `--dry-run`,
 
 ### `harbor meta set`
 
-Set a meta
+Set meta
 
 - `--id` string, required: (required)
 - `--meta` json, required: (required) JSON, @file or - for stdin

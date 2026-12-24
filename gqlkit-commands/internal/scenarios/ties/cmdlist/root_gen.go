@@ -574,7 +574,7 @@ var SignInOp = &commands.Operation[SignInVars, int]{
 }
 
 func signInCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "sign-in", Short: "Sign an in", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "sign-in", Short: "Sign in", Args: commands.Words(0)}
 	userFlag := commands.StringFlag(cmd, "user,u", "(required)")
 	pinFlag := commands.SecretFlag(cmd, "pin", "(required)")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -620,7 +620,7 @@ var SignInBOp = &commands.Operation[SignInBVars, int]{
 }
 
 func signInBCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "sign-in-b", Short: "Sign an in b", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "sign-in-b", Short: "Run the sign in b mutation", Args: commands.Words(0)}
 	userFlag := commands.StringFlag(cmd, "user,u", "(required)")
 	pinFlag := commands.SecretFlag(cmd, "pin", "(required)")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -850,7 +850,7 @@ var TodosByOp = &commands.Operation[TodosByVars, []TodosByRow]{
 }
 
 func todosByCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "todos-by", Short: "List todos by", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "todos-by", Short: "Run the todos by query", Args: commands.Words(0)}
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole FilterReq: JSON, @file or - for stdin")
 	doneFlag := commands.BoolFlag(cmd, "done", "")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -899,7 +899,7 @@ var TodosForOp = &commands.Operation[TodosForVars, []TodosForRow]{
 }
 
 func todosForCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "todos-for", Short: "List todos for", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "todos-for", Short: "Run the todos for query", Args: commands.Words(0)}
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole FilterReq: JSON, @file or - for stdin")
 	doneFlag := commands.BoolFlag(cmd, "done", "")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -946,7 +946,7 @@ var TodosInOp = &commands.Operation[TodosInVars, []TodosInRow]{
 }
 
 func todosInCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "todos-in", Short: "List todos in", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "todos-in", Short: "Run the todos in query", Args: commands.Words(0)}
 	filterJSONFlag := commands.JSONFlag(cmd, "filter-json", "the whole Filter: JSON, @file or - for stdin")
 	doneFlag := commands.BoolFlag(cmd, "done", "")
 	out := app.Output(cmd, commands.OutputSpec{

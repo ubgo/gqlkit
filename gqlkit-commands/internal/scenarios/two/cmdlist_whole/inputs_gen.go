@@ -6,7 +6,7 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
-// checkF checks a F.
+// checkF checks an F.
 func checkF(o *commands.Object) error {
 	return commands.CheckFields(o, commands.Fields{
 		"a": commands.CheckInt,

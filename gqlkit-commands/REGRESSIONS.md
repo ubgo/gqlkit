@@ -593,6 +593,7 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 | A run that a failed lookup ended before its change did not say that nothing else was sent (v1: K7). | `internal/scenarios/air` steps K7 |
 | Blind test 6, H19: names nobody can type passed: a blank or `$` in an alias, a short form `-`, a format `a b`, a `Short` without its flag. | `gqlkit/pkg/commandgen` `TestConflicts` (H19), `repro` probes H19 |
 | Blind test 8, J42: a field that `FilterFields` drops and the paging reads was asked for and printed, and nothing said so. No test filtered a field that paging reads. | `gqlkit/pkg/commandgen` `TestADroppedFieldThePagingReads` |
+| A summary made from the name of an operation read the first word as a verb: "Sign an in" of `signIn`, "Access a token create" of `accessTokenCreate`. | `gqlkit/pkg/commandgen` `TestSummariesMadeFromNames`; the help goldens of the scenario apps |
 
 ## Promises that are broken
 
@@ -605,7 +606,6 @@ What the first version had fixed and the rewrite does not do. They are known and
 | Blind test 8, J6: JSON on stdin that starts wrong was refused only after 512 bytes or the end. `TestStdinThatIsNoJSONIsRefusedAtOnce` gave 2 MB in one piece. | JSON on stdin is read to its end before a wrong start is refused; from a program that never ends, only at 256 MiB. |
 | Blind test 8, J70: `test("(")`, `splits(1)`, `ltrimstr(1)`, a wrong flag were blamed on the answer's value, or with no cause. | `ltrimstr(1)` is "cannot be applied to: string" and `splits(1)` ends in the cut text `match(1;`. A wrong pattern and a wrong flag of a pattern are named as what they are. |
 | Shell completion: `__complete describe ''` offered nothing; date and time flags and `--confirm` fell back to file names (blind test 2, C15). | `__complete describe ''` offers nothing. Times and dates offer no files any more, and `--confirm` is gone. |
-| A summary made from the operation's name reads the first word as a verb. | "Sign an in" of `signIn`, "Access a token create" of `accessTokenCreate`. A description in the schema or a hook's `Summary` replaces it. |
 
 ## Bugs without a test
 

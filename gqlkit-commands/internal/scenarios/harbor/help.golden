@@ -290,11 +290,11 @@ Show me
 ## harbor meta
 Commands for meta
 Available Commands:
-  set  Set a meta
+  set  Set meta
   + --yes
 
 ## harbor meta set
-Set a meta
+Set meta
   -n, --dry-run  print the request and send nothing
   --meta json  (required) JSON, @file or - for stdin
   + --id --json --output --query --yes

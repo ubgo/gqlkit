@@ -90,7 +90,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
 
 ### `probe del-null`
 
-Del a null
+Run the del null mutation
 
 - `--id` string, required: (required)
 
@@ -340,7 +340,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 
 ### `probe off-in`
 
-List off in results
+Run the off in query
 
 - `--page-json` object: the whole PageIn: JSON, @file or - for stdin
 - `--offset` int: start here (default 0)

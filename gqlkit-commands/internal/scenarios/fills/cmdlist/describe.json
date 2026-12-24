@@ -56,7 +56,7 @@
       "name": "at-station",
       "kind": "mutation",
       "operation": "atStation",
-      "summary": "At a station",
+      "summary": "Run the at station mutation",
       "flags": [
         {
           "flag": "station",
@@ -88,7 +88,7 @@
       "name": "at-station-opt",
       "kind": "mutation",
       "operation": "atStationOpt",
-      "summary": "At a station opt",
+      "summary": "Run the at station opt mutation",
       "flags": [
         {
           "flag": "station",
@@ -177,7 +177,7 @@
       "name": "del-zone",
       "kind": "mutation",
       "operation": "delZone",
-      "summary": "Del a zone",
+      "summary": "Run the del zone mutation",
       "flags": [
         {
           "flag": "zone",
@@ -307,7 +307,7 @@
       "name": "list-crew",
       "kind": "query",
       "operation": "listCrew",
-      "summary": "List a crew",
+      "summary": "List crew",
       "flags": [],
       "filled": [
         "org",
@@ -476,7 +476,7 @@
       "name": "many-zone",
       "kind": "mutation",
       "operation": "manyZone",
-      "summary": "Many a zone",
+      "summary": "Run the many zone mutation",
       "flags": [
         {
           "flag": "zone",
@@ -581,7 +581,7 @@
       "name": "one",
       "kind": "query",
       "operation": "one",
-      "summary": "Get an one",
+      "summary": "Get one",
       "flags": [],
       "filled": [
         "project"
@@ -762,7 +762,7 @@
       "name": "save-next",
       "kind": "mutation",
       "operation": "saveNext",
-      "summary": "Save a next",
+      "summary": "Save the next",
       "flags": [
         {
           "flag": "name",
@@ -830,7 +830,7 @@
       "name": "sign-in",
       "kind": "mutation",
       "operation": "signIn",
-      "summary": "Sign an in",
+      "summary": "Sign in",
       "flags": [
         {
           "flag": "name",
@@ -971,7 +971,7 @@
       "name": "zone-word",
       "kind": "mutation",
       "operation": "zoneWord",
-      "summary": "Zone a word",
+      "summary": "Run the zone word mutation",
       "positional": [
         {
           "word": "ZONE",

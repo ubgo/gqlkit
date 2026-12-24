@@ -168,7 +168,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `ties sign-in`
 
-Sign an in
+Sign in
 
 - `-u, --user` string, required: (required)
 - `--pin-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
@@ -179,7 +179,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
 
 ### `ties sign-in-b`
 
-Sign an in b
+Run the sign in b mutation
 
 - `-u, --user` string, required: (required)
 - `--pin-stdin` switch, reads a string from stdin, required but on a terminal, which asks for it: (required)
@@ -236,7 +236,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 ### `ties todos-by`
 
-List todos by
+Run the todos by query
 
 - `--filter-json` object: the whole FilterReq: JSON, @file or - for stdin
 - `--done` bool
@@ -247,7 +247,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 ### `ties todos-for`
 
-List todos for
+Run the todos for query
 
 - `--filter-json` object: the whole FilterReq: JSON, @file or - for stdin
 - `--done` bool
@@ -258,7 +258,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-heade
 
 ### `ties todos-in`
 
-List todos in
+Run the todos in query
 
 - `--filter-json` object: the whole Filter: JSON, @file or - for stdin
 - `--done` bool

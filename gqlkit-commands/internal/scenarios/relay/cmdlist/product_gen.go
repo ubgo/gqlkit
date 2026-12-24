@@ -39,7 +39,7 @@ var ProductAddMediaOp = &commands.Operation[ProductAddMediaVars, ProductAddMedia
 }
 
 func productAddMediaCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "add-media", Short: "Product a media add", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "add-media", Short: "Add product media", Args: commands.Words(0)}
 	productIDFlag := commands.IDFlag(cmd, "product-id", "(required)")
 	mediaFlag := commands.JSONListFlag(cmd, "media", "(required) a MediaInput or a list of them (must hold url): JSON, @file or - for stdin (repeat it)")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -99,7 +99,7 @@ var ProductCreateOp = &commands.Operation[ProductCreateVars, ProductCreateResult
 }
 
 func productCreateCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "create", Short: "Product a create", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "create", Short: "Create a product", Args: commands.Words(0)}
 	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole ProductInput: JSON, @file or - for stdin")
 	titleFlag := commands.StringFlag(cmd, "title", "(required)")
 	vendorFlag := commands.StringFlag(cmd, "vendor", "")
@@ -197,7 +197,7 @@ var ProductDeleteOp = &commands.Operation[ProductDeleteVars, ProductDeleteResult
 }
 
 func productDeleteCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "delete", Short: "Product a delete", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "delete", Short: "Delete a product", Args: commands.Words(0)}
 	idFlag := commands.IDFlag(cmd, "id", "(required)")
 	app.Asks(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
@@ -419,7 +419,7 @@ var ProductPublishOp = &commands.Operation[ProductPublishVars, ProductPublishRes
 }
 
 func productPublishCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "publish IDS...", Short: "Products a publish", Args: commands.AnyWords()}
+	cmd := &cobra.Command{Use: "publish IDS...", Short: "Publish products", Args: commands.AnyWords()}
 	idsFlag := commands.Repeat(commands.IDFlag(cmd, "ids", "(required: the words IDS or this flag, repeated)"))
 	onFlag := commands.DateFlag(cmd, "on", "a day (YYYY-MM-DD), a time (RFC 3339, its day is sent), or an age in s, m, h, d or w: 7d (a week ago), +7d (a week ahead)")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -468,7 +468,7 @@ var ProductUpdateOp = &commands.Operation[ProductUpdateVars, ProductUpdateResult
 }
 
 func productUpdateCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "update", Short: "Product an update", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "update", Short: "Update a product", Args: commands.Words(0)}
 	idFlag := commands.IDFlag(cmd, "id", "(required)")
 	inputJSONFlag := commands.JSONFlag(cmd, "input-json", "the whole ProductInput: JSON, @file or - for stdin")
 	titleFlag := commands.StringFlag(cmd, "title", "(required)")

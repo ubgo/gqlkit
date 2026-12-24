@@ -29,7 +29,7 @@ var AlertAckOp = &commands.Operation[AlertAckVars, []AlertAckRow]{
 }
 
 func alertAckCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "ack IDS...", Short: "Ack alerts", Args: commands.AnyWords()}
+	cmd := &cobra.Command{Use: "ack IDS...", Short: "Run the ack alerts mutation", Args: commands.AnyWords()}
 	idsFlag := commands.Repeat(commands.IDFlag(cmd, "ids", "(required: the words IDS or this flag, repeated)"))
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,

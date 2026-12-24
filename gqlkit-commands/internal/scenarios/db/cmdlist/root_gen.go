@@ -107,7 +107,7 @@ var SearchUsersOp = &commands.Operation[SearchUsersVars, []SearchUsersRow]{
 }
 
 func searchUsersCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "search-users", Short: "List search users", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "search-users", Short: "Search users", Args: commands.Words(0)}
 	argsJSONFlag := commands.JSONFlag(cmd, "args-json", "the whole search_users_args: JSON, @file or - for stdin")
 	argsTermFlag := commands.StringFlag(cmd, "args-term", "(default \"\")")
 	argsMinBalanceFlag := commands.FloatFlag(cmd, "args-min-balance", "")

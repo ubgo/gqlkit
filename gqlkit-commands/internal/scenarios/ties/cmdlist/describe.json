@@ -523,7 +523,7 @@
       "name": "sign-in",
       "kind": "mutation",
       "operation": "signIn",
-      "summary": "Sign an in",
+      "summary": "Sign in",
       "flags": [
         {
           "flag": "user",
@@ -564,7 +564,7 @@
       "name": "sign-in-b",
       "kind": "mutation",
       "operation": "signInB",
-      "summary": "Sign an in b",
+      "summary": "Run the sign in b mutation",
       "flags": [
         {
           "flag": "user",
@@ -774,7 +774,7 @@
       "name": "todos-by",
       "kind": "query",
       "operation": "todosBy",
-      "summary": "List todos by",
+      "summary": "Run the todos by query",
       "flags": [
         {
           "flag": "filter-json",
@@ -819,7 +819,7 @@
       "name": "todos-for",
       "kind": "query",
       "operation": "todosFor",
-      "summary": "List todos for",
+      "summary": "Run the todos for query",
       "flags": [
         {
           "flag": "filter-json",
@@ -864,7 +864,7 @@
       "name": "todos-in",
       "kind": "query",
       "operation": "todosIn",
-      "summary": "List todos in",
+      "summary": "Run the todos in query",
       "flags": [
         {
           "flag": "filter-json",

@@ -8,7 +8,7 @@ The pager app
 Available Commands:
   api  Call the API directly
   conn  List conn results
-  cur-in  List cur in results
+  cur-in  Run the cur in query
   cur-size  List cur size results
   describe  Describe the commands for programs and agents
   edge  List edge results
@@ -18,7 +18,7 @@ Available Commands:
   live-cur  List live cur results
   live-num  List live num results
   num-size  List num size results
-  off-in  List off in results
+  off-in  Run the off in query
   off-req  List off req results
   off-size  List off size results
   orders  Get orders
@@ -27,8 +27,8 @@ Available Commands:
   posts  List posts
   relay  List relay results
   start  List start results
-  start-cur  Start a cur
-  start-num  Start a num
+  start-cur  List start cur results
+  start-num  List start num results
   valued  List valued results
   zero  List zero results
 
@@ -53,7 +53,7 @@ List conn results
   + --dry-run --jq --json --select
 
 ## pager cur-in
-List cur in results
+Run the cur in query
   --page-json json  the whole CurIn: JSON, @file or - for stdin
   + --after --all --dry-run --jq --json --limit --no-headers --output --select
 
@@ -109,7 +109,7 @@ List num size results
   + --all --dry-run --jq --json --limit --no-headers --output --select
 
 ## pager off-in
-List off in results
+Run the off in query
   --page-json json  the whole OffIn: JSON, @file or - for stdin
   + --all --dry-run --jq --json --limit --no-headers --offset --output --select
 
@@ -156,12 +156,12 @@ List start results
   + --all --dry-run --jq --json --no-headers --output --select
 
 ## pager start-cur
-Start a cur
+List start cur results
   --after string  start after this cursor (default 2)
   + --all --dry-run --jq --json --limit --no-headers --output --select
 
 ## pager start-num
-Start a num
+List start num results
   --no int  start at this page
   --size int  the page size (default 1)
   + --all --dry-run --jq --json --limit --no-headers --output --select

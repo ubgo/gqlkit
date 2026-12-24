@@ -25,7 +25,7 @@ var ByGetOp = &commands.Operation[ByGetVars, ByGetResult]{
 }
 
 func byGetCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "get", Short: "Get a by", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "get", Short: "Run the by query", Args: commands.Words(0)}
 	ofFlag := commands.StringFlag(cmd, "of", "(required)")
 	out := app.Output(cmd, commands.OutputSpec{
 		Select: true,

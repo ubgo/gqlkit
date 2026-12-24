@@ -81,7 +81,7 @@ var SetAnyOp = &commands.Operation[SetAnyVars, *int]{
 }
 
 func setAnyCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "set-any", Short: "Set an any", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "set-any", Short: "Set any", Args: commands.Words(0)}
 	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -124,7 +124,7 @@ var SetAnyByOp = &commands.Operation[SetAnyByVars, *int]{
 }
 
 func setAnyByCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "set-any-by", Short: "Set an any by", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "set-any-by", Short: "Run the set any by mutation", Args: commands.Words(0)}
 	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -167,7 +167,7 @@ var SetCellsByOp = &commands.Operation[SetCellsByVars, *int]{
 }
 
 func setCellsByCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "set-cells-by", Short: "Set a cells by", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "set-cells-by", Short: "Run the set cells by mutation", Args: commands.Words(0)}
 	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -253,7 +253,7 @@ var SetGridByOp = &commands.Operation[SetGridByVars, *int]{
 }
 
 func setGridByCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "set-grid-by", Short: "Set a grid by", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "set-grid-by", Short: "Run the set grid by mutation", Args: commands.Words(0)}
 	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -296,7 +296,7 @@ var SetJSONOp = &commands.Operation[SetJSONVars, *int]{
 }
 
 func setJSONCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "set-json", Short: "Set a json", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "set-json", Short: "Set json", Args: commands.Words(0)}
 	fFlag := commands.JSONFlag(cmd, "f", "(required) JSON, @file or - for stdin").NotNull()
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -333,7 +333,7 @@ var SetJSONByOp = &commands.Operation[SetJSONByVars, *int]{
 }
 
 func setJSONByCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "set-json-by", Short: "Set a json by", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "set-json-by", Short: "Run the set json by mutation", Args: commands.Words(0)}
 	fFlag := commands.JSONFlag(cmd, "f", "(required) JSON, @file or - for stdin").NotNull()
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -478,7 +478,7 @@ var SetOnOp = &commands.Operation[SetOnVars, *int]{
 }
 
 func setOnCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "set-on", Short: "Set an on", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "set-on", Short: "Run the set on mutation", Args: commands.Words(0)}
 	fFlag := commands.BoolFlag(cmd, "f", "")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -671,7 +671,7 @@ var SetShadesByOp = &commands.Operation[SetShadesByVars, *int]{
 }
 
 func setShadesByCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "set-shades-by", Short: "Set a shades by", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "set-shades-by", Short: "Run the set shades by mutation", Args: commands.Words(0)}
 	fFlag := commands.JSONFlag(cmd, "f", "(required) the whole list as JSON, @file or - for stdin")
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
@@ -714,7 +714,7 @@ var SetWordByOp = &commands.Operation[SetWordByVars, *int]{
 }
 
 func setWordByCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "set-word-by", Short: "Set a word by", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "set-word-by", Short: "Run the set word by mutation", Args: commands.Words(0)}
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

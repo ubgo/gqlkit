@@ -112,7 +112,7 @@ $ asks plan whole --dry-run
 $ asks 
 + plan free --help
   exit 0
-  | Plan a free
+  | Run the plan free mutation
   | 
   | Usage:
   |   asks plan free [flags]
@@ -133,7 +133,7 @@ $ asks
   |       --slug string   slug
 + plan set --help
   exit 0
-  | Plan a set
+  | Set a plan
   | 
   | Usage:
   |   asks plan set [flags]
@@ -154,7 +154,7 @@ $ asks
   |       --slug string   slug
 + plan whole --help
   exit 0
-  | Plan a whole
+  | Run the plan whole mutation
   | 
   | Usage:
   |   asks plan whole [flags]

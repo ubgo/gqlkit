@@ -39,7 +39,7 @@ var MembershipsDeleteOp = &commands.Operation[MembershipsDeleteVars, *Membership
 }
 
 func membershipsDeleteCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "delete USER_ID", Short: "Delete a memberships by pk", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "delete USER_ID", Short: "Delete memberships by pk", Args: commands.Words(1)}
 	tenantFlag := commands.IntFlag(cmd, "tenant,t", "tenant number (from the app when left out)")
 	userIDFlag := commands.StringFlag(cmd, "user-id", "(required: the word USER_ID or this flag)")
 	app.Asks(cmd)
@@ -175,7 +175,7 @@ var MembershipsGetOp = &commands.Operation[MembershipsGetVars, MembershipsGetRes
 }
 
 func membershipsGetCommand(app *commands.App, code Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "get USER_ID", Short: "Get a memberships by pk", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "get USER_ID", Short: "Get memberships by pk", Args: commands.Words(1)}
 	tenantFlag := commands.IntFlag(cmd, "tenant,t", "tenant number (from the app when left out)")
 	userIDFlag := commands.StringFlag(cmd, "user-id", "(required: the word USER_ID or this flag)")
 	out := app.Output(cmd, commands.OutputSpec{
@@ -232,7 +232,7 @@ var MembershipsInsertOp = &commands.Operation[MembershipsInsertVars, *Membership
 }
 
 func membershipsInsertCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "insert", Short: "Insert a memberships one", Args: commands.Words(0)}
+	cmd := &cobra.Command{Use: "insert", Short: "Insert a membership", Args: commands.Words(0)}
 	objectJSONFlag := commands.JSONFlag(cmd, "object-json", "the whole memberships_insert_input: JSON, @file or - for stdin")
 	objectTenantIDFlag := commands.IntFlag(cmd, "object-tenant-id", "")
 	objectUserIDFlag := commands.StringFlag(cmd, "object-user-id", "")
@@ -373,7 +373,7 @@ var MembershipsUpdateOp = &commands.Operation[MembershipsUpdateVars, *Membership
 }
 
 func membershipsUpdateCommand(app *commands.App, _ Code) *cobra.Command {
-	cmd := &cobra.Command{Use: "update PK_COLUMNS_USER_ID", Short: "Update a memberships by pk", Args: commands.Words(1)}
+	cmd := &cobra.Command{Use: "update PK_COLUMNS_USER_ID", Short: "Update memberships by pk", Args: commands.Words(1)}
 	pkColumnsJSONFlag := commands.JSONFlag(cmd, "pk-columns-json", "the whole memberships_pk_columns_input: JSON, @file or - for stdin")
 	pkColumnsTenantIDFlag := commands.IntFlag(cmd, "pk-columns-tenant-id", "(required)")
 	pkColumnsUserIDFlag := commands.StringFlag(cmd, "pk-columns-user-id", "(required: the word PK_COLUMNS_USER_ID or this flag)")

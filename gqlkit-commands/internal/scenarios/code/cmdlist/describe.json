@@ -415,7 +415,7 @@
       "name": "one",
       "kind": "query",
       "operation": "one",
-      "summary": "Get an one",
+      "summary": "Get one",
       "flags": [
         {
           "flag": "id",

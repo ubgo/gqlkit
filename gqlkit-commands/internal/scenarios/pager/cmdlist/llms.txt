@@ -35,7 +35,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`.
 
 ### `pager cur-in`
 
-List cur in results
+Run the cur in query
 
 - `--page-json` object: the whole CurIn: JSON, @file or - for stdin
 - `--after` string: start after this cursor
@@ -147,7 +147,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 
 ### `pager off-in`
 
-List off in results
+Run the off in query
 
 - `--page-json` object: the whole OffIn: JSON, @file or - for stdin
 - `--offset` int: start here
@@ -255,7 +255,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 
 ### `pager start-cur`
 
-Start a cur
+List start cur results
 
 - `--after` string: start after this cursor (default 2)
 
@@ -267,7 +267,7 @@ Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--d
 
 ### `pager start-num`
 
-Start a num
+List start num results
 
 - `--no` int: start at this page
 - `--size` int: the page size (default 1)
