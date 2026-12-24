@@ -266,6 +266,9 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Second blind round, P22: a hook set `Kind = "query"` on a mutation, or `Var` of an argument to another one, and got a command that said one thing and sent another; a changed `Field` of an input's field ended the generator in a panic. Fields that hold the schema's facts stood unguarded beside the settings. | `gqlkit/pkg/commandgen` `TestAHookChangesNoFact`: every field of a command, an argument, an operation and the model that is no setting is refused when changed |
 | Second blind round, P23: the API added a query of a mutation's name, and `m.Field`, `m.Edit` and `m.Rename` moved to it: the mutation ran without its question. | `gqlkit/pkg/commandgen` `TestANameThatIsAQueryAndAMutation` |
 | Second blind round, P24: a hook that dropped the error of `m.Fill` generated a command without the fill. | `gqlkit/pkg/commandgen` `TestARefusalIsNotLost`: every method of the model that can refuse |
+| Second blind round, P25: `m.Rename` to the name a field has by default was not told apart from that default, so a field above it in the schema got the name, and with it what people type. Without a hook the order in the schema decided the same. | `gqlkit/pkg/commandgen` `TestAPinnedNameWins`, `TestACommandKeepsItsField` |
+| Second blind round, P8: a new enum value `high` beside `HIGH` took the word `high`, which had sent `HIGH`. | `gqlkit/pkg/commandgen` `TestAnEnumWordKeepsItsMeaning` |
+| `Choices` beside a fill with a flag passed though the schema's default was none of them, and a fill without a value left that default. | `gqlkit/pkg/commandgen` `TestChoicesAndTheSchemasDefault` |
 
 ## Bugs replayed by a scenario app
 

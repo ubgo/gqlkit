@@ -16,7 +16,7 @@ type generator struct {
 	opts   *options
 	list   *commandspec.List
 	// ops is the operation of each generated command, generated the name
-	// Naming gave it, and selects the selection a hook gave.
+	// Naming gave it, a string of its own (nameIsHooks), and selects the selection a hook gave.
 	ops       map[*commandspec.Command]*Operation
 	generated map[*commandspec.Command]string
 	selects   map[*commandspec.Command]string
@@ -135,7 +135,9 @@ func (g *generator) finish() error {
 	}
 	l.Commands = slices.DeleteFunc(l.Commands, func(c *commandspec.Command) bool { return c == nil })
 	for _, c := range l.Commands {
-		c.Name = strings.Join(strings.Fields(c.Name), " ")
+		if name := strings.Join(strings.Fields(c.Name), " "); name != c.Name {
+			c.Name = name
+		}
 		if c.Name == "" {
 			return fmt.Errorf("a command of %s has no name", describeCmd(c))
 		}
@@ -303,7 +305,7 @@ func (g *generator) buildCommands() error {
 func (g *generator) command(op *Operation) *commandspec.Command {
 	f := op.Field
 	c := &commandspec.Command{
-		Name: g.commandName(op), Kind: op.Kind, Field: f.Name, Returns: f.Type.String(),
+		Name: strings.Clone(g.commandName(op)), Kind: op.Kind, Field: f.Name, Returns: f.Type.String(),
 		Doc: strings.TrimSpace(f.Description), List: f.Type.Elem != nil, Secrets: commandspec.SecretsMask,
 	}
 	c.Summary = commandspec.FirstSentence(c.Doc)

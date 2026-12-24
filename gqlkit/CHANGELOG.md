@@ -35,6 +35,9 @@ Why: the command generator wrote a list that the runner read again on every run,
 - A hook that changes what the generator read from the schema fails, whatever the field: `Kind`, `Field`, `Returns`, `List`, `Selection` and `Paging` of a command, `Name`, `Var`, `Field`, `Type`, `Kind`, `List` and `Required` of an argument, an `Operation` and `m.Schema`. `Kind = "query"` on a mutation was believed: `--dry-run` and `describe` called the change a read.
 - `m.Field`, `m.Edit` and `m.Rename` fail for a name that is a query and a mutation, and name `m.Query` and `m.Mutation`. Who hits it: the API adds a query `wipe` beside the mutation, and the question, the filled tenant and the secret of the mutation moved to the query.
 - An error of a method of the model fails the generation also where the hook drops it. `m.Fill(c, "tennant", "Tenant")` on a line of its own sent every request without the tenant.
+- A name a hook gives a command wins against a default one whatever stands first in the schema, also where it is the name the field has by itself. `m.Rename("deleteTodo", "todo delete")` was lost when `deleteTodos` stood above it, and the question went with the other command.
+- `Generate` also refuses a command's name that would call another field than in the last `describe.json`, while its own is still there, and a new enum value that is an old one in another case: `--level high` sent `HIGH` and would send `high`.
+- `Choices` beside a fill with a flag are checked against the schema's default too: it holds where the fill answers `ErrNotSet`.
 
 [Move from v0.1.2 of gqlkit-commands](../docs/commands/upgrading.md) has every step, before and after.
 

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unsafe"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
 )
@@ -73,7 +74,7 @@ func (g *generator) resolveNames() {
 	for _, c := range g.list.Commands {
 		if n := names[c]; n != c.Name {
 			g.note(c, "%s %s would be %q, which is taken; rename it in a hook to choose", c.Kind, c.Field, c.Name)
-			c.Name = n
+			c.Name, g.generated[c] = n, n // still no hook's
 		}
 	}
 }
@@ -105,7 +106,7 @@ func (g *generator) namesNow() map[*commandspec.Command]string {
 		return false
 	}
 	byHooks := map[string]bool{} // the paths hooks set
-	auto := func(c *commandspec.Command) bool { return !added(c) && g.generated[c] == c.Name }
+	auto := func(c *commandspec.Command) bool { return !g.nameIsHooks(c) }
 	for _, c := range g.list.Commands {
 		names[c] = c.Name
 		if !auto(c) {
@@ -137,6 +138,14 @@ func (g *generator) namesNow() map[*commandspec.Command]string {
 		}
 	}
 	return names
+}
+
+// nameIsHooks is whether a hook gave a command its name. One that is the very
+// name the field has by itself counts, since it pins it against a field the API
+// adds: such a text is equal, and not the generator's own copy.
+func (g *generator) nameIsHooks(c *commandspec.Command) bool {
+	own := g.generated[c]
+	return added(c) || c.Name != own || unsafe.StringData(c.Name) != unsafe.StringData(own)
 }
 
 // under is whether a group above the path name is in paths.

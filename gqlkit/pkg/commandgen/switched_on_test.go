@@ -94,10 +94,15 @@ func TestChoicesAndTheSchemasDefault(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "argument dir: Choices leaves out ASC, the schema's default") || !strings.Contains(err.Error(), "Default") {
 		t.Errorf("err = %v", err)
 	}
+	fill := func(m *Model) error { return m.Fill(m.Field("jobs"), "dir", "Dir") }
+	_, err = front(t, besideSDL, Config{}, Hook(both(fill, choose(func(a *commandspec.Arg) { a.Flag = "dir" }))))
+	if err == nil || !strings.Contains(err.Error(), "argument dir: Choices leaves out ASC, the schema's default, which holds where Fill(\"Dir\") has no value") {
+		t.Errorf("beside a fill: %v", err)
+	}
 	for name, hook := range map[string]func(*Model) error{
 		"with a Default":    choose(func(a *commandspec.Arg) { a.Default = "DESC" }),
 		"with it in them":   arg("jobs", "dir", func(a *commandspec.Arg) { a.Choices = []string{"asc"} }),
-		"with a fill":       both(func(m *Model) error { return m.Fill(m.Field("jobs"), "dir", "Dir") }, choose(func(a *commandspec.Arg) { a.Flag = "dir" })),
+		"with a fill":       both(fill, arg("jobs", "dir", func(a *commandspec.Arg) { a.Flag, a.Choices = "dir", []string{"ASC"} })),
 		"without a default": arg("jobs", "filter.text", func(a *commandspec.Arg) { a.Choices = []string{"x"} }),
 	} {
 		if _, err := front(t, besideSDL, Config{}, Hook(hook)); err != nil {

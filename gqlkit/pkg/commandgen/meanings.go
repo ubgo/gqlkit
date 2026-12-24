@@ -18,12 +18,18 @@ import (
 type packageBefore struct {
 	RunnerFlags []struct{ Key, Flag string }
 	Commands    []commandBefore
+	Enums       map[string][]string
 }
 
 type commandBefore struct {
-	Name, Operation   string
-	Flags, Positional []struct{ Flag, Arg string }
-	RunnerFlags       []string
+	Name, Kind, Operation string
+	Flags, Positional     []argBefore
+	RunnerFlags           []string
+}
+
+type argBefore struct {
+	Flag, Arg, Type string
+	Choices         []string
 }
 
 // meaning is what a flag of a command does: it gives an argument, by its name,
@@ -50,9 +56,7 @@ func (res *Result) checkMeanings(dir string) error {
 	}
 	g, now := res.Model.g, map[string]*commandspec.Command{}
 	for _, c := range g.list.Commands {
-		if !added(c) {
-			now[c.Name+"\n"+c.Field] = c
-		}
+		now[c.Name] = c
 	}
 	keys := map[string]string{} // of the runner's flags, by the names they had
 	for _, f := range before.RunnerFlags {
@@ -60,11 +64,33 @@ func (res *Result) checkMeanings(dir string) error {
 	}
 	var errs []error
 	for _, old := range before.Commands {
-		if c := now[old.Name+"\n"+old.Operation]; c != nil {
-			errs = append(errs, g.checkFlagMeanings(c, old, keys), g.checkWordMeanings(c, old))
+		switch c := now[old.Name]; {
+		case c == nil || old.Operation == "" || added(c):
+		case c.Field != old.Operation || c.Kind != old.Kind:
+			errs = append(errs, g.checkNameMeaning(c, old))
+		default:
+			errs = append(errs, g.checkFlagMeanings(c, old, keys), g.checkWordMeanings(c, old), g.checkChoiceMeanings(c, old, before.Enums))
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// checkNameMeaning refuses a command's name that would call another field, while
+// its own is still there.
+func (g *generator) checkNameMeaning(c *commandspec.Command, old commandBefore) error {
+	at := slices.IndexFunc(g.list.Commands, func(x *commandspec.Command) bool { return x.Field == old.Operation && x.Kind == old.Kind })
+	if at < 0 || g.nameIsHooks(c) || g.nameIsHooks(g.list.Commands[at]) {
+		return nil
+	}
+	pin := func(kind, field string) string {
+		method := "Query"
+		if kind == commandspec.KindMutation {
+			method = "Mutation"
+		}
+		return fmt.Sprintf("m.%s(%q).Name = %q", method, field, c.Name)
+	}
+	return fmt.Errorf("the command %q was %s %s and would be %s, so a script that types it would call another; settle it in a hook. The old meaning: %s. The new one: %s",
+		c.Name, old.Kind, old.Operation, describeCmd(c), pin(old.Kind, old.Operation), pin(c.Kind, c.Field))
 }
 
 // clashNumber ends a name that ClashPrefix alone did not make free.
@@ -162,4 +188,29 @@ func (g *generator) checkWordMeanings(c *commandspec.Command, old commandBefore)
 		}
 	}
 	return nil
+}
+
+// checkChoiceMeanings refuses a new value of an enum that is an old one in
+// another case. A flag takes a value in any case, so the word sent the old one
+// until now.
+func (g *generator) checkChoiceMeanings(c *commandspec.Command, old commandBefore, enums map[string][]string) error {
+	had := map[string][]string{}
+	for _, w := range old.Positional { // one without a flag; its choices are the enum's
+		had[w.Arg] = enums[commandspec.NamedType(w.Type)]
+	}
+	for _, f := range old.Flags {
+		had[f.Arg] = f.Choices
+	}
+	var errs []error
+	for _, a := range c.Args {
+		was := had[a.Name]
+		for _, v := range a.Choices {
+			sent, known := commandspec.MatchChoice(was, v)
+			if known && sent != v && slices.Contains(a.Choices, sent) {
+				errs = append(errs, fmt.Errorf("command %s: argument %s: the word %s sent %s and would send %s, a new value beside it; settle it in a hook. The old meaning: c.Arg(%q).Choices without %s. The new one: remove %s in the output folder once",
+					c.Name, a.Name, v, sent, v, a.Name, v, describeFile))
+			}
+		}
+	}
+	return errors.Join(errs...)
 }
