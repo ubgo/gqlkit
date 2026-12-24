@@ -67,6 +67,9 @@ type resolvedValue struct {
 	words  []string
 	source string
 	set    bool
+	// read says that what a flag's text names, a file or stdin, is read:
+	// v and words are what it holds (admitTypedValues).
+	read bool
 	// pending marks a dry run's stand-in ("$fallback") for a value a real run
 	// looks up. It is printed as it is, never read as the argument's kind.
 	pending bool
@@ -186,6 +189,8 @@ func (sc *valueScope) appValue(name string) (resolvedValue, error) {
 	s, ok, err := sc.app.opts.Value(context.WithValue(sc.ctx, queryKey{}, &queryScope{sc: sc, value: name}), sc.cmd, name)
 	rv := resolvedValue{v: s, source: ValueFromApp, set: true}
 	switch {
+	case errors.Is(err, ErrDryRun) && !sc.g.dryRun:
+		return resolvedValue{}, internal("Options.Value returned ErrDryRun for the value %s outside a dry run; only commands.Query returns it, under --dry-run", codeName(name))
 	case errors.Is(err, ErrDryRun):
 		rv.v, rv.pending = sc.standIn("lookup:"+name), true
 	case err != nil || !ok || s == "":

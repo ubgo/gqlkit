@@ -98,7 +98,7 @@ func appValue(getenv func(string) string) commands.ValueFunc {
 ```
 <!-- /ds:block hash=7eb2df -->
 
-Only the app gives `me`. In a dry run `Query` returns `commands.ErrDryRun`; return it as is, and the lookup is listed, the variable a stand-in:
+Only the app gives `me`. In a dry run `Query` returns `commands.ErrDryRun`, the lookup is listed, and the variable is a stand-in:
 
 <!-- ds:block id=custom-out-paint-dry-run-ybxu3k85 title="output" -->
 **output** · [`examples/commands/custom/tryit/paint-dry-run.txt:1-2`](../../examples/commands/custom/tryit/paint-dry-run.txt#L1-L2)
@@ -240,7 +240,7 @@ $ widgets whereami
 ```
 <!-- /ds:block hash=c1f786 -->
 
-The app's setting beats the fallback, a flag the default:
+The app's setting beats the fallback:
 
 <!-- ds:block id=custom-out-whereami-app-xw73jg68 title="output" -->
 **output** · [`examples/commands/custom/tryit/whereami-app.txt:1-2`](../../examples/commands/custom/tryit/whereami-app.txt#L1-L2)
@@ -251,7 +251,7 @@ $ WIDGETS_WORKSPACE=ws_labs widgets whereami --project docs
 ```
 <!-- /ds:block hash=e76c22 -->
 
-A flag beats it:
+A flag beats both:
 
 <!-- ds:block id=custom-out-whereami-flag-over-app-ggxyn2xb title="output" -->
 **output** · [`examples/commands/custom/tryit/whereami-flag-over-app.txt:1-2`](../../examples/commands/custom/tryit/whereami-flag-over-app.txt#L1-L2)
@@ -277,12 +277,12 @@ A plain `widget list` sends three requests: fallback, lookup, list.
 
 ## Pitfalls
 
-- **Return `commands.ErrDryRun` as it is.** `ok` false makes a dry run show another source than the real run.
+- **Return `commands.ErrDryRun` as it is.** `ok` false makes a dry run show another source than the real run. Your own `ErrDryRun` in a real run is exit 1 (`internal`).
 - **`commands.Query` needs the context `Options.Value` got:** another is exit 1 (`internal`).
 - **An empty answer is "not set"; an empty flag is exit 2.** `Options.Value` returning `"", true, nil` (a variable set to nothing) passes to the next source. `--workspace ""` never does.
 - **Fallbacks may not need each other.** A circle of non-null variables (`$team: ID!`) fails generation and `Mount`; use `ID` where either value may be given.
 - **A nullable variable is looked up too** (`$org: ID`, or a value `Pick` reads), unless nothing gives it or it closes a circle.
-- **What no person typed is the value itself.** `@path`, a path or `-` from `Options.Value`, a `Default`, a `Fallback` or a lookup is that text: no answer chooses a user's file or stdin. A `Default` that can only be a path fails generation. To send a file, return its text from `Options.Value`.
+- **What no person typed is the value itself.** `@path`, a path or `-` from `Options.Value`, a `Default`, a `Fallback` or a lookup is that text: no answer chooses a user's file or stdin. A `Default` that can only be a path fails generation. To send a file, return its text from `Options.Value`. A flag that names a file is the file's text for lookups and `c.Value` too; one that fills a `File` argument and another kind fails generation.
 - **A failing fallback fails the run,** for an optional argument too. Where a command must run without it (a sign-in), set the argument's `Source` to `nil` after `FillAll`: it has its own flag again (a note names it), and no lookup.
 - **A value that fills a secret has no flag.** Generation and `Mount` refuse one on a value that is a secret argument's `Source`, or that a lookup's document passes to a secret argument. The app's `Options.Value`, a default or a fallback gives it, `--<argument>-stdin` (which `Fill` leaves) for one run.
 - **`Fill` takes the argument's flag.** With no `Flag` on the value, only the app sets it.
@@ -291,10 +291,10 @@ A plain `widget list` sends three requests: fallback, lookup, list.
 
 ## Related
 
-- [The runner in Go](runner.md): `Ctx`, hooks, commands written in Go, mount options.
-- [Generator reference](generator.md): every field of the list and the `Model`.
-- [Which extension point?](../choosing/commands-extension-point.md): a value, a hook or a command of your own.
-- [Agents and scripts](agents.md#exit-codes): the exit codes (2 for a missing value, 5 for a lookup that found nothing).
+- [The runner in Go](runner.md): `Ctx`, hooks, mount options.
+- [Generator reference](generator.md): every field.
+- [Which extension point?](../choosing/commands-extension-point.md)
+- [Agents and scripts](agents.md#exit-codes): the exit codes.
 
 <!-- ds:def id=custom-out-paint-dry-run-ybxu3k85 file=examples/commands/custom/tryit/paint-dry-run.txt pick=file -->
 <!-- ds:def id=custom-out-list-project-5ngfkwf9 file=examples/commands/custom/tryit/list-project.txt pick=file -->

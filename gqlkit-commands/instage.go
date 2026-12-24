@@ -69,6 +69,9 @@ const (
 	// positional word, the items of a list flag or a variadic positional.
 	// Only it may name a file or stdin (typedText).
 	inText inWay = iota
+	// inReadText is a value's flag whose file or stdin is read already, its
+	// list items apart (admitTypedValues).
+	inReadText
 	// inValueText is a named value's text no person typed: the app's
 	// setting, a default, what a lookup found. It is the value itself: an
 	// answer that could name a file would have it read and sent.
@@ -185,11 +188,15 @@ func (inv *invocation) admitItems(a *commandspec.Arg, in inValue, label specText
 		at.at = specText(commandspec.EnvName(a.Name)) // IDS[1], not "IDS (or --ids)[1]"
 	}
 	w := &typeWalk{}
-	for i, s := range commandspec.ListItems(inv.list, a, in.words) {
+	words := in.words
+	if in.way != inReadText {
+		words = commandspec.ListItems(inv.list, a, words)
+	}
+	for i, s := range words {
 		if err := emptySecret(&commandspec.Arg{Type: item, Required: strings.HasSuffix(item, "!")}, s, inText, at.nth(i).at); err != nil {
 			return nil, err
 		}
-		if commandspec.EmptyItem(inv.list, a, s) {
+		if in.way != inReadText && commandspec.EmptyItem(inv.list, a, s) {
 			return nil, emptyItem(label)
 		}
 		s, err := inv.typedText(a, in.way, s)

@@ -290,6 +290,9 @@ func (sc *valueScope) filledValue(g *gathered, a *commandspec.Arg) (any, bool, e
 		way := inValueText
 		if rv.source == ValueFromFlag {
 			way = inText
+			if rv.read {
+				way = inReadText
+			}
 		}
 		// A list's items follow the rules of its own flag; a list of JSON
 		// is given whole.

@@ -211,15 +211,42 @@ func (g *generator) flagTaken(c *commandspec.Command, flag string) bool {
 
 // sourcesFit notes a value that fills an argument of the command, itself
 // or through a lookup, but whose flag is another one of the command: only
-// the app's own settings (Options.Value) can give it then.
+// the app's own settings (Options.Value) can give it then. It refuses a value
+// whose flag would name a file for one argument and be the text for another.
 func (g *generator) sourcesFit(c *commandspec.Command) []error {
-	var errs []error
+	errs := readingsFit(g.list, c)
 	for _, name := range g.list.ValuesUsed(c) {
 		v := g.list.Values[name]
 		if slices.Contains(c.Values, name) || v.Default != nil || v.Fallback != nil {
 			continue
 		}
 		errs = append(errs, softError{fmt.Errorf("--%s is a flag of its own on this command, so it does not give the value %s that fills an argument; name one of the two otherwise", *v.Flag, name), "only the app's Options.Value can give it"})
+	}
+	return errs
+}
+
+// readingsFit refuses a value whose flag two arguments of the command read in
+// two ways: a file argument always takes the name of a file.
+func readingsFit(l *commandspec.List, c *commandspec.Command) []error {
+	var errs []error
+	for _, name := range c.Values {
+		v := l.Values[name]
+		if v == nil || commandspec.OrDefault(v.Flag, "") == "" {
+			continue // no person types it: its text is the value itself
+		}
+		var file, text *commandspec.Arg
+		for _, a := range c.Args {
+			switch {
+			case a.Source == nil || a.Source.Value != name:
+			case a.File:
+				file = a
+			default:
+				text = a
+			}
+		}
+		if file != nil && text != nil {
+			errs = append(errs, fmt.Errorf("--%s gives %s, which reads a file, and %s, which does not: one text cannot be both; set File on both or fill one from another value", *v.Flag, file.Name, text.Name))
+		}
 	}
 	return errs
 }

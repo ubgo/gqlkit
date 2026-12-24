@@ -295,6 +295,9 @@ func docExits() []docExit {
 		}, claims: []docClaim{
 			{"generator.md", "(two naming different formats: "}, {"output.md", "(both naming different formats is "},
 		}},
+		{exit: commandspec.ExitAPIError, file: "stand_in_test.go", holds: "r.code != commandspec.ExitAPIError", claims: []docClaim{
+			{"values.md", "Your own `ErrDryRun` in a real run is "},
+		}},
 		{exit: commandspec.ExitAPIError, file: "confirm_when_test.go", holds: "line.Code != commandspec.CodeInternal || r.code != commandspec.ExitAPIError", claims: []docClaim{
 			{"generator.md", "failing when run is "},
 		}},

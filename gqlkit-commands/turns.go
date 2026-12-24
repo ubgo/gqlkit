@@ -34,6 +34,9 @@ func (inv *invocation) gatherInTurns(g *gathered, c *commandspec.Command, args [
 		return err
 	}
 	g.scope = g.scopeOf(inv, c)
+	if err := g.scope.admitTypedValues(c, args); err != nil {
+		return err
+	}
 	for g.turn = turnGiven; ; g.turn++ {
 		if _, err := inv.gatherAll(g, c, args); err != nil {
 			return err
