@@ -1,0 +1,362 @@
+# Scenario round8-trap: rewritten by go test -run TestScenarios/round8-trap -update; review every change.
+
+## generator summary
+  | paged: none (nothing is paged unless a hook says so)
+  | not paged (fetched once, as the server answers):
+  |   items (items)
+  | notes:
+  |   command items: --json is the API's argument json, sent as given; the runner adds no --json here (where it needs one, it is --cli-json)
+
+## J64: a code beside the message
+$ trap items
++ (server mode raw 200 {"errors":[{"message":"no such todo","code":"todo.gone"}]})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no such todo","exit":5}
+  request 1 variables: null
++ (server mode raw 400 {"errors":[{"message":"no such todo","code":"todo.gone"}]})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no such todo","exit":5}
+  request 1 variables: null
++ (server mode raw 400 {"error":{"code":"todo.gone","message":"no such todo"}})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no such todo","exit":5}
+  request 1 variables: null
+
+## J64: or in one of two places
+$ trap items
++ (server mode raw 200 {"errors":[{"message":"no such todo","code":"todo.gone"}]})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no such todo","exit":5}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no such todo","extensions":{"code":"todo.gone"}}]})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no such todo","exit":5}
+  request 1 variables: null
++ (server mode raw 400 {"error":{"code":"todo.gone","message":"no such todo"}})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no such todo","exit":5}
+  request 1 variables: null
+
+## J64: under another name
+$ trap items
++ (server mode raw 200 {"errors":[{"message":"no such todo","extensions":{"reason":"todo.gone"}}]})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no such todo","exit":5}
+  request 1 variables: null
++ (server mode raw 400 {"error":{"code":"todo.gone","message":"no such todo"}})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no such todo","exit":5}
+  request 1 variables: null
++ (server mode raw 404 {"error":{"code":"todo.gone","message":"no such todo"}})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no such todo","exit":5}
+  request 1 variables: null
+
+## ok: where it is by default
+$ trap items
++ (server mode raw 200 {"errors":[{"message":"no such todo","extensions":{"code":"todo.gone"}}]})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no such todo","exit":5}
+  request 1 variables: null
++ (server mode raw 400 {"error":{"code":"todo.gone","message":"no such todo"}})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no such todo","exit":5}
+  request 1 variables: null
+
+## ok: the whole code, then a part, then its beginning, then the status
+$ trap items
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"todo.LIMIT.now"}}]})
+  exit 70
+  stderr:
+  | {"code":"todo.LIMIT.now","message":"no","exit":70}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"todo.LIMIT"}}]})
+  exit 7
+  stderr:
+  | {"code":"todo.LIMIT","message":"no","exit":7}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"todo.done"}}]})
+  exit 6
+  stderr:
+  | {"code":"todo.done","message":"no","exit":6}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"auth.scope.x"}}]})
+  exit 4
+  stderr:
+  | {"code":"auth.scope.x","message":"no","exit":4}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"auth.x"}}]})
+  exit 3
+  stderr:
+  | {"code":"auth.x","message":"no","exit":3}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"other"}}]})
+  exit 1
+  stderr:
+  | {"code":"other","message":"no","exit":1}
+  request 1 variables: null
++ (server mode raw 409 {"error":{"code":"other","message":"no"}})
+  exit 6
+  stderr:
+  | {"code":"other","message":"no","exit":6}
+  request 1 variables: null
++ (server mode raw 429 {"message":"no"})
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"no","exit":7}
+  request 1 variables: null
++ (server mode raw 503 <html>no</html>)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503","exit":8}
+  request 1 variables: null
++ (server mode raw 418 {"error":"no"})
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"no","exit":1}
+  request 1 variables: null
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]})
+  exit 9
+  stderr:
+  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"no","exit":9}
+  request 1 variables: null
+
+## ok: data beside an error
+$ trap item --id 1
+server mode: raw 200 {"data":{"item":{"id":"1","name":"a"}},"errors":[{"message":"half","extensions":{"code":"todo.gone"}}]}
+exit: 11
+stdout:
+  | {"id":"1","name":"a"}
+stderr:
+  | {"code":"todo.gone","message":"It is gone: half","exit":11}
+request 1: query($id: ID!) { item(id: $id) { id name } }
+  variables: {"id":"1"}
+
+## ok: nothing that reads as an answer
+$ trap items
++ (server mode raw 200 )
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ (server mode raw 200 <html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ (server mode raw 204 )
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ (server mode raw 502 )
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: null
+
+## ok: a change that may have run
+$ trap rename --id 1 --name x
++ (server mode raw 502 )
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502 (the change was sent and may have run)","exit":8}
+  request 1 variables: {"id":"1","name":"x"}
++ (server mode raw 200 <html>)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+  request 1 variables: {"id":"1","name":"x"}
+
+## ok: and one that was refused
+$ trap rename --id 1 --name x
++ (server mode raw 200 {"errors":[{"message":"no","extensions":{"code":"todo.gone"}}]})
+  exit 5
+  stderr:
+  | {"code":"todo.gone","message":"It is gone: no","exit":5}
+  request 1 variables: {"id":"1","name":"x"}
++ (server mode raw 403 {"message":"no"})
+  exit 4
+  stderr:
+  | {"code":"forbidden","message":"no","exit":4}
+  request 1 variables: {"id":"1","name":"x"}
+
+## ok: a secret the server repeats
+$ trap keep --id 1 --word-stdin
+stdin: "«typed»\n"
+server mode: raw 400 {"error":{"code":"todo.gone","message":"no saffron-kettle here"}}
+exit: 5
+stderr:
+  | {"code":"todo.gone","message":"It is gone: no (not shown) here","exit":5}
+request 1: mutation($id: ID!, $word: String) { keep(id: $id, word: $word) }
+  variables: {"id":"1","word":"«typed»"}
+
+## ok: jq that fails over every answer keeps a change from running
+$ trap rename --id 1 --name x --jq
++ '.name | keys'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: keys does not take a plain value","exit":2}
++ 'range("a")'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: range does not take its argument (text)","exit":2}
++ 'getpath(1)'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq fails over this answer: getpath does not take its argument (a number)","exit":2}
++ 'nofn'
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--jq: function not defined (details not shown)","exit":2}
+
+## ok: null where an item was due
+$ trap item --id 9
+server mode: raw 200 {"data":{"item":null}}
+exit: 5
+stderr:
+  | {"code":"not_found","message":"item found nothing","exit":5}
+request 1: query($id: ID!) { item(id: $id) { id name } }
+  variables: {"id":"9"}
+
+## J8: an error is never exit 0
+$ trap quit
++ zero
+  exit 1
+  stderr:
+  | {"code":"odd","message":"it failed (the app gave this error the exit code 0, which is success)","exit":1}
++ none
+  exit 1
+  stderr:
+  | {"code":"odd","message":"it failed (the app gave this error the exit code 0, which is success)","exit":1}
+
+## J8: but for a silent end
+$ trap quit silent
+exit: 0
+
+## ok: other ends
+$ trap quit
++ own
+  exit 70
+  stderr:
+  | {"code":"odd","message":"too many","exit":70}
++ big
+  exit 1
+  stderr:
+  | {"code":"odd","message":"too much (the app gave the exit code 256, outside 0 to 255)","exit":1}
++ words
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"a plain error","exit":1}
++ panic
+  exit 1
+  stderr:
+  | {"code":"internal","message":"gqlkit-commands: the app's code panicked (a bug in the app; the panic's value and stack are not shown)","exit":1}
+
+## J17: a question with three secrets
+$ trap ask --key-stdin
+stdin: "«typed»\n"
+tty: in,out,err
+exit: 10
+stderr:
+  | Replace [redacted] of s1 with [redacted] and [redacted]? [y/N] trap: not confirmed; nothing more was sent
+  | {"code":"confirmation_required","message":"not confirmed; nothing more was sent","exit":10}
+request 1: query($id: ID!) { sess(id: $id) { id token speed } }
+  variables: {"id":"s1"}
+
+## J18: a secret inside a text
+$ trap pass
+env: AUDIT=1
+exit: 0
+stderr:
+  | audit: sess {"id":"s1"}
+  | audit: put {"list":["[redacted]","plain"],"obj":{"a":"[redacted:2]"}}
+request 1: query($id: ID!) { sess(id: $id) { id token speed } }
+  variables: {"id":"s1"}
+request 2: mutation($text: String, $list: [String!], $obj: Json) { put(text: $text, list: $list, obj: $obj) }
+  variables: {"list":["x «answer» y","plain"],"obj":{"a":"Bearer «answer»"}}
+
+## ok: a session under other names
+$ trap show
+server mode: data {"id":"s1","token":"rowan-bridge-7731","speed":12500000}
+exit: 0
+stdout:
+  | {"keyed":{"••••••":3},"other":"••••••","rate":"••••••"}
+request 1: query($id: ID!) { sess(id: $id) { id token speed } }
+  variables: {"id":"s1"}
+
+## J65: a short flag given empty
+$ trap take
++ -u=
+  exit 0
+  | [[],"","",0,"0s",[]]
++ --user=
+  exit 0
+  | [[],"","",0,"0s",[]]
++ -u=x
+  exit 0
+  | [[],"x","",0,"0s",[]]
++ -ux
+  exit 0
+  | [[],"x","",0,"0s",[]]
++ -u ''
+  exit 0
+  | [[],"","",0,"0s",[]]
+
+## ok: the five kinds of flag
+$ trap take
++ a 'b c' --mode BLUE --n -3
+  exit 0
+  | [["a","b c"],"","blue",-3,"0s",[]]
++ --since 7d --tag x --tag 'y z'
+  exit 0
+  | [[],"","",0,"168h0m0s",["x","y z"]]
++ --since 1.5h
+  exit 0
+  | [[],"","",0,"1h30m0s",[]]
++ --tag=-q
+  exit 0
+  | [[],"","",0,"0s",["-q"]]
+
+## ok: and what each refuses
+$ trap take
++ --n 1.5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--n takes a whole number","exit":2}
++ --n 0x10
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--n takes a whole number","exit":2}
++ --n ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--n takes a whole number","exit":2}
++ --since 5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--since takes a length of time (90m, 1h30m, 7d, 2w)","exit":2}
++ --since 1y
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--since takes a length of time (90m, 1h30m, 7d, 2w)","exit":2}
++ --mode green
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--mode must be one of Red, blue","exit":2}
++ --nope
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown flag: --nope","exit":2}
+
