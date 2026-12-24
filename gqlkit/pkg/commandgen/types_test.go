@@ -27,7 +27,7 @@ func TestTypes(t *testing.T) {
 	}
 	text := strings.Join(strings.Fields(string(b)), " ")
 	for _, want := range []string{
-		`type Color string`, `ColorRed Color = "RED"`, `CaseLow Case = "low"`, `Case_LOW Case = "LOW"`,
+		`type Color string`, `ColorRed Color = "RED"`, `Case_low Case = "low"`, `Case_LOW Case = "LOW"`,
 		"type WidgetInput struct { Name string `json:\"name\"` WorkspaceID commands.ID `json:\"workspaceId\"` Color commands.Opt[Color] `json:\"color,omitzero\"`",
 		"Key commands.Opt[commands.Secret] `json:\"key,omitzero\"`",
 		"type WidgetListVars struct { WorkspaceID commands.ID `json:\"workspaceId\"` Color *Color `json:\"color,omitzero\"` Limit *int",

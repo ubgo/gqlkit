@@ -13,7 +13,7 @@ type Case string
 
 // The values of Case.
 const (
-	CaseOpen   Case = "Open"
+	Case_Open  Case = "Open"
 	Case_OPEN  Case = "OPEN"
 	CaseClosed Case = "closed"
 )
@@ -306,9 +306,9 @@ type CaseGetVars struct {
 
 // ClashGetVars are the variables of `harbor clash get`.
 type ClashGetVars struct {
-	UserID  *commands.ID `json:"userId,omitzero"`
-	UserID2 *commands.ID `json:"userID,omitzero"`
-	UserID3 *commands.ID `json:"user_id,omitzero"`
+	UserID_userId  *commands.ID `json:"userId,omitzero"`
+	UserID_userID  *commands.ID `json:"userID,omitzero"`
+	UserID_user_id *commands.ID `json:"user_id,omitzero"`
 }
 
 // CloseHarborVars are the variables of `harbor close-harbor`.

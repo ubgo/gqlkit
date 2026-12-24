@@ -37,6 +37,9 @@ func chosen() []combo {
 	}
 	return combos(most, func(c combo) bool {
 		s := c.settings
+		if c.place.switchesOn() && s.size() > 2 {
+			return false // the place "in" has them
+		}
 		switch {
 		case s.size() == 5:
 			return (long || c.typical()) && len(c.clashes()) == 0
@@ -200,7 +203,7 @@ func (c combo) trials(app, name string) []trial {
 		tr := trial{
 			hook: c.String(), group: (s & (sources | flagName | positional)).String() + " | " + c.place.name,
 			functions: map[string]string{path: function},
-			app:       app, command: name, asks: s.has(ask), risky: c.risky(), question: c.question, sources: given, required: required,
+			app:       app, command: name, asks: s.has(ask), question: c.question, sources: given, required: required,
 			secret: s.has(secret), values: map[string]json.RawMessage{function: json.RawMessage(gives)},
 		}
 		if end != "" && end != allowed && end != impossible {
@@ -259,7 +262,7 @@ func (c combo) question(sent tree) []string {
 			out = append(out, "v["+v+"]")
 			continue
 		}
-		for _, n := range words(sent, strings.TrimSuffix(c.place.path, "v")+"n", "3") {
+		for _, n := range words(sent, strings.TrimSuffix(c.place.path, "v")+"n", c.place.near()) {
 			out = append(out, "v["+v+"] n["+n+"]")
 		}
 	}

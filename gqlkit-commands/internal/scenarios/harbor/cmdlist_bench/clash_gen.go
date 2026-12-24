@@ -39,13 +39,13 @@ func clashGetCommand(app *commands.App, _ Code) *cobra.Command {
 	app.Run(cmd, func(c *commands.Ctx, _ []string) error {
 		var vars ClashGetVars
 		var err error
-		if vars.UserID, err = userIDFlag.Optional(); err != nil {
+		if vars.UserID_userId, err = userIDFlag.Optional(); err != nil {
 			return err
 		}
-		if vars.UserID2, err = argUserIDFlag.Optional(); err != nil {
+		if vars.UserID_userID, err = argUserIDFlag.Optional(); err != nil {
 			return err
 		}
-		if vars.UserID3, err = argUserID2Flag.Optional(); err != nil {
+		if vars.UserID_user_id, err = argUserID2Flag.Optional(); err != nil {
 			return err
 		}
 

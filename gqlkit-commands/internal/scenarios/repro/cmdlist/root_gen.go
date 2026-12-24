@@ -1674,9 +1674,9 @@ var SetOp = &commands.Operation[SetVars, *int]{
 
 func setCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "set", Short: "Run the set mutation", Args: commands.Words(0)}
-	levelFlag := commands.EnumFlag(cmd, "level", "(required) one of low|LOW", LevelLow, Level_LOW)
+	levelFlag := commands.EnumFlag(cmd, "level", "(required) one of low|LOW", Level_low, Level_LOW)
 	iJSONFlag := commands.JSONFlag(cmd, "i-json", "the whole Mark: JSON, @file or - for stdin")
-	iLevelFlag := commands.EnumFlag(cmd, "i-level", "one of low|LOW", LevelLow, Level_LOW)
+	iLevelFlag := commands.EnumFlag(cmd, "i-level", "one of low|LOW", Level_low, Level_LOW)
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

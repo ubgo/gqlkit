@@ -50,7 +50,7 @@ func changing() []h.Step {
 		h.Ln("a switch that sends the opposite", "project archive -p web --jq .archived").Exits(0).Each(
 			h.V("").Sends(web, `{"projectId":"p_web"}`).Prints("true\n"), h.V("--restore").Sends(web, `{"archived":false,"projectId":"p_web"}`).Prints("false\n"), h.V("--restore=false").Sends(web, `"archived":true`)),
 		h.Ln("a question with names from a lookup", "env delete -p web -e prod").Each(
-			h.V("").Exits(10).Sends(web).Says("Delete prod of Web shop?"), h.V("--yes").Exits(10).Sends(web).Says("pass --yes and --force"), h.V("--force").Exits(10).Sends(web), h.V("--yes --force").Exits(0).Sends(web, `{`+prod+`}`).Prints("true\n")),
+			h.V("").Exits(10).Sends(web).Says("Delete prod of Web shop?"), h.V("--yes").Exits(0).Sends(web, `{`+prod+`}`).Prints("true\n")),
 		h.Ln("a secret value", "var set -p web").Input("«typed»\n").Each(
 			h.V("NEW --value-stdin").Exits(0).Sends(web, `"key":"NEW","projectId":"p_web","value":"«typed»"`).JSON(`{"key":"NEW","value":"`+mask+`","secret":true}`),
 			h.V("NEW --value-stdin --secret=false").Exits(0).Sends(web, `"secret":false`).Echoes().Shows("«typed»"),
@@ -121,8 +121,24 @@ func scopes() []h.Step {
 		h.Ln("an empty one", "var list -p ''").Env(envProject, "web").Exits(2).Sends().Says("--project"),
 		h.Ln("one given twice", "var list -p web -p ops").Exits(2).Sends(),
 		h.Ln("a dry run looks nothing up", "var list -p web --dry-run").Exits(0).Sends().Shows(`{"lookups":[{"document":"query($slug: String!)`, `"variables":{"environmentId":"$lookup:environmentId","projectId":"$lookup:projectId"}`),
+		h.Ln("P11: a flag is no value", "").Exits(2).Sends().Each(
+			h.V("var list -p --dry-run").Says("write --project=--dry-run"), h.V("var get --key -o -p web").Says("write --key=-o"), h.V("history -p web --since --first 5").Says("write --since=--first"),
+			h.V("-p --jq . var list")),
+		h.Ln("P11: unless it is written with =", "var get -p web").Exits(5).Each(h.V("--key=--dry-run").Sends(web, `"key":"--dry-run"`), h.V("-- --dry-run").Sends(web, `"key":"--dry-run"`)),
+		statuses(),
 		h.Ln("not allowed", "var list -p web").Mode("denied").Exits(1).Says("not yours", `"code":"FORBIDDEN"`),
 	}
+}
+
+// statuses are failed lookups whose answer is whole all the same (P14).
+func statuses() h.Step {
+	step := h.Ln("P14: a lookup's status, with data and without", "var unset -p web A --yes").Sends(web).Prints("").Says("only lookups were sent")
+	for _, s := range []struct{ status, exit int }{{401, 3}, {403, 4}, {404, 5}, {409, 6}, {429, 7}, {500, 8}, {503, 8}} {
+		for _, found := range []string{`null`, `{"id":"p_web","name":"Web shop","environments":[{"id":"e1","name":"dev"}]}`} {
+			step = step.Also(h.V("").Mode(fmt.Sprintf(`raw %d {"data":{"projectBySlug":%s}}`, s.status, found)).Exits(s.exit))
+		}
+	}
+	return step
 }
 
 // raw are documents a person writes: a field is known by its type.

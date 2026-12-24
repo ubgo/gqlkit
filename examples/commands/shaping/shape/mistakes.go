@@ -58,10 +58,11 @@ func dropDeleteID(op *commandgen.Operation, arg *ast.ArgumentDefinition) bool {
 	return op.Name != "deleteWidget" || arg.Name != "id"
 }
 
-// nameClash names the count command like the list.
+// nameClash names a second count command like the list.
 // ds:def id=shaping-nameclash-y9yhsaus
 func nameClash(m *commandgen.Model) error {
-	return m.Rename("widgetCount", "widget ls")
+	_, err := m.Copy(m.Field("widgetCount"), "widget ls")
+	return err
 }
 
 // flagClash gives the height the flag of the widget's name.

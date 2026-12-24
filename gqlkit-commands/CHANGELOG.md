@@ -39,6 +39,10 @@ Why: the runner read a command list at run time and settled there what its setti
 - `App.Execute` runs an App once; a second call is refused, since the flags of the first, a `--yes` too, were still set. Mount one for each run.
 - `Request.Sensitive` is true for every request whose answer may hold a secret field, masked or not. It was true for the commands a hook calls `Sensitive` alone.
 - `Secret.IsZero` is gone: `omitzero` read an empty secret as none.
+- A later page of a list that fails is exit 11 with its own code and reason, not that failure's exit code, and every format prints what came.
+- A page equal to the one before is exit 11, `paging_loop`, unless two of its rows are equal. A null `hasNextPage` or object of a cursor, a total that becomes null, and an end mark that is missing are exit 11, `paging_cut`; it was the end of the list, exit 0.
+- A flag typed where a flag wants its value (`--name --dry-run`) is exit 2, for the root flags of the hook too. `--name=--dry-run` means it.
+- A null in a template prints as empty text, with a note on stderr, and no longer as `<no value>`.
 
 What the types cannot catch: every `ID` is one Go type; a handler that reads a flag and ignores it.
 
@@ -53,7 +57,6 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - `commands.Lookup`, `Do`, `Print`, `ErrNotSet` and `Missing` for the app's Go, and `MarkSecret` for a Sender that does not use `HTTPSender`.
 - A `--jq` that fits no answer of a mutation (`.name | keys` of a text) is exit 2 before anything is sent; the change ran and its answer was lost to exit 12. `--select` asks for another answer, which is not checked.
 - `commands.Do` in a wrapper is exit 2 while `--select` or `--show-secrets` is typed, which it does not reach; `Custom.OwnRequest` in the hook takes both flags away.
-- `App.Risky`: a command that `--yes` alone does not answer. It has `--force`, and needs both without a terminal; on one, `--yes` alone still asks.
 - `commands.End` ends the program by the signal after Ctrl-C, so a shell loop around it stops.
 - `paging_cut` (exit 11): the server says that more follows and gives no way to it.
 - A failure after a mutation was sent says `(the change had run)` or `(the change was sent and may have run)`; not where a proxy answered with an HTTP error and no GraphQL, which is exit 8 alone. A run that ends before its own request says `(only lookups were sent)` where the app looked something up.
@@ -67,6 +70,9 @@ Why: a program that reads a command line needs to know what it takes, what it se
 - A `Secret` whose reading failed cannot be sent; the empty text was.
 - "No value" from a function of `Code` whose own lookup failed is that failure. A list lost its scope and showed every workspace, exit 0.
 - What a function of `Code` gives for an argument is checked as a typed value is: the values of an enum, a hook's `Choices`, the form of a time, also in lists and objects. It was sent as it came.
+- An age on a day (`0d`, `7d`) counts in the zone of the app's clock and by the calendar. It counted in UTC, so `0d` was tomorrow in New York in the evening.
+- A lookup that failed with an HTTP status and gave data all the same ends with the exit code of the status, not with 1.
+- A second `next()` in a wrapper gives the error of the first when that failed. It said that `next` was called twice, and the reason was lost.
 - An error of the server that quotes a big secret whole is printed at once. Hiding it took the square of its length: 1 MB was not done after two minutes.
 - `api graphql` tells a public field from a secret one of the same name by its type, as `--select` does; a note's `value` was masked beside a variable's. It is safe since the generator wants a word about every such field ([changelog](../gqlkit/CHANGELOG.md)).
 - The shell offers the choices of a word (`user roles ada <Tab>`), as it does those of its flag, and `describe <Tab>` the names of commands and groups, one word at a time. `CompleteWords` is what the generated code calls.

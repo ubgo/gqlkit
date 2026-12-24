@@ -172,18 +172,3 @@ func (p *plan) objectLiteral(f *goFile, typeName string, o map[string]any) strin
 	}
 	return t.name + "{" + strings.Join(parts, ", ") + "}"
 }
-
-// enumConst is the constant of an enum value.
-func (p *plan) enumConst(typeName, value string) string {
-	for _, e := range p.enumTypes {
-		if e.graphql != typeName {
-			continue
-		}
-		for _, v := range e.values {
-			if v[1] == value {
-				return v[0]
-			}
-		}
-	}
-	return strconv.Quote(value)
-}

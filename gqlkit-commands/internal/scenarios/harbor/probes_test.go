@@ -75,9 +75,11 @@ func mistakeProbes() []h.Probe {
 		}, says)
 	}
 	confirm := func(note string, k commandspec.Confirm, says string) h.Probe {
-		return bad(note, func(m *commandgen.Model) error {
+		x := bad(note, func(m *commandgen.Model) error {
 			return hooks.Edit(m, "deleteVessel", func(c *commandspec.Command) { c.Confirm, c.NoFlags = &k, []string{commandspec.FlagYes} })
 		}, says)
+		x.Alone = true
+		return x
 	}
 	list := func(note string, f func(m *commandgen.Model), says string) h.Probe {
 		return bad(note, func(m *commandgen.Model) error { f(m); return nil }, says)
@@ -107,16 +109,21 @@ func mistakeProbes() []h.Probe {
 		list("a secret of no field", func(m *commandgen.Model) { m.Secrets.Fields = append(m.Secrets.Fields, "Person.pinn") }, "Person.pinn"),
 		list("a secret of an input", func(m *commandgen.Model) { m.Secrets.Fields = append(m.Secrets.Fields, "LoginInput.knock") }, "LoginInput.knock"),
 		list("a secret of a union", func(m *commandgen.Model) { m.Secrets.Fields = append(m.Secrets.Fields, "SearchHit.pin") }, "SearchHit"),
-		list("a condition that is no Boolean", func(m *commandgen.Model) { m.Secrets.When["Setting.value"] = "note" }, "note"),
+		hooks.Alone("ok: refused: a condition that is no Boolean", "note", func(m *commandgen.Model) error {
+			m.Secrets.Fields, m.Secrets.When = []string{"Setting.value"}, map[string]string{"Setting.value": "note"}
+			return nil
+		}),
 		list("a code with an exit nobody named", func(m *commandgen.Model) { m.Errors.Exact = map[string]int{"X": 75} }, "75"),
 		list("a group setting of no group", func(m *commandgen.Model) { m.GroupSummaries = map[string]string{"zork": "z"} }, "zork"),
 		list("NoFlags of no flag", func(m *commandgen.Model) { m.Field("me").NoFlags = []string{"zork"} }, "zork"),
 		arg("H3: choices of a whole number", "func", "range", func(a *commandspec.Arg) { a.Choices = []string{"1", "2"} }, "Choices are for texts and enum values"),
 		arg("H3: choices of a time", "weather", "at", func(a *commandspec.Arg) { a.Choices = []string{"2026-01-01"} }, "Choices are for texts and enum values"),
 		arg("H2: an age as a default", "weather", "at", func(a *commandspec.Arg) { a.Default = "7d" }, "another time in every run"),
-		bad("H4: a column the answer lacks", func(m *commandgen.Model) error {
-			return hooks.Edit(m, "vessels", func(c *commandspec.Command) { c.Output.Columns = commandspec.Columns("id", "zork") })
-		}, ".zork"),
+		hooks.Alone("ok: refused: H4: a column the answer lacks", ".zork", func(m *commandgen.Model) error {
+			return hooks.Edit(m, "vessels", func(c *commandspec.Command) {
+				c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns("id", "zork")}
+			})
+		}),
 		confirm("a question nobody can answer", commandspec.Confirm{Message: "Sure?"}, "--yes"),
 		{Note: "J74: the name the summary gives is the one a hook asks for", Opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error {
 			if m.Command("describe-query") == nil || m.Command("ping-mutation") == nil {

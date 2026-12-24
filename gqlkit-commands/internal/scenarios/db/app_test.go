@@ -27,7 +27,7 @@ func TestScenario(t *testing.T) {
 		Resolve: fake.Answer(map[string]string{"users.api_key": stored}), InSecrets: map[string]string{"given": given}, OutSecrets: map[string]string{"stored": stored},
 		Token: "tok-sentinel-r7d", Steps: steps(),
 	}, &h.Scenario{Name: "round7-db-four", App: "db", List: db.Lists()[1], Mount: atMostFour, Resolve: fake.Answer(nil), Token: "tok-sentinel-r7d", Steps: []h.Step{
-		h.Ln("ok: two rows a page", "events list --limit 3 --jq length").Exits(0).Sends(`"limit":2`, `"limit":1`),
+		h.Ln("ok: two rows a page", "events list --limit 3 --select id --jq length").Answer(`{"data":{"events":[{"id":1},{"id":2}]}}`, `{"data":{"events":[{"id":3}]}}`).Exits(0).Sends(`"limit":2`, `"limit":1`),
 	}})
 }
 

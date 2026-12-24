@@ -24,13 +24,13 @@ server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
 server answers: {"data":{"rm":true}}
 + --dry-run
   exit 0
-  | {"lookups":[{"document":"query($slug: String!) { by(slug: $slug) { id } }","variables":{"slug":"s"}},{"document":"{ me { id } }","variables":{}}],"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"$lookup:i.org"},"id":"$lookup:id"},"confirm":"Remove $lookup:id?","confirmUnsure":true}
+  | {"lookups":[{"document":"query($slug: String!) { by(slug: $slug) { id } }","variables":{"slug":"s"}},{"document":"{ me { id } }","variables":{}}],"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"force":false,"n":5,"org":"$lookup:i.org"},"id":"$lookup:id"},"confirm":"Remove $lookup:id?","confirmUnsure":true}
 + 
   exit 0
   | true
   request 1 variables: {"slug":"s"}
   request 2 variables: null
-  request 3 variables: {"i":{"org":"id1"},"id":"o1"}
+  request 3 variables: {"i":{"force":false,"n":5,"org":"id1"},"id":"o1"}
 + --n 4
   exit 10
   stderr:
@@ -42,16 +42,16 @@ server answers: {"data":{"rm":true}}
   | true
   request 1 variables: {"slug":"s"}
   request 2 variables: null
-  request 3 variables: {"i":{"org":"id1"},"id":"o1","n":4}
+  request 3 variables: {"i":{"force":false,"n":5,"org":"id1"},"id":"o1","n":4}
 
 ## K14: given, the dry run knows
 $ asks rm --id a --org q --dry-run
 + 
   exit 0
-  | {"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"q"},"id":"a"}}
+  | {"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"force":false,"n":5,"org":"q"},"id":"a"}}
 + --n 4
   exit 0
-  | {"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"q"},"id":"a","n":4},"confirm":"Remove a?"}
+  | {"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"force":false,"n":5,"org":"q"},"id":"a","n":4},"confirm":"Remove a?"}
 
 ## K14: a question that shows a stand-in
 $ asks rm-shown --slug s
@@ -62,7 +62,7 @@ server answers: {"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}
 server answers: {"data":{"rm":true}}
 + --dry-run
   exit 0
-  | {"lookups":[{"document":"query($slug: String!) { by(slug: $slug) { id } }","variables":{"slug":"s"}},{"document":"{ me { id } }","variables":{}}],"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"org":"$lookup:i.org"},"id":"$lookup:id"},"confirm":"Remove $lookup:id?"}
+  | {"lookups":[{"document":"query($slug: String!) { by(slug: $slug) { id } }","variables":{"slug":"s"}},{"document":"{ me { id } }","variables":{}}],"operation":"rm","kind":"mutation","document":"mutation($id: ID!, $i: I, $n: Int, $on: Boolean) { rm(id: $id, i: $i, n: $n, on: $on) }","variables":{"i":{"force":false,"n":5,"org":"$lookup:i.org"},"id":"$lookup:id"},"confirm":"Remove $lookup:id?"}
 + 
   exit 10
   stderr:

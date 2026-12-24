@@ -497,9 +497,8 @@ server answers: {"data":{"curIn":{"rows":[{"id":"1"}],"next":"7"}}}
 exit: 11
 stdout:
   | {"id":"1"}
-  | {"id":"1"}
 stderr:
-  | {"code":"paging_loop","message":"the server gave a next cursor it had already given; stopped after 2 items instead of reading the same pages again","exit":11}
+  | {"code":"paging_loop","message":"the server sent the same page again; stopped after 1 items","exit":11}
 request 1: query($page: CurIn!) { curIn(page: $page) { rows { id } next more pages total } }
   variables: {"page":{"limit":2}}
 request 2: query($page: CurIn!) { curIn(page: $page) { rows { id } next more pages total } }
@@ -523,11 +522,11 @@ request 2: query($page: CurIn!) { curIn(page: $page) { rows { id } next more pag
 $ pager cur-in --all --json --select id
 server answers: {"data":{"curIn":{"rows":[{"id":"1"}],"next":"7"}}}
 server answers: {"errors":[{"message":"tired"}]}
-exit: 1
+exit: 11
 stdout:
   | {"id":"1"}
 stderr:
-  | {"code":"api_error","message":"tired","exit":1}
+  | {"code":"api_error","message":"tired (the list is a part: the run ended after 1 items)","exit":11}
 request 1: query($page: CurIn!) { curIn(page: $page) { rows { id } next more pages total } }
   variables: {"page":{"limit":2}}
 request 2: query($page: CurIn!) { curIn(page: $page) { rows { id } next more pages total } }

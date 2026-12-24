@@ -47,11 +47,11 @@ func orchardRuns() []h.Step {
 		h.Ln("ok: every page, in each style", "").Exits(0).Each(
 			h.V("tree list --all -o ids").Prints(ids("t", 1, 7, "%s")), h.V("sensor list --all -o ids").Prints(ids("s", 1, 7, "%s")), h.V("harvest list --all -o ids").Prints(ids("h", 1, 7, "%s")), h.V("reading list --all -o ids").Prints(ids("r", 1, 7, "%s"))),
 		h.Ln("ok: a second page that fails", "sensor list --all --select id").Each(
-			h.V("").Mode("on=sensors,page=2,error").Exits(77).Prints(ids("s", 1, 3, `{"id":"%s"}`)), h.V("").Mode("on=sensors,page=2,partial").Exits(11).Prints(ids("s", 1, 7, `{"id":"%s"}`)), h.V("").Mode("on=sensors,page=2,empty").Exits(0).Prints(ids("s", 1, 3, `{"id":"%s"}`)),
-			h.V("").Mode("on=sensors,page=2,null").Exits(1)),
+			h.V("").Mode("on=sensors,page=2,error").Exits(11).Says("frost.deep").Prints(ids("s", 1, 3, `{"id":"%s"}`)), h.V("").Mode("on=sensors,page=2,partial").Exits(11).Prints(ids("s", 1, 7, `{"id":"%s"}`)), h.V("").Mode("on=sensors,page=2,empty").Exits(0).Prints(ids("s", 1, 3, `{"id":"%s"}`)),
+			h.V("").Mode("on=sensors,page=2,null").Exits(11)),
 		h.Ln("ok: more than one run collects", "tree list --all --jq length").Mode("n=20").Exits(11).Prints("8\n").Says("paging_capped"),
 		h.Ln("ok: past it with --limit", "tree list --limit 9 --jq length").Mode("n=20").Exits(0).Prints("9\n"),
-		h.Ln("ok: a server that repeats its cursor", "tree list --orchard-id o --all --select id").Exits(11).Prints(ids("t", 1, 1, `{"id":"%s"}`) + ids("t", 1, 1, `{"id":"%s"}`)).Says("paging_loop").
+		h.Ln("ok: a server that repeats its cursor", "tree list --orchard-id o --all --select id").Exits(11).Prints(ids("t", 1, 1, `{"id":"%s"}`)).Says("paging_loop").
 			Answer(`{"data":{"trees":{"edges":[{"cursor":"c1","node":{"id":"t1"}}],"pageInfo":{"hasNextPage":true,"endCursor":"c1"},"totalCount":9}}}`),
 		h.Ln("ok: and one that has none", "tree list --orchard-id o --all --select id").Exits(11).Prints(ids("t", 1, 1, `{"id":"%s"}`)).Says("paging_cut").
 			Answer(`{"data":{"trees":{"edges":[{"cursor":"c1","node":{"id":"t1"}}],"pageInfo":{"hasNextPage":true,"endCursor":null},"totalCount":9}}}`),

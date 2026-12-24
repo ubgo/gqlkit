@@ -109,7 +109,7 @@ func variables(m *commandgen.Model) error {
 <!-- /ds:block hash=c23c90 -->
 
 - `commandspec.Columns` takes field names (`key`), paths (`owner.name`), jq (`.tags | join(",")`) or a title and one of them (`USER=user.name`). Two paths that end alike are titled whole: `name` and `owner.name` are `NAME` and `OWNER NAME`.
-- A template (`FormatTemplate`) is a Go `text/template` over the rows.
+- A template (`FormatTemplate`) is a Go `text/template` over the rows. A null prints as empty text, with a note on stderr, and is false in `{{if}}`.
 - `ColumnFromFunc` and `FormatGo` name functions of `Code`. They get the rows with their types:
 
 <!-- ds:block id=environments-762ckzv6 -->

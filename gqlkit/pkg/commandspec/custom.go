@@ -27,9 +27,6 @@ type CustomSpec struct {
 	// Asks --yes, for one that calls Ctx.Confirm. The output flags come with
 	// Command.Output.
 	DryRun, Asks bool
-	// Risky is Asks for a handler whose question needs --force beside --yes
-	// (Confirm.Risky).
-	Risky bool
 }
 
 // CustomFlag is one flag of an added command.

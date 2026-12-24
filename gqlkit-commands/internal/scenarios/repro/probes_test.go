@@ -17,10 +17,10 @@ func reproProbes() []h.Probe {
 		return []commandgen.Option{commandgen.Hook(f)}
 	}
 	return []h.Probe{
-		{Note: "I7: a default that is broken JSON", Opts: def("label", "labels", `{"by":`), Fails: "labels"},
+		{Note: "I7: a default that is broken JSON", Alone: true, Opts: def("label", "labels", `{"by":`), Fails: "labels"},
 		{Note: "I22: a default that could be two enum values", Opts: def("set", "level", "Low"), Fails: "is not one of low, LOW"},
 		{Note: "I15: m.Select on a page", Opts: hook(func(m *commandgen.Model) error { return m.Select(m.Field("orders"), "number") }), Builds: true},
-		{Note: "I16: a list of objects in a question", Opts: hook(func(m *commandgen.Model) error {
+		{Note: "I16: a list of objects in a question", Alone: true, Opts: hook(func(m *commandgen.Model) error {
 			m.Field("ports").Confirm = &commandspec.Confirm{Message: "Open {p.n}?"}
 			return nil
 		}), Fails: "p.n"},

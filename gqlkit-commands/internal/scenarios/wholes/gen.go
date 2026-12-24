@@ -24,6 +24,7 @@ func hook(m *commandgen.Model) error {
 	for _, field := range []string{"move", "moveNeeded"} {
 		m.Field(field).Arg("d.x").Default, m.Field(field).Arg("d.y").Default = "X", "W"
 	}
+	m.Field("move").Arg("d.z").Default = 2 // the two defaults above send d every time
 	m.Field("purge").Confirm = &commandspec.Confirm{Message: "Purge, preview {opts.preview}?"}
 	return errors.Join(errs...)
 }

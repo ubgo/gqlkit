@@ -125,7 +125,7 @@ A flag such as `--project` stands on your root command, so a person can type it 
 ## What a filled argument accepts
 
 - **It has no flag, and the JSON of its object may not have it either**: `--input-json '{"workspaceId":"x"}'` is exit 2 and names both. To let people choose, set `Arg.Flag` beside the fill; then the flag or the JSON wins.
-- **A field of an optional object is always sent**, and its object with it, so a scope such as `filter.workspaceId` is never left out without a word. Where the object has other required fields that cannot work, and generation fails until you use `m.FillWhenGiven`, which fills the field only when the person gives another part of the object.
+- **A field of an optional object is always sent**, and its object with it. Where the object has other required fields, generation fails until you use `m.FillWhenGiven`, which fills the field only when the person gives another part of the object. A default of the schema (`state = RUNNING`) would come with it unasked, also with a [page](paging.md): decide that field with `m.Set`, `m.Fill` or a `Default`.
 - **It is an argument, or a field right under one.** On a field further down (`input.style.label`) a fill, `Set` or `Default` fails the generation: a `null` typed for `style`, a `style` left out and one the app makes could not be told apart. Give the whole object, `m.Fill(c, "input.style", "Style")`, with an empty `Flag` on its fields, or write a [command of your own](generator.md#commands-written-in-go).
 - **Fills come last.** Flags and JSON are read and checked first, so a wrong command line never costs a lookup.
 

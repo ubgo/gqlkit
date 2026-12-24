@@ -26,6 +26,12 @@ Why: the command generator wrote a list that the runner read again on every run,
 - A scalar that `Config.Scalars` reads as `ArgString` is a Go type of its own (`type ProjectID string`), not `string`: a project's id no longer compiles where a workspace's belongs. The app's Go converts at the edge, `cmdlist.ProjectID(text)`.
 - `Config.Flags` holds the settings of the runner's flags, which were `Options.Flags` of the app.
 - An age (`7d`) is refused in `Arg.Default` and `Model.Set`: it would be the day of the generation for ever.
+- An argument that one command marks `Secret` is secret in every command of its root field, `m.Copy` included, and so is a variable of `m.Document` that fills it (`commands.Secret`). Who hits it: an app whose second login command showed the PIN in the shell history.
+- Two hooks that give one setting different values fail, whatever the setting, and so do `m.Set`, `m.Rename`, `m.Select` and `m.Page` called twice with different values in one hook. The last one won, without a word. A later hook may still add to a list or a map, and give an argument its own `Fill` after `FillAll`.
+- A page, a `Fill`, a `Set` or a hook's `Default` that makes an optional object whose other fields have defaults in the schema fails until a hook decides each of those fields. Who hits it: `--all` over `jobs(filter: {page, state = RUNNING})` read the running jobs only, and nobody had asked for a filter.
+- `Choices` that leave out the schema's default fail unless a hook sets a `Default` that is one of them. The default held where nobody gave the argument.
+- Names of the schema that are one name in Go each keep their spelling: `Level_HIGH` and `Level_high`, `UserID_userId` and `UserID_userID`, for enum values, arguments, fields of inputs and answers, types and commands. An app that used the plain name of one of two no longer compiles. The first one had it, so a new one before it changed what the app read.
+- `Generate` compares with the `describe.json` it replaces: a flag, or a word, that meant one argument and would mean another, while the first is still there, fails and names the `Arg.Flag` lines that settle it. Who hits it: the API adds an argument `days` beside `input.days`, and a script's `--days 90` went to the new one. `Build` compares nothing.
 
 [Move from v0.1.2 of gqlkit-commands](../docs/commands/upgrading.md) has every step, before and after.
 
@@ -38,7 +44,7 @@ Why: an author of hooks finds a mistake when the code is generated, not when som
 - `commandspec.ArgDate`, a scalar that is a day, and flags of the type `duration`, `Required` and `Choices` on a command written in Go.
 - `describe.json` beside `llms.txt`, from which the program describes itself.
 - The summary lists the changes that run without asking.
-- `Confirm.Risky`, and `CustomSpec.Risky` for a command written in Go: `--yes` is not enough without `--force`.
+- The summary names the fields an answer leaves out because the API marks them deprecated: they still work, and a script that read one gets `null` from one generation to the next.
 - `CustomSpec.OwnRequest`, for a wrapper that sends its own request: its command has no `--select` and no `--show-secrets`.
 - Made-up answers of each mutation in the generated code (`Samples`), over which the library tries `--jq` before it sends.
 - `describe` and `llms.txt` list exit 129 and 143 beside 130, all `interrupted`; `commandspec` has `ExitHangup` and `ExitTerminated`.

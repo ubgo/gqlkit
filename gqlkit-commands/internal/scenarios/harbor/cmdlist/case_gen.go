@@ -24,7 +24,7 @@ var CaseGetOp = &commands.Operation[CaseGetVars, *string]{
 
 func caseGetCommand(app *commands.App, _ Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "get", Short: "Run the case query", Args: commands.Words(0)}
-	caseFlag := commands.EnumFlag(cmd, "case", "(required) one of Open|OPEN|closed", CaseOpen, Case_OPEN, CaseClosed)
+	caseFlag := commands.EnumFlag(cmd, "case", "(required) one of Open|OPEN|closed", Case_Open, Case_OPEN, CaseClosed)
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

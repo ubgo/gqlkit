@@ -168,7 +168,7 @@ func ownCommands(m *commandgen.Model) error {
 | `Positional` | Its words: `KEY` is required, `[KEY]` optional, `KEY...` a list. |
 | `Passthrough` | Everything after `--` is another program's command line. |
 | `Flags` | Its flags: `string`, `bool`, `int`, `strings` or `duration`, with `Doc`, `Short`, `Required`, `Choices`. |
-| `DryRun`, `Asks`, `Risky` | Give it `--dry-run`, `--yes` and `--force`. The output flags come with `Command.Output`. |
+| `DryRun`, `Asks` | Give it `--dry-run` and `--yes`. The output flags come with `Command.Output`. |
 
 A command has only the flags it says it uses. [The app's Go](runner.md) shows the handlers.
 
@@ -285,15 +285,15 @@ Never edit these files. Commit them: the git diff reviews a hook or a schema cha
 | `TodoListVars` | The variables of a request. |
 | `TodoGetResult`, `TodoListRow` | Its answer, and one row of a list, with exactly the fields the command asks for. |
 | `WidgetDeleteArgs` | What a person gave, for `Confirm.If` and a wrapper. |
-| `NewTodo`, `Role` | The schema's input objects and enums (`RoleAdmin`). |
+| `NewTodo`, `Role` | The schema's input objects and enums (`RoleAdmin`; `Role_admin` and `Role_ADMIN` where both exist). |
 
 A required value is a value and an optional one a pointer. A nullable field of an input object is a `commands.Opt[T]`, since JSON can say `null` there, which clears a field, and a pointer cannot tell that from a field left out: `commands.Some(v)`, `commands.Null[T]()`, `v.Get()`. An ID is a `commands.ID`, a time a `commands.Time`, a decimal a `json.Number` with every digit kept, an `ArgString` scalar its own type, one without a kind a `json.RawMessage`, and a secret a `commands.Secret`, which prints `[redacted]`.
 
-There is no `any` in the generated code: an argument or a field the schema renamed stops compiling where your Go uses it.
+There is no `any`: a renamed argument or field stops compiling where your Go uses it.
 
 ## What fails the generation
 
-Two settings that disagree are refused. The message names the command, the argument and both settings.
+The message names the command and both settings.
 
 | What | For example |
 |---|---|
@@ -302,18 +302,20 @@ Two settings that disagree are refused. The message names the command, the argum
 | A field further down | `Default`, `Fill`, `FillWhenGiven` or `Set` on a field [more than one object deep](fills.md#what-a-filled-argument-accepts) |
 | A secret in the code | `Set` or `Default` with a value for a secret field |
 | Two shapes for one flag | two of `File`, `Bool`, `Invert`; `Secret` with `Positional`, `Default`, `File` or `Choices` |
-| A setting with nothing to do | `Choices`, `File` or `Bool` beside a fill without a flag; one argument for two parts of a page |
+| A setting with nothing to do | `Choices`, `File` or `Bool` beside a fill without a flag |
 | A question that misleads | `{nme}`, a secret, a word the paging writes; no `--yes` where a command asks (`Config.Flags`, `NoFlags`) |
 | One name for two | two commands, two flags or two aliases; a function of `Code` in two roles or with two types |
 | A name the schema does not have | an argument, a secret field, a column, a part of the paging, a field of a template |
 | A secret's namesake in neither list | `Fields: "Variable.value"`, and a `Note.value` |
-| A value of the wrong type | `Default: "ten"` on an `Int`; an age (`7d`) in `Default` or `Set` |
+| A value that does not fit | `Default: "ten"` on an `Int`; an age (`7d`); `Choices` without the schema's default |
 | A required argument nobody can give | dropped by `FilterArgs`, or left without flag, word, fill and default |
-| A filled field of an optional object that has other required fields | use `m.FillWhenGiven` |
+| An optional object the app or a page makes | another field is [required or has a default](fills.md#what-a-filled-argument-accepts) |
+| Two hooks | one setting, two values |
+| A flag or word that would mean another argument than in the last `describe.json` | the message has the lines that settle it |
 
 A clash that the schema alone makes does not fail: an API argument called `output` keeps `--output`, the library's flag is `--cli-output` on that command, and the summary says so.
 
-`Mount` checks what only the app knows: a missing function in `Code`, and a flag of a command that is also a flag of your root.
+`Mount` checks the rest: a missing function in `Code`, and a command's flag that your root has too.
 
 ## Related
 

@@ -58,7 +58,7 @@ type Level string
 
 // The values of Level.
 const (
-	LevelLow  Level = "low"
+	Level_low Level = "low"
 	Level_LOW Level = "LOW"
 )
 

@@ -57,7 +57,6 @@ Available Commands:
 
 ## vault env delete
 Delete an environment and all it holds.
-  --force  mean it: --yes alone does not answer here
   -y, --yes  answer yes to confirmations
   + --dry-run --jq --json --output
 

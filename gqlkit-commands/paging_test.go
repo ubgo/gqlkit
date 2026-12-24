@@ -216,14 +216,15 @@ func TestPagesStop(t *testing.T) {
 		"a total too high":     {"job list --all", calls(data("jobs", `{"rows":[{"id":"1"}],"page":{"total":9}}`), data("jobs", `{"rows":[],"page":{"total":9}}`)), "paging_cut", "1", 11},
 		"a total that shrinks": {"job list --all", calls(data("jobs", `{"rows":[{"id":"1"}],"page":{"total":3}}`), data("jobs", `{"rows":[{"id":"2"}],"page":{"total":2}}`)), "paging_cut", "1 2", 11},
 		"the last page again":  {"job list --all", calls(jobs(3, "1", "2"), jobs(3, "3", "4"), jobs(3, "3", "4")), "paging_loop", "1 2 3 4", 11},
-		"equal, not past it":   {"job list --all", calls(jobs(3, "1"), jobs(3, "1"), jobs(3, "1")), "", "1 1 1", 0},
+		"equal, not past it":   {"job list --all", calls(jobs(6, "1", "1"), jobs(6, "1", "1"), jobs(6, "1", "1")), "", "1 1 1 1 1 1", 0},
+		"the page before":      {"job list --all", calls(jobs(3, "1"), jobs(3, "1"), jobs(3, "1")), "paging_loop", "1", 11},
 		"past it, not equal":   {"job list --all", calls(jobs(3, "1", "2"), jobs(3, "3", "4"), jobs(3, "5"), jobs(3)), "", "1 2 3 4 5", 0},
 		"numbers, again":       {"report list --all", calls(reports(0, "1"), reports(0, "2"), reports(0, "2")), "paging_loop", "1 2", 11},
-		"numbers, equal":       {"report list --all", calls(reports(3, "1"), reports(3, "1"), reports(3, "1")), "", "1 1 1", 0},
+		"numbers, equal":       {"report list --all", calls(reports(3, "1", "1"), reports(3, "1", "1"), reports(3, "1", "1")), "", "1 1 1 1 1 1", 0},
 		"an empty page":        {"event list --all", calls(events(`[]`, `"a"`), events(`[{"id":"1"}]`, `null`)), "", "1", 0},
 		"a null list":          {"event list --all", calls(events(`null`, `null`)), "api_error", "", 1},
 		"a partial page":       {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), `{"data":{"events":{"items":[null],"next":"b"}},"errors":[{"message":"bad row","extensions":{"code":"ROW"}}]}`, events(`[{"id":"3"}]`, `null`)), "ROW", "1 null 3", 11},
-		"a failing page":       {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), `{"data":null,"errors":[{"message":"gone","extensions":{"code":"x.NOT_FOUND"}}]}`), "x.NOT_FOUND", "1", 5},
+		"a failing page":       {"event list --all", calls(events(`[{"id":"1"}]`, `"a"`), `{"data":null,"errors":[{"message":"gone","extensions":{"code":"x.NOT_FOUND"}}]}`), "x.NOT_FOUND", "1", 11},
 		"items are no list":    {"event list --all", calls(events(`{"id":"1"}`, `null`)), "api_error", "", 1},
 		"a cursor object":      {"event list --all", calls(events(`[]`, `{"a":1}`)), "api_error", "", 1},
 		"more than one run":    {"job list --all", shop{10001, 500}.answer, "paging_capped", "10000 items", 11},
@@ -261,7 +262,7 @@ func TestPagesAreTyped(t *testing.T) {
 		return page(good, `"c"`)
 	}}
 	code := s.run("event", "list", "--all", "--workspace", "w")
-	if code != 1 || s.stdout.String() != good+"\n" || !strings.Contains(s.failure().Message, "data.items[0].kind is null") {
+	if code != 11 || s.stdout.String() != good+"\n" || !strings.Contains(s.failure().Message, "data.items[0].kind is null") {
 		t.Errorf("exit %d, printed %q, %s", code, s.stdout.String(), s.stderr.String())
 	}
 }

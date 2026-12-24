@@ -23,6 +23,7 @@ type Number { rows: [Row!]! hasMore: Boolean! }
 type Pages { rows: [Row!]! totalPages: Int! }
 input WindowInput { limit: Int offset: Int }
 input StrictInput { limit: Int offset: Int sort: String! }
+input FilteredInput { limit: Int offset: Int state: String = "open" }
 input ListInput { size: Int page: Int }
 type Query {
   relay(first: Int, after: String): Relay!
@@ -30,6 +31,7 @@ type Query {
   offset(limit: Int, offset: Int): [Row!]!
   window(window: WindowInput): Window!
   strict(window: StrictInput): Window!
+  filtered(window: FilteredInput): Window!
   number(size: Int, page: Int): Number!
   pages(list: ListInput): Pages!
 }
@@ -108,6 +110,9 @@ func random(r *rand.Rand, s style) reading {
 		add(s.sizeFlag, strconv.Itoa(out.size))
 	}
 	page = min(page, srv.Cap)
+	if page == 1 && srv.Fault == "equal" {
+		srv.Fault = "" // equal pages of one row are the same page again
+	}
 	if r.IntN(3) == 0 && srv.Fault != "repeats" { // which has no page past its end
 		start := r.IntN(20)
 		from = start
@@ -202,6 +207,10 @@ func (g reading) check(s seen) string {
 	case s.Exit == 0 && faulty && slices.Contains(everyFault, srv.Fault):
 		return "exit 0 though the server gave an error"
 	case s.Exit == 0:
+	case faulty && srv.FaultAt > 1 && s.Exit != exitPaging:
+		return "a later page's failure that does not say that the list is a part"
+	case faulty && srv.FaultAt > 1 && srv.EmptyEvery == 0 && len(got) == 0 && len(g.want) > 0:
+		return "a later page's failure that loses the pages before it"
 	case !faulty && !g.capped:
 		return "a failure of a server that did nothing wrong"
 	case g.capped && !faulty && (s.Exit != exitPaging || !whole):

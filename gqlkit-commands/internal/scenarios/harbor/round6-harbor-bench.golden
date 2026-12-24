@@ -34,6 +34,7 @@
   |   vessel move (moveVessel)
   |   vessel update (updateVessel)
   | notes:
+  |   Vessel.oldName is deprecated, so the answer leaves it out (m.Select can name it): assign-captain, berth get, berth list, harbor-by-slug get, price-cap list, scrap-vessels, search list, vessel create, vessel get, vessel list, vessel move, vessel update, voyage get, voyage list
   |   command clash get: --user-id is argument userId, so argument userID is --arg-user-id
   |   command clash get: --user-id is argument userId, so argument user_id is --arg-user-id-2
   |   command describe-query: query describe would be "describe get", which is taken; rename it in a hook to choose
@@ -135,7 +136,7 @@
   | error: commandgen: GroupSummaries["zork"]: no command is in the group "zork" ⏎(no newline)
 
 ## probe ok: refused: NoFlags of no flag
-  | error: commandgen: command me get: NoFlags: "zork" is not one of output, json, jq, select, all, limit, yes, force, dry-run, show-secrets, no-headers ⏎(no newline)
+  | error: commandgen: command me get: NoFlags: "zork" is not one of output, json, jq, select, all, limit, yes, dry-run, show-secrets, no-headers ⏎(no newline)
 
 ## probe ok: refused: H3: choices of a whole number
   | error: commandgen: command func get: argument range: Choices are for texts and enum values, and it is Int! (int) ⏎(no newline)
@@ -147,7 +148,8 @@
   | error: commandgen: command weather get: argument at: Default "7d" is an age, which is another time in every run; give it from the app's Go with m.Fill ⏎(no newline)
 
 ## probe ok: refused: H4: a column the answer lacks
-  | error: commandgen: command vessel list: Output.Columns: ZORK reads .zork, which the selection does not ask for; a row has berth, bridgeCode, builtOn, captain, id, label, lengthM, meta, state, tags, tonnage, updatedAt ⏎(no newline)
+  | error: commandgen: command vessel list: Output.Columns: ID reads .id, which the selection does not ask for; a row has edges, pageInfo, totalCount
+  | command vessel list: Output.Columns: ZORK reads .zork, which the selection does not ask for; a row has edges, pageInfo, totalCount ⏎(no newline)
 
 ## probe ok: refused: a question nobody can answer
   | error: commandgen: command vessel delete: NoFlags drops --yes, which Confirm needs: without a terminal nobody could answer ⏎(no newline)

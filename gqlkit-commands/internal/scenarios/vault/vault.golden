@@ -213,19 +213,9 @@ $ vault env delete -p web -e prod
 + 
   exit 10
   stderr:
-  | {"code":"confirmation_required","message":"Delete prod of Web shop? There is no terminal to ask: pass --yes and --force for yes. (only lookups were sent)","exit":10}
+  | {"code":"confirmation_required","message":"Delete prod of Web shop? There is no terminal to ask: pass --yes for yes. (only lookups were sent)","exit":10}
   request 1 variables: {"slug":"web"}
 + --yes
-  exit 10
-  stderr:
-  | {"code":"confirmation_required","message":"Delete prod of Web shop? There is no terminal to ask: pass --yes and --force for yes. (only lookups were sent)","exit":10}
-  request 1 variables: {"slug":"web"}
-+ --force
-  exit 10
-  stderr:
-  | {"code":"confirmation_required","message":"Delete prod of Web shop? There is no terminal to ask: pass --yes and --force for yes. (only lookups were sent)","exit":10}
-  request 1 variables: {"slug":"web"}
-+ --yes --force
   exit 0
   | true
   request 1 variables: {"slug":"web"}
@@ -677,6 +667,113 @@ $ vault var list -p web --dry-run
 exit: 0
 stdout:
   | {"lookups":[{"document":"query($slug: String!) { projectBySlug(slug: $slug) { id name environments { id name } } }","variables":{"slug":"web"}}],"operation":"variables","kind":"query","document":"query($projectId: ID!, $environmentId: ID!, $prefix: String) { variables(projectId: $projectId, environmentId: $environmentId, prefix: $prefix) { key value secret } }","variables":{"environmentId":"$lookup:environmentId","projectId":"$lookup:projectId"}}
+
+## P11: a flag is no value
+$ vault 
++ var list -p --dry-run
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--project has no value: --dry-run after it is a flag; if it is the value, write --project=--dry-run","exit":2}
++ var get --key -o -p web
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--key has no value: -o after it is a flag; if it is the value, write --key=-o","exit":2}
++ history -p web --since --first 5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--since has no value: --first after it is a flag; if it is the value, write --since=--first","exit":2}
++ -p --jq . var list
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown command for vault; run `vault --help` to list them","exit":2}
+
+## P11: unless it is written with =
+$ vault var get -p web
++ --key=--dry-run
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"var get found nothing","exit":5}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","key":"--dry-run","projectId":"p_web"}
++ -- --dry-run
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"var get found nothing","exit":5}
+  request 1 variables: {"slug":"web"}
+  request 2 variables: {"environmentId":"e1","key":"--dry-run","projectId":"p_web"}
+
+## P14: a lookup's status, with data and without
+$ vault var unset -p web A --yes
++ (server mode raw 401 {"data":{"projectBySlug":null}})
+  exit 3
+  stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401 (only lookups were sent)","exit":3}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 401 {"data":{"projectBySlug":{"id":"p_web","name":"Web shop","environments":[{"id":"e1","name":"dev"}]}}})
+  exit 3
+  stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401 (the lookup Scope failed) (only lookups were sent)","exit":3}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 403 {"data":{"projectBySlug":null}})
+  exit 4
+  stderr:
+  | {"code":"forbidden","message":"the server answered HTTP 403 (only lookups were sent)","exit":4}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 403 {"data":{"projectBySlug":{"id":"p_web","name":"Web shop","environments":[{"id":"e1","name":"dev"}]}}})
+  exit 4
+  stderr:
+  | {"code":"forbidden","message":"the server answered HTTP 403 (the lookup Scope failed) (only lookups were sent)","exit":4}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 404 {"data":{"projectBySlug":null}})
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"the server answered HTTP 404 (only lookups were sent)","exit":5}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 404 {"data":{"projectBySlug":{"id":"p_web","name":"Web shop","environments":[{"id":"e1","name":"dev"}]}}})
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"the server answered HTTP 404 (the lookup Scope failed) (only lookups were sent)","exit":5}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 409 {"data":{"projectBySlug":null}})
+  exit 6
+  stderr:
+  | {"code":"conflict","message":"the server answered HTTP 409 (only lookups were sent)","exit":6}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 409 {"data":{"projectBySlug":{"id":"p_web","name":"Web shop","environments":[{"id":"e1","name":"dev"}]}}})
+  exit 6
+  stderr:
+  | {"code":"conflict","message":"the server answered HTTP 409 (the lookup Scope failed) (only lookups were sent)","exit":6}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 429 {"data":{"projectBySlug":null}})
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429 (only lookups were sent)","exit":7}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 429 {"data":{"projectBySlug":{"id":"p_web","name":"Web shop","environments":[{"id":"e1","name":"dev"}]}}})
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429 (the lookup Scope failed) (only lookups were sent)","exit":7}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 500 {"data":{"projectBySlug":null}})
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500 (only lookups were sent)","exit":8}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 500 {"data":{"projectBySlug":{"id":"p_web","name":"Web shop","environments":[{"id":"e1","name":"dev"}]}}})
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500 (the lookup Scope failed) (only lookups were sent)","exit":8}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 503 {"data":{"projectBySlug":null}})
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503 (only lookups were sent)","exit":8}
+  request 1 variables: {"slug":"web"}
++ (server mode raw 503 {"data":{"projectBySlug":{"id":"p_web","name":"Web shop","environments":[{"id":"e1","name":"dev"}]}}})
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 503 (the lookup Scope failed) (only lookups were sent)","exit":8}
+  request 1 variables: {"slug":"web"}
 
 ## not allowed
 $ vault var list -p web

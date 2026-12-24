@@ -239,7 +239,6 @@ const (
 	FlagAll         = "all"
 	FlagLimit       = "limit"
 	FlagYes         = "yes"
-	FlagForce       = "force"
 	FlagDryRun      = "dry-run"
 	FlagShowSecrets = "show-secrets"
 	FlagNoHeaders   = "no-headers"
@@ -248,7 +247,7 @@ const (
 
 // GlobalFlagValues lists every translation flag (help excluded), the names
 // a generated argument's flag may not take.
-var GlobalFlagValues = []string{FlagOutput, FlagJSON, FlagJQ, FlagSelect, FlagAll, FlagLimit, FlagYes, FlagForce, FlagDryRun, FlagShowSecrets, FlagNoHeaders}
+var GlobalFlagValues = []string{FlagOutput, FlagJSON, FlagJQ, FlagSelect, FlagAll, FlagLimit, FlagYes, FlagDryRun, FlagShowSecrets, FlagNoHeaders}
 
 // LlmsFile is the llms.txt page commandgen writes beside the code
 // (Agents.LlmsTxt; "" turns it off).

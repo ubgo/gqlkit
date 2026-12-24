@@ -122,6 +122,9 @@ func (r *Run) LookupEnv(name string) (string, bool) {
 type Probe struct {
 	Note string
 	Opts []commandgen.Option
+	// Alone leaves the app's own options out: a hook that gives a setting of
+	// theirs another value fails for that.
+	Alone bool
 	// Change changes the config of this run.
 	Change func(c *commandgen.Config)
 	// Report formats the outcome; nil prints the error or "built".

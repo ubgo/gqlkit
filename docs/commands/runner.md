@@ -154,7 +154,7 @@ func aroundDelete(c *commands.Ctx, args cmdlist.WidgetDeleteArgs, next func() er
 ```
 <!-- /ds:block hash=f07350 -->
 
-Leave `next` out and nothing is sent. Call it twice and the second call is an error, so a change is never sent twice. A wrapper does not see the answer, and a paged command takes none: write a command of your own for that.
+Leave `next` out and nothing is sent. Call it twice and the second call sends nothing: it gives the error of the first, or one of its own. A wrapper does not see the answer, and a paged command takes none: write a command of your own for that.
 
 `--select` and `--show-secrets` change the request of `next`, not one the wrapper sends itself with `commands.Do`. Say so in the hook with `OwnRequest: true`, and the command has neither flag. Without it, `Do` before `next` is exit 2 while one of them is typed. A `commands.Lookup` is not concerned.
 
@@ -280,7 +280,7 @@ func (a *app) rotateKey(c *commands.Ctx, in cmdlist.WidgetRotateKeyInput) error 
 ```
 <!-- /ds:block hash=741a30 -->
 
-`c.Confirm` is answered by `--yes`; without that and without a terminal it is exit 10. Declare the command with `Asks: true`, which gives it the flag, or `Risky: true`, which asks for `--force` too. `c.ReadSecret(prompt, fromStdin)` reads from stdin, or asks on a terminal without showing what is typed.
+`c.Confirm` is answered by `--yes`; without that and without a terminal it is exit 10. Declare the command with `Asks: true`, which gives it the flag. `c.ReadSecret(prompt, fromStdin)` reads from stdin, or asks on a terminal without showing what is typed.
 
 After a question without a yes no change is sent, whatever it was about, until a later one gets its yes. A secret that could not be read cannot be sent.
 

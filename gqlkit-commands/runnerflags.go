@@ -58,7 +58,7 @@ func (f *ownFlag) on() bool { return f.text == "true" }
 
 // runnerFlags are the runner's flags of one command.
 type runnerFlags struct {
-	output, format, json, jq, sel, showSecrets, noHeaders, dryRun, yes, force ownFlag
+	output, format, json, jq, sel, showSecrets, noHeaders, dryRun, yes ownFlag
 
 	out *Output
 	// names are the flags App.Rename changed.
@@ -117,7 +117,6 @@ var ownDocs = map[string]string{
 	FlagNoHeaders:   "tables without a header row",
 	FlagDryRun:      "print the request and send nothing",
 	FlagYes:         "answer yes to confirmations",
-	FlagForce:       "mean it: --yes alone does not answer here",
 }
 
 // add registers a runner flag on cmd.
@@ -153,13 +152,6 @@ func addOwn(cmd *cobra.Command, f *ownFlag, name, short, doc string) {
 // Asks gives cmd the flag --yes, which answers Ctx.Confirm.
 func (a *App) Asks(cmd *cobra.Command) { a.add(cmd, &a.flagsOf(cmd).yes, FlagYes, "") }
 
-// Risky is Asks for a command that --yes alone does not answer: it has --force
-// too, and needs both.
-func (a *App) Risky(cmd *cobra.Command) {
-	a.Asks(cmd)
-	a.add(cmd, &a.flagsOf(cmd).force, FlagForce, "")
-}
-
 // DryRun gives a command written in Go the flag --dry-run. Output gives it to
 // a generated one.
 func (a *App) DryRun(cmd *cobra.Command) { a.add(cmd, &a.flagsOf(cmd).dryRun, FlagDryRun, "") }
@@ -187,7 +179,7 @@ func (a *App) everywhere() {
 
 // check refuses what the runner's flags cannot mean, before anything is sent.
 func (f *runnerFlags) check(a *App) error {
-	for _, x := range []*ownFlag{&f.output, &f.format, &f.json, &f.jq, &f.sel, &f.showSecrets, &f.noHeaders, &f.dryRun, &f.yes, &f.force} {
+	for _, x := range []*ownFlag{&f.output, &f.format, &f.json, &f.jq, &f.sel, &f.showSecrets, &f.noHeaders, &f.dryRun, &f.yes} {
 		if x.wrong != "" {
 			return usage("--%s %s", x.name, x.wrong)
 		}

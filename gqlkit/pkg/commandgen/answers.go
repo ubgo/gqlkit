@@ -79,25 +79,30 @@ func (a *answer) shape(t *ast.Type, set ast.SelectionSet, name, path string, sec
 	if isRow {
 		a.row = out.name
 	}
-	names := nameSet{}
-	for _, f := range merged(set) {
+	fields := merged(set)
+	var spelled []string
+	for _, f := range fields {
+		spelled = append(spelled, f.alias)
+	}
+	names := ownNames(spelled, goName)
+	for _, f := range fields {
 		inner := strings.TrimPrefix(path+"."+f.alias, ".")
 		a.within = out.name
-		x := a.field(f, out.name, inner)
-		x.name = names.pick(goName(f.alias), "")
+		x := a.field(f, out.name+names[f.alias], inner)
+		x.name = names[f.alias]
 		out.fields = append(out.fields, x)
 	}
 	return out.name
 }
 
 // field is one field of an answer. One only some members of a union have may
-// be missing.
-func (a *answer) field(f answerKey, parent, path string) goField {
+// be missing. An object's struct has the name typeName.
+func (a *answer) field(f answerKey, typeName, path string) goField {
 	if f.name == typenameField {
 		return goField{goType: "string", json: f.alias}
 	}
 	secret := slices.ContainsFunc(f.of, func(d *ast.Definition) bool { _, is := a.g.secretBy(d, f.name); return is })
-	t := wrap(f.typ, a.shape(f.typ, f.set, parent+goName(f.alias), path, secret), inAnswer)
+	t := wrap(f.typ, a.shape(f.typ, f.set, typeName, path, secret), inAnswer)
 	if f.some {
 		return goField{goType: optional(strings.TrimPrefix(t, "*")), json: f.alias, omit: true}
 	}

@@ -14,7 +14,7 @@ type Kind string
 // The values of Kind.
 const (
 	KindBig    Kind = "BIG"
-	KindSmall  Kind = "small"
+	Kind_small Kind = "small"
 	Kind_Small Kind = "Small"
 )
 

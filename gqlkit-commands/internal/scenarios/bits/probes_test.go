@@ -19,7 +19,7 @@ func bitsProbes() []h.Probe {
 			a.Bool = &commandspec.BoolMap{Flag: "rep", True: "Merge", False: "wipe"}
 		}),
 		{Note: "J8: a failure mapped to 0", Fails: "0", Opts: []commandgen.Option{commandgen.Hook(func(m *commandgen.Model) error { m.Errors.Exact = map[string]int{"a": 0}; return nil })}},
-		hooks.Probe("J66: a placeholder that may be two things", "both a word of Confirm.With and the argument id", func(m *commandgen.Model) error {
+		hooks.Alone("J66: a placeholder that may be two things", "both a word of Confirm.With and the argument id", func(m *commandgen.Model) error {
 			m.Field("deleteUser").Confirm = &commandspec.Confirm{Message: "Delete {id}?", With: map[string]string{"id": "Note"}}
 			return nil
 		}),

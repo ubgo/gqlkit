@@ -9,8 +9,10 @@ import (
 
 func asksProbes() []h.Probe {
 	message := func(note, fails, text string) h.Probe {
-		return hooks.Probe(note, fails, func(m *commandgen.Model) error {
-			m.Field("keep").Confirm = &commandspec.Confirm{Message: text}
+		return hooks.Alone(note, fails, func(m *commandgen.Model) error {
+			keep := m.Field("keep")
+			keep.Arg("phrase").Secret, keep.Arg("in.pin").Secret = true, true
+			keep.Confirm = &commandspec.Confirm{Message: text}
 			return nil
 		})
 	}

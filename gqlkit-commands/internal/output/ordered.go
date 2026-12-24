@@ -128,26 +128,26 @@ func decode(dec *json.Decoder, once bool) (any, error) {
 }
 
 // Plain is v with plain maps, as jq takes it. Numbers keep their digits.
-func Plain(v any) any { return plain(v, func(n json.Number) any { return n }) }
+func Plain(v any) any { return plain(v, func(x any) any { return x }) }
 
-func plain(v any, number func(json.Number) any) any {
+func plain(v any, leaf func(any) any) any {
 	switch t := v.(type) {
 	case *Object:
-		return plain(t.Values, number)
+		return plain(t.Values, leaf)
 	case map[string]any:
 		m := make(map[string]any, len(t))
 		for k, x := range t {
-			m[k] = plain(x, number)
+			m[k] = plain(x, leaf)
 		}
 		return m
 	case []any:
 		list := make([]any, len(t))
 		for i, x := range t {
-			list[i] = plain(x, number)
+			list[i] = plain(x, leaf)
 		}
 		return list
-	case json.Number:
-		return number(t)
+	case json.Number, nil:
+		return leaf(t)
 	}
 	return v
 }

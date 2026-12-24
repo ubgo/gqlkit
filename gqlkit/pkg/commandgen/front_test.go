@@ -94,15 +94,19 @@ func pagedFeed(limit, offset string) func(*Model) error {
 }
 
 // A page written into an object is fine where the schema gives the object no
-// default.
+// default, and no other field of it one that nobody decided.
 func TestPagingInAnObject(t *testing.T) {
 	t.Parallel()
 	cfg := scalars()
 	cfg.InputObjects.Flatten = commandspec.Ptr(2)
-	for _, limit := range []string{"open.size", "none.size", "deep.open.size"} {
-		if _, err := front(t, frontSDL, cfg, Hook(pagedFeed(limit, "open.at"))); err != nil {
+	size := func(m *Model) error { m.Field("feed").Arg("open.size").Default = 5; return nil }
+	for limit, hook := range map[string]func(*Model) error{"open.size": pagedFeed("open.size", "open.at"), "none.size": both(pagedFeed("none.size", "open.at"), size)} {
+		if _, err := front(t, frontSDL, cfg, Hook(hook)); err != nil {
 			t.Errorf("%s: %v", limit, err)
 		}
+	}
+	if _, err := front(t, frontSDL, cfg, Hook(both(pagedFeed("deep.open.size", "open.at"), size))); err == nil || !strings.Contains(err.Error(), "Paging.Limit makes the object deep") {
+		t.Errorf("deep.open.size: %v", err)
 	}
 }
 

@@ -208,7 +208,31 @@ func (g *generator) readSettings(c *commandspec.Command, a *commandspec.Arg) []e
 			a.Default, g.sent[a] = x, x
 		}
 	}
+	if err := g.choicesLeaveDefault(c, a); err != nil && len(errs) == 0 {
+		errs = append(errs, err)
+	}
 	return errs
+}
+
+// choicesLeaveDefault refuses choices without a default the schema has: it would
+// hold where nobody gives the argument.
+func (g *generator) choicesLeaveDefault(c *commandspec.Command, a *commandspec.Arg) error {
+	if len(a.Choices) == 0 || g.givenBy(a) != "" {
+		return nil
+	}
+	defaults := []any{g.defaults[a]}
+	for level := range strings.Split(a.Field, ".") {
+		if a.Field != "" {
+			v, _ := g.defaultWithout(c, a, level)
+			defaults = append(defaults, v)
+		}
+	}
+	for _, v := range defaults {
+		if v != nil && checkChoices(a, v) != nil {
+			return fmt.Errorf("argument %s: Choices leaves out %s, the schema's default, which holds where nobody gives one; set Default to one of the choices, or put it in them", a.Name, docValue(v))
+		}
+	}
+	return nil
 }
 
 // checkLeftOut refuses a hook that took an argument away which the request

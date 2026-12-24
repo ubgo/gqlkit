@@ -30,6 +30,8 @@ type generator struct {
 	// became one, since a person may give another; spread are secret by another
 	// command, and there the fields of an object that every run sends.
 	chosen, fixed, spread, there map[*commandspec.Arg]bool
+	// choseFlag are the arguments whose flag's name is a hook's.
+	choseFlag map[*commandspec.Arg]bool
 	// required is each argument's Required as the schema has it.
 	required map[*commandspec.Arg]bool
 	// sent are the values a hook's Default, or paging, makes the code send
@@ -44,11 +46,19 @@ type generator struct {
 	nouns   map[string]bool
 	// documents are the app's own (Model.Document).
 	documents []*document
-	// secretTypes are the secret fields of input types, "Step.password".
+	// secretTypes are the secret fields of input types, "Step.password", and
+	// the secret arguments of root fields, "mutation login.pin".
 	secretTypes map[string]bool
+	// copied are the settings Model.Copy starts with, and names the
+	// ones Model.Rename gave.
+	copied map[any]settings
+	names  map[*commandspec.Command]string
 	// settled is the plan of the package, once everything is checked.
 	settled *plan
 	notes   []note
+	// leftOut are the commands whose answer lacks a deprecated field, by the
+	// field, "User.email".
+	leftOut map[string][]string
 }
 
 // note is a line of the summary about a command, whose name may still change.
@@ -63,8 +73,9 @@ func newGenerator(schema *ast.Schema, cfg Config, o *options) *generator {
 		ops: map[*commandspec.Command]*Operation{}, generated: map[*commandspec.Command]string{},
 		selects: map[*commandspec.Command]string{}, written: map[*commandspec.Command]string{},
 		flags: map[*commandspec.Arg]string{}, defaults: map[*commandspec.Arg]any{}, chosen: map[*commandspec.Arg]bool{}, fixed: map[*commandspec.Arg]bool{}, spread: map[*commandspec.Arg]bool{}, there: map[*commandspec.Arg]bool{}, required: map[*commandspec.Arg]bool{}, sent: map[*commandspec.Arg]any{},
-		pageStart: map[*commandspec.Arg]any{},
-		renamed:   map[*commandspec.Command]map[string]string{},
+		pageStart: map[*commandspec.Arg]any{}, copied: map[any]settings{}, names: map[*commandspec.Command]string{},
+		leftOut: map[string][]string{}, choseFlag: map[*commandspec.Arg]bool{},
+		renamed: map[*commandspec.Command]map[string]string{},
 	}
 }
 
@@ -78,9 +89,13 @@ func (g *generator) build(pkg string) (*Model, error) {
 		return nil, err
 	}
 	m := &Model{List: g.list, Package: pkg, Schema: g.schema, g: g}
-	for _, h := range g.opts.hooks {
+	said := g.newAgreement(m)
+	for i, h := range g.opts.hooks {
 		if err := callHook(h, m); err != nil {
 			return nil, fmt.Errorf("hook: %w", err)
+		}
+		if err := said.after(m, i); err != nil {
+			return nil, err
 		}
 	}
 	if err := g.finish(); err != nil {
@@ -177,10 +192,15 @@ func (g *generator) settleCommand(c *commandspec.Command) error {
 		if c.Paging != nil {
 			errs = append(errs, g.checkPaging(c))
 		}
-		errs = append(errs, g.checkArgs(c)...)
+		argFaults := g.checkArgs(c)
+		errs = append(errs, argFaults...)
 		g.startPaging(c)
 		errs = append(errs, g.checkPageNeeds(c))
+		if len(argFaults) == 0 {
+			errs = append(errs, g.checkSwitchedOn(c))
+		}
 		g.noteUnsent(c)
+		g.noteDeprecated(c)
 		for _, path := range g.unprinted(c) {
 			g.note(c, "the paging reads %s, which FilterFields drops: it is asked for and not printed", path)
 		}
@@ -201,9 +221,6 @@ func (g *generator) checkKind(c *commandspec.Command) error {
 		return fmt.Errorf("Custom.Mode %q is not one of %s", c.Custom.Mode, strings.Join(commandspec.ModeValues, ", "))
 	}
 	x := c.Custom
-	if x.Risky && x.Mode == commandspec.ModeWrap {
-		return errors.New("Custom.Risky is for a command written in Go (ModeAdd); a wrapped one says it with Confirm.Risky")
-	}
 	if x.Mode == commandspec.ModeWrap {
 		var with string
 		switch {

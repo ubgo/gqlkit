@@ -132,7 +132,11 @@ func (p *player) probe(x Probe, tmp string) {
 	if x.Change != nil {
 		x.Change(&cfg)
 	}
-	res, err := commandgen.Build(cfg, append(slices.Clone(p.sc.List.Opts), x.Opts...)...)
+	opts := x.Opts
+	if !x.Alone {
+		opts = append(slices.Clone(p.sc.List.Opts), x.Opts...)
+	}
+	res, err := commandgen.Build(cfg, opts...)
 	if x.Builds && err != nil {
 		p.t.Errorf("probe %s: %v", x.Note, err)
 	}

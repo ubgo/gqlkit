@@ -21,7 +21,6 @@ type trial struct {
 	values    map[string]json.RawMessage
 	secret    bool // the value typed is one, and a dry run hides it
 	asks      bool
-	risky     bool // --yes alone is no answer
 	// question gives the texts that may be asked for what is sent.
 	question func(tree) []string
 }
@@ -109,9 +108,6 @@ func (tr trial) jobs(report *report) (out []job) {
 		var yes []string
 		if tr.asks {
 			yes = []string{"--yes"}
-			if tr.risky {
-				yes = append(yes, "--force")
-			}
 		}
 		r := tr.run(yes...)
 		add(r, func(s seen) {
@@ -132,11 +128,7 @@ func (tr trial) jobs(report *report) (out []job) {
 	dry := tr.run("--dry-run")
 	asked := ""
 	if tr.asks && !tr.looksUp() {
-		var half []string
-		if tr.risky { // no more than nothing at all
-			half = []string{"--yes"}
-		}
-		r := tr.run(half...)
+		r := tr.run()
 		add(r, func(s seen) {
 			if s.Exit == exitUsage && mayRefuse {
 				return

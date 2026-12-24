@@ -66,5 +66,28 @@ func (n nameSet) pick(base, suffix string) string {
 	return name
 }
 
+// ownNames gives each of the names its Go name, and to those whose Go names are
+// one each a name of its own spelling, UserID_userId and UserID_userID: were the
+// plain one given to the first, a new name before it would take it away, and the
+// app would read another field without a word.
+func ownNames(names []string, goName func(string) string) map[string]string {
+	owners := map[string]int{}
+	for _, n := range names {
+		owners[goName(n)]++
+	}
+	out := map[string]string{}
+	for _, n := range names {
+		out[n] = goName(n)
+		if owners[out[n]] > 1 {
+			out[n] += "_" + commandSpelling.Replace(n)
+		}
+	}
+	return out
+}
+
+// commandSpelling keeps a command's words apart in a Go name: "a b", "a-b" and
+// "a_b" are three. GraphQL's names have none but the last.
+var commandSpelling = strings.NewReplacer(" ", "_", "-", "")
+
 // isCodeName is whether a name can be a field of the generated Code struct.
 func isCodeName(name string) bool { return token.IsIdentifier(name) && token.IsExported(name) }

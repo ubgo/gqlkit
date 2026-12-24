@@ -19,7 +19,6 @@ var runnerDocs = map[string]string{
 	commandspec.FlagAll:         "follow every page",
 	commandspec.FlagLimit:       "the first N items, following the pages",
 	commandspec.FlagYes:         "answer yes to confirmations",
-	commandspec.FlagForce:       "beside --yes, where a command says that it is risky",
 	commandspec.FlagDryRun:      "print the request and send nothing",
 	commandspec.FlagShowSecrets: "print secret fields unmasked",
 	commandspec.FlagNoHeaders:   "tables without a header row",
@@ -33,7 +32,7 @@ func (p *plan) describe() *about {
 	}
 	for _, key := range commandspec.GlobalFlagValues {
 		name, short, on := commandspec.FlagFor(g.cfg.Flags, key)
-		if !on || key == commandspec.FlagShowSecrets && len(l.Secrets.Fields) == 0 || key == commandspec.FlagForce && !slices.ContainsFunc(l.Commands, risky) {
+		if !on || key == commandspec.FlagShowSecrets && len(l.Secrets.Fields) == 0 {
 			continue
 		}
 		doc := runnerDocs[key]
@@ -127,7 +126,7 @@ func (p *plan) aboutCommand(c *commandspec.Command) aboutCommand {
 		d.RunnerFlags = append(d.RunnerFlags, g.runnerName(c, f.key))
 	}
 	if q := c.Confirm; q != nil {
-		d.Confirm = &aboutConfirm{q.Message, "always", q.Risky}
+		d.Confirm = &aboutConfirm{q.Message, "always"}
 		if q.If != "" {
 			d.Confirm.Asks = "sometimes"
 		}

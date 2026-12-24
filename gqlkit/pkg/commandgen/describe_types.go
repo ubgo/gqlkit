@@ -100,7 +100,6 @@ type aboutFlag struct {
 type aboutConfirm struct {
 	Message string `json:"message"`
 	Asks    string `json:"asks"`
-	Risky   bool   `json:"risky,omitempty"`
 }
 
 type aboutOutput struct {

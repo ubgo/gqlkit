@@ -20,7 +20,6 @@ const (
 	FlagAll         = commandspec.FlagAll
 	FlagLimit       = commandspec.FlagLimit
 	FlagYes         = commandspec.FlagYes
-	FlagForce       = commandspec.FlagForce
 	FlagDryRun      = commandspec.FlagDryRun
 	FlagShowSecrets = commandspec.FlagShowSecrets
 	FlagNoHeaders   = commandspec.FlagNoHeaders

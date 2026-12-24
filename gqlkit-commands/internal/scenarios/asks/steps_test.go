@@ -10,7 +10,7 @@ func asksUnsure() []h.Step {
 	const (
 		found = `{"data":{"by":{"id":"o1"},"me":{"id":"id1"}}}`
 		done  = `{"data":{"rm":true}}`
-		sent  = `{"i":{"org":"id1"},"id":"o1"}`
+		sent  = `{"i":{"force":false,"n":5,"org":"id1"},"id":"o1"}`
 	)
 	return []h.Step{
 		h.Ln("K14: a condition beside a stand-in", "rm --slug s").Answer(found, found, done).Each(

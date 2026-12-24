@@ -263,6 +263,13 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | Second blind round, P15: a second `Execute` of one App ran on the `--yes` and the filter of the first. | The second call is refused. | `TestRegressionSecondExecute` |
 | Second blind round, P20: `Request.Sensitive` was false for a command that masks its secrets, so the log the guide shows wrote them. | It is set by the secret fields the document asks for. | `TestRegressionSensitive` |
 | Second blind round, the matrix: it met no list that breaks after its first page, no word that looks like a flag where a value belongs and no empty secret, so the faults of P2, P4, P5, P11 and P13 passed it. | The matrix has each of them, in every style or kind. | `internal/matrix` `TestBrokenLists`, `TestFlagLikeValues`, `TestEmptySecrets` |
+| Second blind round, P18 and P19: a variable of `m.Document` that fills a secret argument was a plain `string`, which a log prints, and an argument marked secret in one command took its value on the command line, or in `m.Set`, in an `m.Copy` of it. An input field was secret everywhere already. | `gqlkit/pkg/commandgen` `TestADocumentsVariableIsSecret`, `TestACopyKeepsASecret` |
+| Second blind round, P21: two hooks that gave one setting different values (`m.Set`, `m.Rename`, a flag, a question, a column list) passed, and the last one won, against what `Hook` promises. | `gqlkit/pkg/commandgen` `TestTwoHooksAgree`, over settings of every shape |
+| Second blind round, P3: an object that a page, a `Fill`, `Set` or hook `Default` made brought the defaults of its other fields: `--all` filtered a list by `state: RUNNING`, and one plain request did not. | `gqlkit/pkg/commandgen` `TestDefaultsBesideWhatTheAppMakes`, `TestAWholeObjectNamesItsDefaults`; the matrix, `TestArguments` (place `ind`), `TestSiblings` (`bothd`), `TestAPageSwitchesOn` |
+| Second blind round, P12: `Choices` without the schema's default passed, and the default held where nobody gave the argument. | `gqlkit/pkg/commandgen` `TestChoicesAndTheSchemasDefault`; the matrix, `TestArguments` (Choices) |
+| Second blind round, P8: of two names that are one in Go (`HIGH` and `high`, `userId` and `userID`) the first in the schema had the plain name and the next a number, so a new one before the old took its place and the app's Go read the other, without a word. | `gqlkit/pkg/commandgen` `TestNamesThatAreOneInGo`, `TestCommandsAndTypesThatAreOneInGo`; apps `harbor`, `bits`, `repro` |
+| Second blind round, P9: a new argument of the API took the short flag of a field that had it (`--days` of `input.days`), and the same command line sent the value elsewhere, exit 0. | `gqlkit/pkg/commandgen` `TestAFlagKeepsItsMeaning`, `TestNoAdditionTakesAFlagInSilence` |
+| Second blind round, P17: a field the API marked `@deprecated` left every answer at the next generation, and nothing said so. | `gqlkit/pkg/commandgen` `TestDeprecatedFieldsAreTold`, `TestDeprecatedFieldsNobodyMisses` |
 
 ## Bugs replayed by a scenario app
 
@@ -618,6 +625,14 @@ Most of these bugs were in a text, in help or in the look of the output. The fil
 | A `--jq` with a misspelt field on a change: the change ran and printed `null`. | `gqlkit/pkg/commandgen` `TestJQIsTriedBeforeAChange` (`jqMisspelt`; `jqMissed` are the wrong programs that are still sent) |
 | `api graphql --var-stdin` read a program that never ends up to 4 MiB before it refused the wrong JSON of an input object. | `TestAWrongStartOfJSONIsRefusedAtOnce` |
 | A server that gives its last page again past the end, by its own count, had its items printed again up to `MaxItems`. | `TestPagesStop` (the last page again; equal pages that are honest); `internal/matrix` `TestPaging`, servers `repeats` and `equal` |
+| Second blind test of the rewrite, P4: a server that ignores the position asked for gave its first page up to the total, printed again and again, with exit 0. | `TestRegressionThePageBefore` (every style); `TestPagesStop`; `orchard` and `pager` steps |
+| Second blind test of the rewrite, P5: a later page that failed lost what a table, YAML or `--jq` had collected, and its exit code did not say that the list was a part. | `TestRegressionALaterPageFails`; `internal/matrix` `TestPaging`; `depot`, `sprout` and `probe` steps |
+| Second blind test of the rewrite, P7: a wrapper that called `next` again after a failure got an error about the second call. | `TestRegressionNextAfterAFailure` |
+| Second blind test of the rewrite, P10: an age on a day was counted in UTC. | `TestRegressionTheDayOfTheClock` (New York, Berlin, a day of 23 and of 25 hours) |
+| Second blind test of the rewrite, P11: `--name $NAME --dry-run` with `NAME` unset named a thing `--dry-run` and ran for real. | `TestRegressionAFlagAsAValue`; `vault` steps P11 |
+| Second blind test of the rewrite, P13: a null `pageInfo`, `hasNextPage` or parent of a cursor, and a total that became null, ended a list with exit 0. | `TestRegressionANullEndMark` (every style); `probe` steps F60 |
+| Second blind test of the rewrite, P14: a lookup that failed with a status and data had exit 1. | `TestRegressionTheStatusOfALookup`; `vault` steps P14 |
+| Second blind test of the rewrite, P16: a null in a template printed `<no value>`. | `internal/output` `TestRegressionNullInATemplate` |
 
 ## Promises that are broken
 

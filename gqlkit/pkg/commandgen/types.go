@@ -2,6 +2,7 @@ package commandgen
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
@@ -33,13 +34,6 @@ type goField struct {
 	// text says that it is a text whatever the schema's scalar is: nobody gave
 	// the scalar a kind, and a flag takes it as text.
 	text bool
-}
-
-// enumType is an enum of types_gen.go, with the constant of each value.
-type enumType struct {
-	name, doc string
-	graphql   string
-	values    [][2]string // constant, value
 }
 
 const typesFile = "types_gen.go"
@@ -176,15 +170,20 @@ func (p *plan) planTypes() error {
 	p.vars, p.argTypes, p.inputTypes = map[*commandspec.Command]*goType{}, map[*commandspec.Command]*goType{}, map[string]*goType{}
 	p.results, p.rows = map[*commandspec.Command]string{}, map[*commandspec.Command]string{}
 	enums, scalars := p.usedTypes()
+	var spelled []string
+	for _, d := range slices.Concat(enums, scalars, p.objects) {
+		spelled = append(spelled, d.Name)
+	}
+	names := ownNames(spelled, exported)
 	for _, d := range enums {
-		p.typeNames[d.Name] = n.name(exported(d.Name), "Enum", "the enum "+d.Name)
+		p.typeNames[d.Name] = n.name(names[d.Name], "Enum", "the enum "+d.Name)
 	}
 	for _, d := range scalars {
-		p.typeNames[d.Name] = n.name(exported(d.Name), "Scalar", "the scalar "+d.Name)
+		p.typeNames[d.Name] = n.name(names[d.Name], "Scalar", "the scalar "+d.Name)
 		p.scalars = append(p.scalars, d.Name)
 	}
 	for _, d := range p.objects {
-		p.typeNames[d.Name] = n.name(exported(d.Name), "Input", "the input type "+d.Name)
+		p.typeNames[d.Name] = n.name(names[d.Name], "Input", "the input type "+d.Name)
 	}
 	for _, d := range enums {
 		p.enumTypes = append(p.enumTypes, p.enumType(n, d))
@@ -251,34 +250,19 @@ func (p *plan) usedTypes() (enums, scalars []*ast.Definition) {
 	return enums, scalars
 }
 
-// enumType names a constant for each value: ColorRed. Two that would be one
-// (low and LOW) keep their spelling: CaseLow, Case_LOW.
-func (p *plan) enumType(n *typeNamer, d *ast.Definition) *enumType {
-	e := &enumType{name: p.typeNames[d.Name], doc: d.Description, graphql: d.Name}
-	for _, v := range d.EnumValues {
-		what := "the value " + v.Name + " of " + d.Name
-		name := e.name + goName(strings.ToLower(v.Name))
-		if strings.ContainsFunc(v.Name, func(r rune) bool { return r >= 'a' && r <= 'z' }) {
-			name = e.name + goName(v.Name)
-		}
-		if _, taken := n.owner[name]; taken {
-			name = e.name + "_" + v.Name
-		}
-		n.owner[name] = what
-		e.values = append(e.values, [2]string{name, v.Name})
-	}
-	return e
-}
-
 func (p *plan) inputStruct(d *ast.Definition) *goType {
 	name := p.typeNames[d.Name]
 	out := &goType{name: name, doc: fmt.Sprintf("%s is the input %s.", name, d.Name), defaults: p.conditions[d.Name] && p.hasDefault[d.Name]}
-	names := nameSet{"withDefaults": true}
+	var spelled []string
+	for _, f := range d.Fields {
+		spelled = append(spelled, f.Name)
+	}
+	names := ownNames(spelled, goName)
 	for _, f := range d.Fields {
 		secret := p.secret[d.Name+"."+f.Name]
 		t, omit := p.fieldType(f.Type, f.DefaultValue, secret, inInput)
 		out.fields = append(out.fields, goField{
-			name: names.pick(goName(f.Name), ""), goType: t, json: f.Name, doc: f.Description, omit: omit,
+			name: names[f.Name], goType: t, json: f.Name, doc: f.Description, omit: omit,
 			typ: f.Type, def: f.DefaultValue, secret: secret,
 		})
 	}
@@ -289,18 +273,21 @@ func (p *plan) inputStruct(d *ast.Definition) *goType {
 // commandTypes shapes the types of one command.
 func (p *plan) commandTypes(n *typeNamer, c *commandspec.Command) {
 	g, op := p.g, p.g.ops[c]
-	base, what := goName(c.Name), "command "+c.Name
+	base, what := p.bases[c.Name], "command "+c.Name
 	typed := "`" + p.typed(c) + "`"
 	vars := &goType{name: n.name(base+"Vars", "Command", what)}
 	vars.doc = vars.name + " are the variables of " + typed + "."
 	args := &goType{args: true}
-	names := nameSet{"withDefaults": true}
+	var spelled []string
+	for _, a := range op.Field.Arguments { // a dropped one too: it may come back
+		spelled = append(spelled, a.Name)
+	}
+	names := ownNames(spelled, goName)
 	for _, a := range op.Field.Arguments {
 		if g.argDropped(op, a) {
 			continue
 		}
-		x := c.Arg(a.Name)
-		f := goField{name: names.pick(goName(a.Name), ""), json: a.Name, typ: p.flagType(a.Type), def: a.DefaultValue, secret: x != nil && x.Secret}
+		f := goField{name: names[a.Name], json: a.Name, typ: p.flagType(a.Type), def: a.DefaultValue, secret: g.secretTypes[rootArg(op.Kind, op.Name, a.Name)]}
 		f.goType, f.omit = p.fieldType(f.typ, f.def, f.secret, inRequest)
 		if f.text = p.textScalar(f.typ); f.text && !f.secret {
 			f.goType = strings.ReplaceAll(wrap(f.typ, "string", inRequest), "**", "*")

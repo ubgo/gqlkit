@@ -32,6 +32,7 @@ func fills(m *commandgen.Model) error {
 		m.Fill(m.Field("quota"), "season", "Season"), m.Fill(m.Field("hostShow"), "hostId", "MyID"),
 	)
 	m.Field("quota").Arg("season").Flag = "season"
+	m.Field("createShow").Arg("input.genre").Default = "TALK" // the fill of stationId sends input every time
 	for _, c := range m.Commands {
 		if a := c.Arg("stationId"); a != nil {
 			err = errors.Join(err, m.Fill(c, "stationId", "StationID"))

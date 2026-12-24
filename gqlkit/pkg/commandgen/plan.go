@@ -17,6 +17,8 @@ type plan struct {
 	// By command: the Go function, the operation, the struct a condition or a
 	// wrapper is given, the struct of a command written in Go.
 	funcs, ops, args, inputs map[*commandspec.Command]string
+	// bases are what a command's exported names start with, by its name.
+	bases map[string]string
 	// groups is the function of each group, by path.
 	groups map[string]string
 	// objects are the input types the arguments use, sorted; conditions the
@@ -50,12 +52,17 @@ func (g *generator) plan(m *Model) *plan {
 		inputs: map[*commandspec.Command]string{}, groups: map[string]string{},
 		conditions: map[string]bool{}, hasDefault: map[string]bool{}, enums: map[string]string{},
 	}
+	var spelled []string
+	for _, c := range g.list.Commands {
+		spelled = append(spelled, c.Name)
+	}
+	p.bases = ownNames(spelled, goName)
 	names := nameSet{}
 	for _, group := range g.groupPaths() {
 		p.groups[group] = names.pick(lowerName(group), "Group")
 	}
 	for _, c := range g.list.Commands {
-		name := goName(c.Name)
+		name := p.bases[c.Name]
 		p.funcs[c] = names.pick(lowerName(c.Name), "Command")
 		if added(c) {
 			p.inputs[c] = names.pick(name, "Input")

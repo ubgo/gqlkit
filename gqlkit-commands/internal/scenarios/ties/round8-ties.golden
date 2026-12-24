@@ -31,8 +31,7 @@
   | error: commandgen: command sign-in: argument pin has both Fill("Pin") and Secret; use one ⏎(no newline)
 
 ## probe J27: a path as the default of a file argument
-  | error: commandgen: command upload: argument body has both File and Default; use one
-  | command upload: argument body is required, and has no flag, word, Fill, Set or Default ⏎(no newline)
+  | error: commandgen: command upload: argument body has both File and Default; use one ⏎(no newline)
 
 ## probe J31, J62: one function for a Boolean and a number
   | error: commandgen: the function Code.Fact has two uses that need two functions: Fill("Fact") for n of command set-num (func(*commands.Ctx) (int, error)) and Fill("Fact") for y of command set-yes (func(*commands.Ctx) (bool, error)); give one another name ⏎(no newline)

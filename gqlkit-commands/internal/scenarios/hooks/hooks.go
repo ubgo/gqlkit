@@ -58,6 +58,13 @@ func Probe(note, fails string, hook func(m *commandgen.Model) error) harness.Pro
 	return harness.Probe{Note: note, Fails: fails, Builds: fails == "", Opts: []commandgen.Option{commandgen.Hook(hook)}}
 }
 
+// Alone is Probe without the app's own hooks, for a setting they have.
+func Alone(note, fails string, hook func(m *commandgen.Model) error) harness.Probe {
+	x := Probe(note, fails, hook)
+	x.Alone = true
+	return x
+}
+
 // PositionalProbe makes an argument of field a word.
 func PositionalProbe(note, field, arg, fails string) harness.Probe {
 	return Probe(note, fails, func(m *commandgen.Model) error { return m.Positional(m.Field(field), arg) })
