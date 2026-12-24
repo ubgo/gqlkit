@@ -1,0 +1,654 @@
+# hand
+
+> Projects and services of a small cloud
+
+Sign-in, the server address and the app's own flags are described by `hand --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `hand alert`: Commands for alert
+- `hand backup`: Commands for backup; alone it runs `hand backup list`
+- `hand certificate`: Commands for certificate
+- `hand config`: Commands for config
+- `hand deploy`: Commands for deploy; alone it runs `hand deploy list`
+- `hand incident`: Commands for incident; alone it runs `hand incident list`
+- `hand log`: Commands for log
+- `hand note`: Commands for note
+- `hand port`: Commands for port
+- `hand project`: Commands for project
+- `hand service`: Commands for service; alone it runs `hand service list`
+- `hand team`: Commands for team; alone it runs `hand team list`
+- `hand user`: Commands for user; alone it runs `hand user list`
+- `hand variable`: Commands for variable; alone it runs `hand variable list`
+
+## Commands
+
+### `hand activity`
+
+List activity results
+
+- `--project-id` string: (from the app when left out)
+- `--last` int: (default 10)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand alert ack IDS...`
+
+Ack alerts
+
+- `IDS` or `--ids` string, a list: (required: the words IDS or this flag, repeated)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand archive-project ID`
+
+Archive a project
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--restore` bool: sends the opposite of archived (default false)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand backup list`
+
+List backups
+
+- `--project-id` string: (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand backup restore ID`
+
+Restore a backup
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--dry-run` bool: (default false)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--cli-dry-run`.
+
+### `hand certificate set`
+
+Set a certificate
+
+- `--project-id` string: (from the app when left out)
+- `--tls-json` object: the whole TLSInput: JSON, @file or - for stdin
+- `--cert` string, required: (required) a file, or - for stdin
+- `--key-stdin` string, required, read from stdin, a terminal asks for it: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand close-incident`
+
+Close an incident
+
+- `--id` string, required: (required)
+- `--at` time: a time (RFC 3339), a day or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand config upload`
+
+Upload a config
+
+- `--project-id` string: (from the app when left out)
+- `--path` string, required: (required)
+- `-f, --file` string, required: (required) a file, or - for stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand deploy list`
+
+List deploys
+
+- `--project-id` string: (from the app when left out)
+- `--service` string
+- `--since` time: a time (RFC 3339), a day or an age (7d) (from the app when left out)
+- `--limit` int: (default 5)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand deploy rollback DEPLOY_ID`
+
+Run the rollback mutation
+
+- `DEPLOY_ID` or `--deploy-id` string: (required: the word DEPLOY_ID or this flag)
+
+Asks before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--no-headers`.
+
+### `hand find TEXT`
+
+List find results
+
+- `TEXT` or `--text` string: (required: the word TEXT or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand health`
+
+List health matrix results
+
+- `--project-id` string: (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand incident list`
+
+List incidents
+
+- `--open` bool
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand invite`
+
+Run the invite mutation
+
+- `--login` string, required: (required)
+- `--role` enum: one of owner|admin|member|guest (default guest)
+- `--team` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand latest`
+
+Get a latest
+
+- `--project-id` string: (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand log list SERVICE`
+
+List logs
+
+- `--project-id` string: (from the app when left out)
+- `SERVICE` or `--service` string: (required: the word SERVICE or this flag)
+- `--after` string: start after this cursor
+- `--grep` string
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `hand logout`
+
+Run the logout mutation
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand note add`
+
+Add a note
+
+- `--incident-id` string, required: (required)
+- `--body` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand now`
+
+Run the now query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand port set`
+
+Set ports
+
+- `--service` string, required: (required)
+- `--ports` object, a list, required: (required) a PortInput (must hold container): JSON, @file or - for stdin (repeat it)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `hand project create`
+
+Create a project
+
+- `--slug` string, required: (required)
+- `--name` string
+- `--team` string, required: (required)
+- `--labels` json: JSON, @file or - for stdin
+- `--budget` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand project delete ID`
+
+Delete a project
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+- `--purge` bool: (default false)
+- `--keep-backups-days` int: (default 7)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `hand project find SLUG`
+
+Get a project by slug
+
+- `SLUG` or `--slug` string: (required: the word SLUG or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand project free`
+
+Run the is free query
+
+- `--slug` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand project get ID`
+
+Get a project
+
+- `ID` or `--id` string: (required: the word ID or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand project list [TEAM_SLUG]`
+
+List projects
+
+- `TEAM_SLUG` or `--team-slug` string: (the word TEAM_SLUG or this flag)
+- `--archived` bool: (default false)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand project result`
+
+Get a project result
+
+- `--slug` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand quota`
+
+Run the quota query
+
+- `--project-id` string: (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand rename-project`
+
+Rename a project
+
+- `--id` string, required: (required)
+- `--slug` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand service create`
+
+Create a service
+
+- `--project-id` string: (from the app when left out)
+- `--spec-json` object: the whole ServiceSpec: JSON, @file or - for stdin
+- `--name` string, required: (required)
+- `--env` enum, required: (required) one of DEV|STAG|PROD
+- `--image` string, required: (required)
+- `--replicas` int: (default 1)
+- `--ports` object, a list: a PortInput (must hold container): JSON, @file or - for stdin (repeat it)
+- `--health-check-json` object: the whole HealthCheck: JSON, @file or - for stdin
+- `--health-check-path` string: (required with another field of healthCheck)
+- `--health-check-interval` string: (default 10s)
+- `--health-check-tls-json` object: the whole TLSInput: JSON, @file or - for stdin
+- `--health-check-tls-cert` string: (required with another field of healthCheck.tls)
+- `--health-check-tls-key` string: (required with another field of healthCheck.tls)
+- `--labels` json: JSON, @file or - for stdin
+- `--cpu` float
+- `--matrix` json: the whole list as JSON, @file or - for stdin
+- `--wait` bool: (default true)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand service deploy SERVICE VERSION`
+
+Run the deploy mutation
+
+- `--project-id` string: (from the app when left out)
+- `SERVICE` or `--service` string: (required: the word SERVICE or this flag)
+- `VERSION` or `--version` string: (required: the word VERSION or this flag)
+- `--env` enum: one of DEV|STAG|PROD (default PROD)
+- `--strategy` string: (default rolling)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand service get`
+
+Get a service
+
+- `--project-id` string: (from the app when left out)
+- `--name` string, required: (required)
+- `--env` enum: one of DEV|STAG|PROD (default PROD)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand service list`
+
+List services
+
+- `--project-id` string: (from the app when left out)
+- `--env` enum: one of DEV|STAG|PROD
+- `--health` enum, a list: of OK|DEGRADED|DOWN|UNKNOWN (repeat it, or split at commas)
+
+Formats: json, names, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand service restart SERVICES...`
+
+Run the restart mutation
+
+- `--project-id` string: (from the app when left out)
+- `SERVICES` or `--services` string, a list: (required: the words SERVICES or this flag, repeated)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand service scale SERVICE REPLICAS`
+
+Run the scale mutation
+
+- `--project-id` string: (from the app when left out)
+- `SERVICE` or `--service` string: (required: the word SERVICE or this flag)
+- `REPLICAS` or `--replicas` int: (required: the word REPLICAS or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand service top SORT`
+
+Show the busiest services
+
+- `SORT` word
+- `-e, --every` duration: refresh time. a length of time: 90m, 1h30m, 7d or 2w
+- `--kind` string, a list: what to show. one of cpu|ram (repeat it, or split at commas)
+- `--n` int, required: (required) how many
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--no-headers`.
+
+### `hand set-variables`
+
+Set variables
+
+- `--project-id` string: (from the app when left out)
+- `--variables` object, a list, required: (required) a VariableInput (must hold key, value): JSON, @file or - for stdin (repeat it)
+- `--replace` bool: --replace is replace, --replace=false is merge (default merge)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `hand tags`
+
+List tags
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand team get SLUG`
+
+Get a team
+
+- `SLUG` or `--slug` string: (required: the word SLUG or this flag)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand team list`
+
+List teams
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand unset-variables KEYS...`
+
+Unset variables
+
+- `--project-id` string: (from the app when left out)
+- `KEYS` or `--keys` string, a list: (required: the words KEYS or this flag, repeated)
+- `--env` enum: one of DEV|STAG|PROD (default PROD)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand usage`
+
+List usage results
+
+- `--filter-json` object: the whole UsageFilter: JSON, @file or - for stdin
+- `--from` date, required: (required) a day (YYYY-MM-DD) or an age (7d)
+- `--to` date: a day (YYYY-MM-DD) or an age (7d)
+- `--of-project` string
+- `--page` int: start at this page (default 1)
+- `--per-page` int: the page size (default 50)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--no-headers`.
+
+### `hand user get LOGIN`
+
+Get a user
+
+- `LOGIN` or `--login` string: (required: the word LOGIN or this flag)
+
+Formats: json, names, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand user list`
+
+List users
+
+- `--role` enum: one of owner|admin|member|guest
+- `--active` bool
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `hand user roles LOGIN ROLES...`
+
+Set roles
+
+- `LOGIN` or `--login` string: (required: the word LOGIN or this flag)
+- `ROLES` or `--roles` enum, a list: (required: the words ROLES or this flag, repeated) of owner|admin|member|guest
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `hand variable get KEY`
+
+Get a variable
+
+- `--project-id` string: (from the app when left out)
+- `KEY` or `--key` string: (required: the word KEY or this flag)
+- `--env` enum: one of DEV|STAG|PROD (default PROD)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `hand variable list`
+
+List variables
+
+- `--project-id` string: (from the app when left out)
+- `--env` enum: one of DEV|STAG|PROD (default PROD)
+
+Formats: dotenv, json, shell, table; also --format.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `hand variable set KEY VALUE`
+
+Set a variable
+
+- `--project-id` string: (from the app when left out)
+- `KEY` or `--key` string: (required: the word KEY or this flag)
+- `VALUE` or `--value` string: (required: the word VALUE or this flag)
+- `--env` enum: one of DEV|STAG|PROD (default PROD)
+- `--secret` bool: (default false)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand version`
+
+Run the version query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `hand whoami`
+
+Show me
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `hand api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 10000 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 130: interrupted

@@ -3,12 +3,16 @@ package main
 import (
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/agent"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/clinic"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/db"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/examples"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/freight"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/hand"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/harbor"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/harness"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/library"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/orbit"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/probe"
+	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/sprout"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/start"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/two"
 	"github.com/ubgo/gqlkit/gqlkit-commands/internal/scenarios/upgrade"
@@ -29,5 +33,9 @@ func apps() map[string][]harness.List {
 		"orbit":    orbit.Lists(),
 		"two":      two.Lists(),
 		"probe":    probe.Lists(),
+		"harbor":   harbor.Lists(),
+		"sprout":   sprout.Lists(),
+		"db":       db.Lists(),
+		"hand":     hand.Lists(),
 	}
 }

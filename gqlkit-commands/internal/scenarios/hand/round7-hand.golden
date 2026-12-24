@@ -1,0 +1,1051 @@
+# Scenario round7-hand: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   log list (logs): cursor
+  |   usage (usage): page
+  | not paged (fetched once, as the server answers):
+  |   activity (activity)
+  |   backup list (backups)
+  |   deploy list (deploys)
+  |   find (find)
+  |   health (healthMatrix)
+  |   incident list (incidents)
+  |   project list (projects)
+  |   service list (services)
+  |   tags (tags)
+  |   team list (teams)
+  |   user list (users)
+  |   variable list (variables)
+  | changes that run without asking:
+  |   alert ack (ackAlerts)
+  |   archive-project (archiveProject)
+  |   backup restore (restoreBackup)
+  |   certificate set (setCertificate)
+  |   close-incident (closeIncident)
+  |   config upload (uploadConfig)
+  |   counters reset (resetCounters)
+  |   invite (invite)
+  |   logout (logout)
+  |   note add (addNote)
+  |   project create (createProject)
+  |   rename-project (renameProject)
+  |   service create (createService)
+  |   service deploy (deploy)
+  |   service restart (restart)
+  |   service scale (scale)
+  |   unset-variables (unsetVariables)
+  |   variable set (setVariable)
+  | notes:
+  |   command backup restore: --dry-run is the API's argument dryRun; the runner's flag is --cli-dry-run here
+  |   command set-variables: mutation setVariables would be "variable set", which is taken; rename it in a hook to choose
+
+## I2: any role that asks
+$ hand user roles ada
++ owner
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Give ada the roles [\"owner\"]? There is no terminal to ask: pass --yes for yes.","exit":10}
++ owner member
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Give ada the roles [\"owner\",\"member\"]? There is no terminal to ask: pass --yes for yes.","exit":10}
++ member owner
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Give ada the roles [\"member\",\"owner\"]? There is no terminal to ask: pass --yes for yes.","exit":10}
++ member guest
+  exit 0
+  | true
+  request 1 variables: {"login":"ada","roles":["member","guest"]}
+
+## I3: a default inside a list's item
+$ hand port set --service s
++ --ports '{"container":80}'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Open [{\"container\":80}]? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --ports '{"container":80,"protocol":"tcp"}'
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Open [{\"container\":80,\"protocol\":\"tcp\"}]? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --ports '{"container":80,"protocol":"udp"}'
+  exit 0
+  | true
+  request 1 variables: {"ports":[{"container":80,"protocol":"udp"}],"service":"s"}
+
+## I6: a wrong number is found before the lookup
+$ hand service scale api two
+exit: 2
+stderr:
+  | {"code":"usage","message":"REPLICAS is not a whole number","exit":2}
+
+## I6: so is one that is missing
+$ hand service scale api
+exit: 2
+stderr:
+  | {"code":"usage","message":"missing REPLICAS (or --replicas)","exit":2}
+
+## I6: a right call looks up
+$ hand service scale api 2
+exit: 0
+stdout:
+  | true
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: mutation($projectId: ID!, $service: String!, $replicas: Int!) { scale(projectId: $projectId, service: $service, replicas: $replicas) }
+  variables: {"projectId":"id-1","replicas":2,"service":"api"}
+
+## I9: a format that cannot print the answer
+$ hand logout -o names
+exit: 2
+stderr:
+  | {"code":"usage","message":"there is no format \"names\" here; use one of json, table, yaml","exit":2}
+
+## I9: one that may
+$ hand user get ada -o names
+exit: 0
+stdout:
+  | name-1
+request 1: query($login: String!) { user(login: $login) { id login name role lastSeen teams { slug title } } }
+  variables: {"login":"ada"}
+
+## I19: help shows a value's default
+$ hand service list --help
+exit: 0
+stdout:
+  | List services
+  | 
+  | Usage:
+  |   hand service list [flags]
+  | 
+  | Flags:
+  |       --dry-run             print the request and send nothing
+  |       --env string          one of DEV|STAG|PROD
+  |       --health string       of OK|DEGRADED|DOWN|UNKNOWN (repeat it, or split at commas)
+  |   -h, --help                help for list
+  |       --jq string           jq expression over the answer
+  |       --json                compact JSON (-o json on one line)
+  |       --no-headers          tables without a header row
+  |   -o, --output string       output format: json, names, table, yaml
+  |       --project-id string   (from the app when left out)
+  |       --select string       GraphQL selection that replaces the default
+  | 
+  | Global Flags:
+  |   -p, --project string   project slug (default "web")
+
+## I23: a page starts where it starts
+$ hand usage --from 2026-12-01 --page 3 --jq '(.rows? // .)[0].cpuHours'
++ 
+  exit 0
+  | 101
+  request 1 variables: {"filter":{"from":"2026-12-01"},"page":3}
++ --all
+  exit 0
+  | 101
+  request 1 variables: {"filter":{"from":"2026-12-01"},"page":3}
++ --limit 5
+  exit 0
+  | 101
+  request 1 variables: {"filter":{"from":"2026-12-01"},"page":3}
++ --per-page 10 --all
+  exit 0
+  | 21
+  request 1 variables: {"filter":{"from":"2026-12-01"},"page":3,"perPage":10}
+  request 2 variables: {"filter":{"from":"2026-12-01"},"page":4,"perPage":10}
+  request 3 variables: {"filter":{"from":"2026-12-01"},"page":5,"perPage":10}
+  request 4 variables: {"filter":{"from":"2026-12-01"},"page":6,"perPage":10}
+  request 5 variables: {"filter":{"from":"2026-12-01"},"page":7,"perPage":10}
+  request 6 variables: {"filter":{"from":"2026-12-01"},"page":8,"perPage":10}
+  request 7 variables: {"filter":{"from":"2026-12-01"},"page":9,"perPage":10}
+  request 8 variables: {"filter":{"from":"2026-12-01"},"page":10,"perPage":10}
+  request 9 variables: {"filter":{"from":"2026-12-01"},"page":11,"perPage":10}
+  request 10 variables: {"filter":{"from":"2026-12-01"},"page":12,"perPage":10}
+  request 11 variables: {"filter":{"from":"2026-12-01"},"page":13,"perPage":10}
+
+## I23: and gives what was asked
+$ hand usage --from 2026-12-01 --page 3 --limit 2 --select 'project cpuHours'
+exit: 0
+stdout:
+  | {"project":"web","cpuHours":101}
+  | {"project":"web","cpuHours":102}
+request 1: query($filter: UsageFilter!, $page: Int, $perPage: Int) { usage(filter: $filter, page: $page, perPage: $perPage) { rows { project cpuHours } total pages } }
+  variables: {"filter":{"from":"2026-12-01"},"page":3}
+
+## I27: a bare group's values
+$ hand describe --json service
+exit: 0
+stdout:
+  | {"app":"hand","summary":"Projects and services of a small cloud","runnerFlags":[{"key":"output","flag":"output","short":"o","doc":"output format"},{"key":"json","flag":"json","doc":"compact JSON (-o json on one line)"},{"key":"jq","flag":"jq","doc":"jq expression over the answer"},{"key":"select","flag":"select","doc":"GraphQL selection that replaces the default"},{"key":"all","flag":"all","doc":"follow every page"},{"key":"limit","flag":"limit","doc":"the first N items, following the pages"},{"key":"yes","flag":"yes","short":"y","doc":"answer yes to confirmations"},{"key":"dry-run","flag":"dry-run","doc":"print the request and send nothing"},{"key":"show-secrets","flag":"show-secrets","doc":"print secret fields unmasked"},{"key":"no-headers","flag":"no-headers","doc":"tables without a header row"}],"groups":[{"name":"alert","summary":"Commands for alert"},{"name":"backup","summary":"Commands for backup","runs":"backup list"},{"name":"certificate","summary":"Commands for certificate"},{"name":"config","summary":"Commands for config"},{"name":"deploy","summary":"Commands for deploy","runs":"deploy list"},{"name":"incident","summary":"Commands for incident","runs":"incident list"},{"name":"log","summary":"Commands for log"},{"name":"note","summary":"Commands for note"},{"name":"port","summary":"Commands for port"},{"name":"project","summary":"Commands for project"},{"name":"service","summary":"Commands for service","runs":"service list"},{"name":"team","summary":"Commands for team","runs":"team list"},{"name":"user","summary":"Commands for user","runs":"user list"},{"name":"variable","summary":"Commands for variable","runs":"variable list"}],"commands":[{"name":"service create","kind":"mutation","operation":"createService","summary":"Create a service","flags":[{"flag":"project-id","arg":"projectId","type":"ID!","kind":"string","doc":"(from the app when left out)"},{"flag":"spec-json","arg":"spec","type":"ServiceSpec!","kind":"object","doc":"the whole ServiceSpec: JSON, @file or - for stdin"},{"flag":"name","arg":"spec.name","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"env","arg":"spec.env","type":"Env!","kind":"enum","doc":"(required) one of DEV|STAG|PROD","required":true,"choices":["DEV","STAG","PROD"]},{"flag":"image","arg":"spec.image","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"replicas","arg":"spec.replicas","type":"Int","kind":"int","doc":"(default 1)","default":1},{"flag":"ports","arg":"spec.ports","type":"[PortInput!]","kind":"object","doc":"a PortInput (must hold container): JSON, @file or - for stdin (repeat it)","repeat":true},{"flag":"health-check-json","arg":"spec.healthCheck","type":"HealthCheck","kind":"object","doc":"the whole HealthCheck: JSON, @file or - for stdin"},{"flag":"health-check-path","arg":"spec.healthCheck.path","type":"String!","kind":"string","doc":"(required with another field of healthCheck)"},{"flag":"health-check-interval","arg":"spec.healthCheck.interval","type":"Duration","kind":"string","doc":"(default 10s)","default":"10s"},{"flag":"health-check-tls-json","arg":"spec.healthCheck.tls","type":"TLSInput","kind":"object","doc":"the whole TLSInput: JSON, @file or - for stdin"},{"flag":"health-check-tls-cert","arg":"spec.healthCheck.tls.cert","type":"String!","kind":"string","doc":"(required with another field of healthCheck.tls)"},{"flag":"health-check-tls-key","arg":"spec.healthCheck.tls.key","type":"String!","kind":"string","doc":"(required with another field of healthCheck.tls)"},{"flag":"labels","arg":"spec.labels","type":"Labels","kind":"json","doc":"JSON, @file or - for stdin"},{"flag":"cpu","arg":"spec.cpu","type":"Float","kind":"float","doc":""},{"flag":"matrix","arg":"spec.matrix","type":"[[Int!]!]","kind":"json","doc":"the whole list as JSON, @file or - for stdin"},{"flag":"wait","arg":"wait","type":"Boolean","kind":"bool","doc":"(default true)","default":true}],"filled":["projectId"],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","ENV","HEALTH","REPLICAS","CPU","IMAGE","VERSION"]},"returns":"Service!"},{"name":"service deploy","kind":"mutation","operation":"deploy","summary":"Run the deploy mutation","positional":[{"word":"SERVICE","flag":"service","arg":"service","type":"String!","required":true},{"word":"VERSION","flag":"version","arg":"version","type":"SemVer!","required":true}],"flags":[{"flag":"project-id","arg":"projectId","type":"ID!","kind":"string","doc":"(from the app when left out)"},{"flag":"service","arg":"service","type":"String!","kind":"string","doc":"(required: the word SERVICE or this flag)"},{"flag":"version","arg":"version","type":"SemVer!","kind":"string","doc":"(required: the word VERSION or this flag)"},{"flag":"env","arg":"env","type":"Env!","kind":"enum","doc":"one of DEV|STAG|PROD (default PROD)","choices":["DEV","STAG","PROD"],"default":"PROD"},{"flag":"strategy","arg":"strategy","type":"String","kind":"string","doc":"(default rolling)","default":"rolling"}],"filled":["projectId"],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","VERSION","AT","TOOK","OK","LOG BYTES"]},"returns":"Deploy!"},{"name":"service get","kind":"query","operation":"service","summary":"Get a service","flags":[{"flag":"project-id","arg":"projectId","type":"ID!","kind":"string","doc":"(from the app when left out)"},{"flag":"name","arg":"name","type":"String!","kind":"string","doc":"(required)","required":true},{"flag":"env","arg":"env","type":"Env!","kind":"enum","doc":"one of DEV|STAG|PROD (default PROD)","choices":["DEV","STAG","PROD"],"default":"PROD"}],"filled":["projectId"],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","table","yaml"],"columns":["ID","NAME","ENV","HEALTH","REPLICAS","CPU","IMAGE","VERSION"]},"returns":"Service"},{"name":"service list","kind":"query","operation":"services","summary":"List services","flags":[{"flag":"project-id","arg":"projectId","type":"ID!","kind":"string","doc":"(from the app when left out)"},{"flag":"env","arg":"env","type":"Env","kind":"enum","doc":"one of DEV|STAG|PROD","choices":["DEV","STAG","PROD"]},{"flag":"health","arg":"health","type":"[Health!]","kind":"enum","doc":"of OK|DEGRADED|DOWN|UNKNOWN (repeat it, or split at commas)","repeat":true,"choices":["OK","DEGRADED","DOWN","UNKNOWN"]}],"filled":["projectId"],"runnerFlags":["output","json","jq","select","dry-run","no-headers"],"output":{"formats":["json","names","table","yaml"],"terminal":"table","columns":["NAME","ENV","UP","CPU","PORTS"]},"returns":"[Service!]!"},{"name":"service restart","kind":"mutation","operation":"restart","summary":"Run the restart mutation","positional":[{"word":"SERVICES","flag":"services","arg":"services","type":"[String!]!","required":true,"list":true}],"flags":[{"flag":"project-id","arg":"projectId","type":"ID!","kind":"string","doc":"(from the app when left out)"},{"flag":"services","arg":"services","type":"[String!]!","kind":"string","doc":"(required: the words SERVICES or this flag, repeated)","repeat":true}],"filled":["projectId"],"runnerFlags":["output","json","jq","dry-run"],"output":{"formats":["json","table","yaml"]},"returns":"Boolean!"},{"name":"service scale","kind":"mutation","operation":"scale","summary":"Run the scale mutation","positional":[{"word":"SERVICE","flag":"service","arg":"service","type":"String!","required":true},{"word":"REPLICAS","flag":"replicas","arg":"replicas","type":"Int!","required":true}],"flags":[{"flag":"project-id","arg":"projectId","type":"ID!","kind":"string","doc":"(from the app when left out)"},{"flag":"service","arg":"service","type":"String!","kind":"string","doc":"(required: the word SERVICE or this flag)"},{"flag":"replicas","arg":"replicas","type":"Int!","kind":"int","doc":"(required: the word REPLICAS or this flag)"}],"filled":["projectId"],"runnerFlags":["output","json","jq","dry-run"],"output":{"formats":["json","table","yaml"]},"returns":"Boolean!"},{"name":"service top","kind":"custom","summary":"Show the busiest services","positional":[{"word":"SORT","required":true}],"flags":[{"flag":"every","short":"e","kind":"duration","doc":"refresh time. a length of time: 90m, 1h30m, 7d or 2w"},{"flag":"kind","kind":"string","doc":"what to show. one of cpu|ram (repeat it, or split at commas)","repeat":true,"choices":["cpu","ram"]},{"flag":"n","kind":"int","doc":"(required) how many","required":true}],"runnerFlags":["output","json","jq","no-headers"],"output":{"formats":["json","table","yaml"]}}],"inputs":{"HealthCheck":{"path":"String!","interval":"Duration = \"10s\"","tls":"TLSInput"},"PortInput":{"container":"Int!","public":"Int","protocol":"String = \"tcp\""},"ServiceSpec":{"name":"String!","env":"Env!","image":"String!","replicas":"Int = 1","ports":"[PortInput!]","healthCheck":"HealthCheck","labels":"Labels","cpu":"Float","matrix":"[[Int!]!]"},"TLSInput":{"cert":"String!","key":"String!"},"UsageFilter":{"from":"Day!","to":"Day","project":"String"},"VariableInput":{"key":"String!","value":"String!","secret":"Boolean = false"}},"enums":{"Env":["DEV","STAG","PROD"],"Health":["OK","DEGRADED","DOWN","UNKNOWN"],"Role":["owner","admin","member","guest"]},"exitCodes":[{"exit":0,"name":"ok"},{"exit":1,"name":"api_error"},{"exit":2,"name":"usage"},{"exit":3,"name":"unauthenticated"},{"exit":4,"name":"forbidden"},{"exit":5,"name":"not_found"},{"exit":6,"name":"conflict"},{"exit":7,"name":"rate_limited"},{"exit":8,"name":"unavailable"},{"exit":9,"name":"schema_mismatch"},{"exit":10,"name":"confirmation_required"},{"exit":11,"name":"partial","codes":["paging_loop","paging_cut","paging_capped"]},{"exit":12,"name":"output_failed"},{"exit":130,"name":"interrupted"}],"version":"v1.0.0","appFlags":[{"flag":"project","short":"p","kind":"string","doc":"project slug"}]}
+
+## I33: an empty page that leads on
+$ hand log list api --all --select line --jq 'map(.line)'
+server answers: {"data":{"projectBySlug":{"id":"p"}}}
+server answers: {"data":{"logs":{"lines":[{"line":"a"}],"next":"b"}}}
+server answers: {"data":{"logs":{"lines":[],"next":"c"}}}
+server answers: {"data":{"logs":{"lines":[{"line":"z"}],"next":null}}}
+exit: 0
+stdout:
+  | ["a","z"]
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: query($projectId: ID!, $service: String!, $limit: Int, $after: String, $grep: String) { logs(projectId: $projectId, service: $service, limit: $limit, after: $after, grep: $grep) { lines { line } next } }
+  variables: {"limit":100,"projectId":"p","service":"api"}
+request 3: query($projectId: ID!, $service: String!, $limit: Int, $after: String, $grep: String) { logs(projectId: $projectId, service: $service, limit: $limit, after: $after, grep: $grep) { lines { line } next } }
+  variables: {"after":"b","limit":100,"projectId":"p","service":"api"}
+request 4: query($projectId: ID!, $service: String!, $limit: Int, $after: String, $grep: String) { logs(projectId: $projectId, service: $service, limit: $limit, after: $after, grep: $grep) { lines { line } next } }
+  variables: {"after":"c","limit":100,"projectId":"p","service":"api"}
+
+## I80: a change whose answer was lost
+$ hand service restart api
+server answers: {"data":{"projectBySlug":{"id":"p"}}}
+server answers: <html>
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response (the change was sent and may have run)","exit":1}
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: mutation($projectId: ID!, $services: [String!]!) { restart(projectId: $projectId, services: $services) }
+  variables: {"projectId":"p","services":["api"]}
+
+## ok: a value and its lookup
+$ hand service list
++ 
+  exit 0
+  | [{"id":"id-1","name":"name-1","env":"DEV","health":"OK","replicas":1,"cpu":1.5,"image":"image-1","version":"version-1","url":"url-1","project":{"id":"id-1","slug":"slug-1","name":"name-1","team":{"slug":"slug-1","title":"title-1"},"envs":["DEV","STAG"],"labels":{"k":1},"archived":true,"createdAt":"2026-12-01T10:00:00Z","budget":"budget-1"},"deployedAt":"2026-12-01T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]},{"id":"id-2","name":"name-2","env":"STAG","health":"DEGRADED","replicas":2,"cpu":3,"image":"image-2","version":"version-2","url":"url-2","project":{"id":"id-2","slug":"slug-2","name":"name-2","team":{"slug":"slug-2","title":"title-2"},"envs":["DEV","STAG"],"labels":{"k":2},"archived":false,"createdAt":"2026-12-02T10:00:00Z","budget":"budget-2"},"deployedAt":"2026-12-02T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]}]
+  request 1 variables: {"project":"web"}
+  request 2 variables: {"projectId":"id-1"}
++ -p shop
+  exit 0
+  | [{"id":"id-1","name":"name-1","env":"DEV","health":"OK","replicas":1,"cpu":1.5,"image":"image-1","version":"version-1","url":"url-1","project":{"id":"id-1","slug":"slug-1","name":"name-1","team":{"slug":"slug-1","title":"title-1"},"envs":["DEV","STAG"],"labels":{"k":1},"archived":true,"createdAt":"2026-12-01T10:00:00Z","budget":"budget-1"},"deployedAt":"2026-12-01T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]},{"id":"id-2","name":"name-2","env":"STAG","health":"DEGRADED","replicas":2,"cpu":3,"image":"image-2","version":"version-2","url":"url-2","project":{"id":"id-2","slug":"slug-2","name":"name-2","team":{"slug":"slug-2","title":"title-2"},"envs":["DEV","STAG"],"labels":{"k":2},"archived":false,"createdAt":"2026-12-02T10:00:00Z","budget":"budget-2"},"deployedAt":"2026-12-02T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]}]
+  request 1 variables: {"project":"shop"}
+  request 2 variables: {"projectId":"id-1"}
++ --project-id p9
+  exit 0
+  | [{"id":"id-1","name":"name-1","env":"DEV","health":"OK","replicas":1,"cpu":1.5,"image":"image-1","version":"version-1","url":"url-1","project":{"id":"id-1","slug":"slug-1","name":"name-1","team":{"slug":"slug-1","title":"title-1"},"envs":["DEV","STAG"],"labels":{"k":1},"archived":true,"createdAt":"2026-12-01T10:00:00Z","budget":"budget-1"},"deployedAt":"2026-12-01T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]},{"id":"id-2","name":"name-2","env":"STAG","health":"DEGRADED","replicas":2,"cpu":3,"image":"image-2","version":"version-2","url":"url-2","project":{"id":"id-2","slug":"slug-2","name":"name-2","team":{"slug":"slug-2","title":"title-2"},"envs":["DEV","STAG"],"labels":{"k":2},"archived":false,"createdAt":"2026-12-02T10:00:00Z","budget":"budget-2"},"deployedAt":"2026-12-02T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]}]
+  request 1 variables: {"projectId":"p9"}
+
+## ok: a bare group runs its list
+$ hand service -p shop -o names
+exit: 0
+stdout:
+  | name-1
+  | name-2
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"shop"}
+request 2: query($projectId: ID!, $env: Env, $health: [Health!]) { services(projectId: $projectId, env: $env, health: $health) { id name env health replicas cpu image version url project { id slug name team { slug title } envs labels archived createdAt budget } deployedAt ports matrix } }
+  variables: {"projectId":"id-1"}
+
+## ok: nothing found
+$ hand service list -p nowhere
+exit: 5
+stderr:
+  | {"code":"not_found","message":"no project nowhere","exit":5}
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"nowhere"}
+
+## ok: a dry run shows the lookup
+$ hand service list --dry-run
+exit: 0
+stdout:
+  | {"lookups":[{"document":"query($project: String!) { projectBySlug(slug: $project) { id } }","variables":{"project":"web"}}],"operation":"services","kind":"query","document":"query($projectId: ID!, $env: Env, $health: [Health!]) { services(projectId: $projectId, env: $env, health: $health) { id name env health replicas cpu image version url project { id slug name team { slug title } envs labels archived createdAt budget } deployedAt ports matrix } }","variables":{"projectId":"$lookup:projectId"}}
+
+## ok: columns with conditions
+$ hand service list -o table
+exit: 0
+stdout:
+  | NAME    ENV   UP   CPU  PORTS
+  | name-1  DEV   yes  1.5  1,2
+  | name-2  STAG  no   3    1,2
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: query($projectId: ID!, $env: Env, $health: [Health!]) { services(projectId: $projectId, env: $env, health: $health) { id name env health replicas cpu image version url project { id slug name team { slug title } envs labels archived createdAt budget } deployedAt ports matrix } }
+  variables: {"projectId":"id-1"}
+
+## ok: defaults a hook sets
+$ hand deploy list
++ 
+  exit 0
+  | [{"id":"id-1","service":{"id":"id-1","name":"name-1","env":"DEV","health":"OK","replicas":1,"cpu":1.5,"image":"image-1","version":"version-1","url":"url-1","project":{"id":"id-1","slug":"slug-1","name":"name-1","envs":["DEV","STAG"],"labels":{"k":1},"archived":true,"createdAt":"2026-12-01T10:00:00Z","budget":"budget-1"},"deployedAt":"2026-12-01T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]},"version":"version-1","by":{"id":"id-1","login":"login-1","name":"name-1","role":"owner","lastSeen":"2026-12-01T10:00:00Z","teams":[{"slug":"slug-1","title":"title-1"},{"slug":"slug-2","title":"title-2"}]},"at":"2026-12-01T10:00:00Z","took":"took-1","ok":true,"logBytes":"logBytes-1"},{"id":"id-2","service":{"id":"id-2","name":"name-2","env":"STAG","health":"DEGRADED","replicas":2,"cpu":3,"image":"image-2","version":"version-2","url":"url-2","project":{"id":"id-2","slug":"slug-2","name":"name-2","envs":["DEV","STAG"],"labels":{"k":2},"archived":false,"createdAt":"2026-12-02T10:00:00Z","budget":"budget-2"},"deployedAt":"2026-12-02T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]},"version":"version-2","by":{"id":"id-2","login":"login-2","name":"name-2","role":"admin","lastSeen":"2026-12-02T10:00:00Z","teams":[{"slug":"slug-1","title":"title-1"},{"slug":"slug-2","title":"title-2"}]},"at":"2026-12-02T10:00:00Z","took":"took-2","ok":false,"logBytes":"logBytes-2"}]
+  request 1 variables: {"project":"web"}
+  request 2 variables: {"limit":5,"projectId":"id-1","since":"2026-12-16T12:00:00Z"}
++ --since 2026-12-01 --limit 2
+  exit 0
+  | [{"id":"id-1","service":{"id":"id-1","name":"name-1","env":"DEV","health":"OK","replicas":1,"cpu":1.5,"image":"image-1","version":"version-1","url":"url-1","project":{"id":"id-1","slug":"slug-1","name":"name-1","envs":["DEV","STAG"],"labels":{"k":1},"archived":true,"createdAt":"2026-12-01T10:00:00Z","budget":"budget-1"},"deployedAt":"2026-12-01T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]},"version":"version-1","by":{"id":"id-1","login":"login-1","name":"name-1","role":"owner","lastSeen":"2026-12-01T10:00:00Z","teams":[{"slug":"slug-1","title":"title-1"},{"slug":"slug-2","title":"title-2"}]},"at":"2026-12-01T10:00:00Z","took":"took-1","ok":true,"logBytes":"logBytes-1"},{"id":"id-2","service":{"id":"id-2","name":"name-2","env":"STAG","health":"DEGRADED","replicas":2,"cpu":3,"image":"image-2","version":"version-2","url":"url-2","project":{"id":"id-2","slug":"slug-2","name":"name-2","envs":["DEV","STAG"],"labels":{"k":2},"archived":false,"createdAt":"2026-12-02T10:00:00Z","budget":"budget-2"},"deployedAt":"2026-12-02T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]},"version":"version-2","by":{"id":"id-2","login":"login-2","name":"name-2","role":"admin","lastSeen":"2026-12-02T10:00:00Z","teams":[{"slug":"slug-1","title":"title-1"},{"slug":"slug-2","title":"title-2"}]},"at":"2026-12-02T10:00:00Z","took":"took-2","ok":false,"logBytes":"logBytes-2"}]
+  request 1 variables: {"project":"web"}
+  request 2 variables: {"limit":2,"projectId":"id-1","since":"2026-12-01T00:00:00Z"}
+
+## ok: no word where there is only a flag
+$ hand invite ada
+exit: 2
+stderr:
+  | {"code":"usage","message":"hand invite takes 0 word(s), got 1","exit":2}
+
+## ok: by its flag, with the default a hook sets
+$ hand invite --login ada
++ 
+  exit 0
+  | true
+  request 1 variables: {"login":"ada","role":"guest"}
++ --role ADMIN
+  exit 0
+  | true
+  request 1 variables: {"login":"ada","role":"admin"}
+
+## ok: a question over a default
+$ hand project delete p1
++ 
+  exit 0
+  | true
+  request 1 variables: {"id":"p1"}
++ --keep-backups-days 3
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Delete p1, keep backups 3 days? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --purge
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Delete p1, keep backups 7 days? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --purge --yes=false
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Delete p1, keep backups 7 days? There is no terminal to ask: pass --yes for yes.","exit":10}
++ --purge --yes
+  exit 0
+  | true
+  request 1 variables: {"id":"p1","purge":true}
+
+## ok: its question tells the default
+$ hand project delete p1 --purge --dry-run
+exit: 0
+stdout:
+  | {"operation":"deleteProject","kind":"mutation","document":"mutation($id: ID!, $purge: Boolean, $keepBackupsDays: Int) { deleteProject(id: $id, purge: $purge, keepBackupsDays: $keepBackupsDays) }","variables":{"id":"p1","purge":true},"confirm":"Delete p1, keep backups 7 days?"}
+
+## ok: on a terminal
+$ hand project delete p1 --purge
+tty: in,out,err
++  stdin "y\n"
+  exit 0
+  | true
+  stderr:
+  | Delete p1, keep backups 7 days? [y/N]  ⏎(no newline)
+  request 1 variables: {"id":"p1","purge":true}
++  stdin "p1\n"
+  exit 10
+  stderr:
+  | Delete p1, keep backups 7 days? [y/N] hand: Delete p1, keep backups 7 days? The answer was no.
+  | {"code":"confirmation_required","message":"Delete p1, keep backups 7 days? The answer was no.","exit":10}
++  stdin "\n"
+  exit 10
+  stderr:
+  | Delete p1, keep backups 7 days? [y/N] hand: Delete p1, keep backups 7 days? The answer was no.
+  | {"code":"confirmation_required","message":"Delete p1, keep backups 7 days? The answer was no.","exit":10}
++ --yes
+  exit 0
+  | true
+  request 1 variables: {"id":"p1","purge":true}
+
+## ok: a plain question on a terminal
+$ hand deploy rollback d1
+tty: in,out,err
++  stdin "y\n"
+  exit 0
+  | {
+  |   "id": "id-1",
+  |   "service": {
+  |     "id": "id-1",
+  |     "name": "name-1",
+  |     "env": "DEV",
+  |     "health": "OK",
+  |     "replicas": 1,
+  |     "cpu": 1.5,
+  |     "image": "image-1",
+  |     "version": "version-1",
+  |     "url": "url-1",
+  |     "project": {
+  |       "id": "id-1",
+  |       "slug": "slug-1",
+  |       "name": "name-1",
+  |       "envs": [
+  |         "DEV",
+  |         "STAG"
+  |       ],
+  |       "labels": {
+  |         "k": 1
+  |       },
+  |       "archived": true,
+  |       "createdAt": "2026-12-01T10:00:00Z",
+  |       "budget": "budget-1"
+  |     },
+  |     "deployedAt": "2026-12-01T10:00:00Z",
+  |     "ports": [
+  |       1,
+  |       2
+  |     ],
+  |     "matrix": [
+  |       [
+  |         1,
+  |         2
+  |       ],
+  |       [
+  |         1,
+  |         2
+  |       ]
+  |     ]
+  |   },
+  |   "version": "version-1",
+  |   "by": {
+  |     "id": "id-1",
+  |     "login": "login-1",
+  |     "name": "name-1",
+  |     "role": "owner",
+  |     "lastSeen": "2026-12-01T10:00:00Z",
+  |     "teams": [
+  |       {
+  |         "slug": "slug-1",
+  |         "title": "title-1"
+  |       },
+  |       {
+  |         "slug": "slug-2",
+  |         "title": "title-2"
+  |       }
+  |     ]
+  |   },
+  |   "at": "2026-12-01T10:00:00Z",
+  |   "took": "took-1",
+  |   "ok": true,
+  |   "logBytes": "logBytes-1"
+  | }
+  stderr:
+  | Roll back d1? [y/N]  ⏎(no newline)
+  request 1 variables: {"deployId":"d1"}
++  stdin "yes\n"
+  exit 0
+  | {
+  |   "id": "id-1",
+  |   "service": {
+  |     "id": "id-1",
+  |     "name": "name-1",
+  |     "env": "DEV",
+  |     "health": "OK",
+  |     "replicas": 1,
+  |     "cpu": 1.5,
+  |     "image": "image-1",
+  |     "version": "version-1",
+  |     "url": "url-1",
+  |     "project": {
+  |       "id": "id-1",
+  |       "slug": "slug-1",
+  |       "name": "name-1",
+  |       "envs": [
+  |         "DEV",
+  |         "STAG"
+  |       ],
+  |       "labels": {
+  |         "k": 1
+  |       },
+  |       "archived": true,
+  |       "createdAt": "2026-12-01T10:00:00Z",
+  |       "budget": "budget-1"
+  |     },
+  |     "deployedAt": "2026-12-01T10:00:00Z",
+  |     "ports": [
+  |       1,
+  |       2
+  |     ],
+  |     "matrix": [
+  |       [
+  |         1,
+  |         2
+  |       ],
+  |       [
+  |         1,
+  |         2
+  |       ]
+  |     ]
+  |   },
+  |   "version": "version-1",
+  |   "by": {
+  |     "id": "id-1",
+  |     "login": "login-1",
+  |     "name": "name-1",
+  |     "role": "owner",
+  |     "lastSeen": "2026-12-01T10:00:00Z",
+  |     "teams": [
+  |       {
+  |         "slug": "slug-1",
+  |         "title": "title-1"
+  |       },
+  |       {
+  |         "slug": "slug-2",
+  |         "title": "title-2"
+  |       }
+  |     ]
+  |   },
+  |   "at": "2026-12-01T10:00:00Z",
+  |   "took": "took-1",
+  |   "ok": true,
+  |   "logBytes": "logBytes-1"
+  | }
+  stderr:
+  | Roll back d1? [y/N]  ⏎(no newline)
+  request 1 variables: {"deployId":"d1"}
++  stdin "n\n"
+  exit 10
+  stderr:
+  | Roll back d1? [y/N] hand: Roll back d1? The answer was no.
+  | {"code":"confirmation_required","message":"Roll back d1? The answer was no.","exit":10}
++  stdin "\n"
+  exit 10
+  stderr:
+  | Roll back d1? [y/N] hand: Roll back d1? The answer was no.
+  | {"code":"confirmation_required","message":"Roll back d1? The answer was no.","exit":10}
++ --json stdin "y\n"
+  exit 10
+  stderr:
+  | hand: Roll back d1? There is no terminal to ask: pass --yes for yes.
+  | {"code":"confirmation_required","message":"Roll back d1? There is no terminal to ask: pass --yes for yes.","exit":10}
+
+## ok: a switch that sends a word
+$ hand set-variables --variables '{"key":"A","value":"b"}'
++ 
+  exit 0
+  | 1
+  request 1 variables: {"project":"web"}
+  request 2 variables: {"projectId":"id-1","variables":[{"key":"A","value":"b"}]}
++ --replace
+  exit 10
+  stderr:
+  | {"code":"confirmation_required","message":"Replace all variables (replace)? There is no terminal to ask: pass --yes for yes.","exit":10}
+  request 1 variables: {"project":"web"}
++ --replace --yes
+  exit 0
+  | 1
+  request 1 variables: {"project":"web"}
+  request 2 variables: {"mode":"replace","projectId":"id-1","variables":[{"key":"A","value":"b"}]}
++ --replace=false
+  exit 0
+  | 1
+  request 1 variables: {"project":"web"}
+  request 2 variables: {"mode":"merge","projectId":"id-1","variables":[{"key":"A","value":"b"}]}
+
+## ok: a switch the other way round
+$ hand archive-project p1
++ 
+  exit 0
+  | true
+  request 1 variables: {"id":"p1"}
++ --restore
+  exit 0
+  | true
+  request 1 variables: {"archived":false,"id":"p1"}
+
+## ok: a file and a secret in one object
+$ hand certificate set --cert «tmp»/cert.txt --key-stdin
+stdin: "«phrase»"
+exit: 0
+stdout:
+  | true
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: mutation($projectId: ID!, $tls: TLSInput!) { setCertificate(projectId: $projectId, tls: $tls) }
+  variables: {"projectId":"id-1","tls":{"cert":"one\ntwo\n","key":"«phrase»"}}
+
+## ok: the certificate's key
+$ hand certificate set --cert «tmp»/cert.txt
++ 
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no terminal to ask for key; pass it with --key-stdin","exit":2}
++ --key-stdin stdin "\n"
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--key-stdin: stdin is empty","exit":2}
++ --key «phrase»
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--key is secret and cannot be given on the command line; use --key-stdin or run on a terminal to be asked","exit":2}
+
+## ok: at the prompt
+$ hand certificate set --cert «tmp»/cert.txt
+tty: in,out,err
+stdin: "«phrase»\n"
+exit: 0
+stdout:
+  | true
+stderr:
+  | key:  ⏎(no newline)
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: mutation($projectId: ID!, $tls: TLSInput!) { setCertificate(projectId: $projectId, tls: $tls) }
+  variables: {"projectId":"id-1","tls":{"cert":"one\n","key":"«phrase»"}}
+
+## ok: a file
+$ hand config upload --path a.conf -f «tmp»/a.conf
+exit: 0
+stdout:
+  | true
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: mutation($projectId: ID!, $path: String!, $content: String!) { uploadConfig(projectId: $projectId, path: $path, content: $content) }
+  variables: {"content":"x = 1\n","path":"a.conf","projectId":"id-1"}
+
+## ok: that is not there
+$ hand config upload --path a.conf -f «tmp»/none
+exit: 2
+stderr:
+  | {"code":"usage","message":"--file cannot be read: open «tmp»/none: no such file or directory","exit":2}
+
+## ok: a session's token
+$ hand whoami --jq .token
+exit: 0
+stdout:
+  | "••••••"
+request 1: query { me { user { id login name role lastSeen teams { slug title } } token scopes } }
+  variables: null
+
+## ok: variables as a file, where only the table masks
+$ hand variable list
++ -F dotenv
+  exit 0
+  | HOST=h.example.com
+  | DOOR=«variable»
+  request 1 variables: {"project":"web"}
+  request 2 variables: {"projectId":"id-1"}
++ -F shell
+  exit 0
+  | export HOST='h.example.com'
+  | export DOOR='«variable»'
+  request 1 variables: {"project":"web"}
+  request 2 variables: {"projectId":"id-1"}
++ -F table
+  exit 0
+  | KEY   VALUE
+  | HOST  h.example.com
+  | DOOR  ••••••
+  request 1 variables: {"project":"web"}
+  request 2 variables: {"projectId":"id-1"}
++ -F yaml
+  exit 2
+  stderr:
+  | {"code":"usage","message":"there is no format \"yaml\" here; use one of dotenv, json, shell, table","exit":2}
+
+## ok: in the mask mode
+$ hand variable list -F dotenv
+env: AGENT=1
+exit: 0
+stdout:
+  | HOST=h.example.com
+  | DOOR='••••••'
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: query($projectId: ID!, $env: Env! = PROD) { variables(projectId: $projectId, env: $env) { key value secret env } }
+  variables: {"projectId":"id-1"}
+
+## ok: one variable
+$ hand variable get DOOR --jq .value
+exit: 0
+stdout:
+  | "••••••"
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: query($projectId: ID!, $key: String!, $env: Env! = PROD) { variable(projectId: $projectId, key: $key, env: $env) { key value secret env } }
+  variables: {"key":"DOOR","projectId":"id-1"}
+
+## ok: a condition --select leaves out
+$ hand variable list --select 'key value' -F json
+env: AGENT=1
+exit: 0
+stdout:
+  | [{"key":"HOST","value":"••••••"},{"key":"DOOR","value":"••••••"}]
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: query($projectId: ID!, $env: Env! = PROD) { variables(projectId: $projectId, env: $env) { key value } }
+  variables: {"projectId":"id-1"}
+
+## ok: a nested object by its flags
+$ hand service create --name api --env dev --image i --health-check-path /up --cert c --matrix '[[1,2]]' --cpu 0.5
+exit: 2
+stderr:
+  | {"code":"usage","message":"unknown flag: --cert","exit":2}
+
+## ok: and what sends it
+$ hand service create --name api --env dev --image i --health-check-path /up --matrix '[[1,2]]' --cpu 0.5 --spec-json '{"ports":[{"container":80}]}'
+exit: 0
+stdout:
+  | {"id":"id-1","name":"name-1","env":"DEV","health":"OK","replicas":1,"cpu":1.5,"image":"image-1","version":"version-1","url":"url-1","project":{"id":"id-1","slug":"slug-1","name":"name-1","team":{"slug":"slug-1","title":"title-1"},"envs":["DEV","STAG"],"labels":{"k":1},"archived":true,"createdAt":"2026-12-01T10:00:00Z","budget":"budget-1"},"deployedAt":"2026-12-01T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]}
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: mutation($projectId: ID!, $spec: ServiceSpec!, $wait: Boolean) { createService(projectId: $projectId, spec: $spec, wait: $wait) { id name env health replicas cpu image version url project { id slug name team { slug title } envs labels archived createdAt budget } deployedAt ports matrix } }
+  variables: {"projectId":"id-1","spec":{"cpu":0.5,"env":"DEV","healthCheck":{"path":"/up"},"image":"i","matrix":[[1,2]],"name":"api","ports":[{"container":80}]}}
+
+## ok: a matrix
+$ hand health
+exit: 0
+stdout:
+  | [["OK","DEGRADED"],["OK","DEGRADED"]]
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: query($projectId: ID!) { healthMatrix(projectId: $projectId) }
+  variables: {"projectId":"id-1"}
+
+## ok: unions
+$ hand 
++ project result --slug web --jq .__typename
+  exit 0
+  | "Project"
+  request 1 variables: {"slug":"web"}
++ find x --jq 'map(.__typename)'
+  exit 0
+  | ["Service","Project"]
+  request 1 variables: {"text":"x"}
++ activity --jq 'map(.__typename)'
+  exit 0
+  | ["Deploy","Alert"]
+  request 1 variables: {"project":"web"}
+  request 2 variables: {"projectId":"id-1"}
+
+## ok: an added command
+$ hand service top cpu --n 3 -e 90m --kind RAM --kind cpu
+exit: 0
+stdout:
+  | {"args":["cpu"],"every":"1h30m0s","kind":["ram","cpu"],"n":3,"project":"web"}
+
+## ok: what it refuses
+$ hand service top
++ cpu
+  exit 2
+  stderr:
+  | {"code":"usage","message":"missing --n","exit":2}
++ cpu --n x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--n is not a whole number","exit":2}
++ cpu --n 1 --kind disk
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--kind is not one of cpu|ram","exit":2}
++ cpu --n 1 -e soon
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--every is not a length of time: use one like 90m, 7d or 2w","exit":2}
++ cpu ram --n 1
+  exit 2
+  stderr:
+  | {"code":"usage","message":"hand service top takes 1 word(s), got 2","exit":2}
+
+## ok: a hidden command runs
+$ hand counters reset
+exit: 0
+stdout:
+  | true
+request 1: mutation { resetCounters }
+  variables: null
+
+## ok: and is not listed
+$ hand --help
+exit: 0
+stdout:
+  | The hand app
+  | 
+  | Usage:
+  |   hand [command]
+  | 
+  | Available Commands:
+  |   activity        List activity results
+  |   alert           Commands for alert
+  |   api             Call the API directly
+  |   archive-project Archive a project
+  |   backup          Commands for backup
+  |   certificate     Commands for certificate
+  |   close-incident  Close an incident
+  |   completion      Generate the autocompletion script for the specified shell
+  |   config          Commands for config
+  |   deploy          Commands for deploy
+  |   describe        Describe the commands for programs and agents
+  |   find            List find results
+  |   health          List health matrix results
+  |   help            Help about any command
+  |   incident        Commands for incident
+  |   invite          Run the invite mutation
+  |   latest          Get a latest
+  |   log             Commands for log
+  |   logout          Run the logout mutation
+  |   note            Commands for note
+  |   now             Run the now query
+  |   port            Commands for port
+  |   project         Commands for project
+  |   quota           Run the quota query
+  |   rename-project  Rename a project
+  |   service         Commands for service
+  |   set-variables   Set variables
+  |   tags            List tags
+  |   team            Commands for team
+  |   unset-variables Unset variables
+  |   usage           List usage results
+  |   user            Commands for user
+  |   variable        Commands for variable
+  |   version         Run the version query
+  |   whoami          Show me
+  | 
+  | Flags:
+  |   -h, --help             help for hand
+  |   -p, --project string   project slug (default "web")
+  | 
+  | Use "hand [command] --help" for more information about a command.
+
+## ok: a minus is a flag, unless -- says so
+$ hand 
++ find -3
+  exit 2
+  stderr:
+  | {"code":"usage","message":"unknown shorthand flag: '3'","exit":2}
++ find -- -3
+  exit 0
+  | [{"__typename":"Service","id":"id-1","name":"name-1","env":"DEV","health":"OK","replicas":1,"cpu":1.5,"image":"image-1","version":"version-1","url":"url-1","deployedAt":"2026-12-01T10:00:00Z","ports":[1,2],"matrix":[[1,2],[1,2]]},{"__typename":"Project","id":"id-2","slug":"slug-2","name":"name-2","envs":["DEV","STAG"],"labels":{"k":2},"archived":false,"createdAt":"2026-12-02T10:00:00Z","budget":"budget-2"}]
+  request 1 variables: {"text":"-3"}
+
+## ok: an HTTP status
+$ hand version
++ (server mode raw 400 nope)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the server answered HTTP 400","exit":1}
+  request 1 variables: null
++ (server mode raw 401 nope)
+  exit 3
+  stderr:
+  | {"code":"unauthenticated","message":"the server answered HTTP 401","exit":3}
+  request 1 variables: null
++ (server mode raw 403 nope)
+  exit 4
+  stderr:
+  | {"code":"forbidden","message":"the server answered HTTP 403","exit":4}
+  request 1 variables: null
++ (server mode raw 404 nope)
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"the server answered HTTP 404","exit":5}
+  request 1 variables: null
++ (server mode raw 409 nope)
+  exit 6
+  stderr:
+  | {"code":"conflict","message":"the server answered HTTP 409","exit":6}
+  request 1 variables: null
++ (server mode raw 413 nope)
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the server answered HTTP 413","exit":1}
+  request 1 variables: null
++ (server mode raw 429 nope)
+  exit 7
+  stderr:
+  | {"code":"rate_limited","message":"the server answered HTTP 429","exit":7}
+  request 1 variables: null
++ (server mode raw 500 nope)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 500","exit":8}
+  request 1 variables: null
++ (server mode raw 502 nope)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 502","exit":8}
+  request 1 variables: null
++ (server mode raw 504 nope)
+  exit 8
+  stderr:
+  | {"code":"unavailable","message":"the server answered HTTP 504","exit":8}
+  request 1 variables: null
+
+## ok: a code of the API
+$ hand version
++ 
+  server answers {"data":null,"errors":[{"message":"boom","extensions":{"code":"UNAUTHENTICATED"}}]}
+  exit 3
+  stderr:
+  | {"code":"UNAUTHENTICATED","message":"boom","exit":3}
+  request 1 variables: null
++ 
+  server answers {"data":null,"errors":[{"message":"boom","extensions":{"code":"FORBIDDEN"}}]}
+  exit 4
+  stderr:
+  | {"code":"FORBIDDEN","message":"boom","exit":4}
+  request 1 variables: null
++ 
+  server answers {"data":null,"errors":[{"message":"boom","extensions":{"code":"NOT_FOUND"}}]}
+  exit 5
+  stderr:
+  | {"code":"NOT_FOUND","message":"boom","exit":5}
+  request 1 variables: null
++ 
+  server answers {"data":null,"errors":[{"message":"boom","extensions":{"code":"CONFLICT"}}]}
+  exit 6
+  stderr:
+  | {"code":"CONFLICT","message":"boom","exit":6}
+  request 1 variables: null
++ 
+  server answers {"data":null,"errors":[{"message":"boom","extensions":{"code":"RATE_LIMITED"}}]}
+  exit 7
+  stderr:
+  | {"code":"RATE_LIMITED","message":"boom","exit":7}
+  request 1 variables: null
++ 
+  server answers {"data":null,"errors":[{"message":"boom","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}
+  exit 9
+  stderr:
+  | {"code":"GRAPHQL_VALIDATION_FAILED","message":"boom","exit":9}
+  request 1 variables: null
++ 
+  server answers {"data":null,"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}
+  exit 8
+  stderr:
+  | {"code":"INTERNAL_SERVER_ERROR","message":"boom","exit":8}
+  request 1 variables: null
++ 
+  server answers {"data":null,"errors":[{"message":"boom","extensions":{"code":"BAD_USER_INPUT"}}]}
+  exit 1
+  stderr:
+  | {"code":"BAD_USER_INPUT","message":"boom","exit":1}
+  request 1 variables: null
+
+## ok: an answer that is none
+$ hand version
++ 
+  server answers {"data":{}}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer has no field version","exit":1}
+  request 1 variables: null
++ 
+  server answers {"data":null}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ 
+  server answers {"data":{"version":null}}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is null, and must not be","exit":1}
+  request 1 variables: null
++ 
+  server answers {"errors":[]}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ 
+  server answers {"data":5}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not what was asked for: data is no object and no list of them","exit":1}
+  request 1 variables: null
++ 
+  server answers 
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ 
+  server answers <html>
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ 
+  server answers [1]
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ 
+  server answers {"errors":"text"}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
++ 
+  server answers {"errors":["str"]}
+  exit 1
+  stderr:
+  | {"code":"api_error","message":"the answer is not a GraphQL response","exit":1}
+  request 1 variables: null
+
+## ok: no errors in a list of errors
+$ hand version
++ 
+  server answers {"data":{"version":"v1"},"errors":[]}
+  exit 0
+  | "v1"
+  request 1 variables: null
++ 
+  server answers {"data":{"version":"v1"},"errors":null}
+  exit 0
+  | "v1"
+  request 1 variables: null
+
+## ok: data with errors
+$ hand version
+server answers: {"data":{"version":"v1"},"errors":[{"message":"warn","extensions":{"code":"W"}}]}
+exit: 11
+stdout:
+  | "v1"
+stderr:
+  | {"code":"W","message":"warn","exit":11}
+request 1: query { version }
+  variables: null
+
+## I76: an error without a message
+$ hand version
+server answers: {"errors":[{"message":""}]}
+exit: 1
+stderr:
+  | {"code":"api_error","message":"the server gave an error without a message","exit":1}
+request 1: query { version }
+  variables: null
+
+## ok: an object that is not there
+$ hand project get p1
++ 
+  server answers {"data":{"project":null}}
+  exit 5
+  stderr:
+  | {"code":"not_found","message":"project get found nothing","exit":5}
+  request 1 variables: {"id":"p1"}
++ 
+  server answers {"data":{"project":null},"errors":[{"message":"gone","extensions":{"code":"NOT_FOUND"}}]}
+  exit 5
+  stderr:
+  | {"code":"NOT_FOUND","message":"gone","exit":5}
+  request 1 variables: {"id":"p1"}
+
+## ok: control characters of an answer
+$ hand service list --select 'name env' -o table
+tty: in,out,err
+server answers: {"data":{"projectBySlug":{"id":"p"}}}
+server answers: {"data":{"services":[{"name":"a\u001b[31mred\u0007","env":"DEV","health":"OK","cpu":null,"ports":null},{"name":"tab\tand\nline","env":"DEV","health":"DOWN","cpu":0.5,"ports":[]},{"name":"日本語","env":"PROD","health":"OK","cpu":2,"ports":[8]}]}}
+exit: 0
+stdout:
+  | NAME          ENV
+  | a[31mred      DEV
+  | tab and line  DEV
+  | 日本語        PROD
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: query($projectId: ID!, $env: Env, $health: [Health!]) { services(projectId: $projectId, env: $env, health: $health) { name env } }
+  variables: {"projectId":"p"}
+
+## ok: a long name
+$ hand service list -o names
+server answers: {"data":{"projectBySlug":{"id":"p"}}}
+server answers: {"data":{"services":[{"id":"s","name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","env":"DEV","image":"i","replicas":1,"health":"OK","ports":[],"project":{"id":"p","slug":"web","name":"Web","team":{"slug":"t","title":"T"},"envs":[],"labels":null,"archived":false,"createdAt":"2026-12-01T10:00:00Z"}},{"id":"s","name":"","env":"DEV","image":"i","replicas":1,"health":"OK","ports":[],"project":{"id":"p","slug":"web","name":"Web","team":{"slug":"t","title":"T"},"envs":[],"labels":null,"archived":false,"createdAt":"2026-12-01T10:00:00Z"}}]}}
+exit: 0
+stdout:
+  | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  | 
+request 1: query($project: String!) { projectBySlug(slug: $project) { id } }
+  variables: {"project":"web"}
+request 2: query($projectId: ID!, $env: Env, $health: [Health!]) { services(projectId: $projectId, env: $env, health: $health) { id name env health replicas cpu image version url project { id slug name team { slug title } envs labels archived createdAt budget } deployedAt ports matrix } }
+  variables: {"projectId":"p"}
+

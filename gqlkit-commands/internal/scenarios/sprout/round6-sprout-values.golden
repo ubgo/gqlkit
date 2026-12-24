@@ -1,0 +1,786 @@
+# Scenario round6-sprout-values: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   bed list (beds): offset
+  |   plant list (plants): cursor
+  | not paged (fetched once, as the server answers):
+  |   device list (devices)
+  |   plant names (plantNames)
+  |   reading list (readings)
+  |   setting export (exportSettings)
+  |   setting list (settings)
+  | changes that run without asking:
+  |   device pair (pairDevice)
+  |   plant create (createPlant)
+  |   plant move (movePlants)
+  |   setting set (setSetting)
+
+## ok: exported as it is: "it's"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"it's"}]}}
++ -f json
+  exit 0
+  | {"A":"it's"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "it's"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A="it's"
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='it'\''s'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "say \"hi\""
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"say \"hi\""}]}}
++ -f json
+  exit 0
+  | {"A":"say \"hi\""}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "say \"hi\""
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A='say "hi"'
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='say "hi"'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "$HOME `id` $(id)"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"$HOME `id` $(id)"}]}}
++ -f json
+  exit 0
+  | {"A":"$HOME `id` $(id)"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "$HOME `id` $(id)"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A='$HOME `id` $(id)'
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='$HOME `id` $(id)'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "two\nlines"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"two\nlines"}]}}
++ -f json
+  exit 0
+  | {"A":"two\nlines"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "two\nlines"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A='two
+  | lines'
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='two
+  | lines'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "a\r\nb"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"a\r\nb"}]}}
++ -f json
+  exit 0
+  | {"A":"a\r\nb"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "a\r\nb"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A="a\r\nb"
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='a
+  | b'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "\ufeffmark"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"﻿mark"}]}}
++ -f json
+  exit 0
+  | {"A":"﻿mark"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "\ufeffmark"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A='﻿mark'
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='﻿mark'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "a\u2028b"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"a\u2028b"}]}}
++ -f json
+  exit 0
+  | {"A":"a\u2028b"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "a\u2028b"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A='a b'
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='a b'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "a\u0085b"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"ab"}]}}
++ -f json
+  exit 0
+  | {"A":"a\u0085b"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "a\u0085b"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A='ab'
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='ab'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "\x01\x1b[31m"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"\u0001\u001b[31m"}]}}
++ -f json
+  exit 0
+  | {"A":"\u0001\u001b[31m"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "\u0001\u001b[31m"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A='[31m'
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='[31m'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "yes"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"yes"}]}}
++ -f json
+  exit 0
+  | {"A":"yes"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "yes"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A=yes
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='yes'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "null"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"null"}]}}
++ -f json
+  exit 0
+  | {"A":"null"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "null"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A=null
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='null'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "1e3"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"1e3"}]}}
++ -f json
+  exit 0
+  | {"A":"1e3"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "1e3"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A=1e3
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='1e3'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "0x10"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"0x10"}]}}
++ -f json
+  exit 0
+  | {"A":"0x10"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "0x10"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A=0x10
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='0x10'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "2026-01-01"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"2026-01-01"}]}}
++ -f json
+  exit 0
+  | {"A":"2026-01-01"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "2026-01-01"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A=2026-01-01
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='2026-01-01'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "~"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"~"}]}}
++ -f json
+  exit 0
+  | {"A":"~"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "~"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A=~
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='~'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "- a"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"- a"}]}}
++ -f json
+  exit 0
+  | {"A":"- a"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "- a"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A='- a'
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='- a'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "x: y"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"x: y"}]}}
++ -f json
+  exit 0
+  | {"A":"x: y"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "x: y"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A='x: y'
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='x: y'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "#h"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"#h"}]}}
++ -f json
+  exit 0
+  | {"A":"#h"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "#h"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A='#h'
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='#h'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: " pad "
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":" pad "}]}}
++ -f json
+  exit 0
+  | {"A":" pad "}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: " pad "
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A=' pad '
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A=' pad '
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "C:\\data\\"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"C:\\data\\"}]}}
++ -f json
+  exit 0
+  | {"A":"C:\\data\\"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "C:\\data\\"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A="C:\\data\\"
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='C:\data\'
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: ""
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":""}]}}
++ -f json
+  exit 0
+  | {"A":""}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: ""
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A=''
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A=''
+  request 1 variables: {"house":"h"}
+
+## ok: exported as it is: "é漢🚚"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A","secret":false,"value":"é漢🚚"}]}}
++ -f json
+  exit 0
+  | {"A":"é漢🚚"}
+  request 1 variables: {"house":"h"}
++ -f yaml
+  exit 0
+  | A: "é漢🚚"
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 0
+  | A='é漢🚚'
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 0
+  | export A='é漢🚚'
+  request 1 variables: {"house":"h"}
+
+## ok: a key no shell takes: "1"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"1","secret":false,"value":"v"}]}}
++ -f shell
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the shell style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the dotenv style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
+
+## ok: a key no shell takes: "a b"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"a b","secret":false,"value":"v"}]}}
++ -f shell
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the shell style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the dotenv style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
+
+## ok: a key no shell takes: "#h"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"#h","secret":false,"value":"v"}]}}
++ -f shell
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the shell style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the dotenv style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
+
+## ok: a key no shell takes: ""
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"","secret":false,"value":"v"}]}}
++ -f shell
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the shell style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the dotenv style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
+
+## ok: a key no shell takes: "a=b"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"a=b","secret":false,"value":"v"}]}}
++ -f shell
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the shell style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the dotenv style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
+
+## ok: a key no shell takes: "a\nb"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"a\nb","secret":false,"value":"v"}]}}
++ -f shell
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the shell style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the dotenv style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
+
+## ok: a key no shell takes: "<<"
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"\u003c\u003c","secret":false,"value":"v"}]}}
++ -f shell
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the shell style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
++ -f dotenv
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the dotenv style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
+
+## ok: a key only dotenv takes: a.b
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"a.b","secret":false,"value":"v"}]}}
++ -f dotenv
+  exit 0
+  | a.b=v
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the shell style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
+
+## ok: a key only dotenv takes: A-B
+$ sprout setting export --house h
+server answers: {"data":{"exportSettings":[{"key":"A-B","secret":false,"value":"v"}]}}
++ -f dotenv
+  exit 0
+  | A-B=v
+  request 1 variables: {"house":"h"}
++ -f shell
+  exit 12
+  stderr:
+  | {"code":"output_failed","message":"the answer came, but printing it failed: a row's key (key) is not a name the shell style can write; use the json style","exit":12}
+  request 1 variables: {"house":"h"}
+
+## ok: settings as YAML
+$ sprout setting list --house h1 -o yaml
+exit: 0
+stdout:
+  | - key: HOST
+  |   value: h.example.com
+  |   secret: false
+  | - key: DOOR
+  |   value: ••••••
+  |   secret: true
+request 1: query($house: ID!) { settings(house: $house) { key value secret } }
+  variables: {"house":"h1"}
+
+## ok: each value its own document
+$ sprout setting list --house h1 --jq '.[]|.key' -o yaml
+exit: 0
+stdout:
+  | HOST
+  | ---
+  | DOOR
+request 1: query($house: ID!) { settings(house: $house) { key value secret } }
+  variables: {"house":"h1"}
+
+## ok: JSON there and back, digit for digit
+$ sprout plant create --name a --meta '{"a":1.10,"b":1e400,"c":12345678901234567890123,"d":[null,true,"\u00e9"]}' --jq .meta
+exit: 0
+stdout:
+  | {"a":1.10,"b":1e400,"c":12345678901234567890123,"d":[null,true,"é"]}
+request 1: mutation($input: NewPlant!) { createPlant(input: $input) { id name status organic height price count plantedAt harvestOn labels meta bed { id name note } } }
+  variables: {"input":{"meta":{"a":1.10,"b":1e400,"c":12345678901234567890123,"d":[null,true,"é"]},"name":"a"}}
+
+## ok: --planted-at
+$ sprout plant create --name a
++ --planted-at 7d
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":0,"plantedAt":"2026-12-16T12:00:00Z","harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"name":"a","plantedAt":"2026-12-16T12:00:00Z"}}
++ --planted-at=-7d
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":0,"plantedAt":"2026-12-16T12:00:00Z","harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"name":"a","plantedAt":"2026-12-16T12:00:00Z"}}
++ --planted-at +2h
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":0,"plantedAt":"2026-12-23T14:00:00Z","harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"name":"a","plantedAt":"2026-12-23T14:00:00Z"}}
++ --planted-at 2026-01-02
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":0,"plantedAt":"2026-01-02T00:00:00Z","harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"name":"a","plantedAt":"2026-01-02T00:00:00Z"}}
++ --planted-at 2026-01-02T03:04:05+05:30
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":0,"plantedAt":"2026-01-02T03:04:05+05:30","harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"name":"a","plantedAt":"2026-01-02T03:04:05+05:30"}}
++ --planted-at 2026-01-02T03:04:05.123Z
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":0,"plantedAt":"2026-01-02T03:04:05.123Z","harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"name":"a","plantedAt":"2026-01-02T03:04:05.123Z"}}
++ --planted-at 2026-13-01
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--planted-at is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
++ --planted-at yesterday
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--planted-at is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
++ --planted-at 1y
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--planted-at is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
++ --planted-at ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--planted-at is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
++ --planted-at 1700000000
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--planted-at is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
+
+## ok: --harvest-on
+$ sprout plant create --name a
++ --harvest-on 2026-01-02
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":0,"plantedAt":null,"harvestOn":"2026-01-02","labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"harvestOn":"2026-01-02","name":"a"}}
++ --harvest-on 1d
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":0,"plantedAt":null,"harvestOn":"2026-12-22","labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"harvestOn":"2026-12-22","name":"a"}}
++ --harvest-on +1w
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":0,"plantedAt":null,"harvestOn":"2026-12-30","labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"harvestOn":"2026-12-30","name":"a"}}
++ --harvest-on 2026-01-02T23:00:00-05:00
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":0,"plantedAt":null,"harvestOn":"2026-01-02","labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"harvestOn":"2026-01-02","name":"a"}}
++ --harvest-on 2026-02-30
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--harvest-on is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
++ --harvest-on 02/01/2026
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--harvest-on is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
++ --harvest-on today
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--harvest-on is not a time: use 2026-01-31T12:00:00Z, 2026-01-31, or an age like 7d (a week ago) or +2h (in two hours)","exit":2}
+
+## ok: --count
+$ sprout plant create --name a
++ --count 12345678901234567890
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":12345678901234567890,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"count":12345678901234567890,"name":"a"}}
++ --count -5
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":-5,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"count":-5,"name":"a"}}
++ --count 007
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":7,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"count":7,"name":"a"}}
++ --count ' 5 '
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":null,"price":null,"count":5,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"count":5,"name":"a"}}
++ --count 1.5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--count is not a whole number","exit":2}
++ --count 1e3
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--count is not a whole number","exit":2}
++ --count 0x10
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--count is not a whole number","exit":2}
++ --count 1_000
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--count is not a whole number","exit":2}
++ --count ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--count is not a whole number","exit":2}
++ --count x
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--count is not a whole number","exit":2}
+
+## ok: --height
+$ sprout plant create --name a
++ --height 1.10
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":1.10,"price":null,"count":0,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"height":1.10,"name":"a"}}
++ --height -0
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":-0,"price":null,"count":0,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"height":-0,"name":"a"}}
++ --height 1e3
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":1e3,"price":null,"count":0,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"height":1e3,"name":"a"}}
++ --height 5
+  exit 0
+  | {"id":"p8","name":"a","status":"SEEDLING","organic":false,"height":5,"price":null,"count":0,"plantedAt":null,"harvestOn":null,"labels":[],"meta":null,"bed":null}
+  request 1 variables: {"input":{"height":5,"name":"a"}}
++ --height NaN
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--height is not a number","exit":2}
++ --height Inf
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--height is not a number","exit":2}
++ --height 1,5
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--height is not a number","exit":2}
++ --height ''
+  exit 2
+  stderr:
+  | {"code":"usage","message":"--height is not a number","exit":2}
+
+## ok: ids of one command are another's words
+$ sprout plant move b2 p1 p2 p3
+exit: 0
+stdout:
+  | 3
+request 1: mutation($ids: [ID!]!, $bedId: ID!) { movePlants(ids: $ids, bedId: $bedId) }
+  variables: {"bedId":"b2","ids":["p1","p2","p3"]}
+
+## ok: no id is no request
+$ sprout plant move b2
+exit: 2
+stderr:
+  | {"code":"usage","message":"missing IDS (or --ids)","exit":2}
+

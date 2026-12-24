@@ -1,0 +1,2924 @@
+{
+  "app": "harbor",
+  "summary": "Harbor desk",
+  "runnerFlags": [
+    {
+      "key": "output",
+      "flag": "output",
+      "short": "o",
+      "doc": "output format"
+    },
+    {
+      "key": "json",
+      "flag": "json",
+      "doc": "compact JSON (-o json on one line)"
+    },
+    {
+      "key": "jq",
+      "flag": "query",
+      "doc": "jq expression over the answer"
+    },
+    {
+      "key": "select",
+      "flag": "select",
+      "doc": "GraphQL selection that replaces the default"
+    },
+    {
+      "key": "all",
+      "flag": "all",
+      "doc": "follow every page"
+    },
+    {
+      "key": "limit",
+      "flag": "limit",
+      "doc": "the first N items, following the pages"
+    },
+    {
+      "key": "yes",
+      "flag": "yes",
+      "short": "y",
+      "doc": "answer yes to confirmations",
+      "everywhere": true
+    },
+    {
+      "key": "dry-run",
+      "flag": "dry-run",
+      "short": "n",
+      "doc": "print the request and send nothing"
+    },
+    {
+      "key": "show-secrets",
+      "flag": "show-secrets",
+      "doc": "print secret fields unmasked"
+    },
+    {
+      "key": "no-headers",
+      "flag": "no-headers",
+      "doc": "tables without a header row"
+    }
+  ],
+  "groups": [
+    {
+      "name": "asset",
+      "summary": "Commands for asset"
+    },
+    {
+      "name": "berth",
+      "summary": "Commands for berth",
+      "runs": "berth list"
+    },
+    {
+      "name": "boarding-pass",
+      "summary": "Commands for boarding-pass",
+      "runs": "boarding-pass list"
+    },
+    {
+      "name": "case",
+      "summary": "Commands for case"
+    },
+    {
+      "name": "clash",
+      "summary": "Commands for clash"
+    },
+    {
+      "name": "count",
+      "summary": "Commands for count"
+    },
+    {
+      "name": "crew",
+      "summary": "Commands for crew",
+      "runs": "crew list"
+    },
+    {
+      "name": "func",
+      "summary": "Commands for func"
+    },
+    {
+      "name": "grid",
+      "summary": "Commands for grid",
+      "runs": "grid list"
+    },
+    {
+      "name": "harbor-by-slug",
+      "summary": "Commands for harbor-by-slug"
+    },
+    {
+      "name": "manifest",
+      "summary": "Commands for manifest",
+      "runs": "manifest list"
+    },
+    {
+      "name": "me",
+      "summary": "Commands for me"
+    },
+    {
+      "name": "meta",
+      "summary": "Commands for meta"
+    },
+    {
+      "name": "notice",
+      "summary": "Commands for notice",
+      "runs": "notice list"
+    },
+    {
+      "name": "old-search",
+      "summary": "Commands for old-search",
+      "runs": "old-search list"
+    },
+    {
+      "name": "pin",
+      "summary": "Commands for pin"
+    },
+    {
+      "name": "ping",
+      "summary": "Commands for ping"
+    },
+    {
+      "name": "price-cap",
+      "summary": "Commands for price-cap",
+      "runs": "price-cap list"
+    },
+    {
+      "name": "raw-meta",
+      "summary": "Commands for raw-meta"
+    },
+    {
+      "name": "report",
+      "summary": "Commands for report"
+    },
+    {
+      "name": "search",
+      "summary": "Commands for search",
+      "runs": "search list"
+    },
+    {
+      "name": "setting",
+      "summary": "Commands for setting",
+      "runs": "setting list"
+    },
+    {
+      "name": "total",
+      "summary": "Commands for total"
+    },
+    {
+      "name": "type",
+      "summary": "Commands for type"
+    },
+    {
+      "name": "version",
+      "summary": "Commands for version"
+    },
+    {
+      "name": "vessel",
+      "aliases": [
+        "v",
+        "ship"
+      ],
+      "summary": "Schiffe: list, read, change",
+      "runs": "vessel list"
+    },
+    {
+      "name": "voyage",
+      "summary": "Commands for voyage",
+      "runs": "voyage list"
+    },
+    {
+      "name": "weather",
+      "summary": "Commands for weather"
+    }
+  ],
+  "commands": [
+    {
+      "name": "asset get",
+      "kind": "query",
+      "operation": "asset",
+      "summary": "Get an asset",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "TYPENAME",
+          "ID",
+          "LABEL",
+          "BRIDGE CODE"
+        ]
+      },
+      "returns": "Asset"
+    },
+    {
+      "name": "assign-captain",
+      "kind": "mutation",
+      "operation": "assignCaptain",
+      "summary": "Assign a captain",
+      "flags": [
+        {
+          "flag": "vessel-id",
+          "arg": "vesselId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "person-id",
+          "arg": "personId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "LABEL",
+          "BRIDGE CODE",
+          "STATE",
+          "LENGTH M",
+          "TONNAGE",
+          "BUILT ON",
+          "UPDATED"
+        ]
+      },
+      "returns": "Vessel!"
+    },
+    {
+      "name": "berth get",
+      "kind": "query",
+      "operation": "berth",
+      "summary": "Get a berth",
+      "flags": [
+        {
+          "flag": "harbor",
+          "short": "H",
+          "arg": "harborId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "harbor id (from the app when left out)"
+        },
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "filled": [
+        "harborId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NUMBER",
+          "FREE",
+          "PRICE PER DAY"
+        ]
+      },
+      "returns": "Berth"
+    },
+    {
+      "name": "berth list",
+      "kind": "query",
+      "operation": "berths",
+      "summary": "Berths of the harbor (Liegeplätze).",
+      "flags": [
+        {
+          "flag": "harbor",
+          "short": "H",
+          "arg": "harborId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "harbor id (from the app when left out)"
+        },
+        {
+          "flag": "offset",
+          "arg": "offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start here (default 0)",
+          "default": 0
+        },
+        {
+          "flag": "free",
+          "arg": "free",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": ""
+        }
+      ],
+      "filled": [
+        "harborId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NUMBER",
+          "FREE",
+          "PRICE PER DAY"
+        ]
+      },
+      "paging": {
+        "style": "offset",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "[Berth!]!"
+    },
+    {
+      "name": "boarding-pass create",
+      "kind": "mutation",
+      "operation": "createBoardingPass",
+      "summary": "Create a boarding pass",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "expires-at",
+          "arg": "expiresAt",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "PHRASE",
+          "CREATED",
+          "EXPIRES"
+        ]
+      },
+      "returns": "BoardingPass!"
+    },
+    {
+      "name": "boarding-pass list",
+      "kind": "query",
+      "operation": "boardingPasses",
+      "summary": "List boarding passes",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "PHRASE",
+          "CREATED",
+          "EXPIRES"
+        ]
+      },
+      "returns": "[BoardingPass!]!"
+    },
+    {
+      "name": "boarding-pass revoke",
+      "kind": "mutation",
+      "operation": "revokeBoardingPass",
+      "summary": "Revoke a boarding pass",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "OK",
+          "ID",
+          "MESSAGE"
+        ]
+      },
+      "returns": "Receipt"
+    },
+    {
+      "name": "case get",
+      "kind": "query",
+      "operation": "case",
+      "summary": "Run the case query",
+      "flags": [
+        {
+          "flag": "case",
+          "arg": "case",
+          "type": "Case!",
+          "kind": "enum",
+          "doc": "(required) one of Open|OPEN|closed",
+          "required": true,
+          "choices": [
+            "Open",
+            "OPEN",
+            "closed"
+          ]
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "clash get",
+      "kind": "query",
+      "operation": "clash",
+      "summary": "Run the clash query",
+      "flags": [
+        {
+          "flag": "user-id",
+          "arg": "userId",
+          "type": "ID",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "arg-user-id",
+          "arg": "userID",
+          "type": "ID",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "arg-user-id-2",
+          "arg": "user_id",
+          "type": "ID",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "close-harbor",
+      "kind": "mutation",
+      "operation": "closeHarbor",
+      "summary": "Close a harbor",
+      "flags": [
+        {
+          "flag": "harbor",
+          "short": "H",
+          "arg": "harborId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "harbor id (from the app when left out)"
+        },
+        {
+          "flag": "until",
+          "arg": "until",
+          "type": "Date!",
+          "kind": "date",
+          "doc": "(required) a day (YYYY-MM-DD) or an age (7d)",
+          "required": true
+        }
+      ],
+      "filled": [
+        "harborId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "OK",
+          "ID",
+          "MESSAGE"
+        ]
+      },
+      "returns": "Receipt!"
+    },
+    {
+      "name": "count get",
+      "kind": "query",
+      "operation": "count",
+      "summary": "Run the count query",
+      "flags": [
+        {
+          "flag": "min",
+          "arg": "min",
+          "type": "BigInt",
+          "kind": "int",
+          "doc": ""
+        },
+        {
+          "flag": "price",
+          "arg": "price",
+          "type": "Decimal",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "link",
+          "arg": "link",
+          "type": "URL",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "BigInt"
+    },
+    {
+      "name": "crew list",
+      "kind": "query",
+      "operation": "crew",
+      "summary": "People aboard.",
+      "flags": [
+        {
+          "flag": "harbor",
+          "short": "H",
+          "arg": "harborId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "harbor id (from the app when left out)"
+        },
+        {
+          "flag": "cursor",
+          "arg": "cursor",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        }
+      ],
+      "filled": [
+        "harborId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "PIN"
+        ]
+      },
+      "paging": {
+        "style": "cursor",
+        "items": "items",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "CrewPage!"
+    },
+    {
+      "name": "describe-query",
+      "kind": "query",
+      "operation": "describe",
+      "summary": "Run the describe query",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "func get",
+      "kind": "query",
+      "operation": "func",
+      "summary": "Run the func query",
+      "flags": [
+        {
+          "flag": "range",
+          "arg": "range",
+          "type": "Int!",
+          "kind": "int",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "map",
+          "arg": "map",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "chan",
+          "arg": "chan",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "grid list",
+      "kind": "query",
+      "operation": "grid",
+      "summary": "List grid results",
+      "flags": [
+        {
+          "flag": "rows",
+          "arg": "rows",
+          "type": "[[Int!]!]!",
+          "kind": "json",
+          "doc": "(required) the whole list as JSON, @file or - for stdin",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "[[Int!]!]!"
+    },
+    {
+      "name": "harbor-by-slug get",
+      "kind": "query",
+      "operation": "harborBySlug",
+      "summary": "Harbor by its slug.",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "slug",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NUMBER",
+          "FREE",
+          "PRICE PER DAY"
+        ]
+      },
+      "returns": "Berth"
+    },
+    {
+      "name": "help-query",
+      "kind": "query",
+      "operation": "help",
+      "summary": "Shows help.",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "login",
+      "kind": "mutation",
+      "operation": "login",
+      "summary": "Sign in.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "LoginInput!",
+          "kind": "object",
+          "doc": "the whole LoginInput: JSON, @file or - for stdin",
+          "secret": true
+        },
+        {
+          "flag": "user",
+          "arg": "input.user",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "knock-stdin",
+          "arg": "input.knock",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "secret": true,
+          "required": true
+        },
+        {
+          "flag": "remember",
+          "arg": "input.remember",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "(default false)",
+          "default": false
+        },
+        {
+          "flag": "device-json",
+          "arg": "input.device",
+          "type": "DeviceInput",
+          "kind": "object",
+          "doc": "the whole DeviceInput (must hold name): JSON, @file or - for stdin"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "PHRASE",
+          "CREATED",
+          "EXPIRES"
+        ]
+      },
+      "returns": "BoardingPass!"
+    },
+    {
+      "name": "manifest import",
+      "kind": "mutation",
+      "operation": "importManifest",
+      "summary": "Import a manifest",
+      "positional": [
+        {
+          "word": "CSV",
+          "flag": "csv",
+          "arg": "csv",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "harbor",
+          "short": "H",
+          "arg": "harborId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "harbor id (from the app when left out)"
+        },
+        {
+          "flag": "csv",
+          "arg": "csv",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word CSV or this flag) a file, or - for stdin",
+          "file": true
+        },
+        {
+          "flag": "dry-run",
+          "arg": "dryRun",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": ""
+        }
+      ],
+      "filled": [
+        "harborId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "cli-dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "OK",
+          "ID",
+          "MESSAGE"
+        ]
+      },
+      "returns": "Receipt!"
+    },
+    {
+      "name": "manifest list",
+      "kind": "query",
+      "operation": "manifests",
+      "summary": "List manifests",
+      "flags": [
+        {
+          "flag": "page-no",
+          "arg": "pageNo",
+          "type": "Int",
+          "kind": "int",
+          "doc": "start at this page (default 1)",
+          "default": 1
+        },
+        {
+          "flag": "page-size",
+          "arg": "pageSize",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size (default 10)",
+          "default": 10
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "CODE",
+          "WEIGHT KG",
+          "HAZARDOUS"
+        ]
+      },
+      "paging": {
+        "style": "page",
+        "items": "rows",
+        "pageSize": 100,
+        "maxItems": 10000
+      },
+      "returns": "ManifestPage!"
+    },
+    {
+      "name": "me get",
+      "kind": "query",
+      "operation": "me",
+      "summary": "Show me",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "NAME",
+          "EMAIL",
+          "PIN"
+        ]
+      },
+      "returns": "Person!"
+    },
+    {
+      "name": "meta set",
+      "kind": "mutation",
+      "operation": "setMeta",
+      "summary": "Set a meta",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "meta",
+          "arg": "meta",
+          "type": "JSON!",
+          "kind": "json",
+          "doc": "(required) JSON, @file or - for stdin",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "JSON"
+    },
+    {
+      "name": "notice list",
+      "kind": "query",
+      "operation": "notices",
+      "summary": "List notices",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 50)",
+          "default": 50
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "TEXT",
+          "LEVEL"
+        ]
+      },
+      "returns": "[Notice!]!"
+    },
+    {
+      "name": "notice send",
+      "kind": "mutation",
+      "operation": "sendNotice",
+      "summary": "Send a notice (Mitteilung) to a person.",
+      "flags": [
+        {
+          "flag": "to",
+          "arg": "to",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "text",
+          "arg": "text",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "level",
+          "arg": "level",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 1)",
+          "default": 1
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "TEXT",
+          "LEVEL"
+        ]
+      },
+      "returns": "Notice!"
+    },
+    {
+      "name": "old-search list",
+      "kind": "query",
+      "operation": "oldSearch",
+      "summary": "Old search (deprecated: use search)",
+      "doc": "Old search.\n\nDeprecated: use search",
+      "flags": [
+        {
+          "flag": "q",
+          "arg": "q",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[String!]!"
+    },
+    {
+      "name": "pin set",
+      "kind": "mutation",
+      "operation": "setPin",
+      "summary": "Set a pin",
+      "flags": [
+        {
+          "flag": "person-id",
+          "arg": "personId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "pin-stdin",
+          "arg": "pin",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "secret": true,
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "ping get",
+      "kind": "query",
+      "operation": "ping",
+      "summary": "Run the ping query",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "ping-mutation",
+      "kind": "mutation",
+      "operation": "ping",
+      "summary": "Run the ping mutation",
+      "flags": [
+        {
+          "flag": "text",
+          "arg": "text",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "place-orders",
+      "kind": "mutation",
+      "operation": "placeOrders",
+      "summary": "Place orders",
+      "flags": [
+        {
+          "flag": "orders",
+          "arg": "orders",
+          "type": "[OrderInput!]!",
+          "kind": "object",
+          "doc": "(required) an OrderInput (must hold sku, qty): JSON, @file or - for stdin (repeat it)",
+          "required": true,
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "OK",
+          "ID",
+          "MESSAGE"
+        ]
+      },
+      "returns": "[Receipt!]!"
+    },
+    {
+      "name": "price-cap list",
+      "kind": "query",
+      "operation": "priceCap",
+      "summary": "List price cap results",
+      "flags": [
+        {
+          "flag": "limit",
+          "arg": "limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NUMBER",
+          "FREE",
+          "PRICE PER DAY"
+        ]
+      },
+      "returns": "[Berth!]!"
+    },
+    {
+      "name": "purge-all",
+      "kind": "mutation",
+      "operation": "purgeAll",
+      "summary": "Purge all",
+      "flags": [
+        {
+          "flag": "confirm",
+          "arg": "confirm",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Int!"
+    },
+    {
+      "name": "raw-meta get",
+      "kind": "query",
+      "operation": "rawMeta",
+      "summary": "Run the raw meta query",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "JSON"
+    },
+    {
+      "name": "report get",
+      "kind": "query",
+      "operation": "report",
+      "summary": "Print a report.",
+      "flags": [
+        {
+          "flag": "output",
+          "arg": "output",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "json",
+          "arg": "json",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": ""
+        },
+        {
+          "flag": "yes",
+          "arg": "yes",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": ""
+        },
+        {
+          "flag": "arg-help",
+          "arg": "help",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "select",
+          "arg": "select",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "cli-output",
+        "cli-json",
+        "query",
+        "cli-yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "search list",
+      "kind": "query",
+      "operation": "search",
+      "summary": "Search everything.",
+      "flags": [
+        {
+          "flag": "term",
+          "arg": "term",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "kinds",
+          "arg": "kinds",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table"
+      },
+      "returns": "[SearchHit!]!"
+    },
+    {
+      "name": "setting delete",
+      "kind": "mutation",
+      "operation": "deleteSetting",
+      "summary": "Delete a setting",
+      "flags": [
+        {
+          "flag": "harbor",
+          "short": "H",
+          "arg": "harborId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "harbor id (from the app when left out)"
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "filled": [
+        "harborId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "OK",
+          "ID",
+          "MESSAGE"
+        ]
+      },
+      "returns": "Receipt!"
+    },
+    {
+      "name": "setting get",
+      "kind": "query",
+      "operation": "setting",
+      "summary": "Get a setting",
+      "flags": [
+        {
+          "flag": "harbor",
+          "short": "H",
+          "arg": "harborId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "harbor id (from the app when left out)"
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "filled": [
+        "harborId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "NOTE"
+        ]
+      },
+      "returns": "Setting"
+    },
+    {
+      "name": "setting list",
+      "kind": "query",
+      "operation": "settings",
+      "summary": "List settings",
+      "flags": [
+        {
+          "flag": "harbor",
+          "short": "H",
+          "arg": "harborId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "harbor id (from the app when left out)"
+        }
+      ],
+      "filled": [
+        "harborId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "env",
+          "json",
+          "sh",
+          "table",
+          "yaml"
+        ],
+        "default": "env",
+        "formatFlag": "format",
+        "formatShort": "f",
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "NOTE"
+        ]
+      },
+      "returns": "[Setting!]!"
+    },
+    {
+      "name": "setting set",
+      "kind": "mutation",
+      "operation": "setSetting",
+      "summary": "Set a setting",
+      "positional": [
+        {
+          "word": "KEY",
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "harbor",
+          "short": "H",
+          "arg": "harborId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "harbor id (from the app when left out)"
+        },
+        {
+          "flag": "key",
+          "arg": "key",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required: the word KEY or this flag)"
+        },
+        {
+          "flag": "value-stdin",
+          "arg": "value",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "secret": true,
+          "required": true
+        },
+        {
+          "flag": "replace",
+          "arg": "mode",
+          "type": "MergeMode",
+          "kind": "bool",
+          "doc": "--replace is replace, --replace=false is merge (default merge)",
+          "sends": {
+            "true": "replace",
+            "false": "merge"
+          },
+          "default": false
+        },
+        {
+          "flag": "preview",
+          "arg": "apply",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "sends the opposite of apply (default false)",
+          "sends": {
+            "true": false,
+            "false": true
+          },
+          "default": false
+        }
+      ],
+      "filled": [
+        "harborId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "KEY",
+          "VALUE",
+          "SECRET",
+          "NOTE"
+        ]
+      },
+      "returns": "Setting!"
+    },
+    {
+      "name": "total get",
+      "kind": "query",
+      "operation": "totals",
+      "summary": "Get totals",
+      "flags": [
+        {
+          "flag": "since",
+          "arg": "since",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        },
+        {
+          "flag": "day",
+          "arg": "day",
+          "type": "Date",
+          "kind": "date",
+          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "VESSELS",
+          "REVENUE"
+        ]
+      },
+      "returns": "Totals!"
+    },
+    {
+      "name": "type get",
+      "kind": "query",
+      "operation": "type",
+      "summary": "Run the type query",
+      "flags": [
+        {
+          "flag": "name",
+          "arg": "name",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String"
+    },
+    {
+      "name": "version get",
+      "kind": "query",
+      "operation": "version",
+      "summary": "Run the version query",
+      "flags": [],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "String!"
+    },
+    {
+      "name": "vessel board",
+      "kind": "custom",
+      "summary": "People and vessels",
+      "positional": [
+        {
+          "word": "VESSEL-ID",
+          "required": true
+        },
+        {
+          "word": "MORE",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "count",
+          "kind": "int",
+          "doc": "(required) count",
+          "required": true
+        },
+        {
+          "flag": "every",
+          "kind": "duration",
+          "doc": "how often. a length of time: 90m, 1h30m, 7d or 2w"
+        },
+        {
+          "flag": "harbor",
+          "short": "H",
+          "kind": "string",
+          "doc": "harbor id"
+        },
+        {
+          "flag": "names",
+          "kind": "string",
+          "doc": "names (repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "tier",
+          "short": "t",
+          "kind": "string",
+          "doc": "tier. one of gold|silver",
+          "choices": [
+            "gold",
+            "silver"
+          ]
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      }
+    },
+    {
+      "name": "vessel create",
+      "kind": "mutation",
+      "operation": "createVessel",
+      "summary": "Register a vessel.",
+      "flags": [
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "VesselInput!",
+          "kind": "object",
+          "doc": "the whole VesselInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "label",
+          "arg": "input.label",
+          "type": "String!",
+          "kind": "string",
+          "doc": "(required) Der Name. Bitte kurz.",
+          "required": true
+        },
+        {
+          "flag": "state",
+          "arg": "input.state",
+          "type": "VesselState",
+          "kind": "enum",
+          "doc": "one of AT_SEA|MOORED|DRY_DOCK|RETIRED (default MOORED)",
+          "choices": [
+            "AT_SEA",
+            "MOORED",
+            "DRY_DOCK",
+            "RETIRED"
+          ],
+          "default": "MOORED"
+        },
+        {
+          "flag": "length-m",
+          "arg": "input.lengthM",
+          "type": "Float",
+          "kind": "float",
+          "doc": ""
+        },
+        {
+          "flag": "built-on",
+          "arg": "input.builtOn",
+          "type": "Date",
+          "kind": "date",
+          "doc": "a day (YYYY-MM-DD) or an age (7d)"
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "home-json",
+          "arg": "input.home",
+          "type": "GeoInput",
+          "kind": "object",
+          "doc": "the whole GeoInput (must hold lat, lng): JSON, @file or - for stdin"
+        },
+        {
+          "flag": "contact-json",
+          "arg": "input.contact",
+          "type": "ContactInput!",
+          "kind": "object",
+          "doc": "the whole ContactInput (must hold name): JSON, @file or - for stdin"
+        },
+        {
+          "flag": "meta",
+          "arg": "input.meta",
+          "type": "JSON",
+          "kind": "json",
+          "doc": "JSON, @file or - for stdin"
+        },
+        {
+          "flag": "type",
+          "arg": "input.type",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "LABEL",
+          "BRIDGE CODE",
+          "STATE",
+          "LENGTH M",
+          "TONNAGE",
+          "BUILT ON",
+          "UPDATED"
+        ]
+      },
+      "returns": "Vessel!"
+    },
+    {
+      "name": "vessel delete",
+      "kind": "mutation",
+      "operation": "deleteVessel",
+      "summary": "Delete a vessel.",
+      "doc": "Delete a vessel. This cannot be undone.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        },
+        {
+          "flag": "force",
+          "arg": "force",
+          "type": "Boolean",
+          "kind": "bool",
+          "doc": "(default false)",
+          "default": false
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "yes",
+        "dry-run"
+      ],
+      "confirm": {
+        "message": "Delete {id}?",
+        "asks": "sometimes"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ]
+      },
+      "returns": "Boolean!"
+    },
+    {
+      "name": "vessel get",
+      "aliases": [
+        "show"
+      ],
+      "kind": "query",
+      "operation": "vessel",
+      "summary": "One vessel by its id.",
+      "positional": [
+        {
+          "word": "ID",
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word ID or this flag)"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "ids",
+          "json",
+          "shout",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "LABEL",
+          "BRIDGE CODE",
+          "STATE",
+          "LENGTH M",
+          "TONNAGE",
+          "BUILT ON",
+          "UPDATED"
+        ]
+      },
+      "returns": "Vessel"
+    },
+    {
+      "name": "vessel list",
+      "kind": "query",
+      "operation": "vessels",
+      "summary": "Every vessel.",
+      "flags": [
+        {
+          "flag": "first",
+          "arg": "first",
+          "type": "Int",
+          "kind": "int",
+          "doc": "the page size"
+        },
+        {
+          "flag": "after",
+          "arg": "after",
+          "type": "String",
+          "kind": "string",
+          "doc": "start after this cursor"
+        },
+        {
+          "flag": "state",
+          "arg": "state",
+          "type": "VesselState",
+          "kind": "enum",
+          "doc": "one of AT_SEA|MOORED|DRY_DOCK|RETIRED",
+          "choices": [
+            "AT_SEA",
+            "MOORED",
+            "DRY_DOCK",
+            "RETIRED"
+          ]
+        },
+        {
+          "flag": "sort",
+          "arg": "sort",
+          "type": "SortDir",
+          "kind": "enum",
+          "doc": "one of ASC|DESC (default ASC)",
+          "choices": [
+            "ASC",
+            "DESC"
+          ],
+          "default": "ASC"
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "all",
+        "limit",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "card",
+          "ids",
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "LABEL",
+          "BRIDGE CODE",
+          "STATE",
+          "LENGTH M",
+          "TONNAGE",
+          "BUILT ON",
+          "UPDATED"
+        ]
+      },
+      "paging": {
+        "style": "relay",
+        "items": "edges.node",
+        "pageSize": 2,
+        "max": 2,
+        "maxItems": 10000
+      },
+      "returns": "VesselConnection!"
+    },
+    {
+      "name": "vessel move",
+      "kind": "mutation",
+      "operation": "moveVessel",
+      "summary": "Move a vessel to a berth.",
+      "positional": [
+        {
+          "word": "VESSEL_ID",
+          "flag": "vessel-id",
+          "arg": "vesselId",
+          "type": "ID!",
+          "required": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "vessel-id",
+          "arg": "vesselId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required: the word VESSEL_ID or this flag)"
+        },
+        {
+          "flag": "berth-id",
+          "arg": "berthId",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(from the app when left out)"
+        },
+        {
+          "flag": "at",
+          "arg": "at",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        }
+      ],
+      "filled": [
+        "berthId"
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "LABEL",
+          "BRIDGE CODE",
+          "STATE",
+          "LENGTH M",
+          "TONNAGE",
+          "BUILT ON",
+          "UPDATED"
+        ]
+      },
+      "returns": "Vessel!"
+    },
+    {
+      "name": "vessel scrap",
+      "kind": "mutation",
+      "operation": "scrapVessels",
+      "summary": "Scrap vessels",
+      "positional": [
+        {
+          "word": "IDS",
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "required": true,
+          "list": true
+        }
+      ],
+      "flags": [
+        {
+          "flag": "ids",
+          "arg": "ids",
+          "type": "[ID!]!",
+          "kind": "string",
+          "doc": "(required: the words IDS or this flag, repeated)",
+          "repeat": true
+        },
+        {
+          "flag": "reason",
+          "arg": "reason",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "confirm": {
+        "message": "Scrap {ids} because {reason}?",
+        "asks": "always"
+      },
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "NAME",
+          "TAGS"
+        ]
+      },
+      "returns": "[Vessel!]!"
+    },
+    {
+      "name": "vessel update",
+      "kind": "mutation",
+      "operation": "updateVessel",
+      "summary": "Update a vessel",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        },
+        {
+          "flag": "input-json",
+          "arg": "input",
+          "type": "VesselPatch!",
+          "kind": "object",
+          "doc": "the whole VesselPatch: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "label",
+          "arg": "input.label",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "state",
+          "arg": "input.state",
+          "type": "VesselState",
+          "kind": "enum",
+          "doc": "one of AT_SEA|MOORED|DRY_DOCK|RETIRED",
+          "choices": [
+            "AT_SEA",
+            "MOORED",
+            "DRY_DOCK",
+            "RETIRED"
+          ]
+        },
+        {
+          "flag": "length-m",
+          "arg": "input.lengthM",
+          "type": "Float",
+          "kind": "float",
+          "doc": ""
+        },
+        {
+          "flag": "home-json",
+          "arg": "input.home",
+          "type": "GeoInput",
+          "kind": "object",
+          "doc": "the whole GeoInput (must hold lat, lng): JSON, @file or - for stdin"
+        },
+        {
+          "flag": "meta",
+          "arg": "input.meta",
+          "type": "JSON",
+          "kind": "json",
+          "doc": "JSON, @file or - for stdin"
+        },
+        {
+          "flag": "tags",
+          "arg": "input.tags",
+          "type": "[String!]",
+          "kind": "string",
+          "doc": "(repeat it)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "LABEL",
+          "BRIDGE CODE",
+          "STATE",
+          "LENGTH M",
+          "TONNAGE",
+          "BUILT ON",
+          "UPDATED"
+        ]
+      },
+      "returns": "Vessel"
+    },
+    {
+      "name": "voyage get",
+      "kind": "query",
+      "operation": "voyage",
+      "summary": "Get a voyage",
+      "flags": [
+        {
+          "flag": "id",
+          "arg": "id",
+          "type": "ID!",
+          "kind": "string",
+          "doc": "(required)",
+          "required": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "ID",
+          "FROM",
+          "TO",
+          "DEPARTS"
+        ]
+      },
+      "returns": "Voyage"
+    },
+    {
+      "name": "voyage list",
+      "kind": "query",
+      "operation": "voyages",
+      "summary": "Find voyages.",
+      "flags": [
+        {
+          "flag": "filter-json",
+          "arg": "filter",
+          "type": "VoyageFilter",
+          "kind": "object",
+          "doc": "the whole VoyageFilter: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "from",
+          "arg": "filter.from",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "to",
+          "arg": "filter.to",
+          "type": "String",
+          "kind": "string",
+          "doc": ""
+        },
+        {
+          "flag": "after",
+          "arg": "filter.after",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        },
+        {
+          "flag": "state",
+          "arg": "filter.state",
+          "type": "[VesselState!]",
+          "kind": "enum",
+          "doc": "of AT_SEA|MOORED|DRY_DOCK|RETIRED (repeat it, or split at commas)",
+          "repeat": true,
+          "choices": [
+            "AT_SEA",
+            "MOORED",
+            "DRY_DOCK",
+            "RETIRED"
+          ]
+        },
+        {
+          "flag": "filter-limit",
+          "arg": "filter.limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": ""
+        },
+        {
+          "flag": "and",
+          "arg": "filter.and",
+          "type": "[VoyageFilter!]",
+          "kind": "object",
+          "doc": "a VoyageFilter: JSON, @file or - for stdin (repeat it)",
+          "repeat": true
+        },
+        {
+          "flag": "page-json",
+          "arg": "page",
+          "type": "PageInput",
+          "kind": "object",
+          "doc": "the whole PageInput: JSON, @file or - for stdin"
+        },
+        {
+          "flag": "page-limit",
+          "arg": "page.limit",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 20)",
+          "default": 20
+        },
+        {
+          "flag": "offset",
+          "arg": "page.offset",
+          "type": "Int",
+          "kind": "int",
+          "doc": "(default 0)",
+          "default": 0
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "show-secrets",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "terminal": "table",
+        "columns": [
+          "ID",
+          "FROM",
+          "TO",
+          "DEPARTS"
+        ]
+      },
+      "returns": "[Voyage!]!"
+    },
+    {
+      "name": "weather get",
+      "kind": "query",
+      "operation": "weather",
+      "summary": "Get a weather",
+      "flags": [
+        {
+          "flag": "at",
+          "arg": "at",
+          "type": "DateTime",
+          "kind": "time",
+          "doc": "a time (RFC 3339), a day or an age (7d)"
+        },
+        {
+          "flag": "days",
+          "arg": "days",
+          "type": "[Date!]",
+          "kind": "date",
+          "doc": "a day (YYYY-MM-DD) or an age (7d) (repeat it)",
+          "repeat": true
+        }
+      ],
+      "runnerFlags": [
+        "output",
+        "json",
+        "query",
+        "select",
+        "yes",
+        "dry-run",
+        "no-headers"
+      ],
+      "output": {
+        "formats": [
+          "json",
+          "table",
+          "yaml"
+        ],
+        "columns": [
+          "TEMP C",
+          "WIND",
+          "TEXT",
+          "AT"
+        ]
+      },
+      "returns": "Weather!"
+    }
+  ],
+  "inputs": {
+    "ContactInput": {
+      "name": "String!",
+      "phones": "[PhoneInput!]",
+      "email": "String"
+    },
+    "DeviceInput": {
+      "name": "String!",
+      "key": "String"
+    },
+    "GeoInput": {
+      "lat": "Float!",
+      "lng": "Float!",
+      "note": "String = \"none\""
+    },
+    "LoginInput": {
+      "user": "String!",
+      "knock": "String!",
+      "remember": "Boolean = false",
+      "device": "DeviceInput"
+    },
+    "OrderInput": {
+      "sku": "String!",
+      "qty": "Int!"
+    },
+    "PageInput": {
+      "limit": "Int = 20",
+      "offset": "Int = 0"
+    },
+    "PhoneInput": {
+      "number": "String!",
+      "kind": "String = \"work\""
+    },
+    "VesselInput": {
+      "label": "String!",
+      "state": "VesselState = MOORED",
+      "lengthM": "Float",
+      "builtOn": "Date",
+      "tags": "[String!]",
+      "home": "GeoInput",
+      "contact": "ContactInput!",
+      "meta": "JSON",
+      "type": "String"
+    },
+    "VesselPatch": {
+      "label": "String",
+      "state": "VesselState",
+      "lengthM": "Float",
+      "home": "GeoInput",
+      "meta": "JSON",
+      "tags": "[String!]"
+    },
+    "VoyageFilter": {
+      "from": "String",
+      "to": "String",
+      "after": "DateTime",
+      "state": "[VesselState!]",
+      "limit": "Int",
+      "and": "[VoyageFilter!]"
+    }
+  },
+  "enums": {
+    "Case": [
+      "Open",
+      "OPEN",
+      "closed"
+    ],
+    "MergeMode": [
+      "replace",
+      "merge"
+    ],
+    "SortDir": [
+      "ASC",
+      "DESC"
+    ],
+    "VesselState": [
+      "AT_SEA",
+      "MOORED",
+      "DRY_DOCK",
+      "RETIRED"
+    ]
+  },
+  "exitCodes": [
+    {
+      "exit": 0,
+      "name": "ok"
+    },
+    {
+      "exit": 1,
+      "name": "api_error"
+    },
+    {
+      "exit": 2,
+      "name": "usage"
+    },
+    {
+      "exit": 3,
+      "name": "unauthenticated"
+    },
+    {
+      "exit": 4,
+      "name": "forbidden"
+    },
+    {
+      "exit": 5,
+      "name": "not_found"
+    },
+    {
+      "exit": 6,
+      "name": "conflict"
+    },
+    {
+      "exit": 7,
+      "name": "rate_limited"
+    },
+    {
+      "exit": 8,
+      "name": "unavailable"
+    },
+    {
+      "exit": 9,
+      "name": "schema_mismatch"
+    },
+    {
+      "exit": 10,
+      "name": "confirmation_required"
+    },
+    {
+      "exit": 11,
+      "name": "partial",
+      "codes": [
+        "paging_loop",
+        "paging_cut",
+        "paging_capped"
+      ]
+    },
+    {
+      "exit": 12,
+      "name": "output_failed"
+    },
+    {
+      "exit": 70,
+      "name": "key_expired"
+    },
+    {
+      "exit": 71,
+      "name": "tide_low"
+    },
+    {
+      "exit": 130,
+      "name": "interrupted"
+    }
+  ]
+}

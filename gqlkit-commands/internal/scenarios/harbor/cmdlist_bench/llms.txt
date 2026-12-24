@@ -1,0 +1,700 @@
+# harbor
+
+> Harbor desk
+
+Sign-in, the server address and the app's own flags are described by `harbor --help`; this page cannot know them.
+Every command below prints JSON when piped; every error, the app's own commands' too, is one JSON line on stderr; exit codes are listed at the end.
+Nothing prompts without a terminal or with JSON output: pass --yes for commands that ask and secrets through their --<flag>-stdin switch.
+
+## Runner flags
+
+Each command's section names the ones it takes.
+
+- `-o, --output`: output format
+- `--json`: compact JSON (-o json on one line)
+- `--jq`: jq expression over the answer
+- `--select`: GraphQL selection that replaces the default
+- `--all`: follow every page
+- `--limit`: the first N items, following the pages
+- `-y, --yes`: answer yes to confirmations
+- `--dry-run`: print the request and send nothing
+- `--show-secrets`: print secret fields unmasked
+- `--no-headers`: tables without a header row
+
+## Groups
+
+- `harbor asset`: Commands for asset
+- `harbor berth`: Commands for berth; alone it runs `harbor berth list`
+- `harbor boarding-pass`: Commands for boarding-pass; alone it runs `harbor boarding-pass list`
+- `harbor case`: Commands for case
+- `harbor clash`: Commands for clash
+- `harbor count`: Commands for count
+- `harbor crew`: Commands for crew; alone it runs `harbor crew list`
+- `harbor func`: Commands for func
+- `harbor grid`: Commands for grid; alone it runs `harbor grid list`
+- `harbor harbor-by-slug`: Commands for harbor-by-slug
+- `harbor manifest`: Commands for manifest; alone it runs `harbor manifest list`
+- `harbor me`: Commands for me
+- `harbor meta`: Commands for meta
+- `harbor node`: Commands for node
+- `harbor notice`: Commands for notice; alone it runs `harbor notice list`
+- `harbor old-search`: Commands for old-search; alone it runs `harbor old-search list`
+- `harbor pin`: Commands for pin
+- `harbor ping`: Commands for ping
+- `harbor price-cap`: Commands for price-cap; alone it runs `harbor price-cap list`
+- `harbor raw-meta`: Commands for raw-meta
+- `harbor report`: Commands for report
+- `harbor search`: Commands for search; alone it runs `harbor search list`
+- `harbor setting`: Commands for setting; alone it runs `harbor setting list`
+- `harbor total`: Commands for total
+- `harbor type`: Commands for type
+- `harbor version`: Commands for version
+- `harbor vessel`: Commands for vessel; alone it runs `harbor vessel list`
+- `harbor voyage`: Commands for voyage; alone it runs `harbor voyage list`
+- `harbor weather`: Commands for weather
+
+## Commands
+
+### `harbor asset get`
+
+Get an asset
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor assign-captain`
+
+Assign a captain
+
+- `--vessel-id` string, required: (required)
+- `--person-id` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor berth get`
+
+Get a berth
+
+- `-H, --harbor` string: harbor id (from the app when left out)
+- `--id` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor berth list`
+
+Berths of the harbor (Liegeplätze).
+
+- `-H, --harbor` string: harbor id (from the app when left out)
+- `--offset` int: start here (default 0)
+- `--free` bool
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor boarding-pass create`
+
+Create a boarding pass
+
+- `--name` string, required: (required)
+- `--expires-at` time: a time (RFC 3339), a day or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor boarding-pass list`
+
+List boarding passes
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor boarding-pass revoke`
+
+Revoke a boarding pass
+
+- `--id` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `harbor case get`
+
+Run the case query
+
+- `--case` enum, required: (required) one of Open|OPEN|closed
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor clash get`
+
+Run the clash query
+
+- `--user-id` string
+- `--arg-user-id` string
+- `--arg-user-id-2` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor close-harbor`
+
+Close a harbor
+
+- `-H, --harbor` string: harbor id (from the app when left out)
+- `--until` date, required: (required) a day (YYYY-MM-DD) or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `harbor count get`
+
+Run the count query
+
+- `--min` int
+- `--price` string
+- `--link` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor crew list`
+
+People aboard.
+
+- `-H, --harbor` string: harbor id (from the app when left out)
+- `--cursor` string: start after this cursor
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor describe-query`
+
+Run the describe query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor func get`
+
+Run the func query
+
+- `--range` int, required: (required)
+- `--map` string: one of north|south
+- `--chan` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor grid list`
+
+List grid results
+
+- `--rows` json, required: (required) the whole list as JSON, @file or - for stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor harbor-by-slug get`
+
+Harbor by its slug.
+
+- `--slug` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor help-query`
+
+Shows help.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor login`
+
+Sign in.
+
+- `--input-json` object: the whole LoginInput: JSON, @file or - for stdin
+- `--user` string, required: (required)
+- `--knock` string, required: (required)
+- `--remember` bool: (default false)
+- `--device-json` object: the whole DeviceInput (must hold name): JSON, @file or - for stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor manifest import`
+
+Import a manifest
+
+- `-H, --harbor` string: harbor id (from the app when left out)
+- `--csv` string, required: (required)
+- `--dry-run` bool
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--cli-dry-run`, `--no-headers`.
+
+### `harbor manifest list`
+
+List manifests
+
+- `--page-no` int: start at this page (default 1)
+- `--page-size` int: the page size (default 10)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor me get`
+
+Show me
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor meta set`
+
+Set a meta
+
+- `--id` string, required: (required)
+- `--meta` json, required: (required) JSON, @file or - for stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor node get`
+
+Any node by id.
+
+- `--id` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor notice list`
+
+List notices
+
+- `--limit` int: (default 50)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor notice send`
+
+Send a notice (Mitteilung) to a person.
+
+- `--to` string, required: (required)
+- `--text` string, required: (required)
+- `--level` int: (default 1)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor nuke`
+
+Nuke
+
+Runner flags: `--yes`.
+
+### `harbor old-search list`
+
+Old search (deprecated: use search)
+
+Old search.
+
+Deprecated: use search
+
+- `--q` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--show-secrets`.
+
+### `harbor pin set`
+
+Set a pin
+
+- `--person-id` string, required: (required)
+- `--pin-stdin` string, required, read from stdin, a terminal asks for it: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor ping get`
+
+Run the ping query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor ping-mutation`
+
+Run the ping mutation
+
+- `--text` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor place-orders`
+
+Place orders
+
+- `--orders` object, a list, required: (required) an OrderInput (must hold sku, qty): JSON, @file or - for stdin (repeat it)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `harbor price-cap list`
+
+List price cap results
+
+- `--limit` int
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor purge-all`
+
+Purge all
+
+- `--confirm` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor raw-meta get`
+
+Run the raw meta query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor report get`
+
+Print a report.
+
+- `--output` string, required: (required)
+- `--json` bool
+- `--yes` bool
+- `--arg-help` string
+- `--select` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--cli-output`, `--cli-json`, `--jq`, `--dry-run`.
+
+### `harbor scrap-vessels`
+
+Scrap vessels
+
+- `--ids` string, a list, required: (required) (repeat it, or split at commas)
+- `--reason` string
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--yes`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor search list`
+
+Search everything.
+
+- `--term` string, required: (required)
+- `--kinds` string, a list: (repeat it, or split at commas)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor setting delete`
+
+Delete a setting
+
+- `-H, --harbor` string: harbor id (from the app when left out)
+- `--key` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `harbor setting get`
+
+Get a setting
+
+- `-H, --harbor` string: harbor id (from the app when left out)
+- `--key` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor setting list`
+
+List settings
+
+- `-H, --harbor` string: harbor id (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor setting set`
+
+Set a setting
+
+- `-H, --harbor` string: harbor id (from the app when left out)
+- `--key` string, required: (required)
+- `--value` string, required: (required)
+- `--mode` enum: one of replace|merge (default merge)
+- `--apply` bool: (default true)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor total get`
+
+Get totals
+
+- `--since` time: a time (RFC 3339), a day or an age (7d)
+- `--day` date: a day (YYYY-MM-DD) or an age (7d)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `harbor type get`
+
+Run the type query
+
+- `--name` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor version get`
+
+Run the version query
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`.
+
+### `harbor vessel create`
+
+Register a vessel.
+
+- `--input-json` object: the whole VesselInput: JSON, @file or - for stdin
+- `--label` string, required: (required) Der Name. Bitte kurz.
+- `--state` enum: one of AT_SEA|MOORED|DRY_DOCK|RETIRED (default MOORED)
+- `--length-m` float
+- `--built-on` date: a day (YYYY-MM-DD) or an age (7d)
+- `--tags` string, a list: (repeat it, or split at commas)
+- `--home-json` object: the whole GeoInput (must hold lat, lng): JSON, @file or - for stdin
+- `--contact-json` object: the whole ContactInput (must hold name): JSON, @file or - for stdin
+- `--meta` json: JSON, @file or - for stdin
+- `--type` string
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor vessel delete`
+
+Delete a vessel. This cannot be undone.
+
+- `--id` string, required: (required)
+- `--force` bool: (default false)
+
+May ask before it runs; pass --yes without a terminal (else exit 10).
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+
+### `harbor vessel get`
+
+One vessel by its id.
+
+- `--id` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor vessel list`
+
+Every vessel.
+
+- `--first` int: the page size
+- `--after` string: start after this cursor
+- `--state` enum: one of AT_SEA|MOORED|DRY_DOCK|RETIRED (default MOORED)
+- `--sort` enum: one of ASC|DESC (default ASC)
+
+Paged: --all follows every page, --limit N gives the first N items. Without them the output is the one page the server sent.
+
+Formats: g, json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--all`, `--limit`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor vessel move`
+
+Move a vessel to a berth.
+
+- `--vessel-id` string, required: (required)
+- `--berth-id` string, required: (required)
+- `--at` time: a time (RFC 3339), a day or an age (7d) (from the app when left out)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor vessel update`
+
+Update a vessel
+
+- `--id` string, required: (required)
+- `--input-json` object: the whole VesselPatch: JSON, @file or - for stdin
+- `--label` string
+- `--state` enum: one of AT_SEA|MOORED|DRY_DOCK|RETIRED
+- `--length-m` float
+- `--home-json` object: the whole GeoInput (must hold lat, lng): JSON, @file or - for stdin
+- `--meta` json: JSON, @file or - for stdin
+- `--tags` string, a list: (repeat it, or split at commas)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor voyage get`
+
+Get a voyage
+
+- `--id` string, required: (required)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor voyage list`
+
+Find voyages.
+
+- `--filter-json` object: the whole VoyageFilter: JSON, @file or - for stdin
+- `--from` string
+- `--to` string
+- `--after` time: a time (RFC 3339), a day or an age (7d)
+- `--state` enum, a list: of AT_SEA|MOORED|DRY_DOCK|RETIRED (repeat it, or split at commas)
+- `--filter-limit` int
+- `--and` object, a list: a VoyageFilter: JSON, @file or - for stdin (repeat it)
+- `--page-json` object: the whole PageInput: JSON, @file or - for stdin
+- `--page-limit` int: (default 20)
+- `--offset` int: (default 0)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--show-secrets`, `--no-headers`.
+
+### `harbor weather get`
+
+Get a weather
+
+- `--at` time: a time (RFC 3339), a day or an age (7d)
+- `--days` date, a list: a day (YYYY-MM-DD) or an age (7d) (repeat it, or split at commas)
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--select`, `--dry-run`, `--no-headers`.
+
+### `harbor x WORDS...`
+
+One handler, by its word
+
+- `WORDS` word, a list
+- `--pw-stdin` bool: read it from stdin
+
+Formats: json, table, yaml.
+
+Runner flags: `--output`, `--json`, `--jq`, `--dry-run`, `--no-headers`.
+
+### `harbor api graphql`
+
+Send a GraphQL document; prints the data object
+
+Any document goes through the app's sign-in and error mapping. It asks nothing: a mutation runs unconfirmed.
+
+- `--query` the document
+- `--file` a file with the document, or - for stdin
+- `--var` NAME=VALUE (repeat it): text for a String or ID variable, else JSON when it is some, else text; never a secret
+- `--var-stdin` NAME: that variable's value is read from stdin
+
+## Output
+
+- Piped, or with --json: compact JSON of the answer.
+- --jq EXPR runs once over the answer (with --all or --limit over the list of items), before the format; --select FIELDS replaces the fields asked for, of the items where the command is paged.
+- With --all or --limit N a paged command prints its items: in a pipe one JSON item per line, on a terminal or with --jq one list. A run without --limit stops at 2 items; when more follow it is exit 11, paging_capped.
+
+## Errors and exit codes
+
+An error is one JSON line on stderr: {"code","message","exit","path","requestId"}. `code` is the server's error code when it gave one, else a name below.
+
+- 0: ok
+- 1: api_error
+- 2: usage
+- 3: unauthenticated
+- 4: forbidden
+- 5: not_found
+- 6: conflict
+- 7: rate_limited
+- 8: unavailable
+- 9: schema_mismatch
+- 10: confirmation_required
+- 11: partial (also paging_loop, paging_cut, paging_capped)
+- 12: output_failed
+- 70: tide
+- 77: blocked
+- 130: interrupted

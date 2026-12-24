@@ -165,16 +165,31 @@ func (s *server) coerce(op *ast.OperationDefinition, vars map[string]any) (out m
 			err = gqlerror.Errorf("the variables have a wrong shape")
 		}
 	}()
-	// The validator knows float64, not json.Number.
-	var plain map[string]any
-	b, err := json.Marshal(vars)
-	if err != nil {
-		return nil, err
-	}
-	if err := json.Unmarshal(b, &plain); err != nil {
-		return nil, err
-	}
+	plain, _ := floats(vars).(map[string]any)
 	return validator.VariableValues(s.schema, op, plain)
+}
+
+// floats is a value with its numbers as float64, which is what the validator
+// knows. One past its range is infinite there; resolvers read the exact text.
+func floats(v any) any {
+	switch v := v.(type) {
+	case json.Number:
+		f, _ := v.Float64()
+		return f
+	case []any:
+		out := make([]any, len(v))
+		for i := range v {
+			out[i] = floats(v[i])
+		}
+		return out
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for k := range v {
+			out[k] = floats(v[k])
+		}
+		return out
+	}
+	return v
 }
 
 // call is the resolver's view of one root field.

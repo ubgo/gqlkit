@@ -1,6 +1,9 @@
 package harness
 
-import "maps"
+import (
+	"maps"
+	"slices"
+)
 
 // Step is one command line. Ln makes one; its methods add to it.
 type Step struct {
@@ -46,6 +49,12 @@ func V(words string) Step { return Step{line: words} }
 
 // Each runs the line once per variant.
 func (s Step) Each(variants ...Step) Step { s.over = variants; return s }
+
+// Also adds variants to those of Each.
+func (s Step) Also(variants ...Step) Step {
+	s.over = append(slices.Clip(s.over), variants...)
+	return s
+}
 
 // EachShape runs the line once per shape of the secrets too.
 func (s Step) EachShape() Step { s.shaped = true; return s }

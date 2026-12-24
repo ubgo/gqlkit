@@ -1,0 +1,16 @@
+# Scenario round7-db-four: rewritten by go test -update; review every change.
+
+## generator summary
+  | paged:
+  |   events list (events): offset
+
+## ok: two rows a page
+$ db events list --limit 3 --jq length
+exit: 0
+stdout:
+  | 3
+request 1: query($where: events_bool_exp, $order_by: [events_order_by!], $limit: Int, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id kind payload at } }
+  variables: {"limit":2,"offset":0}
+request 2: query($where: events_bool_exp, $order_by: [events_order_by!], $limit: Int, $offset: Int) { events(where: $where, order_by: $order_by, limit: $limit, offset: $offset) { id kind payload at } }
+  variables: {"limit":1,"offset":2}
+
