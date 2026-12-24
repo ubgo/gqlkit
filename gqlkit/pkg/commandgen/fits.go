@@ -24,6 +24,7 @@ type fit struct {
 // for each setting which check reads it, or why nothing can.
 var fits = []fit{
 	{"Name, Aliases, Custom, Arg.Global, Arg.Short, Output.Define", (*generator).namesFit},
+	{"Document, Output.Columns, Paging, Arg.Name, Type, Bool, Custom.Positional", (*generator).partsFit},
 	{"Confirm.When", (*generator).confirmFits},
 	{"Document, Returns, Field, Arg.Var", (*generator).documentFits},
 	{"Arg.Kind, List, File, Bool, Invert, Choices, Flag, Positional, HiddenFlag, Source", (*generator).argsFit},
@@ -38,6 +39,7 @@ var listFits = []struct {
 	check    func(g *generator) []error
 }{
 	{"Groups, Values, Output.Formats", (*generator).listNamesFit},
+	{"Output.Formats, Errors.Exits, Exact, Segment, Messages", (*generator).listPartsFit},
 	{"Values.Fallback, Arguments.Resolve", (*generator).lookupFits},
 	{"Output.Formats", (*generator).listFormatFits},
 	{"Errors.CodePath", (*generator).codePathFits},

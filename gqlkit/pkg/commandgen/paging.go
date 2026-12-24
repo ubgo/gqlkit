@@ -241,22 +241,8 @@ func checkPagingParts(cmd *commandspec.Command, field string, spec *commandspec.
 			return fmt.Errorf("Page %s: %q is not a jq path (it starts with . or [)%s", field, p, commandspec.FieldHint(p))
 		}
 	}
-	switch spec.Style {
-	case commandspec.PagingCursor, commandspec.PagingRelay:
-		if spec.Cursor == "" || spec.Next == "" {
-			return fmt.Errorf("Page %s: style %s needs Cursor and Next", field, spec.Style)
-		}
-	case commandspec.PagingOffset:
-		if spec.Offset == "" || spec.Limit == "" {
-			return fmt.Errorf("Page %s: style offset needs Offset and Limit (a short page ends it)", field)
-		}
-	case commandspec.PagingPage:
-		if spec.Page == "" {
-			return fmt.Errorf("Page %s: style page needs Page (the argument that takes the page number)", field)
-		}
-		if spec.HasNext == "" && spec.TotalPages == "" && spec.Limit == "" {
-			return fmt.Errorf("Page %s: style page needs HasNext, TotalPages or Limit (a short page ends it) to know where the pages end", field)
-		}
+	if needs := pagingNeeds(spec); needs != "" {
+		return fmt.Errorf("Page %s: %s", field, needs)
 	}
 	return nil
 }

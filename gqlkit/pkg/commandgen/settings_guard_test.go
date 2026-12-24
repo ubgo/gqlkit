@@ -31,7 +31,6 @@ const (
 	freeText  = "free text for people; it names nothing"
 	anyBool   = "a switch; both values work"
 	computed  = "the generator computes it and overwrites what a hook sets"
-	ofServer  = "names what the server answers, which no schema lists"
 	converted = "a part paging looks for; a schema with none of them is told by Model.Page"
 )
 
@@ -199,7 +198,9 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"Format.Text":            refused(formatOf("nope", commandspec.Format{Kind: commandspec.FormatTemplate, Text: "{{.nope}}"})),
 		"Format.Name":            because("the renderer the app registers with Mount; App.Check compares them"),
 		"Column.Title":           because(freeText),
-		"Column.Path": refused(onCommand("ws", ".nope", func(c *commandspec.Command) {
+		"Column.Path": refused(onCommand("ws", "neither Path nor Func", func(c *commandspec.Command) {
+			c.Output = &commandspec.CommandOutput{Columns: []commandspec.Column{{Title: "X"}}, From: ".items"}
+		}), onCommand("ws", ".nope", func(c *commandspec.Command) {
 			c.Output = &commandspec.CommandOutput{Columns: commandspec.Columns("X=.nope"), From: ".items"}
 		})),
 		"Column.Func": refused(onCommand("ws", "cannot be written", func(c *commandspec.Command) {
@@ -264,7 +265,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"Errors.Segment":  refused(exits("Segment", ".NOPE: exit 77", func(e *commandspec.Errors, m map[string]int) { e.Segment = m })),
 		"Errors.HTTP":     refused(exits("HTTP", ".NOPE", func(e *commandspec.Errors, m map[string]int) { e.HTTP = m })),
 		"Errors.Exits":    refused(onModel("Errors.Exits", func(m *Model) { m.Errors.Exits = map[string]string{"3": "mine"} })),
-		"Errors.Messages": because(ofServer),
+		"Errors.Messages": refused(onModel("it is empty", func(m *Model) { m.Errors.Messages = map[string]string{"X": ""} })),
 
 		"HookRef.Hook":     refused(hookRef("hook name is required", commandspec.HookRef{Commands: []string{"*"}})),
 		"HookRef.Commands": refused(hookRef("nope", commandspec.HookRef{Hook: "h", Commands: []string{"nope *"}})),
@@ -292,7 +293,7 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 		"Command.Sensitive":         because(anyBool),
 		"Command.Returns":           refused(onCommand("ws", "Returns", func(c *commandspec.Command) { c.Returns = "[Page!]!" })),
 		"Command.List":              because("how the answer reads; an object is a list too where Output.From finds one"),
-		"Command.Document":          refused(onCommand("ws", "nope", func(c *commandspec.Command) { c.Document = "{ nope }" })),
+		"Command.Document":          refused(onCommand("ws", "Document: it is empty", func(c *commandspec.Command) { c.Document = "" }), onCommand("ws", "nope", func(c *commandspec.Command) { c.Document = "{ nope }" })),
 		"Command.SelectPlaceholder": refused(onCommand("ws", "SelectPlaceholder", func(c *commandspec.Command) { c.SelectPlaceholder = "nope" })),
 		"Command.Values":            refused(onCommand("ws", "nope", func(c *commandspec.Command) { c.Values = []string{"nope"} })),
 		"Command.Secrets":           refused(onCommand("ws", "Secrets", func(c *commandspec.Command) { c.Secrets = "nope" })),
@@ -337,10 +338,10 @@ func TestEverySettingIsCheckedOrExplained(t *testing.T) {
 			c.Output = &commandspec.CommandOutput{From: ".nope", Columns: commandspec.Columns("id")}
 		})),
 
-		"Arg.Name":     because("how hooks, messages and Go code call it; Var and Field say what is sent"),
+		"Arg.Name":     refused(onArg("ws", "limit", "has no Name", func(a *commandspec.Arg) { a.Name = "" })),
 		"Arg.Var":      refused(onArg("ws", "limit", "nope", func(a *commandspec.Arg) { a.Var = "nope" })),
 		"Arg.Field":    refused(onArg("set", "in.count", "nope", func(a *commandspec.Arg) { a.Field = "nope" })),
-		"Arg.Type":     because("what help says and values are read by; what is sent is checked against the type of the document's variable (Arg.Kind)"),
+		"Arg.Type":     refused(onArg("ws", "limit", "Type: it is empty", func(a *commandspec.Arg) { a.Type = "" })), // another one: Arg.Kind is checked against the document's
 		"Arg.Kind":     refused(onArg("ws", "limit", "Kind", func(a *commandspec.Arg) { a.Kind = "nope" }), onArg("ws", "limit", "Kind", func(a *commandspec.Arg) { a.Kind = commandspec.ArgBool })),
 		"Arg.List":     refused(onArg("ws", "limit", "List", func(a *commandspec.Arg) { a.List = true })),
 		"Arg.Required": refused(onArg("set", "text", "it is required, and nothing can give it", func(a *commandspec.Arg) { a.Flag = "" })),

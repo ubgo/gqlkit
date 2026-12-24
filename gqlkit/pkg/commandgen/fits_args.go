@@ -282,8 +282,14 @@ func (g *generator) kindFits(c *commandspec.Command, a *commandspec.Arg, named *
 		return err
 	case a.Kind == commandspec.ArgFloat && t.Name() == "Int":
 		return misfit(setting, "the type is %s, which takes whole numbers; use int", t.String())
-	case a.Kind == commandspec.ArgJSON && len(listLevels(t)) <= len("[]"):
-		return softError{misfit(setting, "it sends any JSON value, and the type is %s", t.String()), "only a value of that type is taken; another kind reads the flag as one"}
+	case a.Kind == commandspec.ArgJSON && (t.Elem == nil || a.List && t.Elem.Elem == nil):
+		err := misfit(setting, "it sends any JSON value, and the type is %s; use the kind of that type", t.String())
+		if hooked(g.list.Hooks.Before, c) || c.Custom != nil {
+			return softError{err, "Go code must make a value of that type of it"}
+		}
+		return err
+	case a.Kind == commandspec.ArgJSON && t.Elem.Elem == nil:
+		return softError{misfit(setting, "it takes the list as one JSON text, and the type is %s", t.String()), "the server alone checks its items; with List each is checked"}
 	case a.Kind == commandspec.ArgFloat && t.Name() == "ID":
 		return softError{misfit(setting, "it sends a number, and the type is %s", t.String()), "only text or a whole number is taken; use string"}
 	}

@@ -39,7 +39,7 @@ func rowsAt(setting, from string, printed *jqValue) (*jqValue, error) {
 func columnsFit(where string, cols []commandspec.Column, row *jqValue) []error {
 	var errs []error
 	for _, col := range cols {
-		if col.Func == nil {
+		if col.Func == nil && col.Path != "" { // columnParts tells of one with neither
 			_, err := jqFits(strings.TrimSpace(where+": column "+col.Title), col.Path, row, true)
 			errs = append(errs, one(err)...)
 		}
