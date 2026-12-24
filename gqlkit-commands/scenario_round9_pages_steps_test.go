@@ -5,10 +5,10 @@ package commands
 func round9PagesArguments() []step {
 	const ids = ` --jq 'map(.id) | join(" ")'`
 	return []step{
-		ln("K59: a cursor beside a filter that has one", "event list --all"+ids).exits(0).prints(`"u1 u2 u3 u4 u5 u6 u7"` + "\n").sends(`{"first":3}`, `{"after":"3","first":3}`, `{"after":"6","first":3}`),
+		ln("K59: a cursor beside a filter that has one", "event list --all"+ids).exits(0).prints(`"u1 u2 u3 u4 u5 u6 u7"`+"\n").sends(`{"first":3}`, `{"after":"3","first":3}`, `{"after":"6","first":3}`),
 		ln("K59: and with the filter given", "event list --all --after 4 --filter-after 2026-01-02"+ids).exits(0).prints(`"u5 u6 u7"` + "\n").sends(`{"after":"4","filter":{"after":"2026-01-02T00:00:00Z"},"first":3}`),
-		ln("K59: a size beside one", "user list --all"+ids).exits(0).prints(`"u1 u2 u3 u4 u5 u6 u7"` + "\n").sends(`{"limit":3,"offset":0}`, `{"limit":3,"offset":3}`, `{"limit":3,"offset":6}`),
-		ln("K59: and an item limit", "user list --limit 4"+ids).exits(0).prints(`"u1 u2 u3 u4"` + "\n").sends(`{"limit":3,"offset":0}`, `"offset":3`),
+		ln("K59: a size beside one", "user list --all"+ids).exits(0).prints(`"u1 u2 u3 u4 u5 u6 u7"`+"\n").sends(`{"limit":3,"offset":0}`, `{"limit":3,"offset":3}`, `{"limit":3,"offset":6}`),
+		ln("K59: and an item limit", "user list --limit 4"+ids).exits(0).prints(`"u1 u2 u3 u4"`+"\n").sends(`{"limit":3,"offset":0}`, `"offset":3`),
 	}
 }
 
