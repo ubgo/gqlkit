@@ -33,6 +33,7 @@ Why: the command generator wrote a list that the runner read again on every run,
 
 Why: an author of hooks finds a mistake when the code is generated, not when somebody runs a command.
 
+- A change's generated operation carries sample answers, so that a `--jq` that fits none is refused before it is sent. Name every custom scalar in `Config.Scalars`: where an answer holds one without a kind, a misspelt field cannot be told.
 - `Model.RootFlags`, `Copy`, `Document`, `Set` and `FillWhenGiven`; `Confirm.With`; `Arg.SecretFields`; `List.GroupSummaries`, the help line of a group.
 - `commandspec.ArgDate`, a scalar that is a day, and flags of the type `duration`, `Required` and `Choices` on a command written in Go.
 - `describe.json` beside `llms.txt`, from which the program describes itself.
