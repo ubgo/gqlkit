@@ -102,6 +102,32 @@ func TestFailuresAfterAChange(t *testing.T) {
 	}
 }
 
+// pflag reads a text in backquotes as the name of the flag's value.
+func TestHelpKeepsItsWords(t *testing.T) {
+	t.Parallel()
+	cmd := &cobra.Command{Use: "x"}
+	commands.StringFlag(cmd, "id", "The id, from `acme widget list`")
+	if text := cmd.Flags().FlagUsages(); !strings.Contains(text, "--id string   The id, from 'acme widget list'") {
+		t.Errorf("help is %q", text)
+	}
+}
+
+// --yes on every command is there as soon as the commands are, for a test or a
+// page that walks them, and on what the app adds later once it runs.
+func TestYesIsThereAtOnce(t *testing.T) {
+	t.Parallel()
+	root := &cobra.Command{Use: "acme"}
+	root.PersistentFlags().String("project", "", "")
+	root.PersistentFlags().String("workspace", "", "")
+	cmdlist.MustMount(root, appCode(), commands.Options{Send: func(contextOf, cobraCommand, commands.Request) (*commands.Response, error) { return nil, nil }})
+	for _, line := range []string{"widget get", "init", "describe"} {
+		cmd, _, err := root.Find(strings.Fields(line))
+		if err != nil || cmd.Flags().Lookup("yes") == nil {
+			t.Errorf("%s has no --yes (%v)", line, err)
+		}
+	}
+}
+
 // What the app's Go says itself with Exit stands as it is; another failure of
 // it gets the note, and so does a later request's.
 func TestHandlerFailuresAfterAChange(t *testing.T) {
@@ -230,7 +256,12 @@ func TestHandlers(t *testing.T) {
 		"version x":                          "acme version takes no words",
 		"--retries x version":                "the value of --retries does not fit",
 		"describe --json --llms":             "takes no COMMAND",
-		"describe nope":                      `there is no command "nope"`,
+		"describe nope":                      `unknown command "nope"`,
+		"describe Zq7_Pasted":                "unknown command for acme",
+		"help nope":                          `unknown command "nope"`,
+		"help widget nope":                   `unknown command "nope" for acme widget`,
+		"Zq7_Pasted":                         "unknown command for acme",
+		"widget Zq7_Pasted":                  "unknown command for acme widget",
 		"api graphql --query {viewer{id}}":   `{"viewer":{"id":"u1"}}` + "\n",
 		"api graphql --query {a} --project=": "does not use --project",
 	} {

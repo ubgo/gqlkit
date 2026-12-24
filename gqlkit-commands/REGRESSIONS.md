@@ -521,3 +521,8 @@ Every blind test round's app is kept as a scenario that replays all of its comma
 | A file could not be given as a word (`import .env`): generation refused `File` with `Positional`. | They go together, with the flag beside the word or without it. | `TestGeneratedRuns` ("a file as a word") |
 | A change whose answer has only lists offered `-o table`, which failed after the change had run. | The format is not offered where a row has nothing to show in it. | `TestGeneratedRuns` ("a table with nothing to show") |
 | A command made to print its secrets had no `--show-secrets`, though its table masks them; and an inverted switch showed the default of what it sends (`--preview (default true)`). | The flag is there where the command has a table, and the help says the switch's own default. | `TestWhatAFlagIsSaidToDo` |
+| A file argument took `@path` as a file called "@path", where a JSON flag, and the runner before, read the file. | `@path` is the path on both. | `TestGeneratedRuns` ("a file by its flag, with @") |
+| `--yes` on every command (`Everywhere`) was mounted only when a run started, so a test or a page that walks the commands did not see it. | It is mounted with the commands, and again at the start for what the app added later. | `TestYesIsThereAtOnce` |
+| A flag whose help quotes a command in backquotes showed that command as the name of its value. | Backquotes in a flag's help are plain quotes. | `TestHelpKeepsItsWords` |
+| `help nope` printed the general help and exited 0. | An unknown topic is exit 2, as an unknown command. | `TestHandlers` ("help nope") |
+| A pasted token where a command belongs was quoted in the error line. | An unknown word is named only when it looks like a command. | `TestHandlers` ("Zq7_Pasted") |

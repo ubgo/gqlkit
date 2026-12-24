@@ -154,6 +154,7 @@ func TestGeneratedRuns(t *testing.T) {
 		{"a field without a flag", `drop --input-json {"note":"n"}`, `{"input":{"note":"n"}}`, ""},
 		{"a file as a word", "load " + file, `{"text":"A=1\n"}`, ""},
 		{"a file by its flag", "load --text " + file, `{"text":"A=1\n"}`, ""},
+		{"a file by its flag, with @", "load --text @" + file, `{"text":"A=1\n"}`, ""},
 		{"a file as a word with no flag", "load-box " + file, `{"text":"A=1\n"}`, ""},
 		{"stdin as a word", "load-box -", `{"text":"in"}`, ""},
 		{"stdin twice", "load - -", "", "both read stdin"},

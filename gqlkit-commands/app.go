@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -93,6 +95,8 @@ func (a *App) Add(cmds ...*cobra.Command) error {
 		return errors.Join(faults...)
 	}
 	a.root.AddCommand(cmds...)
+	a.helpOnly()
+	a.everywhere() // and at the start of a run, for what the app adds later
 	return nil
 }
 
@@ -163,10 +167,19 @@ func (a *App) execute() (err error) {
 	cmd, err := a.root.ExecuteContextC(a.run.ctx)
 	// cobra quotes the word a command of the app's own does not take, which may
 	// be a pasted secret. Only where it could be a mistyped command is it shown.
-	if err != nil && !cmd.HasSubCommands() && strings.HasPrefix(err.Error(), "unknown command ") && strings.HasSuffix(err.Error(), fmt.Sprintf(" for %q", cmd.CommandPath())) {
-		return usage("%s takes no words", cmd.CommandPath())
+	if err == nil {
+		return nil
 	}
-	return err
+	rest, unknown := strings.CutPrefix(err.Error(), "unknown command ")
+	quoted, _ := strconv.QuotedPrefix(rest)
+	switch word, _ := strconv.Unquote(quoted); {
+	case !unknown || !strings.HasPrefix(rest, fmt.Sprintf("%s for %q", quoted, cmd.CommandPath())):
+		return err
+	case !cmd.HasSubCommands():
+		return usage("%s takes no words", cmd.CommandPath())
+	default:
+		return unknownCommand(cmd, word)
+	}
 }
 
 // Root is the app's root command.
@@ -189,6 +202,38 @@ func (a *App) nameOf(cmd *cobra.Command) string {
 	return strings.TrimPrefix(strings.TrimPrefix(cmd.CommandPath(), a.root.CommandPath()), " ")
 }
 
+// commandShape is what the name of a command looks like, and a key or a password
+// seldom does.
+var commandShape = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+
+// unknownCommand names the word a person typed, to show a typing mistake, but
+// only when it can be one.
+func unknownCommand(cmd *cobra.Command, word string) error {
+	named := ""
+	if commandShape.MatchString(word) {
+		named = strconv.Quote(word) + " "
+	}
+	return usage("unknown command %sfor %s; run `%s --help` to list them", named, cmd.CommandPath(), cmd.CommandPath())
+}
+
+// helpOnly makes `help` with a word that is no command exit 2; cobra's own
+// prints the general help and exits 0.
+func (a *App) helpOnly() {
+	a.root.InitDefaultHelpCmd()
+	for _, c := range a.root.Commands() {
+		if c.Name() == "help" && c.Args == nil {
+			c.Args = func(_ *cobra.Command, words []string) error {
+				if at, rest, err := a.root.Find(words); err != nil {
+					return unknownCommand(a.root, words[0])
+				} else if len(rest) > 0 {
+					return unknownCommand(at, rest[0])
+				}
+				return nil
+			}
+		}
+	}
+}
+
 // Words accepts at most n words after the command's name.
 func Words(n int) cobra.PositionalArgs {
 	return func(cmd *cobra.Command, words []string) error {
@@ -199,7 +244,7 @@ func Words(n int) cobra.PositionalArgs {
 		case len(words) <= n:
 			return nil
 		case cmd.HasSubCommands():
-			return usage("unknown command %q for %s; run `%s --help` to list them", words[0], cmd.CommandPath(), cmd.CommandPath())
+			return unknownCommand(cmd, words[0])
 		}
 		return usage("%s takes %d word(s), got %d", cmd.CommandPath(), n, len(words))
 	}

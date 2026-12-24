@@ -48,7 +48,8 @@ func newEntry(cmd *cobra.Command, name, doc, kind string) *entry {
 	name, short, _ := strings.Cut(name, ",")
 	e := &entry{cmd: cmd, name: name, kind: kind}
 	if cmd != nil {
-		cmd.Flags().VarP(e, name, short, doc)
+		// pflag would take a text in backquotes for the name of the value.
+		cmd.Flags().VarP(e, name, short, strings.ReplaceAll(doc, "`", "'"))
 	}
 	return e
 }
@@ -295,7 +296,9 @@ func timeFlag[T ~string](cmd *cobra.Command, name, doc, layout string) *Flag[T] 
 	})
 }
 
-// FileFlag is the path of a file whose text is sent; "-" is stdin.
+// FileFlag is the path of a file whose text is sent; "-" is stdin. "@path" is
+// the path too, as for a flag that takes JSON; a file whose name starts with @
+// is "./@name".
 func FileFlag(cmd *cobra.Command, name, doc string) *Flag[string] {
 	return fileFlag(newEntry(cmd, name, doc, "file"))
 }
@@ -308,7 +311,7 @@ func FileWord(cmd *cobra.Command, name string) *Flag[string] {
 func fileFlag(e *entry) *Flag[string] {
 	e.stdin = func(text string) bool { return text == "-" }
 	f := newFlag[string](e, nil)
-	f.all = func(texts []string) (string, error) { return e.run().readFile(texts[0]) }
+	f.all = func(texts []string) (string, error) { return e.run().readFile(strings.TrimPrefix(texts[0], "@")) }
 	return f
 }
 
