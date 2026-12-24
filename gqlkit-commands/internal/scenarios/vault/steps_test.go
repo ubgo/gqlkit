@@ -50,7 +50,7 @@ func changing() []h.Step {
 		h.Ln("a switch that sends the opposite", "project archive -p web --jq .archived").Exits(0).Each(
 			h.V("").Sends(web, `{"projectId":"p_web"}`).Prints("true\n"), h.V("--restore").Sends(web, `{"archived":false,"projectId":"p_web"}`).Prints("false\n"), h.V("--restore=false").Sends(web, `"archived":true`)),
 		h.Ln("a question with names from a lookup", "env delete -p web -e prod").Each(
-			h.V("").Exits(10).Sends(web).Says("Delete prod of Web shop?"), h.V("--yes").Exits(0).Sends(web, `{`+prod+`}`).Prints("true\n")),
+			h.V("").Exits(10).Sends(web).Says("Delete prod of Web shop?"), h.V("--yes").Exits(10).Sends(web).Says("pass --yes and --force"), h.V("--force").Exits(10).Sends(web), h.V("--yes --force").Exits(0).Sends(web, `{`+prod+`}`).Prints("true\n")),
 		h.Ln("a secret value", "var set -p web").Input("«typed»\n").Each(
 			h.V("NEW --value-stdin").Exits(0).Sends(web, `"key":"NEW","projectId":"p_web","value":"«typed»"`).JSON(`{"key":"NEW","value":"`+mask+`","secret":true}`),
 			h.V("NEW --value-stdin --secret=false").Exits(0).Sends(web, `"secret":false`).Echoes().Shows("«typed»"),

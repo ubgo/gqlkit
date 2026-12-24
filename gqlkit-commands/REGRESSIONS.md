@@ -247,6 +247,8 @@ These were found before the rewrite. The test named fails when the bug comes bac
 | The matrix of v2: a message named another setting than the hook used: `Default` for a `Set` beside a flag, `Fill` for a `FillWhenGiven`, `Confirm` for `Custom.Asks`, and a `Secret` that another command had set. | `gqlkit/pkg/commandgen` `TestConflicts`, `TestSecretInAFixedValue` |
 | Left open by the rewrite: a change ran and its answer was lost to exit 12 where `--jq` could fit no answer of the command. | `gqlkit/pkg/commandgen` `TestJQIsTriedBeforeAChange`, `TestAnEndlessJQIsTriedForASecond` |
 | Left open by the rewrite: `--select` and `--show-secrets` did nothing on a command whose wrapper sends its own request, without a word. | `TestAWrappersOwnRequest`, `gqlkit/pkg/commandgen` `TestAWrapperWithItsOwnRequest`, app `orchard` (the sweep) |
+| A page inside an object that requires another field made the object without it: `--all` sent `{"page":{"limit":100,"offset":0}}` where `sort` is required, and one request sent an empty `sort` where the size is required too. | `gqlkit/pkg/commandgen` `TestTheNamedLimits`, `TestAPageThatCannotBeAskedFor`; the matrix, `TestPaging` ("strict") |
+| `Choices` of a hook held for the flag and not for the same field in JSON. | `gqlkit/pkg/commandgen` `TestTheNamedLimits`; the matrix, `TestArguments` (Choices) |
 
 ## Bugs replayed by a scenario app
 

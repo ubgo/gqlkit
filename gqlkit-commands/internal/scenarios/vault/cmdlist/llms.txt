@@ -17,6 +17,7 @@ Each command's section names the ones it takes.
 - `--all`: follow every page
 - `--limit`: the first N items, following the pages
 - `-y, --yes`: answer yes to confirmations
+- `--force`: beside --yes, where a command says that it is risky
 - `--dry-run`: print the request and send nothing
 - `--show-secrets`: print secret fields unmasked
 - `--no-headers`: tables without a header row
@@ -46,11 +47,11 @@ Runner flags: `--dry-run`.
 
 Delete an environment and all it holds.
 
-Asks before it runs; pass --yes without a terminal (else exit 10).
+Asks before it runs; pass --yes and --force without a terminal (else exit 10).
 
 Formats: json, table, yaml.
 
-Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--dry-run`.
+Runner flags: `--output`, `--json`, `--jq`, `--yes`, `--force`, `--dry-run`.
 
 ### `vault env list`
 

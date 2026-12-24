@@ -40,7 +40,11 @@ func (p *plan) inputsFile() *goFile {
 
 // check is the check of a value of a type, as Go.
 func (p *plan) check(t *ast.Type, required bool) string {
-	check := p.checkOne(t)
+	return mayBe(t, required, p.checkOne(t))
+}
+
+// mayBe says of a check whether the value may be null or missing.
+func mayBe(t *ast.Type, required bool, check string) string {
 	switch {
 	case required:
 		return "commands.Required(" + check + ")"

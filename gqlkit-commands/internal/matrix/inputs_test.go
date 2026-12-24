@@ -143,6 +143,15 @@ func (c combo) inputs(full bool) []input {
 		}
 	}
 	objects := []string{`null`, `{}`, holds, `{"v":null}`, `{"n":1}`, `{"n":null}`}
+	if c.settings.has(choices) {
+		// input.md: Choices of a hook hold for the field in JSON, too.
+		outside := `{"v":` + c.kind.outside() + `}`
+		for _, in := range [][]string{{"--x-json", outside}, {"--x-json", `{"d":` + outside + `}`}, {"--d-json", outside}} {
+			if strings.Contains(in[0]+in[1], "d") == c.place.deep() {
+				out = append(out, input{name: "a value outside the choices in JSON", args: in, refused: true})
+			}
+		}
+	}
 	if !c.place.deep() {
 		for _, text := range objects {
 			give("--x-json", "x", text, holds, n)

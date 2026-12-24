@@ -126,6 +126,19 @@ func CheckEnum(values ...string) Check {
 	}}
 }
 
+// Without refuses texts that differ from a choice in case alone, and are values
+// of the enum that a hook left out.
+func (c Check) Without(values ...string) Check {
+	check := c.check
+	c.check = func(v any, at string) (any, error) {
+		if s, ok := v.(string); ok && slices.Contains(values, s) {
+			return nil, usage("%s is a value this command does not take", at)
+		}
+		return check(v, at)
+	}
+	return c
+}
+
 // CheckList takes a list whose items pass item, or one item alone, which is a
 // list of one.
 func CheckList(item Check) Check {

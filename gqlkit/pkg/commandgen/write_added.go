@@ -107,7 +107,7 @@ func (p *plan) addedFunction(f *goFile, c *commandspec.Command, words []customWo
 		f.p("%sFlag := %s", lowerName(name), p.customFlag(name, x.Flags[name]))
 	}
 	if asks(c) {
-		f.p("app.Asks(cmd)")
+		f.p("app.%s(cmd)", map[bool]string{false: "Asks", true: "Risky"}[risky(c)])
 	}
 	if x.DryRun {
 		f.p("app.DryRun(cmd)")

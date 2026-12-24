@@ -28,7 +28,7 @@ var EnvDeleteOp = &commands.Operation[EnvDeleteVars, bool]{
 
 func envDeleteCommand(app *commands.App, code Code) *cobra.Command {
 	cmd := &cobra.Command{Use: "delete", Short: "Delete an environment and all it holds.", Args: commands.Words(0)}
-	app.Asks(cmd)
+	app.Risky(cmd)
 	out := app.Output(cmd, commands.OutputSpec{
 		Formats: []commands.Format{
 			commands.JSON,

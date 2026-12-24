@@ -259,14 +259,13 @@ func (w *sweeper) line(flags []typed) []string {
 		}
 		add(x)
 	}
-	yes := false
 	for _, f := range flags {
 		add(f)
-		yes = yes || f.key == "yes"
 	}
-	if (w.c.Confirm != nil || w.asks) && !yes {
-		if name := w.runner("yes"); name != "" {
-			asked = []string{"--" + name}
+	for _, key := range []string{"yes", "force"} { // a risky command needs both
+		typed := slices.ContainsFunc(flags, func(f typed) bool { return f.key == key })
+		if name := w.runner(key); name != "" && !typed && (w.c.Confirm != nil || w.asks) {
+			asked = append(asked, "--"+name)
 		}
 	}
 	line = append(append(line, asked...), words...)

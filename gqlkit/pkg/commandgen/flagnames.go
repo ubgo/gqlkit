@@ -91,7 +91,7 @@ func (g *generator) nameFlags(c *commandspec.Command) error {
 	// The runner's flags stand before the generated names, so that a hook's
 	// clash with one is told, and give way to those.
 	for _, f := range runner {
-		named(flagOwner{what: "the runner's flag (Config.Flags renames it, NoFlags leaves it out)", runner: f.key}, f.name, f.short)
+		named(flagOwner{what: "the runner's " + f.key + " flag (Config.Flags renames it, NoFlags leaves it out)", runner: f.key}, f.name, f.short)
 	}
 	for _, a := range generated {
 		g.nameGenerated(c, t, a)
@@ -171,6 +171,7 @@ func (g *generator) runnerFlags(c *commandspec.Command) []runnerFlag {
 		commandspec.FlagAll:         c.Paging != nil,
 		commandspec.FlagLimit:       c.Paging != nil,
 		commandspec.FlagYes:         asks(c) || g.cfg.Flags[commandspec.FlagYes].Everywhere,
+		commandspec.FlagForce:       risky(c),
 		commandspec.FlagDryRun:      !added(c) || c.Custom.DryRun,
 		commandspec.FlagShowSecrets: g.masks(c),
 		commandspec.FlagNoHeaders:   shows && g.hasHeaders(c),
@@ -207,13 +208,30 @@ func (g *generator) isRunnerLimit(c *commandspec.Command, a *commandspec.Arg) bo
 
 // asker is the setting by which a command asks.
 func asker(c *commandspec.Command) string {
-	if c.Confirm != nil {
+	switch {
+	case c.Confirm != nil:
 		return "Confirm"
+	case c.Custom.Asks:
+		return "Custom.Asks"
 	}
-	return "Custom.Asks"
+	return "Custom.Risky"
+}
+
+// risky is whether a command needs --force beside --yes, and riskyBy the setting
+// that says so.
+func risky(c *commandspec.Command) bool { return riskyBy(c) != "" }
+
+func riskyBy(c *commandspec.Command) string {
+	switch {
+	case c.Confirm != nil && c.Confirm.Risky:
+		return "Confirm.Risky"
+	case added(c) && c.Custom.Risky:
+		return "Custom.Risky"
+	}
+	return ""
 }
 
 // asks is whether a command may ask before it runs.
 func asks(c *commandspec.Command) bool {
-	return c.Confirm != nil || added(c) && c.Custom.Asks
+	return c.Confirm != nil || added(c) && (c.Custom.Asks || c.Custom.Risky)
 }

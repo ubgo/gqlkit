@@ -62,8 +62,8 @@ func CheckFlagSettings(set map[string]FlagSetting) error {
 	names, shorts := map[string]string{FlagHelp: "cobra's help"}, map[string]string{"h": "cobra's help"}
 	for _, k := range GlobalFlagValues {
 		name, short, on := FlagFor(set, k)
-		if !on {
-			continue
+		if _, named := set[k]; !on || k == FlagForce && !named {
+			continue // --force is on risky commands alone, where a clash is told
 		}
 		by := fmt.Sprintf("Config.Flags[%q]", k)
 		if taken, ok := names[name]; ok {

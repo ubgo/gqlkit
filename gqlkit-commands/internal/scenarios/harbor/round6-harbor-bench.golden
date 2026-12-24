@@ -135,7 +135,7 @@
   | error: commandgen: GroupSummaries["zork"]: no command is in the group "zork" ⏎(no newline)
 
 ## probe ok: refused: NoFlags of no flag
-  | error: commandgen: command me get: NoFlags: "zork" is not one of output, json, jq, select, all, limit, yes, dry-run, show-secrets, no-headers ⏎(no newline)
+  | error: commandgen: command me get: NoFlags: "zork" is not one of output, json, jq, select, all, limit, yes, force, dry-run, show-secrets, no-headers ⏎(no newline)
 
 ## probe ok: refused: H3: choices of a whole number
   | error: commandgen: command func get: argument range: Choices are for texts and enum values, and it is Int! (int) ⏎(no newline)
