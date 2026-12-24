@@ -8,6 +8,9 @@ import (
 	commands "github.com/ubgo/gqlkit/gqlkit-commands"
 )
 
+// Zip is the scalar Zip, a text.
+type Zip string
+
 // Kind is the enum Kind.
 type Kind string
 
@@ -48,7 +51,7 @@ type Order struct {
 
 // Place is the input Place.
 type Place struct {
-	Zip   commands.Opt[string]          `json:"zip,omitzero"`
+	Zip   commands.Opt[Zip]             `json:"zip,omitzero"`
 	Note  commands.Opt[string]          `json:"note,omitzero"`
 	Loose commands.Opt[json.RawMessage] `json:"loose,omitzero"`
 }
@@ -225,9 +228,9 @@ type SheetVars struct {
 
 // ShopsVars are the variables of `bits shops`.
 type ShopsVars struct {
-	Zip   *string  `json:"zip,omitzero"`
-	Zips  []string `json:"zips,omitzero"`
-	Place *Place   `json:"place,omitzero"`
+	Zip   *Zip   `json:"zip,omitzero"`
+	Zips  []Zip  `json:"zips,omitzero"`
+	Place *Place `json:"place,omitzero"`
 }
 
 // SoundVars are the variables of `bits sound`.

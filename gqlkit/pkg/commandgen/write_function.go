@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ubgo/gqlkit/gqlkit/pkg/commandspec"
+	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // fn writes the function of one generated command. What a person gives is
@@ -198,9 +199,9 @@ func (w *fn) flag(a *commandspec.Arg) string {
 	case a.Secret:
 		return "commands.SecretFlag" + at + ")"
 	case a.File && a.Flag == "":
-		return fmt.Sprintf("commands.FileWord(cmd, %q)", name) // reading a file needs the run
+		return w.asScalar(t, fmt.Sprintf("commands.FileWord(cmd, %q)", name)) // reading a file needs the run
 	case a.File:
-		return "commands.FileFlag" + at + ")"
+		return w.asScalar(t, "commands.FileFlag"+at+")")
 	case a.Bool != nil:
 		return fmt.Sprintf("commands.SwitchFlag%s, %s, %s)", at, w.flagText(w.f, t, a.Bool.True), w.flagText(w.f, t, a.Bool.False))
 	case a.Invert != nil:
@@ -223,6 +224,9 @@ func (w *fn) flag(a *commandspec.Arg) string {
 		flag += ", " + w.choices(w.f, w.c, a)
 	}
 	flag += ")"
+	if len(a.Choices) == 0 {
+		flag = w.asScalar(t, flag)
+	}
 	if near := g.nearChoices(a, t); len(near) > 0 {
 		flag += ".Without(" + w.listed(w.f, t, near) + ")"
 	}
@@ -233,6 +237,14 @@ func (w *fn) flag(a *commandspec.Arg) string {
 		return "commands.RepeatOrCommas(" + flag + ")"
 	}
 	return "commands.Repeat(" + flag + ")"
+}
+
+// asScalar is a flag of a text as one of the scalar's own type.
+func (w *fn) asScalar(t *ast.Type, flag string) string {
+	if !w.g.saidText(t.Name()) {
+		return flag
+	}
+	return "commands.As[" + w.typeNames[t.Name()] + "](" + flag + ")"
 }
 
 // plainFlag is the constructor for one plain value.

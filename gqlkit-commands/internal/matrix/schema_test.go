@@ -51,6 +51,8 @@ var kinds = []kind{
 	{name: "t", typ: "DateTime", fixed: `"2026-01-01T00:00:00Z"`, filled: `"2020-01-01T00:00:00Z"`, typed: `"2026-02-02T00:00:00Z"`, inJSON: `"2026-02-02T00:00:00Z"`, word: "2026-02-02"},
 	{name: "j", typ: "JSON", fixed: `{"a":1}`, filled: `"FILL"`, typed: `{"b":2}`, inJSON: `{"b":2}`, word: `{"b":2}`},
 	{name: "o", typ: "Opaque", fixed: `"sv"`, filled: `"FILL"`, typed: `"tv"`, inJSON: `"tv"`, word: "tv"},
+	// A scalar read as text is a Go type of its own.
+	{name: "z", typ: "Zip", fixed: `"sv"`, filled: `"FILL"`, typed: `"tv"`, inJSON: `"tv"`, word: "tv", choices: texts, emptyWord: true},
 	{name: "id", typ: "ID!", fixed: `"sv"`, filled: `"FILL"`, typed: `"tv"`, inJSON: `"tv"`, word: "tv"},
 	{name: "p", typ: "[Part!]", fixed: `[{"code":"HIDDEN","name":"sv"}]`, filled: `[{"name":"FILL"}]`, typed: `[{"name":"tv"}]`, inJSON: `[{"name":"tv"}]`, word: `{"name":"tv"}`},
 }
@@ -72,6 +74,7 @@ const scalars = `
 scalar DateTime
 scalar JSON
 scalar Opaque
+scalar Zip
 enum Level { PUBLIC PRIVATE TEAM }
 input Part { code: String name: String! }
 type Query { q: Int }

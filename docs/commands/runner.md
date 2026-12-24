@@ -419,7 +419,7 @@ func (s *session) run(c call) (string, int) {
 ## What the types do not catch
 
 - **A handler that reads a flag and then ignores it.** The library cannot see that. Refuse combinations that make no sense with `commands.Exit(commands.ExitUsage, ...)`.
-- **One ID for another.** Every ID is a `commands.ID`.
+- **One ID for another.** Every `ID` is a `commands.ID`; [a scalar such as `ProjectID`](fills.md#what-the-types-do-not-catch) is caught.
 - **A root flag nobody declared** in `m.RootFlags`: a command that ignores it says nothing.
 - **What `Reveal` gives** is an ordinary string from then on.
 

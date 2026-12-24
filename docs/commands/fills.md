@@ -162,7 +162,9 @@ $ widgets widget list --dry-run
 
 ## What the types do not catch
 
-Every GraphQL `ID` is one Go type, `commands.ID`. A project's id returned where a workspace's belongs compiles and is sent. Name the functions for what they give, and have one test per function that looks at the request.
+Every GraphQL `ID` is one Go type, `commands.ID`. A project's id returned where a workspace's belongs compiles and is sent. Test what each function sends.
+
+A schema with a scalar for each (`scalar ProjectID`) is safe: with `"ProjectID": commandspec.ArgString` in `Config.Scalars` it is a Go type `ProjectID`, and the wrong one does not compile.
 
 ## Related
 

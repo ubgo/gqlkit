@@ -62,7 +62,7 @@ To choose: [which extension point](../choosing/commands-extension-point.md), [wh
 ## What it does not do
 
 - Subscriptions are left out, and the summary names them.
-- The types do not tell one ID from another: every GraphQL `ID` is a `commands.ID`.
+- The types do not tell one ID from another: every GraphQL `ID` is a `commands.ID`. [A scalar of its own](fills.md#what-the-types-do-not-catch) is a type.
 - Nothing is retried and there is no timeout of its own: both belong in your Sender.
 
 ## Install

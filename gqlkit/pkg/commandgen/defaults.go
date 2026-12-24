@@ -136,6 +136,9 @@ func (p *plan) literal(f *goFile, t *ast.Type, v any) string {
 	case "commands.ID", "commands.Time", "commands.Date":
 		return fmt.Sprintf("%s(%q)", goType, fmt.Sprint(v))
 	}
+	if p.g.saidText(t.Name()) {
+		return fmt.Sprintf("%s(%q)", goType, fmt.Sprint(v))
+	}
 	if o, isObject := v.(map[string]any); isObject {
 		return p.objectLiteral(f, t.Name(), o)
 	}
